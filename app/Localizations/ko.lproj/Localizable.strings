@@ -261,6 +261,7 @@
 "Type 2" = "유형 2";
 "Close and reload app for change to take effect." = "변경 사항을 적용하려면 앱을 닫았다가 다시 여세요.";
 "Enable Notifications" = "알림 켜기";
+"Enable App Lock" = "앱 잠금 켜기";
 "Every morning (8:00 AM)" = "매일 아침 (오전 8:00)";
 "Every evening (8:00 PM)" = "매일 저녁 (오후 8:00)";
 "Custom Time" = "시간 지정";

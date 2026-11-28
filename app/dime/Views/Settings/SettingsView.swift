@@ -55,6 +55,10 @@ struct SettingsView: View {
   var showNotifications: Bool = false
   @AppStorage("notificationOption", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   var option: Int = 1
+  var authenticationString: String {
+    appLockVM.isAppLockEnabled ? appLockVM.gracePeriod.title : String(localized: "Off")
+  }
+
   var notificationString: String {
     if showNotifications {
       if option == 1 {
@@ -156,12 +160,43 @@ struct SettingsView: View {
 
   @EnvironmentObject var tabBarManager: TabBarManager
 
+  #if DEBUG
+  // `-settingsPage authentication` opens that page, for screenshots.
+  @State private var debugAuthenticationPage = false
+  #endif
+
   var body: some View {
     if #available(iOS 16.0, *) {
-      NavigationStack { root }
+      NavigationStack { debugRoot }
     } else {
-      NavigationView { root }
+      NavigationView { debugRoot }
     }
+  }
+
+  @ViewBuilder
+  private var debugRoot: some View {
+    #if DEBUG
+    root.background(
+      NavigationLink(isActive: $debugAuthenticationPage) {
+        SettingsAuthenticationView()
+      } label: {
+        EmptyView()
+      }
+      .hidden()
+    )
+    .onAppear {
+      let arguments = ProcessInfo.processInfo.arguments
+      if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count,
+        arguments[index + 1] == "authentication"
+      {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+          debugAuthenticationPage = true
+        }
+      }
+    }
+    #else
+    root
+    #endif
   }
 
   private var root: some View {
@@ -215,26 +250,10 @@ struct SettingsView: View {
                   showCalculator.toggle()
                 })
 
-              ToggleRow(
-                icon: "faceid", color: "105", text: "Authentication",
-                bool: appLockVM.isAppLockEnabled,
-                onTap: {
-                  appLockVM.appLockStateChange(appLockState: !appLockVM.isAppLockEnabled)
-                })
-
-              if appLockVM.isAppLockEnabled {
-                Menu {
-                  Picker("Grace Period", selection: $appLockVM.gracePeriod) {
-                    ForEach(AppLockGracePeriod.allCases, id: \.self) { period in
-                      Text(period.title).tag(period)
-                    }
-                  }
-                } label: {
-                  SettingsRowView(
-                    systemImage: "timer", title: "Grace Period", colour: 105,
-                    optionalText: appLockVM.gracePeriod.title, disclosureIcon: "chevron.up.chevron.down")
-                }
-                .accessibilityHint("How long you can switch back to Dime after authenticating without unlocking again.")
+              NavigationLink(destination: SettingsAuthenticationView()) {
+                SettingsRowView(
+                  systemImage: "faceid", title: "Authentication", colour: 105,
+                  optionalText: authenticationString)
               }
 
               ToggleRow(
@@ -775,7 +794,6 @@ struct SettingsRowView: View {
   var title: String
   var colour: Int
   var optionalText: String?
-  var disclosureIcon: String = "chevron.forward"
 
   @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
@@ -812,7 +830,7 @@ struct SettingsRowView: View {
           .padding(.trailing, -8)
       }
 
-      Image(systemName: disclosureIcon)
+      Image(systemName: "chevron.forward")
         .font(.app(.subheadline))
         //                .font(.system(size: 15))
         .foregroundColor(.DarkIcon.opacity(0.6))

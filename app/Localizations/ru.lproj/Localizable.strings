@@ -262,6 +262,7 @@
 "Type 2" = "Тип 2";
 "Close and reload app for change to take effect." = "Перезапустите приложение для применения эффекта.";
 "Enable Notifications" = "Включить Уведомления";
+"Enable App Lock" = "Включить блокировку приложения";
 "Every morning (8:00 AM)" = "Каждое утро (8:00 AM)";
 "Every evening (8:00 PM)" = "Каждый вечер (8:00 PM)";
 "Custom Time" = "Своё время";

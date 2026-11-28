@@ -262,6 +262,7 @@
 "Type 2" = "Type 2";
 "Close and reload app for change to take effect." = "Close and reload app for change to take effect.";
 "Enable Notifications" = "Enable Notifications";
+"Enable App Lock" = "Enable App Lock";
 "Every morning (8:00 AM)" = "Every morning (8:00 AM)";
 "Every evening (8:00 PM)" = "Every evening (8:00 PM)";
 "Custom Time" = "Custom Time";

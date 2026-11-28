@@ -261,6 +261,7 @@
 "Type 2" = "Type 2";
 "Close and reload app for change to take effect." = "Sluit de app en open hem opnieuw om de wijziging toe te passen.";
 "Enable Notifications" = "Schakel meldingen in";
+"Enable App Lock" = "Appvergrendeling aanzetten";
 "Every morning (8:00 AM)" = "Elke ochtend (8:00)";
 "Every evening (8:00 PM)" = "Elke avond (20:00)";
 "Custom Time" = "Aangepaste tijd";

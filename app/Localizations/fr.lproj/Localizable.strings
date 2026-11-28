@@ -263,6 +263,7 @@
 "Type 2" = "Type 2";
 "Close and reload app for change to take effect." = "Fermer et recharger l'application pour que les modifications soient prises en compte.";
 "Enable Notifications" = "Activer les notifications";
+"Enable App Lock" = "Activer le verrouillage de l’app";
 "Every morning (8:00 AM)" = "Tous les matins (8:00 AM)";
 "Every evening (8:00 PM)" = "Tous les soirs (8:00 PM)";
 "Custom Time" = "Heure personnalisée";

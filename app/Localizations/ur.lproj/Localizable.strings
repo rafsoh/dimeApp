@@ -262,6 +262,7 @@
 "Type 2" = "قسم 2";
 "Close and reload app for change to take effect." = "تبدیلی لاگو کرنے کے لیے ایپ بند کر کے دوبارہ کھولیں۔";
 "Enable Notifications" = "اطلاعات آن کریں";
+"Enable App Lock" = "ایپ لاک آن کریں";
 "Every morning (8:00 AM)" = "ہر صبح (8:00 AM)";
 "Every evening (8:00 PM)" = "ہر شام (8:00 PM)";
 "Custom Time" = "حسب ضرورت وقت";
