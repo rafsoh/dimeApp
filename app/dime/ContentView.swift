@@ -257,15 +257,9 @@ struct ContentView: View {
             presentWhatsNewIfReady()
         }
         .onChange(of: scenePhase) { newPhase in
-            if newPhase == .background || newPhase == .inactive {
-                if newPhase == .background {
-                    dataController.save()
-                    backupManager.backUpIfNeeded()
-                }
-
-                if appLockVM.isAppLockEnabled {
-                    appLockVM.isAppUnLocked = false
-                }
+            if newPhase == .background {
+                dataController.save()
+                backupManager.backUpIfNeeded()
             } else if newPhase == .active {
                 dataController.refreshExchangeRates()
                 MainCurrencyChangeManager.shared.resumeIfNeeded()

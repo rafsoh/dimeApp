@@ -71,7 +71,7 @@ struct LogView: View {
     @State var monthFilter = Date.now
     @State var income = false
 
-    var launchSearch: Bool
+    @Binding var launchSearch: Bool
 
     // Held in @State rather than @StateObject so pull updates only redraw the search button.
     @State private var pullToSearch = PullToSearchModel()
@@ -151,10 +151,15 @@ struct LogView: View {
             .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: moc)) { _ in
                 dataVersion &+= 1
             }
-            .onChange(of: launchSearch) { _ in
-                startSearch()
+            .onChange(of: launchSearch) { requested in
+                if requested {
+                    openRequestedSearch()
+                }
             }
             .onAppear {
+                if launchSearch {
+                    openRequestedSearch()
+                }
                 dataController.updateRecurringTransactionsIfReady()
                 resetIncomeFilterIfNeeded()
 
@@ -171,13 +176,12 @@ struct LogView: View {
             .onChange(of: incomeTracking) { _ in
                 resetIncomeFilterIfNeeded()
             }
-            .onOpenURL { url in
-                guard url.host == "search" else {
-                    return
-                }
-                startSearch()
-            }
         }
+    }
+
+    private func openRequestedSearch() {
+        launchSearch = false
+        startSearch()
     }
 
     var headerRow: some View {

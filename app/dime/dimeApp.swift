@@ -11,7 +11,7 @@ import SwiftUI
 struct dimeApp: App {
     @StateObject var dataController: DataController
     @StateObject var unlockManager: UnlockManager
-    @StateObject var appLockVM = AppLockViewModel()
+    @StateObject var appLockVM = AppLockViewModel.shared
     @StateObject var tabBarManager = TabBarManager()
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
