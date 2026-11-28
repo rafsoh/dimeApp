@@ -171,11 +171,6 @@ struct LogView: View {
             .onChange(of: incomeTracking) { _ in
                 resetIncomeFilterIfNeeded()
             }
-            .onChange(of: accounts.isEmpty) { isEmpty in
-                if isEmpty && filter == .account {
-                    filter = .all
-                }
-            }
             .onOpenURL { url in
                 guard url.host == "search" else {
                     return
@@ -241,7 +236,7 @@ struct LogView: View {
                 $0.presentation.animation = .easeInOut(duration: 0.2)
                 $0.dismissal.animation = .easeInOut(duration: 0.3)
             }) {
-                FilterPickerView(filterType: $filter, showMenu: $showFilter, showsAccountFilter: !accounts.isEmpty)
+                FilterPickerView(filterType: $filter, showMenu: $showFilter)
             }
         }
         .frame(height: 44)
@@ -867,15 +862,12 @@ struct FilterPickerView: View {
     @Binding var filterType: FilterType
     @Binding var showMenu: Bool
 
-    /// Whether there's an account besides Main. Passed in, since the popover is drawn outside the log
-    /// and gets no Core Data context of its own, so a fetch here would always come back empty.
-    let showsAccountFilter: Bool
-
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
 
     var filters: [FilterType] {
         FilterType.allCases.filter { filter in
-            (incomeTracking || filter != .type) && (showsAccountFilter || filter != .account)
+            // By Account is offered even with only Main, so it's always where people expect it.
+            incomeTracking || filter != .type
         }
     }
 
