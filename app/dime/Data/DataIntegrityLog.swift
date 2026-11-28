@@ -61,20 +61,22 @@ enum DataIntegrityLog {
         deliver(message: message, capture: true, error: error, numbers: numbers, flags: flags, tokens: tokens, persist: true)
     }
 
-    /// One captured event per app version for this key, shared across the app and its extensions.
+    /// One captured event per app version for this key, shared across the app and its extensions. `chainOf`
+    /// adds the error's domain and code chain without grouping the event under that error.
     static func captureOnce(
         key: String,
         message: String,
         numbers: [String: Int] = [:],
         flags: [String: Bool] = [:],
-        tokens: [String: String] = [:]
+        tokens: [String: String] = [:],
+        chainOf error: Error? = nil
     ) {
         let storageKey = onceStorageKey(key)
         guard markOnce(storageKey) else {
             return
         }
 
-        deliver(message: message, capture: true, error: nil, numbers: numbers, flags: flags, tokens: tokens, persist: true)
+        deliver(message: message, capture: true, error: nil, numbers: numbers, flags: flags, tokens: tokens, persist: true, chain: error.map { failureSummary(for: $0).chain })
     }
 
     static func failureSummary(for error: Error) -> FailureSummary {
@@ -135,7 +137,8 @@ enum DataIntegrityLog {
         numbers: [String: Int],
         flags: [String: Bool],
         tokens: [String: String],
-        persist: Bool
+        persist: Bool,
+        chain: String? = nil
     ) {
         var safeTokens = tokens.mapValues(safeToken)
         safeTokens["process"] = processToken
@@ -153,7 +156,7 @@ enum DataIntegrityLog {
             tokens: safeTokens,
             failureDomain: summary?.domain,
             failureCode: summary?.code,
-            failureChain: summary?.chain
+            failureChain: summary?.chain ?? chain
         )
 
         logLocally(record)
@@ -183,7 +186,7 @@ enum DataIntegrityLog {
     private static func send(_ record: PendingRecord) {
         if record.capture {
             let sendEvent: (Scope) -> Void = { scope in
-                scope.setContext(value: context(from: record), key: "data_integrity")
+                scope.setContext(value: eventContext(from: record), key: "data_integrity")
             }
 
             if let domain = record.failureDomain, let code = record.failureCode {
@@ -204,6 +207,14 @@ enum DataIntegrityLog {
             }
             SentrySDK.addBreadcrumb(crumb)
         }
+    }
+
+    private static func eventContext(from record: PendingRecord) -> [String: Any] {
+        var renamed: [String: Any] = [:]
+        for (key, value) in context(from: record) {
+            renamed[eventContextKey(key)] = value
+        }
+        return renamed
     }
 
     private static func context(from record: PendingRecord) -> [String: Any] {
@@ -289,20 +300,31 @@ enum DataIntegrityLog {
         var pending: [NSError] = [error as NSError]
         var seen = 0
 
-        while let next = pending.popLast(), seen < 12 {
+        while let next = pending.popLast(), seen < 24 {
             seen += 1
 
             if let partial = next.userInfo[CKPartialErrorsByItemIDKey] as? [AnyHashable: Any] {
                 for case let itemError as NSError in partial.values.prefix(50) {
                     codes.insert(itemError.code)
+
+                    // A zone's failure can itself be a partial failure of its records.
+                    if itemError.userInfo[CKPartialErrorsByItemIDKey] != nil || itemError.userInfo[NSUnderlyingErrorKey] != nil {
+                        pending.append(itemError)
+                    }
                 }
             }
 
             if let underlying = next.userInfo[NSUnderlyingErrorKey] as? Error {
                 pending.append(underlying as NSError)
             }
+
+            if let multiple = next.userInfo[NSMultipleUnderlyingErrorsKey] as? [Any] {
+                pending.append(contentsOf: multiple.prefix(4).compactMap { $0 as? Error }.map { $0 as NSError })
+            }
         }
 
+        // CKError 2 itself only says some records failed; the codes under it are the useful part.
+        codes.remove(CKError.Code.partialFailure.rawValue)
         return codes.sorted().prefix(5).map(String.init).joined(separator: "_")
     }
 
@@ -357,6 +379,13 @@ enum DataIntegrityLog {
         }
 
         return value
+    }
+
+    /// Sentry reads a context's `type` as the kind of context, so a CloudKit event's type arrived as "default"
+    /// on every captured event and setup, import and export couldn't be told apart (DIME-IOS-2, 15).
+    /// Breadcrumb data has no such key and keeps `type`.
+    static func eventContextKey(_ key: String) -> String {
+        key == "type" ? "eventType" : key
     }
 
     /// Keeps error domains and other tokens. Anything with spaces or punctuation is dropped,

@@ -100,7 +100,7 @@ struct ExportCatalog {
 enum ExportCSV {
     static let dateFormat = "yyyy-MM-dd HH:mm:ss Z"
 
-    static func text(for transactions: [Transaction], mainCurrency: String = CurrencyConverter.current().mainCurrency) -> String {
+    static func text(for transactions: [Transaction], mainCurrency: String = CurrencyConverter.currentMainCurrency()) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)

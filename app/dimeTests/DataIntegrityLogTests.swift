@@ -24,6 +24,22 @@ final class DataIntegrityLogTests: XCTestCase {
         XCTAssertEqual(DataIntegrityLog.partialErrorCodes(in: NSError(domain: NSCocoaErrorDomain, code: 134_419)), "")
     }
 
+    func testPartialFailuresInsideAZoneReportTheRecordCodes() {
+        let zone = NSError(domain: CKError.errorDomain, code: CKError.Code.partialFailure.rawValue, userInfo: [
+            CKPartialErrorsByItemIDKey: ["record": NSError(domain: CKError.errorDomain, code: CKError.Code.quotaExceeded.rawValue)]
+        ])
+        let partial = NSError(domain: CKError.errorDomain, code: CKError.Code.partialFailure.rawValue, userInfo: [
+            CKPartialErrorsByItemIDKey: ["zone": zone]
+        ])
+
+        XCTAssertEqual(DataIntegrityLog.partialErrorCodes(in: partial), String(CKError.Code.quotaExceeded.rawValue))
+    }
+
+    func testEventContextDoesNotUseSentrysTypeKey() {
+        XCTAssertEqual(DataIntegrityLog.eventContextKey("type"), "eventType")
+        XCTAssertEqual(DataIntegrityLog.eventContextKey("domain"), "domain")
+    }
+
     func testNoICloudAccountAtTheLastCheckPausesMirroring() {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let key = DataController.lastICloudAccountStatusKey

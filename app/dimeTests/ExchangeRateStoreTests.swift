@@ -261,6 +261,24 @@ final class ExchangeRateStoreTests: XCTestCase {
         XCTAssertEqual(makeStore().unitsPerDollar(of: "EUR", on: now), 0.9)
     }
 
+    func testChangesAreLookedForAtMostOncePerInterval() async {
+        let app = makeStore()
+        let widget = makeStore()
+        let now = date("2025-06-10")
+        XCTAssertNil(widget.unitsPerDollar(of: "EUR", on: now))
+
+        widget.reloadIfChanged()
+        stub(.currencyAPILatest, currencyAPI("2025-06-09", ["EUR": 0.9]))
+        await app.refresh(dates: [], now: now)
+
+        widget.reloadIfChanged()
+        XCTAssertNil(widget.unitsPerDollar(of: "EUR", on: now))
+
+        widget.changeCheckInterval = 0
+        widget.reloadIfChanged()
+        XCTAssertEqual(widget.unitsPerDollar(of: "EUR", on: now), 0.9)
+    }
+
     func testCorruptCacheIsDiscardedAndRefetched() async throws {
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("{not json".utf8).write(to: fileURL)
