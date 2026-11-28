@@ -136,11 +136,7 @@ struct InsightsView: View {
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 12) {
                             if let dashboard {
-                                InsightsDashboard(data: dashboard.data, incomeTracking: dashboard.key.incomeTracking, formatter: formatter, onSelectAccount: { choice in
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        insightsAccount = choice.key
-                                    }
-                                }) { selection in
+                                InsightsDashboard(data: dashboard.data, incomeTracking: dashboard.key.incomeTracking, formatter: formatter) { selection in
                                     route = selection
                                 }
                                 .id(dashboard.key.refreshID)
@@ -613,8 +609,15 @@ struct InsightsAccountTotal: Identifiable {
     let account: AccountChoice
     let amount: Double
     let share: Double
+    /// Its place by spending, which picks its grey: accounts have no colour of their own.
+    var rank = 0
+    var count = 1
 
     var id: String { account.key }
+
+    var shade: Color { InsightsAccountShade.colour(rank: rank, count: count) }
+
+    var iconColour: Color { InsightsAccountShade.iconColour(rank: rank, count: count) }
 
     static func make(from transactions: [Transaction], using converter: CurrencyConverter = .current()) -> [InsightsAccountTotal] {
         var totals = [AccountChoice: Double]()
@@ -624,11 +627,36 @@ struct InsightsAccountTotal: Identifiable {
         }
 
         let total = totals.values.reduce(0, +)
+        let spent = totals.filter { $0.value > 0 }
 
-        return totals
-            .filter { $0.value > 0 }
-            .map { InsightsAccountTotal(account: $0.key, amount: $0.value, share: total > 0 ? $0.value / total : 0) }
-            .sorted { $0.amount == $1.amount ? $0.account.key < $1.account.key : $0.amount > $1.amount }
+        return spent
+            .sorted { $0.value == $1.value ? $0.key.key < $1.key.key : $0.value > $1.value }
+            .enumerated()
+            .map { rank, entry in
+                InsightsAccountTotal(account: entry.key, amount: entry.value, share: total > 0 ? entry.value / total : 0, rank: rank, count: spent.count)
+            }
+    }
+}
+
+/// A monochrome ramp for accounts, from the text colour for the biggest share towards the card for the smallest:
+/// black to light grey in light mode, white to dark grey in dark mode.
+enum InsightsAccountShade {
+    private static func level(rank: Int, count: Int, dark: Bool) -> CGFloat {
+        let step = count > 1 ? CGFloat(min(rank, count - 1)) / CGFloat(count - 1) : 0
+        return dark ? 0.96 - step * 0.66 : 0.1 + step * 0.68
+    }
+
+    static func colour(rank: Int, count: Int) -> Color {
+        Color(UIColor { traits in
+            UIColor(white: level(rank: rank, count: count, dark: traits.userInterfaceStyle == .dark), alpha: 1)
+        })
+    }
+
+    /// Black or white, whichever reads on the account's grey.
+    static func iconColour(rank: Int, count: Int) -> Color {
+        Color(UIColor { traits in
+            level(rank: rank, count: count, dark: traits.userInterfaceStyle == .dark) > 0.55 ? .black : .white
+        })
     }
 }
 
@@ -637,6 +665,17 @@ func insightsCategoryChange(_ dataController: DataController, period: InsightsPe
     let previous = period.shifted(by: -1)
     let cutoff = period.isCurrent ? previous.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
     let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: slice.income, slice: slice).total(using: .current()).value
+
+    guard base > 0, amount > 0 else { return nil }
+
+    let percent = Int(((amount - base) / base * 100).rounded())
+    return percent == 0 ? nil : percent
+}
+
+func insightsAccountChange(_ dataController: DataController, period: InsightsPeriod, account: AccountChoice, amount: Double) -> Int? {
+    let previous = period.shifted(by: -1)
+    let cutoff = period.isCurrent ? previous.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
+    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: false, account: account).total(using: .current()).value
 
     guard base > 0, amount > 0 else { return nil }
 
@@ -906,7 +945,7 @@ func insightsLargestFirst(_ transactions: [Transaction]) -> [Transaction] {
 }
 
 /// Spending or income in a period, in the account Insights shows. Transfers are neither.
-func insightsTransactions(_ dataController: DataController, from start: Date, to end: Date, income: Bool?, slice: CategorySlice? = nil) -> [Transaction] {
+func insightsTransactions(_ dataController: DataController, from start: Date, to end: Date, income: Bool?, slice: CategorySlice? = nil, account: AccountChoice? = nil) -> [Transaction] {
     let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
 
     var predicates = [
@@ -925,6 +964,10 @@ func insightsTransactions(_ dataController: DataController, from start: Date, to
 
     if let slice {
         predicates.append(slice.predicate)
+    }
+
+    if let account {
+        predicates.append(account.predicate)
     }
 
     request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
@@ -982,7 +1025,6 @@ struct InsightsDashboard: View {
     let cashFlow: InsightsCashFlow?
     let recurring: [InsightsRecurringCharge]
     let accountTotals: [InsightsAccountTotal]
-    let onSelectAccount: ((AccountChoice) -> Void)?
 
     // Without income anywhere in the chart's window, income and net would only restate spending.
     var showsCashFlow: Bool {
@@ -1158,17 +1200,24 @@ struct InsightsDashboard: View {
 
     static let accountsCardID = "accountsCard"
 
+    // Laid out like Top categories, in greys: the card opens the breakdown, a row opens that account.
     var accountsCard: some View {
-        InsightsCard {
+        InsightsTappableCard {
+            onSelect(.allAccounts)
+        } content: {
             VStack(alignment: .leading, spacing: 0) {
-                InsightsCardTitle("Spending by account")
-                    .padding(.horizontal, 16)
-                    .padding(.top, 16)
-                    .padding(.bottom, 8)
+                VStack(alignment: .leading, spacing: 12) {
+                    InsightsCardTitle("Spending by account")
 
-                ForEach(accountTotals) { total in
+                    InsightsShareBar(accounts: accountTotals)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 13)
+
+                ForEach(accountTotals.prefix(3)) { total in
                     InsightsAccountRow(total: total, formatter: formatter) {
-                        onSelectAccount?(total.account)
+                        onSelect(.account(total.account))
                     }
                 }
             }
@@ -1239,12 +1288,11 @@ struct InsightsDashboard: View {
         }
     }
 
-    init(data: InsightsDashboardData, incomeTracking: Bool, formatter: InsightsFormatter, onSelectAccount: ((AccountChoice) -> Void)? = nil, onSelect: @escaping (InsightsRoute) -> Void) {
+    init(data: InsightsDashboardData, incomeTracking: Bool, formatter: InsightsFormatter, onSelect: @escaping (InsightsRoute) -> Void) {
         period = data.period
         self.incomeTracking = incomeTracking
         self.formatter = formatter
         self.onSelect = onSelect
-        self.onSelectAccount = onSelectAccount
         buckets = data.buckets
         spent = data.spent
         spentReport = data.spentReport
@@ -1435,6 +1483,35 @@ struct InsightsCategoryRing: View {
     }
 }
 
+struct InsightsAccountRing: View {
+    let accounts: [InsightsAccountTotal]
+    let formatter: InsightsFormatter
+    let onSelect: (AccountChoice) -> Void
+
+    var body: some View {
+        let shown = accounts.filter { $0.share >= 0.01 }
+        let shownTotal = shown.reduce(0) { $0 + $1.share }
+        var cursor = 0.0
+        let segments: [ArcRingSegment] = shownTotal > 0 ? shown.map { total in
+            let start = cursor
+            cursor += total.share / shownTotal
+            return ArcRingSegment(id: total.id, start: start, end: cursor, colour: total.shade, label: "\(total.account.name), \(formatter.string(total.amount))")
+        } : []
+
+        ArcRing(segments: segments, onSelect: { id in
+            if let total = shown.first(where: { $0.id == id }) {
+                onSelect(total.account)
+            }
+        }) {
+            InsightsAmountText(amount: accounts.reduce(0) { $0 + $1.amount }, formatter: formatter, font: .app(.title, weight: .semibold))
+
+            (Text("\(accounts.count) ") + Text(accounts.count == 1 ? "account" : "accounts"))
+                .font(.app(.subheadline, weight: .medium))
+                .foregroundColor(Color.SubtitleText)
+        }
+    }
+}
+
 struct ArcRingSegment: Identifiable {
     let id: String
     /// Where the segment starts and ends, as fractions of the whole arc.
@@ -1541,23 +1618,37 @@ struct ArcRing<Center: View>: View {
 }
 
 struct InsightsShareBar: View {
-    let categories: [InsightsCategoryTotal]
+    struct Segment: Identifiable {
+        let id: String
+        let share: Double
+        let colour: Color
+    }
+
+    let segments: [Segment]
 
     private let spacing: CGFloat = 2
     private let height: CGFloat = 14
 
+    init(categories: [InsightsCategoryTotal]) {
+        segments = categories.map { Segment(id: $0.id, share: $0.share, colour: $0.slice.tokenColour) }
+    }
+
+    init(accounts: [InsightsAccountTotal]) {
+        segments = accounts.map { Segment(id: $0.id, share: $0.share, colour: $0.shade) }
+    }
+
     var body: some View {
-        let shown = categories.filter { $0.share >= 0.01 }
+        let shown = segments.filter { $0.share >= 0.01 }
         let shownTotal = shown.reduce(0) { $0 + $1.share }
 
         GeometryReader { proxy in
             let available = proxy.size.width - spacing * CGFloat(max(0, shown.count - 1))
 
             HStack(spacing: spacing) {
-                ForEach(shown) { total in
+                ForEach(shown) { segment in
                     Rectangle()
-                        .fill(total.slice.tokenColour)
-                        .frame(width: max(6, available * total.share / max(shownTotal, 0.0001)))
+                        .fill(segment.colour)
+                        .frame(width: max(6, available * segment.share / max(shownTotal, 0.0001)))
                 }
             }
         }
@@ -1567,63 +1658,85 @@ struct InsightsShareBar: View {
     }
 }
 
-/// An account's spending with a bar for its share. Tapping it shows Insights for just that account.
+/// An account's spending, laid out like a category row with its grey for a tile.
 struct InsightsAccountRow: View {
     let total: InsightsAccountTotal
     let formatter: InsightsFormatter
-    let action: () -> Void
+    var action: (() -> Void)?
 
     var share: Int {
         Int((total.share * 100).rounded())
     }
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        AccountIconView(symbol: total.account.symbol)
-                            .font(.app(.subheadline, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-
-                        Text(total.account.name)
-                            .font(.app(.body, weight: .medium))
-                            .foregroundColor(Color.PrimaryText)
-                            .lineLimit(1)
-                    }
-
-                    Text("\(share)%")
-                        .font(.app(.subheadline))
-                        .foregroundColor(Color.SubtitleText)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 8)
-
-                    InsightsAmountText(amount: total.amount, formatter: formatter, font: .app(.body, weight: .medium))
-                        .layoutPriority(1)
+        Group {
+            if let action {
+                Button(action: action) {
+                    content
                 }
-
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(Color.PrimaryText.opacity(0.08))
-
-                        Capsule()
-                            .fill(Color.PrimaryText.opacity(0.55))
-                            .frame(width: max(6, proxy.size.width * total.share))
-                    }
-                }
-                .frame(height: 6)
+                .buttonStyle(.plain)
+            } else {
+                content
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(total.account.name), \(formatter.string(total.amount)), \(share) percent of spending")
-        .accessibilityHint(Text("Shows insights for this account"))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(action != nil ? .isButton : [])
+    }
+
+    var content: some View {
+        HStack(spacing: 12) {
+            InsightsAccountTile(total: total)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(total.account.name)
+                    .font(.app(.body, weight: .medium))
+                    .foregroundColor(Color.PrimaryText)
+                    .lineLimit(1)
+
+                Text("\(share)% of spending")
+                    .font(.app(.subheadline))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            InsightsAmountText(amount: total.amount, formatter: formatter, font: .app(.body, weight: .medium))
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The account's icon on its grey, the size and shape of a category's emoji tile.
+struct InsightsAccountTile: View {
+    let total: InsightsAccountTotal
+    var large = false
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: large ? 18 : 12, style: .continuous)
+                .fill(total.shade)
+
+            // A hidden emoji keeps the tile the same size as a category's.
+            Text("😄")
+                .font(.system(large ? .title : .title3))
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .padding(8)
+                .hidden()
+                .overlay {
+                    AccountIconView(symbol: total.account.symbol)
+                        .font(.app(large ? .title2 : .body, weight: .bold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .foregroundColor(total.iconColour)
+                }
+        }
+        .fixedSize(horizontal: true, vertical: true)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1989,6 +2102,8 @@ enum InsightsRoute: Identifiable, Hashable {
     case categoryBucket(CategorySlice, Date)
     case category(CategorySlice)
     case allCategories
+    case account(AccountChoice)
+    case allAccounts
     case largest
     case cashFlow
     case recurring
@@ -2003,6 +2118,10 @@ enum InsightsRoute: Identifiable, Hashable {
             return "category-\(slice.id)"
         case .allCategories:
             return "allCategories"
+        case let .account(account):
+            return "account-\(account.key)"
+        case .allAccounts:
+            return "allAccounts"
         case .largest:
             return "largest"
         case .cashFlow:
@@ -2093,6 +2212,10 @@ struct InsightsDetailSheet: View {
             return Text(slice.name)
         case .allCategories:
             return Text("Categories")
+        case let .account(account):
+            return Text(account.name)
+        case .allAccounts:
+            return Text("Accounts")
         case .largest:
             return Text("Largest Expenses")
         case .cashFlow:
@@ -2113,6 +2236,10 @@ struct InsightsDetailSheet: View {
             categoryContent(slice)
         case .allCategories:
             allCategoriesContent
+        case let .account(account):
+            accountContent(account)
+        case .allAccounts:
+            allAccountsContent
         case .largest:
             largestContent
         case .cashFlow:
@@ -2218,6 +2345,71 @@ struct InsightsDetailSheet: View {
                 }
             }
             .padding(.horizontal, 4)
+    }
+
+    // Spending only, like the card it opens from, coloured with the account's grey.
+    func accountContent(_ account: AccountChoice) -> some View {
+        let converter = CurrencyConverter.current()
+        let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
+        let totals = InsightsAccountTotal.make(from: expenses)
+        let summary = totals.first { $0.account == account } ?? InsightsAccountTotal(account: account, amount: 0, share: 0)
+        let items = expenses.filter { $0.accountChoice == account }
+        let share = Int((summary.share * 100).rounded())
+
+        let dates = dataController.getInsights(type: period.type, date: period.start, income: false, accounts: InsightsAccountFilter.predicate(in: dataController)).dates
+        var values = [Date: Double]()
+        for (index, bucketStart) in dates.enumerated() {
+            let bucketEnd = index + 1 < dates.count ? dates[index + 1] : period.end
+            values[bucketStart] = items.filter { $0.wrappedDate >= bucketStart && $0.wrappedDate < bucketEnd }.total(using: converter).value
+        }
+        let buckets = InsightsBucket.make(dates: dates, values: values, type: period.type)
+        let average = summary.amount / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
+        let change = insightsAccountChange(dataController, period: period, account: account, amount: summary.amount)
+
+        return VStack(spacing: 24) {
+            VStack(spacing: 12) {
+                InsightsAccountTile(total: summary, large: true)
+
+                InsightsSheetSummary(amount: summary.amount, formatter: formatter, caption: Text("\(share)%") + Text(" ") + Text("of spending") + changeCaption(change, increaseIsGood: false))
+            }
+
+            InsightsBarChart(buckets: buckets, average: average, colour: summary.shade, formatter: formatter)
+                .padding(.horizontal, 20)
+
+            InsightsTallyList(title: period.title, items: items.sorted { $0.wrappedDate > $1.wrappedDate }, formatter: formatter)
+        }
+    }
+
+    @ViewBuilder
+    var allAccountsContent: some View {
+        let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
+        let accounts = InsightsAccountTotal.make(from: expenses)
+
+        if accounts.isEmpty {
+            EmptyStateView(systemImage: "tray", title: "No transactions")
+                .fillsScrollViewport()
+        } else {
+            VStack(spacing: 20) {
+                InsightsAccountRing(accounts: accounts, formatter: formatter) { account in
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        path.append(.account(account))
+                    }
+                }
+
+                ConversionNote(report: expenses.total(using: .current()).report)
+
+                VStack(spacing: 0) {
+                    ForEach(accounts) { total in
+                        InsightsAccountRow(total: total, formatter: formatter) {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                path.append(.account(total.account))
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 4)
+            }
+        }
     }
 
     @ViewBuilder
