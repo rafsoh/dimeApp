@@ -31,7 +31,7 @@ jobs:
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 80
     # Write access only so the screenshots can be pushed to the ci-screenshots branch and shown on the pull request.
     permissions:
       contents: write
@@ -126,6 +126,8 @@ jobs:
         # A manual run takes the ones its screenshots input lists instead.
         if: (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '```ci-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.screenshots != '')
         continue-on-error: true
+        # Leaves time for the steps after it to save whatever shots were taken.
+        timeout-minutes: 25
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           RUN_SHOTS: ${{ inputs.screenshots }}
