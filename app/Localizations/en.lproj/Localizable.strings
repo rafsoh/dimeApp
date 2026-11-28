@@ -623,6 +623,10 @@
 "%@ paid off of %@." = "%@ paid off of %@.";
 "of %@ a month" = "of %@ a month";
 "of %@ this month" = "of %@ this month";
+"Next" = "Next";
+"What are you saving for?" = "What are you saving for?";
+"What are you paying off?" = "What are you paying off?";
+"Changes the name and icon" = "Changes the name and icon";
 "This month's %@ is put aside. %@ saved in all." = "This month's %@ is put aside. %@ saved in all.";
 "%@ to go this month. %@ saved in all." = "%@ to go this month. %@ saved in all.";
 "of %@ · reached" = "of %@ · reached";

@@ -664,6 +664,11 @@ struct SavingsEditorView: View {
         case amount, saved, deadline, rate, payment, reminder
     }
 
+    /// The editor's two pages: first the name and icon, then the sentence.
+    private enum Step: Hashable {
+        case name, details
+    }
+
     /// When a goal is for.
     private enum Timing: Hashable {
         case anyTime, byDate, everyMonth
@@ -696,6 +701,8 @@ struct SavingsEditorView: View {
     /// The day of the month to be reminded on, or 0 for never.
     @State private var reminderDay: Int
 
+    @State private var step: Step
+    @State private var showingIcons = false
     @State private var activeField: Field?
     @State private var showTimingMenu = false
     @State private var showToast = false
@@ -716,6 +723,12 @@ struct SavingsEditorView: View {
 
         switch target {
         case .new:
+            #if DEBUG
+            // Screenshots of the sentence skip the name page.
+            _step = State(initialValue: ProcessInfo.processInfo.arguments.contains("-editorFill") ? .details : .name)
+            #else
+            _step = State(initialValue: .name)
+            #endif
             _name = State(initialValue: "")
             _amount = State(initialValue: Entry())
             _saved = State(initialValue: Entry())
@@ -725,6 +738,7 @@ struct SavingsEditorView: View {
             _deadline = State(initialValue: nextYear)
             _reminderDay = State(initialValue: 0)
         case let .edit(account):
+            _step = State(initialValue: .details)
             _reminderDay = State(initialValue: SavingsReminders.day(for: account) ?? 0)
             _name = State(initialValue: account.wrappedName)
             _pickedSymbol = State(initialValue: account.wrappedSymbol)
@@ -801,21 +815,176 @@ struct SavingsEditorView: View {
     // MARK: Body
 
     var body: some View {
+        ZStack {
+            if step == .name {
+                namePage
+                    .transition(.asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)).combined(with: .opacity))
+            } else {
+                detailsPage
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .background(Color.PrimaryBackground)
+        .modifier(TransactionSheetPresentation())
+        .animation(.easeOut(duration: 0.2), value: showToast)
+        .animation(editorAnimation, value: activeField)
+        .animation(.easeInOut(duration: 0.2), value: timing)
+        .onChange(of: showToast) { newValue in
+            if newValue {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    showToast = false
+                }
+            }
+        }
+        #if DEBUG
+        .onAppear(perform: applyScreenshotArguments)
+        #endif
+        .sideBarSheet {
+            SideBarCloseItem { dismiss() }
+        }
+    }
+
+    // MARK: Name page
+
+    /// The first page: an icon and a name, laid out like the account editor.
+    var namePage: some View {
+        VStack(spacing: 0) {
+            HStack {
+                if editing == nil {
+                    GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
+                        dismiss()
+                    }
+                    .hiddenInSideBar()
+                } else {
+                    GlassIconButton(systemName: "chevron.left", accessibilityLabel: "Back") {
+                        goToDetails()
+                    }
+                }
+
+                Spacer()
+            }
+            .frame(height: 44)
+            .overlay {
+                if showToast {
+                    GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
+                } else {
+                    CategoryEditorTitle(title: title)
+                }
+            }
+
+            Spacer(minLength: 16)
+
+            iconTile
+
+            Text(isDebt ? "What are you paying off?" : "What are you saving for?")
+                .font(.app(.body, weight: .medium))
+                .foregroundColor(Color.SubtitleText)
+                .multilineTextAlignment(.center)
+                .padding(.top, 16)
+
+            Spacer(minLength: 16)
+
+            HStack(spacing: 10) {
+                NormalTextField(text: $name, placeholder: isDebt ? String(localized: "Debt Name") : String(localized: "Goal Name"), autofocus: true, action: next)
+                    .foregroundColor(Color.PrimaryText)
+                    .padding(.horizontal, 18)
+                    .frame(height: 50)
+                    .glassField(in: Capsule(), isFocused: !showingIcons)
+
+                CategoryConfirmButton(systemImage: editing == nil ? "arrow.right" : "checkmark", accessibilityLabel: editing == nil ? "Next" : "Done", action: next)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
+    }
+
+    /// The icon, where a category has its emoji. Tapping it swaps the keyboard for every icon.
+    private var iconTile: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+
+        return Button {
+            showingIcons = true
+        } label: {
+            AccountIconView(symbol: symbol)
+                .font(.system(size: 38, weight: .medium))
+                .foregroundColor(Color.PrimaryText)
+                .frame(width: 96, height: 96)
+                .glassField(in: shape, isFocused: showingIcons)
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Icon"))
+        .background {
+            AccountIconKeyboard(isActive: $showingIcons, selection: symbol) { picked in
+                withAnimation(.easeOut(duration: 0.15)) {
+                    pickedSymbol = picked
+                }
+            }
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// Checks the name, then moves on to the sentence. A new one opens straight on its amount.
+    func next() {
+        switch dataController.accountNameCheck(name, editing: editing.map(AccountChoice.account)) {
+        case .missingName:
+            flagError(title: String(localized: "Missing Name"), image: "character.cursor.ibeam", fields: [])
+            return
+        case .duplicateName:
+            flagError(title: String(localized: "Duplicate Name"), image: "character.cursor.ibeam", fields: [])
+            return
+        case .none:
+            break
+        }
+
+        goToDetails()
+
+        if editing == nil, amount.value == 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                withAnimation(editorAnimation) {
+                    activeField = .amount
+                }
+            }
+        }
+    }
+
+    private func goToDetails() {
+        UIApplication.shared.endEditing()
+        showingIcons = false
+        showToast = false
+        withAnimation(editorAnimation) {
+            step = .details
+        }
+    }
+
+    private func goToName() {
+        UIApplication.shared.endEditing()
+        showToast = false
+        withAnimation(editorAnimation) {
+            activeField = nil
+            step = .name
+        }
+    }
+
+    // MARK: Details page
+
+    /// The second page: the sentence, under the name and icon picked first.
+    var detailsPage: some View {
         GeometryReader { proxy in
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 24) {
-                    nameRow
+                VStack(alignment: .leading, spacing: 16) {
+                    sentence
 
-                    VStack(alignment: .leading, spacing: 16) {
-                        sentence
-
-                        if let hint {
-                            Text(hint)
-                                .font(.app(.body, weight: .medium))
-                                .foregroundColor(Color.SubtitleText)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .transition(.opacity)
-                        }
+                    if let hint {
+                        Text(hint)
+                            .font(.app(.body, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -845,72 +1014,73 @@ struct SavingsEditorView: View {
             .padding(.horizontal, 20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .background(Color.PrimaryBackground)
-        .modifier(TransactionSheetPresentation())
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .animation(editorAnimation, value: activeField)
-        .animation(.easeInOut(duration: 0.2), value: timing)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
-        #if DEBUG
-        .onAppear {
-            if editing == nil, ProcessInfo.processInfo.arguments.contains("-editorFill") {
-                if isDebt {
-                    name = "Student loan"
-                    amount = Self.entry(DemoLocale.amount(8_400))
-                    rate = Entry(value: 4.5, isEditingDecimal: true, decimals: .first)
-                    payment = Self.entry(DemoLocale.amount(250))
-                    reminderDay = 20
-                } else {
-                    name = "Wedding"
-                    amount = Self.entry(DemoLocale.amount(12_000))
-                    saved = Self.entry(DemoLocale.amount(1_500))
-                    timing = .byDate
-                    deadline = Calendar.current.date(byAdding: .month, value: 18, to: Date.now) ?? deadline
-                    reminderDay = 1
-                }
-            }
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                UIApplication.shared.endEditing()
-                switch PlanScreenshot.value(after: "-editorField") {
-                case "amount":
-                    activeField = .amount
-                case "saved":
-                    activeField = .saved
-                case "deadline":
-                    activeField = .deadline
-                case "rate":
-                    activeField = .rate
-                case "payment":
-                    activeField = .payment
-                case "reminder":
-                    activeField = .reminder
-                case "timing":
-                    showTimingMenu = true
-                default:
-                    break
-                }
-            }
-        }
-        #endif
-        .sideBarSheet {
-            SideBarCloseItem { dismiss() }
-        }
     }
 
+    #if DEBUG
+    /// `-editorFill` fills in an example and opens on the sentence, `-editorField` opens one of its parts, and
+    /// `-editorIcons` shows the icons on the name page.
+    private func applyScreenshotArguments() {
+        if editing == nil, ProcessInfo.processInfo.arguments.contains("-editorFill") {
+            if isDebt {
+                name = "Student loan"
+                amount = Self.entry(DemoLocale.amount(8_400))
+                rate = Entry(value: 4.5, isEditingDecimal: true, decimals: .first)
+                payment = Self.entry(DemoLocale.amount(250))
+                reminderDay = 20
+            } else {
+                name = "Wedding"
+                amount = Self.entry(DemoLocale.amount(12_000))
+                saved = Self.entry(DemoLocale.amount(1_500))
+                timing = .byDate
+                deadline = Calendar.current.date(byAdding: .month, value: 18, to: Date.now) ?? deadline
+                reminderDay = 1
+            }
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            if step == .details {
+                UIApplication.shared.endEditing()
+            }
+            switch PlanScreenshot.value(after: "-editorField") {
+            case "amount":
+                activeField = .amount
+            case "saved":
+                activeField = .saved
+            case "deadline":
+                activeField = .deadline
+            case "rate":
+                activeField = .rate
+            case "payment":
+                activeField = .payment
+            case "reminder":
+                activeField = .reminder
+            case "timing":
+                showTimingMenu = true
+            default:
+                break
+            }
+
+            if ProcessInfo.processInfo.arguments.contains("-editorIcons") {
+                showingIcons = true
+            }
+        }
+    }
+    #endif
+
+    /// Back to the name page for a new one, or close for one being edited. The title is the icon and name
+    /// picked on the first page, and changes them.
     var header: some View {
         HStack {
-            GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
-                dismiss()
+            if editing == nil {
+                GlassIconButton(systemName: "chevron.left", accessibilityLabel: "Back") {
+                    goToName()
+                }
+            } else {
+                GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
+                    dismiss()
+                }
+                .hiddenInSideBar()
             }
-            .hiddenInSideBar()
 
             Spacer()
         }
@@ -919,7 +1089,22 @@ struct SavingsEditorView: View {
             if showToast {
                 GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
             } else {
-                CategoryEditorTitle(title: title)
+                Button {
+                    goToName()
+                } label: {
+                    HStack(spacing: 8) {
+                        AccountIconView(symbol: symbol)
+                        Text(name)
+                            .lineLimit(1)
+                    }
+                    .font(.app(.title3, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundColor(Color.PrimaryText)
+                    .padding(.horizontal, 56)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Changes the name and icon"))
             }
         }
     }
@@ -934,39 +1119,6 @@ struct SavingsEditorView: View {
             return "New Goal"
         default:
             return "Edit Goal"
-        }
-    }
-
-    /// The icon, which opens every icon, and the name.
-    var nameRow: some View {
-        HStack(spacing: 10) {
-            Menu {
-                ForEach(AccountIcons.all, id: \.self) { icon in
-                    Button {
-                        pickedSymbol = icon
-                    } label: {
-                        Image(systemName: AccountIcons.displayable(icon))
-                    }
-                }
-            } label: {
-                AccountIconView(symbol: symbol)
-                    .font(.app(.title3, weight: .semibold))
-                    .foregroundColor(Color.PrimaryText)
-                    .frame(width: 50, height: 50)
-                    .contentShape(Circle())
-            }
-            .glassBackground(in: Circle(), tint: .glassTint)
-            .accessibilityLabel("Icon")
-            .simultaneousGesture(TapGesture().onEnded { closeField() })
-
-            NormalTextField(text: $name, placeholder: isDebt ? String(localized: "Debt Name") : String(localized: "Goal Name"), autofocus: editing == nil) {
-                UIApplication.shared.endEditing()
-            }
-            .foregroundColor(Color.PrimaryText)
-            .padding(.horizontal, 18)
-            .frame(height: 50)
-            .glassField(in: Capsule(), isFocused: false)
-            .simultaneousGesture(TapGesture().onEnded { closeField() })
         }
     }
 
