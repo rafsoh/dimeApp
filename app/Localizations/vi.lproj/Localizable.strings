@@ -262,6 +262,7 @@
 "Type 2" = "Kiểu 2";
 "Close and reload app for change to take effect." = "Đóng và mở lại ứng dụng để áp dụng thay đổi.";
 "Enable Notifications" = "Bật thông báo";
+"Enable App Lock" = "Bật Khóa ứng dụng";
 "Every morning (8:00 AM)" = "Mỗi sáng (8:00)";
 "Every evening (8:00 PM)" = "Mỗi tối (20:00)";
 "Custom Time" = "Giờ tùy chỉnh";

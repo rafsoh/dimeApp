@@ -262,6 +262,7 @@
 "Type 2" = "แบบที่ 2";
 "Close and reload app for change to take effect." = "ปิดแล้วเปิดแอปใหม่เพื่อให้การเปลี่ยนแปลงมีผล";
 "Enable Notifications" = "เปิดการแจ้งเตือน";
+"Enable App Lock" = "เปิดการล็อกแอป";
 "Every morning (8:00 AM)" = "ทุกเช้า (8:00 น.)";
 "Every evening (8:00 PM)" = "ทุกเย็น (20:00 น.)";
 "Custom Time" = "เวลาที่กำหนดเอง";

@@ -262,6 +262,7 @@
 "Type 2" = "வகை 2";
 "Close and reload app for change to take effect." = "மாற்றம் நடைமுறைக்கு வர ஆப்ஸை மூடி மீண்டும் திறங்கள்.";
 "Enable Notifications" = "அறிவிப்புகளை இயக்கு";
+"Enable App Lock" = "ஆப் பூட்டை இயக்கு";
 "Every morning (8:00 AM)" = "ஒவ்வொரு காலையும் (8:00 AM)";
 "Every evening (8:00 PM)" = "ஒவ்வொரு மாலையும் (8:00 PM)";
 "Custom Time" = "தனிப்பயன் நேரம்";

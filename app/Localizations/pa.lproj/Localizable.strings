@@ -262,6 +262,7 @@
 "Type 2" = "ਕਿਸਮ 2";
 "Close and reload app for change to take effect." = "ਬਦਲਾਅ ਲਾਗੂ ਕਰਨ ਲਈ ਐਪ ਬੰਦ ਕਰਕੇ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।";
 "Enable Notifications" = "ਸੂਚਨਾਵਾਂ ਚਾਲੂ ਕਰੋ";
+"Enable App Lock" = "ਐਪ ਲੌਕ ਚਾਲੂ ਕਰੋ";
 "Every morning (8:00 AM)" = "ਹਰ ਸਵੇਰ (8:00 AM)";
 "Every evening (8:00 PM)" = "ਹਰ ਸ਼ਾਮ (8:00 PM)";
 "Custom Time" = "ਕਸਟਮ ਸਮਾਂ";

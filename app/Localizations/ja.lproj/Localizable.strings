@@ -261,6 +261,7 @@
 "Type 2" = "タイプ2";
 "Close and reload app for change to take effect." = "変更を反映するには、アプリを閉じて開き直してください。";
 "Enable Notifications" = "通知をオンにする";
+"Enable App Lock" = "アプリロックをオン";
 "Every morning (8:00 AM)" = "毎朝（8:00）";
 "Every evening (8:00 PM)" = "毎晩（20:00）";
 "Custom Time" = "時刻を指定";

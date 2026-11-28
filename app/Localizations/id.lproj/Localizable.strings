@@ -262,6 +262,7 @@
 "Type 2" = "Tipe 2";
 "Close and reload app for change to take effect." = "Tutup dan buka ulang app agar perubahan berlaku.";
 "Enable Notifications" = "Aktifkan Notifikasi";
+"Enable App Lock" = "Aktifkan Kunci Aplikasi";
 "Every morning (8:00 AM)" = "Setiap pagi (08.00)";
 "Every evening (8:00 PM)" = "Setiap malam (20.00)";
 "Custom Time" = "Waktu Kustom";

@@ -262,6 +262,7 @@
 "Type 2" = "ವಿಧ 2";
 "Close and reload app for change to take effect." = "ಬದಲಾವಣೆ ಜಾರಿಗೆ ಬರಲು ಆ್ಯಪ್ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.";
 "Enable Notifications" = "ಅಧಿಸೂಚನೆಗಳನ್ನು ಆನ್ ಮಾಡಿ";
+"Enable App Lock" = "ಆ್ಯಪ್ ಲಾಕ್ ಆನ್ ಮಾಡಿ";
 "Every morning (8:00 AM)" = "ಪ್ರತಿದಿನ ಬೆಳಿಗ್ಗೆ (8:00 AM)";
 "Every evening (8:00 PM)" = "ಪ್ರತಿದಿನ ಸಂಜೆ (8:00 PM)";
 "Custom Time" = "ಕಸ್ಟಮ್ ಸಮಯ";

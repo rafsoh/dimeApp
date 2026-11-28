@@ -262,6 +262,7 @@
 "Type 2" = "ধরন ২";
 "Close and reload app for change to take effect." = "পরিবর্তন কার্যকর করতে অ্যাপ বন্ধ করে আবার খুলুন।";
 "Enable Notifications" = "বিজ্ঞপ্তি চালু করুন";
+"Enable App Lock" = "অ্যাপ লক চালু করুন";
 "Every morning (8:00 AM)" = "প্রতি সকালে (8:00 AM)";
 "Every evening (8:00 PM)" = "প্রতি সন্ধ্যায় (8:00 PM)";
 "Custom Time" = "কাস্টম সময়";

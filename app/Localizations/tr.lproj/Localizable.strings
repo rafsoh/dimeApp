@@ -261,6 +261,7 @@
 "Type 2" = "Tür 2";
 "Close and reload app for change to take effect." = "Değişikliğin geçerli olması için uygulamayı kapatıp yeniden aç.";
 "Enable Notifications" = "Bildirimleri aç";
+"Enable App Lock" = "Uygulama Kilidini Aç";
 "Every morning (8:00 AM)" = "Her sabah (08:00)";
 "Every evening (8:00 PM)" = "Her akşam (20:00)";
 "Custom Time" = "Özel saat";

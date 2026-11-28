@@ -261,6 +261,7 @@
 "Type 2" = "Typ 2";
 "Close and reload app for change to take effect." = "Schließe die App und öffne sie neu, damit die Änderung wirksam wird.";
 "Enable Notifications" = "Mitteilungen aktivieren";
+"Enable App Lock" = "App-Sperre aktivieren";
 "Every morning (8:00 AM)" = "Jeden Morgen (8:00 Uhr)";
 "Every evening (8:00 PM)" = "Jeden Abend (20:00 Uhr)";
 "Custom Time" = "Eigene Uhrzeit";

@@ -194,6 +194,7 @@
 		E4B0A0022B11000100C8C001 /* ExportPeriodSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B0A0012B11000100C8C001 /* ExportPeriodSheet.swift */; };
 		53D6BDD02AF73C4300F5728E /* SettingsNumberEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D6BDCF2AF73C4300F5728E /* SettingsNumberEntryView.swift */; };
 		53D6BDD22AF73C5D00F5728E /* SettingsNotificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D6BDD12AF73C5D00F5728E /* SettingsNotificationView.swift */; };
+		9D1A79D9FADB494049B0207B /* SettingsAuthenticationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFACE0A4502457EC7CF40AA0 /* SettingsAuthenticationView.swift */; };
 		53D6BDD42AF73CA100F5728E /* SettingsFeatureLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D6BDD32AF73CA100F5728E /* SettingsFeatureLabView.swift */; };
 		53D6BDD62AF73CE400F5728E /* SettingsUpcomingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D6BDD52AF73CE400F5728E /* SettingsUpcomingView.swift */; };
 		53D6BDD82AF73CFC00F5728E /* SettingsEraseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D6BDD72AF73CFC00F5728E /* SettingsEraseView.swift */; };
@@ -454,6 +455,7 @@
 		E4B0A0012B11000100C8C001 /* ExportPeriodSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportPeriodSheet.swift; sourceTree = "<group>"; };
 		53D6BDCF2AF73C4300F5728E /* SettingsNumberEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsNumberEntryView.swift; sourceTree = "<group>"; };
 		53D6BDD12AF73C5D00F5728E /* SettingsNotificationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsNotificationView.swift; sourceTree = "<group>"; };
+		FFACE0A4502457EC7CF40AA0 /* SettingsAuthenticationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAuthenticationView.swift; sourceTree = "<group>"; };
 		53D6BDD32AF73CA100F5728E /* SettingsFeatureLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFeatureLabView.swift; sourceTree = "<group>"; };
 		53D6BDD52AF73CE400F5728E /* SettingsUpcomingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUpcomingView.swift; sourceTree = "<group>"; };
 		53D6BDD72AF73CFC00F5728E /* SettingsEraseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEraseView.swift; sourceTree = "<group>"; };
@@ -914,6 +916,7 @@
 				53D6BDCD2AF73BDA00F5728E /* SettingsWeekStartView.swift */,
 				E4B0A0012B11000100C8C001 /* ExportPeriodSheet.swift */,
 				53D6BDD12AF73C5D00F5728E /* SettingsNotificationView.swift */,
+				FFACE0A4502457EC7CF40AA0 /* SettingsAuthenticationView.swift */,
 				53D6BDD32AF73CA100F5728E /* SettingsFeatureLabView.swift */,
 				53D6BDD52AF73CE400F5728E /* SettingsUpcomingView.swift */,
 				53D6BDE02AF73FAB00F5728E /* SettingsSubviewModifier.swift */,
@@ -1532,6 +1535,7 @@
 				536FA6C32A7F941B00C52490 /* BudgetInsightsIntent.swift in Sources */,
 				53980E5C28A77B62009CC4E2 /* Helper.swift in Sources */,
 				53D6BDD22AF73C5D00F5728E /* SettingsNotificationView.swift in Sources */,
+				9D1A79D9FADB494049B0207B /* SettingsAuthenticationView.swift in Sources */,
 				53A4147928B6625D008C30E7 /* AppDelegate.swift in Sources */,
 				5327D2DD287C6B5F00F76ADF /* InsightsView.swift in Sources */,
 				53A839BD28D35738006F227C /* SKProduct-LocalizedPrice.swift in Sources */,

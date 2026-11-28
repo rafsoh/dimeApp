@@ -261,6 +261,7 @@
 "Type 2" = "類型 2";
 "Close and reload app for change to take effect." = "關閉並重新開啟 App 後才會套用變更。";
 "Enable Notifications" = "開啟通知";
+"Enable App Lock" = "開啟 App 鎖定";
 "Every morning (8:00 AM)" = "每天早上（上午 8:00）";
 "Every evening (8:00 PM)" = "每天晚上（晚上 8:00）";
 "Custom Time" = "自訂時間";
