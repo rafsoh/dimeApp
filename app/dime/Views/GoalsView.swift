@@ -461,10 +461,11 @@ struct SavingsDetailSheet: View {
                     Text(summary.status)
                         .font(.app(.footnote, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.8)
                         .padding(.top, 6)
-                        .padding(.horizontal, 30)
+                        .padding(.horizontal, 24)
                 }
             }
             .accessibilityElement(children: .combine)

@@ -59,8 +59,9 @@ struct SavingsSummary {
 
             if goal.repeatsMonthly {
                 amount = max(goal.savedThisMonth, 0)
-                word = String(localized: "this month")
-                status = String(localized: "of \(formatter.whole(goal.target)) a month")
+                // "saved" fits a two-column tile where "this month" gets cut off; the status says it's this month's.
+                word = String(localized: "saved")
+                status = String(localized: "of \(formatter.whole(goal.target)) this month")
                 detail = goal.isReached
                     ? String(localized: "This month's \(formatter.whole(goal.target)) is put aside. \(formatter.whole(goal.saved)) saved in all.")
                     : String(localized: "\(formatter.money(goal.remaining)) to go this month. \(formatter.whole(goal.saved)) saved in all.")

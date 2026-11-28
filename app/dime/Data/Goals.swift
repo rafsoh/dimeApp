@@ -64,7 +64,9 @@ extension Account {
 
     /// Where a debt stands today.
     func debtStatus(using converter: CurrencyConverter, now: Date = .now) -> DebtStatus {
-        DebtStatus(owed: -balance(using: converter, asOf: now).value, borrowed: targetAmount, yearlyRate: interestRate, payment: paymentAmount)
+        let owed = -balance(using: converter, asOf: now).value
+        // New charges can take it past what was first owed, like a card: count from the most it's been, not below it.
+        return DebtStatus(owed: owed, borrowed: targetAmount > 0 ? max(targetAmount, owed) : 0, yearlyRate: interestRate, payment: paymentAmount)
     }
 }
 
