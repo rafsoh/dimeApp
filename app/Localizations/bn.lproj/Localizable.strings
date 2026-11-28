@@ -582,6 +582,7 @@
 "Delete Transfer?" = "এই ট্রান্সফার মুছে ফেলবেন?";
 "Duplicate Name" = "এই নাম আগেই আছে";
 "Edit Account" = "অ্যাকাউন্ট সম্পাদনা";
+"Edit Accounts" = "অ্যাকাউন্ট সম্পাদনা";
 "Edits the account" = "অ্যাকাউন্টটি সম্পাদনা করে";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "এখন পর্যন্ত আপনি যা লিখেছেন সবই %@-এ আছে। নাম বদলাতে এতে ট্যাপ করুন, অথবা নিচে একটি অ্যাকাউন্ট যোগ করুন।";
 "Filed under %@" = "%@-এ রাখা হয়েছে";

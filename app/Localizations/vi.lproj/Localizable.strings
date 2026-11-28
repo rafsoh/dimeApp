@@ -582,6 +582,7 @@
 "Delete Transfer?" = "Xóa khoản chuyển này?";
 "Duplicate Name" = "Tên đã tồn tại";
 "Edit Account" = "Sửa tài khoản";
+"Edit Accounts" = "Sửa tài khoản";
 "Edits the account" = "Sửa tài khoản";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "Mọi thứ bạn đã ghi đến giờ đều nằm trong %@. Chạm vào để đổi tên, hoặc thêm tài khoản bên dưới.";
 "Filed under %@" = "Đã xếp vào %@";

@@ -582,6 +582,7 @@
 "Delete Transfer?" = "ఈ బదిలీని తొలగించాలా?";
 "Duplicate Name" = "ఈ పేరు ఇప్పటికే ఉంది";
 "Edit Account" = "ఖాతాను సవరించండి";
+"Edit Accounts" = "ఖాతాలను సవరించండి";
 "Edits the account" = "ఖాతాను సవరిస్తుంది";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "ఇప్పటివరకు మీరు నమోదు చేసినవన్నీ %@లో ఉన్నాయి. పేరు మార్చడానికి దాన్ని నొక్కండి, లేదా కింద ఒక ఖాతాను జోడించండి.";
 "Filed under %@" = "%@లో ఉంచబడింది";

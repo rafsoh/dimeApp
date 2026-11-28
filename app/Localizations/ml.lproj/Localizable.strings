@@ -582,6 +582,7 @@
 "Delete Transfer?" = "ഈ ട്രാൻസ്ഫർ ഇല്ലാതാക്കണോ?";
 "Duplicate Name" = "ഈ പേര് ഇതിനകം ഉണ്ട്";
 "Edit Account" = "അക്കൗണ്ട് എഡിറ്റ് ചെയ്യുക";
+"Edit Accounts" = "അക്കൗണ്ടുകൾ എഡിറ്റ് ചെയ്യുക";
 "Edits the account" = "അക്കൗണ്ട് എഡിറ്റ് ചെയ്യുന്നു";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "ഇതുവരെ നിങ്ങൾ രേഖപ്പെടുത്തിയതെല്ലാം %@-ൽ ആണ്. പേര് മാറ്റാൻ അതിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ താഴെ ഒരു അക്കൗണ്ട് ചേർക്കുക.";
 "Filed under %@" = "%@-ൽ ചേർത്തു";

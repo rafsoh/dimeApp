@@ -582,6 +582,7 @@
 "Delete Transfer?" = "यह ट्रांसफ़र डिलीट करें?";
 "Duplicate Name" = "यह नाम पहले से है";
 "Edit Account" = "खाता बदलें";
+"Edit Accounts" = "खाते बदलें";
 "Edits the account" = "खाते में बदलाव करता है";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "अब तक आपने जो भी दर्ज किया है, वह %@ में है। नाम बदलने के लिए उस पर टैप करें, या नीचे एक खाता जोड़ें।";
 "Filed under %@" = "%@ में रखा गया";

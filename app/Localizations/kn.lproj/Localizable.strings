@@ -582,6 +582,7 @@
 "Delete Transfer?" = "ಈ ವರ್ಗಾವಣೆಯನ್ನು ಅಳಿಸಬೇಕೇ?";
 "Duplicate Name" = "ಈ ಹೆಸರು ಈಗಾಗಲೇ ಇದೆ";
 "Edit Account" = "ಖಾತೆ ಸಂಪಾದಿಸಿ";
+"Edit Accounts" = "ಖಾತೆಗಳನ್ನು ಸಂಪಾದಿಸಿ";
 "Edits the account" = "ಖಾತೆಯನ್ನು ಸಂಪಾದಿಸುತ್ತದೆ";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "ಇಲ್ಲಿಯವರೆಗೆ ನೀವು ದಾಖಲಿಸಿದ ಎಲ್ಲವೂ %@ ನಲ್ಲಿದೆ. ಹೆಸರು ಬದಲಾಯಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಕೆಳಗೆ ಖಾತೆಯನ್ನು ಸೇರಿಸಿ.";
 "Filed under %@" = "%@ ನಲ್ಲಿ ಇರಿಸಲಾಗಿದೆ";

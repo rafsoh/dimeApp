@@ -582,6 +582,7 @@
 "Delete Transfer?" = "ลบรายการโอนนี้หรือไม่";
 "Duplicate Name" = "ชื่อซ้ำ";
 "Edit Account" = "แก้ไขบัญชี";
+"Edit Accounts" = "แก้ไขบัญชี";
 "Edits the account" = "แก้ไขบัญชี";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "ทุกอย่างที่คุณบันทึกมาจนถึงตอนนี้อยู่ใน%@ แตะเพื่อเปลี่ยนชื่อ หรือเพิ่มบัญชีด้านล่าง";
 "Filed under %@" = "จัดไว้ใน%@แล้ว";
