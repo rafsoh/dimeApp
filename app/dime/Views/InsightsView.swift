@@ -232,7 +232,7 @@ struct InsightsView: View {
             }
         }
         .onAppear {
-            // `-insightsSheet category|categories|cashFlow|recurring` opens that sheet, for screenshots.
+            // `-insightsSheet category|categories|accounts|account|cashFlow|recurring` opens that sheet, for screenshots.
             let arguments = ProcessInfo.processInfo.arguments
 
             // `-insightsTimeFrame 1|2|3` shows weeks, months or years, and `-insightsOffset -1` steps back that many periods.
@@ -255,6 +255,13 @@ struct InsightsView: View {
                 route = .cashFlow
             } else if value == "recurring" {
                 route = .recurring
+            } else if value == "accounts" {
+                route = .allAccounts
+            } else if value == "account" {
+                let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
+                if let top = InsightsAccountTotal.make(from: expenses).first {
+                    route = .account(top.account)
+                }
             } else {
                 let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
                 if let top = InsightsCategoryTotal.make(from: expenses).first {
