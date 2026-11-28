@@ -154,7 +154,9 @@ final class ExchangeRateStore: ExchangeRateProviding {
     var maximumRequestsPerRefresh = 40
     /// How long `reloadIfChanged` trusts its last look at the file. Views convert on every body, and checking the
     /// file's date each time was a file system call on the main thread that hung for seconds (DIME-IOS-14).
-    var changeCheckInterval: TimeInterval = 5
+    /// Only the app writes the file, and it updates its own cache as it does, so the app can wait. The widgets and
+    /// intents look every time: the app reloads their timelines right after saving new rates.
+    var changeCheckInterval: TimeInterval = Bundle.main.bundleURL.pathExtension == "appex" ? 0 : 5
     var delayBetweenRequests: TimeInterval = 0.25
 
     private let session: URLSession

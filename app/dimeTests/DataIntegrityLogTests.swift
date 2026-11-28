@@ -33,6 +33,12 @@ final class DataIntegrityLogTests: XCTestCase {
         ])
 
         XCTAssertEqual(DataIntegrityLog.partialErrorCodes(in: partial), String(CKError.Code.quotaExceeded.rawValue))
+
+        // Only CloudKit's own code 2 is left out.
+        let posix = NSError(domain: CKError.errorDomain, code: CKError.Code.partialFailure.rawValue, userInfo: [
+            CKPartialErrorsByItemIDKey: ["record": NSError(domain: NSPOSIXErrorDomain, code: 2)]
+        ])
+        XCTAssertEqual(DataIntegrityLog.partialErrorCodes(in: posix), "2")
     }
 
     func testEventContextDoesNotUseSentrysTypeKey() {

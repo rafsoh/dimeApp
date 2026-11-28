@@ -305,7 +305,10 @@ enum DataIntegrityLog {
 
             if let partial = next.userInfo[CKPartialErrorsByItemIDKey] as? [AnyHashable: Any] {
                 for case let itemError as NSError in partial.values.prefix(50) {
-                    codes.insert(itemError.code)
+                    // CKError 2 itself only says some records failed; the codes under it are the useful part.
+                    if !(itemError.domain == CKError.errorDomain && itemError.code == CKError.Code.partialFailure.rawValue) {
+                        codes.insert(itemError.code)
+                    }
 
                     // A zone's failure can itself be a partial failure of its records.
                     if itemError.userInfo[CKPartialErrorsByItemIDKey] != nil || itemError.userInfo[NSUnderlyingErrorKey] != nil {
@@ -323,8 +326,6 @@ enum DataIntegrityLog {
             }
         }
 
-        // CKError 2 itself only says some records failed; the codes under it are the useful part.
-        codes.remove(CKError.Code.partialFailure.rawValue)
         return codes.sorted().prefix(5).map(String.init).joined(separator: "_")
     }
 

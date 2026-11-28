@@ -253,9 +253,14 @@ struct TransactionView: View {
 
     @State private var selectedCurrency: String?
     @State private var showCurrencyPicker = false
-    /// A new entry's starting currency, chosen once when the page opens. Choosing it reads the app group's settings,
-    /// and the body asks for the currency many times; doing that on each one hung the main thread (DIME-IOS-13, 14).
-    @State private var newEntryCurrency: String?
+    /// A new entry's starting currency, chosen once for the page. Choosing it reads the app group's settings, and
+    /// the body asks for the currency many times; doing that on each one hung the main thread (DIME-IOS-13, 14).
+    /// A state object is made once however often the page's parent re-creates it, and an edit never reads it.
+    @StateObject private var newEntryCurrency = NewEntryCurrency()
+
+    private final class NewEntryCurrency: ObservableObject {
+        lazy var code: String = DataController.shared.currencyForNewEntry()
+    }
 
     var transactionCurrency: String {
         if let selectedCurrency {
@@ -270,7 +275,7 @@ struct TransactionView: View {
             return (editedTemplate.currencyCode ?? currency).uppercased()
         }
 
-        return newEntryCurrency ?? dataController.currencyForNewEntry()
+        return newEntryCurrency.code
     }
 
     var usesMainCurrency: Bool {
@@ -1453,7 +1458,6 @@ struct TransactionView: View {
             _date = State(initialValue: transaction.date ?? Date.now)
         } else {
             _account = State(initialValue: AccountPreferences.lastUsed(among: DataController.shared.accounts()))
-            _newEntryCurrency = State(initialValue: DataController.shared.currencyForNewEntry())
         }
         self.toEdit = toEdit
         template = nil
@@ -1466,7 +1470,6 @@ struct TransactionView: View {
         }
 
         _account = State(initialValue: AccountPreferences.lastUsed(among: DataController.shared.accounts()))
-        _newEntryCurrency = State(initialValue: DataController.shared.currencyForNewEntry())
         toEdit = nil
         template = nil
     }
@@ -1483,7 +1486,6 @@ struct TransactionView: View {
             }
         } else {
             _account = State(initialValue: AccountPreferences.lastUsed(among: DataController.shared.accounts()))
-            _newEntryCurrency = State(initialValue: DataController.shared.currencyForNewEntry())
         }
 
         toEdit = nil

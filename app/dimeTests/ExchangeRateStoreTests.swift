@@ -267,6 +267,7 @@ final class ExchangeRateStoreTests: XCTestCase {
         let now = date("2025-06-10")
         XCTAssertNil(widget.unitsPerDollar(of: "EUR", on: now))
 
+        widget.changeCheckInterval = .infinity
         widget.reloadIfChanged()
         stub(.currencyAPILatest, currencyAPI("2025-06-09", ["EUR": 0.9]))
         await app.refresh(dates: [], now: now)

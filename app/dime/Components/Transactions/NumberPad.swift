@@ -388,7 +388,9 @@ struct NumberPadTextView: View {
         var action: () -> Void
     }
 
-    @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
+    // The shared instance: a new UserDefaults on every init was part of the settings work in DIME-IOS-1D.
+    // Only Settings' preview leaves `currencyCode` nil and reads this.
+    @AppStorage("currency", store: CurrencyConverter.appGroupDefaults) var currency: String = Locale.current.currencyCode ?? "USD"
     var currencySymbol: String {
         guard let currencyCode else {
             return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
