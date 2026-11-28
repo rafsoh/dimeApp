@@ -854,7 +854,9 @@ class DataController: ObservableObject {
                     message: "CloudKit sync failed",
                     numbers: numbers,
                     flags: flags,
-                    tokens: tokens
+                    tokens: tokens,
+                    // Most partial failures arrived with no per-record codes, so nothing said what failed (DIME-IOS-15).
+                    chainOf: error
                 )
             }
 
@@ -1300,7 +1302,7 @@ class DataController: ObservableObject {
         occurrence.account = transaction.account
         occurrence.amount = transaction.wrappedAmount
         // A missing currency would follow later changes of the main currency, so new rows always name one.
-        occurrence.currencyCode = transaction.currencyCode ?? currencyConverter.mainCurrency
+        occurrence.currencyCode = transaction.currencyCode ?? mainCurrency
         occurrence.date = date
         occurrence.id = UUID()
         occurrence.income = transaction.income
@@ -1576,7 +1578,7 @@ class DataController: ObservableObject {
     /// Logs a transaction now with the template's details. It keeps no link to the template.
     @discardableResult
     func logQuickAddTemplate(_ template: TemplateTransaction) -> Transaction {
-        newTransaction(note: template.wrappedNote, category: template.category, income: template.income, amount: template.amount, currencyCode: template.currencyCode ?? currencyConverter.mainCurrency, account: template.account, date: Date.now, repeatType: 0, repeatCoefficient: 1, delay: false)
+        newTransaction(note: template.wrappedNote, category: template.category, income: template.income, amount: template.amount, currencyCode: template.currencyCode ?? mainCurrency, account: template.account, date: Date.now, repeatType: 0, repeatCoefficient: 1, delay: false)
     }
 
     // MARK: Accounts
@@ -2247,24 +2249,29 @@ class DataController: ObservableObject {
         .current()
     }
 
+    /// The main currency, without the exchange rates `currencyConverter` loads.
+    var mainCurrency: String {
+        CurrencyConverter.currentMainCurrency()
+    }
+
     // In a shared store participants may have different main currencies, so a missing currency would be
     // ambiguous: every new transaction names its currency. Shortcuts, automations and imports nobody watches
     // use the main currency; only the entry screen, where the currency is on show, starts from the last used.
     func currencyForNewTransaction() -> String {
-        currencyConverter.mainCurrency
+        mainCurrency
     }
 
     func currencyForNewEntry() -> String {
         CurrencyPreferences.defaultCurrency(
-            mainCurrency: currencyConverter.mainCurrency,
-            recent: CurrencyPreferences.recentCurrencies(in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+            mainCurrency: mainCurrency,
+            recent: CurrencyPreferences.recentCurrencies(in: CurrencyConverter.appGroupDefaults)
         )
     }
 
     /// Dates of transactions in a currency other than the main one, the only days rates are needed for.
     func foreignCurrencyDates() -> [Date] {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = NSPredicate(format: "%K != nil AND NOT (%K ==[c] %@)", #keyPath(Transaction.currencyCode), #keyPath(Transaction.currencyCode), currencyConverter.mainCurrency)
+        request.predicate = NSPredicate(format: "%K != nil AND NOT (%K ==[c] %@)", #keyPath(Transaction.currencyCode), #keyPath(Transaction.currencyCode), mainCurrency)
         return results(for: request).compactMap(\.date)
     }
 
@@ -3967,7 +3974,7 @@ extension DataController {
             }
         }
 
-        let currencyCode = currencyConverter.mainCurrency
+        let currencyCode = mainCurrency
 
         for monthsAgo in 0 ... 3 {
             let month = calendar.date(byAdding: .month, value: -monthsAgo, to: firstOfMonth) ?? firstOfMonth

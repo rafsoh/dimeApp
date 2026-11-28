@@ -152,6 +152,11 @@ final class ExchangeRateStore: ExchangeRateProviding {
     let fileURL: URL
     var calendar: Calendar
     var maximumRequestsPerRefresh = 40
+    /// How long `reloadIfChanged` trusts its last look at the file. Views convert on every body, and checking the
+    /// file's date each time was a file system call on the main thread that hung for seconds (DIME-IOS-14).
+    /// Only the app writes the file, and it updates its own cache as it does, so the app can wait. The widgets and
+    /// intents look every time: the app reloads their timelines right after saving new rates.
+    var changeCheckInterval: TimeInterval = Bundle.main.bundleURL.pathExtension == "appex" ? 0 : 5
     var delayBetweenRequests: TimeInterval = 0.25
 
     private let session: URLSession
@@ -160,6 +165,7 @@ final class ExchangeRateStore: ExchangeRateProviding {
     private var cache = ExchangeRateCache()
     private var sortedDays: [String] = []
     private var loadedModificationDate: Date?
+    private var lastChangeCheck: Date?
     private var hasLoaded = false
     private var isRefreshing = false
 
@@ -245,6 +251,14 @@ final class ExchangeRateStore: ExchangeRateProviding {
         guard hasLoaded else {
             return
         }
+
+        let now = Date()
+
+        if let lastChangeCheck, now.timeIntervalSince(lastChangeCheck) >= 0, now.timeIntervalSince(lastChangeCheck) < changeCheckInterval {
+            return
+        }
+
+        lastChangeCheck = now
 
         if modificationDate() != loadedModificationDate {
             hasLoaded = false
