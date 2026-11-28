@@ -3796,6 +3796,11 @@ extension DataController {
         let now = Date.now
         var order: Int64 = 0
 
+        // `-demoColourScheme 1|2` shows the demo in light or dark, for screenshots. Without it, the system's.
+        let demoArguments = ProcessInfo.processInfo.arguments
+        let scheme = demoArguments.firstIndex(of: "-demoColourScheme").flatMap { $0 + 1 < demoArguments.count ? Int(demoArguments[$0 + 1]) : nil } ?? 0
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(scheme, forKey: "colourScheme")
+
         if let currencyCode = DemoLocale.currencyCode {
             UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(currencyCode, forKey: "currency")
         }
