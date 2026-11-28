@@ -241,7 +241,7 @@ struct LogView: View {
                 $0.presentation.animation = .easeInOut(duration: 0.2)
                 $0.dismissal.animation = .easeInOut(duration: 0.3)
             }) {
-                FilterPickerView(filterType: $filter, showMenu: $showFilter)
+                FilterPickerView(filterType: $filter, showMenu: $showFilter, showsAccountFilter: !accounts.isEmpty)
             }
         }
         .frame(height: 44)
@@ -867,12 +867,15 @@ struct FilterPickerView: View {
     @Binding var filterType: FilterType
     @Binding var showMenu: Bool
 
+    /// Whether there's an account besides Main. Passed in, since the popover is drawn outside the log
+    /// and gets no Core Data context of its own, so a fetch here would always come back empty.
+    let showsAccountFilter: Bool
+
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
-    @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
 
     var filters: [FilterType] {
         FilterType.allCases.filter { filter in
-            (incomeTracking || filter != .type) && (!accounts.isEmpty || filter != .account)
+            (incomeTracking || filter != .type) && (showsAccountFilter || filter != .account)
         }
     }
 
