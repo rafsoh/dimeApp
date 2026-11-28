@@ -943,32 +943,60 @@ struct TransactionView: View {
     /// "Main → Savings", each side tappable.
     var transferTokens: some View {
         HStack(spacing: 2) {
-            AccountToken(name: account.name, symbol: account.symbol, isError: account == transferTo) {
-                UIApplication.shared.endEditing()
-                accountPicker = .from
+            // Keyed by account, so turning the transfer around slides each token, icon and name together,
+            // to the other side, rather than changing what each side shows: names crossfade, icons don't.
+            ForEach(transferTokenItems) { item in
+                if let side = item.side {
+                    transferToken(side)
+                } else {
+                    swapTransferButton
+                }
             }
-            .accessibilityLabel(Text("From") + Text(", ") + Text(account.name))
-
-            // Turns the transfer around, so money can go either way with only two accounts.
-            Button {
-                swapTransferSides()
-            } label: {
-                Image(systemName: "arrow.right")
-                    .font(.app(.subheadline, weight: .bold))
-                    .foregroundColor(Color.SubtitleText.opacity(0.6))
-                    .frame(width: 28, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(transferTo == nil)
-            .accessibilityLabel(Text("Swap Accounts"))
-
-            AccountToken(name: transferTo?.name ?? String(localized: "Account"), symbol: transferTo?.symbol, isError: account == transferTo) {
-                UIApplication.shared.endEditing()
-                accountPicker = .to
-            }
-            .accessibilityLabel(Text("To") + Text(", ") + Text(transferTo?.name ?? ""))
         }
+    }
+
+    private struct TransferTokenItem: Identifiable {
+        let id: String
+        /// Nil for the swap button between the two sides.
+        let side: AccountPickerTarget?
+    }
+
+    private var transferTokenItems: [TransferTokenItem] {
+        // Both sides the same account, or no destination yet: keyed by side, since the keys can't both be the account's.
+        let keysByAccount = transferTo.map { $0 != account } ?? false
+
+        return [
+            TransferTokenItem(id: keysByAccount ? "account:" + account.key : "from", side: .from),
+            TransferTokenItem(id: "swap", side: nil),
+            TransferTokenItem(id: keysByAccount ? "account:" + (transferTo?.key ?? "") : "to", side: .to)
+        ]
+    }
+
+    private func transferToken(_ side: AccountPickerTarget) -> some View {
+        let choice = side == .from ? account : transferTo
+        let name = choice?.name ?? String(localized: "Account")
+
+        return AccountToken(name: name, symbol: choice?.symbol, isError: account == transferTo) {
+            UIApplication.shared.endEditing()
+            accountPicker = side
+        }
+        .accessibilityLabel(Text(side == .from ? LocalizedStringKey("From") : LocalizedStringKey("To")) + Text(", ") + Text(choice?.name ?? ""))
+    }
+
+    /// Turns the transfer around, so money can go either way with only two accounts.
+    private var swapTransferButton: some View {
+        Button {
+            swapTransferSides()
+        } label: {
+            Image(systemName: "arrow.right")
+                .font(.app(.subheadline, weight: .bold))
+                .foregroundColor(Color.SubtitleText.opacity(0.6))
+                .frame(width: 28, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(transferTo == nil)
+        .accessibilityLabel(Text("Swap Accounts"))
     }
 
     @ViewBuilder
@@ -1000,7 +1028,7 @@ struct TransactionView: View {
         guard let destination = transferTo else { return }
 
         UISelectionFeedbackGenerator().selectionChanged()
-        withAnimation(.easeInOut(duration: 0.2)) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
             transferTo = account
             account = destination
         }
