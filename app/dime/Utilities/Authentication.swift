@@ -59,6 +59,14 @@ final class AppLockViewModel: ObservableObject {
         self.now = now
         isAppLockEnabled = defaults.bool(forKey: Self.enabledKey)
         gracePeriod = AppLockGracePeriod(rawValue: defaults.integer(forKey: Self.gracePeriodKey)) ?? .immediately
+
+        #if DEBUG
+        // Screenshots: `-appLockEnabled YES -appLockUnlocked` starts with App Lock on and already unlocked,
+        // since the simulator has no Face ID to unlock with.
+        if ProcessInfo.processInfo.arguments.contains("-appLockUnlocked") {
+            unlockAfterAuthentication()
+        }
+        #endif
     }
 
     func sceneWillResignActive() {
