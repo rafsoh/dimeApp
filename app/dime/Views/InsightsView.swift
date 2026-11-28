@@ -645,12 +645,12 @@ struct InsightsAccountTotal: Identifiable {
     }
 }
 
-/// A monochrome ramp for accounts, from the text colour for the biggest share towards the card for the smallest:
-/// black to light grey in light mode, white to dark grey in dark mode.
+/// A ramp of greys for accounts, none of them black or white: darkest for the biggest share in light mode,
+/// lightest in dark mode, fading towards the card for the smallest.
 enum InsightsAccountShade {
     private static func level(rank: Int, count: Int, dark: Bool) -> CGFloat {
         let step = count > 1 ? CGFloat(min(rank, count - 1)) / CGFloat(count - 1) : 0
-        return dark ? 0.96 - step * 0.66 : 0.1 + step * 0.68
+        return dark ? 0.72 - step * 0.4 : 0.42 + step * 0.4
     }
 
     static func colour(rank: Int, count: Int) -> Color {
