@@ -5,22 +5,112 @@
 //  Created by Rafael Soh on 24/8/22.
 //
 
+import Combine
 import SwiftUI
 
 class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    private let appLockVM = AppLockViewModel.shared
+    private weak var windowScene: UIWindowScene?
+    private weak var previousKeyWindow: UIWindow?
+    private var appLockWindow: UIWindow?
+    private var appLockSubscription: AnyCancellable?
+    private var sceneIsActive = false
+
     // Not @Environment(\.openURL): this isn't a view, so SwiftUI never installs an environment here.
     // Opening the app's own link reaches the scene's onOpenURL handlers the same way.
     func scene(
-        _: UIScene,
+        _ scene: UIScene,
         willConnectTo _: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
+        if let windowScene = scene as? UIWindowScene {
+            self.windowScene = windowScene
+            appLockSubscription = appLockVM.$isAppLockEnabled
+                .combineLatest(appLockVM.$isAppUnLocked)
+                .sink { [weak self] enabled, unlocked in
+                    self?.updateAppLockWindow(enabled: enabled, unlocked: unlocked)
+                }
+        }
+
         if let shortcutItem = connectionOptions.shortcutItem {
             guard let url = URL(string: shortcutItem.type) else {
                 return
             }
 
             UIApplication.shared.open(url)
+        }
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        sceneIsActive = false
+        appLockVM.sceneWillResignActive()
+        updateAppLockWindow()
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        appLockVM.sceneDidEnterBackground()
+        updateAppLockWindow()
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        appLockVM.sceneWillEnterForeground()
+        updateAppLockWindow()
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        appLockVM.sceneDidBecomeActive()
+        sceneIsActive = true
+        updateAppLockWindow()
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) {
+        appLockSubscription = nil
+        appLockWindow?.isHidden = true
+        appLockWindow = nil
+        previousKeyWindow = nil
+        windowScene = nil
+        sceneIsActive = false
+    }
+
+    private func updateAppLockWindow() {
+        updateAppLockWindow(enabled: appLockVM.isAppLockEnabled, unlocked: appLockVM.isAppUnLocked)
+    }
+
+    private func updateAppLockWindow(enabled: Bool, unlocked: Bool) {
+        guard let windowScene else { return }
+
+        guard enabled, !sceneIsActive || !unlocked else {
+            let wasKeyWindow = appLockWindow?.isKeyWindow == true
+            appLockWindow?.isHidden = true
+            appLockWindow = nil
+            if wasKeyWindow {
+                let mainWindow = previousKeyWindow ?? windowScene.windows.first {
+                    $0.windowLevel == .normal && !$0.isHidden
+                }
+                mainWindow?.makeKey()
+            }
+            previousKeyWindow = nil
+            return
+        }
+
+        // A separate window also covers presented sheets and the app switcher snapshot.
+        // Making it visible leaves the main window and its editor state in place.
+        if appLockWindow == nil {
+            let window = UIWindow(windowScene: windowScene)
+            let colourScheme = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "colourScheme")
+            window.overrideUserInterfaceStyle = colourScheme == 1 ? .light : colourScheme == 2 ? .dark : .unspecified
+            window.windowLevel = .alert
+            window.backgroundColor = UIColor(named: "PrimaryBackground") ?? .systemBackground
+            window.rootViewController = UIHostingController(rootView: AppLockView().environmentObject(appLockVM))
+            window.accessibilityViewIsModal = true
+            appLockWindow = window
+            window.isHidden = false
+        }
+
+        if sceneIsActive, appLockWindow?.isKeyWindow == false {
+            previousKeyWindow = windowScene.keyWindow
+            previousKeyWindow?.endEditing(true)
+            appLockWindow?.makeKey()
         }
     }
 

@@ -227,6 +227,16 @@
 "Currency" = "کرنسی";
 "Number Entry" = "عدد کا اندراج";
 "Authentication" = "تصدیق";
+"Grace Period" = "رعایتی مدت";
+"Immediately" = "فوراً";
+"1 minute" = "1 منٹ";
+"5 minutes" = "5 منٹ";
+"15 minutes" = "15 منٹ";
+"How long you can switch back to Dime after authenticating without unlocking again." = "تصدیق کے بعد آپ کتنی دیر تک دوبارہ ان لاک کیے بغیر Dime پر واپس آ سکتے ہیں۔";
+"App Locked" = "ایپ مقفل ہے";
+"Unlock App" = "ایپ ان لاک کریں";
+"Provide Touch ID/Face ID to enable App Lock" = "ایپ لاک آن کرنے کے لیے Touch ID/Face ID فراہم کریں";
+"Provide Touch ID/Face ID to disable App Lock" = "ایپ لاک آف کرنے کے لیے Touch ID/Face ID فراہم کریں";
 "Income Tracking" = "آمدنی کا حساب";
 "Display Cents" = "اعشاریہ دکھائیں";
 "iCloud Sync" = "iCloud سنک";

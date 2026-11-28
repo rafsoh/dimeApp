@@ -226,6 +226,16 @@
 "Currency" = "Para birimi";
 "Number Entry" = "Tutar girişi";
 "Authentication" = "Kimlik doğrulama";
+"Grace Period" = "Ek Süre";
+"Immediately" = "Hemen";
+"1 minute" = "1 dakika";
+"5 minutes" = "5 dakika";
+"15 minutes" = "15 dakika";
+"How long you can switch back to Dime after authenticating without unlocking again." = "Kimlik doğrulamadan sonra kilidi tekrar açmadan Dime'a ne kadar süre geri dönebileceğiniz.";
+"App Locked" = "Uygulama Kilitli";
+"Unlock App" = "Uygulamanın Kilidini Aç";
+"Provide Touch ID/Face ID to enable App Lock" = "Uygulama Kilidini açmak için Touch ID/Face ID kullanın";
+"Provide Touch ID/Face ID to disable App Lock" = "Uygulama Kilidini kapatmak için Touch ID/Face ID kullanın";
 "Income Tracking" = "Gelir takibi";
 "Display Cents" = "Kuruşları göster";
 "iCloud Sync" = "iCloud eşzamanlama";

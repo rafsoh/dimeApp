@@ -227,6 +227,16 @@
 "Currency" = "Mata Wang";
 "Number Entry" = "Kemasukan Nombor";
 "Authentication" = "Pengesahan";
+"Grace Period" = "Tempoh Tangguh";
+"Immediately" = "Serta-merta";
+"1 minute" = "1 minit";
+"5 minutes" = "5 minit";
+"15 minutes" = "15 minit";
+"How long you can switch back to Dime after authenticating without unlocking again." = "Berapa lama anda boleh kembali ke Dime selepas pengesahan tanpa membuka kunci semula.";
+"App Locked" = "Apl Dikunci";
+"Unlock App" = "Buka Kunci Apl";
+"Provide Touch ID/Face ID to enable App Lock" = "Berikan Touch ID/Face ID untuk mendayakan Kunci Apl";
+"Provide Touch ID/Face ID to disable App Lock" = "Berikan Touch ID/Face ID untuk menyahdayakan Kunci Apl";
 "Income Tracking" = "Jejak Pendapatan";
 "Display Cents" = "Papar Sen";
 "iCloud Sync" = "Penyegerakan iCloud";

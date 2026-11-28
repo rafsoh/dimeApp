@@ -227,6 +227,16 @@
 "Currency" = "நாணயம்";
 "Number Entry" = "எண் உள்ளீடு";
 "Authentication" = "அங்கீகாரம்";
+"Grace Period" = "சலுகை நேரம்";
+"Immediately" = "உடனடியாக";
+"1 minute" = "1 நிமிடம்";
+"5 minutes" = "5 நிமிடங்கள்";
+"15 minutes" = "15 நிமிடங்கள்";
+"How long you can switch back to Dime after authenticating without unlocking again." = "அங்கீகரித்த பிறகு மீண்டும் திறக்காமல் எவ்வளவு நேரம் Dime-க்குத் திரும்பலாம்.";
+"App Locked" = "ஆப் பூட்டப்பட்டுள்ளது";
+"Unlock App" = "ஆப்பைத் திற";
+"Provide Touch ID/Face ID to enable App Lock" = "ஆப் பூட்டை இயக்க Touch ID/Face ID வழங்கவும்";
+"Provide Touch ID/Face ID to disable App Lock" = "ஆப் பூட்டை முடக்க Touch ID/Face ID வழங்கவும்";
 "Income Tracking" = "வருமானக் கண்காணிப்பு";
 "Display Cents" = "தசம இலக்கங்களைக் காட்டு";
 "iCloud Sync" = "iCloud ஒத்திசைவு";

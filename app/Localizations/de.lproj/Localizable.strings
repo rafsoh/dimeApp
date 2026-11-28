@@ -226,6 +226,16 @@
 "Currency" = "Währung";
 "Number Entry" = "Betragseingabe";
 "Authentication" = "Authentifizierung";
+"Grace Period" = "Kulanzzeit";
+"Immediately" = "Sofort";
+"1 minute" = "1 Minute";
+"5 minutes" = "5 Minuten";
+"15 minutes" = "15 Minuten";
+"How long you can switch back to Dime after authenticating without unlocking again." = "Wie lange du nach der Authentifizierung zu Dime zurückwechseln kannst, ohne erneut zu entsperren.";
+"App Locked" = "App gesperrt";
+"Unlock App" = "App entsperren";
+"Provide Touch ID/Face ID to enable App Lock" = "Touch ID/Face ID verwenden, um die App-Sperre zu aktivieren";
+"Provide Touch ID/Face ID to disable App Lock" = "Touch ID/Face ID verwenden, um die App-Sperre zu deaktivieren";
 "Income Tracking" = "Einnahmen erfassen";
 "Display Cents" = "Cent anzeigen";
 "iCloud Sync" = "iCloud-Synchronisierung";

@@ -222,6 +222,21 @@ struct SettingsView: View {
                   appLockVM.appLockStateChange(appLockState: !appLockVM.isAppLockEnabled)
                 })
 
+              if appLockVM.isAppLockEnabled {
+                Menu {
+                  Picker("Grace Period", selection: $appLockVM.gracePeriod) {
+                    ForEach(AppLockGracePeriod.allCases, id: \.self) { period in
+                      Text(period.title).tag(period)
+                    }
+                  }
+                } label: {
+                  SettingsRowView(
+                    systemImage: "timer", title: "Grace Period", colour: 105,
+                    optionalText: appLockVM.gracePeriod.title, disclosureIcon: "chevron.up.chevron.down")
+                }
+                .accessibilityHint("How long you can switch back to Dime after authenticating without unlocking again.")
+              }
+
               ToggleRow(
                 icon: "banknote.fill", color: "106", text: "Income Tracking", bool: incomeTracking,
                 onTap: {
@@ -760,6 +775,7 @@ struct SettingsRowView: View {
   var title: String
   var colour: Int
   var optionalText: String?
+  var disclosureIcon: String = "chevron.forward"
 
   @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
@@ -796,7 +812,7 @@ struct SettingsRowView: View {
           .padding(.trailing, -8)
       }
 
-      Image(systemName: "chevron.forward")
+      Image(systemName: disclosureIcon)
         .font(.app(.subheadline))
         //                .font(.system(size: 15))
         .foregroundColor(.DarkIcon.opacity(0.6))

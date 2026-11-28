@@ -226,6 +226,16 @@
 "Currency" = "貨幣";
 "Number Entry" = "金額輸入";
 "Authentication" = "身分驗證";
+"Grace Period" = "寬限期";
+"Immediately" = "立即";
+"1 minute" = "1 分鐘";
+"5 minutes" = "5 分鐘";
+"15 minutes" = "15 分鐘";
+"How long you can switch back to Dime after authenticating without unlocking again." = "驗證身分後，無須再次解鎖即可切回 Dime 的時間長度。";
+"App Locked" = "App 已鎖定";
+"Unlock App" = "解鎖 App";
+"Provide Touch ID/Face ID to enable App Lock" = "使用 Touch ID/Face ID 開啟 App 鎖定";
+"Provide Touch ID/Face ID to disable App Lock" = "使用 Touch ID/Face ID 關閉 App 鎖定";
 "Income Tracking" = "記錄收入";
 "Display Cents" = "顯示小數";
 "iCloud Sync" = "iCloud 同步";

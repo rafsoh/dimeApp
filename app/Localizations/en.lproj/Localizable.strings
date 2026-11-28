@@ -227,6 +227,16 @@
 "Currency" = "Currency";
 "Number Entry" = "Number Entry";
 "Authentication" = "Authentication";
+"Grace Period" = "Grace Period";
+"Immediately" = "Immediately";
+"1 minute" = "1 minute";
+"5 minutes" = "5 minutes";
+"15 minutes" = "15 minutes";
+"How long you can switch back to Dime after authenticating without unlocking again." = "How long you can switch back to Dime after authenticating without unlocking again.";
+"App Locked" = "App Locked";
+"Unlock App" = "Unlock App";
+"Provide Touch ID/Face ID to enable App Lock" = "Provide Touch ID/Face ID to enable App Lock";
+"Provide Touch ID/Face ID to disable App Lock" = "Provide Touch ID/Face ID to disable App Lock";
 "Income Tracking" = "Income Tracking";
 "Display Cents" = "Display Cents";
 "iCloud Sync" = "iCloud Sync";

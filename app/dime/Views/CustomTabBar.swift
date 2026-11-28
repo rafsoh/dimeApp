@@ -70,7 +70,6 @@ struct CustomTabBar: View {
 private struct AddTransactionSheet: ViewModifier {
     @Binding var isPresented: Bool
     @Binding var counter: Int
-    var launchAdd: Bool
 
     // A count query when the sheet opens and closes, rather than a live fetch of every transaction.
     @State private var count = 0
@@ -94,12 +93,9 @@ private struct AddTransactionSheet: ViewModifier {
             }, content: {
                 TransactionView(toEdit: nil)
             })
-            .onChange(of: launchAdd) { _ in
-                isPresented = true
-            }
             #if DEBUG
             .onAppear {
-                // `-newEntry` opens the entry sheet, for screenshots; dimeapp:// links leave a prompt on screen.
+                // `-newEntry` opens the entry sheet for screenshots.
                 if ProcessInfo.processInfo.arguments.contains("-newEntry") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                         isPresented = true
@@ -112,22 +108,12 @@ private struct AddTransactionSheet: ViewModifier {
                     count = DataController.shared.transactionCount()
                 }
             }
-            .onOpenURL { url in
-                guard
-                    url.host == "newExpense"
-
-                else {
-                    return
-                }
-
-                isPresented = true
-            }
     }
 }
 
 extension View {
-    func addTransactionSheet(isPresented: Binding<Bool>, counter: Binding<Int>, launchAdd: Bool) -> some View {
-        modifier(AddTransactionSheet(isPresented: isPresented, counter: counter, launchAdd: launchAdd))
+    func addTransactionSheet(isPresented: Binding<Bool>, counter: Binding<Int>) -> some View {
+        modifier(AddTransactionSheet(isPresented: isPresented, counter: counter))
     }
 }
 

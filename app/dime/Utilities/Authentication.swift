@@ -5,121 +5,166 @@
 //  Created by Rafael Soh on 7/7/22.
 //
 
+import Darwin
 import Foundation
 import LocalAuthentication
 import SwiftUI
-// All App Lock related methods will be handled here
 
-class AppLockViewModel: ObservableObject {
-    // Publishing the applock state from user defaults
-    @Published var isAppLockEnabled: Bool = false
-    // Publishing if the app is curretly unlocked or not
-    @Published var isAppUnLocked: Bool = false
+enum AppLockGracePeriod: Int, CaseIterable {
+    case immediately = 0
+    case oneMinute = 60
+    case fiveMinutes = 300
+    case fifteenMinutes = 900
 
-    @Published var enrollmentError: Bool = false
-
-    init() {
-        getAppLockState()
-    }
-
-    // To enable the AppLock in UserDefaults
-    func enableAppLock() {
-        UserDefaults.standard.set(true, forKey: "appLockEnabled")
-        isAppLockEnabled = true
-    }
-
-    // To disable the AppLock in UserDefaults
-    func disableAppLock() {
-        UserDefaults.standard.set(false, forKey: "appLockEnabled")
-        isAppLockEnabled = false
-    }
-
-    // To Publish the AppLock state
-    func getAppLockState() {
-        isAppLockEnabled = UserDefaults.standard.bool(forKey: "appLockEnabled")
-    }
-
-    // Checking if the device is having BioMetric hardware and enrolled
-    func checkIfBioMetricAvailable() -> Bool {
-        var error: NSError?
-        let laContext = LAContext()
-
-        let isBiometricAvailable = laContext.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
-
-        if let error = error {
-            print(error.localizedDescription)
+    var title: String {
+        switch self {
+        case .immediately: return String(localized: "Immediately")
+        case .oneMinute: return String(localized: "1 minute")
+        case .fiveMinutes: return String(localized: "5 minutes")
+        case .fifteenMinutes: return String(localized: "15 minutes")
         }
+    }
+}
 
-        if isBiometricAvailable {
-            enrollmentError = false
-        } else {
-            enrollmentError = true
-        }
+@MainActor
+final class AppLockViewModel: ObservableObject {
+    static let shared = AppLockViewModel()
 
-        return isBiometricAvailable
+    private static let enabledKey = "appLockEnabled"
+    private static let gracePeriodKey = "appLockGracePeriod"
+
+    private let defaults: UserDefaults
+    private let now: () -> TimeInterval
+    private var authenticatedAt: TimeInterval?
+    private var authenticationContext: LAContext?
+    // The Face ID sheet makes the scene inactive. That isn't leaving the app.
+    private var resignedForAuthentication = false
+
+    @Published private(set) var isAppLockEnabled: Bool
+    @Published private(set) var isAppUnLocked = false
+    @Published private(set) var enrollmentError = false
+
+    @Published var gracePeriod: AppLockGracePeriod {
+        didSet { defaults.set(gracePeriod.rawValue, forKey: Self.gracePeriodKey) }
     }
 
-    // This method used to change the AppLock state.
-    // If user is going to enable the AppLock then 'appLockState' should be 'true' and vice versa
+    init(
+        defaults: UserDefaults = .standard,
+        now: @escaping () -> TimeInterval = {
+            // This clock includes time spent asleep and is unaffected by changes to the system date.
+            TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000
+        }
+    ) {
+        self.defaults = defaults
+        self.now = now
+        isAppLockEnabled = defaults.bool(forKey: Self.enabledKey)
+        gracePeriod = AppLockGracePeriod(rawValue: defaults.integer(forKey: Self.gracePeriodKey)) ?? .immediately
+
+        #if DEBUG
+        // Screenshots: `-appLockEnabled YES -appLockUnlocked` starts with App Lock on and already unlocked,
+        // since the simulator has no Face ID to unlock with.
+        if ProcessInfo.processInfo.arguments.contains("-appLockUnlocked") {
+            unlockAfterAuthentication()
+        }
+        #endif
+    }
+
+    func sceneWillResignActive() {
+        if authenticationContext != nil {
+            resignedForAuthentication = true
+            return
+        }
+        lockIfGracePeriodExpired()
+    }
+
+    func sceneDidEnterBackground() {
+        resignedForAuthentication = false
+        let context = authenticationContext
+        authenticationContext = nil
+        context?.invalidate()
+        lockIfGracePeriodExpired()
+    }
+
+    func sceneWillEnterForeground() {
+        // Before the scene's links are delivered, so one opened after the period ends waits for unlocking.
+        lockIfGracePeriodExpired()
+    }
+
+    func sceneDidBecomeActive() {
+        if resignedForAuthentication {
+            resignedForAuthentication = false
+            return
+        }
+        // Immediate locking happened when leaving.
+        if gracePeriod != .immediately {
+            lockIfGracePeriodExpired()
+        }
+    }
+
+    func unlockAfterAuthentication() {
+        authenticatedAt = now()
+        isAppUnLocked = true
+    }
+
+    private func lockIfGracePeriodExpired() {
+        guard isAppLockEnabled, let authenticatedAt,
+              now() - authenticatedAt >= TimeInterval(gracePeriod.rawValue) else { return }
+        self.authenticatedAt = nil
+        isAppUnLocked = false
+    }
+
     func appLockStateChange(appLockState: Bool) {
-        let laContext = LAContext()
-        if checkIfBioMetricAvailable() {
-            var reason = ""
+        let reason = appLockState
+            ? String(localized: "Provide Touch ID/Face ID to enable App Lock")
+            : String(localized: "Provide Touch ID/Face ID to disable App Lock")
+        authenticate(reason: reason) { [weak self] in
+            guard let self else { return }
+            self.defaults.set(appLockState, forKey: Self.enabledKey)
             if appLockState {
-                reason = "Provice Touch ID/Face ID to enable App Lock"
+                self.unlockAfterAuthentication()
+                self.isAppLockEnabled = true
             } else {
-                reason = "Provice Touch ID/Face ID to disable App Lock"
-            }
-
-            laContext.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, error in
-                if success {
-                    if appLockState {
-                        DispatchQueue.main.async {
-                            self.enableAppLock()
-                            self.isAppUnLocked = true
-                        }
-                    } else {
-                        DispatchQueue.main.async {
-                            self.disableAppLock()
-                            self.isAppUnLocked = true
-                        }
-                    }
-                } else {
-                    if let error = error {
-                        DispatchQueue.main.async {
-                            print(error.localizedDescription)
-                        }
-                    }
-                }
-            }
-        } else {
-            if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
-                UIApplication.shared.open(settingsURL)
+                self.isAppLockEnabled = false
+                self.authenticatedAt = nil
+                self.isAppUnLocked = false
             }
         }
     }
 
-    // This method will call on every launch of the app if user has enabled AppLock
     func appLockValidation() {
-        let laContext = LAContext()
-        if checkIfBioMetricAvailable() {
-            let reason = "Enable App Lock"
-            laContext.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, error in
-                if success {
-                    DispatchQueue.main.async {
-                        self.isAppUnLocked = true
-                    }
-                } else {
-                    if let error = error {
-                        DispatchQueue.main.async {
-                            print(error.localizedDescription)
-                        }
-                    }
-                }
+        guard isAppLockEnabled, !isAppUnLocked else { return }
+        authenticate(reason: String(localized: "Unlock App")) { [weak self] in
+            self?.unlockAfterAuthentication()
+        }
+    }
+
+    private func authenticate(reason: String, onSuccess: @escaping () -> Void) {
+        guard authenticationContext == nil else { return }
+
+        let context = LAContext()
+        var error: NSError?
+        let biometricsAvailable = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+        enrollmentError = !biometricsAvailable
+        guard biometricsAvailable else {
+            if let error {
+                print(error.localizedDescription)
             }
-        } else {
             if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
                 UIApplication.shared.open(settingsURL)
+            }
+            return
+        }
+
+        authenticationContext = context
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { [weak self] success, error in
+            DispatchQueue.main.async {
+                guard let self, self.authenticationContext === context else { return }
+                self.authenticationContext = nil
+                if success {
+                    onSuccess()
+                } else if let error {
+                    print(error.localizedDescription)
+                }
             }
         }
     }

@@ -226,6 +226,16 @@
 "Currency" = "货币";
 "Number Entry" = "金额输入";
 "Authentication" = "身份验证";
+"Grace Period" = "宽限期";
+"Immediately" = "立即";
+"1 minute" = "1 分钟";
+"5 minutes" = "5 分钟";
+"15 minutes" = "15 分钟";
+"How long you can switch back to Dime after authenticating without unlocking again." = "验证身份后，无需再次解锁即可切回 Dime 的时长。";
+"App Locked" = "App 已锁定";
+"Unlock App" = "解锁 App";
+"Provide Touch ID/Face ID to enable App Lock" = "使用触控 ID/面容 ID 开启 App 锁";
+"Provide Touch ID/Face ID to disable App Lock" = "使用触控 ID/面容 ID 关闭 App 锁";
 "Income Tracking" = "记录收入";
 "Display Cents" = "显示小数";
 "iCloud Sync" = "iCloud 同步";

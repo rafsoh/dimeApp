@@ -65,14 +65,8 @@ struct HomeView: View {
     var topEdge: CGFloat
     var bottomEdge: CGFloat
 
-    @State var fromURL1: Bool = false
-    @State var fromURL2: Bool = false
-    @State var fromURL3: Bool = false
-    @State var fromURL4: Bool = false
-    @State var fromURL5: Bool = false
-
-    @State var launchAdd: Bool = false
-    @State var launchSearch: Bool = false
+    @State private var pendingURL: URL?
+    @State private var launchSearch = false
 
     @State var counter = 0
 
@@ -120,7 +114,7 @@ struct HomeView: View {
     }
 
     private var logTab: some View {
-        LogView(topEdge: topEdge, launchSearch: launchSearch)
+        LogView(topEdge: topEdge, launchSearch: $launchSearch)
             .id(timeFrameID)
             .ignoresSafeArea(.all, edges: .vertical)
     }
@@ -167,6 +161,24 @@ struct HomeView: View {
         }
     }
 
+    private func open(_ url: URL) {
+        switch url.host {
+        case "newExpense":
+            addTransaction = true
+        case "search":
+            currentTab = "Log"
+            launchSearch = true
+        case "insights":
+            currentTab = "Insights"
+        case "budget":
+            currentTab = "Budget"
+        case "quickAdd":
+            currentTab = "Settings"
+        default:
+            break
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             // Views read the font when they draw, so rebuild everything below the tab selection when it changes.
@@ -179,7 +191,7 @@ struct HomeView: View {
                 .environmentObject(transactionManager)
                 .environment(\.tabBarTop, usesVerticalBar || tabBarManager.hideTab ? nil : tabBarTop)
                 .environment(\.usesVerticalBar, usesVerticalBar)
-                .addTransactionSheet(isPresented: $addTransaction, counter: $counter, launchAdd: launchAdd)
+                .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
 
             if !usesVerticalBar {
                 CustomTabBar(currentTab: $currentTab, topEdge: topEdge, bottomEdge: bottomEdge, addTransaction: $addTransaction)
@@ -194,25 +206,6 @@ struct HomeView: View {
                     }
                     .offset(y: tabBarManager.hideTab ? (70 + bottomEdge) : 0)
             }
-
-            if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
-                AppLockView()
-                    .ignoresSafeArea(.all)
-                    .onOpenURL { url in
-
-                        if url.host == "newExpense" {
-                            fromURL1 = true
-                        } else if url.host == "search" {
-                            fromURL2 = true
-                        } else if url.host == "insights" {
-                            fromURL3 = true
-                        } else if url.host == "budget" {
-                            fromURL4 = true
-                        } else if url.host == "quickAdd" {
-                            fromURL5 = true
-                        }
-                    }
-            }
         }
         .toast(isPresenting: $toastPresenter.showToast, duration: 4, tapToDismiss: true, offsetY: 12, alert: {
             AlertToast(displayMode: .hud, type: .systemImage("checkmark.circle.fill", Color.IncomeGreen), title: "Image Saved", subTitle: "Check it out in Photos")
@@ -223,47 +216,16 @@ struct HomeView: View {
             TransactionView(toEdit: transaction)
         }
         .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
-        .onAppear {
-            if appLockVM.isAppLockEnabled && fromURL1 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    launchAdd.toggle()
-                }
-
-                fromURL1 = false
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL2 {
-                currentTab = "Log"
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    launchSearch.toggle()
-                }
-
-                fromURL2 = false
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL3 {
-                currentTab = "Insights"
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL4 {
-                currentTab = "Budget"
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL5 {
-                currentTab = "Settings"
-                fromURL5 = false
-            }
+        .onChange(of: appLockVM.isAppUnLocked) { unlocked in
+            guard unlocked, let pendingURL else { return }
+            self.pendingURL = nil
+            open(pendingURL)
         }
         .onOpenURL { url in
-            if url.host == "search" {
-                currentTab = "Log"
-            } else if url.host == "insights" {
-                currentTab = "Insights"
-            } else if url.host == "budget" {
-                currentTab = "Budget"
-            } else if url.host == "quickAdd" {
-                currentTab = "Settings"
+            if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
+                pendingURL = url
+            } else {
+                open(url)
             }
         }
         #if DEBUG
@@ -344,6 +306,6 @@ struct AppLockView: View {
         }
         .padding(.horizontal, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.PrimaryBackground)
+        .background(Color.PrimaryBackground.ignoresSafeArea())
     }
 }

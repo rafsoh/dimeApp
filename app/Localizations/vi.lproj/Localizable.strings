@@ -227,6 +227,16 @@
 "Currency" = "Tiền tệ";
 "Number Entry" = "Nhập số";
 "Authentication" = "Xác thực";
+"Grace Period" = "Thời gian gia hạn";
+"Immediately" = "Ngay lập tức";
+"1 minute" = "1 phút";
+"5 minutes" = "5 phút";
+"15 minutes" = "15 phút";
+"How long you can switch back to Dime after authenticating without unlocking again." = "Khoảng thời gian bạn có thể quay lại Dime sau khi xác thực mà không cần mở khóa lại.";
+"App Locked" = "Ứng dụng đã khóa";
+"Unlock App" = "Mở khóa ứng dụng";
+"Provide Touch ID/Face ID to enable App Lock" = "Dùng Touch ID/Face ID để bật Khóa ứng dụng";
+"Provide Touch ID/Face ID to disable App Lock" = "Dùng Touch ID/Face ID để tắt Khóa ứng dụng";
 "Income Tracking" = "Theo dõi thu nhập";
 "Display Cents" = "Hiển thị số thập phân";
 "iCloud Sync" = "Đồng bộ iCloud";
