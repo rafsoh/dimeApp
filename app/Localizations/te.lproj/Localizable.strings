@@ -227,6 +227,16 @@
 "Currency" = "కరెన్సీ";
 "Number Entry" = "సంఖ్య నమోదు";
 "Authentication" = "ప్రామాణీకరణ";
+"Grace Period" = "గ్రేస్ పీరియడ్";
+"Immediately" = "వెంటనే";
+"1 minute" = "1 నిమిషం";
+"5 minutes" = "5 నిమిషాలు";
+"15 minutes" = "15 నిమిషాలు";
+"How long you can switch back to Dime after authenticating without unlocking again." = "ప్రామాణీకరణ తర్వాత మళ్లీ అన్‌లాక్ చేయకుండా ఎంతసేపు Dimeకి తిరిగి రావచ్చు.";
+"App Locked" = "యాప్ లాక్ అయింది";
+"Unlock App" = "యాప్‌ను అన్‌లాక్ చేయండి";
+"Provide Touch ID/Face ID to enable App Lock" = "యాప్ లాక్ ఆన్ చేయడానికి Touch ID/Face ID ఇవ్వండి";
+"Provide Touch ID/Face ID to disable App Lock" = "యాప్ లాక్ ఆఫ్ చేయడానికి Touch ID/Face ID ఇవ్వండి";
 "Income Tracking" = "ఆదాయ లెక్కలు";
 "Display Cents" = "దశాంశాలు చూపు";
 "iCloud Sync" = "iCloud సింక్";

@@ -37,6 +37,8 @@ final class AppLockViewModel: ObservableObject {
     private let now: () -> TimeInterval
     private var authenticatedAt: TimeInterval?
     private var authenticationContext: LAContext?
+    // The Face ID sheet makes the scene inactive. That isn't leaving the app.
+    private var resignedForAuthentication = false
 
     @Published private(set) var isAppLockEnabled: Bool
     @Published private(set) var isAppUnLocked = false
@@ -60,18 +62,32 @@ final class AppLockViewModel: ObservableObject {
     }
 
     func sceneWillResignActive() {
+        if authenticationContext != nil {
+            resignedForAuthentication = true
+            return
+        }
         lockIfGracePeriodExpired()
     }
 
     func sceneDidEnterBackground() {
+        resignedForAuthentication = false
         let context = authenticationContext
         authenticationContext = nil
         context?.invalidate()
         lockIfGracePeriodExpired()
     }
 
+    func sceneWillEnterForeground() {
+        // Before the scene's links are delivered, so one opened after the period ends waits for unlocking.
+        lockIfGracePeriodExpired()
+    }
+
     func sceneDidBecomeActive() {
-        // Immediate locking happened when leaving. Authentication can itself make the scene inactive.
+        if resignedForAuthentication {
+            resignedForAuthentication = false
+            return
+        }
+        // Immediate locking happened when leaving.
         if gracePeriod != .immediately {
             lockIfGracePeriodExpired()
         }

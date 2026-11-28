@@ -226,6 +226,16 @@
 "Currency" = "통화";
 "Number Entry" = "금액 입력";
 "Authentication" = "인증";
+"Grace Period" = "유예 시간";
+"Immediately" = "즉시";
+"1 minute" = "1분";
+"5 minutes" = "5분";
+"15 minutes" = "15분";
+"How long you can switch back to Dime after authenticating without unlocking again." = "인증 후 다시 잠금 해제하지 않고 Dime으로 돌아올 수 있는 시간입니다.";
+"App Locked" = "앱 잠김";
+"Unlock App" = "앱 잠금 해제";
+"Provide Touch ID/Face ID to enable App Lock" = "Touch ID/Face ID로 앱 잠금 켜기";
+"Provide Touch ID/Face ID to disable App Lock" = "Touch ID/Face ID로 앱 잠금 끄기";
 "Income Tracking" = "수입 기록";
 "Display Cents" = "소수점 표시";
 "iCloud Sync" = "iCloud 동기화";

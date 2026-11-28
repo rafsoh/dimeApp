@@ -227,6 +227,16 @@
 "Currency" = "കറൻസി";
 "Number Entry" = "സംഖ്യ നൽകൽ";
 "Authentication" = "പ്രാമാണീകരണം";
+"Grace Period" = "ഗ്രേസ് പിരീഡ്";
+"Immediately" = "ഉടൻ";
+"1 minute" = "1 മിനിറ്റ്";
+"5 minutes" = "5 മിനിറ്റ്";
+"15 minutes" = "15 മിനിറ്റ്";
+"How long you can switch back to Dime after authenticating without unlocking again." = "പ്രാമാണീകരണത്തിന് ശേഷം വീണ്ടും അൺലോക്ക് ചെയ്യാതെ എത്ര സമയം Dime-ലേക്ക് മടങ്ങാം.";
+"App Locked" = "ആപ്പ് ലോക്ക് ചെയ്‌തിരിക്കുന്നു";
+"Unlock App" = "ആപ്പ് അൺലോക്ക് ചെയ്യുക";
+"Provide Touch ID/Face ID to enable App Lock" = "ആപ്പ് ലോക്ക് ഓണാക്കാൻ Touch ID/Face ID നൽകുക";
+"Provide Touch ID/Face ID to disable App Lock" = "ആപ്പ് ലോക്ക് ഓഫാക്കാൻ Touch ID/Face ID നൽകുക";
 "Income Tracking" = "വരുമാന കണക്ക്";
 "Display Cents" = "ദശാംശം കാണിക്കുക";
 "iCloud Sync" = "iCloud സിങ്ക്";

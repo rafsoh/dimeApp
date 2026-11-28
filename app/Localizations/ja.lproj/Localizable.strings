@@ -226,6 +226,16 @@
 "Currency" = "通貨";
 "Number Entry" = "金額の入力";
 "Authentication" = "認証";
+"Grace Period" = "猶予時間";
+"Immediately" = "すぐに";
+"1 minute" = "1分";
+"5 minutes" = "5分";
+"15 minutes" = "15分";
+"How long you can switch back to Dime after authenticating without unlocking again." = "認証後、再度ロック解除せずにDimeに戻れる時間です。";
+"App Locked" = "アプリはロックされています";
+"Unlock App" = "アプリのロックを解除";
+"Provide Touch ID/Face ID to enable App Lock" = "Touch ID/Face IDでアプリロックをオンにします";
+"Provide Touch ID/Face ID to disable App Lock" = "Touch ID/Face IDでアプリロックをオフにします";
 "Income Tracking" = "収入の記録";
 "Display Cents" = "小数点以下を表示";
 "iCloud Sync" = "iCloud同期";

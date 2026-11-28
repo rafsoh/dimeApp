@@ -227,6 +227,16 @@
 "Currency" = "Валюта";
 "Number Entry" = "Ввод Суммы";
 "Authentication" = "Аутентификация";
+"Grace Period" = "Льготный период";
+"Immediately" = "Сразу";
+"1 minute" = "1 минута";
+"5 minutes" = "5 минут";
+"15 minutes" = "15 минут";
+"How long you can switch back to Dime after authenticating without unlocking again." = "Сколько времени после аутентификации можно возвращаться в Dime без повторной разблокировки.";
+"App Locked" = "Приложение заблокировано";
+"Unlock App" = "Разблокировать";
+"Provide Touch ID/Face ID to enable App Lock" = "Используйте Touch ID/Face ID, чтобы включить блокировку приложения";
+"Provide Touch ID/Face ID to disable App Lock" = "Используйте Touch ID/Face ID, чтобы выключить блокировку приложения";
 "Income Tracking" = "Учёт Доходов";
 "Display Cents" = "Показывать Дроби";
 "iCloud Sync" = "Синхронизация с iCloud";

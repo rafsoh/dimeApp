@@ -75,6 +75,24 @@ final class AppLockGracePeriodTests: XCTestCase {
     }
 
     @MainActor
+    func testPeriodEndingInTheBackgroundLocksBeforeForeground() throws {
+        let defaults = try makeDefaults()
+        var time: TimeInterval = 100
+        let lock = AppLockViewModel(defaults: defaults, now: { time })
+        lock.gracePeriod = .oneMinute
+        lock.unlockAfterAuthentication()
+
+        time = 110
+        lock.sceneWillResignActive()
+        lock.sceneDidEnterBackground()
+        XCTAssertTrue(lock.isAppUnLocked)
+
+        time = 160
+        lock.sceneWillEnterForeground()
+        XCTAssertFalse(lock.isAppUnLocked)
+    }
+
+    @MainActor
     func testOnlyThePreferenceSurvivesRelaunch() throws {
         let defaults = try makeDefaults()
         let lock = AppLockViewModel(defaults: defaults, now: { 100 })

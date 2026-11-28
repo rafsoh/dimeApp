@@ -227,6 +227,16 @@
 "Currency" = "Mata Uang";
 "Number Entry" = "Input Angka";
 "Authentication" = "Autentikasi";
+"Grace Period" = "Masa Tenggang";
+"Immediately" = "Segera";
+"1 minute" = "1 menit";
+"5 minutes" = "5 menit";
+"15 minutes" = "15 menit";
+"How long you can switch back to Dime after authenticating without unlocking again." = "Berapa lama Anda dapat kembali ke Dime setelah autentikasi tanpa membuka kunci lagi.";
+"App Locked" = "Aplikasi Terkunci";
+"Unlock App" = "Buka Kunci Aplikasi";
+"Provide Touch ID/Face ID to enable App Lock" = "Gunakan Touch ID/Face ID untuk mengaktifkan Kunci Aplikasi";
+"Provide Touch ID/Face ID to disable App Lock" = "Gunakan Touch ID/Face ID untuk menonaktifkan Kunci Aplikasi";
 "Income Tracking" = "Lacak Pemasukan";
 "Display Cents" = "Tampilkan Desimal";
 "iCloud Sync" = "Sinkronisasi iCloud";

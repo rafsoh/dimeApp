@@ -227,6 +227,16 @@
 "Currency" = "สกุลเงิน";
 "Number Entry" = "การป้อนตัวเลข";
 "Authentication" = "การยืนยันตัวตน";
+"Grace Period" = "ระยะผ่อนผัน";
+"Immediately" = "ทันที";
+"1 minute" = "1 นาที";
+"5 minutes" = "5 นาที";
+"15 minutes" = "15 นาที";
+"How long you can switch back to Dime after authenticating without unlocking again." = "ระยะเวลาที่คุณสามารถกลับมาที่ Dime หลังยืนยันตัวตนโดยไม่ต้องปลดล็อกอีกครั้ง";
+"App Locked" = "แอปถูกล็อก";
+"Unlock App" = "ปลดล็อกแอป";
+"Provide Touch ID/Face ID to enable App Lock" = "ใช้ Touch ID/Face ID เพื่อเปิดการล็อกแอป";
+"Provide Touch ID/Face ID to disable App Lock" = "ใช้ Touch ID/Face ID เพื่อปิดการล็อกแอป";
 "Income Tracking" = "ติดตามรายรับ";
 "Display Cents" = "แสดงทศนิยม";
 "iCloud Sync" = "ซิงค์ iCloud";

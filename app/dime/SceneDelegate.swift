@@ -52,6 +52,11 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
         updateAppLockWindow()
     }
 
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        appLockVM.sceneWillEnterForeground()
+        updateAppLockWindow()
+    }
+
     func sceneDidBecomeActive(_ scene: UIScene) {
         appLockVM.sceneDidBecomeActive()
         sceneIsActive = true

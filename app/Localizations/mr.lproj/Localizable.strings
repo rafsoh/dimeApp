@@ -227,6 +227,16 @@
 "Currency" = "चलन";
 "Number Entry" = "अंक नोंद";
 "Authentication" = "प्रमाणीकरण";
+"Grace Period" = "ग्रेस कालावधी";
+"Immediately" = "लगेच";
+"1 minute" = "1 मिनिट";
+"5 minutes" = "5 मिनिटे";
+"15 minutes" = "15 मिनिटे";
+"How long you can switch back to Dime after authenticating without unlocking again." = "प्रमाणीकरणानंतर पुन्हा अनलॉक न करता तुम्ही किती वेळ Dime वर परत येऊ शकता.";
+"App Locked" = "ॲप लॉक आहे";
+"Unlock App" = "ॲप अनलॉक करा";
+"Provide Touch ID/Face ID to enable App Lock" = "ॲप लॉक चालू करण्यासाठी Touch ID/Face ID द्या";
+"Provide Touch ID/Face ID to disable App Lock" = "ॲप लॉक बंद करण्यासाठी Touch ID/Face ID द्या";
 "Income Tracking" = "उत्पन्नाचा हिशोब";
 "Display Cents" = "दशांश दाखवा";
 "iCloud Sync" = "iCloud सिंक";
