@@ -582,6 +582,7 @@
 "Delete Transfer?" = "இந்தப் பரிமாற்றத்தை நீக்கவா?";
 "Duplicate Name" = "இந்தப் பெயர் ஏற்கெனவே உள்ளது";
 "Edit Account" = "கணக்கைத் திருத்து";
+"Edit Accounts" = "கணக்குகளைத் திருத்து";
 "Edits the account" = "கணக்கைத் திருத்தும்";
 "Everything you've logged so far is in %@. Tap it to rename it, or add an account below." = "இதுவரை நீங்கள் பதிவுசெய்த அனைத்தும் %@ இல் உள்ளன. பெயரை மாற்ற அதைத் தட்டவும், அல்லது கீழே ஒரு கணக்கைச் சேர்க்கவும்.";
 "Filed under %@" = "%@ இல் வைக்கப்பட்டது";

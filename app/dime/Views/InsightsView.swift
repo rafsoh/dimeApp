@@ -281,7 +281,8 @@ struct InsightsView: View {
         return GlassCapsuleButton(verbatim: name, trailingSystemImage: "chevron.up.chevron.down") {
             showAccountMenu = true
         }
-        .frame(maxWidth: 190)
+        // Trailing, so a shorter name stays against the edge rather than centring in the space a longer one took.
+        .frame(maxWidth: 190, alignment: .trailing)
         .popover(present: $showAccountMenu, attributes: {
             $0.position = .absolute(
                 originAnchor: .bottomRight,

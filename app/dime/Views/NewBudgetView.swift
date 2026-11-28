@@ -895,7 +895,14 @@ struct BrandNewBudgetView: View {
     /// Whether the edited budget will count other accounts than it does now.
     var accountsChanged: Bool {
         guard let budget = editedBudget else { return false }
-        return Self.resolvedScope(of: budget) != accountScope
+        return Self.resolvedScope(of: budget) != savedAccountScope
+    }
+
+    /// The scope as picked, except that every account picked is saved as all of them, so accounts added later count too.
+    var savedAccountScope: AccountScope {
+        guard let keys = accountScope.keys else { return .all }
+        let everyKey = Set(([AccountChoice.main] + accounts.map(AccountChoice.account)).map(\.key))
+        return everyKey.isSubset(of: keys) ? .all : accountScope
     }
 
     static func resolvedScope(of budget: RolloverBudget) -> AccountScope {
@@ -1015,13 +1022,13 @@ struct BrandNewBudgetView: View {
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: carry)
         } else if let budget = toEditMainBudget {
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: carry)
         } else if isOverall {
             guard !overallBudgetCreated else {
@@ -1033,7 +1040,7 @@ struct BrandNewBudgetView: View {
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: 0)
         } else if let category = selectedCategory, category.budget == nil {
             let budget = Budget(context: moc)
@@ -1043,7 +1050,7 @@ struct BrandNewBudgetView: View {
             budget.dateCreated = Date.now
             budget.type = budgetType
             budget.id = UUID()
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: 0)
         }
 
@@ -1384,6 +1391,7 @@ private struct BudgetCategoryGrid: View {
 /// The accounts editor: All Accounts, then Main and each account, as tiles like the category editor's.
 /// Accounts add to or come out of the budget's scope as they're tapped, so the editor stays open for more;
 /// All Accounts picks everything and moves on, like Everything does for categories.
+/// Picked tiles invert rather than take the category tiles' outline, since they're all one neutral colour.
 private struct BudgetAccountGrid: View {
     @Binding var scope: AccountScope
     let onSelectAll: () -> Void
@@ -1428,37 +1436,46 @@ private struct BudgetAccountGrid: View {
     }
 
     var allTile: some View {
-        PickerTile(Text("All Accounts"), tint: Color.PrimaryText, fill: 0.08, selectedFill: 0.2, isSelected: scope.isAll) {
-            scope = .all
+        let isSelected = scope.isAll
+
+        return PickerTile(Text("All Accounts"), tint: Color.PrimaryText, fill: 0.08, isSelected: isSelected, invertsWhenSelected: true) {
+            withAnimation(.easeOut(duration: 0.15)) {
+                scope = .all
+            }
             onSelectAll()
         } icon: {
             Image(systemName: "rectangle.stack")
                 .font(.app(.title2))
-                .foregroundColor(Color.PrimaryText)
+                .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
         }
     }
 
     func accountTile(_ choice: AccountChoice) -> some View {
-        PickerTile(Text(choice.name), tint: Color.PrimaryText, fill: 0.08, selectedFill: 0.2, isSelected: !scope.isAll && scope.includes(choice)) {
+        let isSelected = !scope.isAll && scope.includes(choice)
+
+        return PickerTile(Text(choice.name), tint: Color.PrimaryText, fill: 0.08, isSelected: isSelected, invertsWhenSelected: true) {
             toggle(choice)
         } icon: {
             AccountIconView(symbol: choice.symbol)
                 .font(.app(.title2))
-                .foregroundColor(Color.PrimaryText)
+                .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
         }
     }
 
+    /// Picks stay as tapped: picking every account doesn't jump to All Accounts, and the last picked account
+    /// can't be unpicked, since a budget counts at least one. All Accounts is a tap of its own.
     func toggle(_ choice: AccountChoice) {
         var keys = scope.keys ?? []
         if keys.contains(choice.key) {
+            guard keys.count > 1 else { return }
             keys.remove(choice.key)
         } else {
             keys.insert(choice.key)
         }
 
-        // Every account picked, or none, is the same as all of them.
-        let everyKey = Set(choices.map(\.key))
-        scope = keys.isEmpty || everyKey.isSubset(of: keys) ? .all : AccountScope(keys: keys)
+        withAnimation(.easeOut(duration: 0.15)) {
+            scope = AccountScope(keys: keys)
+        }
     }
 }
 

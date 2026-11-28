@@ -171,11 +171,6 @@ struct LogView: View {
             .onChange(of: incomeTracking) { _ in
                 resetIncomeFilterIfNeeded()
             }
-            .onChange(of: accounts.isEmpty) { isEmpty in
-                if isEmpty && filter == .account {
-                    filter = .all
-                }
-            }
             .onOpenURL { url in
                 guard url.host == "search" else {
                     return
@@ -868,11 +863,11 @@ struct FilterPickerView: View {
     @Binding var showMenu: Bool
 
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
-    @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
 
     var filters: [FilterType] {
         FilterType.allCases.filter { filter in
-            (incomeTracking || filter != .type) && (!accounts.isEmpty || filter != .account)
+            // By Account is offered even with only Main, so it's always where people expect it.
+            incomeTracking || filter != .type
         }
     }
 

@@ -323,8 +323,9 @@ struct AccountIconKeyboardContent: View {
 }
 
 enum AccountsViewMode {
-    /// In Settings; in onboarding, after categories; and once, as a half sheet, for people updating from before accounts.
-    case settings, welcome, announcement
+    /// In Settings; in onboarding, after categories; once, as a half sheet, for people updating from before accounts;
+    /// and from the account picker's Edit button, as the category picker opens its categories.
+    case settings, welcome, announcement, picker
 }
 
 // MARK: - Announcement
@@ -476,7 +477,31 @@ struct AccountsView: View {
                     }
                 }
                 .tint(Color.PrimaryText)
+        case .picker:
+            // Like the category picker's Edit Categories sheet: close and the title in the bar, New at the bottom.
+            if #available(iOS 16.0, *) {
+                NavigationStack { pickerContent }
+            } else {
+                NavigationView { pickerContent }
+                    .navigationViewStyle(.stack)
+            }
         }
+    }
+
+    private var pickerContent: some View {
+        content
+            .navigationTitle(Text("Accounts"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label("Close", systemImage: "xmark")
+                    }
+                }
+            }
+            .tint(Color.PrimaryText)
     }
 
     private var content: some View {
@@ -998,7 +1023,7 @@ struct AccountPickerSheet: View {
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainSymbol = ""
 
-    @State private var showNewAccount = false
+    @State private var showEditAccounts = false
 
     /// Picks one account; with `allowsAll`, nil stands for every account.
     init(title: LocalizedStringKey, selection: Binding<AccountChoice?>, allowsAll: Bool = false) {
@@ -1061,8 +1086,8 @@ struct AccountPickerSheet: View {
 
                 Spacer()
 
-                GlassIconButton(systemName: "plus", accessibilityLabel: "New Account") {
-                    showNewAccount = true
+                GlassIconButton(systemName: "pencil", accessibilityLabel: "Edit Accounts") {
+                    showEditAccounts = true
                 }
                 .hiddenInSideBar()
             }
@@ -1076,23 +1101,17 @@ struct AccountPickerSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheetBackground()
-        .sheet(isPresented: $showNewAccount) {
-            AccountEditorSheet(target: .new) { created in
-                // Picking a new account closes the picker too.
-                selection = created
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    dismiss()
-                }
-            }
-            .environmentObject(dataController)
+        .sheet(isPresented: $showEditAccounts) {
+            AccountsView(mode: .picker)
+                .environmentObject(dataController)
         }
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    showNewAccount = true
+                    showEditAccounts = true
                 } label: {
-                    Label("New Account", systemImage: "plus")
+                    Label("Edit Accounts", systemImage: "pencil")
                 }
             }
         }
