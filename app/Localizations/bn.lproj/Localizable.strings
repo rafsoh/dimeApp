@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "যে অ্যাকাউন্টে এটি লিখবেন। মূল অ্যাকাউন্টে লিখতে খালি রাখুন।";
 "Which account? The one this shortcut used was deleted." = "কোন অ্যাকাউন্ট? এই শর্টকাট যে অ্যাকাউন্টটি ব্যবহার করত, সেটি মুছে ফেলা হয়েছে।";
 "Only count transactions in these accounts. Leave it empty to count every account." = "শুধু এই অ্যাকাউন্টগুলোর লেনদেন গুনুন। সব অ্যাকাউন্ট গুনতে খালি রাখুন।";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "রসিদ স্ক্যান করুন";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "রসিদের ছবি থেকে খরচ লিখে রাখতে সেটিংস অ্যাপে Apple Intelligence চালু করুন।";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "এই iPhone-এ Apple Intelligence এখনও প্রস্তুত হচ্ছে। প্রস্তুত হলে আপনি রসিদের ছবি থেকে খরচ লিখে রাখতে পারবেন।";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "রসিদ স্ক্যান করতে + বোতামটি চেপে ধরে রাখুন। Apple Intelligence আপনার iPhone-এ সেটি পড়ে এবং আপনার হয়ে খরচটি লিখে রাখে।";
+"Scan Receipt" = "রসিদ স্ক্যান করুন";
+"Log Expense" = "খরচ লিখুন";
+"Reading your receipt…" = "আপনার রসিদ পড়া হচ্ছে…";
+"Jotting it down…" = "লিখে রাখা হচ্ছে…";
+"No receipt found" = "কোনো রসিদ পাওয়া যায়নি";
+"Couldn't read that receipt" = "রসিদটি পড়া যায়নি";
+"Dismiss" = "বাতিল করুন";
+"Dime can't use the camera" = "Dime ক্যামেরা ব্যবহার করতে পারছে না";
+"Allow camera access in the Settings app to scan receipts." = "রসিদ স্ক্যান করতে সেটিংস অ্যাপে ক্যামেরা অ্যাক্সেসের অনুমতি দিন।";
+"This device doesn't have a camera" = "এই ডিভাইসে কোনো ক্যামেরা নেই";
+"Open Settings" = "সেটিংস খুলুন";
+"Fit the whole receipt in the frame" = "পুরো রসিদটি ফ্রেমের মধ্যে রাখুন";
+"Flashlight" = "টর্চ";
+"Take Photo" = "ছবি তুলুন";
+"Photo of your receipt" = "আপনার রসিদের ছবি";
+"Read on your iPhone with Apple Intelligence" = "আপনার iPhone-এ Apple Intelligence দিয়ে পড়া হয়";
+"Retake" = "আবার তুলুন";
+"Use Photo" = "ছবি ব্যবহার করুন";
+"Receipt" = "রসিদ";
+"Logged %@" = "%@ লেখা হয়েছে";

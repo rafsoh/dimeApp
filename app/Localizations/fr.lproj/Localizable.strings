@@ -647,3 +647,29 @@
 "Only count transactions in these accounts. Leave it empty to count every account." = "Ne compter que les transactions de ces comptes. Laissez vide pour compter tous les comptes.";
 "no rollover" = "sans report";
 "rollover" = "report";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Scanner les reçus";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Activez Apple Intelligence dans l’app Réglages pour enregistrer des dépenses à partir de photos de reçus.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence est encore en cours de préparation sur cet iPhone. Une fois prête, vous pourrez enregistrer des dépenses à partir de photos de reçus.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Maintenez le bouton + enfoncé pour scanner un reçu. Apple Intelligence le lit sur votre iPhone et enregistre la dépense pour vous.";
+"Scan Receipt" = "Scanner un reçu";
+"Log Expense" = "Saisir une dépense";
+"Reading your receipt…" = "Lecture de votre reçu…";
+"Jotting it down…" = "Prise de note…";
+"No receipt found" = "Aucun reçu trouvé";
+"Couldn't read that receipt" = "Impossible de lire ce reçu";
+"Dismiss" = "Ignorer";
+"Dime can't use the camera" = "Dime ne peut pas utiliser l’appareil photo";
+"Allow camera access in the Settings app to scan receipts." = "Autorisez l’accès à l’appareil photo dans l’app Réglages pour scanner des reçus.";
+"This device doesn't have a camera" = "Cet appareil n’a pas d’appareil photo";
+"Open Settings" = "Ouvrir Réglages";
+"Fit the whole receipt in the frame" = "Cadrez tout le reçu";
+"Flashlight" = "Lampe torche";
+"Take Photo" = "Prendre la photo";
+"Photo of your receipt" = "Photo de votre reçu";
+"Read on your iPhone with Apple Intelligence" = "Lu sur votre iPhone avec Apple Intelligence";
+"Retake" = "Reprendre";
+"Use Photo" = "Utiliser la photo";
+"Receipt" = "Reçu";
+"Logged %@" = "%@ enregistré";

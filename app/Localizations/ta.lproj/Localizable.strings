@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "இதைப் பதிவுசெய்ய வேண்டிய கணக்கு. முதன்மைக் கணக்கில் பதிவுசெய்ய காலியாக விடுங்கள்.";
 "Which account? The one this shortcut used was deleted." = "எந்தக் கணக்கு? இந்த ஷார்ட்கட் பயன்படுத்திய கணக்கு நீக்கப்பட்டது.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "இந்தக் கணக்குகளில் உள்ள பரிவர்த்தனைகளை மட்டும் கணக்கிடு. எல்லாக் கணக்குகளையும் கணக்கிட காலியாக விடுங்கள்.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "ரசீதுகளை ஸ்கேன் செய்";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "ரசீதுகளின் படங்களிலிருந்து செலவுகளைப் பதிவுசெய்ய, அமைப்புகள் ஆப்பில் Apple Intelligence-ஐ இயக்கவும்.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "இந்த iPhone-இல் Apple Intelligence இன்னும் தயாராகிக்கொண்டிருக்கிறது. தயாரானதும், ரசீதுகளின் படங்களிலிருந்து செலவுகளைப் பதிவுசெய்யலாம்.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "ரசீதை ஸ்கேன் செய்ய + பட்டனைத் தொட்டுப் பிடிக்கவும். Apple Intelligence உங்கள் iPhone-இல் அதைப் படித்து உங்களுக்காகச் செலவைப் பதிவுசெய்யும்.";
+"Scan Receipt" = "ரசீதை ஸ்கேன் செய்";
+"Log Expense" = "செலவைப் பதிவுசெய்";
+"Reading your receipt…" = "உங்கள் ரசீது படிக்கப்படுகிறது…";
+"Jotting it down…" = "குறித்துக்கொள்கிறது…";
+"No receipt found" = "ரசீது எதுவும் கிடைக்கவில்லை";
+"Couldn't read that receipt" = "அந்த ரசீதைப் படிக்க முடியவில்லை";
+"Dismiss" = "மூடு";
+"Dime can't use the camera" = "Dime-ஆல் கேமராவைப் பயன்படுத்த முடியாது";
+"Allow camera access in the Settings app to scan receipts." = "ரசீதுகளை ஸ்கேன் செய்ய, அமைப்புகள் ஆப்பில் கேமரா அணுகலை அனுமதிக்கவும்.";
+"This device doesn't have a camera" = "இந்தச் சாதனத்தில் கேமரா இல்லை";
+"Open Settings" = "அமைப்புகளைத் திற";
+"Fit the whole receipt in the frame" = "ரசீது முழுவதையும் சட்டகத்துக்குள் வைக்கவும்";
+"Flashlight" = "டார்ச்";
+"Take Photo" = "படம் எடு";
+"Photo of your receipt" = "உங்கள் ரசீதின் படம்";
+"Read on your iPhone with Apple Intelligence" = "உங்கள் iPhone-இல் Apple Intelligence மூலம் படிக்கப்படுகிறது";
+"Retake" = "மீண்டும் எடு";
+"Use Photo" = "படத்தைப் பயன்படுத்து";
+"Receipt" = "ரசீது";
+"Logged %@" = "%@ பதிவுசெய்யப்பட்டது";

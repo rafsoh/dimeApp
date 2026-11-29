@@ -77,6 +77,11 @@ struct HomeView: View {
     @State private var addTransaction = false
     @State private var usesVerticalBar = false
 
+    // Feature Lab: the receipt camera, which grows out of the + button.
+    @State private var addButtonFrame: CGRect = .zero
+    @State private var showsReceiptCamera = false
+    @State private var receiptCameraExpanded = false
+
     private static let addTab = "Add"
 
     private var tabSelection: Binding<String> {
@@ -161,6 +166,16 @@ struct HomeView: View {
         }
     }
 
+    private func scanReceipt() {
+        ReceiptCameraAccess.prepare { granted in
+            guard granted, ReceiptScanner.shared.canScan, !showsReceiptCamera, addButtonFrame != .zero else {
+                return
+            }
+
+            showsReceiptCamera = true
+        }
+    }
+
     private func open(_ url: URL) {
         switch url.host {
         case "newExpense":
@@ -194,7 +209,7 @@ struct HomeView: View {
                 .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
 
             if !usesVerticalBar {
-                CustomTabBar(currentTab: $currentTab, topEdge: topEdge, bottomEdge: bottomEdge, addTransaction: $addTransaction)
+                CustomTabBar(currentTab: $currentTab, topEdge: topEdge, bottomEdge: bottomEdge, addTransaction: $addTransaction, addButtonFrame: $addButtonFrame, hidesAddButton: showsReceiptCamera, scanReceipt: scanReceipt)
                     .id(appFont)
                     .background {
                         GeometryReader { proxy in
@@ -205,6 +220,30 @@ struct HomeView: View {
                         }
                     }
                     .offset(y: tabBarManager.hideTab ? (70 + bottomEdge) : 0)
+            }
+        }
+        // The app sinks back as the receipt camera rises out of the + button.
+        .scaleEffect(receiptCameraExpanded ? 0.92 : 1)
+        .overlay {
+            if showsReceiptCamera {
+                ReceiptCameraView(
+                    source: addButtonFrame,
+                    topEdge: topEdge,
+                    bottomEdge: bottomEdge,
+                    expanded: $receiptCameraExpanded,
+                    onUse: { photo in
+                        var transaction = SwiftUI.Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) {
+                            currentTab = "Log"
+                        }
+
+                        ReceiptScanner.shared.scan(photo)
+                    },
+                    onFinish: {
+                        showsReceiptCamera = false
+                    }
+                )
             }
         }
         .toast(isPresenting: $toastPresenter.showToast, duration: 4, tapToDismiss: true, offsetY: 12, alert: {

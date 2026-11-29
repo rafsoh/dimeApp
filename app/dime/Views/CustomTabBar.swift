@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Popovers
 import SwiftUI
 
 struct CustomTabBar: View {
@@ -14,8 +15,19 @@ struct CustomTabBar: View {
     var topEdge: CGFloat
     var bottomEdge: CGFloat
     @Binding var addTransaction: Bool
+    /// The + button's frame in global coordinates, for the receipt camera to grow out of.
+    @Binding var addButtonFrame: CGRect
+    /// Hidden while the receipt camera is open, which takes its place.
+    var hidesAddButton = false
+    var scanReceipt: () -> Void = {}
 
     @State var checkingFace: Bool = false
+
+    /// Feature Lab: touching and holding the + button offers to scan a receipt.
+    @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
+    @State private var showAddMenu = false
+    /// Set when holding the button opened the menu, so letting go doesn't also open a new transaction.
+    @State private var heldOpen = false
 
     private var isZoomed: Bool {
         UIScreen.main.scale != UIScreen.main.nativeScale
@@ -28,6 +40,11 @@ struct CustomTabBar: View {
             TabButton(image: "Insights", zoomed: isZoomed, currentTab: $currentTab)
 
             Button {
+                if heldOpen {
+                    heldOpen = false
+                    return
+                }
+
                 let impactMed = UIImpactFeedbackGenerator(style: .light)
                 impactMed.impactOccurred()
 
@@ -42,8 +59,59 @@ struct CustomTabBar: View {
             }
             .buttonStyle(.plain)
             .glassBackground(in: Capsule(), tint: Color.DarkBackground, fallback: Color.DarkBackground)
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.35)
+                    .onEnded { _ in
+                        guard ReceiptScanner.shared.canScan else {
+                            return
+                        }
+
+                        heldOpen = true
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        showAddMenu = true
+                    }
+            )
+            .background {
+                GeometryReader { proxy in
+                    let frame = proxy.frame(in: .global)
+                    Color.clear
+                        .onAppear { addButtonFrame = frame }
+                        .onChange(of: frame) { addButtonFrame = $0 }
+                }
+            }
+            .opacity(hidesAddButton ? 0 : 1)
+            .popover(present: $showAddMenu, attributes: {
+                $0.position = .absolute(
+                    originAnchor: .top,
+                    popoverAnchor: .bottom
+                )
+                $0.rubberBandingMode = .none
+                $0.sourceFrameInset = UIEdgeInsets(top: -12, left: 0, bottom: 0, right: 0)
+                $0.presentation.animation = .spring(response: 0.3, dampingFraction: 0.8)
+                $0.presentation.transition = .opacity.combined(with: .scale(scale: 0.85, anchor: .bottom))
+                $0.dismissal.animation = .easeInOut(duration: 0.2)
+                $0.onDismiss = {
+                    heldOpen = false
+                }
+            }) {
+                GlassPopoverMenu {
+                    GlassPopoverRow("Scan Receipt", systemImage: "doc.viewfinder") {
+                        showAddMenu = false
+                        scanReceipt()
+                    }
+
+                    GlassPopoverRow("Log Expense", systemImage: "square.and.pencil") {
+                        showAddMenu = false
+
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            addTransaction = true
+                        }
+                    }
+                }
+            }
             .padding(15)
             .accessibilityLabel("Add New Transaction")
+            .modifier(ScanReceiptAccessibilityAction(isAvailable: scanReceipts && ReceiptScanner.shared.canScan, action: scanReceipt))
 
             TabButton(image: "Budget", zoomed: isZoomed, currentTab: $currentTab)
 
@@ -63,6 +131,20 @@ struct CustomTabBar: View {
                 .padding(.top, -30)
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
+        }
+    }
+}
+
+/// Scanning a receipt, for VoiceOver, which can't touch and hold the + button.
+private struct ScanReceiptAccessibilityAction: ViewModifier {
+    let isAvailable: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if isAvailable {
+            content.accessibilityAction(named: Text("Scan Receipt"), action)
+        } else {
+            content
         }
     }
 }

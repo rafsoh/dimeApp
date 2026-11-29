@@ -647,3 +647,29 @@
 "Only count transactions in these accounts. Leave it empty to count every account." = "Учитывать только транзакции на этих счетах. Оставьте пустым, чтобы учитывать все счета.";
 "no rollover" = "без переноса";
 "rollover" = "перенос";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Сканирование чеков";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Включите Apple Intelligence в приложении «Настройки», чтобы записывать расходы по фото чеков.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence на этом iPhone ещё готовится. Когда она будет готова, вы сможете записывать расходы по фото чеков.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Нажмите и удерживайте кнопку +, чтобы отсканировать чек. Apple Intelligence прочитает его на iPhone и запишет расход за вас.";
+"Scan Receipt" = "Сканировать чек";
+"Log Expense" = "Записать расход";
+"Reading your receipt…" = "Читаю чек…";
+"Jotting it down…" = "Записываю…";
+"No receipt found" = "Чек не найден";
+"Couldn't read that receipt" = "Не удалось прочитать чек";
+"Dismiss" = "Закрыть";
+"Dime can't use the camera" = "Dime не может использовать камеру";
+"Allow camera access in the Settings app to scan receipts." = "Разрешите доступ к камере в приложении «Настройки», чтобы сканировать чеки.";
+"This device doesn't have a camera" = "У этого устройства нет камеры";
+"Open Settings" = "Открыть Настройки";
+"Fit the whole receipt in the frame" = "Поместите весь чек в кадр";
+"Flashlight" = "Фонарик";
+"Take Photo" = "Сделать снимок";
+"Photo of your receipt" = "Фото вашего чека";
+"Read on your iPhone with Apple Intelligence" = "Прочитано на iPhone с помощью Apple Intelligence";
+"Retake" = "Переснять";
+"Use Photo" = "Использовать фото";
+"Receipt" = "Чек";
+"Logged %@" = "Записано: %@";

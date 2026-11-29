@@ -641,3 +641,29 @@
 "Tap a template to edit it, or hold and drag it to a new spot. The Quick Add widget logs each one with one tap, without opening Dime, and editing or deleting a template never changes what you've logged." = "Tippe auf eine Vorlage, um sie zu bearbeiten, oder halte und ziehe sie an eine neue Stelle. Das Schnellerfassungs-Widget erfasst jede mit einem Tippen, ohne Dime zu öffnen, und Bearbeiten oder Löschen einer Vorlage ändert nie, was du schon erfasst hast.";
 "no rollover" = "kein Übertrag";
 "rollover" = "Übertrag";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Belege scannen";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Aktiviere Apple Intelligence in der App „Einstellungen“, um Ausgaben aus Fotos von Belegen zu erfassen.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence wird auf diesem iPhone noch vorbereitet. Sobald es so weit ist, kannst du Ausgaben aus Fotos von Belegen erfassen.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Halte die Taste + gedrückt, um einen Beleg zu scannen. Apple Intelligence liest ihn auf deinem iPhone und erfasst die Ausgabe für dich.";
+"Scan Receipt" = "Beleg scannen";
+"Log Expense" = "Ausgabe erfassen";
+"Reading your receipt…" = "Beleg wird gelesen …";
+"Jotting it down…" = "Wird notiert …";
+"No receipt found" = "Kein Beleg gefunden";
+"Couldn't read that receipt" = "Beleg konnte nicht gelesen werden";
+"Dismiss" = "Schließen";
+"Dime can't use the camera" = "Dime kann die Kamera nicht verwenden";
+"Allow camera access in the Settings app to scan receipts." = "Erlaube den Kamerazugriff in der App „Einstellungen“, um Belege zu scannen.";
+"This device doesn't have a camera" = "Dieses Gerät hat keine Kamera";
+"Open Settings" = "Einstellungen öffnen";
+"Fit the whole receipt in the frame" = "Erfasse den ganzen Beleg im Rahmen";
+"Flashlight" = "Taschenlampe";
+"Take Photo" = "Foto aufnehmen";
+"Photo of your receipt" = "Foto deines Belegs";
+"Read on your iPhone with Apple Intelligence" = "Auf deinem iPhone mit Apple Intelligence gelesen";
+"Retake" = "Wiederholen";
+"Use Photo" = "Foto verwenden";
+"Receipt" = "Beleg";
+"Logged %@" = "%@ erfasst";

@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "บัญชีที่จะบันทึกรายการนี้ เว้นว่างไว้เพื่อบันทึกในบัญชีหลัก";
 "Which account? The one this shortcut used was deleted." = "บัญชีใด บัญชีที่คำสั่งลัดนี้ใช้ถูกลบแล้ว";
 "Only count transactions in these accounts. Leave it empty to count every account." = "นับเฉพาะรายการในบัญชีเหล่านี้ เว้นว่างไว้เพื่อนับทุกบัญชี";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "สแกนใบเสร็จ";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "เปิด Apple Intelligence ในแอปการตั้งค่าเพื่อบันทึกรายจ่ายจากรูปถ่ายใบเสร็จ";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence ยังเตรียมความพร้อมอยู่บน iPhone เครื่องนี้ เมื่อพร้อมแล้ว คุณจะบันทึกรายจ่ายจากรูปถ่ายใบเสร็จได้";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "แตะปุ่ม + ค้างไว้เพื่อสแกนใบเสร็จ Apple Intelligence จะอ่านใบเสร็จบน iPhone ของคุณและบันทึกรายจ่ายให้";
+"Scan Receipt" = "สแกนใบเสร็จ";
+"Log Expense" = "บันทึกรายจ่าย";
+"Reading your receipt…" = "กำลังอ่านใบเสร็จ…";
+"Jotting it down…" = "กำลังจดไว้…";
+"No receipt found" = "ไม่พบใบเสร็จ";
+"Couldn't read that receipt" = "อ่านใบเสร็จนั้นไม่ได้";
+"Dismiss" = "ปิด";
+"Dime can't use the camera" = "Dime ใช้กล้องไม่ได้";
+"Allow camera access in the Settings app to scan receipts." = "อนุญาตการเข้าถึงกล้องในแอปการตั้งค่าเพื่อสแกนใบเสร็จ";
+"This device doesn't have a camera" = "อุปกรณ์นี้ไม่มีกล้อง";
+"Open Settings" = "เปิดการตั้งค่า";
+"Fit the whole receipt in the frame" = "จัดใบเสร็จทั้งใบให้อยู่ในกรอบ";
+"Flashlight" = "ไฟฉาย";
+"Take Photo" = "ถ่ายรูป";
+"Photo of your receipt" = "รูปถ่ายใบเสร็จของคุณ";
+"Read on your iPhone with Apple Intelligence" = "อ่านบน iPhone ของคุณด้วย Apple Intelligence";
+"Retake" = "ถ่ายใหม่";
+"Use Photo" = "ใช้รูปนี้";
+"Receipt" = "ใบเสร็จ";
+"Logged %@" = "บันทึก %@ แล้ว";

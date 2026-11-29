@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "Akaun untuk log transaksi ini. Biarkan kosong untuk log dalam akaun utama.";
 "Which account? The one this shortcut used was deleted." = "Akaun yang mana? Akaun yang digunakan pintasan ini telah dipadam.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "Kira transaksi dalam akaun ini sahaja. Biarkan kosong untuk mengira semua akaun.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Imbas Resit";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Hidupkan Apple Intelligence dalam app Seting untuk merekod perbelanjaan daripada foto resit.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence masih bersedia pada iPhone ini. Setelah siap, anda boleh merekod perbelanjaan daripada foto resit.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Sentuh dan tahan butang + untuk mengimbas resit. Apple Intelligence membacanya pada iPhone anda dan merekod perbelanjaan untuk anda.";
+"Scan Receipt" = "Imbas Resit";
+"Log Expense" = "Rekod Perbelanjaan";
+"Reading your receipt…" = "Membaca resit anda…";
+"Jotting it down…" = "Mencatatnya…";
+"No receipt found" = "Tiada resit ditemui";
+"Couldn't read that receipt" = "Tidak dapat membaca resit itu";
+"Dismiss" = "Tutup";
+"Dime can't use the camera" = "Dime tidak dapat menggunakan kamera";
+"Allow camera access in the Settings app to scan receipts." = "Benarkan akses kamera dalam app Seting untuk mengimbas resit.";
+"This device doesn't have a camera" = "Peranti ini tiada kamera";
+"Open Settings" = "Buka Seting";
+"Fit the whole receipt in the frame" = "Muatkan seluruh resit dalam bingkai";
+"Flashlight" = "Lampu Suluh";
+"Take Photo" = "Ambil Foto";
+"Photo of your receipt" = "Foto resit anda";
+"Read on your iPhone with Apple Intelligence" = "Dibaca pada iPhone anda dengan Apple Intelligence";
+"Retake" = "Ambil Semula";
+"Use Photo" = "Guna Foto";
+"Receipt" = "Resit";
+"Logged %@" = "%@ direkodkan";

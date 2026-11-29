@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "దీన్ని నమోదు చేయాల్సిన ఖాతా. ప్రధాన ఖాతాలో నమోదు చేయడానికి ఖాళీగా వదలండి.";
 "Which account? The one this shortcut used was deleted." = "ఏ ఖాతా? ఈ షార్ట్‌కట్ ఉపయోగించిన ఖాతా తొలగించబడింది.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "ఈ ఖాతాల్లోని లావాదేవీలను మాత్రమే లెక్కించండి. అన్ని ఖాతాలను లెక్కించడానికి ఖాళీగా వదలండి.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "రసీదులను స్కాన్ చేయండి";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "రసీదుల ఫోటోల నుండి ఖర్చులను నమోదు చేయడానికి సెట్టింగ్‌ల యాప్‌లో Apple Intelligenceను ఆన్ చేయండి.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "ఈ iPhoneలో Apple Intelligence ఇంకా సిద్ధమవుతోంది. సిద్ధమైన తర్వాత, మీరు రసీదుల ఫోటోల నుండి ఖర్చులను నమోదు చేయవచ్చు.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "రసీదును స్కాన్ చేయడానికి + బటన్‌ను తాకి పట్టుకోండి. Apple Intelligence మీ iPhoneలో దాన్ని చదివి, మీ కోసం ఖర్చును నమోదు చేస్తుంది.";
+"Scan Receipt" = "రసీదును స్కాన్ చేయండి";
+"Log Expense" = "ఖర్చును నమోదు చేయండి";
+"Reading your receipt…" = "మీ రసీదును చదువుతోంది…";
+"Jotting it down…" = "రాసుకుంటోంది…";
+"No receipt found" = "రసీదు ఏదీ కనుగొనబడలేదు";
+"Couldn't read that receipt" = "ఆ రసీదును చదవలేకపోయింది";
+"Dismiss" = "మూసివేయండి";
+"Dime can't use the camera" = "Dime కెమెరాను ఉపయోగించలేదు";
+"Allow camera access in the Settings app to scan receipts." = "రసీదులను స్కాన్ చేయడానికి సెట్టింగ్‌ల యాప్‌లో కెమెరా యాక్సెస్‌ను అనుమతించండి.";
+"This device doesn't have a camera" = "ఈ పరికరంలో కెమెరా లేదు";
+"Open Settings" = "సెట్టింగ్‌లను తెరవండి";
+"Fit the whole receipt in the frame" = "రసీదు మొత్తాన్ని ఫ్రేమ్‌లో ఉంచండి";
+"Flashlight" = "టార్చ్";
+"Take Photo" = "ఫోటో తీయండి";
+"Photo of your receipt" = "మీ రసీదు ఫోటో";
+"Read on your iPhone with Apple Intelligence" = "మీ iPhoneలో Apple Intelligence ద్వారా చదవబడుతుంది";
+"Retake" = "మళ్లీ తీయండి";
+"Use Photo" = "ఫోటోను ఉపయోగించండి";
+"Receipt" = "రసీదు";
+"Logged %@" = "%@ నమోదు చేయబడింది";

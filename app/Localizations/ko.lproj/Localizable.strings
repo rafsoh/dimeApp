@@ -641,3 +641,29 @@
 "Tap a template to edit it, or hold and drag it to a new spot. The Quick Add widget logs each one with one tap, without opening Dime, and editing or deleting a template never changes what you've logged." = "템플릿을 탭하여 편집하거나, 길게 누른 채 드래그하여 위치를 옮기세요. 빠른 추가 위젯은 Dime을 열지 않고 한 번의 탭으로 기록하며, 템플릿을 편집하거나 삭제해도 이미 기록한 내용은 바뀌지 않습니다.";
 "no rollover" = "이월 없음";
 "rollover" = "이월";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "영수증 스캔";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "영수증 사진으로 지출을 기록하려면 설정 앱에서 Apple Intelligence를 켜십시오.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "이 iPhone에서 Apple Intelligence가 아직 준비 중입니다. 준비가 완료되면 영수증 사진으로 지출을 기록할 수 있습니다.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "+ 버튼을 길게 눌러 영수증을 스캔하십시오. Apple Intelligence가 iPhone에서 영수증을 읽고 지출을 대신 기록합니다.";
+"Scan Receipt" = "영수증 스캔";
+"Log Expense" = "지출 기록";
+"Reading your receipt…" = "영수증 읽는 중…";
+"Jotting it down…" = "적어 두는 중…";
+"No receipt found" = "영수증을 찾을 수 없음";
+"Couldn't read that receipt" = "영수증을 읽을 수 없음";
+"Dismiss" = "닫기";
+"Dime can't use the camera" = "Dime에서 카메라를 사용할 수 없음";
+"Allow camera access in the Settings app to scan receipts." = "영수증을 스캔하려면 설정 앱에서 카메라 접근을 허용하십시오.";
+"This device doesn't have a camera" = "이 기기에는 카메라가 없음";
+"Open Settings" = "설정 열기";
+"Fit the whole receipt in the frame" = "영수증 전체가 프레임에 들어오게 하십시오";
+"Flashlight" = "손전등";
+"Take Photo" = "사진 찍기";
+"Photo of your receipt" = "영수증 사진";
+"Read on your iPhone with Apple Intelligence" = "Apple Intelligence가 iPhone에서 읽습니다";
+"Retake" = "다시 찍기";
+"Use Photo" = "사진 사용";
+"Receipt" = "영수증";
+"Logged %@" = "%@ 기록됨";

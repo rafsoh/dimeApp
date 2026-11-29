@@ -32,6 +32,9 @@ struct SettingsGoofyView: View {
   @AppStorage(AutoCategoryQueue.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   var autoCategorise: Bool = false
 
+  @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+  var scanReceipts: Bool = false
+
   /// Read again on the way back from the Settings app, where Apple Intelligence is turned on.
   @State private var autoCategoryAvailability = AutoCategorizer.availability
 
@@ -82,6 +85,20 @@ struct SettingsGoofyView: View {
           SettingsSectionFooter("Apple Intelligence is still getting ready on this iPhone. Once it is, it can pick a category for transactions you log with a note but no category.")
         default:
           SettingsSectionFooter("When you log a transaction with a note but no category, Apple Intelligence picks one of your categories for it, on your iPhone. Notes it can't make sense of stay uncategorised.")
+        }
+
+        ToggleRow(text: "Scan Receipts", bool: available ? $scanReceipts : .constant(false))
+          .disabled(!available)
+          .settingsSectionRows()
+          .padding(.top, .settingsHeaderSpacing)
+
+        switch autoCategoryAvailability {
+        case .turnedOff:
+          SettingsSectionFooter("Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts.")
+        case .notReady:
+          SettingsSectionFooter("Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts.")
+        default:
+          SettingsSectionFooter("Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you.")
         }
       }
 
