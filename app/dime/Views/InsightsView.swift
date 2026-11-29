@@ -1618,8 +1618,11 @@ struct ArcRing<Center: View>: View {
         .frame(width: size, height: size)
         .padding(.bottom, -size * 0.16)
         .frame(maxWidth: .infinity)
+        // Waits a tick for the first layout to settle, as in InsightsBarChart.
         .onAppear {
-            revealed = true
+            DispatchQueue.main.async {
+                revealed = true
+            }
         }
     }
 }
@@ -1948,8 +1951,13 @@ struct InsightsBarChart: View {
             }
             .accessibilityHidden(true)
         }
+        // Revealing waits a tick so the first layout settles unanimated. On a tab's first appearance
+        // onAppear runs before the page has its final frame, and revealing then would also animate the
+        // bars from that provisional frame, sliding them in from off screen.
         .onAppear {
-            revealed = true
+            DispatchQueue.main.async {
+                revealed = true
+            }
         }
     }
 
@@ -2001,6 +2009,8 @@ struct InsightsBarChart: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The fill can never draw outside its track, whatever the animation is doing.
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -2058,8 +2068,11 @@ struct InsightsCashFlowChart: View {
             }
             .accessibilityHidden(true)
         }
+        // Waits a tick for the first layout to settle, as in InsightsBarChart.
         .onAppear {
-            revealed = true
+            DispatchQueue.main.async {
+                revealed = true
+            }
         }
     }
 
