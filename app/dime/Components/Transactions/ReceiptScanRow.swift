@@ -66,6 +66,7 @@ struct ReceiptScanRow: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundColor(job.isFailed ? Color.SubtitleText : Color.PrimaryText)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .id(title)
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .offset(y: 6)),

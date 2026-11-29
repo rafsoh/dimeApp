@@ -266,6 +266,12 @@ struct HomeView: View {
                     .offset(y: tabBarManager.hideTab ? (70 + bottomEdge) : 0)
             }
         }
+        .onChange(of: usesVerticalBar) { vertical in
+            // CustomTabBar's + button goes, so its frame mustn't be where the camera grows from.
+            if vertical {
+                addButtonFrame = .zero
+            }
+        }
         // The app sinks back as the receipt camera rises out of the + button.
         .scaleEffect(receiptCameraExpanded ? 0.92 : 1)
         .overlay {

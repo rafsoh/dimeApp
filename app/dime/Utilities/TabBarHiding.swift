@@ -353,7 +353,7 @@ final class AddTabLongPress: NSObject, UIGestureRecognizerDelegate {
     /// Called with the add tab's frame in window coordinates.
     var onLongPress: ((CGRect) -> Void)?
 
-    private weak var tabBar: UITabBar?
+    private weak var tabBarController: UITabBarController?
 
     private lazy var recognizer: UILongPressGestureRecognizer = {
         let recognizer = UILongPressGestureRecognizer(target: self, action: #selector(handle(_:)))
@@ -362,31 +362,25 @@ final class AddTabLongPress: NSObject, UIGestureRecognizerDelegate {
         return recognizer
     }()
 
-    func install(on tabBar: UITabBar) {
-        guard tabBar !== self.tabBar else {
+    /// Watches the whole tab bar controller rather than its `tabBar`: the vertical bar may not be drawn inside it.
+    /// The recognizer only ever begins over the add tab, so presses anywhere else are left alone.
+    func install(on tabBarController: UITabBarController) {
+        guard tabBarController !== self.tabBarController, let view = tabBarController.view else {
             return
         }
 
-        self.tabBar?.removeGestureRecognizer(recognizer)
-        tabBar.addGestureRecognizer(recognizer)
-        self.tabBar = tabBar
+        recognizer.view?.removeGestureRecognizer(recognizer)
+        view.addGestureRecognizer(recognizer)
+        self.tabBarController = tabBarController
     }
 
-    /// The add tab's frame in window coordinates, when the tab bar is showing it.
+    /// The add tab's frame in window coordinates, when it's showing.
     func addTabFrame() -> CGRect? {
-        guard let tabBar, !tabBar.isHidden, let view = addTabView(in: tabBar, at: nil) else {
-            return nil
-        }
-
-        return view.convert(view.bounds, to: nil)
+        addTabFrame(at: nil)
     }
 
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-        guard isEnabled(), let tabBar else {
-            return false
-        }
-
-        return addTabView(in: tabBar, at: recognizer.location(in: tabBar)) != nil
+        isEnabled() && addTabFrame(at: recognizer.location(in: nil)) != nil
     }
 
     /// The tab bar's own touch handling carries on; a tap still selects the tab as before.
@@ -395,36 +389,64 @@ final class AddTabLongPress: NSObject, UIGestureRecognizerDelegate {
     }
 
     @objc private func handle(_ recognizer: UILongPressGestureRecognizer) {
-        guard recognizer.state == .began, let tabBar,
-              let view = addTabView(in: tabBar, at: recognizer.location(in: tabBar))
-        else {
+        guard recognizer.state == .began, let frame = addTabFrame(at: recognizer.location(in: nil)) else {
             return
         }
 
-        onLongPress?(view.convert(view.bounds, to: nil))
+        onLongPress?(frame)
     }
 
-    /// The add tab's button, found by its label, under `point` in the tab bar's coordinates when there is one.
-    private func addTabView(in tabBar: UITabBar, at point: CGPoint?) -> UIView? {
-        guard !title.isEmpty else {
+    /// The add tab's frame in window coordinates, under `point` (also in window coordinates) when there is one.
+    ///
+    /// The system's bar is private, so it's found the way VoiceOver finds it: a view or accessibility element
+    /// labelled with the tab's title. Failing that, the prominent add tab is the last button down the
+    /// vertical bar. The selected tab's own content is never searched.
+    private func addTabFrame(at point: CGPoint?) -> CGRect? {
+        guard !title.isEmpty, let tabBarController, let root = tabBarController.view, let window = root.window else {
             return nil
         }
 
-        var stack: [UIView] = [tabBar]
+        let content = tabBarController.selectedViewController?.view
+        var buttons: [CGRect] = []
+        var stack: [UIView] = [root]
+
+        func matches(_ frame: CGRect) -> Bool {
+            point.map { frame.insetBy(dx: -6, dy: -6).contains($0) } ?? true
+        }
 
         while let view = stack.popLast() {
-            if view !== tabBar, !view.isHidden, view.alpha > 0.01, view.accessibilityLabel == title {
-                let frame = view.convert(view.bounds, to: tabBar)
+            guard view !== content, !view.isHidden, view.alpha > 0.01 else {
+                continue
+            }
 
-                if point.map({ frame.contains($0) }) ?? true {
-                    return view
+            if view !== root {
+                let frame = view.convert(view.bounds, to: nil)
+
+                if view.accessibilityLabel == title, matches(frame) {
+                    return frame
+                }
+
+                for case let element as UIAccessibilityElement in view.accessibilityElements ?? [] where element.accessibilityLabel == title {
+                    let frame = window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
+
+                    if matches(frame) {
+                        return frame
+                    }
+                }
+
+                if view is UIControl, frame.width >= 28, frame.height >= 28 {
+                    buttons.append(frame)
                 }
             }
 
             stack.append(contentsOf: view.subviews)
         }
 
-        return nil
+        guard let last = buttons.max(by: { $0.midY < $1.midY }), matches(last) else {
+            return nil
+        }
+
+        return last
     }
 }
 
@@ -478,7 +500,7 @@ private final class AddTabLongPressProbeView: UIView {
         }
 
         if let tabBarController = responder as? UITabBarController {
-            AddTabLongPress.shared.install(on: tabBarController.tabBar)
+            AddTabLongPress.shared.install(on: tabBarController)
         }
     }
 }

@@ -76,7 +76,9 @@ struct CustomTabBar: View {
                     let frame = proxy.frame(in: .global)
                     Color.clear
                         .onAppear { addButtonFrame = frame }
-                        .onChange(of: frame) { addButtonFrame = $0 }
+                        // Not while the camera is open: the app scales back behind it, and the camera shrinks
+                        // back to where the button rests.
+                        .onChange(of: frame) { if !hidesAddButton { addButtonFrame = $0 } }
                 }
             }
             .opacity(hidesAddButton ? 0 : 1)
