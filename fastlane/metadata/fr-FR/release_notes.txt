@@ -1,12 +1,13 @@
-Nouveautés de Dime 3.0.3
+Nouveautés de Dime 3.1
 
-• Dime est désormais disponible dans 15 langues supplémentaires : hindi, bengali, marathi, télougou, tamoul, gujarati, kannada, malayalam, pendjabi, oriya, ourdou, indonésien, malais, vietnamien et thaï.
-• Sur iPhone Duo, les boutons des fenêtres se trouvent désormais dans la barre latérale.
+• Comptes et virements. Séparez espèces, cartes et épargne. Ajoutez des comptes dans Paramètres, choisissez-en un en saisissant une opération, et filtrez l'historique et Perspectives par compte. Déplacez de l'argent entre comptes avec un virement ; les virements ne comptent jamais comme dépense ou revenu. Tout ce que vous avez déjà saisi reste dans Principal.
+• Choisissez les comptes couverts par un budget, et associez un compte aux modèles d'Ajout rapide et dans Raccourcis.
+• Une calculatrice facultative pour le pavé numérique : activez-la dans Paramètres, sous Général, touchez ± et saisissez un calcul comme 86,40 ÷ 3.
+• Authentification a désormais sa propre page dans Paramètres, avec un délai de grâce pour que Dime ne demande pas Face ID à chaque retour dans l'app.
+• Catégoriser automatiquement : sur les appareils compatibles Apple Intelligence, Dime peut choisir une catégorie pour les opérations enregistrées avec une note mais sans catégorie. Désactivé par défaut.
 
 Corrections
-• Correction de plantages au premier lancement après une mise à jour.
-• Si Dime ne peut pas ouvrir vos données, il explique désormais ce qui s'est passé et vous permet de réessayer au lieu de planter. Vos entrées restent en sécurité.
-• Dime vous prévient désormais lorsqu'une modification ne peut pas être enregistrée, par exemple quand votre iPhone manque d'espace, et réessaie plus tard.
-• Vos entrées ne semblent plus disparues lorsque vous êtes déconnecté d'iCloud avec la synchronisation activée.
-• Correction d'un plantage lors de la suppression d'une catégorie pendant la modification d'une transaction.
-• Correction de plantages et de blocages dans Budgets, Perspectives, l'historique et le clavier emoji.
+• Correction de blocages sur l'écran de saisie lors du changement de devise.
+• Correction de blocages lors de l'enregistrement depuis Raccourcis.
+• Les barres de Perspectives ne glissent plus depuis l'extérieur de l'écran à l'ouverture.
+• Toucher en dehors d'un popover le ferme désormais, sans rien faire d'autre.
