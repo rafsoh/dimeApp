@@ -90,6 +90,7 @@ struct CustomTabBar: View {
                 $0.presentation.animation = .spring(response: 0.3, dampingFraction: 0.8)
                 $0.presentation.transition = .opacity.combined(with: .scale(scale: 0.85, anchor: .bottom))
                 $0.dismissal.animation = .easeInOut(duration: 0.2)
+                $0.dismissesOnTapOutside($showAddMenu)
                 $0.onDismiss = {
                     heldOpen = false
                 }
