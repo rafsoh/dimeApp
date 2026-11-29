@@ -587,7 +587,7 @@ enum ReceiptParsing {
     static func currency(_ code: String, in text: String, mainCurrency: String) -> String? {
         let code = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
 
-        guard code.count == 3, code != mainCurrency.uppercased(), Locale.commonISOCurrencyCodes.contains(code) else {
+        guard code.count == 3, code != mainCurrency.uppercased(), NSLocale.commonISOCurrencyCodes.contains(code) else {
             return nil
         }
 
