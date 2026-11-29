@@ -37,6 +37,8 @@ struct HomeView: View {
 
     #if DEBUG
     @State private var debugAccountsScreen: String?
+    /// Screenshots only: `-receiptDemo tabdump` shows how the system draws the tab bar.
+    @State private var debugTabDump: String?
 
     private struct DebugScreen: Identifiable {
         let id: String
@@ -351,6 +353,10 @@ struct HomeView: View {
                 UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(true, forKey: ReceiptScanner.enabledKey)
 
                 switch state {
+                case "tabdump":
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        debugTabDump = AddTabLongPress.shared.hierarchyDump()
+                    }
                 case "menu":
                     // CustomTabBar shows its own; the Duo's vertical bar has the add tab instead.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -359,7 +365,7 @@ struct HomeView: View {
                         }
                     }
                 case "opening", "camera", "review":
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                         if usesVerticalBar, let frame = AddTabLongPress.shared.addTabFrame() {
                             addButtonFrame = frame
                         }
@@ -371,6 +377,18 @@ struct HomeView: View {
                 default:
                     ReceiptScanner.shared.showScreenshotDemo(state)
                 }
+            }
+        }
+        .overlay {
+            if let debugTabDump {
+                ScrollView {
+                    Text(verbatim: debugTabDump)
+                        .font(.system(size: 9, design: .monospaced))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(8)
+                }
+                .background(Color.white.opacity(0.94))
             }
         }
         .sheet(item: Binding(get: { debugAccountsScreen.map(DebugScreen.init) }, set: { debugAccountsScreen = $0?.id })) { screen in

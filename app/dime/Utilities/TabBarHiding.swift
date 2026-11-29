@@ -512,3 +512,43 @@ extension View {
         background(AddTabLongPressReader(title: title, isEnabled: isEnabled, action: action).frame(width: 0, height: 0))
     }
 }
+
+#if DEBUG
+extension AddTabLongPress {
+    /// Screenshots only: the tab bar controller's views outside the selected tab, to see how the system draws
+    /// the vertical bar.
+    func hierarchyDump() -> String {
+        guard let tabBarController, let root = tabBarController.view else {
+            return "No tab bar controller"
+        }
+
+        let content = tabBarController.selectedViewController?.view
+        var lines = ["title: \(title)  found: \(addTabFrame().map { NSCoder.string(for: $0) } ?? "nil")"]
+
+        func visit(_ view: UIView, depth: Int) {
+            guard view !== content, lines.count < 60 else {
+                return
+            }
+
+            let frame = view.convert(view.bounds, to: nil)
+            var line = String(repeating: " ", count: depth) + String(describing: type(of: view))
+            line += " \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
+            if view.isHidden { line += " hidden" }
+            if view is UIControl { line += " control" }
+            if let label = view.accessibilityLabel { line += " label=\(label)" }
+            if view.isAccessibilityElement { line += " ax" }
+            if let elements = view.accessibilityElements, !elements.isEmpty {
+                line += " elements=" + elements.compactMap { ($0 as? NSObject)?.accessibilityLabel }.joined(separator: "|")
+            }
+            lines.append(line)
+
+            for subview in view.subviews {
+                visit(subview, depth: depth + 1)
+            }
+        }
+
+        visit(root, depth: 0)
+        return lines.joined(separator: "\n")
+    }
+}
+#endif
