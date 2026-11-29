@@ -673,9 +673,10 @@ struct AccountsView: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 4)
+            .padding(.vertical, .settingsRowInset)
             .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
-            .listRowBackground(Color.clear)
+            // The same card as the accounts and suggestions below; the list rounds its corners.
+            .listRowBackground(Rectangle().fill(Color.SettingsBackground))
             .listRowSeparator(.hidden)
             .accessibilityElement(children: .combine)
         }
