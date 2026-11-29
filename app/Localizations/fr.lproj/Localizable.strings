@@ -664,12 +664,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Autorisez l’accès à l’appareil photo dans l’app Réglages pour scanner des reçus.";
 "This device doesn't have a camera" = "Cet appareil n’a pas d’appareil photo";
 "Open Settings" = "Ouvrir Réglages";
-"Fit the whole receipt in the frame" = "Cadrez tout le reçu";
 "Flashlight" = "Lampe torche";
 "Take Photo" = "Prendre la photo";
 "Photo of your receipt" = "Photo de votre reçu";
-"Read on your iPhone with Apple Intelligence" = "Lu sur votre iPhone avec Apple Intelligence";
 "Retake" = "Reprendre";
 "Use Photo" = "Utiliser la photo";
+"Choose a Photo" = "Choisir une photo";
 "Receipt" = "Reçu";
 "Logged %@" = "%@ enregistré";

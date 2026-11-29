@@ -663,12 +663,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Benarkan akses kamera dalam app Seting untuk mengimbas resit.";
 "This device doesn't have a camera" = "Peranti ini tiada kamera";
 "Open Settings" = "Buka Seting";
-"Fit the whole receipt in the frame" = "Muatkan seluruh resit dalam bingkai";
 "Flashlight" = "Lampu Suluh";
 "Take Photo" = "Ambil Foto";
 "Photo of your receipt" = "Foto resit anda";
-"Read on your iPhone with Apple Intelligence" = "Dibaca pada iPhone anda dengan Apple Intelligence";
 "Retake" = "Ambil Semula";
 "Use Photo" = "Guna Foto";
+"Choose a Photo" = "Pilih Foto";
 "Receipt" = "Resit";
 "Logged %@" = "%@ direkodkan";

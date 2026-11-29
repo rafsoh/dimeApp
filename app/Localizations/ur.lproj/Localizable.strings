@@ -663,12 +663,11 @@
 "Allow camera access in the Settings app to scan receipts." = "رسیدیں اسکین کرنے کے لیے سیٹنگز ایپ میں کیمرے تک رسائی کی اجازت دیں۔";
 "This device doesn't have a camera" = "اس ڈیوائس میں کیمرہ نہیں ہے";
 "Open Settings" = "سیٹنگز کھولیں";
-"Fit the whole receipt in the frame" = "پوری رسید فریم میں رکھیں";
 "Flashlight" = "ٹارچ";
 "Take Photo" = "تصویر لیں";
 "Photo of your receipt" = "آپ کی رسید کی تصویر";
-"Read on your iPhone with Apple Intelligence" = "آپ کے iPhone پر Apple Intelligence کے ذریعے پڑھی جاتی ہے";
 "Retake" = "دوبارہ لیں";
 "Use Photo" = "تصویر استعمال کریں";
+"Choose a Photo" = "تصویر منتخب کریں";
 "Receipt" = "رسید";
 "Logged %@" = "%@ درج ہو گیا";

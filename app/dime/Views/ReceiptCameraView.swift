@@ -7,6 +7,7 @@
 //
 
 import AVFoundation
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -25,6 +26,55 @@ enum ReceiptCameraAccess {
             }
         default:
             open(true)
+        }
+    }
+}
+
+// MARK: - Photo
+
+/// A photo of a receipt, with the smaller copies the screen draws while it animates.
+struct ReceiptPhoto {
+    /// Upright and at most 2400 points on its longest side, for reading.
+    let full: UIImage
+    /// Small enough to move around the screen smoothly.
+    let display: UIImage
+    /// A handful of pixels, drawn stretched as a blurred backdrop without a blur.
+    let backdrop: UIImage
+
+    /// Takes a moment, so call it off the main thread.
+    static func make(from image: UIImage) -> ReceiptPhoto {
+        let full = downscaled(image, longestSide: 2400)
+
+        return ReceiptPhoto(
+            full: full,
+            display: downscaled(full, longestSide: 1100),
+            backdrop: downscaled(full, longestSide: 28)
+        )
+    }
+
+    /// Also draws it upright, so everything after it can ignore the photo's orientation.
+    static func downscaled(_ image: UIImage, longestSide: CGFloat) -> UIImage {
+        let longest = max(image.size.width, image.size.height)
+        let scale = min(1, longestSide / max(longest, 1))
+        let size = CGSize(width: max(1, (image.size.width * scale).rounded()), height: max(1, (image.size.height * scale).rounded()))
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+
+    /// Makes it on a background queue, and calls back on the main thread.
+    static func make(from image: UIImage, completion: @escaping (ReceiptPhoto) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let photo = make(from: image)
+
+            DispatchQueue.main.async {
+                completion(photo)
+            }
         }
     }
 }
@@ -53,15 +103,12 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
     /// The session's work happens here: starting it takes a moment, and would hold up the animation.
     private let queue = DispatchQueue(label: "com.rafaelsoh.dime.receipt-camera")
     private var configured = false
-    private var pendingCapture: ((UIImage?) -> Void)?
+    private var pendingCapture: ((ReceiptPhoto?) -> Void)?
 
     // Main thread only.
     private weak var previewLayer: AVCaptureVideoPreviewLayer?
     private var rotationCoordinator: AnyObject?
     private var rotationObservation: NSKeyValueObservation?
-
-    /// The longest side of the photo kept. Plenty for reading a receipt, and a fraction of the memory.
-    private static let maximumPhotoSide: CGFloat = 2400
 
     override init() {
         let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
@@ -155,15 +202,13 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
     }
 
     /// Takes a photo, upright and scaled down. Calls back on the main thread, with nil when it failed.
-    func capture(_ completion: @escaping (UIImage?) -> Void) {
+    func capture(_ completion: @escaping (ReceiptPhoto?) -> Void) {
         guard pendingCapture == nil else {
             return
         }
 
         if let demoPhoto {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                completion(demoPhoto)
-            }
+            ReceiptPhoto.make(from: demoPhoto, completion: completion)
             return
         }
 
@@ -264,25 +309,11 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
         return nil
     }
 
-    fileprivate static func downscaled(_ image: UIImage) -> UIImage {
-        let longest = max(image.size.width, image.size.height)
-        let scale = min(1, maximumPhotoSide / max(longest, 1))
-        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-
-        // Drawn upright, so everything after it can ignore the photo's orientation.
-        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
-        }
-    }
 }
 
 extension ReceiptCameraModel: AVCapturePhotoCaptureDelegate {
     func photoOutput(_: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
-        let image = error == nil ? photo.fileDataRepresentation().flatMap { UIImage(data: $0) }.map(Self.downscaled) : nil
+        let image = error == nil ? photo.fileDataRepresentation().flatMap { UIImage(data: $0) }.map { ReceiptPhoto.make(from: $0) } : nil
 
         DispatchQueue.main.async { [self] in
             pendingCapture?(image)
@@ -460,15 +491,16 @@ private struct ViewfinderCorners: Shape {
 
 // MARK: - Screen
 
-/// The camera, drawn over everything. It grows out of the + button when it appears.
+/// The camera, drawn over everything. A plain black shape grows out of the + button, and the camera fades in
+/// once it fills the screen: moving only a shape keeps the morph smooth.
 struct ReceiptCameraView: View {
     /// The + button's frame in global coordinates.
     let source: CGRect
     let topEdge: CGFloat
     let bottomEdge: CGFloat
-    /// Whether the camera has grown to fill the screen, for the app behind to sink back.
-    @Binding var expanded: Bool
-    /// Called with the photo once it's chosen, as the camera starts to shrink away.
+    /// On the iPhone Duo the status bar runs down the side beside the tabs; hiding it would take the tabs away.
+    var keepsStatusBar = false
+    /// Called with the photo once it's chosen and the camera is back inside the + button.
     let onUse: (UIImage) -> Void
     /// Called once the camera is back inside the + button.
     let onFinish: () -> Void
@@ -476,22 +508,25 @@ struct ReceiptCameraView: View {
     @StateObject private var camera = ReceiptCameraModel()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var buttonShown = true
-    @State private var contentShown = false
+    @State private var expanded = false
+    @State private var shapeShown = false
+    @State private var previewShown = false
     @State private var controlsShown = false
-    @State private var photo: UIImage?
+    @State private var photo: ReceiptPhoto?
     @State private var photoShown = false
+    /// A photo from the library has no frame to lift off, so it appears straight in its card.
+    @State private var photoFromLibrary = false
     @State private var reviewing = false
     @State private var closing = false
     @State private var capturing = false
     @State private var flash = false
 
     private var openAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.55, dampingFraction: 0.84)
+        reduceMotion ? .easeInOut(duration: 0.25) : .spring(response: 0.45, dampingFraction: 0.86)
     }
 
     private var closeAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.48, dampingFraction: 0.9)
+        reduceMotion ? .easeInOut(duration: 0.25) : .spring(response: 0.4, dampingFraction: 0.92)
     }
 
     /// Rounded like the screen, so the camera's corners meet the display's.
@@ -510,15 +545,26 @@ struct ReceiptCameraView: View {
             let origin = proxy.frame(in: .global).origin
             let full = CGRect(origin: .zero, size: proxy.size)
             let button = source.offsetBy(dx: -origin.x, dy: -origin.y)
+            let shape = expanded ? full : button
 
             ZStack {
                 // Keeps touches from reaching the app behind.
                 Color.black
-                    .opacity(expanded ? 0.3 : 0.001)
+                    .opacity(expanded ? 0.25 : 0.001)
 
-                portal(full: full, button: button)
+                RoundedRectangle(cornerRadius: expanded ? screenRadius : min(button.width, button.height) / 2, style: .continuous)
+                    .fill(Color.black)
+                    .frame(width: shape.width, height: shape.height)
+                    .position(x: shape.midX, y: shape.midY)
+                    .opacity(shapeShown ? 1 : 0)
+
+                cameraContent
+                    .frame(width: full.width, height: full.height)
+                    .clipShape(RoundedRectangle(cornerRadius: screenRadius, style: .continuous))
+                    .opacity(previewShown ? 1 : 0)
 
                 if let photo {
+                    backdrop(photo, full: full)
                     photoView(photo, full: full, button: button)
                 }
 
@@ -540,62 +586,12 @@ struct ReceiptCameraView: View {
             .frame(width: full.width, height: full.height)
         }
         .ignoresSafeArea()
-        .statusBarHidden(expanded && !closing)
+        .statusBarHidden(expanded && !closing && !keepsStatusBar)
         .onAppear(perform: open)
         .accessibilityAddTraits(.isModal)
     }
 
     // MARK: Growing and shrinking
-
-    /// The camera's window onto the screen: the + button when closed, the whole screen when open.
-    private func portal(full: CGRect, button: CGRect) -> some View {
-        let rect = expanded ? full : button
-        let radius = expanded ? screenRadius : button.height / 2
-        let scale = expanded ? 1 : max(button.width / max(full.width, 1), button.height / max(full.height, 1))
-        let anchor = UnitPoint(x: button.midX / max(full.width, 1), y: button.midY / max(full.height, 1))
-
-        return ZStack {
-            ZStack {
-                Color.black
-
-                cameraContent
-
-                if let photo {
-                    // Behind the photo on review, its own colours, blurred.
-                    Image(uiImage: photo)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: full.width, height: full.height)
-                        .blur(radius: 50)
-                        .overlay(Color.black.opacity(0.45))
-                        .opacity(reviewing ? 1 : 0)
-                        .clipped()
-                }
-            }
-            .frame(width: full.width, height: full.height)
-            .opacity(contentShown ? 1 : 0)
-            .scaleEffect(scale, anchor: anchor)
-
-            // The + button the camera grows out of.
-            ZStack {
-                Color.DarkBackground
-
-                Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(Color.LightIcon)
-                    .rotationEffect(.degrees(buttonShown ? 0 : 90))
-                    .scaleEffect(buttonShown ? 1 : 2.5)
-                    .position(x: rect.midX, y: rect.midY)
-            }
-            .opacity(buttonShown ? 1 : 0)
-        }
-        .frame(width: full.width, height: full.height)
-        .mask {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .frame(width: rect.width, height: rect.height)
-                .position(x: rect.midX, y: rect.midY)
-        }
-    }
 
     private func open() {
         camera.start()
@@ -603,10 +599,9 @@ struct ReceiptCameraView: View {
         #if DEBUG
         // Screenshots only: `opening` stretches the morph out, to catch it partway; `review` takes the photo.
         if ReceiptDemo.state == "opening" {
+            shapeShown = true
             withAnimation(.linear(duration: 20)) {
                 expanded = true
-                buttonShown = false
-                contentShown = true
             }
             return
         }
@@ -616,58 +611,62 @@ struct ReceiptCameraView: View {
                 capture()
             }
         }
+
+        if ReceiptDemo.state == "library" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                useLibraryPhoto(ReceiptDemo.photo)
+            }
+        }
         #endif
+
+        withAnimation(.easeOut(duration: 0.1)) {
+            shapeShown = true
+        }
 
         withAnimation(openAnimation) {
             expanded = true
         }
 
-        withAnimation(.easeOut(duration: 0.2)) {
-            buttonShown = false
+        // Once the shape has all but filled the screen.
+        withAnimation(.easeOut(duration: 0.2).delay(reduceMotion ? 0.1 : 0.3)) {
+            previewShown = true
         }
 
-        withAnimation(.easeOut(duration: 0.3).delay(0.06)) {
-            contentShown = true
-        }
-
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.78).delay(reduceMotion ? 0 : 0.22)) {
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82).delay(reduceMotion ? 0.1 : 0.28)) {
             controlsShown = true
         }
     }
 
     /// Shrinks back into the + button, with the photo when one was chosen.
-    private func close(using chosen: UIImage? = nil) {
+    private func close(using chosen: ReceiptPhoto? = nil) {
         guard !closing else {
             return
         }
 
         closing = true
-        camera.stop()
 
-        withAnimation(.easeIn(duration: 0.15)) {
+        withAnimation(.easeIn(duration: 0.12)) {
             controlsShown = false
+            previewShown = false
         }
 
         withAnimation(closeAnimation) {
             expanded = false
         }
 
-        withAnimation(.easeIn(duration: 0.22).delay(chosen == nil ? 0 : 0.12)) {
-            contentShown = false
-        }
-
-        withAnimation(.easeInOut(duration: 0.22).delay(0.2)) {
-            buttonShown = true
+        withAnimation(.easeIn(duration: 0.14).delay(0.24)) {
+            shapeShown = false
             photoShown = false
         }
 
-        if let chosen {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                onUse(chosen)
-            }
-        }
+        // After the animation, so logging the receipt and switching tabs can't make it stutter.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+            camera.stop()
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+            if let chosen {
+                onUse(chosen.full)
+            }
+
             onFinish()
         }
     }
@@ -758,38 +757,42 @@ struct ReceiptCameraView: View {
                     .accessibilityHidden(true)
             }
 
-            VStack(spacing: 14) {
+            VStack(spacing: 0) {
                 HStack {
                     circleButton(systemName: "xmark", label: "Close") {
                         close()
                     }
 
                     Spacer()
-
-                    if camera.hasTorch {
-                        circleButton(systemName: camera.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", label: "Flashlight", isOn: camera.torchOn) {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            camera.setTorch(!camera.torchOn)
-                        }
-                    }
-                }
-
-                if camera.access == .authorized {
-                    Text("Fit the whole receipt in the frame")
-                        .font(.app(.subheadline, weight: .semibold))
-                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .glassBackground(in: Capsule(), tint: Color.black.opacity(0.25), interactive: false, fallback: Color.black.opacity(0.45))
                 }
 
                 Spacer()
 
-                ReceiptShutterButton(isEnabled: camera.isRunning && !capturing, action: capture)
-                    .opacity(camera.access == .authorized ? 1 : 0)
-                    .allowsHitTesting(camera.access == .authorized)
-                    .scaleEffect(controlsShown ? 1 : 0.6)
+                // The flashlight and the photo library either side of the shutter, clear of the Duo's side bar
+                // and any camera in the screen.
+                HStack(spacing: 0) {
+                    Group {
+                        if camera.hasTorch {
+                            circleButton(systemName: camera.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", label: "Flashlight", size: 52, isOn: camera.torchOn) {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                camera.setTorch(!camera.torchOn)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    ReceiptShutterButton(isEnabled: camera.isRunning && !capturing, action: capture)
+                        .opacity(camera.access == .authorized ? 1 : 0)
+                        .allowsHitTesting(camera.access == .authorized)
+                        .scaleEffect(controlsShown ? 1 : 0.6)
+
+                    Group {
+                        if #available(iOS 16.0, *) {
+                            ReceiptLibraryButton(onPick: useLibraryPhoto)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
             .padding(.horizontal, 20)
             .padding(.top, max(topEdge, 20) + 8)
@@ -799,12 +802,12 @@ struct ReceiptCameraView: View {
         .frame(width: full.width, height: full.height)
     }
 
-    private func circleButton(systemName: String, label: LocalizedStringKey, isOn: Bool = false, action: @escaping () -> Void) -> some View {
+    private func circleButton(systemName: String, label: LocalizedStringKey, size: CGFloat = 44, isOn: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: size * 0.38, weight: .semibold))
                 .foregroundColor(isOn ? .black : .white)
-                .frame(width: 44, height: 44)
+                .frame(width: size, height: size)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -827,45 +830,83 @@ struct ReceiptCameraView: View {
             }
         }
 
-        camera.capture { image in
+        camera.capture { captured in
             capturing = false
 
-            guard let image else {
-                UINotificationFeedbackGenerator().notificationOccurred(.error)
+            guard let captured, !closing else {
+                if captured == nil {
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                }
                 return
             }
 
             camera.setTorch(false)
 
             // Laid exactly over the preview first, then lifted off it.
-            photo = image
+            photoFromLibrary = false
+            photo = captured
             photoShown = true
 
             DispatchQueue.main.async {
-                withAnimation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.55, dampingFraction: 0.78)) {
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.8)) {
                     reviewing = true
                 }
             }
         }
     }
 
+    private func useLibraryPhoto(_ image: UIImage) {
+        ReceiptPhoto.make(from: image) { picked in
+            guard !closing else {
+                return
+            }
+
+            camera.setTorch(false)
+            photoFromLibrary = true
+            photo = picked
+            photoShown = false
+            reviewing = true
+
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.25) : .spring(response: 0.42, dampingFraction: 0.82)) {
+                photoShown = true
+            }
+        }
+    }
+
     // MARK: Review
 
-    private func photoView(_ photo: UIImage, full: CGRect, button: CGRect) -> some View {
-        let card = cardRect(for: photo, in: full)
-        let rect = closing ? button : reviewing ? card : full
-        let radius = closing ? button.height / 2 : reviewing ? 30 : screenRadius
+    /// The photo's own colours behind its card: a tiny copy drawn stretched, which looks blurred without the
+    /// cost of blurring.
+    private func backdrop(_ photo: ReceiptPhoto, full: CGRect) -> some View {
+        Image(uiImage: photo.backdrop)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFill()
+            .frame(width: full.width, height: full.height)
+            .overlay(Color.black.opacity(0.45))
+            .clipShape(RoundedRectangle(cornerRadius: screenRadius, style: .continuous))
+            .opacity(reviewing && photoShown && !closing ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
 
-        return Image(uiImage: photo)
+    private func photoView(_ photo: ReceiptPhoto, full: CGRect, button: CGRect) -> some View {
+        let card = cardRect(for: photo.display, in: full)
+        let rect = closing ? button : reviewing || photoFromLibrary ? card : full
+        let radius = closing ? min(button.width, button.height) / 2 : reviewing || photoFromLibrary ? 30 : screenRadius
+        let lifted = reviewing && !closing
+
+        return Image(uiImage: photo.display)
             .resizable()
             .scaledToFill()
             .frame(width: rect.width, height: rect.height)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(reviewing && !closing ? 0.25 : 0), lineWidth: 1)
+                    .strokeBorder(Color.white.opacity(lifted ? 0.25 : 0), lineWidth: 1)
             }
-            .shadow(color: .black.opacity(reviewing && !closing ? 0.5 : 0), radius: 30, y: 14)
+            .shadow(color: .black.opacity(lifted ? 0.45 : 0), radius: lifted ? 24 : 0, y: lifted ? 12 : 0)
+            .scaleEffect(photoFromLibrary && !photoShown && !closing ? 0.94 : 1)
             .position(x: rect.midX, y: rect.midY)
             .opacity(photoShown ? 1 : 0)
             .allowsHitTesting(false)
@@ -876,7 +917,7 @@ struct ReceiptCameraView: View {
     private func cardRect(for photo: UIImage, in full: CGRect) -> CGRect {
         let aspect = photo.size.height / max(photo.size.width, 1)
         let top = max(topEdge, 20) + 24
-        let available = CGSize(width: min(full.width - 48, 520), height: full.height - top - bottomEdge - 150)
+        let available = CGSize(width: min(full.width - 48, 520), height: full.height - top - bottomEdge - 120)
 
         var size = CGSize(width: available.width, height: available.width * aspect)
 
@@ -893,13 +934,8 @@ struct ReceiptCameraView: View {
     }
 
     private var reviewControls: some View {
-        VStack(spacing: 18) {
+        VStack {
             Spacer()
-
-            Label("Read on your iPhone with Apple Intelligence", systemImage: "sparkles")
-                .font(.app(.footnote, weight: .medium))
-                .foregroundColor(.white.opacity(0.7))
-                .multilineTextAlignment(.center)
 
             HStack(spacing: 12) {
                 Button(action: retake) {
@@ -940,23 +976,80 @@ struct ReceiptCameraView: View {
     private func retake() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
 
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.86)) {
-            reviewing = false
-        }
-
-        // Sinks back onto the preview, then gives way to it.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            guard !reviewing, !closing else {
-                return
-            }
-
-            withAnimation(.easeOut(duration: 0.25)) {
+        if photoFromLibrary {
+            // Nothing to sink back onto: it just goes.
+            withAnimation(.easeOut(duration: 0.22)) {
                 photoShown = false
+                reviewing = false
             }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                 if !reviewing, !closing {
                     photo = nil
+                    photoFromLibrary = false
+                }
+            }
+            return
+        }
+
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.45, dampingFraction: 0.86)) {
+            reviewing = false
+        }
+
+        // Sinks back onto the preview, then gives way to it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
+            guard !reviewing, !closing else {
+                return
+            }
+
+            withAnimation(.easeOut(duration: 0.2)) {
+                photoShown = false
+            }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                if !reviewing, !closing {
+                    photo = nil
+                }
+            }
+        }
+    }
+}
+
+/// Picks a photo of a receipt from the library, such as a screenshot of a bill or a bank statement.
+@available(iOS 16.0, *)
+private struct ReceiptLibraryButton: View {
+    let onPick: (UIImage) -> Void
+
+    @State private var item: PhotosPickerItem?
+
+    var body: some View {
+        PhotosPicker(selection: $item, matching: .images) {
+            Image(systemName: "photo.on.rectangle")
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 52, height: 52)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassBackground(in: Circle(), tint: Color.black.opacity(0.25), fallback: Color.black.opacity(0.45))
+        .accessibilityLabel("Choose a Photo")
+        .onChange(of: item) { picked in
+            guard let picked else {
+                return
+            }
+
+            item = nil
+
+            Task {
+                guard let data = try? await picked.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+                    await MainActor.run {
+                        UINotificationFeedbackGenerator().notificationOccurred(.error)
+                    }
+                    return
+                }
+
+                await MainActor.run {
+                    onPick(image)
                 }
             }
         }

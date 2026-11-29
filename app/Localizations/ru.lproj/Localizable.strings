@@ -664,12 +664,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Разрешите доступ к камере в приложении «Настройки», чтобы сканировать чеки.";
 "This device doesn't have a camera" = "У этого устройства нет камеры";
 "Open Settings" = "Открыть Настройки";
-"Fit the whole receipt in the frame" = "Поместите весь чек в кадр";
 "Flashlight" = "Фонарик";
 "Take Photo" = "Сделать снимок";
 "Photo of your receipt" = "Фото вашего чека";
-"Read on your iPhone with Apple Intelligence" = "Прочитано на iPhone с помощью Apple Intelligence";
 "Retake" = "Переснять";
 "Use Photo" = "Использовать фото";
+"Choose a Photo" = "Выбрать фото";
 "Receipt" = "Чек";
 "Logged %@" = "Записано: %@";

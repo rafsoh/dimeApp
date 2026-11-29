@@ -658,12 +658,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Consenti l’accesso alla fotocamera nell’app Impostazioni per scansionare gli scontrini.";
 "This device doesn't have a camera" = "Questo dispositivo non ha una fotocamera";
 "Open Settings" = "Apri Impostazioni";
-"Fit the whole receipt in the frame" = "Inquadra tutto lo scontrino";
 "Flashlight" = "Torcia";
 "Take Photo" = "Scatta foto";
 "Photo of your receipt" = "Foto del tuo scontrino";
-"Read on your iPhone with Apple Intelligence" = "Letto sul tuo iPhone con Apple Intelligence";
 "Retake" = "Riprova";
 "Use Photo" = "Usa foto";
+"Choose a Photo" = "Scegli una foto";
 "Receipt" = "Scontrino";
 "Logged %@" = "Registrato: %@";

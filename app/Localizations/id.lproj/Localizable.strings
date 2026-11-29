@@ -663,12 +663,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Izinkan akses kamera di app Pengaturan untuk memindai struk.";
 "This device doesn't have a camera" = "Perangkat ini tidak memiliki kamera";
 "Open Settings" = "Buka Pengaturan";
-"Fit the whole receipt in the frame" = "Masukkan seluruh struk ke dalam bingkai";
 "Flashlight" = "Senter";
 "Take Photo" = "Ambil Foto";
 "Photo of your receipt" = "Foto struk Anda";
-"Read on your iPhone with Apple Intelligence" = "Dibaca di iPhone Anda dengan Apple Intelligence";
 "Retake" = "Ulangi";
 "Use Photo" = "Gunakan Foto";
+"Choose a Photo" = "Pilih Foto";
 "Receipt" = "Struk";
 "Logged %@" = "%@ dicatat";

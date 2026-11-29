@@ -663,12 +663,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Cho phép truy cập camera trong ứng dụng Cài đặt để quét hóa đơn.";
 "This device doesn't have a camera" = "Thiết bị này không có camera";
 "Open Settings" = "Mở Cài đặt";
-"Fit the whole receipt in the frame" = "Đặt toàn bộ hóa đơn vào khung";
 "Flashlight" = "Đèn pin";
 "Take Photo" = "Chụp ảnh";
 "Photo of your receipt" = "Ảnh hóa đơn của bạn";
-"Read on your iPhone with Apple Intelligence" = "Được đọc trên iPhone của bạn bằng Apple Intelligence";
 "Retake" = "Chụp lại";
 "Use Photo" = "Dùng ảnh";
+"Choose a Photo" = "Chọn ảnh";
 "Receipt" = "Hóa đơn";
 "Logged %@" = "Đã ghi %@";

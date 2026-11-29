@@ -432,12 +432,12 @@ extension CGImagePropertyOrientation {
 
 /// Everything between the photo's text and the log that doesn't need the model, so it can be tested anywhere.
 enum ReceiptParsing {
-    /// The most a photo is taken to hold.
-    static let maximumReceipts = 5
+    /// The most expenses one photo is taken to hold: a few receipts, or a screen of a statement.
+    static let maximumReceipts = 12
 
     /// The longest text the model is given. Its context is small; the business is at the top and the total
     /// near the bottom, so a long receipt loses its middle.
-    static let maximumTextLength = 2400
+    static let maximumTextLength = 3000
 
     /// Puts pieces that share a line side by side, top to bottom, so a label stays next to its amount.
     static func lines(from pieces: [ReceiptTextPiece]) -> String {
@@ -501,7 +501,8 @@ enum ReceiptParsing {
                 categoryName: reading.category.flatMap { categoryNames.contains($0) ? $0 : nil }
             )
 
-            guard !drafts.contains(where: { $0.note == draft.note && $0.amount == draft.amount }) else {
+            // The same expense read twice, but not the same coffee bought on two days of a statement.
+            guard !drafts.contains(where: { $0.note == draft.note && $0.amount == draft.amount && $0.date == draft.date }) else {
                 continue
             }
 
@@ -643,25 +644,35 @@ enum ReceiptParsing {
 enum ReceiptPrompt {
     static func instructions(none: String) -> String {
         """
-        You read the text recognised from a photo of a receipt and turn it into expenses for a personal finance \
-        app. The text may be out of order, misspelt or cut off.
+        You read the text recognised from a photo and turn the purchases in it into expenses for a personal \
+        finance app. The photo may be of one or more receipts or bills, or a screenshot of a bank or card \
+        statement listing several purchases. The text may be out of order, misspelt or cut off.
 
-        For each separate receipt in the text, give:
+        Give one expense for each separate purchase:
+        - On a receipt or bill, the whole receipt is one purchase: give its final total once, never its items.
+        - On a statement or list of transactions, each line with its own business and amount is a separate \
+        purchase. Leave out money coming in, such as refunds, salary or transfers in, and leave out balances.
+
+        For each expense, give:
         - merchant: the business's name as a short title, such as "Blue Bottle Coffee". Not its address, a \
         slogan or the cashier's name.
-        - total: the final amount paid, including tax, tip and discounts, copied exactly from the text. Never a \
+        - total: the amount paid, including tax, tip and discounts, copied exactly from the text. Never a \
         subtotal, a single item, the cash handed over or the change, and never add numbers up yourself.
-        - currency: its ISO 4217 code if the receipt shows it, such as USD, EUR or JPY, otherwise "unknown".
-        - date: the date of purchase as YYYY-MM-DD if the receipt shows it, otherwise "unknown".
+        - currency: its ISO 4217 code if the text shows it, such as USD, EUR or JPY, otherwise "unknown".
+        - date: the date of purchase as YYYY-MM-DD if the text shows it, otherwise "unknown". For a date \
+        without a year, use the latest such date that isn't after today.
         - category: the user's category the purchase most clearly belongs to, or "\(none)".
 
-        A photo nearly always holds a single receipt, so give a single expense unless the text clearly holds \
-        several separate receipts. Give none when the text isn't from a receipt or bill, or has no total.
+        Give none when the text holds no purchases.
         """
     }
 
-    static func prompt(text: String, options: [AutoCategoryOption], none: String) -> String {
-        var lines = ["Categories:"]
+    static func prompt(text: String, options: [AutoCategoryOption], none: String, today: Date = .now) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+
+        var lines = ["Today: \(formatter.string(from: today))", "", "Categories:"]
 
         for option in options {
             var line = "- \(option.name) \(option.emoji)"
@@ -675,7 +686,7 @@ enum ReceiptPrompt {
 
         lines.append("- \(none)")
         lines.append("")
-        lines.append("Receipt text:")
+        lines.append("Text:")
         lines.append("\"\"\"")
         lines.append(text)
         lines.append("\"\"\"")
@@ -698,7 +709,7 @@ struct AppleIntelligenceReceiptReader: ReceiptReader {
         // Guided generation: the category can only be one of the user's, or none.
         let expense = DynamicGenerationSchema(
             name: "ReceiptExpense",
-            description: "One receipt's expense",
+            description: "One purchase",
             properties: [
                 DynamicGenerationSchema.Property(name: "merchant", description: "The business's name, as a short title", schema: string),
                 DynamicGenerationSchema.Property(name: "total", description: "The final amount paid, exactly as printed", schema: DynamicGenerationSchema(type: Double.self)),
@@ -714,11 +725,11 @@ struct AppleIntelligenceReceiptReader: ReceiptReader {
 
         let root = DynamicGenerationSchema(
             name: "ReceiptExpenses",
-            description: "The expenses on the receipt",
+            description: "The purchases in the text",
             properties: [
                 DynamicGenerationSchema.Property(
                     name: "expenses",
-                    description: "One per separate receipt; empty when there's no receipt",
+                    description: "One per separate purchase: per receipt, or per line of a statement; empty when there are none",
                     schema: DynamicGenerationSchema(arrayOf: expense, minimumElements: 0, maximumElements: ReceiptParsing.maximumReceipts)
                 ),
             ]
@@ -834,14 +845,27 @@ extension ReceiptScanner {
         case "failed":
             jobs = [Job(id: UUID(), phase: .failed(.couldNotRead))]
         case "logged":
+            // As if from a screenshot of a statement: several purchases from one photo.
             let dataController = DataController.shared
             let context = dataController.container.viewContext
             let candidates = AutoCategorizer.candidates(income: false, in: context)
-            let coffee = candidates.first { $0.option.name.localizedCaseInsensitiveContains("coffee") } ?? candidates.first
-            let category = coffee.flatMap { try? context.existingObject(with: $0.objectID) as? Category }
-            let transaction = dataController.insertTransaction(note: "Blue Bottle Coffee", category: category, income: false, amount: 12.5, date: .now)
-            dataController.save()
-            revealing.insert(transaction.objectID)
+
+            func category(_ hint: String) -> Category? {
+                let candidate = candidates.first { $0.option.name.localizedCaseInsensitiveContains(hint) } ?? candidates.first
+                return candidate.flatMap { try? context.existingObject(with: $0.objectID) as? Category }
+            }
+
+            let entries: [(note: String, amount: Double, hint: String)] = [
+                ("Blue Bottle Coffee", 12.5, "coffee"),
+                ("Whole Foods", 64.3, "groceries"),
+                ("Uber", 18.2, "transport"),
+            ]
+
+            for entry in entries {
+                let transaction = dataController.insertTransaction(note: entry.note, category: category(entry.hint), income: false, amount: entry.amount, date: .now)
+                dataController.save()
+                revealing.insert(transaction.objectID)
+            }
         default:
             break
         }

@@ -633,12 +633,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Allow camera access in the Settings app to scan receipts.";
 "This device doesn't have a camera" = "This device doesn't have a camera";
 "Open Settings" = "Open Settings";
-"Fit the whole receipt in the frame" = "Fit the whole receipt in the frame";
 "Flashlight" = "Flashlight";
 "Take Photo" = "Take Photo";
 "Photo of your receipt" = "Photo of your receipt";
-"Read on your iPhone with Apple Intelligence" = "Read on your iPhone with Apple Intelligence";
 "Retake" = "Retake";
 "Use Photo" = "Use Photo";
+"Choose a Photo" = "Choose a Photo";
 "Receipt" = "Receipt";
 "Logged %@" = "Logged %@";

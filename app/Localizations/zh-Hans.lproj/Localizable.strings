@@ -658,12 +658,11 @@
 "Allow camera access in the Settings app to scan receipts." = "在“设置”App 中允许访问相机，即可扫描收据。";
 "This device doesn't have a camera" = "此设备没有相机";
 "Open Settings" = "打开设置";
-"Fit the whole receipt in the frame" = "将整张收据放入框内";
 "Flashlight" = "手电筒";
 "Take Photo" = "拍照";
 "Photo of your receipt" = "你的收据照片";
-"Read on your iPhone with Apple Intelligence" = "由 Apple 智能在你的 iPhone 上读取";
 "Retake" = "重拍";
 "Use Photo" = "使用照片";
+"Choose a Photo" = "选取照片";
 "Receipt" = "收据";
 "Logged %@" = "已记录 %@";
