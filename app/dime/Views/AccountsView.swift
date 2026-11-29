@@ -332,8 +332,9 @@ enum AccountsViewMode {
 
 /// Introduces accounts, once, to people who used Dime before them. New installs meet accounts in onboarding instead.
 enum AccountsIntro {
-    /// Renamed from "accountsIntroSeen" so that people who saw it in the first TestFlight build see it again.
-    private static let seenKey = "accountsIntroSeen2"
+    /// Renamed from "accountsIntroSeen" and then "accountsIntroSeen2" so that people who saw it in earlier
+    /// TestFlight builds see it again.
+    private static let seenKey = "accountsIntroSeen3"
 
     private static var defaults: UserDefaults {
         UserDefaults(suiteName: "group.com.rafaelsoh.dime") ?? .standard
