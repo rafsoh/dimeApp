@@ -350,66 +350,28 @@ private struct ReceiptCameraPreview: UIViewRepresentable {
 
 // MARK: - Shutter
 
-/// A chrome-rimmed, candy-red shutter release that sinks when pressed.
+/// A white disc in a white ring, as in the Camera app. The disc shrinks a little while it's pressed.
 struct ReceiptShutterButton: View {
     var isEnabled = true
     let action: () -> Void
 
     @State private var isPressed = false
 
-    private static let size: CGFloat = 84
+    private static let size: CGFloat = 76
 
     var body: some View {
         ZStack {
-            // Brushed-metal rim.
             Circle()
-                .fill(AngularGradient(colors: [
-                    Color(white: 0.96), Color(white: 0.62), Color(white: 0.9), Color(white: 0.5),
-                    Color(white: 0.95), Color(white: 0.58), Color(white: 0.88), Color(white: 0.55), Color(white: 0.96),
-                ], center: .center))
-                .overlay {
-                    Circle()
-                        .strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .black.opacity(0.45)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                }
-                .shadow(color: .black.opacity(0.55), radius: 10, y: 5)
+                .strokeBorder(Color.white, lineWidth: 4)
 
-            // The groove the button sits in.
             Circle()
-                .fill(Color.black.opacity(0.72))
-                .overlay {
-                    Circle()
-                        .strokeBorder(LinearGradient(colors: [.black.opacity(0.8), .white.opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
-                }
-                .padding(7)
-
-            // The button.
-            Circle()
-                .fill(RadialGradient(
-                    colors: isPressed
-                        ? [Color(hex: "F2675C"), Color(hex: "D23A32"), Color(hex: "8F1A15")]
-                        : [Color(hex: "FF9183"), Color(hex: "F2473F"), Color(hex: "AE211B")],
-                    center: UnitPoint(x: 0.38, y: 0.3),
-                    startRadius: 1,
-                    endRadius: 42
-                ))
-                .overlay {
-                    Circle()
-                        .strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .black.opacity(0.3)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                }
-                .overlay(alignment: .top) {
-                    // Gloss.
-                    Ellipse()
-                        .fill(LinearGradient(colors: [.white.opacity(isPressed ? 0.35 : 0.7), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 36, height: 20)
-                        .padding(.top, 5)
-                }
-                .padding(12)
-                .shadow(color: .black.opacity(isPressed ? 0.15 : 0.5), radius: isPressed ? 1 : 4, y: isPressed ? 0.5 : 3)
-                .scaleEffect(isPressed ? 0.9 : 1)
-                .offset(y: isPressed ? 1.5 : 0)
+                .fill(Color.white)
+                .padding(8)
+                .scaleEffect(isPressed ? 0.86 : 1)
         }
         .frame(width: Self.size, height: Self.size)
-        .opacity(isEnabled ? 1 : 0.6)
+        .shadow(color: .black.opacity(0.25), radius: 12)
+        .opacity(isEnabled ? 1 : 0.5)
         .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -417,11 +379,7 @@ struct ReceiptShutterButton: View {
                     let inside = hypot(value.location.x - Self.size / 2, value.location.y - Self.size / 2) < Self.size / 2 + 20
 
                     if inside != isPressed, isEnabled {
-                        if inside {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        }
-
-                        withAnimation(.spring(response: 0.18, dampingFraction: 0.6)) {
+                        withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) {
                             isPressed = inside
                         }
                     }
@@ -433,7 +391,7 @@ struct ReceiptShutterButton: View {
 
                     UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
 
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                         isPressed = false
                     }
 
@@ -447,6 +405,29 @@ struct ReceiptShutterButton: View {
             if isEnabled {
                 action()
             }
+        }
+    }
+}
+
+private extension View {
+    /// A round glass button, as the system draws them: clear, or white while `isOn`.
+    @ViewBuilder func cameraGlassButton(isOn: Bool = false, large: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            Group {
+                if isOn {
+                    buttonStyle(.glassProminent)
+                        .tint(.white)
+                        .foregroundStyle(.black)
+                } else {
+                    buttonStyle(.glass)
+                        .foregroundStyle(.white)
+                }
+            }
+            .buttonBorderShape(.circle)
+            .controlSize(large ? .extraLarge : .large)
+        } else {
+            // Scanning needs Apple Intelligence, which is iOS 26 and later.
+            buttonStyle(.plain)
         }
     }
 }
@@ -496,10 +477,10 @@ private struct ViewfinderCorners: Shape {
 struct ReceiptCameraView: View {
     /// The + button's frame in global coordinates.
     let source: CGRect
+    /// The + button's colour, which the camera grows out of and shrinks back into.
+    var sourceColor = Color.DarkBackground
     let topEdge: CGFloat
     let bottomEdge: CGFloat
-    /// On the iPhone Duo the status bar runs down the side beside the tabs; hiding it would take the tabs away.
-    var keepsStatusBar = false
     /// Called with the photo once it's chosen and the camera is back inside the + button.
     let onUse: (UIImage) -> Void
     /// Called once the camera is back inside the + button.
@@ -509,7 +490,6 @@ struct ReceiptCameraView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var expanded = false
-    @State private var shapeShown = false
     @State private var previewShown = false
     @State private var controlsShown = false
     @State private var photo: ReceiptPhoto?
@@ -552,11 +532,11 @@ struct ReceiptCameraView: View {
                 Color.black
                     .opacity(expanded ? 0.25 : 0.001)
 
+                // The + button itself, turning black as it fills the screen.
                 RoundedRectangle(cornerRadius: expanded ? screenRadius : min(button.width, button.height) / 2, style: .continuous)
-                    .fill(Color.black)
+                    .fill(expanded ? Color.black : sourceColor)
                     .frame(width: shape.width, height: shape.height)
                     .position(x: shape.midX, y: shape.midY)
-                    .opacity(shapeShown ? 1 : 0)
 
                 cameraContent
                     .frame(width: full.width, height: full.height)
@@ -585,8 +565,8 @@ struct ReceiptCameraView: View {
             }
             .frame(width: full.width, height: full.height)
         }
+        // The status bar stays: hiding it changes the top safe area, and the whole app jumped with it.
         .ignoresSafeArea()
-        .statusBarHidden(expanded && !closing && !keepsStatusBar)
         .onAppear(perform: open)
         .accessibilityAddTraits(.isModal)
     }
@@ -599,7 +579,6 @@ struct ReceiptCameraView: View {
         #if DEBUG
         // Screenshots only: `opening` stretches the morph out, to catch it partway; `review` takes the photo.
         if ReceiptDemo.state == "opening" {
-            shapeShown = true
             withAnimation(.linear(duration: 20)) {
                 expanded = true
             }
@@ -618,10 +597,6 @@ struct ReceiptCameraView: View {
             }
         }
         #endif
-
-        withAnimation(.easeOut(duration: 0.1)) {
-            shapeShown = true
-        }
 
         withAnimation(openAnimation) {
             expanded = true
@@ -654,13 +629,14 @@ struct ReceiptCameraView: View {
             expanded = false
         }
 
-        withAnimation(.easeIn(duration: 0.14).delay(0.24)) {
-            shapeShown = false
+        // The photo gives way to the + button's colour as it lands.
+        withAnimation(.easeIn(duration: 0.14).delay(0.2)) {
             photoShown = false
         }
 
-        // After the animation, so logging the receipt and switching tabs can't make it stutter.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+        // After the animation, so logging the receipt and switching tabs can't make it stutter. The shape is the
+        // + button's colour by now, and gives way to the button itself.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             camera.stop()
 
             if let chosen {
@@ -773,7 +749,7 @@ struct ReceiptCameraView: View {
                 HStack(spacing: 0) {
                     Group {
                         if camera.hasTorch {
-                            circleButton(systemName: camera.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", label: "Flashlight", size: 52, isOn: camera.torchOn) {
+                            circleButton(systemName: camera.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", label: "Flashlight", large: true, isOn: camera.torchOn) {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 camera.setTorch(!camera.torchOn)
                             }
@@ -802,16 +778,13 @@ struct ReceiptCameraView: View {
         .frame(width: full.width, height: full.height)
     }
 
-    private func circleButton(systemName: String, label: LocalizedStringKey, size: CGFloat = 44, isOn: Bool = false, action: @escaping () -> Void) -> some View {
+    private func circleButton(systemName: String, label: LocalizedStringKey, large: Bool = false, isOn: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: size * 0.38, weight: .semibold))
-                .foregroundColor(isOn ? .black : .white)
-                .frame(width: size, height: size)
-                .contentShape(Circle())
+                .font(.system(size: large ? 20 : 17, weight: .semibold))
+                .frame(width: large ? 28 : 22, height: large ? 28 : 22)
         }
-        .buttonStyle(.plain)
-        .glassBackground(in: Circle(), tint: isOn ? Color.white.opacity(0.9) : Color.black.opacity(0.25), fallback: isOn ? Color.white : Color.black.opacity(0.45))
+        .cameraGlassButton(isOn: isOn, large: large)
         .accessibilityLabel(label)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
@@ -1025,13 +998,10 @@ private struct ReceiptLibraryButton: View {
     var body: some View {
         PhotosPicker(selection: $item, matching: .images) {
             Image(systemName: "photo.on.rectangle")
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundColor(.white)
-                .frame(width: 52, height: 52)
-                .contentShape(Circle())
+                .font(.system(size: 20, weight: .semibold))
+                .frame(width: 28, height: 28)
         }
-        .buttonStyle(.plain)
-        .glassBackground(in: Circle(), tint: Color.black.opacity(0.25), fallback: Color.black.opacity(0.45))
+        .cameraGlassButton(large: true)
         .accessibilityLabel("Choose a Photo")
         .onChange(of: item) { picked in
             guard let picked else {

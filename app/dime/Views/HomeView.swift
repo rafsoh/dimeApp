@@ -79,15 +79,20 @@ struct HomeView: View {
     @State private var addTransaction = false
     @State private var usesVerticalBar = false
 
-    // Feature Lab: the receipt camera, which grows out of the + button, or the Duo's scan tab.
+    // Feature Lab: the receipt camera, which grows out of the + button, or the Duo's scan button.
     @State private var addButtonFrame: CGRect = .zero
     @State private var showsReceiptCamera = false
-    /// Where the camera grows out of and shrinks back into, kept while it's open.
+    /// Where the camera grows out of and shrinks back into, and that button's colour, kept while it's open.
     @State private var receiptCameraSource: CGRect = .zero
+    @State private var receiptCameraSourceColor = Color.DarkBackground
     @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
 
+    /// The system's island of tabs in the Duo's vertical bar, which the scan and add island sits below.
+    @State private var duoTabsFrame: CGRect?
+    @State private var duoScanButtonFrame: CGRect = .zero
+
     private static let addTab = "Add"
-    private static let scanTab = "Scan"
+    private static let duoIslandButtonHeight: CGFloat = 50
 
     private var tabSelection: Binding<String> {
         Binding {
@@ -95,17 +100,15 @@ struct HomeView: View {
         } set: { tab in
             if tab == Self.addTab {
                 addTransaction = true
-            } else if tab == Self.scanTab {
-                scanReceiptFromTab()
             } else {
                 currentTab = tab
             }
         }
     }
 
-    /// The Duo's vertical bar has a scan tab beside the add tab, rather than a menu on holding the add tab.
-    private var showsScanTab: Bool {
-        scanReceipts && ReceiptScanner.shared.canScan
+    /// On the Duo, scanning has its own island in the vertical bar, with the add button, below the system's tabs.
+    private var showsDuoIsland: Bool {
+        usesVerticalBar && scanReceipts && ReceiptScanner.shared.canScan
     }
 
     // Hiding Native TabBar...
@@ -156,16 +159,11 @@ struct HomeView: View {
                 Tab("Budget", image: "Budget", value: "Budget") { tabContent { budgetTab } }
                 Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
 
-                // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
-                if usesVerticalBar {
+                // The prominent role sets the add button apart from the tabs in the Duo's vertical bar. With
+                // scanning on, the add button is in the scan island instead (see duoIsland).
+                if usesVerticalBar && !showsDuoIsland {
                     Tab("Add New Transaction", systemImage: "plus", value: Self.addTab, role: .prominent) {
                         Color.PrimaryBackground
-                    }
-
-                    if showsScanTab {
-                        Tab("Scan Receipt", systemImage: "camera", value: Self.scanTab, role: .prominent) {
-                            Color.PrimaryBackground
-                        }
                     }
                 }
             }
@@ -187,25 +185,99 @@ struct HomeView: View {
 
     /// From CustomTabBar's + button.
     private func scanReceipt() {
-        scanReceipt(from: addButtonFrame)
+        scanReceipt(from: addButtonFrame, color: Color.DarkBackground)
     }
 
-    /// From the Duo's scan tab, which the camera grows out of. Should the system's bar not give its frame
-    /// away, the camera grows from the middle of the bar's edge instead.
-    private func scanReceiptFromTab() {
-        let bounds = UIScreen.main.bounds
-        let fallback = CGRect(x: bounds.maxX - 64, y: bounds.midY - 26, width: 52, height: 52)
-        scanReceipt(from: SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt"), fromBottom: 1) ?? fallback)
-    }
-
-    private func scanReceipt(from source: CGRect) {
+    private func scanReceipt(from source: CGRect, color: Color) {
         ReceiptCameraAccess.prepare { granted in
             guard granted, ReceiptScanner.shared.canScan, !showsReceiptCamera, source != .zero else {
                 return
             }
 
             receiptCameraSource = source
+            receiptCameraSourceColor = color
             showsReceiptCamera = true
+        }
+    }
+
+    // MARK: The Duo's scan island
+
+    /// Scan and add, an island of their own below the system's tabs, as the tabs are an island.
+    @ViewBuilder
+    private var duoIslandLayer: some View {
+        if showsDuoIsland {
+            GeometryReader { proxy in
+                let origin = proxy.frame(in: .global).origin
+
+                duoIsland
+                    .position(duoIslandCenter(in: proxy.size, origin: origin))
+                    .background {
+                        Color.clear
+                            .onAppear(perform: refreshDuoTabs)
+                            .onChange(of: proxy.size) { _ in refreshDuoTabs() }
+                    }
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    private var duoIsland: some View {
+        VStack(spacing: 0) {
+            duoIslandButton(systemName: "camera", label: "Scan Receipt") {
+                scanReceipt(from: duoScanButtonFrame, color: Color.SecondaryBackground)
+            }
+            .background {
+                GeometryReader { proxy in
+                    let frame = proxy.frame(in: .global)
+                    Color.clear
+                        .onAppear { duoScanButtonFrame = frame }
+                        .onChange(of: frame) { if !showsReceiptCamera { duoScanButtonFrame = $0 } }
+                }
+            }
+            // The camera takes its place while it's open.
+            .opacity(showsReceiptCamera ? 0 : 1)
+
+            duoIslandButton(systemName: "plus", label: "Add New Transaction") {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                addTransaction = true
+            }
+        }
+        .padding(2)
+        .glassBackground(in: Capsule(), fallback: Color.SecondaryBackground)
+    }
+
+    private func duoIslandButton(systemName: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundColor(Color.PrimaryText)
+                .frame(width: 44, height: Self.duoIslandButtonHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    /// Below the system's tabs, lined up with them, the same gap apart as their add button was.
+    private func duoIslandCenter(in size: CGSize, origin: CGPoint) -> CGPoint {
+        let height = Self.duoIslandButtonHeight * 2 + 4
+
+        guard let tabs = duoTabsFrame else {
+            // Until the tabs are found, down the bar's edge.
+            return CGPoint(x: size.width - 30, y: size.height / 2 + height)
+        }
+
+        let top = tabs.maxY - origin.y + 14
+        let y = min(top + height / 2, size.height - 16 - height / 2)
+        return CGPoint(x: tabs.midX - origin.x, y: y)
+    }
+
+    /// The system lays its bar out after the tabs change, so this waits a moment.
+    private func refreshDuoTabs() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            if let frame = SystemTabs.shared.tabsFrame() {
+                duoTabsFrame = frame
+            }
         }
     }
 
@@ -256,12 +328,15 @@ struct HomeView: View {
             }
         }
         .overlay {
+            duoIslandLayer
+        }
+        .overlay {
             if showsReceiptCamera {
                 ReceiptCameraView(
                     source: receiptCameraSource,
+                    sourceColor: receiptCameraSourceColor,
                     topEdge: topEdge,
                     bottomEdge: bottomEdge,
-                    keepsStatusBar: usesVerticalBar,
                     onUse: { photo in
                         var transaction = SwiftUI.Transaction()
                         transaction.disablesAnimations = true
@@ -272,9 +347,13 @@ struct HomeView: View {
                         ReceiptScanner.shared.scan(photo)
                     },
                     onFinish: {
-                        showsReceiptCamera = false
+                        // The camera has shrunk back into the button's colour; the button itself takes over.
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            showsReceiptCamera = false
+                        }
                     }
                 )
+                .transition(.opacity)
             }
         }
         .toast(isPresenting: $toastPresenter.showToast, duration: 4, tapToDismiss: true, offsetY: 12, alert: {
@@ -340,7 +419,8 @@ struct HomeView: View {
                     // As if from the Duo's scan tab, or else CustomTabBar's + button.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                         if usesVerticalBar {
-                            receiptCameraSource = SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt"), fromBottom: 1) ?? .zero
+                            receiptCameraSource = duoScanButtonFrame
+                            receiptCameraSourceColor = Color.SecondaryBackground
                         } else {
                             receiptCameraSource = addButtonFrame
                         }
