@@ -206,6 +206,10 @@ struct ContentView: View {
                 dataMigration2 = false
             }
 
+            #if DEBUG
+            AccountsIntro.resetOnceForDebug()
+            #endif
+
             whatsNewReleases = WhatsNew.unseenReleases
             whatsNewPending = !whatsNewReleases.isEmpty || !AccountsIntro.isSeen
 
