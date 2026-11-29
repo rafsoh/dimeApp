@@ -349,14 +349,62 @@ final class SystemTabs {
 
     fileprivate weak var tabBarController: UITabBarController?
 
-    /// Room kept clear below the system's tabs in the Duo's vertical bar. The system keeps its tabs at the bottom
-    /// of the bar, above the safe area, so a bottom inset lifts them clear of what goes below.
-    func reserveBelowTabs(_ height: CGFloat) {
-        guard let tabBarController, tabBarController.additionalSafeAreaInsets.bottom != height else {
+    /// The system's tab island while it's lifted, to put back.
+    private weak var liftedIsland: UIView?
+
+    /// Lifts the system's island of tabs in the Duo's vertical bar by `height`, to make room below it. The system
+    /// keeps its tabs at the bottom of the bar and makes no room below them for anything but its own add tab, so
+    /// the island itself is moved: the view holding its glass and its buttons. Lifting by 0 puts it back.
+    func liftTabs(by height: CGFloat) {
+        guard height > 0, let island = tabIsland() else {
+            liftedIsland?.transform = .identity
+            liftedIsland = nil
             return
         }
 
-        tabBarController.additionalSafeAreaInsets.bottom = height
+        if island !== liftedIsland {
+            liftedIsland?.transform = .identity
+            liftedIsland = island
+        }
+
+        let lift = CGAffineTransform(translationX: 0, y: -height)
+
+        if island.transform != lift {
+            island.transform = lift
+        }
+    }
+
+    /// The outermost view of the tab island: up from a tab button, the last view still as narrow as the bar.
+    private func tabIsland() -> UIView? {
+        guard let tabBarController, let root = tabBarController.view else {
+            return nil
+        }
+
+        let content = tabBarController.selectedViewController?.view
+        var stack: [UIView] = [root]
+        var button: UIView?
+
+        while let view = stack.popLast(), button == nil {
+            guard view !== content else {
+                continue
+            }
+
+            if view is UIControl, String(describing: type(of: view)).contains("TabButton") {
+                button = view
+            }
+
+            stack.append(contentsOf: view.subviews)
+        }
+
+        guard var island = button else {
+            return nil
+        }
+
+        while let parent = island.superview, parent !== root, parent.bounds.width > 0, parent.bounds.width < 100 {
+            island = parent
+        }
+
+        return island
     }
 
     /// The system's island of tabs in window coordinates: its tab buttons together.

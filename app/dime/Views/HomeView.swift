@@ -265,8 +265,8 @@ struct HomeView: View {
     /// Between the system's tabs and the scan island, as between the tabs and their add button.
     private static let duoIslandGap: CGFloat = 12
 
-    /// Below the system's tabs and lined up with them, in the room `reserveBelowTabs` keeps for it. Should the
-    /// system not have made that room, above them instead, so the islands never overlap.
+    /// Below the system's tabs and lined up with them, in the room lifting them makes. Should they not have
+    /// been lifted, above them instead, so the islands never overlap.
     private func duoIslandCenter(in size: CGSize, origin: CGPoint) -> CGPoint {
         let height = Self.duoIslandHeight
         let gap = Self.duoIslandGap
@@ -288,15 +288,18 @@ struct HomeView: View {
         return CGPoint(x: x, y: max(tabsTop - gap - height / 2, 16 + height / 2))
     }
 
-    /// Keeps room below the system's tabs while the island shows, and gives it back when it doesn't.
+    /// Lifts the system's tabs to make room below them while the island shows, and puts them back when it doesn't.
     private func reserveDuoIslandSpace() {
-        SystemTabs.shared.reserveBelowTabs(showsDuoIsland ? Self.duoIslandHeight + Self.duoIslandGap : 0)
+        SystemTabs.shared.liftTabs(by: showsDuoIsland ? Self.duoIslandHeight + Self.duoIslandGap : 0)
         refreshDuoTabs()
     }
 
-    /// The system lays its bar out after the tabs change, so this waits a moment.
+    /// The system lays its bar out after the tabs change, so this waits a moment, then lifts the tabs again in
+    /// case the system put them back.
     private func refreshDuoTabs() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            SystemTabs.shared.liftTabs(by: showsDuoIsland ? Self.duoIslandHeight + Self.duoIslandGap : 0)
+
             if let frame = SystemTabs.shared.tabsFrame() {
                 duoTabsFrame = frame
             }
@@ -354,6 +357,12 @@ struct HomeView: View {
         }
         .onChange(of: showsDuoIsland) { _ in
             reserveDuoIslandSpace()
+        }
+        .onChange(of: currentTab) { _ in
+            // Switching tabs redraws the bar, which can put the tabs back down.
+            if showsDuoIsland {
+                refreshDuoTabs()
+            }
         }
         .overlay {
             if showsReceiptCamera {
