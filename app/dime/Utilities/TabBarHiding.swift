@@ -351,10 +351,11 @@ final class SystemTabs {
 
     /// The tab's frame in window coordinates, when it's showing.
     ///
-    /// The system's bar is private, so the tab is found the way VoiceOver finds it: a view or accessibility
-    /// element labelled with its title. Failing that, it's taken to be the last button down the vertical bar,
-    /// where the prominent tabs sit. The selected tab's own content is never searched.
-    func frame(ofTabTitled title: String) -> CGRect? {
+    /// The system's bar is private, so the tab is found by its title: the button holding a label with it, or a
+    /// view or accessibility element labelled with it. Failing that, it's taken by its place: `fromBottom`
+    /// buttons up from the last one down the vertical bar (on the iPhone Duo, the add tab sits last, apart from
+    /// the others, and the scan tab just above it). The selected tab's own content is never searched.
+    func frame(ofTabTitled title: String, fromBottom: Int = 0) -> CGRect? {
         guard !title.isEmpty, let tabBarController, let root = tabBarController.view, let window = root.window else {
             return nil
         }
@@ -375,6 +376,17 @@ final class SystemTabs {
                     return frame
                 }
 
+                // The tab's title, hidden inside its button.
+                if let label = view as? UILabel, label.text == title {
+                    var ancestor = label.superview
+                    while let current = ancestor, current !== root {
+                        if current is UIControl {
+                            return current.convert(current.bounds, to: nil)
+                        }
+                        ancestor = current.superview
+                    }
+                }
+
                 for case let element as UIAccessibilityElement in view.accessibilityElements ?? [] where element.accessibilityLabel == title {
                     return window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
                 }
@@ -387,7 +399,14 @@ final class SystemTabs {
             stack.append(contentsOf: view.subviews)
         }
 
-        return buttons.max { $0.midY < $1.midY }
+        // The bar draws each button twice, for the selection lens; they share a place.
+        var places: [CGRect] = []
+        for frame in buttons.sorted(by: { $0.midY < $1.midY }) where !places.contains(where: { abs($0.midY - frame.midY) < 4 && abs($0.midX - frame.midX) < 4 }) {
+            places.append(frame)
+        }
+
+        let index = places.count - 1 - fromBottom
+        return places.indices.contains(index) ? places[index] : nil
     }
 }
 
@@ -441,12 +460,13 @@ extension SystemTabs {
         }
 
         let content = tabBarController.selectedViewController?.view
-        let scan = frame(ofTabTitled: String(localized: "Scan Receipt")).map { NSCoder.string(for: $0) } ?? "nil"
+        let scan = frame(ofTabTitled: String(localized: "Scan Receipt"), fromBottom: 1).map { NSCoder.string(for: $0) } ?? "nil"
         let add = frame(ofTabTitled: String(localized: "Add New Transaction")).map { NSCoder.string(for: $0) } ?? "nil"
         var lines = ["scan: \(scan)  add: \(add)"]
 
         func visit(_ view: UIView, depth: Int) {
-            guard view !== content, lines.count < 70 else {
+            // Only the tab buttons and what's in them.
+            guard view !== content, lines.count < 70, !(view is UIImageView) else {
                 return
             }
 
@@ -456,6 +476,7 @@ extension SystemTabs {
             if view.isHidden { line += " hidden" }
             if view is UIControl { line += " control" }
             if let label = view.accessibilityLabel { line += " label=\(label)" }
+            if let label = view as? UILabel { line += " text=\(label.text ?? "nil")" }
             if view.isAccessibilityElement { line += " ax" }
             if let elements = view.accessibilityElements, !elements.isEmpty {
                 line += " elements=" + elements.compactMap { ($0 as? NSObject)?.accessibilityLabel }.joined(separator: "|")

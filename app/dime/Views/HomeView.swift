@@ -195,7 +195,7 @@ struct HomeView: View {
     private func scanReceiptFromTab() {
         let bounds = UIScreen.main.bounds
         let fallback = CGRect(x: bounds.maxX - 64, y: bounds.midY - 26, width: 52, height: 52)
-        scanReceipt(from: SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt")) ?? fallback)
+        scanReceipt(from: SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt"), fromBottom: 1) ?? fallback)
     }
 
     private func scanReceipt(from source: CGRect) {
@@ -340,7 +340,7 @@ struct HomeView: View {
                     // As if from the Duo's scan tab, or else CustomTabBar's + button.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                         if usesVerticalBar {
-                            receiptCameraSource = SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt")) ?? .zero
+                            receiptCameraSource = SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt"), fromBottom: 1) ?? .zero
                         } else {
                             receiptCameraSource = addButtonFrame
                         }
