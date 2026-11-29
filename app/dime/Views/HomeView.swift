@@ -345,8 +345,19 @@ struct HomeView: View {
                 UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(true, forKey: ReceiptScanner.enabledKey)
 
                 switch state {
+                case "menu":
+                    // CustomTabBar shows its own; the Duo's vertical bar has the add tab instead.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        if usesVerticalBar, let frame = AddTabLongPress.shared.addTabFrame() {
+                            openAddTabMenu(frame)
+                        }
+                    }
                 case "opening", "camera", "review":
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        if usesVerticalBar, let frame = AddTabLongPress.shared.addTabFrame() {
+                            addButtonFrame = frame
+                        }
+
                         if addButtonFrame != .zero {
                             showsReceiptCamera = true
                         }
