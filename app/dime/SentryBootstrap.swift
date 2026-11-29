@@ -18,6 +18,8 @@ enum SentryBootstrap {
         "ui.lifecycle"
     ]
 
+    private static let keptScreenKeys: Set<String> = ["screen"]
+
     static func start() {
         // Hosted tests launch the app. Leave the SDK uninitialized so swizzling stays out of the suite.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else {
@@ -131,8 +133,15 @@ enum SentryBootstrap {
             return nil
         }
 
-        if let keys = crumb.data?.keys {
-            for key in Array(keys) {
+        if let data = crumb.data {
+            for (key, value) in data {
+                // A view controller's class name says which screen was open, which is what the 3.1 (8)
+                // SwiftUI renderer crash (DIME-IOS-22) and the hangs without app frames need. It's kept when
+                // it reads as a class name; everything else is removed.
+                if Self.keptScreenKeys.contains(key), let name = value as? String, isSafeAutomaticMessage(name) {
+                    continue
+                }
+
                 crumb.setData(value: nil, key: key)
             }
         }

@@ -210,8 +210,9 @@ struct TransactionView: View {
     }
 
     var showingNotePicker: Bool {
-        return note != "" && !isEditing && !suggestedTransactions.isEmpty && textFieldFocused
-        && showRecommendations
+        // The fetch goes last: recommendations are off by default, and body reads this more than once.
+        return note != "" && !isEditing && textFieldFocused && showRecommendations
+        && !suggestedTransactions.isEmpty
     }
 
     @Environment(\.dynamicTypeSize) var dynamicTypeSize

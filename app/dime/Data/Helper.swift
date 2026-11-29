@@ -18,6 +18,22 @@ enum Uncategorised {
     }
 }
 
+extension String {
+    /// Without surrounding whitespace. Log rows ask for every title on each redraw, and trimming builds and
+    /// frees a character set each time (DIME-IOS-1T), so a note that needs no trimming is returned as it is.
+    var trimmedForDisplay: String {
+        guard let first = first, let last = last else {
+            return self
+        }
+
+        guard first.isWhitespace || first.isNewline || last.isWhitespace || last.isNewline else {
+            return self
+        }
+
+        return trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
 /// What happens to a deleted category's transactions and Quick Add templates.
 enum DeleteCategoryFate: Equatable {
     /// Move them to another category of the same kind, or leave them without one when nil.
@@ -42,7 +58,7 @@ extension Transaction {
     /// What to call the transaction on screen: its note, or when it has none, the accounts of a transfer
     /// ("Main → Savings") or "Expense" or "Income".
     var displayTitle: String {
-        let trimmed = wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = wrappedNote.trimmedForDisplay
         if !trimmed.isEmpty {
             return trimmed
         }
@@ -112,7 +128,7 @@ extension TemplateTransaction {
 
     /// What to call the template on screen: its note, then its category, then "Expense" or "Income".
     var displayTitle: String {
-        let trimmed = wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = wrappedNote.trimmedForDisplay
         if !trimmed.isEmpty {
             return trimmed
         }

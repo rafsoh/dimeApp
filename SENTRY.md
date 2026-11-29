@@ -20,7 +20,7 @@ The widget and the intent extensions compile the same store-loading code, but th
 - One sampled performance trace in about ten launches (app start and view-controller class names). No Core Data, file, or network spans.
 - Data-integrity breadcrumbs and captured events. Values are counts, booleans, file sizes, and short tokens such as `import` or `NSCocoaErrorDomain`. See the list below.
 
-No Sentry user is set. `sendDefaultPii` is false, and scope persistence is off. `beforeSend` removes the user, the HTTP request, the device name, and identifier-like context fields. `beforeBreadcrumb` drops automatic breadcrumbs other than app, device, and view-controller lifecycle, and it drops those too when the message is not a class or lifecycle name.
+No Sentry user is set. `sendDefaultPii` is false, and scope persistence is off. `beforeSend` removes the user, the HTTP request, the device name, and identifier-like context fields. `beforeBreadcrumb` drops automatic breadcrumbs other than app, device, and view-controller lifecycle, and it drops those too when the message is not a class or lifecycle name. Their data is removed except `screen`, the view controller's class name, which is kept when it reads as one (letters, `.`, `_`, `<`, `>`, `:`, `-` and spaces), so a crash with no app frames still says which screen was open.
 
 In the Sentry project settings, turn on **Prevent Storing of IP Addresses** (Security & Privacy). The Cocoa SDK has historically left IP inference to the server even when the client sends no PII.
 
@@ -75,6 +75,12 @@ A store that fails to load no longer crashes the app. The app tries once more af
 Release and Archive builds upload each shipping target's dSYM. The run script phase "Upload Debug Symbols" is on `dime`, `ExpenditureWidgetExtension`, `BudgetIntent`, and `BudgetIntentUI`, and it runs `app/scripts/upload-dsyms.sh` last. Shortcuts are compiled into the app, so they are in the app dSYM. The test target does not upload.
 
 The phase runs only when `CONFIGURATION` is `Release` or the build action is an archive (`ACTION=install`). Debug builds, including the GitHub Actions test job, skip it. Project Release already sets `DEBUG_INFORMATION_FORMAT` to `dwarf-with-dsym`, and each shipping target sets the same value on its Release configuration so an extension cannot ship without a dSYM. `ENABLE_USER_SCRIPT_SANDBOXING` is `NO` so the phase can read the dSYM directory and `~/.sentryclirc`.
+
+The phase lists the dSYM's DWARF file and `Info.plist` as input files, so Xcode runs it only after the dSYM has been written. Without them it could run first and upload an older dSYM, or none: that is how 3.1 (8) shipped with dSYM `1175DFB4-60EF-3EC5-923C-7D1690DA19EC` missing from Sentry. The script also compares the dSYM's UUIDs with the built binary's and prints a warning with both when they differ. When that happens, upload the archive's dSYMs by hand after it finishes (Organizer → Show in Finder → Show Package Contents → `dSYMs`):
+
+```sh
+sentry-cli debug-files upload --org dime-1x --project dime-ios /path/to/dime.xcarchive/dSYMs
+```
 
 A missing `sentry-cli`, a missing token, a missing dSYM, or a failed upload prints a warning and exits 0. The build is not failed. That includes Debug builds, simulator builds, and forks that do not have a token.
 
