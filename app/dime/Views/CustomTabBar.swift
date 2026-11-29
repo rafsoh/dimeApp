@@ -95,19 +95,8 @@ struct CustomTabBar: View {
                     heldOpen = false
                 }
             }) {
-                GlassPopoverMenu {
-                    GlassPopoverRow("Scan Receipt", systemImage: "doc.viewfinder") {
-                        showAddMenu = false
-                        scanReceipt()
-                    }
-
-                    GlassPopoverRow("Log Expense", systemImage: "square.and.pencil") {
-                        showAddMenu = false
-
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                            addTransaction = true
-                        }
-                    }
+                AddMenu(isPresented: $showAddMenu, scanReceipt: scanReceipt) {
+                    addTransaction = true
                 }
             }
             .padding(15)
@@ -141,6 +130,30 @@ struct CustomTabBar: View {
                 .padding(.top, -30)
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
+        }
+    }
+}
+
+/// What touching and holding the + button offers (Feature Lab).
+struct AddMenu: View {
+    @Binding var isPresented: Bool
+    let scanReceipt: () -> Void
+    let logExpense: () -> Void
+
+    var body: some View {
+        GlassPopoverMenu {
+            GlassPopoverRow("Scan Receipt", systemImage: "doc.viewfinder") {
+                isPresented = false
+                scanReceipt()
+            }
+
+            GlassPopoverRow("Log Expense", systemImage: "square.and.pencil") {
+                isPresented = false
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    logExpense()
+                }
+            }
         }
     }
 }

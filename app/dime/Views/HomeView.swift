@@ -7,6 +7,7 @@
 
 import ConfettiSwiftUI
 import Foundation
+import Popovers
 import SwiftUI
 
 class OverallToastPresenter: ObservableObject {
@@ -81,6 +82,10 @@ struct HomeView: View {
     @State private var addButtonFrame: CGRect = .zero
     @State private var showsReceiptCamera = false
     @State private var receiptCameraExpanded = false
+    /// The add tab's menu in the iPhone Duo's vertical bar, where CustomTabBar's + button isn't shown.
+    @State private var showsAddTabMenu = false
+    /// Set while holding the add tab opens its menu, so letting go doesn't also open a new transaction.
+    @State private var ignoresAddTab = false
 
     private static let addTab = "Add"
 
@@ -89,7 +94,9 @@ struct HomeView: View {
             currentTab
         } set: { tab in
             if tab == Self.addTab {
-                addTransaction = true
+                if !ignoresAddTab {
+                    addTransaction = true
+                }
             } else {
                 currentTab = tab
             }
@@ -108,6 +115,16 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .readsVerticalBar($usesVerticalBar)
             .instantTabSwitching()
+            .onAddTabLongPress(title: String(localized: "Add New Transaction"), isEnabled: { usesVerticalBar && ReceiptScanner.shared.canScan }, perform: openAddTabMenu)
+    }
+
+    /// Feature Lab: holding the add tab in the iPhone Duo's vertical bar offers to scan a receipt, as holding
+    /// the + button does elsewhere.
+    private func openAddTabMenu(_ frame: CGRect) {
+        addButtonFrame = frame
+        ignoresAddTab = true
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        showsAddTabMenu = true
     }
 
     private func legacyTab<Content: View>(_ name: String, @ViewBuilder content: () -> Content) -> some View {
@@ -206,6 +223,33 @@ struct HomeView: View {
                 .environmentObject(transactionManager)
                 .environment(\.tabBarTop, usesVerticalBar || tabBarManager.hideTab ? nil : tabBarTop)
                 .environment(\.usesVerticalBar, usesVerticalBar)
+                .popover(present: $showsAddTabMenu, attributes: {
+                    // Beside the add tab, on the side away from the bar's edge.
+                    let frame = AddTabLongPress.shared.addTabFrame() ?? addButtonFrame
+                    let trailing = frame.midX > UIScreen.main.bounds.midX
+
+                    $0.sourceFrame = { AddTabLongPress.shared.addTabFrame() ?? frame }
+                    $0.position = .absolute(
+                        originAnchor: trailing ? .left : .right,
+                        popoverAnchor: trailing ? .right : .left
+                    )
+                    $0.rubberBandingMode = .none
+                    $0.sourceFrameInset = UIEdgeInsets(top: 0, left: -12, bottom: 0, right: -12)
+                    $0.presentation.animation = .spring(response: 0.3, dampingFraction: 0.8)
+                    $0.presentation.transition = .opacity.combined(with: .scale(scale: 0.85, anchor: trailing ? .trailing : .leading))
+                    $0.dismissal.animation = .easeInOut(duration: 0.2)
+                    $0.dismissesOnTapOutside($showsAddTabMenu)
+                    $0.onDismiss = {
+                        // The tab can report being selected just after it's let go.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            ignoresAddTab = false
+                        }
+                    }
+                }) {
+                    AddMenu(isPresented: $showsAddTabMenu, scanReceipt: scanReceipt) {
+                        addTransaction = true
+                    }
+                }
                 .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
 
             if !usesVerticalBar {

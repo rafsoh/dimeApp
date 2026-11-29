@@ -339,3 +339,154 @@ extension View {
         background(InstantTabSwitching().frame(width: 0, height: 0))
     }
 }
+
+// MARK: - Holding the add tab
+
+/// Feature Lab: touching and holding the add tab in the iPhone Duo's vertical bar. SwiftUI's tabs only report
+/// being selected, so this watches the system tab bar itself, and only for presses on the add tab.
+final class AddTabLongPress: NSObject, UIGestureRecognizerDelegate {
+    static let shared = AddTabLongPress()
+
+    /// The add tab's title, which the system gives its button as an accessibility label.
+    var title = ""
+    var isEnabled: () -> Bool = { false }
+    /// Called with the add tab's frame in window coordinates.
+    var onLongPress: ((CGRect) -> Void)?
+
+    private weak var tabBar: UITabBar?
+
+    private lazy var recognizer: UILongPressGestureRecognizer = {
+        let recognizer = UILongPressGestureRecognizer(target: self, action: #selector(handle(_:)))
+        recognizer.minimumPressDuration = 0.35
+        recognizer.delegate = self
+        return recognizer
+    }()
+
+    func install(on tabBar: UITabBar) {
+        guard tabBar !== self.tabBar else {
+            return
+        }
+
+        self.tabBar?.removeGestureRecognizer(recognizer)
+        tabBar.addGestureRecognizer(recognizer)
+        self.tabBar = tabBar
+    }
+
+    /// The add tab's frame in window coordinates, when the tab bar is showing it.
+    func addTabFrame() -> CGRect? {
+        guard let tabBar, !tabBar.isHidden, let view = addTabView(in: tabBar, at: nil) else {
+            return nil
+        }
+
+        return view.convert(view.bounds, to: nil)
+    }
+
+    func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard isEnabled(), let tabBar else {
+            return false
+        }
+
+        return addTabView(in: tabBar, at: recognizer.location(in: tabBar)) != nil
+    }
+
+    /// The tab bar's own touch handling carries on; a tap still selects the tab as before.
+    func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {
+        true
+    }
+
+    @objc private func handle(_ recognizer: UILongPressGestureRecognizer) {
+        guard recognizer.state == .began, let tabBar,
+              let view = addTabView(in: tabBar, at: recognizer.location(in: tabBar))
+        else {
+            return
+        }
+
+        onLongPress?(view.convert(view.bounds, to: nil))
+    }
+
+    /// The add tab's button, found by its label, under `point` in the tab bar's coordinates when there is one.
+    private func addTabView(in tabBar: UITabBar, at point: CGPoint?) -> UIView? {
+        guard !title.isEmpty else {
+            return nil
+        }
+
+        var stack: [UIView] = [tabBar]
+
+        while let view = stack.popLast() {
+            if view !== tabBar, !view.isHidden, view.alpha > 0.01, view.accessibilityLabel == title {
+                let frame = view.convert(view.bounds, to: tabBar)
+
+                if point.map({ frame.contains($0) }) ?? true {
+                    return view
+                }
+            }
+
+            stack.append(contentsOf: view.subviews)
+        }
+
+        return nil
+    }
+}
+
+private struct AddTabLongPressReader: UIViewRepresentable {
+    let title: String
+    let isEnabled: () -> Bool
+    let action: (CGRect) -> Void
+
+    func makeUIView(context _: Context) -> AddTabLongPressProbeView {
+        let view = AddTabLongPressProbeView()
+        update()
+        return view
+    }
+
+    func updateUIView(_: AddTabLongPressProbeView, context _: Context) {
+        update()
+    }
+
+    private func update() {
+        AddTabLongPress.shared.title = title
+        AddTabLongPress.shared.isEnabled = isEnabled
+        AddTabLongPress.shared.onLongPress = action
+    }
+}
+
+private final class AddTabLongPressProbeView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        install()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        install()
+    }
+
+    private func install() {
+        var responder: UIResponder? = self
+        while let current = responder, !(current is UITabBarController) {
+            responder = current.next
+        }
+
+        if let tabBarController = responder as? UITabBarController {
+            AddTabLongPress.shared.install(on: tabBarController.tabBar)
+        }
+    }
+}
+
+extension View {
+    /// Calls `action` with the add tab's frame when it's touched and held in the iPhone Duo's vertical bar, while
+    /// `isEnabled` says so. Apply to a view inside a `TabView` tab so the probe can reach the tab bar.
+    func onAddTabLongPress(title: String, isEnabled: @escaping () -> Bool, perform action: @escaping (CGRect) -> Void) -> some View {
+        background(AddTabLongPressReader(title: title, isEnabled: isEnabled, action: action).frame(width: 0, height: 0))
+    }
+}
