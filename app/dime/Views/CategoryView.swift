@@ -573,6 +573,7 @@ struct NewCategoryAlert: View {
                             $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
                             $0.presentation.animation = .easeInOut(duration: 0.2)
                             $0.dismissal.animation = .easeInOut(duration: 0.3)
+                            $0.dismissesOnTapOutside($showingColourPicker)
                         }) {
                             ColourPickerView(selectedColor: $selectedColour, showMenu: $showingColourPicker, showNativePicker: $showNativePicker)
                                 .environment(\.managedObjectContext, self.moc)
@@ -909,6 +910,7 @@ struct EditCategoryAlert: View {
                             $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
                             $0.presentation.animation = .easeInOut(duration: 0.2)
                             $0.dismissal.animation = .easeInOut(duration: 0.3)
+                            $0.dismissesOnTapOutside($showingColourPicker)
                         }) {
                             ColourPickerView(selectedColor: $selectedColour, showMenu: $showingColourPicker, showNativePicker: $showNativePicker, toEdit: toEdit)
                                 .environment(\.managedObjectContext, self.moc)

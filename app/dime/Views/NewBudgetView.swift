@@ -485,7 +485,7 @@ struct BrandNewBudgetView: View {
                 showPeriodMenu = true
             }
         }
-        .popover(present: $showPeriodMenu, attributes: popoverAttributes) {
+        .popover(present: $showPeriodMenu, attributes: { popoverAttributes(&$0, present: $showPeriodMenu) }) {
             GlassPopoverMenu {
                 ForEach(BudgetTimeFrame.allCases, id: \.self) { frame in
                     GlassPopoverRow(LocalizedStringKey(frame.rawValue), isSelected: frame == timeFrame) {
@@ -519,7 +519,7 @@ struct BrandNewBudgetView: View {
                 toggleEditor(.start)
             }
         }
-        .popover(present: $showWeekdayMenu, attributes: weekdayMenuAttributes) {
+        .popover(present: $showWeekdayMenu, attributes: { weekdayMenuAttributes(&$0, present: $showWeekdayMenu) }) {
             GlassPopoverMenu {
                 ForEach(orderedWeekdays, id: \.self) { weekday in
                     GlassPopoverRow(LocalizedStringKey(weekdaySymbol(weekday)), isSelected: weekday == chosenDayWeek) {
@@ -546,7 +546,7 @@ struct BrandNewBudgetView: View {
             }
         }
         .accessibilityHint("Whether what's left, or overspent, carries into the next period")
-        .popover(present: $showRolloverMenu, attributes: popoverAttributes) {
+        .popover(present: $showRolloverMenu, attributes: { popoverAttributes(&$0, present: $showRolloverMenu) }) {
             GlassPopoverMenu {
                 ForEach([false, true], id: \.self) { value in
                     GlassPopoverRow(LocalizedStringKey(rolloverText(value)), isSelected: value == rollover) {
@@ -561,17 +561,18 @@ struct BrandNewBudgetView: View {
         value ? String(localized: "rollover") : String(localized: "no rollover")
     }
 
-    func popoverAttributes(_ attributes: inout Popover.Attributes) {
+    func popoverAttributes(_ attributes: inout Popover.Attributes, present: Binding<Bool>) {
         attributes.position = .absolute(originAnchor: .bottom, popoverAnchor: .top)
         attributes.rubberBandingMode = .none
         attributes.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -8, right: 0)
         attributes.presentation.animation = .easeInOut(duration: 0.2)
         attributes.dismissal.animation = .easeInOut(duration: 0.3)
+        attributes.dismissesOnTapOutside(present)
     }
 
     /// Seven rows don't fit under the last line of the sentence, so the weekday menu opens above its token.
-    func weekdayMenuAttributes(_ attributes: inout Popover.Attributes) {
-        popoverAttributes(&attributes)
+    func weekdayMenuAttributes(_ attributes: inout Popover.Attributes, present: Binding<Bool>) {
+        popoverAttributes(&attributes, present: present)
         attributes.position = .absolute(originAnchor: .top, popoverAnchor: .bottom)
         attributes.sourceFrameInset = UIEdgeInsets(top: -8, left: 0, bottom: 0, right: 0)
     }
