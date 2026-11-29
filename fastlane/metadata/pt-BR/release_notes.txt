@@ -1,12 +1,13 @@
-Novidades do Dime 3.0.3
+Novidades do Dime 3.1
 
-• O Dime agora está disponível em mais 15 idiomas: hindi, bengali, marati, télugo, tâmil, guzerate, canarês, malaiala, punjabi, oriá, urdu, indonésio, malaio, vietnamita e tailandês.
-• No iPhone Duo, os botões das janelas agora ficam na barra lateral.
+• Contas e transferências. Mantenha dinheiro, cartões e poupança separados. Adicione contas em Ajustes, escolha uma ao registrar um lançamento e filtre o registro e Análises por conta. Mova dinheiro entre contas com uma transferência; transferências nunca contam como gasto nem como receita. Tudo o que você já registrou continua em Principal.
+• Escolha quais contas um orçamento abrange e defina uma conta nos modelos de Adição rápida e em Atalhos.
+• Uma calculadora opcional para o teclado numérico: ative em Ajustes, em Geral, toque em ± e digite uma conta como 86,40 ÷ 3.
+• Autenticação agora tem uma página própria em Ajustes, com um período de carência para o Dime não pedir o Face ID toda vez que você volta ao app.
+• Categorizar automaticamente: em dispositivos com Apple Intelligence, o Dime pode escolher uma categoria para lançamentos salvos com uma nota, mas sem categoria. Desativado por padrão.
 
 Correções
-• Corrigidas falhas na primeira abertura após uma atualização.
-• Se o Dime não conseguir abrir seus dados, ele agora explica o que aconteceu e permite tentar de novo, em vez de fechar. Seus registros continuam seguros.
-• O Dime agora avisa quando uma alteração não pode ser salva, por exemplo quando o iPhone está sem espaço, e tenta de novo depois.
-• Seus registros não parecem mais sumidos quando você sai do iCloud com a sincronização ativada.
-• Corrigida uma falha ao apagar uma categoria enquanto você editava uma transação.
-• Corrigidas falhas e travamentos em Orçamentos, Análises, no registro e no teclado de emojis.
+• Corrigidos travamentos na tela de entrada ao trocar de moeda.
+• Corrigidos travamentos ao salvar pelo Atalhos.
+• As barras de Análises não deslizam mais de fora da tela ao abrir.
+• Tocar fora de um popover agora só o fecha.

@@ -1,12 +1,13 @@
-Nieuw in Dime 3.0.3
+Nieuw in Dime 3.1
 
-• Dime is nu beschikbaar in 15 extra talen: Hindi, Bengaals, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Urdu, Indonesisch, Maleis, Vietnamees en Thai.
-• Op de iPhone Duo staan de knoppen van vensters nu in de zijbalk.
+• Rekeningen en overboekingen. Houd contant geld, passen en spaargeld gescheiden. Voeg rekeningen toe in Instellingen, kies er een wanneer je een bedrag vastlegt en filter het logboek en Inzichten op rekening. Verplaats geld tussen rekeningen met een overboeking; overboekingen tellen nooit mee als uitgave of inkomsten. Alles wat je al hebt vastgelegd blijft in Hoofdrekening.
+• Kies welke rekeningen een budget omvat en stel een rekening in voor sjablonen van Snel toevoegen en in Opdrachten.
+• Een optionele rekenmachine voor het cijferpaneel: zet hem aan in Instellingen onder Algemeen, tik op ± en voer een som in zoals 86,40 ÷ 3.
+• Toegangsbeveiliging heeft nu een eigen pagina in Instellingen, met een respijtperiode zodat Dime niet bij elke terugkeer om Face ID vraagt.
+• Automatisch categoriseren: op apparaten met Apple Intelligence kan Dime een categorie kiezen voor posten die je bewaart met een notitie maar zonder categorie. Standaard uit.
 
 Oplossingen
-• Crashes bij de eerste start na een update zijn opgelost.
-• Als Dime je gegevens niet kan openen, legt het nu uit wat er is gebeurd en kun je het opnieuw proberen, in plaats van dat de app crasht. Je gegevens blijven veilig.
-• Dime laat je nu weten wanneer een wijziging niet kan worden bewaard, bijvoorbeeld als je iPhone vol is, en probeert het later opnieuw.
-• Je gegevens lijken niet meer verdwenen als je bent afgemeld bij iCloud terwijl synchronisatie aanstaat.
-• Een crash bij het verwijderen van een categorie tijdens het bewerken van een transactie is opgelost.
-• Crashes en vastlopers in Budgetten, Inzichten, het logboek en het emojitoetsenbord zijn opgelost.
+• Vastlopers op het invoerscherm bij het wisselen van valuta zijn opgelost.
+• Vastlopers bij het bewaren vanuit Opdrachten zijn opgelost.
+• De balken in Inzichten schuiven bij het openen niet meer van buiten het scherm naar binnen.
+• Buiten een popover tikken sluit deze nu alleen nog.

@@ -1,12 +1,13 @@
-Novedades de Dime 3.0.3
+Novedades de Dime 3.1
 
-• Dime ya está disponible en 15 idiomas más: hindi, bengalí, maratí, telugu, tamil, guyaratí, canarés, malayalam, panyabí, oriya, urdu, indonesio, malayo, vietnamita y tailandés.
-• En el iPhone Duo, los botones de las hojas ahora están en la barra lateral.
+• Cuentas y transferencias. Mantén separados el efectivo, las tarjetas y los ahorros. Añade cuentas en Ajustes, elige una al registrar un movimiento y filtra el registro y Análisis por cuenta. Mueve dinero entre cuentas con una transferencia; las transferencias nunca cuentan como gasto ni como ingreso. Todo lo que ya has registrado se queda en Principal.
+• Elige qué cuentas incluye un presupuesto y asigna una cuenta a las plantillas de Añadido rápido y en Atajos.
+• Una calculadora opcional para el teclado numérico: actívala en Ajustes, en General, toca ± y escribe una operación como 86,40 ÷ 3.
+• Autenticación tiene ahora su propia página en Ajustes, con un periodo de gracia para que Dime no pida Face ID cada vez que vuelves a la app.
+• Categorizar automáticamente: en dispositivos con Apple Intelligence, Dime puede elegir una categoría para los movimientos que guardas con una nota pero sin categoría. Desactivado por defecto.
 
 Correcciones
-• Se han corregido los cierres inesperados al abrir la app por primera vez tras actualizar.
-• Si Dime no puede abrir tus datos, ahora explica lo que ha pasado y te deja volver a intentarlo en lugar de cerrarse. Tus registros están a salvo.
-• Dime ahora te avisa cuando no se puede guardar un cambio, por ejemplo cuando tu iPhone no tiene espacio, y lo vuelve a intentar más tarde.
-• Tus registros ya no parecen desaparecidos cuando has cerrado sesión en iCloud con la sincronización activada.
-• Se ha corregido un cierre inesperado al eliminar una categoría mientras editabas una transacción.
-• Se han corregido cierres y bloqueos en Presupuestos, Análisis, el registro y el teclado de emojis.
+• Se han corregido bloqueos en la pantalla de entrada al cambiar de moneda.
+• Se han corregido bloqueos al guardar desde Atajos.
+• Las barras de Análisis ya no entran deslizándose desde fuera de la pantalla al abrirse.
+• Tocar fuera de una ventana emergente ahora solo la cierra.

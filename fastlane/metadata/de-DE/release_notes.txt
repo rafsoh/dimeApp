@@ -1,12 +1,13 @@
-Neu in Dime 3.0.3
+Neu in Dime 3.1
 
-• Dime gibt es jetzt in 15 weiteren Sprachen: Hindi, Bengalisch, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Panjabi, Oriya, Urdu, Indonesisch, Malaiisch, Vietnamesisch und Thailändisch.
-• Auf dem iPhone Duo befinden sich die Tasten in Fenstern jetzt in der Seitenleiste.
+• Konten und Umbuchungen. Halte Bargeld, Karten und Erspartes getrennt. Lege Konten in den Einstellungen an, wähle beim Erfassen eines Eintrags ein Konto aus und filtere Verlauf und Auswertung nach Konto. Mit einer Umbuchung verschiebst du Geld zwischen Konten; Umbuchungen zählen nie als Ausgabe oder Einnahme. Alles, was du bereits erfasst hast, bleibt im Hauptkonto.
+• Lege fest, welche Konten ein Budget umfasst, und weise Konten Vorlagen für „Schnell hinzufügen“ und Kurzbefehlen zu.
+• Ein optionaler Rechner für den Ziffernblock: Aktiviere ihn in den Einstellungen unter „Allgemein“, tippe auf ± und gib eine Rechnung wie 86,40 ÷ 3 ein.
+• Die Authentifizierung hat jetzt eine eigene Seite in den Einstellungen – mit einer Kulanzzeit, damit Dime nicht bei jedem Zurückwechseln nach Face ID fragt.
+• „Automatisch kategorisieren“: Auf Geräten mit Apple Intelligence kann Dime für Einträge, die du mit Notiz, aber ohne Kategorie sicherst, eine Kategorie auswählen. Standardmäßig ausgeschaltet.
 
 Fehlerbehebungen
-• Abstürze beim ersten Start nach einem Update wurden behoben.
-• Wenn Dime deine Daten nicht öffnen kann, erklärt es jetzt, was passiert ist, und lässt dich es erneut versuchen, statt abzustürzen. Deine Einträge bleiben sicher.
-• Dime sagt dir jetzt, wenn eine Änderung nicht gespeichert werden kann, zum Beispiel wenn der Speicher deines iPhone voll ist, und versucht es später erneut.
-• Deine Einträge wirken nicht mehr verschwunden, wenn du von iCloud abgemeldet bist und die Synchronisierung aktiviert ist.
-• Ein Absturz beim Löschen einer Kategorie während der Bearbeitung einer Transaktion wurde behoben.
-• Abstürze und Hänger in Budgets, Auswertung, im Verlauf und in der Emoji-Tastatur wurden behoben.
+• Hänger auf dem Eingabebildschirm beim Wechseln der Währung wurden behoben.
+• Hänger beim Sichern aus Kurzbefehlen wurden behoben.
+• Die Balken in der Auswertung gleiten beim Öffnen nicht mehr von außerhalb des Bildschirms herein.
+• Ein Tippen außerhalb eines Popovers schließt es jetzt nur noch.

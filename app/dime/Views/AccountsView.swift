@@ -332,8 +332,9 @@ enum AccountsViewMode {
 
 /// Introduces accounts, once, to people who used Dime before them. New installs meet accounts in onboarding instead.
 enum AccountsIntro {
-    /// Renamed from "accountsIntroSeen" so that people who saw it in the first TestFlight build see it again.
-    private static let seenKey = "accountsIntroSeen2"
+    /// Renamed from "accountsIntroSeen" and then "accountsIntroSeen2" so that people who saw it in earlier
+    /// TestFlight builds see it again.
+    private static let seenKey = "accountsIntroSeen3"
 
     private static var defaults: UserDefaults {
         UserDefaults(suiteName: "group.com.rafaelsoh.dime") ?? .standard
@@ -673,9 +674,10 @@ struct AccountsView: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 4)
+            .padding(.vertical, .settingsRowInset)
             .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
-            .listRowBackground(Color.clear)
+            // The same card as the accounts and suggestions below; the list rounds its corners.
+            .listRowBackground(Rectangle().fill(Color.SettingsBackground))
             .listRowSeparator(.hidden)
             .accessibilityElement(children: .combine)
         }

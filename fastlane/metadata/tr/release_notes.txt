@@ -1,12 +1,13 @@
-Dime 3.0.3'teki yenilikler
+Dime 3.1'deki yenilikler
 
-• Dime artık 15 dilde daha kullanılabilir: Hintçe, Bengalce, Marathi, Telugu, Tamilce, Guceratça, Kannada, Malayalam, Pencapça, Oriya, Urduca, Endonezce, Malayca, Vietnamca ve Tayca.
-• iPhone Duo'da sayfalardaki düğmeler artık kenar çubuğunda.
+• Hesaplar ve transferler. Nakit, kartlar ve birikimlerinizi ayrı tutun. Ayarlar'dan hesap ekleyin, bir kayıt girerken birini seçin, kayıt listesini ve Analiz'i hesaba göre süzün. Transferle hesaplar arasında para taşıyın; transferler hiçbir zaman harcama veya gelir sayılmaz. Şimdiye kadar kaydettiğiniz her şey Ana hesap'ta kalır.
+• Bir bütçenin hangi hesapları kapsadığını seçin; Hızlı ekle şablonlarında ve Kısayollar'da hesap belirleyin.
+• Sayı tuşları için isteğe bağlı hesap makinesi: Ayarlar'da Genel bölümünden açın, ±'ya dokunun ve 86,40 ÷ 3 gibi bir işlem yazın.
+• Kimlik doğrulama artık Ayarlar'da kendi sayfasına sahip ve Ek Süre sayesinde Dime, uygulamaya her dönüşünüzde Face ID istemez.
+• Otomatik Kategorilendir: Apple Intelligence destekli cihazlarda Dime, notla ama kategorisiz kaydettiğiniz girişler için bir kategori seçebilir. Varsayılan olarak kapalıdır.
 
 Düzeltmeler
-• Güncellemeden sonraki ilk açılışta yaşanan çökmeler düzeltildi.
-• Dime verilerinizi açamazsa artık çökmek yerine ne olduğunu açıklıyor ve yeniden denemenize izin veriyor. Kayıtlarınız güvende.
-• Dime artık bir değişiklik kaydedilemediğinde, örneğin iPhone'unuzda yer kalmadığında, size haber veriyor ve daha sonra yeniden deniyor.
-• Eşzamanlama açıkken iCloud oturumunuz kapalı olduğunda kayıtlarınız artık kaybolmuş gibi görünmüyor.
-• Bir işlemi düzenlerken kategori silindiğinde yaşanan çökme düzeltildi.
-• Bütçeler, Analiz, kayıt listesi ve emoji klavyesindeki çökmeler ve donmalar düzeltildi.
+• Para birimi değiştirilirken giriş ekranında oluşan donmalar düzeltildi.
+• Kısayollar'dan kaydederken oluşan donmalar düzeltildi.
+• Analiz açıldığında çubuklar artık ekranın dışından kayarak gelmiyor.
+• Bir açılır pencerenin dışına dokunmak artık yalnızca onu kapatıyor.
