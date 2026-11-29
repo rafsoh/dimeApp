@@ -748,3 +748,103 @@ struct AppleIntelligenceReceiptReader: ReceiptReader {
     }
 }
 #endif
+
+#if DEBUG
+// MARK: - Screenshots
+
+/// Screenshots only. `-receiptDemo <state>` shows a stage of scanning on the simulator, which has neither a
+/// camera nor Apple Intelligence: `menu` (the + button's menu), `opening` (the camera partway out of the +
+/// button), `camera`, `review`, `reading`, `extracting`, `failed` or `logged`. To be reverted once the
+/// screenshots are taken.
+enum ReceiptDemo {
+    static let state: String? = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-receiptDemo"), index + 1 < arguments.count else {
+            return nil
+        }
+        return arguments[index + 1]
+    }()
+
+    /// A receipt on a dark table, as the camera might see one.
+    static let photo: UIImage = {
+        let size = CGSize(width: 1200, height: 1600)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let cg = context.cgContext
+            let colours = [UIColor(red: 0.2, green: 0.16, blue: 0.13, alpha: 1).cgColor, UIColor(red: 0.08, green: 0.07, blue: 0.06, alpha: 1).cgColor]
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colours as CFArray, locations: [0, 1]) {
+                cg.drawRadialGradient(gradient, startCenter: CGPoint(x: 600, y: 700), startRadius: 0, endCenter: CGPoint(x: 600, y: 800), endRadius: 1100, options: .drawsAfterEndLocation)
+            }
+
+            cg.translateBy(x: 600, y: 820)
+            cg.rotate(by: -0.035)
+
+            let paper = CGRect(x: -330, y: -620, width: 660, height: 1240)
+            cg.setShadow(offset: CGSize(width: 0, height: 24), blur: 50, color: UIColor.black.withAlphaComponent(0.6).cgColor)
+            UIColor(white: 0.97, alpha: 1).setFill()
+            cg.fill(paper)
+            cg.setShadow(offset: .zero, blur: 0, color: nil)
+
+            func line(_ text: String, _ y: CGFloat, size: CGFloat = 30, weight: UIFont.Weight = .regular, centred: Bool = false, right: String? = nil) {
+                let attributes: [NSAttributedString.Key: Any] = [
+                    .font: UIFont.monospacedSystemFont(ofSize: size, weight: weight),
+                    .foregroundColor: UIColor(white: 0.12, alpha: 1),
+                ]
+                let string = text as NSString
+                let width = string.size(withAttributes: attributes).width
+                string.draw(at: CGPoint(x: centred ? -width / 2 : paper.minX + 50, y: paper.minY + y), withAttributes: attributes)
+
+                if let right {
+                    let value = right as NSString
+                    let valueWidth = value.size(withAttributes: attributes).width
+                    value.draw(at: CGPoint(x: paper.maxX - 50 - valueWidth, y: paper.minY + y), withAttributes: attributes)
+                }
+            }
+
+            line("BLUE BOTTLE", 70, size: 46, weight: .bold, centred: true)
+            line("COFFEE", 128, size: 46, weight: .bold, centred: true)
+            line("1 Ferry Building, San Francisco", 210, size: 24, centred: true)
+            line("29/11/2026  09:41", 250, size: 24, centred: true)
+            line("--------------------------------", 310, size: 26)
+            line("Flat White", 370, right: "5.50")
+            line("Oat Milk", 420, right: "0.75")
+            line("Kouign-Amann", 470, right: "5.25")
+            line("--------------------------------", 530, size: 26)
+            line("Subtotal", 590, right: "11.50")
+            line("Tax", 640, right: "1.00")
+            line("TOTAL", 720, size: 40, weight: .bold, right: "12.50")
+            line("VISA ****4242", 800, size: 26, right: "12.50")
+            line("--------------------------------", 870, size: 26)
+            line("THANK YOU!", 950, size: 32, weight: .semibold, centred: true)
+            line("Order #2417", 1010, size: 24, centred: true)
+        }
+    }()
+}
+
+extension ReceiptScanner {
+    @MainActor
+    func showScreenshotDemo(_ state: String) {
+        switch state {
+        case "reading":
+            jobs = [Job(id: UUID(), phase: .reading)]
+        case "extracting":
+            jobs = [Job(id: UUID(), phase: .extracting)]
+        case "failed":
+            jobs = [Job(id: UUID(), phase: .failed(.couldNotRead))]
+        case "logged":
+            let dataController = DataController.shared
+            let context = dataController.container.viewContext
+            let candidates = AutoCategorizer.candidates(income: false, in: context)
+            let coffee = candidates.first { $0.option.name.localizedCaseInsensitiveContains("coffee") } ?? candidates.first
+            let category = coffee.flatMap { try? context.existingObject(with: $0.objectID) as? Category }
+            let transaction = dataController.insertTransaction(note: "Blue Bottle Coffee", category: category, income: false, amount: 12.5, date: .now)
+            dataController.save()
+            revealing.insert(transaction.objectID)
+        default:
+            break
+        }
+    }
+}
+#endif

@@ -296,6 +296,21 @@ struct HomeView: View {
             if arguments.contains("-screenshotAdd") {
                 addTransaction = true
             }
+            // `-receiptDemo <state>` (see ReceiptDemo) shows a stage of scanning a receipt.
+            if let state = ReceiptDemo.state {
+                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(true, forKey: ReceiptScanner.enabledKey)
+
+                switch state {
+                case "opening", "camera", "review":
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        if addButtonFrame != .zero {
+                            showsReceiptCamera = true
+                        }
+                    }
+                default:
+                    ReceiptScanner.shared.showScreenshotDemo(state)
+                }
+            }
         }
         .sheet(item: Binding(get: { debugAccountsScreen.map(DebugScreen.init) }, set: { debugAccountsScreen = $0?.id })) { screen in
             debugAccountsSheet(screen.id)
