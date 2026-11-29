@@ -346,17 +346,6 @@ enum AccountsIntro {
     static func markSeen() {
         defaults.set(true, forKey: seenKey)
     }
-
-    #if DEBUG
-    /// Debug builds only, so TestFlight and the App Store never see it: clears the seen flag once, so a device that
-    /// already saw the introduction sees it again. Bump the key to see it once more.
-    static func resetOnceForDebug() {
-        let resetKey = "accountsIntroDebugReset1"
-        guard !defaults.bool(forKey: resetKey) else { return }
-        defaults.set(true, forKey: resetKey)
-        defaults.removeObject(forKey: seenKey)
-    }
-    #endif
 }
 
 /// The accounts list as a half sheet, with a note above it saying what's new; it can be pulled up to full height.
