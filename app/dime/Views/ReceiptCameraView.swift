@@ -91,8 +91,6 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
 
     let access: Access
     let session = AVCaptureSession()
-    /// Screenshots only: shown in place of the camera, which the simulator doesn't have.
-    let demoPhoto: UIImage?
 
     @Published private(set) var isRunning = false
     @Published private(set) var hasTorch = false
@@ -114,15 +112,7 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
         let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
         self.device = device
 
-        #if DEBUG
-        demoPhoto = ReceiptDemo.state != nil ? ReceiptDemo.photo : nil
-        #else
-        demoPhoto = nil
-        #endif
-
-        if demoPhoto != nil {
-            access = .authorized
-        } else if device == nil {
+        if device == nil {
             access = .unavailable
         } else if AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
             access = .authorized
@@ -135,12 +125,6 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
 
     func start() {
         guard access == .authorized else {
-            return
-        }
-
-        if demoPhoto != nil {
-            hasTorch = true
-            isRunning = true
             return
         }
 
@@ -182,11 +166,6 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
     }
 
     func setTorch(_ on: Bool) {
-        if demoPhoto != nil {
-            torchOn = on
-            return
-        }
-
         queue.async { [self] in
             guard let device, device.hasTorch, (try? device.lockForConfiguration()) != nil else {
                 return
@@ -204,11 +183,6 @@ final class ReceiptCameraModel: NSObject, ObservableObject {
     /// Takes a photo, upright and scaled down. Calls back on the main thread, with nil when it failed.
     func capture(_ completion: @escaping (ReceiptPhoto?) -> Void) {
         guard pendingCapture == nil else {
-            return
-        }
-
-        if let demoPhoto {
-            ReceiptPhoto.make(from: demoPhoto, completion: completion)
             return
         }
 
@@ -576,28 +550,6 @@ struct ReceiptCameraView: View {
     private func open() {
         camera.start()
 
-        #if DEBUG
-        // Screenshots only: `opening` stretches the morph out, to catch it partway; `review` takes the photo.
-        if ReceiptDemo.state == "opening" {
-            withAnimation(.linear(duration: 20)) {
-                expanded = true
-            }
-            return
-        }
-
-        if ReceiptDemo.state == "review" {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                capture()
-            }
-        }
-
-        if ReceiptDemo.state == "library" {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                useLibraryPhoto(ReceiptDemo.photo)
-            }
-        }
-        #endif
-
         withAnimation(openAnimation) {
             expanded = true
         }
@@ -653,17 +605,9 @@ struct ReceiptCameraView: View {
     private var cameraContent: some View {
         switch camera.access {
         case .authorized:
-            if let demoPhoto = camera.demoPhoto {
-                Image(uiImage: demoPhoto)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-            } else {
-                ReceiptCameraPreview(camera: camera)
-                    .opacity(camera.isRunning ? 1 : 0)
-                    .accessibilityHidden(true)
-            }
+            ReceiptCameraPreview(camera: camera)
+                .opacity(camera.isRunning ? 1 : 0)
+                .accessibilityHidden(true)
         case .denied:
             accessMessage(
                 title: "Dime can't use the camera",

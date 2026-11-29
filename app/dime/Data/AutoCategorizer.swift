@@ -80,12 +80,6 @@ final class AutoCategorizer: ObservableObject {
     // MARK: Availability
 
     static var availability: AutoCategoryAvailability {
-        #if DEBUG
-        // Screenshots only: the simulator has no Apple Intelligence.
-        if ReceiptDemo.state != nil {
-            return .available
-        }
-        #endif
 
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
