@@ -87,7 +87,7 @@ struct HomeView: View {
     @State private var receiptCameraSourceColor = Color.DarkBackground
     @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
 
-    /// The system's island of tabs in the Duo's vertical bar, which the scan and add island lines up with.
+    /// The system's island of tabs in the Duo's vertical bar, which the scan and add island sits below.
     @State private var duoTabsFrame: CGRect?
     @State private var duoScanButtonFrame: CGRect = .zero
 
@@ -106,7 +106,7 @@ struct HomeView: View {
         }
     }
 
-    /// On the Duo, scanning has its own island in the vertical bar, with the add button, above the system's tabs.
+    /// On the Duo, scanning has its own island in the vertical bar, with the add button, below the system's tabs.
     private var showsDuoIsland: Bool {
         usesVerticalBar && scanReceipts && ReceiptScanner.shared.canScan
     }
@@ -202,7 +202,7 @@ struct HomeView: View {
 
     // MARK: The Duo's scan island
 
-    /// Scan and add, an island of their own beside the system's tabs, as the tabs are an island.
+    /// Scan and add, an island of their own below the system's tabs, as the tabs are an island.
     @ViewBuilder
     private var duoIslandLayer: some View {
         if showsDuoIsland {
@@ -213,7 +213,7 @@ struct HomeView: View {
                     .position(duoIslandCenter(in: proxy.size, origin: origin))
                     .background {
                         Color.clear
-                            .onAppear(perform: refreshDuoTabs)
+                            .onAppear(perform: reserveDuoIslandSpace)
                             .onChange(of: proxy.size) { _ in refreshDuoTabs() }
                     }
             }
@@ -258,11 +258,18 @@ struct HomeView: View {
         .accessibilityLabel(label)
     }
 
-    /// Above the system's tabs, lined up with them and the same gap apart as their add button was. The system
-    /// keeps its tabs at the bottom of the bar, so there's only room above them.
+    private static var duoIslandHeight: CGFloat {
+        duoIslandButtonHeight * 2 + 4
+    }
+
+    /// Between the system's tabs and the scan island, as between the tabs and their add button.
+    private static let duoIslandGap: CGFloat = 12
+
+    /// Below the system's tabs and lined up with them, in the room `reserveBelowTabs` keeps for it. Should the
+    /// system not have made that room, above them instead, so the islands never overlap.
     private func duoIslandCenter(in size: CGSize, origin: CGPoint) -> CGPoint {
-        let height = Self.duoIslandButtonHeight * 2 + 4
-        let gap: CGFloat = 12
+        let height = Self.duoIslandHeight
+        let gap = Self.duoIslandGap
 
         guard let tabs = duoTabsFrame else {
             // Until the tabs are found, down the bar's edge.
@@ -274,11 +281,17 @@ struct HomeView: View {
         let tabsBottom = tabs.maxY + 2 - origin.y
         let x = tabs.midX - origin.x
 
-        if tabsTop - gap - height >= 16 {
-            return CGPoint(x: x, y: tabsTop - gap - height / 2)
+        if tabsBottom + gap + height <= size.height - 8 {
+            return CGPoint(x: x, y: tabsBottom + gap + height / 2)
         }
 
-        return CGPoint(x: x, y: min(tabsBottom + gap + height / 2, size.height - 16 - height / 2))
+        return CGPoint(x: x, y: max(tabsTop - gap - height / 2, 16 + height / 2))
+    }
+
+    /// Keeps room below the system's tabs while the island shows, and gives it back when it doesn't.
+    private func reserveDuoIslandSpace() {
+        SystemTabs.shared.reserveBelowTabs(showsDuoIsland ? Self.duoIslandHeight + Self.duoIslandGap : 0)
+        refreshDuoTabs()
     }
 
     /// The system lays its bar out after the tabs change, so this waits a moment.
@@ -338,6 +351,9 @@ struct HomeView: View {
         }
         .overlay {
             duoIslandLayer
+        }
+        .onChange(of: showsDuoIsland) { _ in
+            reserveDuoIslandSpace()
         }
         .overlay {
             if showsReceiptCamera {

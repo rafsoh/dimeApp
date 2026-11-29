@@ -349,6 +349,16 @@ final class SystemTabs {
 
     fileprivate weak var tabBarController: UITabBarController?
 
+    /// Room kept clear below the system's tabs in the Duo's vertical bar. The system keeps its tabs at the bottom
+    /// of the bar, above the safe area, so a bottom inset lifts them clear of what goes below.
+    func reserveBelowTabs(_ height: CGFloat) {
+        guard let tabBarController, tabBarController.additionalSafeAreaInsets.bottom != height else {
+            return
+        }
+
+        tabBarController.additionalSafeAreaInsets.bottom = height
+    }
+
     /// The system's island of tabs in window coordinates: its tab buttons together.
     func tabsFrame() -> CGRect? {
         guard let tabBarController, let root = tabBarController.view else {
