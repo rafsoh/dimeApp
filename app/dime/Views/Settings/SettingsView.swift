@@ -163,6 +163,7 @@ struct SettingsView: View {
   #if DEBUG
   // `-settingsPage authentication` opens that page, for screenshots.
   @State private var debugAuthenticationPage = false
+  @State private var debugFeatureLabPage = false
   #endif
 
   var body: some View {
@@ -184,8 +185,23 @@ struct SettingsView: View {
       }
       .hidden()
     )
+    .background(
+      NavigationLink(isActive: $debugFeatureLabPage) {
+        SettingsGoofyView()
+      } label: {
+        EmptyView()
+      }
+      .hidden()
+    )
     .onAppear {
       let arguments = ProcessInfo.processInfo.arguments
+      if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count,
+        arguments[index + 1] == "featureLab"
+      {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+          debugFeatureLabPage = true
+        }
+      }
       if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count,
         arguments[index + 1] == "authentication"
       {

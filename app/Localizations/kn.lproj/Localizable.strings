@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "ಇದನ್ನು ದಾಖಲಿಸಬೇಕಾದ ಖಾತೆ. ಮುಖ್ಯ ಖಾತೆಯಲ್ಲಿ ದಾಖಲಿಸಲು ಖಾಲಿ ಬಿಡಿ.";
 "Which account? The one this shortcut used was deleted." = "ಯಾವ ಖಾತೆ? ಈ ಶಾರ್ಟ್‌ಕಟ್ ಬಳಸುತ್ತಿದ್ದ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಿದೆ.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "ಈ ಖಾತೆಗಳಲ್ಲಿನ ವಹಿವಾಟುಗಳನ್ನು ಮಾತ್ರ ಎಣಿಸಿ. ಎಲ್ಲಾ ಖಾತೆಗಳನ್ನು ಎಣಿಸಲು ಖಾಲಿ ಬಿಡಿ.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "ರಸೀದಿಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "ರಸೀದಿಗಳ ಫೋಟೋಗಳಿಂದ ಖರ್ಚುಗಳನ್ನು ದಾಖಲಿಸಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಆ್ಯಪ್‌ನಲ್ಲಿ Apple Intelligence ಆನ್ ಮಾಡಿ.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "ಈ iPhone ನಲ್ಲಿ Apple Intelligence ಇನ್ನೂ ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಸಿದ್ಧವಾದ ನಂತರ, ನೀವು ರಸೀದಿಗಳ ಫೋಟೋಗಳಿಂದ ಖರ್ಚುಗಳನ್ನು ದಾಖಲಿಸಬಹುದು.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "ರಸೀದಿಯನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು + ಬಟನ್ ಅನ್ನು ಸ್ಪರ್ಶಿಸಿ ಹಿಡಿದುಕೊಳ್ಳಿ. Apple Intelligence ನಿಮ್ಮ iPhone ನಲ್ಲಿ ಅದನ್ನು ಓದಿ ನಿಮಗಾಗಿ ಖರ್ಚನ್ನು ದಾಖಲಿಸುತ್ತದೆ.";
+"Scan Receipt" = "ರಸೀದಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ";
+"Log Expense" = "ಖರ್ಚು ದಾಖಲಿಸಿ";
+"Reading your receipt…" = "ನಿಮ್ಮ ರಸೀದಿಯನ್ನು ಓದಲಾಗುತ್ತಿದೆ…";
+"Jotting it down…" = "ಬರೆದಿಡಲಾಗುತ್ತಿದೆ…";
+"No receipt found" = "ಯಾವುದೇ ರಸೀದಿ ಕಂಡುಬಂದಿಲ್ಲ";
+"Couldn't read that receipt" = "ಆ ರಸೀದಿಯನ್ನು ಓದಲಾಗಲಿಲ್ಲ";
+"Dismiss" = "ಮುಚ್ಚಿ";
+"Dime can't use the camera" = "Dime ಕ್ಯಾಮೆರಾ ಬಳಸಲು ಸಾಧ್ಯವಿಲ್ಲ";
+"Allow camera access in the Settings app to scan receipts." = "ರಸೀದಿಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಆ್ಯಪ್‌ನಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಪ್ರವೇಶವನ್ನು ಅನುಮತಿಸಿ.";
+"This device doesn't have a camera" = "ಈ ಸಾಧನದಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಇಲ್ಲ";
+"Open Settings" = "ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ";
+"Fit the whole receipt in the frame" = "ಸಂಪೂರ್ಣ ರಸೀದಿಯನ್ನು ಚೌಕಟ್ಟಿನೊಳಗೆ ಇರಿಸಿ";
+"Flashlight" = "ಟಾರ್ಚ್";
+"Take Photo" = "ಫೋಟೋ ತೆಗೆಯಿರಿ";
+"Photo of your receipt" = "ನಿಮ್ಮ ರಸೀದಿಯ ಫೋಟೋ";
+"Read on your iPhone with Apple Intelligence" = "ನಿಮ್ಮ iPhone ನಲ್ಲಿ Apple Intelligence ನಿಂದ ಓದಲಾಗುತ್ತದೆ";
+"Retake" = "ಮತ್ತೆ ತೆಗೆಯಿರಿ";
+"Use Photo" = "ಫೋಟೋ ಬಳಸಿ";
+"Receipt" = "ರಸೀದಿ";
+"Logged %@" = "%@ ದಾಖಲಿಸಲಾಗಿದೆ";

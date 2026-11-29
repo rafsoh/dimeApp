@@ -16,6 +16,8 @@ struct LogView: View {
     @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
 
     @ObservedObject var dataController = DataController.shared
+    /// A receipt being read has a row of its own, even before anything's been logged.
+    @ObservedObject private var receiptScanner = ReceiptScanner.shared
     @Environment(\.managedObjectContext) var moc
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
@@ -77,7 +79,7 @@ struct LogView: View {
     @State private var pullToSearch = PullToSearchModel()
 
     var body: some View {
-        if transactions.isEmpty {
+        if transactions.isEmpty && receiptScanner.jobs.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No logs yet")
                 .padding(.top, topEdge)
                 .tabBarClearance()
@@ -927,7 +929,7 @@ struct TransactionsList: View {
 
             switch filter {
             case .all:
-                ListView(transactions: _transactions)
+                ListView(transactions: _transactions, showsReceiptScans: true)
             case .category:
                 FilteredCategoryView(category: category)
             case .account:
@@ -954,6 +956,10 @@ struct ListView: View {
     /// An account's own list counts its transfers in each day's total: money did leave or reach it.
     /// Everywhere else a transfer is neither spending nor income.
     var countsTransfers = false
+    /// Feature Lab: the main log shows receipts being read at the top of today.
+    var showsReceiptScans = false
+
+    @ObservedObject private var receiptScanner = ReceiptScanner.shared
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
@@ -980,33 +986,31 @@ struct ListView: View {
     var body: some View {
         // Collects object references only; the dedupe and totals stay per visible day.
         let days = transactions.map { DaySection(id: $0.id, transactions: Array($0)) }
+        let scans = showsReceiptScans ? receiptScanner.jobs : []
+        let todayID = days.first.flatMap { day in day.id.flatMap { Calendar.current.isDateInToday($0) ? day.id : nil } }
 
         LazyVStack(spacing: 0) {
+            // Nothing logged today yet: the receipts being read get today's heading to themselves.
+            if !scans.isEmpty, todayID == nil {
+                VStack(spacing: 0) {
+                    dayHeading(dateConverter(date: Date.now).uppercased(), total: "", accessibilityLabel: Text(verbatim: dateConverter(date: Date.now)))
+
+                    receiptScanRows(scans)
+                }
+                .padding(.bottom, 18)
+                .transition(.opacity)
+            }
+
             ForEach(days) { day in
                 let filtered = filterOutDupes(day.transactions)
                 let dateText = dateConverter(date: day.id ?? Date.now).uppercased()
 
                 VStack(spacing: 0) {
-                    VStack(spacing: 4) {
-                        HStack {
-                            Text(dateText)
-                            Spacer()
+                    dayHeading(dateText, total: filtered.string, accessibilityLabel: Text("\(currencySymbol)\(String(format: "%.2f", filtered.string)) was spent \(dateConverterAccessibilityLabel(date: day.id ?? Date.now))"))
 
-                            Text(filtered.string)
-                                .layoutPriority(1)
-                        }
-                        .font(.app(.callout, weight: .semibold))
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-//                        .font(.app(size: 14, weight: .semibold))
-                        .foregroundColor(Color.SubtitleText)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(currencySymbol)\(String(format: "%.2f", filtered.string)) was spent \(dateConverterAccessibilityLabel(date: day.id ?? Date.now))")
-
-                        Line()
-                            .stroke(Color.Outline, style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                    if !scans.isEmpty, todayID != nil, day.id == todayID {
+                        receiptScanRows(scans)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.top, 10)
 
                     ForEach(filtered.transactions, id: \.id) { transaction in
                         SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
@@ -1030,6 +1034,34 @@ struct ListView: View {
                 }
                 .padding(.bottom, 18)
             }
+        }
+    }
+
+    private func dayHeading(_ dateText: String, total: String, accessibilityLabel: Text) -> some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text(dateText)
+                Spacer()
+
+                Text(total)
+                    .layoutPriority(1)
+            }
+            .font(.app(.callout, weight: .semibold))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .foregroundColor(Color.SubtitleText)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel)
+
+            Line()
+                .stroke(Color.Outline, style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 10)
+    }
+
+    private func receiptScanRows(_ scans: [ReceiptScanner.Job]) -> some View {
+        ForEach(scans) { job in
+            ReceiptScanRow(job: job)
         }
     }
 
@@ -1199,6 +1231,7 @@ struct SingleTransactionView: View {
 
     @ObservedObject var dataController = DataController.shared
     @ObservedObject var autoCategorizer = AutoCategorizer.shared
+    @ObservedObject var receiptScanner = ReceiptScanner.shared
     @EnvironmentObject var transactionManager: OverallTransactionManager
 
     @Environment(\.logAccount) private var logAccount
@@ -1207,6 +1240,11 @@ struct SingleTransactionView: View {
     /// Apple Intelligence is picking a category for it (Feature Lab).
     var isCategorising: Bool {
         autoCategorizer.pending.contains(transaction.objectID)
+    }
+
+    /// Just logged from a receipt, and still glimmering from the receipt's row (Feature Lab).
+    var isArrivingFromReceipt: Bool {
+        receiptScanner.revealing.contains(transaction.objectID)
     }
 
     /// The category tile, with sparkles and a turning ring while Apple Intelligence picks the category.
@@ -1219,7 +1257,7 @@ struct SingleTransactionView: View {
 
         return tile
             .overlay {
-                if isCategorising {
+                if isCategorising || isArrivingFromReceipt {
                     AutoCategoryTileRing()
                         .transition(.opacity)
                 }
@@ -1380,7 +1418,7 @@ struct SingleTransactionView: View {
                     .fill(Color.SettingsBackground)
                     .opacity(isPressed ? 1 : 0)
             }
-            .autoCategoryGlimmer(isCategorising)
+            .autoCategoryGlimmer(isCategorising || isArrivingFromReceipt)
             .scaleEffect(isPressed ? 0.98 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 10))
             .onTapGesture {

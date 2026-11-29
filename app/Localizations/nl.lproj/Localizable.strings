@@ -641,3 +641,29 @@
 "Tap a template to edit it, or hold and drag it to a new spot. The Quick Add widget logs each one with one tap, without opening Dime, and editing or deleting a template never changes what you've logged." = "Tik op een sjabloon om het te bewerken, of houd het vast en sleep het naar een nieuwe plek. De Snel toevoegen-widget legt elk sjabloon met één tik vast, zonder Dime te openen, en een sjabloon bewerken of verwijderen verandert nooit wat je al hebt vastgelegd.";
 "no rollover" = "geen overdracht";
 "rollover" = "overdracht";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Bonnetjes scannen";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Zet Apple Intelligence aan in de Instellingen-app om uitgaven vast te leggen vanaf foto’s van bonnetjes.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence wordt nog voorbereid op deze iPhone. Zodra dat klaar is, kun je uitgaven vastleggen vanaf foto’s van bonnetjes.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Houd de knop + ingedrukt om een bonnetje te scannen. Apple Intelligence leest het op je iPhone en legt de uitgave voor je vast.";
+"Scan Receipt" = "Bonnetje scannen";
+"Log Expense" = "Uitgave vastleggen";
+"Reading your receipt…" = "Je bonnetje wordt gelezen…";
+"Jotting it down…" = "Even noteren…";
+"No receipt found" = "Geen bonnetje gevonden";
+"Couldn't read that receipt" = "Kan dat bonnetje niet lezen";
+"Dismiss" = "Sluiten";
+"Dime can't use the camera" = "Dime kan de camera niet gebruiken";
+"Allow camera access in the Settings app to scan receipts." = "Geef toegang tot de camera in de Instellingen-app om bonnetjes te scannen.";
+"This device doesn't have a camera" = "Dit apparaat heeft geen camera";
+"Open Settings" = "Open Instellingen";
+"Fit the whole receipt in the frame" = "Zorg dat het hele bonnetje in beeld is";
+"Flashlight" = "Zaklamp";
+"Take Photo" = "Maak foto";
+"Photo of your receipt" = "Foto van je bonnetje";
+"Read on your iPhone with Apple Intelligence" = "Gelezen op je iPhone met Apple Intelligence";
+"Retake" = "Opnieuw";
+"Use Photo" = "Gebruik foto";
+"Receipt" = "Bonnetje";
+"Logged %@" = "%@ vastgelegd";

@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "ଯେଉଁ ଖାତାରେ ଏହା ଲେଖିବେ। ମୁଖ୍ୟ ଖାତାରେ ଲେଖିବାକୁ ଖାଲି ଛାଡନ୍ତୁ।";
 "Which account? The one this shortcut used was deleted." = "କେଉଁ ଖାତା? ଏହି ଶର୍ଟକଟ୍ ବ୍ୟବହାର କରୁଥିବା ଖାତା ଡିଲିଟ୍ ହୋଇଗଲାଣି।";
 "Only count transactions in these accounts. Leave it empty to count every account." = "କେବଳ ଏହି ଖାତାଗୁଡ଼ିକର କାରବାର ଗଣନ୍ତୁ। ସମସ୍ତ ଖାତା ଗଣିବାକୁ ଖାଲି ଛାଡନ୍ତୁ।";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "ରସିଦ ସ୍କାନ କରନ୍ତୁ";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "ରସିଦର ଫଟୋରୁ ଖର୍ଚ୍ଚ ଲେଖିବା ପାଇଁ ସେଟିଂସ ଆପରେ Apple Intelligence ଚାଲୁ କରନ୍ତୁ।";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "ଏହି iPhone ରେ Apple Intelligence ଏବେ ବି ପ୍ରସ୍ତୁତ ହେଉଛି। ପ୍ରସ୍ତୁତ ହେବା ପରେ, ଆପଣ ରସିଦର ଫଟୋରୁ ଖର୍ଚ୍ଚ ଲେଖିପାରିବେ।";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "ରସିଦ ସ୍କାନ କରିବାକୁ + ବଟନକୁ ସ୍ପର୍ଶ କରି ଧରି ରଖନ୍ତୁ। Apple Intelligence ଆପଣଙ୍କ iPhone ରେ ତାହା ପଢ଼େ ଏବଂ ଆପଣଙ୍କ ପାଇଁ ଖର୍ଚ୍ଚ ଲେଖିଦିଏ।";
+"Scan Receipt" = "ରସିଦ ସ୍କାନ କରନ୍ତୁ";
+"Log Expense" = "ଖର୍ଚ୍ଚ ଲେଖନ୍ତୁ";
+"Reading your receipt…" = "ଆପଣଙ୍କ ରସିଦ ପଢ଼ାଯାଉଛି…";
+"Jotting it down…" = "ଲେଖାଯାଉଛି…";
+"No receipt found" = "କୌଣସି ରସିଦ ମିଳିଲା ନାହିଁ";
+"Couldn't read that receipt" = "ସେହି ରସିଦ ପଢ଼ିହେଲା ନାହିଁ";
+"Dismiss" = "ବନ୍ଦ କରନ୍ତୁ";
+"Dime can't use the camera" = "Dime କ୍ୟାମେରା ବ୍ୟବହାର କରିପାରୁ ନାହିଁ";
+"Allow camera access in the Settings app to scan receipts." = "ରସିଦ ସ୍କାନ କରିବାକୁ ସେଟିଂସ ଆପରେ କ୍ୟାମେରା ଆକ୍ସେସ ଅନୁମତି ଦିଅନ୍ତୁ।";
+"This device doesn't have a camera" = "ଏହି ଡିଭାଇସରେ କ୍ୟାମେରା ନାହିଁ";
+"Open Settings" = "ସେଟିଂସ ଖୋଲନ୍ତୁ";
+"Fit the whole receipt in the frame" = "ସମ୍ପୂର୍ଣ୍ଣ ରସିଦକୁ ଫ୍ରେମ ଭିତରେ ରଖନ୍ତୁ";
+"Flashlight" = "ଟର୍ଚ୍ଚ";
+"Take Photo" = "ଫଟୋ ନିଅନ୍ତୁ";
+"Photo of your receipt" = "ଆପଣଙ୍କ ରସିଦର ଫଟୋ";
+"Read on your iPhone with Apple Intelligence" = "ଆପଣଙ୍କ iPhone ରେ Apple Intelligence ଦ୍ୱାରା ପଢ଼ାଯାଏ";
+"Retake" = "ପୁଣି ନିଅନ୍ତୁ";
+"Use Photo" = "ଫଟୋ ବ୍ୟବହାର କରନ୍ତୁ";
+"Receipt" = "ରସିଦ";
+"Logged %@" = "%@ ଲେଖାଗଲା";

@@ -641,3 +641,29 @@
 "Tap a template to edit it, or hold and drag it to a new spot. The Quick Add widget logs each one with one tap, without opening Dime, and editing or deleting a template never changes what you've logged." = "Düzenlemek için bir şablona dokunun veya basılı tutup yeni bir yere sürükleyin. Hızlı ekle widget'ı her birini Dime'ı açmadan tek dokunuşla kaydeder; bir şablonu düzenlemek veya silmek kaydettiklerinizi asla değiştirmez.";
 "no rollover" = "devir yok";
 "rollover" = "devir";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Fiş Tara";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Fiş fotoğraflarından harcama kaydetmek için Ayarlar uygulamasında Apple Intelligence’ı açın.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence bu iPhone’da hâlâ hazırlanıyor. Hazır olduğunda fiş fotoğraflarından harcama kaydedebilirsiniz.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Fiş taramak için + düğmesine basılı tutun. Apple Intelligence fişi iPhone’unuzda okur ve harcamayı sizin için kaydeder.";
+"Scan Receipt" = "Fiş Tara";
+"Log Expense" = "Harcama Kaydet";
+"Reading your receipt…" = "Fişiniz okunuyor…";
+"Jotting it down…" = "Not alınıyor…";
+"No receipt found" = "Fiş bulunamadı";
+"Couldn't read that receipt" = "Fiş okunamadı";
+"Dismiss" = "Kapat";
+"Dime can't use the camera" = "Dime kamerayı kullanamıyor";
+"Allow camera access in the Settings app to scan receipts." = "Fiş taramak için Ayarlar uygulamasında kamera erişimine izin verin.";
+"This device doesn't have a camera" = "Bu aygıtta kamera yok";
+"Open Settings" = "Ayarlar’ı Aç";
+"Fit the whole receipt in the frame" = "Fişin tamamını çerçeveye sığdırın";
+"Flashlight" = "El Feneri";
+"Take Photo" = "Fotoğraf Çek";
+"Photo of your receipt" = "Fişinizin fotoğrafı";
+"Read on your iPhone with Apple Intelligence" = "iPhone’unuzda Apple Intelligence ile okunur";
+"Retake" = "Yeniden Çek";
+"Use Photo" = "Fotoğrafı Kullan";
+"Receipt" = "Fiş";
+"Logged %@" = "%@ kaydedildi";

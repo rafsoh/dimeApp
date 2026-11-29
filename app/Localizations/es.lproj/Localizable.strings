@@ -641,3 +641,29 @@
 "Tap a template to edit it, or hold and drag it to a new spot. The Quick Add widget logs each one with one tap, without opening Dime, and editing or deleting a template never changes what you've logged." = "Toca una plantilla para editarla, o mantenla pulsada y arrástrala a otro lugar. El widget de añadido rápido registra cada una con un toque, sin abrir Dime, y editar o eliminar una plantilla nunca cambia lo que ya has registrado.";
 "no rollover" = "sin arrastre";
 "rollover" = "arrastre";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Escanear recibos";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Activa Apple Intelligence en la app Ajustes para registrar gastos a partir de fotos de recibos.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence aún se está preparando en este iPhone. Cuando esté lista, podrás registrar gastos a partir de fotos de recibos.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Mantén pulsado el botón + para escanear un recibo. Apple Intelligence lo lee en tu iPhone y registra el gasto por ti.";
+"Scan Receipt" = "Escanear recibo";
+"Log Expense" = "Registrar gasto";
+"Reading your receipt…" = "Leyendo tu recibo…";
+"Jotting it down…" = "Apuntándolo…";
+"No receipt found" = "No se ha encontrado ningún recibo";
+"Couldn't read that receipt" = "No se ha podido leer el recibo";
+"Dismiss" = "Descartar";
+"Dime can't use the camera" = "Dime no puede usar la cámara";
+"Allow camera access in the Settings app to scan receipts." = "Permite el acceso a la cámara en la app Ajustes para escanear recibos.";
+"This device doesn't have a camera" = "Este dispositivo no tiene cámara";
+"Open Settings" = "Abrir Ajustes";
+"Fit the whole receipt in the frame" = "Encuadra todo el recibo";
+"Flashlight" = "Linterna";
+"Take Photo" = "Hacer foto";
+"Photo of your receipt" = "Foto de tu recibo";
+"Read on your iPhone with Apple Intelligence" = "Leído en tu iPhone con Apple Intelligence";
+"Retake" = "Repetir";
+"Use Photo" = "Usar foto";
+"Receipt" = "Recibo";
+"Logged %@" = "Registrado: %@";

@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "જે ખાતામાં નોંધવાનું છે તે. મુખ્ય ખાતામાં નોંધવા માટે ખાલી રાખો.";
 "Which account? The one this shortcut used was deleted." = "કયું ખાતું? આ શૉર્ટકટ જે ખાતું વાપરતો હતો તે ડિલીટ થઈ ગયું છે.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "ફક્ત આ ખાતાંના વ્યવહારો ગણો. બધાં ખાતાં ગણવા માટે ખાલી રાખો.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "રસીદો સ્કૅન કરો";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "રસીદોના ફોટામાંથી ખર્ચ નોંધવા માટે સેટિંગ્સ ઍપમાં Apple Intelligence ચાલુ કરો.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "આ iPhone પર Apple Intelligence હજી તૈયાર થઈ રહ્યું છે. તૈયાર થયા પછી તમે રસીદોના ફોટામાંથી ખર્ચ નોંધી શકશો.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "રસીદ સ્કૅન કરવા માટે + બટનને સ્પર્શ કરીને પકડી રાખો. Apple Intelligence તમારા iPhone પર તેને વાંચે છે અને તમારા માટે ખર્ચ નોંધી દે છે.";
+"Scan Receipt" = "રસીદ સ્કૅન કરો";
+"Log Expense" = "ખર્ચ નોંધો";
+"Reading your receipt…" = "તમારી રસીદ વાંચી રહ્યાં છીએ…";
+"Jotting it down…" = "નોંધી રહ્યાં છીએ…";
+"No receipt found" = "કોઈ રસીદ મળી નથી";
+"Couldn't read that receipt" = "તે રસીદ વાંચી શકાઈ નહીં";
+"Dismiss" = "બંધ કરો";
+"Dime can't use the camera" = "Dime કૅમેરાનો ઉપયોગ કરી શકતું નથી";
+"Allow camera access in the Settings app to scan receipts." = "રસીદો સ્કૅન કરવા માટે સેટિંગ્સ ઍપમાં કૅમેરા ઍક્સેસની મંજૂરી આપો.";
+"This device doesn't have a camera" = "આ ડિવાઇસમાં કૅમેરા નથી";
+"Open Settings" = "સેટિંગ્સ ખોલો";
+"Fit the whole receipt in the frame" = "આખી રસીદ ફ્રેમમાં રાખો";
+"Flashlight" = "ટૉર્ચ";
+"Take Photo" = "ફોટો લો";
+"Photo of your receipt" = "તમારી રસીદનો ફોટો";
+"Read on your iPhone with Apple Intelligence" = "તમારા iPhone પર Apple Intelligence દ્વારા વાંચવામાં આવે છે";
+"Retake" = "ફરી લો";
+"Use Photo" = "ફોટો વાપરો";
+"Receipt" = "રસીદ";
+"Logged %@" = "%@ નોંધાયું";

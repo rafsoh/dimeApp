@@ -641,3 +641,29 @@
 "Tap a template to edit it, or hold and drag it to a new spot. The Quick Add widget logs each one with one tap, without opening Dime, and editing or deleting a template never changes what you've logged." = "テンプレートをタップすると編集でき、長押ししてドラッグすると並べ替えられます。クイック追加ウィジェットはDimeを開かずにワンタップで記録します。テンプレートを編集・削除しても、記録済みの内容は変わりません。";
 "no rollover" = "繰り越しなし";
 "rollover" = "繰り越し";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "レシートをスキャン";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "レシートの写真から支出を記録するには、設定アプリでApple Intelligenceをオンにしてください。";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "このiPhoneではApple Intelligenceの準備がまだ完了していません。準備ができると、レシートの写真から支出を記録できるようになります。";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "＋ボタンを長押しするとレシートをスキャンできます。Apple IntelligenceがiPhone上でレシートを読み取り、支出を記録します。";
+"Scan Receipt" = "レシートをスキャン";
+"Log Expense" = "支出を記録";
+"Reading your receipt…" = "レシートを読み取り中…";
+"Jotting it down…" = "書き留めています…";
+"No receipt found" = "レシートが見つかりません";
+"Couldn't read that receipt" = "レシートを読み取れませんでした";
+"Dismiss" = "閉じる";
+"Dime can't use the camera" = "Dimeはカメラを使用できません";
+"Allow camera access in the Settings app to scan receipts." = "レシートをスキャンするには、設定アプリでカメラへのアクセスを許可してください。";
+"This device doesn't have a camera" = "このデバイスにはカメラがありません";
+"Open Settings" = "設定を開く";
+"Fit the whole receipt in the frame" = "レシート全体を枠に収めてください";
+"Flashlight" = "フラッシュライト";
+"Take Photo" = "写真を撮る";
+"Photo of your receipt" = "レシートの写真";
+"Read on your iPhone with Apple Intelligence" = "Apple IntelligenceによりiPhone上で読み取ります";
+"Retake" = "撮り直す";
+"Use Photo" = "写真を使用";
+"Receipt" = "レシート";
+"Logged %@" = "%@を記録しました";

@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "ਉਹ ਖਾਤਾ ਜਿਸ ਵਿੱਚ ਇਸਨੂੰ ਦਰਜ ਕਰਨਾ ਹੈ। ਮੁੱਖ ਖਾਤੇ ਵਿੱਚ ਦਰਜ ਕਰਨ ਲਈ ਖਾਲੀ ਛੱਡੋ।";
 "Which account? The one this shortcut used was deleted." = "ਕਿਹੜਾ ਖਾਤਾ? ਇਹ ਸ਼ਾਰਟਕੱਟ ਜੋ ਖਾਤਾ ਵਰਤਦਾ ਸੀ, ਉਹ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।";
 "Only count transactions in these accounts. Leave it empty to count every account." = "ਸਿਰਫ਼ ਇਹਨਾਂ ਖਾਤਿਆਂ ਦੇ ਲੈਣ-ਦੇਣ ਗਿਣੋ। ਸਾਰੇ ਖਾਤੇ ਗਿਣਨ ਲਈ ਖਾਲੀ ਛੱਡੋ।";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "ਰਸੀਦਾਂ ਸਕੈਨ ਕਰੋ";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "ਰਸੀਦਾਂ ਦੀਆਂ ਫ਼ੋਟੋਆਂ ਤੋਂ ਖ਼ਰਚੇ ਦਰਜ ਕਰਨ ਲਈ ਸੈਟਿੰਗਾਂ ਐਪ ਵਿੱਚ Apple Intelligence ਚਾਲੂ ਕਰੋ।";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "ਇਸ iPhone ʼਤੇ Apple Intelligence ਅਜੇ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ। ਤਿਆਰ ਹੋਣ ʼਤੇ ਤੁਸੀਂ ਰਸੀਦਾਂ ਦੀਆਂ ਫ਼ੋਟੋਆਂ ਤੋਂ ਖ਼ਰਚੇ ਦਰਜ ਕਰ ਸਕੋਗੇ।";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "ਰਸੀਦ ਸਕੈਨ ਕਰਨ ਲਈ + ਬਟਨ ਨੂੰ ਛੂਹ ਕੇ ਰੱਖੋ। Apple Intelligence ਤੁਹਾਡੇ iPhone ʼਤੇ ਇਸਨੂੰ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਲਈ ਖ਼ਰਚਾ ਦਰਜ ਕਰ ਦਿੰਦਾ ਹੈ।";
+"Scan Receipt" = "ਰਸੀਦ ਸਕੈਨ ਕਰੋ";
+"Log Expense" = "ਖ਼ਰਚਾ ਦਰਜ ਕਰੋ";
+"Reading your receipt…" = "ਤੁਹਾਡੀ ਰਸੀਦ ਪੜ੍ਹੀ ਜਾ ਰਹੀ ਹੈ…";
+"Jotting it down…" = "ਲਿਖਿਆ ਜਾ ਰਿਹਾ ਹੈ…";
+"No receipt found" = "ਕੋਈ ਰਸੀਦ ਨਹੀਂ ਮਿਲੀ";
+"Couldn't read that receipt" = "ਉਹ ਰਸੀਦ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ";
+"Dismiss" = "ਬੰਦ ਕਰੋ";
+"Dime can't use the camera" = "Dime ਕੈਮਰਾ ਨਹੀਂ ਵਰਤ ਸਕਦਾ";
+"Allow camera access in the Settings app to scan receipts." = "ਰਸੀਦਾਂ ਸਕੈਨ ਕਰਨ ਲਈ ਸੈਟਿੰਗਾਂ ਐਪ ਵਿੱਚ ਕੈਮਰਾ ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।";
+"This device doesn't have a camera" = "ਇਸ ਡੀਵਾਈਸ ਵਿੱਚ ਕੈਮਰਾ ਨਹੀਂ ਹੈ";
+"Open Settings" = "ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ";
+"Fit the whole receipt in the frame" = "ਪੂਰੀ ਰਸੀਦ ਫ੍ਰੇਮ ਵਿੱਚ ਰੱਖੋ";
+"Flashlight" = "ਟਾਰਚ";
+"Take Photo" = "ਫ਼ੋਟੋ ਲਓ";
+"Photo of your receipt" = "ਤੁਹਾਡੀ ਰਸੀਦ ਦੀ ਫ਼ੋਟੋ";
+"Read on your iPhone with Apple Intelligence" = "ਤੁਹਾਡੇ iPhone ʼਤੇ Apple Intelligence ਨਾਲ ਪੜ੍ਹੀ ਜਾਂਦੀ ਹੈ";
+"Retake" = "ਦੁਬਾਰਾ ਲਓ";
+"Use Photo" = "ਫ਼ੋਟੋ ਵਰਤੋ";
+"Receipt" = "ਰਸੀਦ";
+"Logged %@" = "%@ ਦਰਜ ਕੀਤਾ ਗਿਆ";

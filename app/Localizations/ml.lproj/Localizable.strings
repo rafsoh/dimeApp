@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "ഇത് രേഖപ്പെടുത്തേണ്ട അക്കൗണ്ട്. പ്രധാന അക്കൗണ്ടിൽ രേഖപ്പെടുത്താൻ ശൂന്യമായി വിടുക.";
 "Which account? The one this shortcut used was deleted." = "ഏത് അക്കൗണ്ട്? ഈ ഷോർട്ട്കട്ട് ഉപയോഗിച്ചിരുന്ന അക്കൗണ്ട് ഇല്ലാതാക്കി.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "ഈ അക്കൗണ്ടുകളിലെ ഇടപാടുകൾ മാത്രം കണക്കാക്കുക. എല്ലാ അക്കൗണ്ടുകളും കണക്കാക്കാൻ ശൂന്യമായി വിടുക.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "രസീതുകൾ സ്കാൻ ചെയ്യുക";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "രസീതുകളുടെ ഫോട്ടോകളിൽ നിന്ന് ചെലവുകൾ രേഖപ്പെടുത്താൻ ക്രമീകരണ ആപ്പിൽ Apple Intelligence ഓണാക്കുക.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "ഈ iPhone-ൽ Apple Intelligence ഇപ്പോഴും തയ്യാറായിക്കൊണ്ടിരിക്കുന്നു. തയ്യാറായാൽ, രസീതുകളുടെ ഫോട്ടോകളിൽ നിന്ന് ചെലവുകൾ രേഖപ്പെടുത്താം.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "ഒരു രസീത് സ്കാൻ ചെയ്യാൻ + ബട്ടൺ സ്പർശിച്ച് പിടിക്കുക. Apple Intelligence നിങ്ങളുടെ iPhone-ൽ അത് വായിച്ച് നിങ്ങൾക്കായി ചെലവ് രേഖപ്പെടുത്തുന്നു.";
+"Scan Receipt" = "രസീത് സ്കാൻ ചെയ്യുക";
+"Log Expense" = "ചെലവ് രേഖപ്പെടുത്തുക";
+"Reading your receipt…" = "നിങ്ങളുടെ രസീത് വായിക്കുന്നു…";
+"Jotting it down…" = "കുറിച്ചുവെക്കുന്നു…";
+"No receipt found" = "രസീത് കണ്ടെത്തിയില്ല";
+"Couldn't read that receipt" = "ആ രസീത് വായിക്കാനായില്ല";
+"Dismiss" = "അടയ്ക്കുക";
+"Dime can't use the camera" = "Dime-ന് ക്യാമറ ഉപയോഗിക്കാനാവില്ല";
+"Allow camera access in the Settings app to scan receipts." = "രസീതുകൾ സ്കാൻ ചെയ്യാൻ ക്രമീകരണ ആപ്പിൽ ക്യാമറ ആക്സസ് അനുവദിക്കുക.";
+"This device doesn't have a camera" = "ഈ ഉപകരണത്തിൽ ക്യാമറയില്ല";
+"Open Settings" = "ക്രമീകരണം തുറക്കുക";
+"Fit the whole receipt in the frame" = "രസീത് മുഴുവനായി ഫ്രെയിമിനുള്ളിൽ വയ്ക്കുക";
+"Flashlight" = "ടോർച്ച്";
+"Take Photo" = "ഫോട്ടോ എടുക്കുക";
+"Photo of your receipt" = "നിങ്ങളുടെ രസീതിന്റെ ഫോട്ടോ";
+"Read on your iPhone with Apple Intelligence" = "നിങ്ങളുടെ iPhone-ൽ Apple Intelligence ഉപയോഗിച്ച് വായിക്കുന്നു";
+"Retake" = "വീണ്ടും എടുക്കുക";
+"Use Photo" = "ഫോട്ടോ ഉപയോഗിക്കുക";
+"Receipt" = "രസീത്";
+"Logged %@" = "%@ രേഖപ്പെടുത്തി";

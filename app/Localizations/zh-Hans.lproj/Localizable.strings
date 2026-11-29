@@ -641,3 +641,29 @@
 "Tap a template to edit it, or hold and drag it to a new spot. The Quick Add widget logs each one with one tap, without opening Dime, and editing or deleting a template never changes what you've logged." = "轻点模板可编辑，按住并拖移可调整位置。“快速添加”小组件无需打开 Dime，轻点一下即可记录；编辑或删除模板不会改变已记录的内容。";
 "no rollover" = "不结转";
 "rollover" = "结转";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "扫描收据";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "在“设置”App 中打开 Apple 智能，即可通过收据照片记录支出。";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "这台 iPhone 上的 Apple 智能仍在准备中。准备就绪后，即可通过收据照片记录支出。";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "按住 + 按钮即可扫描收据。Apple 智能会在你的 iPhone 上读取收据，并为你记录这笔支出。";
+"Scan Receipt" = "扫描收据";
+"Log Expense" = "记录支出";
+"Reading your receipt…" = "正在读取收据…";
+"Jotting it down…" = "正在记下…";
+"No receipt found" = "未找到收据";
+"Couldn't read that receipt" = "无法读取此收据";
+"Dismiss" = "关闭";
+"Dime can't use the camera" = "Dime 无法使用相机";
+"Allow camera access in the Settings app to scan receipts." = "在“设置”App 中允许访问相机，即可扫描收据。";
+"This device doesn't have a camera" = "此设备没有相机";
+"Open Settings" = "打开设置";
+"Fit the whole receipt in the frame" = "将整张收据放入框内";
+"Flashlight" = "手电筒";
+"Take Photo" = "拍照";
+"Photo of your receipt" = "你的收据照片";
+"Read on your iPhone with Apple Intelligence" = "由 Apple 智能在你的 iPhone 上读取";
+"Retake" = "重拍";
+"Use Photo" = "使用照片";
+"Receipt" = "收据";
+"Logged %@" = "已记录 %@";

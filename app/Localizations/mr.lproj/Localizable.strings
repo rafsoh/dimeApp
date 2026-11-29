@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "ज्या खात्यात नोंदवायचे ते खाते. मुख्य खात्यात नोंदवण्यासाठी रिकामे ठेवा.";
 "Which account? The one this shortcut used was deleted." = "कोणते खाते? हा शॉर्टकट वापरत असलेले खाते हटवले गेले आहे.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "फक्त या खात्यांतील व्यवहार मोजा. सर्व खाती मोजण्यासाठी रिकामे ठेवा.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "पावत्या स्कॅन करा";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "पावत्यांच्या फोटोंवरून खर्च नोंदवण्यासाठी सेटिंग्ज ॲपमध्ये Apple Intelligence सुरू करा.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "या iPhone वर Apple Intelligence अजून तयार होत आहे. ते तयार झाल्यावर तुम्ही पावत्यांच्या फोटोंवरून खर्च नोंदवू शकाल.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "पावती स्कॅन करण्यासाठी + बटण स्पर्श करून धरून ठेवा. Apple Intelligence तुमच्या iPhone वर ती वाचते आणि तुमच्यासाठी खर्च नोंदवते.";
+"Scan Receipt" = "पावती स्कॅन करा";
+"Log Expense" = "खर्च नोंदवा";
+"Reading your receipt…" = "तुमची पावती वाचत आहे…";
+"Jotting it down…" = "लिहून ठेवत आहे…";
+"No receipt found" = "पावती सापडली नाही";
+"Couldn't read that receipt" = "ती पावती वाचता आली नाही";
+"Dismiss" = "बंद करा";
+"Dime can't use the camera" = "Dime कॅमेरा वापरू शकत नाही";
+"Allow camera access in the Settings app to scan receipts." = "पावत्या स्कॅन करण्यासाठी सेटिंग्ज ॲपमध्ये कॅमेरा ॲक्सेसला परवानगी द्या.";
+"This device doesn't have a camera" = "या डिव्हाइसमध्ये कॅमेरा नाही";
+"Open Settings" = "सेटिंग्ज उघडा";
+"Fit the whole receipt in the frame" = "संपूर्ण पावती फ्रेममध्ये ठेवा";
+"Flashlight" = "टॉर्च";
+"Take Photo" = "फोटो घ्या";
+"Photo of your receipt" = "तुमच्या पावतीचा फोटो";
+"Read on your iPhone with Apple Intelligence" = "तुमच्या iPhone वर Apple Intelligence द्वारे वाचली जाते";
+"Retake" = "पुन्हा घ्या";
+"Use Photo" = "फोटो वापरा";
+"Receipt" = "पावती";
+"Logged %@" = "%@ नोंदवले";

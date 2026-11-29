@@ -616,3 +616,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "The account to log it in. Leave it empty to log it in your main account.";
 "Which account? The one this shortcut used was deleted." = "Which account? The one this shortcut used was deleted.";
 "Only count transactions in these accounts. Leave it empty to count every account." = "Only count transactions in these accounts. Leave it empty to count every account.";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "Scan Receipts";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts.";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts.";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you.";
+"Scan Receipt" = "Scan Receipt";
+"Log Expense" = "Log Expense";
+"Reading your receipt…" = "Reading your receipt…";
+"Jotting it down…" = "Jotting it down…";
+"No receipt found" = "No receipt found";
+"Couldn't read that receipt" = "Couldn't read that receipt";
+"Dismiss" = "Dismiss";
+"Dime can't use the camera" = "Dime can't use the camera";
+"Allow camera access in the Settings app to scan receipts." = "Allow camera access in the Settings app to scan receipts.";
+"This device doesn't have a camera" = "This device doesn't have a camera";
+"Open Settings" = "Open Settings";
+"Fit the whole receipt in the frame" = "Fit the whole receipt in the frame";
+"Flashlight" = "Flashlight";
+"Take Photo" = "Take Photo";
+"Photo of your receipt" = "Photo of your receipt";
+"Read on your iPhone with Apple Intelligence" = "Read on your iPhone with Apple Intelligence";
+"Retake" = "Retake";
+"Use Photo" = "Use Photo";
+"Receipt" = "Receipt";
+"Logged %@" = "Logged %@";

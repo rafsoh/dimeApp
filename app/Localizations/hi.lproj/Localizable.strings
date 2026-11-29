@@ -646,3 +646,29 @@
 "The account to log it in. Leave it empty to log it in your main account." = "वह खाता जिसमें इसे दर्ज करना है। मुख्य खाते में दर्ज करने के लिए इसे ख़ाली छोड़ें।";
 "Which account? The one this shortcut used was deleted." = "कौन-सा खाता? यह शॉर्टकट जिस खाते का इस्तेमाल करता था, वह डिलीट हो गया है।";
 "Only count transactions in these accounts. Leave it empty to count every account." = "सिर्फ़ इन खातों के लेनदेन गिनें। सभी खाते गिनने के लिए इसे ख़ाली छोड़ें।";
+
+/* Feature Lab: Scan Receipts */
+"Scan Receipts" = "रसीदें स्कैन करें";
+"Turn on Apple Intelligence in the Settings app to log expenses from photos of receipts." = "रसीदों की फ़ोटो से ख़र्च दर्ज करने के लिए सेटिंग्ज़ ऐप में Apple Intelligence चालू करें।";
+"Apple Intelligence is still getting ready on this iPhone. Once it is, you can log expenses from photos of receipts." = "इस iPhone पर Apple Intelligence अभी तैयार हो रहा है। तैयार होने पर आप रसीदों की फ़ोटो से ख़र्च दर्ज कर सकेंगे।";
+"Touch and hold the + button to scan a receipt. Apple Intelligence reads it on your iPhone and logs the expense for you." = "रसीद स्कैन करने के लिए + बटन को स्पर्श करके रखें। Apple Intelligence आपके iPhone पर उसे पढ़ता है और आपके लिए ख़र्च दर्ज कर देता है।";
+"Scan Receipt" = "रसीद स्कैन करें";
+"Log Expense" = "ख़र्च दर्ज करें";
+"Reading your receipt…" = "आपकी रसीद पढ़ी जा रही है…";
+"Jotting it down…" = "दर्ज किया जा रहा है…";
+"No receipt found" = "कोई रसीद नहीं मिली";
+"Couldn't read that receipt" = "वह रसीद पढ़ी नहीं जा सकी";
+"Dismiss" = "ख़ारिज करें";
+"Dime can't use the camera" = "Dime कैमरा इस्तेमाल नहीं कर सकता";
+"Allow camera access in the Settings app to scan receipts." = "रसीदें स्कैन करने के लिए सेटिंग्ज़ ऐप में कैमरा ऐक्सेस की अनुमति दें।";
+"This device doesn't have a camera" = "इस डिवाइस में कैमरा नहीं है";
+"Open Settings" = "सेटिंग्ज़ खोलें";
+"Fit the whole receipt in the frame" = "पूरी रसीद फ़्रेम में रखें";
+"Flashlight" = "टॉर्च";
+"Take Photo" = "फ़ोटो लें";
+"Photo of your receipt" = "आपकी रसीद की फ़ोटो";
+"Read on your iPhone with Apple Intelligence" = "आपके iPhone पर Apple Intelligence द्वारा पढ़ी गई";
+"Retake" = "दोबारा लें";
+"Use Photo" = "फ़ोटो इस्तेमाल करें";
+"Receipt" = "रसीद";
+"Logged %@" = "%@ दर्ज किया गया";
