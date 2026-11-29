@@ -87,7 +87,7 @@ struct HomeView: View {
     @State private var receiptCameraSourceColor = Color.DarkBackground
     @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
 
-    /// The system's island of tabs in the Duo's vertical bar, which the scan and add island sits below.
+    /// The system's island of tabs in the Duo's vertical bar, which the scan and add island lines up with.
     @State private var duoTabsFrame: CGRect?
     @State private var duoScanButtonFrame: CGRect = .zero
 
@@ -106,7 +106,7 @@ struct HomeView: View {
         }
     }
 
-    /// On the Duo, scanning has its own island in the vertical bar, with the add button, below the system's tabs.
+    /// On the Duo, scanning has its own island in the vertical bar, with the add button, above the system's tabs.
     private var showsDuoIsland: Bool {
         usesVerticalBar && scanReceipts && ReceiptScanner.shared.canScan
     }
@@ -202,7 +202,7 @@ struct HomeView: View {
 
     // MARK: The Duo's scan island
 
-    /// Scan and add, an island of their own below the system's tabs, as the tabs are an island.
+    /// Scan and add, an island of their own beside the system's tabs, as the tabs are an island.
     @ViewBuilder
     private var duoIslandLayer: some View {
         if showsDuoIsland {
@@ -258,18 +258,27 @@ struct HomeView: View {
         .accessibilityLabel(label)
     }
 
-    /// Below the system's tabs, lined up with them, the same gap apart as their add button was.
+    /// Above the system's tabs, lined up with them and the same gap apart as their add button was. The system
+    /// keeps its tabs at the bottom of the bar, so there's only room above them.
     private func duoIslandCenter(in size: CGSize, origin: CGPoint) -> CGPoint {
         let height = Self.duoIslandButtonHeight * 2 + 4
+        let gap: CGFloat = 12
 
         guard let tabs = duoTabsFrame else {
             // Until the tabs are found, down the bar's edge.
-            return CGPoint(x: size.width - 30, y: size.height / 2 + height)
+            return CGPoint(x: size.width - 30, y: size.height / 2 - height)
         }
 
-        let top = tabs.maxY - origin.y + 14
-        let y = min(top + height / 2, size.height - 16 - height / 2)
-        return CGPoint(x: tabs.midX - origin.x, y: y)
+        // The tabs' buttons sit 2 points inside their glass, as these do.
+        let tabsTop = tabs.minY - 2 - origin.y
+        let tabsBottom = tabs.maxY + 2 - origin.y
+        let x = tabs.midX - origin.x
+
+        if tabsTop - gap - height >= 16 {
+            return CGPoint(x: x, y: tabsTop - gap - height / 2)
+        }
+
+        return CGPoint(x: x, y: min(tabsBottom + gap + height / 2, size.height - 16 - height / 2))
     }
 
     /// The system lays its bar out after the tabs change, so this waits a moment.
