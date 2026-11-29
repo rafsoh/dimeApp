@@ -1745,6 +1745,7 @@ private struct EntryKindMenu: View {
             $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
             $0.presentation.animation = .easeInOut(duration: 0.2)
             $0.dismissal.animation = .easeInOut(duration: 0.3)
+            $0.dismissesOnTapOutside($showMenu)
         }) {
             GlassPopoverMenu {
                 ForEach(options.indices, id: \.self) { index in
@@ -1826,6 +1827,7 @@ struct RecurringMenu: View {
             $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
             $0.presentation.animation = .easeInOut(duration: 0.2)
             $0.dismissal.animation = .easeInOut(duration: 0.3)
+            $0.dismissesOnTapOutside($showRecurring)
         }) {
             GlassPopoverMenu {
                 ForEach(presetKeys.indices, id: \.self) { index in

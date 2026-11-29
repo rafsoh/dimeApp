@@ -239,6 +239,7 @@ struct LogView: View {
                 $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
                 $0.presentation.animation = .easeInOut(duration: 0.2)
                 $0.dismissal.animation = .easeInOut(duration: 0.3)
+                $0.dismissesOnTapOutside($showFilter)
             }) {
                 FilterPickerView(filterType: $filter, showMenu: $showFilter)
             }
@@ -614,6 +615,7 @@ struct LogInsightsView: View {
                         $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
                         $0.presentation.animation = .easeInOut(duration: 0.2)
                         $0.dismissal.animation = .easeInOut(duration: 0.3)
+                        $0.dismissesOnTapOutside($showMenu1)
                     }) {
                         TimePickerView(showMenu: $showMenu1, timeframe: $timeframe)
                     }

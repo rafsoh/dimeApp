@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Popovers
 import SwiftUI
 
 #if canImport(UIKit)
@@ -492,6 +493,19 @@ struct GlassPopoverBackground: ViewModifier {
 extension View {
     func glassPopoverBackground(cornerRadius: CGFloat = 22) -> some View {
         modifier(GlassPopoverBackground(cornerRadius: cornerRadius))
+    }
+}
+
+extension Popover.Attributes {
+    /// A tap outside the popover only closes it, rather than also landing on whatever is underneath.
+    /// `blocksBackgroundTouches` swallows the touch but skips the library's own tap-outside dismissal, so it's done here.
+    mutating func dismissesOnTapOutside(_ isPresented: Binding<Bool>) {
+        blocksBackgroundTouches = true
+        onTapOutside = {
+            if isPresented.wrappedValue {
+                isPresented.wrappedValue = false
+            }
+        }
     }
 }
 
