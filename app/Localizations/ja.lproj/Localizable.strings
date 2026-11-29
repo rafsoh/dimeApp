@@ -658,12 +658,11 @@
 "Allow camera access in the Settings app to scan receipts." = "レシートをスキャンするには、設定アプリでカメラへのアクセスを許可してください。";
 "This device doesn't have a camera" = "このデバイスにはカメラがありません";
 "Open Settings" = "設定を開く";
-"Fit the whole receipt in the frame" = "レシート全体を枠に収めてください";
 "Flashlight" = "フラッシュライト";
 "Take Photo" = "写真を撮る";
 "Photo of your receipt" = "レシートの写真";
-"Read on your iPhone with Apple Intelligence" = "Apple IntelligenceによりiPhone上で読み取ります";
 "Retake" = "撮り直す";
 "Use Photo" = "写真を使用";
+"Choose a Photo" = "写真を選択";
 "Receipt" = "レシート";
 "Logged %@" = "%@を記録しました";

@@ -114,6 +114,27 @@ final class ReceiptParsingTests: XCTestCase {
         XCTAssertEqual(drafts.map(\.note), ["Cafe", "Bakery"])
     }
 
+    func testAStatementsPurchasesAreEachLogged() {
+        let text = "Blue Bottle  27 Nov 2026  -4.50\nBlue Bottle  28 Nov 2026  -4.50\nUber  28 Nov 2026  -18.20\nSalary  +2,000.00"
+        let readings = [
+            reading("Blue Bottle", total: 4.5, date: "2026-11-27"),
+            reading("Blue Bottle", total: 4.5, date: "2026-11-28"),
+            reading("Uber", total: 18.2, date: "2026-11-28"),
+        ]
+
+        let drafts = ReceiptParsing.drafts(from: readings, text: text, categoryNames: [], mainCurrency: "USD", now: now, calendar: calendar)
+
+        XCTAssertEqual(drafts.map(\.note), ["Blue Bottle", "Blue Bottle", "Uber"], "The same coffee on two days is two purchases")
+        XCTAssertEqual(drafts.compactMap(\.date).map { calendar.component(.day, from: $0) }, [27, 28, 28])
+    }
+
+    func testThePromptSaysWhatDayItIs() {
+        let prompt = ReceiptPrompt.prompt(text: "TOTAL 12.50", options: [], none: "None", today: now)
+
+        XCTAssertTrue(prompt.hasPrefix("Today: 2026-11-29"), "Dates without a year are read relative to it")
+        XCTAssertTrue(prompt.contains("TOTAL 12.50"))
+    }
+
     // MARK: Notes and categories
 
     func testTheNoteIsTidied() {

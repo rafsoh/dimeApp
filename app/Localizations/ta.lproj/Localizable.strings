@@ -663,12 +663,11 @@
 "Allow camera access in the Settings app to scan receipts." = "ரசீதுகளை ஸ்கேன் செய்ய, அமைப்புகள் ஆப்பில் கேமரா அணுகலை அனுமதிக்கவும்.";
 "This device doesn't have a camera" = "இந்தச் சாதனத்தில் கேமரா இல்லை";
 "Open Settings" = "அமைப்புகளைத் திற";
-"Fit the whole receipt in the frame" = "ரசீது முழுவதையும் சட்டகத்துக்குள் வைக்கவும்";
 "Flashlight" = "டார்ச்";
 "Take Photo" = "படம் எடு";
 "Photo of your receipt" = "உங்கள் ரசீதின் படம்";
-"Read on your iPhone with Apple Intelligence" = "உங்கள் iPhone-இல் Apple Intelligence மூலம் படிக்கப்படுகிறது";
 "Retake" = "மீண்டும் எடு";
 "Use Photo" = "படத்தைப் பயன்படுத்து";
+"Choose a Photo" = "படத்தைத் தேர்ந்தெடு";
 "Receipt" = "ரசீது";
 "Logged %@" = "%@ பதிவுசெய்யப்பட்டது";

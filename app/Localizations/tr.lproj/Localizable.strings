@@ -658,12 +658,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Fiş taramak için Ayarlar uygulamasında kamera erişimine izin verin.";
 "This device doesn't have a camera" = "Bu aygıtta kamera yok";
 "Open Settings" = "Ayarlar’ı Aç";
-"Fit the whole receipt in the frame" = "Fişin tamamını çerçeveye sığdırın";
 "Flashlight" = "El Feneri";
 "Take Photo" = "Fotoğraf Çek";
 "Photo of your receipt" = "Fişinizin fotoğrafı";
-"Read on your iPhone with Apple Intelligence" = "iPhone’unuzda Apple Intelligence ile okunur";
 "Retake" = "Yeniden Çek";
 "Use Photo" = "Fotoğrafı Kullan";
+"Choose a Photo" = "Fotoğraf Seç";
 "Receipt" = "Fiş";
 "Logged %@" = "%@ kaydedildi";

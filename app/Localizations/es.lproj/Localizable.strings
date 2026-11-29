@@ -658,12 +658,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Permite el acceso a la cámara en la app Ajustes para escanear recibos.";
 "This device doesn't have a camera" = "Este dispositivo no tiene cámara";
 "Open Settings" = "Abrir Ajustes";
-"Fit the whole receipt in the frame" = "Encuadra todo el recibo";
 "Flashlight" = "Linterna";
 "Take Photo" = "Hacer foto";
 "Photo of your receipt" = "Foto de tu recibo";
-"Read on your iPhone with Apple Intelligence" = "Leído en tu iPhone con Apple Intelligence";
 "Retake" = "Repetir";
 "Use Photo" = "Usar foto";
+"Choose a Photo" = "Elegir foto";
 "Receipt" = "Recibo";
 "Logged %@" = "Registrado: %@";

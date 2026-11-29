@@ -663,12 +663,11 @@
 "Allow camera access in the Settings app to scan receipts." = "อนุญาตการเข้าถึงกล้องในแอปการตั้งค่าเพื่อสแกนใบเสร็จ";
 "This device doesn't have a camera" = "อุปกรณ์นี้ไม่มีกล้อง";
 "Open Settings" = "เปิดการตั้งค่า";
-"Fit the whole receipt in the frame" = "จัดใบเสร็จทั้งใบให้อยู่ในกรอบ";
 "Flashlight" = "ไฟฉาย";
 "Take Photo" = "ถ่ายรูป";
 "Photo of your receipt" = "รูปถ่ายใบเสร็จของคุณ";
-"Read on your iPhone with Apple Intelligence" = "อ่านบน iPhone ของคุณด้วย Apple Intelligence";
 "Retake" = "ถ่ายใหม่";
 "Use Photo" = "ใช้รูปนี้";
+"Choose a Photo" = "เลือกรูปภาพ";
 "Receipt" = "ใบเสร็จ";
 "Logged %@" = "บันทึก %@ แล้ว";

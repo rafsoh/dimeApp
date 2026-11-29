@@ -658,12 +658,11 @@
 "Allow camera access in the Settings app to scan receipts." = "Geef toegang tot de camera in de Instellingen-app om bonnetjes te scannen.";
 "This device doesn't have a camera" = "Dit apparaat heeft geen camera";
 "Open Settings" = "Open Instellingen";
-"Fit the whole receipt in the frame" = "Zorg dat het hele bonnetje in beeld is";
 "Flashlight" = "Zaklamp";
 "Take Photo" = "Maak foto";
 "Photo of your receipt" = "Foto van je bonnetje";
-"Read on your iPhone with Apple Intelligence" = "Gelezen op je iPhone met Apple Intelligence";
 "Retake" = "Opnieuw";
 "Use Photo" = "Gebruik foto";
+"Choose a Photo" = "Kies een foto";
 "Receipt" = "Bonnetje";
 "Logged %@" = "%@ vastgelegd";

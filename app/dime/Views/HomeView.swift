@@ -7,7 +7,6 @@
 
 import ConfettiSwiftUI
 import Foundation
-import Popovers
 import SwiftUI
 
 class OverallToastPresenter: ObservableObject {
@@ -80,29 +79,33 @@ struct HomeView: View {
     @State private var addTransaction = false
     @State private var usesVerticalBar = false
 
-    // Feature Lab: the receipt camera, which grows out of the + button.
+    // Feature Lab: the receipt camera, which grows out of the + button, or the Duo's scan tab.
     @State private var addButtonFrame: CGRect = .zero
     @State private var showsReceiptCamera = false
-    @State private var receiptCameraExpanded = false
-    /// The add tab's menu in the iPhone Duo's vertical bar, where CustomTabBar's + button isn't shown.
-    @State private var showsAddTabMenu = false
-    /// Set while holding the add tab opens its menu, so letting go doesn't also open a new transaction.
-    @State private var ignoresAddTab = false
+    /// Where the camera grows out of and shrinks back into, kept while it's open.
+    @State private var receiptCameraSource: CGRect = .zero
+    @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
 
     private static let addTab = "Add"
+    private static let scanTab = "Scan"
 
     private var tabSelection: Binding<String> {
         Binding {
             currentTab
         } set: { tab in
             if tab == Self.addTab {
-                if !ignoresAddTab {
-                    addTransaction = true
-                }
+                addTransaction = true
+            } else if tab == Self.scanTab {
+                scanReceiptFromTab()
             } else {
                 currentTab = tab
             }
         }
+    }
+
+    /// The Duo's vertical bar has a scan tab beside the add tab, rather than a menu on holding the add tab.
+    private var showsScanTab: Bool {
+        scanReceipts && ReceiptScanner.shared.canScan
     }
 
     // Hiding Native TabBar...
@@ -117,16 +120,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .readsVerticalBar($usesVerticalBar)
             .instantTabSwitching()
-            .onAddTabLongPress(title: String(localized: "Add New Transaction"), isEnabled: { usesVerticalBar && ReceiptScanner.shared.canScan }, perform: openAddTabMenu)
-    }
-
-    /// Feature Lab: holding the add tab in the iPhone Duo's vertical bar offers to scan a receipt, as holding
-    /// the + button does elsewhere.
-    private func openAddTabMenu(_ frame: CGRect) {
-        addButtonFrame = frame
-        ignoresAddTab = true
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        showsAddTabMenu = true
+            .findsSystemTabs()
     }
 
     private func legacyTab<Content: View>(_ name: String, @ViewBuilder content: () -> Content) -> some View {
@@ -167,6 +161,12 @@ struct HomeView: View {
                     Tab("Add New Transaction", systemImage: "plus", value: Self.addTab, role: .prominent) {
                         Color.PrimaryBackground
                     }
+
+                    if showsScanTab {
+                        Tab("Scan Receipt", systemImage: "camera", value: Self.scanTab, role: .prominent) {
+                            Color.PrimaryBackground
+                        }
+                    }
                 }
             }
         } else {
@@ -185,12 +185,26 @@ struct HomeView: View {
         }
     }
 
+    /// From CustomTabBar's + button.
     private func scanReceipt() {
+        scanReceipt(from: addButtonFrame)
+    }
+
+    /// From the Duo's scan tab, which the camera grows out of. Should the system's bar not give its frame
+    /// away, the camera grows from the middle of the bar's edge instead.
+    private func scanReceiptFromTab() {
+        let bounds = UIScreen.main.bounds
+        let fallback = CGRect(x: bounds.maxX - 64, y: bounds.midY - 26, width: 52, height: 52)
+        scanReceipt(from: SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt")) ?? fallback)
+    }
+
+    private func scanReceipt(from source: CGRect) {
         ReceiptCameraAccess.prepare { granted in
-            guard granted, ReceiptScanner.shared.canScan, !showsReceiptCamera, addButtonFrame != .zero else {
+            guard granted, ReceiptScanner.shared.canScan, !showsReceiptCamera, source != .zero else {
                 return
             }
 
+            receiptCameraSource = source
             showsReceiptCamera = true
         }
     }
@@ -225,33 +239,6 @@ struct HomeView: View {
                 .environmentObject(transactionManager)
                 .environment(\.tabBarTop, usesVerticalBar || tabBarManager.hideTab ? nil : tabBarTop)
                 .environment(\.usesVerticalBar, usesVerticalBar)
-                .popover(present: $showsAddTabMenu, attributes: {
-                    // Beside the add tab, on the side away from the bar's edge.
-                    let frame = AddTabLongPress.shared.addTabFrame() ?? addButtonFrame
-                    let trailing = frame.midX > UIScreen.main.bounds.midX
-
-                    $0.sourceFrame = { AddTabLongPress.shared.addTabFrame() ?? frame }
-                    $0.position = .absolute(
-                        originAnchor: trailing ? .left : .right,
-                        popoverAnchor: trailing ? .right : .left
-                    )
-                    $0.rubberBandingMode = .none
-                    $0.sourceFrameInset = UIEdgeInsets(top: 0, left: -12, bottom: 0, right: -12)
-                    $0.presentation.animation = .spring(response: 0.3, dampingFraction: 0.8)
-                    $0.presentation.transition = .opacity.combined(with: .scale(scale: 0.85, anchor: trailing ? .trailing : .leading))
-                    $0.dismissal.animation = .easeInOut(duration: 0.2)
-                    $0.dismissesOnTapOutside($showsAddTabMenu)
-                    $0.onDismiss = {
-                        // The tab can report being selected just after it's let go.
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            ignoresAddTab = false
-                        }
-                    }
-                }) {
-                    AddMenu(isPresented: $showsAddTabMenu, scanReceipt: scanReceipt) {
-                        addTransaction = true
-                    }
-                }
                 .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
 
             if !usesVerticalBar {
@@ -268,21 +255,13 @@ struct HomeView: View {
                     .offset(y: tabBarManager.hideTab ? (70 + bottomEdge) : 0)
             }
         }
-        .onChange(of: usesVerticalBar) { vertical in
-            // CustomTabBar's + button goes, so its frame mustn't be where the camera grows from.
-            if vertical {
-                addButtonFrame = .zero
-            }
-        }
-        // The app sinks back as the receipt camera rises out of the + button.
-        .scaleEffect(receiptCameraExpanded ? 0.92 : 1)
         .overlay {
             if showsReceiptCamera {
                 ReceiptCameraView(
-                    source: addButtonFrame,
+                    source: receiptCameraSource,
                     topEdge: topEdge,
                     bottomEdge: bottomEdge,
-                    expanded: $receiptCameraExpanded,
+                    keepsStatusBar: usesVerticalBar,
                     onUse: { photo in
                         var transaction = SwiftUI.Transaction()
                         transaction.disablesAnimations = true
@@ -355,22 +334,18 @@ struct HomeView: View {
                 switch state {
                 case "tabdump":
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                        debugTabDump = AddTabLongPress.shared.hierarchyDump()
+                        debugTabDump = SystemTabs.shared.hierarchyDump()
                     }
-                case "menu":
-                    // CustomTabBar shows its own; the Duo's vertical bar has the add tab instead.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        if usesVerticalBar, let frame = AddTabLongPress.shared.addTabFrame() {
-                            openAddTabMenu(frame)
-                        }
-                    }
-                case "opening", "camera", "review":
+                case "opening", "camera", "review", "library":
+                    // As if from the Duo's scan tab, or else CustomTabBar's + button.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        if usesVerticalBar, let frame = AddTabLongPress.shared.addTabFrame() {
-                            addButtonFrame = frame
+                        if usesVerticalBar {
+                            receiptCameraSource = SystemTabs.shared.frame(ofTabTitled: String(localized: "Scan Receipt")) ?? .zero
+                        } else {
+                            receiptCameraSource = addButtonFrame
                         }
 
-                        if addButtonFrame != .zero {
+                        if receiptCameraSource != .zero {
                             showsReceiptCamera = true
                         }
                     }
