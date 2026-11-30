@@ -1,0 +1,44 @@
+package com.rafaelsoh.dime.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.rafaelsoh.dime.ui.components.PlaceholderScreen
+import com.rafaelsoh.dime.ui.theme.Dime
+
+/** iOS `HomeView`: the current tab's screen with the custom tab bar floating over its bottom. */
+@Composable
+fun HomeScreen() {
+    var currentTab by rememberSaveable { mutableStateOf(Tab.Log) }
+    var addTransaction by rememberSaveable { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Dime.colors.primaryBackground),
+    ) {
+        // Tabs switch instantly, without animation, as on iOS.
+        when (currentTab) {
+            Tab.Log -> PlaceholderScreen("Log")
+            Tab.Insights -> PlaceholderScreen("Insights")
+            Tab.Budget -> PlaceholderScreen("Budgets")
+            Tab.Settings -> PlaceholderScreen("Settings")
+        }
+
+        CustomTabBar(
+            currentTab = currentTab,
+            onSelect = { currentTab = it },
+            onAdd = { addTransaction = true },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+
+    // TODO(P2 TransactionView): the add/edit sheet.
+}

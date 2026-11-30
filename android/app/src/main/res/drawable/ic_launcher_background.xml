@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Matches the edge of the iOS icon, which is scaled into the adaptive icon's visible area. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="270" android:startColor="#494949" android:centerColor="#363636" android:endColor="#0A0A0C" />
+</shape>

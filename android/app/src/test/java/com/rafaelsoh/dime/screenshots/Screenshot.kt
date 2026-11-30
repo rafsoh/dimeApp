@@ -1,0 +1,21 @@
+package com.rafaelsoh.dime.screenshots
+
+import androidx.compose.runtime.Composable
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.rafaelsoh.dime.ui.theme.ColourScheme
+import com.rafaelsoh.dime.ui.theme.DimeTheme
+
+/**
+ * Renders [content] to app/build/screenshots/<name>-light.png and -dark.png, at an iPhone 15's
+ * 393 x 852 points so they line up with the iOS screenshots. Only with -Pscreenshots.
+ */
+fun screenshot(name: String, content: @Composable () -> Unit) {
+    for (scheme in listOf(ColourScheme.Light, ColourScheme.Dark)) {
+        captureRoboImage("build/screenshots/$name-${scheme.name.lowercase()}.png") {
+            DimeTheme(colourScheme = scheme) { content() }
+        }
+    }
+}
+
+/** Robolectric device: iPhone 15 size in dp, at 3x like the iOS screenshots. */
+const val PHONE = "w393dp-h852dp-xxhdpi"
