@@ -118,6 +118,7 @@ struct ContentView: View {
                 }
             )
         }
+        .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
@@ -314,6 +315,34 @@ struct ContentView: View {
             guard !whatsNewReleases.isEmpty else { return }
             WhatsNew.markSeen()
             showWhatsNew = true
+        }
+    }
+}
+
+/// Tells the person when their changes aren't reaching iCloud, so they don't believe iCloud has a copy it doesn't.
+/// Its own modifier, because ContentView observes DataController and not the sync status inside it.
+private struct UploadBacklogAlert: ViewModifier {
+    @ObservedObject var status: CloudSyncStatus
+    /// The missing-data alert goes first; only one alert can show at a time.
+    let isBlocked: Bool
+
+    func body(content: Content) -> some View {
+        content.alert(item: Binding(get: { isBlocked ? nil : status.uploadAlert }, set: { if $0 == nil { status.acknowledgeUploadAlert() } })) { alert in
+            let since = alert.pendingSince.formatted(date: .abbreviated, time: .omitted)
+
+            if alert.isQuotaExceeded {
+                return Alert(
+                    title: Text("Your iCloud storage is full"),
+                    message: Text("Changes since \(since) are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups."),
+                    dismissButton: .default(Text("OK"))
+                )
+            }
+
+            return Alert(
+                title: Text("Your changes aren't reaching iCloud"),
+                message: Text("Changes since \(since) haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups."),
+                dismissButton: .default(Text("OK"))
+            )
         }
     }
 }

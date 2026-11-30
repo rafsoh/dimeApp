@@ -64,6 +64,88 @@ final class DataIntegrityLogTests: XCTestCase {
         XCTAssertEqual(DataIntegrityLog.siteToken(file: "Accounts.swift", function: "accountKeys(in:)"), "Accounts.accountKeys")
     }
 
+    // MARK: Upload backlog
+
+    func testAFullICloudNeedsAttentionAtOnce() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var backlog = UploadBacklog()
+        backlog.changeSaved(at: start)
+        backlog.exportFailed(at: start.addingTimeInterval(5), failure: "CKErrorDomain:2", quotaExceeded: true, network: false)
+
+        XCTAssertTrue(backlog.needsAttention(now: start.addingTimeInterval(10)))
+        XCTAssertTrue(backlog.shouldAlert(now: start.addingTimeInterval(10)))
+    }
+
+    func testCloudKitRetryingAtLaunchCountsAsWaiting() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var backlog = UploadBacklog()
+        backlog.exportFailed(at: start, failure: "CKErrorDomain:25", quotaExceeded: true, network: false)
+
+        XCTAssertEqual(backlog.pendingSince, start)
+    }
+
+    func testFailingExportsWaitADayAndSilenceWaitsThree() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var silent = UploadBacklog()
+        silent.changeSaved(at: start)
+        XCTAssertFalse(silent.needsAttention(now: start.addingTimeInterval(UploadBacklog.failingDelay + 60)))
+        XCTAssertTrue(silent.needsAttention(now: start.addingTimeInterval(UploadBacklog.silentDelay)))
+
+        var failing = silent
+        failing.exportFailed(at: start.addingTimeInterval(60), failure: "NSCocoaErrorDomain:134407", quotaExceeded: false, network: false)
+        XCTAssertFalse(failing.needsAttention(now: start.addingTimeInterval(3600)))
+        XCTAssertTrue(failing.needsAttention(now: start.addingTimeInterval(UploadBacklog.failingDelay)))
+    }
+
+    func testBeingOfflineIsNotAStall() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var backlog = UploadBacklog()
+        backlog.changeSaved(at: start)
+        backlog.exportFailed(at: start, failure: "CKErrorDomain:3", quotaExceeded: false, network: true)
+
+        XCTAssertFalse(backlog.needsAttention(now: start.addingTimeInterval(UploadBacklog.silentDelay * 2)))
+
+        // Full iCloud wins over a network error in the same partial failure.
+        backlog.exportFailed(at: start, failure: "CKErrorDomain:2", quotaExceeded: true, network: true)
+        XCTAssertTrue(backlog.needsAttention(now: start))
+    }
+
+    func testASuccessfulExportClearsOnlyWhatItCovered() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var backlog = UploadBacklog()
+        backlog.changeSaved(at: start)
+        backlog.exportFailed(at: start.addingTimeInterval(1), failure: "CKErrorDomain:2", quotaExceeded: true, network: false)
+
+        // A change saved while the export ran may not be in it.
+        backlog.changeSaved(at: start.addingTimeInterval(20))
+        backlog.exportSucceeded(startedAt: start.addingTimeInterval(10))
+        XCTAssertEqual(backlog.pendingSince, start.addingTimeInterval(10))
+        XCTAssertFalse(backlog.isQuotaExceeded)
+        XCTAssertNil(backlog.lastFailure)
+
+        backlog.exportSucceeded(startedAt: start.addingTimeInterval(30))
+        XCTAssertNil(backlog.pendingSince)
+        XCTAssertFalse(backlog.needsAttention(now: start.addingTimeInterval(UploadBacklog.silentDelay * 2)))
+    }
+
+    func testTheAlertComesBackWeeklyWhileItLasts() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var backlog = UploadBacklog()
+        backlog.exportFailed(at: start, failure: "CKErrorDomain:25", quotaExceeded: true, network: false)
+        backlog.lastAlerted = start
+
+        XCTAssertTrue(backlog.needsAttention(now: start.addingTimeInterval(86_400)))
+        XCTAssertFalse(backlog.shouldAlert(now: start.addingTimeInterval(86_400)))
+        XCTAssertTrue(backlog.shouldAlert(now: start.addingTimeInterval(UploadBacklog.reminderInterval)))
+    }
+
+    func testABacklogFromAnOlderBuildStillDecodes() throws {
+        var backlog = UploadBacklog()
+        backlog.changeSaved(at: Date(timeIntervalSince1970: 1_800_000_000))
+        let data = try JSONEncoder().encode(backlog)
+        XCTAssertEqual(try JSONDecoder().decode(UploadBacklog.self, from: data), backlog)
+    }
+
     func testEventContextDoesNotUseSentrysTypeKey() {
         XCTAssertEqual(DataIntegrityLog.eventContextKey("type"), "eventType")
         XCTAssertEqual(DataIntegrityLog.eventContextKey("domain"), "domain")

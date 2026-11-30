@@ -33,7 +33,99 @@ enum CustomError: Swift.Error, CustomLocalizedStringResourceConvertible {
     }
 }
 
+/// Changes made on this device that no successful iCloud export has covered yet. Kept across launches: the case it
+/// exists for, iCloud full for months (support emails from 2.1.3), spans many of them, and until something says so
+/// the person believes iCloud has a copy.
+struct UploadBacklog: Codable, Equatable {
+    /// Failing exports that aren't for want of a network get a day before the person is told.
+    static let failingDelay: TimeInterval = 24 * 60 * 60
+    /// With no export failure at all, mirroring may simply not have run yet, so this waits longer.
+    static let silentDelay: TimeInterval = 72 * 60 * 60
+    /// How often the person is reminded while it lasts. Settings shows it the whole time.
+    static let reminderInterval: TimeInterval = 7 * 24 * 60 * 60
+
+    /// The oldest change made here that no successful export has covered.
+    var pendingSince: Date?
+    /// The newest such change, so an export that started before it doesn't clear it.
+    var latestChange: Date?
+    /// Domain and code of the last failed export, nil once one succeeds.
+    var lastFailure: String?
+    var isQuotaExceeded = false
+    var isNetworkFailure = false
+    var lastAlerted: Date?
+
+    mutating func changeSaved(at date: Date) {
+        if pendingSince == nil {
+            pendingSince = date
+        }
+        latestChange = max(latestChange ?? date, date)
+    }
+
+    mutating func exportSucceeded(startedAt start: Date) {
+        if let latestChange, latestChange > start {
+            // Saved while this export ran, so possibly not in it. What's left is no older than the export's start.
+            pendingSince = start
+        } else {
+            pendingSince = nil
+            latestChange = nil
+            lastAlerted = nil
+        }
+
+        lastFailure = nil
+        isQuotaExceeded = false
+        isNetworkFailure = false
+    }
+
+    mutating func exportFailed(at date: Date, failure: String, quotaExceeded: Bool, network: Bool) {
+        // CloudKit retries what's waiting each launch, so a failure means changes are waiting even if none was seen.
+        if pendingSince == nil {
+            pendingSince = date
+        }
+
+        lastFailure = failure
+        isQuotaExceeded = quotaExceeded
+        isNetworkFailure = network
+    }
+
+    /// iCloud is full, or changes have waited long enough for a reason other than being offline.
+    func needsAttention(now: Date) -> Bool {
+        guard let pendingSince else {
+            return false
+        }
+
+        // A partial failure can name both; a full iCloud won't clear by coming back online.
+        if isQuotaExceeded {
+            return true
+        }
+
+        if isNetworkFailure {
+            return false
+        }
+
+        return now.timeIntervalSince(pendingSince) >= (lastFailure == nil ? Self.silentDelay : Self.failingDelay)
+    }
+
+    func shouldAlert(now: Date) -> Bool {
+        guard needsAttention(now: now) else {
+            return false
+        }
+
+        guard let lastAlerted else {
+            return true
+        }
+
+        return now.timeIntervalSince(lastAlerted) >= Self.reminderInterval
+    }
+}
+
 final class CloudSyncStatus: ObservableObject {
+    /// Shown once per stall, then again every `UploadBacklog.reminderInterval` while it lasts.
+    struct UploadAlert: Identifiable, Equatable {
+        let id = UUID()
+        let pendingSince: Date
+        let isQuotaExceeded: Bool
+    }
+
     struct Problem: Equatable {
         let message: String
         let detail: String?
@@ -56,8 +148,16 @@ final class CloudSyncStatus: ObservableObject {
     @Published private var accountStatus: CKAccountStatus?
     @Published private var problems: [NSPersistentCloudKitContainer.EventType: Problem] = [:]
     @Published private var eventsInProgress: [UUID: NSPersistentCloudKitContainer.EventType] = [:]
+    @Published private(set) var uploadBacklog: UploadBacklog
+    @Published var uploadAlert: UploadAlert?
 
     private static let lastSyncedKey = "lastICloudSync"
+    private static let uploadBacklogKey = "integrity.uploadBacklog"
+    /// At launch the backlog is what earlier launches left. CloudKit usually exports it within seconds, so the
+    /// person isn't told until an upload has been tried this launch, or this long has passed.
+    static let launchGrace: TimeInterval = 120
+    private let launchDate = Date.now
+    private var uploadsAttemptedThisLaunch = false
     /// Serial, so the last sync date written is the newest one.
     private static let defaultsQueue = DispatchQueue(label: "com.rafaelsoh.dime.syncStatusDefaults", qos: .utility)
     private let containerIdentifier: String
@@ -67,9 +167,16 @@ final class CloudSyncStatus: ObservableObject {
         self.isEnabled = isEnabled
         self.isMirroring = isMirroring
         self.containerIdentifier = containerIdentifier
-        lastSynced = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.object(forKey: Self.lastSyncedKey) as? Date
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
+        uploadBacklog = defaults?.data(forKey: Self.uploadBacklogKey).flatMap { try? JSONDecoder().decode(UploadBacklog.self, from: $0) } ?? UploadBacklog()
 
         guard isEnabled else {
+            // With sync off, nothing is expected to reach iCloud.
+            if uploadBacklog != UploadBacklog() {
+                uploadBacklog = UploadBacklog()
+                defaults?.removeObject(forKey: Self.uploadBacklogKey)
+            }
             return
         }
 
@@ -87,6 +194,12 @@ final class CloudSyncStatus: ObservableObject {
         })
 
         refreshAccountStatus()
+
+        if isMirroring {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchGrace) { [weak self] in
+                self?.evaluateUploadBacklog()
+            }
+        }
     }
 
     var summary: Summary {
@@ -108,6 +221,11 @@ final class CloudSyncStatus: ObservableObject {
             return .problem(problem)
         }
 
+        // Carried over from earlier launches: changes that still haven't reached iCloud.
+        if let uploadProblem {
+            return .problem(uploadProblem)
+        }
+
         if eventsInProgress.values.contains(where: { $0 != .setup }) {
             return .syncing
         }
@@ -118,6 +236,93 @@ final class CloudSyncStatus: ObservableObject {
         }
 
         return .upToDate
+    }
+
+    private var uploadProblem: Problem? {
+        guard uploadBacklog.needsAttention(now: .now), let since = uploadBacklog.pendingSince else {
+            return nil
+        }
+
+        if uploadBacklog.isQuotaExceeded {
+            return Problem(message: String(localized: "Your iCloud storage is full, so new changes aren't being backed up or synced. Free up space in the Settings app."), detail: nil)
+        }
+
+        let date = since.formatted(date: .abbreviated, time: .omitted)
+        return Problem(
+            message: String(localized: "Changes made since \(date) haven't reached iCloud yet, so they're only on this device. Dime will keep trying."),
+            detail: uploadBacklog.lastFailure
+        )
+    }
+
+    // MARK: Upload backlog
+
+    /// A change saved on this device, which the next export should take to iCloud. Any thread.
+    func noteLocalChange(at date: Date = .now) {
+        guard isMirroring else {
+            return
+        }
+
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async {
+                self.noteLocalChange(at: date)
+            }
+            return
+        }
+
+        updateUploadBacklog { $0.changeSaved(at: date) }
+    }
+
+    /// The person has seen the alert. It comes back after `UploadBacklog.reminderInterval` if nothing changes.
+    func acknowledgeUploadAlert() {
+        uploadAlert = nil
+        updateUploadBacklog { $0.lastAlerted = .now }
+    }
+
+    /// Reports a stall to Sentry once per app version, and raises the alert when one is due. Main thread.
+    func evaluateUploadBacklog(now: Date = .now) {
+        // Without a usable account, Settings already asks the person to sign in, and nothing is mirrored.
+        guard isMirroring, accountProblem == nil, uploadBacklog.needsAttention(now: now), let since = uploadBacklog.pendingSince else {
+            return
+        }
+
+        guard uploadsAttemptedThisLaunch || now.timeIntervalSince(launchDate) >= Self.launchGrace else {
+            return
+        }
+
+        let reason = uploadBacklog.isQuotaExceeded ? "quota" : (uploadBacklog.lastFailure == nil ? "silent" : "failing")
+        var tokens = ["reason": reason]
+        if let failure = uploadBacklog.lastFailure {
+            tokens["failure"] = failure
+        }
+
+        DataIntegrityLog.captureOnce(
+            key: "upload-stalled.\(reason)",
+            message: "iCloud uploads stalled",
+            numbers: ["hoursPending": Int(now.timeIntervalSince(since) / 3600)],
+            flags: ["quotaExceeded": uploadBacklog.isQuotaExceeded],
+            tokens: tokens
+        )
+
+        if uploadAlert == nil, uploadBacklog.shouldAlert(now: now) {
+            uploadAlert = UploadAlert(pendingSince: since, isQuotaExceeded: uploadBacklog.isQuotaExceeded)
+        }
+    }
+
+    private func updateUploadBacklog(_ change: (inout UploadBacklog) -> Void) {
+        var backlog = uploadBacklog
+        change(&backlog)
+
+        guard backlog != uploadBacklog else {
+            return
+        }
+
+        uploadBacklog = backlog
+        let data = try? JSONEncoder().encode(backlog)
+
+        // App-group writes wait on the preferences daemon (DIME-IOS-1P), and this runs after every save.
+        Self.defaultsQueue.async {
+            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(data, forKey: Self.uploadBacklogKey)
+        }
     }
 
     private var accountProblem: Problem? {
@@ -163,6 +368,30 @@ final class CloudSyncStatus: ObservableObject {
         } else if let error = event.error {
             problems[event.type] = Self.problem(for: error)
         }
+
+        trackUploads(after: event, endedAt: endDate)
+    }
+
+    private func trackUploads(after event: NSPersistentCloudKitContainer.Event, endedAt endDate: Date) {
+        if event.type == .export, event.succeeded {
+            uploadsAttemptedThisLaunch = true
+            updateUploadBacklog { $0.exportSucceeded(startedAt: event.startDate) }
+        } else if let error = event.error {
+            let quotaExceeded = Self.cloudKitErrorCodes(in: error).contains(.quotaExceeded)
+
+            // A full iCloud can fail setup before any export runs; other setup and import failures say nothing about uploads.
+            guard event.type == .export || quotaExceeded else {
+                return
+            }
+
+            uploadsAttemptedThisLaunch = true
+            let summary = DataIntegrityLog.failureSummary(for: error)
+            updateUploadBacklog {
+                $0.exportFailed(at: endDate, failure: "\(summary.domain):\(summary.code)", quotaExceeded: quotaExceeded, network: Self.isNetworkError(error))
+            }
+        }
+
+        evaluateUploadBacklog()
     }
 
     private func refreshAccountStatus() {
@@ -294,6 +523,10 @@ class DataController: ObservableObject {
     static let lastBulkDeletionKey = "lastBulkDeletion"
     static let didEraseAllDataKey = "didEraseAllData"
     static let dataIsCurrentNotification = Notification.Name("DimeDataIsCurrentWithICloud")
+    /// Records written by a widget or intent were merged into the app. Saves in this process post NSManagedObjectContextDidSave.
+    static let extensionWritesMergedNotification = Notification.Name("DimeExtensionWritesMerged")
+    /// A CloudKit import or setup removed at least half the transactions, and not by a bulk delete made here.
+    static let transactionsDroppedNotification = Notification.Name("DimeTransactionsDropped")
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
     static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
@@ -937,6 +1170,10 @@ class DataController: ObservableObject {
                     flags: ["succeeded": succeeded, "storeLoaded": self.isStoreLoaded],
                     tokens: tokens
                 )
+
+                // Offer the newest backup now, rather than at the next launch: the drop can come mid-session,
+                // after an iCloud account change.
+                NotificationCenter.default.post(name: Self.transactionsDroppedNotification, object: self)
             }
         }
     }
@@ -1113,6 +1350,12 @@ class DataController: ObservableObject {
                         fromRemoteContextSave: [NSInsertedObjectsKey: inserted, NSUpdatedObjectsKey: updated, NSDeletedObjectsKey: deleted],
                         into: [self.container.viewContext]
                     )
+
+                    // A widget's or intent's write, which this process exports and backs up like its own.
+                    if !(inserted.isEmpty && updated.isEmpty && deleted.isEmpty) {
+                        self.syncStatus.noteLocalChange()
+                        NotificationCenter.default.post(name: Self.extensionWritesMergedNotification, object: self)
+                    }
                 }
 
                 if self.extensionWritesPending {
@@ -1131,6 +1374,8 @@ class DataController: ObservableObject {
         }
 
         mergeExtensionWrites()
+        // A day can pass with the app in the background; a stall is only noticed when something checks.
+        syncStatus.evaluateUploadBacklog()
 
         if isCloudKitSyncEnabled {
             recurringGate.needsFreshImport()
@@ -1249,6 +1494,7 @@ class DataController: ObservableObject {
         do {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
+            syncStatus.noteLocalChange()
 
             isSaveFailureAcknowledged = false
             if saveFailure != nil {
@@ -1485,6 +1731,7 @@ class DataController: ObservableObject {
         let mergePolicy = container.viewContext.mergePolicy
         let resolvedCurrency = currencyCode ?? currencyForNewTransaction()
         let categoryQueue = self.autoCategoryQueue
+        let syncStatus = self.syncStatus
 
         let objectID: NSManagedObjectID = try await withCheckedThrowingContinuation { continuation in
             container.performBackgroundTask { context in
@@ -1499,6 +1746,7 @@ class DataController: ObservableObject {
 
                 do {
                     try context.save()
+                    syncStatus.noteLocalChange()
                     // Feature Lab: queued for Apple Intelligence, like any other new transaction.
                     categoryQueue.add([transaction])
                     continuation.resume(returning: transaction.objectID)
