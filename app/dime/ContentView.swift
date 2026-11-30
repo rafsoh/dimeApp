@@ -29,10 +29,43 @@ struct ContentView: View {
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
 
     @State var showIntro: Bool = false
-    @State var showWhatsNew: Bool = false
-    @State var whatsNewPending: Bool = false
-    @State var whatsNewReleases: [WhatsNewRelease] = []
-    @State var showAccountsIntro: Bool = false
+    @State private var preparedStartup = false
+    @State private var startupIntro: StartupIntro?
+
+    private var canPresentStartupIntro: Bool {
+        preparedStartup && !showIntro && scenePhase == .active &&
+            backupManager.suggestedRestore == nil && dataController.saveFailure == nil &&
+            (!appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked)
+    }
+
+    private var forcedStartupIntro: StartupIntro? {
+        #if DEBUG
+        if autoCategorisePreviewPhase != nil {
+            return .autoCategorise
+        }
+
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-accountsScreen"),
+           arguments.dropFirst(index + 1).first == "intro" {
+            return .accounts
+        }
+        #endif
+
+        return nil
+    }
+
+    private var autoCategorisePreviewPhase: AutoCategorisePreview.Phase? {
+        #if DEBUG
+        // Pin the example for the CI screenshot runner, even on a simulator without Apple Intelligence.
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-autoCategoriseIntro"),
+           let phase = arguments.dropFirst(index + 1).first {
+            return AutoCategorisePreview.Phase(rawValue: phase)
+        }
+        #endif
+
+        return nil
+    }
 
     var center = UNUserNotificationCenter.current()
 
@@ -82,12 +115,13 @@ struct ContentView: View {
                 .fullScreenCover(isPresented: $showIntro) {
                     WelcomeSheetView()
                 }
-                .sheet(isPresented: $showWhatsNew) {
-                    WhatsNewSheet(releases: whatsNewReleases)
-                }
-                .sheet(isPresented: $showAccountsIntro) {
-                    AccountsIntroSheet()
-                        .environmentObject(dataController)
+                .sheet(item: $startupIntro) { intro in
+                    startupSheet(intro)
+                        .onAppear {
+                            if forcedStartupIntro == nil {
+                                intro.markSeen()
+                            }
+                        }
                 }
                 .alert(item: Binding(get: { dataController.saveFailure }, set: { if $0 == nil { dataController.acknowledgeSaveFailure() } })) { failure in
                     // The changes are still in memory and are saved again when Dime comes back to the
@@ -137,11 +171,14 @@ struct ContentView: View {
             }
 
             if firstLaunch {
-                showIntro = true
-                firstLaunch = false
-                WhatsNew.markSeen()
-                // Onboarding has its own accounts step.
-                AccountsIntro.markSeen()
+                if forcedStartupIntro == nil {
+                    showIntro = true
+                    firstLaunch = false
+                    StartupIntroQueue.shared.skipForOnboarding()
+                    WhatsNew.markSeen()
+                    // Onboarding has its own accounts step.
+                    AccountsIntro.markSeen()
+                }
 
                 // Fresh installs have no legacy data, and running these on categories that are still
                 // arriving from iCloud would overwrite the user's order and colours on every device.
@@ -207,25 +244,15 @@ struct ContentView: View {
                 dataMigration2 = false
             }
 
-            whatsNewReleases = WhatsNew.unseenReleases
-            whatsNewPending = !whatsNewReleases.isEmpty || !AccountsIntro.isSeen
-
             #if DEBUG
-            // Screenshots, removed with the other accounts launch arguments: `-accountsScreen intro` shows the
-            // accounts introduction people updating see, and `-onboarding welcome|categories|accounts` the
-            // onboarding a new install sees, at that page.
-            let arguments = ProcessInfo.processInfo.arguments
-            if let index = arguments.firstIndex(of: "-accountsScreen"), index + 1 < arguments.count, arguments[index + 1] == "intro" {
-                // Someone updating, even when it's the simulator's first launch.
-                showIntro = false
-                showAccountsIntro = true
-            }
-            if arguments.contains("-onboarding") {
+            // Force the welcome flow at the page given by `-onboarding welcome|categories|accounts`.
+            if ProcessInfo.processInfo.arguments.contains("-onboarding") {
                 showIntro = true
+                StartupIntroQueue.shared.skipForOnboarding()
             }
             #endif
 
-            presentWhatsNewIfReady()
+            preparedStartup = true
 
             center.getNotificationSettings { settings in
                 if settings.authorizationStatus == .authorized {
@@ -248,14 +275,11 @@ struct ContentView: View {
                 }
             }
         }
-        .onChange(of: appLockVM.isAppUnLocked) { _ in
-            presentWhatsNewIfReady()
+        .task(id: canPresentStartupIntro) {
+            await presentStartupIntroIfReady()
         }
         .onReceive(NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)) { _ in
             MainCurrencyChangeManager.shared.resumeIfNeeded()
-        }
-        .onChange(of: backupManager.suggestedRestore == nil) { _ in
-            presentWhatsNewIfReady()
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .background {
@@ -288,33 +312,43 @@ struct ContentView: View {
         }
     }
 
-    /// Waits for the lock screen and any restore offer, since the sheet would cover the first and block the second.
-    func presentWhatsNewIfReady() {
-        guard whatsNewPending, !showIntro, !showWhatsNew, !showAccountsIntro, backupManager.suggestedRestore == nil, !appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked else {
+    @ViewBuilder
+    private func startupSheet(_ intro: StartupIntro) -> some View {
+        switch intro {
+        case .accounts:
+            AccountsIntroSheet()
+                .environmentObject(dataController)
+        case .autoCategorise:
+            AutoCategoriseIntroSheet(previewPhase: autoCategorisePreviewPhase)
+        case .whatsNew(let releases):
+            WhatsNewSheet(releases: releases)
+        }
+    }
+
+    /// Start the delay only when the home screen is ready. If it goes away, or a lock or restore
+    /// offer appears, the task is cancelled and can try again without consuming the presentation slot.
+    @MainActor
+    private func presentStartupIntroIfReady() async {
+        guard canPresentStartupIntro else { return }
+
+        do {
+            try await Task.sleep(nanoseconds: 600_000_000)
+        } catch {
             return
         }
 
-        whatsNewPending = false
+        // Restore and save failures can arrive while the task is suspended.
+        guard !Task.isCancelled, canPresentStartupIntro else { return }
 
-        // Lets the home screen settle first; a restore offer can still arrive in the meantime.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            guard backupManager.suggestedRestore == nil, !appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked else {
-                whatsNewPending = true
-                return
-            }
-
-            // Accounts get their own sheet, ahead of the release notes, which wait for the next launch
-            // rather than following straight after. New installs never see it: onboarding has its own
-            // accounts step, and marks it seen.
-            if !AccountsIntro.isSeen {
-                AccountsIntro.markSeen()
-                showAccountsIntro = true
-                return
-            }
-
-            guard !whatsNewReleases.isEmpty else { return }
-            WhatsNew.markSeen()
-            showWhatsNew = true
+        if let intro = StartupIntroQueue.shared.takeNext(
+            appVersion: UIApplication.appVersion ?? "",
+            accountsSeen: AccountsIntro.isSeen,
+            autoCategoriseSeen: StartupIntro.hasSeenAutoCategorise,
+            supportsAutoCategorise: AutoCategorizer.availability != .unsupported,
+            unseenReleases: WhatsNew.unseenReleases,
+            forcedIntro: forcedStartupIntro
+        ) {
+            startupIntro = intro
         }
     }
 }

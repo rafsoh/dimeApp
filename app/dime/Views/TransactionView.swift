@@ -1390,7 +1390,7 @@ struct TransactionView: View {
 
         dataController.save()
 
-        // Feature Lab: a note without a category gets one from Apple Intelligence, while its row glimmers.
+        // A note without a category gets one from Apple Intelligence, while its row glimmers.
         AutoCategorizer.shared.categoriseIfNeeded([transaction] + occurrences)
 
         if !CurrencyPreferences.isSameCurrency(chosenCurrency, as: nil, mainCurrency: currency) {
