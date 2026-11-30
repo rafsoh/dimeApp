@@ -20,6 +20,3 @@ scripts/appstore-screenshots/out/
 # Repo-root sentry-cli config ([auth] token=). Also ignores a copy anywhere else in the tree.
 /.sentryclirc
 .sentryclirc
-
-## Claude Code agent worktrees (temporary checkouts)
-.claude/worktrees/
