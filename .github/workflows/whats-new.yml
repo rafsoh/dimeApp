@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - '.github/workflows/whats-new.yml'
   workflow_dispatch:
 
 concurrency:
@@ -24,7 +25,7 @@ jobs:
       - name: Start local release-note model
         run: |
           docker run --detach --name ollama --publish 127.0.0.1:11434:11434 ollama/ollama:0.11.4
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:11434/api/version
           docker exec ollama ollama pull qwen3:8b
       - name: Review app changes
         run: python3 scripts/classify-notes.py
@@ -32,6 +33,8 @@ jobs:
         run: |
           git add .github/whats-new-through app/dime/Assets.xcassets/WhatsNew.dataset/notes.json
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record What's New review"
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Record What's New review"
           git pull --rebase origin main
           git push origin HEAD:main
