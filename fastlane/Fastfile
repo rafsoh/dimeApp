@@ -141,8 +141,10 @@ def run_xcodebuild(log_name, args)
   end
 end
 
-# The runner has no development certificate. Signing is turned off for the
-# archive; export cloud-signs with the API key (see export_options_plist).
+# Sign during the archive. With signing off, Xcode thins Sentry.xcframework
+# and ad-hoc signs Sentry.framework, and App Store Connect rejects that
+# binary. The API key cloud-signs the app and that framework with the
+# team's distribution certificate. Export still uploads.
 def archive_app(version, build)
   archive_path = File.join(repo_root, "build/dime.xcarchive")
   FileUtils.rm_rf(archive_path)
@@ -157,8 +159,12 @@ def archive_app(version, build)
     "-derivedDataPath", File.join(repo_root, "build/derived"),
     "-clonedSourcePackagesDirPath", File.join(repo_root, ".spm"),
     "-disableAutomaticPackageResolution",
-    "CODE_SIGNING_ALLOWED=NO",
-    "CODE_SIGNING_REQUIRED=NO",
+    "-allowProvisioningUpdates",
+    "-authenticationKeyPath", asc_key_path,
+    "-authenticationKeyID", ENV.fetch("ASC_KEY_ID"),
+    "-authenticationKeyIssuerID", ENV.fetch("ASC_ISSUER_ID"),
+    "DEVELOPMENT_TEAM=#{TestflightCI::TEAM_ID}",
+    "CODE_SIGN_STYLE=Automatic",
     "CURRENT_PROJECT_VERSION=#{build}",
     "MARKETING_VERSION=#{version}"
   ])
