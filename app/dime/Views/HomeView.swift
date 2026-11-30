@@ -85,12 +85,10 @@ struct HomeView: View {
     @State private var receiptCameraSourceColor = Color.DarkBackground
     @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
 
-    /// The system's island of tabs in the Duo's vertical bar, which the scan and add island sits below.
-    @State private var duoTabsFrame: CGRect?
+    /// The Duo's scan button, in the tab bar's accessory, which the camera grows out of.
     @State private var duoScanButtonFrame: CGRect = .zero
 
     private static let addTab = "Add"
-    private static let duoIslandButtonHeight: CGFloat = 50
 
     private var tabSelection: Binding<String> {
         Binding {
@@ -104,8 +102,8 @@ struct HomeView: View {
         }
     }
 
-    /// On the Duo, scanning has its own island in the vertical bar, with the add button, below the system's tabs.
-    private var showsDuoIsland: Bool {
+    /// On the Duo, scanning is a button in the vertical bar's accessory, beside the tabs and their add button.
+    private var showsDuoScanButton: Bool {
         usesVerticalBar && scanReceipts && ReceiptScanner.shared.canScan
     }
 
@@ -121,7 +119,6 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .readsVerticalBar($usesVerticalBar)
             .instantTabSwitching()
-            .findsSystemTabs()
     }
 
     private func legacyTab<Content: View>(_ name: String, @ViewBuilder content: () -> Content) -> some View {
@@ -157,13 +154,17 @@ struct HomeView: View {
                 Tab("Budget", image: "Budget", value: "Budget") { tabContent { budgetTab } }
                 Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
 
-                // The prominent role sets the add button apart from the tabs in the Duo's vertical bar. With
-                // scanning on, the add button is in the scan island instead (see duoIsland).
-                if usesVerticalBar && !showsDuoIsland {
+                // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
+                if usesVerticalBar {
                     Tab("Add New Transaction", systemImage: "plus", value: Self.addTab, role: .prominent) {
                         Color.PrimaryBackground
                     }
                 }
+            }
+            // Feature Lab: scanning a receipt, beside the tabs in the Duo's vertical bar. Elsewhere the + button
+            // offers it on a long press, and the system's tab bar is hidden.
+            .tabViewBottomAccessory(isEnabled: showsDuoScanButton) {
+                duoScanButton
             }
         } else {
             TabView(selection: tabSelection) {
@@ -198,110 +199,30 @@ struct HomeView: View {
         }
     }
 
-    // MARK: The Duo's scan island
+    // MARK: The Duo's scan button
 
-    /// Scan and add, an island of their own below the system's tabs, as the tabs are an island.
-    @ViewBuilder
-    private var duoIslandLayer: some View {
-        if showsDuoIsland {
-            GeometryReader { proxy in
-                let origin = proxy.frame(in: .global).origin
-
-                duoIsland
-                    .position(duoIslandCenter(in: proxy.size, origin: origin))
-                    .background {
-                        Color.clear
-                            .onAppear(perform: reserveDuoIslandSpace)
-                            .onChange(of: proxy.size) { _ in refreshDuoTabs() }
-                    }
-            }
-            .ignoresSafeArea()
-        }
-    }
-
-    private var duoIsland: some View {
-        VStack(spacing: 0) {
-            duoIslandButton(systemName: "camera", label: "Scan Receipt") {
-                scanReceipt(from: duoScanButtonFrame, color: Color.SecondaryBackground)
-            }
-            .background {
-                GeometryReader { proxy in
-                    let frame = proxy.frame(in: .global)
-                    Color.clear
-                        .onAppear { duoScanButtonFrame = frame }
-                        .onChange(of: frame) { if !showsReceiptCamera { duoScanButtonFrame = $0 } }
-                }
-            }
-            // The camera takes its place while it's open.
-            .opacity(showsReceiptCamera ? 0 : 1)
-
-            duoIslandButton(systemName: "plus", label: "Add New Transaction") {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                addTransaction = true
-            }
-        }
-        .padding(2)
-        .glassBackground(in: Capsule(), fallback: Color.SecondaryBackground)
-    }
-
-    private func duoIslandButton(systemName: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
+    private var duoScanButton: some View {
+        Button {
+            scanReceipt(from: duoScanButtonFrame, color: Color.SecondaryBackground)
+        } label: {
+            Image(systemName: "camera")
                 .font(.system(size: 19, weight: .semibold))
                 .foregroundColor(Color.PrimaryText)
-                .frame(width: 44, height: Self.duoIslandButtonHeight)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    private static var duoIslandHeight: CGFloat {
-        duoIslandButtonHeight * 2 + 4
-    }
-
-    /// Between the system's tabs and the scan island, as between the tabs and their add button.
-    private static let duoIslandGap: CGFloat = 12
-
-    /// Below the system's tabs and lined up with them, in the room lifting them makes. Should they not have
-    /// been lifted, above them instead, so the islands never overlap.
-    private func duoIslandCenter(in size: CGSize, origin: CGPoint) -> CGPoint {
-        let height = Self.duoIslandHeight
-        let gap = Self.duoIslandGap
-
-        guard let tabs = duoTabsFrame else {
-            // Until the tabs are found, down the bar's edge.
-            return CGPoint(x: size.width - 30, y: size.height / 2 - height)
-        }
-
-        // The tabs' buttons sit 2 points inside their glass, as these do.
-        let tabsTop = tabs.minY - 2 - origin.y
-        let tabsBottom = tabs.maxY + 2 - origin.y
-        let x = tabs.midX - origin.x
-
-        if tabsBottom + gap + height <= size.height - 8 {
-            return CGPoint(x: x, y: tabsBottom + gap + height / 2)
-        }
-
-        return CGPoint(x: x, y: max(tabsTop - gap - height / 2, 16 + height / 2))
-    }
-
-    /// Lifts the system's tabs to make room below them while the island shows, and puts them back when it doesn't.
-    private func reserveDuoIslandSpace() {
-        SystemTabs.shared.liftTabs(by: showsDuoIsland ? Self.duoIslandHeight + Self.duoIslandGap : 0)
-        refreshDuoTabs()
-    }
-
-    /// The system lays its bar out after the tabs change, so this waits a moment, then lifts the tabs again in
-    /// case the system put them back.
-    private func refreshDuoTabs() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            SystemTabs.shared.liftTabs(by: showsDuoIsland ? Self.duoIslandHeight + Self.duoIslandGap : 0)
-
-            if let frame = SystemTabs.shared.tabsFrame() {
-                duoTabsFrame = frame
+        .background {
+            GeometryReader { proxy in
+                let frame = proxy.frame(in: .global)
+                Color.clear
+                    .onAppear { duoScanButtonFrame = frame }
+                    .onChange(of: frame) { if !showsReceiptCamera { duoScanButtonFrame = $0 } }
             }
         }
+        // The camera takes its place while it's open.
+        .opacity(showsReceiptCamera ? 0 : 1)
+        .accessibilityLabel("Scan Receipt")
     }
 
     private func open(_ url: URL) {
@@ -348,18 +269,6 @@ struct HomeView: View {
                         }
                     }
                     .offset(y: tabBarManager.hideTab ? (70 + bottomEdge) : 0)
-            }
-        }
-        .overlay {
-            duoIslandLayer
-        }
-        .onChange(of: showsDuoIsland) { _ in
-            reserveDuoIslandSpace()
-        }
-        .onChange(of: currentTab) { _ in
-            // Switching tabs redraws the bar, which can put the tabs back down.
-            if showsDuoIsland {
-                refreshDuoTabs()
             }
         }
         .overlay {
