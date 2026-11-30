@@ -41,8 +41,6 @@ object Keys {
 
     /** 0 system, 1 light, 2 dark. */
     val colourScheme = Setting.IntSetting("colourScheme", 0)
-    /** AppFont raw value. */
-    val appFont = Setting.IntSetting("appFont", 0)
 
     /** 1 Sunday … 7 Saturday (Calendar.firstWeekday). Fresh installs start on Sunday (1). */
     val firstWeekday = Setting.IntSetting("firstWeekday", 1)

@@ -20,7 +20,6 @@ enum class ColourScheme(val raw: Int) {
 @Composable
 fun DimeTheme(
     colourScheme: ColourScheme = ColourScheme.System,
-    font: AppFont = AppFont.SfProRounded,
     content: @Composable () -> Unit,
 ) {
     val dark = when (colourScheme) {
@@ -49,7 +48,7 @@ fun DimeTheme(
         )
     }
 
-    CompositionLocalProvider(LocalDimeColors provides colors, LocalAppFont provides font) {
+    CompositionLocalProvider(LocalDimeColors provides colors) {
         MaterialTheme(colorScheme = material, content = content)
     }
 }
@@ -58,6 +57,4 @@ fun DimeTheme(
 object Dime {
     val colors: DimeColors
         @Composable @ReadOnlyComposable get() = LocalDimeColors.current
-    val font: AppFont
-        @Composable @ReadOnlyComposable get() = LocalAppFont.current
 }

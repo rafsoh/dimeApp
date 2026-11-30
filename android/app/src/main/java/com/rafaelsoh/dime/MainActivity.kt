@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.ui.home.HomeScreen
-import com.rafaelsoh.dime.ui.theme.AppFont
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
 
@@ -25,9 +24,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val scheme by settings.flow(Keys.colourScheme).collectAsStateWithLifecycle(initialValue = 0)
-            val font by settings.flow(Keys.appFont).collectAsStateWithLifecycle(initialValue = 0)
 
-            DimeTheme(colourScheme = ColourScheme.fromRaw(scheme), font = AppFont.fromRaw(font)) {
+            DimeTheme(colourScheme = ColourScheme.fromRaw(scheme)) {
                 HomeScreen()
             }
         }
