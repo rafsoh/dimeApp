@@ -24,6 +24,9 @@ Android. Dual-screen and foldable support (iOS "Duo" vertical bar) is out of sco
 ## How to work on this
 
 ### Build, test, screenshots
+Gradle's build cache can restore `testDebugUnitTest` without running it, so `-Pscreenshots` may write no
+PNGs; add `--rerun` when you need fresh renders.
+
 ```sh
 cd android
 ./gradlew :app:assembleDebug                       # build the APK
@@ -158,15 +161,20 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] Exchange rates fetched in the background reach the log on the next minute tick; make `ExchangeRateStore`
       observable if that's noticeable
 
-### Phase 4: Insights tab (`ui/insights/`): [~] in progress (owner: subagent, worktree)
-- [ ] Header: period picker (week, month, year), net total, spent per day
-- [ ] Income and expense summary blocks (`InsightsSummaryBlock.swift`)
-- [ ] Bar chart drawn on Canvas to match iOS, with the dashed average line and selection
-- [ ] Category breakdown bar and legend, category list, drill-down into transactions
-- [ ] Account filter (`InsightsAccountFilter`)
-- [ ] Insights styles (`InsightsStyle.swift`)
+### Phase 4: Insights tab (`ui/insights/`)
+Ported to today's iOS dashboard of cards (`InsightsSummaryBlock.swift` is dead code on iOS, so it wasn't ported).
+- [x] Header and the floating period stepper (week, month, year), as far back as the first transaction
+- [x] Spent card: total, Canvas bar chart, dashed average with its label, forecast, change against the last period
+- [x] Income and Net card with the cash flow chart; Top categories; Largest expenses; Recurring
+- [x] Selected bar and category sheets with their transactions (`domain/Insights.kt`, tested)
+- [ ] Account filter (`InsightsAccountFilter`), "All Accounts" menu, "Spending by account" card
+- [ ] Sheets for all categories (arc ring), largest expenses, cash flow and recurring
+- [ ] Stepper drag-to-scrub, the reveal animations (`animated` setting)
+- [ ] Ask the maintainer: iOS's year forecast multiplies the daily pace by the months to come, giving figures
+      like "↑ 25809%" early in a year. Ported faithfully for now
 
-### Phase 5: Budget tab (`ui/budget/`): [~] in progress (owner: subagent, worktree)
+### Phase 5: Budget tab (`ui/budget/`): [~] paused: the subagent hit a usage limit mid-way; its unmerged work
+is in a local worktree branch and can be resumed
 - [ ] Overview: overall budget semicircle gauge (`DonutSemicircle.swift`), category budget grid
       (`BudgetView.swift`, `BudgetModel.swift`)
 - [ ] Budget detail view and its transactions
@@ -237,6 +245,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - Sentry on Android: yes or no?
 
 ## Progress log
+- 2026-11-30: Insights tab merged and wired in (matches today's iOS cards). 115 tests.
 - 2026-11-30: Transaction entry merged and wired in. Merged the two agents' duplicate glass menus and delete
   confirmations into one each; moved the "Missing Amount" timer from the ViewModel to the screen, which made a
   racy test deterministic. 93 tests.

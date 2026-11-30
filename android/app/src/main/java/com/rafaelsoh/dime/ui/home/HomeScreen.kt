@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.rafaelsoh.dime.ui.components.PlaceholderScreen
+import com.rafaelsoh.dime.ui.insights.InsightsScreen
 import com.rafaelsoh.dime.ui.log.LogScreen
 import com.rafaelsoh.dime.ui.transaction.TransactionScreen
 import com.rafaelsoh.dime.ui.theme.Dime
@@ -30,7 +31,7 @@ fun HomeScreen() {
         // Tabs switch instantly, without animation, as on iOS.
         when (currentTab) {
             Tab.Log -> LogScreen(onEdit = { editing = it })
-            Tab.Insights -> PlaceholderScreen("Insights")
+            Tab.Insights -> InsightsScreen(onEdit = { editing = it })
             Tab.Budget -> PlaceholderScreen("Budgets")
             Tab.Settings -> PlaceholderScreen("Settings")
         }

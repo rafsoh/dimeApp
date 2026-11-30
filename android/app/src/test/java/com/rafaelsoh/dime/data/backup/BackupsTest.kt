@@ -74,7 +74,7 @@ class BackupsTest {
             file.budgets.map { it.id } + file.templates.map { it.id }
         ids.forEach { UUID.fromString(it) }
         // iOS stores Main as no account, and the overall budget as a MainBudget.
-        assertEquals(1, file.accounts!!.size)
+        assertEquals(1, file.accounts?.size)
         assertEquals(null, file.transactions.first().accountRef)
         assertEquals("Wallet", file.mainAccountName)
         assertEquals(1, file.mainBudgets.size)
