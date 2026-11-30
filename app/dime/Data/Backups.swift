@@ -511,9 +511,9 @@ final class BackupManager: ObservableObject {
 
     private static let backupInterval: TimeInterval = 20 * 60 * 60
     /// After a change, a backup is written when the app goes to the background, at most this often. The newest
-    /// backup is then what the store held at the end of the last session, which is what a sync wipe at the next
-    /// launch would take.
-    private static let changedBackupInterval: TimeInterval = 10 * 60
+    /// backup is then close to what the store held at the end of the last session, which is what a sync wipe at
+    /// the next launch would take.
+    private static let changedBackupInterval: TimeInterval = 60 * 60
     private static let handledBackupKey = "handledRestoreSuggestion"
 
     private let dataController: DataController

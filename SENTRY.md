@@ -75,7 +75,7 @@ At launch, nothing is shown until this launch has tried an upload or 2 minutes h
 
 ## Backups
 
-Automatic backups are written when the app goes to the background: after any change to records (made here, by an extension, or by sync), at most every 10 minutes, and otherwise once every 20 hours. The newest backup is then what the store held at the end of the last session, which is what a sync wipe at the next launch would remove. The existing guards still apply: an empty store, or one with less than half the newest backup's transactions, doesn't write an automatic backup.
+Automatic backups are written when the app goes to the background: after any change to records (made here, by an extension, or by sync), at most once an hour, and otherwise once every 20 hours. The newest backup is then close to what the store held at the end of the last session, which is what a sync wipe at the next launch would remove. The existing guards still apply: an empty store, or one with less than half the newest backup's transactions, doesn't write an automatic backup.
 
 Pruning keeps the 5 newest, the newest of each of the last 14 days and the last 8 weeks that have one, and the backup with the most transactions. Data loss is often noticed weeks later, and frequent backups would otherwise push out every copy from before it.
 
