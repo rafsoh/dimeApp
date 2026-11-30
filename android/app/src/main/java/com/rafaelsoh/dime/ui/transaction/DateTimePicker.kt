@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
@@ -106,16 +107,20 @@ private val LabelOverhang = 5.dp
 
 /**
  * iOS `GlassDatePicker`: weeks that scroll without month pages, one filled circle on the chosen day and a dot under
- * today, the month's name above each 1st; then the time.
+ * today, the month's name above each 1st; then the time, when [showsTime]. Days outside [days] are faded and can't
+ * be picked.
  */
 @Composable
-private fun GlassDatePicker(
+internal fun GlassDatePicker(
     selection: LocalDateTime,
     today: LocalDate,
     firstWeekday: Int,
     onSelect: (LocalDateTime) -> Unit,
     onPick: () -> Unit,
     modifier: Modifier = Modifier,
+    visibleWeeks: Int = VISIBLE_WEEKS,
+    days: ClosedRange<LocalDate>? = null,
+    showsTime: Boolean = true,
 ) {
     val colors = Dime.colors
     val weekStart = PeriodSettings(firstWeekday = firstWeekday).weekStart
@@ -128,7 +133,7 @@ private fun GlassDatePicker(
         generateSequence(startOfWeek(minOf(chosen, today).minusYears(5))) { it.plusWeeks(1) }.takeWhile { it <= last }.toList()
     }
     // The chosen day's week opens on the bottom row, with the weeks before it in view.
-    val listState = rememberLazyListState(maxOf(0, weeks.indexOf(startOfWeek(chosen)) - (VISIBLE_WEEKS - 1)))
+    val listState = rememberLazyListState(maxOf(0, weeks.indexOf(startOfWeek(chosen)) - (visibleWeeks - 1)))
 
     Column(modifier) {
         Row(Modifier.height(20.dp).clearAndSetSemantics {}) {
@@ -147,13 +152,13 @@ private fun GlassDatePicker(
             state = listState,
             flingBehavior = rememberSnapFlingBehavior(listState),
             contentPadding = PaddingValues(top = LabelOverhang),
-            modifier = Modifier.height(LabelOverhang + RowHeight * VISIBLE_WEEKS),
+            modifier = Modifier.height(LabelOverhang + RowHeight * visibleWeeks),
         ) {
             items(weeks) { week ->
                 Row {
                     repeat(7) { column ->
                         val day = week.plusDays(column.toLong())
-                        Day(day, day == chosen, day == today, Modifier.weight(1f)) {
+                        Day(day, day == chosen, day == today, Modifier.weight(1f), enabled = days == null || day in days) {
                             onSelect(day.atTime(selection.toLocalTime()))
                             onPick()
                         }
@@ -162,18 +167,19 @@ private fun GlassDatePicker(
             }
         }
 
-        TimeRow(selection.toLocalTime(), onTimeChange = { onSelect(chosen.atTime(it)) }, Modifier.padding(top = 8.dp))
+        if (showsTime) TimeRow(selection.toLocalTime(), onTimeChange = { onSelect(chosen.atTime(it)) }, Modifier.padding(top = 8.dp))
     }
 }
 
 @Composable
-private fun Day(day: LocalDate, selected: Boolean, today: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Day(day: LocalDate, selected: Boolean, today: Boolean, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = Dime.colors
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(RowHeight)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.3f)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
                 this.selected = selected

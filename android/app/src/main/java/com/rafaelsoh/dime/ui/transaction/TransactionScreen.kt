@@ -196,7 +196,7 @@ private fun TransactionPage(
                 label = "toast",
             ) { missingAmount ->
                 when {
-                    missingAmount -> Toast("Missing Amount", R.drawable.ic_sf_centsign_circle, colors.alertRed)
+                    missingAmount -> GlassToast("Missing Amount", R.drawable.ic_sf_centsign_circle, colors.alertRed)
                     state.isTransfer -> Title("Transfer")
                     state.offersIncome -> KindMenu(draft.income, setIncome)
                     else -> Title("Expense")
@@ -337,7 +337,7 @@ private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
 
 /** iOS `GlassToast`. */
 @Composable
-private fun Toast(title: String, icon: Int, color: Color) {
+internal fun GlassToast(title: String, icon: Int, color: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.5.dp),

@@ -119,7 +119,7 @@ internal fun CategoryPicker(
                 row.forEach { category ->
                     Box(Modifier.weight(1f)) {
                         if (category == null) {
-                            Tile("None", hexColor("#8E8E93"), selected == null, "No Category", { onSelect(null) }) {
+                            PickerTile("None", hexColor("#8E8E93"), selected == null, "No Category", { onSelect(null) }) {
                                 Icon(
                                     painterResource(R.drawable.ic_sf_arrow_up_right),
                                     contentDescription = null,
@@ -129,7 +129,7 @@ internal fun CategoryPicker(
                                 )
                             }
                         } else {
-                            Tile(category.name, category.tokenColour(), category.id == selected?.id, category.name, { onSelect(category) }) {
+                            PickerTile(category.name, category.tokenColour(), category.id == selected?.id, category.name, { onSelect(category) }) {
                                 // Emoji in the system font, at iOS title2.
                                 Text(category.emoji, style = TextStyle(fontSize = 22.sp))
                             }
@@ -144,12 +144,14 @@ internal fun CategoryPicker(
 
 /** iOS `PickerTile`: an icon over a name on a tinted rounded rectangle, filled more and outlined when selected. */
 @Composable
-private fun Tile(
+internal fun PickerTile(
     name: String,
     tint: Color,
     selected: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
+    fill: Float = 0.25f,
+    selectedFill: Float = 0.45f,
     icon: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
@@ -160,7 +162,7 @@ private fun Tile(
             .fillMaxWidth()
             .heightIn(min = 84.dp)
             .clip(shape)
-            .background(tint.copy(alpha = if (selected) 0.45f else 0.25f))
+            .background(tint.copy(alpha = if (selected) selectedFill else fill))
             .then(if (selected) Modifier.border(2.dp, tint, shape) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
