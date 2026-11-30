@@ -1,142 +1,186 @@
 package com.rafaelsoh.dime.data.db
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.ForeignKey.Companion.CASCADE
+import androidx.room.ForeignKey.Companion.SET_DEFAULT
+import androidx.room.ForeignKey.Companion.SET_NULL
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.math.BigDecimal
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /*
- * Room mirror of the iOS Core Data model, MainModel 7 (app/dime/Data/MainModel.xcdatamodeld).
- * Same entities and attributes, so backups move between platforms unchanged. Differences:
- *  - every row has a UUID primary key (Core Data's ids were optional in old data; Android starts fresh);
- *  - relationships are foreign-key columns, with the Core Data deletion rules;
- *  - dates are Instants (epoch millis in SQLite).
- * Amounts stay Double, as on iOS, so totals sum the same way on both platforms.
+ * Dime's data, a simpler model than iOS's Core Data one, which iCloud shaped:
+ *  - Main is a real account (id "main"), so every transaction has an account.
+ *  - Every transaction names its currency.
+ *  - The overall budget is the budget without a category (id "overall"), not a separate entity.
+ *  - Nothing derived is stored: a transaction's day and month come from its date when read.
+ *  - Money is BigDecimal, stored as exact decimal text.
+ *  - Deleting a category or account never deletes transactions: they lose the category, or go to Main.
+ * Backups still read and write the iOS format; see data/backup.
  */
 
 fun newId(): String = UUID.randomUUID().toString().uppercase()
 
-@Entity(tableName = "account")
-data class AccountEntity(
+/**
+ * Without trailing zeros, so equal amounts are `equals`: BigDecimal's `equals` counts scale, and 1000 and
+ * 1000.0 would differ. Never in exponent form (50, not 5E+1). Amounts are normalised where they enter: the database and backups.
+ */
+fun BigDecimal.normalized(): BigDecimal = stripTrailingZeros().let { if (it.scale() < 0) it.setScale(0) else it }
+
+/** Now, at the millisecond precision the database stores, so a row reads back equal to what was saved. */
+fun now(): Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+
+@Entity(tableName = "accounts")
+data class Account(
     @PrimaryKey val id: String = newId(),
     val name: String,
-    /** Display order in the accounts list. */
-    val order: Long = 0,
-    /** An SF Symbol name on iOS; mapped to a drawable on Android (see AccountSymbols). */
-    val symbol: String? = null,
-    val dateCreated: Instant = Instant.now(),
-)
+    /** An SF Symbol name, as on iOS; empty for the default icon. */
+    val symbol: String = "",
+    val sortOrder: Long = 0,
+    val createdAt: Instant = now(),
+) {
+    val isMain get() = id == MAIN_ID
 
-@Entity(tableName = "category")
-data class CategoryEntity(
+    companion object {
+        /** Main's id; also what iOS calls Main in backups and budget scopes. */
+        const val MAIN_ID = "main"
+    }
+}
+
+@Entity(tableName = "categories")
+data class Category(
     @PrimaryKey val id: String = newId(),
     val name: String,
     val emoji: String,
     /** "#RRGGBB". */
     val colour: String,
     val income: Boolean,
-    val order: Long = 0,
-    val dateCreated: Instant = Instant.now(),
+    val sortOrder: Long = 0,
+    val createdAt: Instant = now(),
 )
 
+enum class RepeatUnit(val raw: Int) {
+    Day(1), Week(2), Month(3);
+
+    companion object {
+        fun fromRaw(raw: Int) = entries.firstOrNull { it.raw == raw }
+    }
+}
+
+/** Repeats every [every] [unit]s. */
+data class Repeat(val unit: RepeatUnit, val every: Int) {
+    init {
+        require(every >= 1) { "A repeat must advance: every = $every" }
+    }
+}
+
 @Entity(
-    tableName = "transaction",
+    tableName = "transactions",
     foreignKeys = [
-        // Core Data: Category.transactions is Cascade. The app moves transactions first when asked to.
-        ForeignKey(CategoryEntity::class, ["id"], ["categoryId"], onDelete = ForeignKey.CASCADE),
-        ForeignKey(AccountEntity::class, ["id"], ["accountId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(Category::class, ["id"], ["categoryId"], onDelete = SET_NULL),
+        ForeignKey(Account::class, ["id"], ["accountId"], onDelete = SET_DEFAULT),
     ],
-    indices = [Index("categoryId"), Index("accountId"), Index("day"), Index("transferId"), Index("recurringType")],
+    indices = [Index("date"), Index("categoryId"), Index("accountId"), Index("transferId")],
 )
-data class TransactionEntity(
+data class Transaction(
     @PrimaryKey val id: String = newId(),
-    val note: String = "",
-    /** Always positive; `income` says which way it goes. In `currencyCode`. */
-    val amount: Double,
+    /** Positive; [income] says which way it goes. */
+    val amount: BigDecimal,
+    /** ISO 4217, upper case. */
+    val currency: String,
     val income: Boolean,
-    /** When it happened. */
     val date: Instant,
-    /** Start of `date`'s day, in the calendar it was entered in. */
-    val day: Instant,
-    /** Start of `date`'s month. */
-    val month: Instant,
-    /** ISO 4217, upper case. Null means the main currency (legacy iOS rows only; new rows always name one). */
-    val currencyCode: String? = null,
-    /** 0 none, 1 daily, 2 weekly, 3 monthly; repeats every `recurringCoefficient` of those. */
-    val recurringType: Int = 0,
-    val recurringCoefficient: Int = 0,
-    /** Logged by a recurring transaction rather than entered. */
-    val onceRecurring: Boolean = false,
-    /** Shared by the two legs of a transfer between accounts. */
-    val transferId: String? = null,
+    val note: String = "",
     val categoryId: String? = null,
-    /** Null for Main. */
-    val accountId: String? = null,
+    @ColumnInfo(defaultValue = Account.MAIN_ID) val accountId: String = Account.MAIN_ID,
+    /** Shared by the two legs of a transfer: an expense in one account and income in the other. */
+    val transferId: String? = null,
+    /**
+     * Set on the latest occurrence of a repeating transaction only. Logging the next occurrence moves it
+     * there, as on iOS.
+     */
+    @Embedded(prefix = "repeat_") val repeat: Repeat? = null,
+    /** Logged by a repeating transaction rather than entered (iOS `onceRecurring`). */
+    val fromRepeat: Boolean = false,
 )
 
+enum class BudgetPeriod(val raw: Int) {
+    Day(1), Week(2), Month(3), Year(4);
+
+    companion object {
+        fun fromRaw(raw: Int) = entries.firstOrNull { it.raw == raw } ?: Month
+    }
+}
+
 @Entity(
-    tableName = "budget",
-    foreignKeys = [ForeignKey(CategoryEntity::class, ["id"], ["categoryId"], onDelete = ForeignKey.CASCADE)],
+    tableName = "budgets",
+    foreignKeys = [ForeignKey(Category::class, ["id"], ["categoryId"], onDelete = CASCADE)],
     indices = [Index("categoryId", unique = true)],
 )
-data class BudgetEntity(
+data class Budget(
     @PrimaryKey val id: String = newId(),
-    val amount: Double,
-    val dateCreated: Instant = Instant.now(),
-    /** Colour of the budget's tile: green-to-red as it fills, or the category's colour. */
-    val green: Boolean = false,
-    val startDate: Instant,
-    /** 1 daily, 2 weekly, 3 monthly, 4 yearly. */
-    val type: Int,
-    val rolloverEnabled: Boolean = false,
-    val rolloverAnchor: Instant? = null,
-    val rolloverBalance: Double = 0.0,
-    /** Account refs (and "main"); null counts every account. */
-    val accountScope: String? = null,
+    /** Null for the overall budget, whose id is [OVERALL_ID]. */
     val categoryId: String? = null,
-)
-
-/** The overall budget; at most one. */
-@Entity(tableName = "main_budget")
-data class MainBudgetEntity(
-    @PrimaryKey val id: String = newId(),
-    val amount: Double,
-    val dateCreated: Instant = Instant.now(),
+    val amount: BigDecimal,
+    val period: BudgetPeriod,
+    /** The start of the first period; later periods follow on from it. */
+    val start: Instant,
+    /** Colours the budget green-to-red as it fills, rather than in its category's colour. */
     val green: Boolean = false,
-    val startDate: Instant,
-    val type: Int,
     val rolloverEnabled: Boolean = false,
     val rolloverAnchor: Instant? = null,
-    val rolloverBalance: Double = 0.0,
-    val accountScope: String? = null,
-)
+    val rolloverBalance: BigDecimal = BigDecimal.ZERO,
+    /** Account ids (including "main") it counts; null counts every account. */
+    val accountScope: Set<String>? = null,
+    val createdAt: Instant = now(),
+) {
+    val isOverall get() = categoryId == null
 
-/** A Quick Add template. */
+    companion object {
+        /** There's at most one overall budget, so it has a fixed id. */
+        const val OVERALL_ID = "overall"
+    }
+}
+
+/** A Quick Add template (iOS `TemplateTransaction`). */
 @Entity(
-    tableName = "template_transaction",
+    tableName = "quick_adds",
     foreignKeys = [
-        ForeignKey(CategoryEntity::class, ["id"], ["categoryId"], onDelete = ForeignKey.CASCADE),
-        ForeignKey(AccountEntity::class, ["id"], ["accountId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(Category::class, ["id"], ["categoryId"], onDelete = SET_NULL),
+        ForeignKey(Account::class, ["id"], ["accountId"], onDelete = SET_DEFAULT),
     ],
     indices = [Index("categoryId"), Index("accountId")],
 )
-data class TemplateTransactionEntity(
+data class QuickAdd(
     @PrimaryKey val id: String = newId(),
-    val amount: Double,
+    val amount: BigDecimal,
+    val currency: String,
     val income: Boolean,
     val note: String = "",
-    @ColumnInfo(name = "sort_order") val order: Int = 0,
-    val recurringType: Int = 0,
-    val recurringCoefficient: Int = 0,
-    val currencyCode: String? = null,
     val categoryId: String? = null,
-    val accountId: String? = null,
+    @ColumnInfo(defaultValue = Account.MAIN_ID) val accountId: String = Account.MAIN_ID,
+    @Embedded(prefix = "repeat_") val repeat: Repeat? = null,
+    val sortOrder: Int = 0,
 ) {
     companion object {
-        /** The most Quick Add templates there can be, as many as the widgets show. */
-        const val QUICK_ADD_LIMIT = 4
+        /** The most there can be, as many as the widgets show. */
+        const val LIMIT = 4
     }
+}
+
+/** Every row, for backups. */
+data class Snapshot(
+    val accounts: List<Account> = emptyList(),
+    val categories: List<Category> = emptyList(),
+    val transactions: List<Transaction> = emptyList(),
+    val budgets: List<Budget> = emptyList(),
+    val quickAdds: List<QuickAdd> = emptyList(),
+) {
+    val isEmpty get() = accounts.isEmpty() && categories.isEmpty() && transactions.isEmpty() && budgets.isEmpty() && quickAdds.isEmpty()
 }

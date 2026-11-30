@@ -2,124 +2,214 @@ package com.rafaelsoh.dime.data.db
 
 import androidx.room.Dao
 import androidx.room.Delete
-import androidx.room.Embedded
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Relation
-import androidx.room.Transaction
 import androidx.room.Upsert
+import com.rafaelsoh.dime.domain.Recurrence
 import kotlinx.coroutines.flow.Flow
-import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import androidx.room.Transaction as RoomTransaction
 
-/** A transaction with its category and account, as the screens show it. */
-data class TransactionWithDetails(
-    @Embedded val transaction: TransactionEntity,
-    @Relation(parentColumn = "categoryId", entityColumn = "id") val category: CategoryEntity?,
-    @Relation(parentColumn = "accountId", entityColumn = "id") val account: AccountEntity?,
-)
-
-@Dao
-interface TransactionDao {
-    @Transaction
-    @Query("SELECT * FROM `transaction` ORDER BY date DESC")
-    fun observeAll(): Flow<List<TransactionWithDetails>>
-
-    @Transaction
-    @Query("SELECT * FROM `transaction` WHERE date >= :start AND date < :end ORDER BY date DESC")
-    fun observeBetween(start: Instant, end: Instant): Flow<List<TransactionWithDetails>>
-
-    @Query("SELECT * FROM `transaction` WHERE id = :id")
-    suspend fun get(id: String): TransactionEntity?
-
-    @Query("SELECT * FROM `transaction`")
-    suspend fun all(): List<TransactionEntity>
-
-    @Query("SELECT * FROM `transaction` WHERE recurringType BETWEEN 1 AND 3")
-    suspend fun recurring(): List<TransactionEntity>
-
-    @Query("SELECT * FROM `transaction` WHERE transferId = :transferId")
-    suspend fun transferLegs(transferId: String): List<TransactionEntity>
-
-    @Query("SELECT COUNT(*) FROM `transaction`")
-    suspend fun count(): Int
-
-    @Upsert suspend fun upsert(transaction: TransactionEntity)
-    @Upsert suspend fun upsertAll(transactions: List<TransactionEntity>)
-    @Delete suspend fun delete(transaction: TransactionEntity)
-
-    @Query("DELETE FROM `transaction`") suspend fun deleteAll()
+/** What happens to a deleted category's transactions and Quick Adds. */
+sealed interface CategoryFate {
+    /** Moved to another category, or to none. */
+    data class Move(val toCategoryId: String?) : CategoryFate
+    data object Delete : CategoryFate
 }
 
+/** Everything the app reads and writes. Operations that change several rows are atomic. */
 @Dao
-interface CategoryDao {
-    @Query("SELECT * FROM category WHERE income = :income ORDER BY `order`")
-    fun observe(income: Boolean): Flow<List<CategoryEntity>>
+abstract class DimeDao {
 
-    @Query("SELECT * FROM category ORDER BY income, `order`")
-    fun observeAll(): Flow<List<CategoryEntity>>
+    // Reading
 
-    @Query("SELECT * FROM category")
-    suspend fun all(): List<CategoryEntity>
+    @Query("SELECT * FROM transactions ORDER BY date DESC")
+    abstract fun transactions(): Flow<List<Transaction>>
 
-    @Query("SELECT * FROM category WHERE id = :id")
-    suspend fun get(id: String): CategoryEntity?
+    @Query("SELECT * FROM categories ORDER BY income, sortOrder")
+    abstract fun categories(): Flow<List<Category>>
 
-    @Upsert suspend fun upsert(category: CategoryEntity)
-    @Upsert suspend fun upsertAll(categories: List<CategoryEntity>)
-    @Delete suspend fun delete(category: CategoryEntity)
+    @Query("SELECT * FROM accounts ORDER BY id != 'main', sortOrder")
+    abstract fun accounts(): Flow<List<Account>>
 
-    @Query("UPDATE `transaction` SET categoryId = :to WHERE categoryId = :from")
-    suspend fun moveTransactions(from: String, to: String?)
+    @Query("SELECT * FROM budgets ORDER BY categoryId IS NOT NULL, createdAt")
+    abstract fun budgets(): Flow<List<Budget>>
 
-    @Query("UPDATE template_transaction SET categoryId = :to WHERE categoryId = :from")
-    suspend fun moveTemplates(from: String, to: String?)
-}
+    @Query("SELECT * FROM quick_adds ORDER BY sortOrder")
+    abstract fun quickAdds(): Flow<List<QuickAdd>>
 
-@Dao
-interface AccountDao {
-    @Query("SELECT * FROM account ORDER BY `order`")
-    fun observeAll(): Flow<List<AccountEntity>>
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    abstract suspend fun transaction(id: String): Transaction?
 
-    @Query("SELECT * FROM account")
-    suspend fun all(): List<AccountEntity>
+    @Query("SELECT COUNT(*) FROM transactions")
+    abstract suspend fun transactionCount(): Int
 
-    @Upsert suspend fun upsert(account: AccountEntity)
-    @Upsert suspend fun upsertAll(accounts: List<AccountEntity>)
-    @Delete suspend fun delete(account: AccountEntity)
-}
+    // Transactions
 
-data class BudgetWithCategory(
-    @Embedded val budget: BudgetEntity,
-    @Relation(parentColumn = "categoryId", entityColumn = "id") val category: CategoryEntity?,
-)
+    @Upsert abstract suspend fun save(transaction: Transaction)
 
-@Dao
-interface BudgetDao {
-    @Transaction
-    @Query("SELECT * FROM budget ORDER BY dateCreated")
-    fun observeAll(): Flow<List<BudgetWithCategory>>
+    /** Both legs of a transfer, which must share a transfer id. */
+    @RoomTransaction
+    open suspend fun saveTransfer(expense: Transaction, income: Transaction) {
+        require(expense.transferId != null && expense.transferId == income.transferId) { "Legs must share a transfer id" }
+        require(!expense.income && income.income) { "A transfer is an expense leg and an income leg" }
+        save(expense)
+        save(income)
+    }
 
-    @Query("SELECT * FROM main_budget LIMIT 1")
-    fun observeMain(): Flow<MainBudgetEntity?>
+    /** Deletes a transaction, and the other leg of a transfer: one leg alone would be money from nowhere. */
+    @RoomTransaction
+    open suspend fun delete(transaction: Transaction) {
+        val transferId = transaction.transferId
+        if (transferId != null) deleteTransfer(transferId) else deleteTransaction(transaction.id)
+    }
 
-    @Query("SELECT * FROM budget") suspend fun all(): List<BudgetEntity>
-    @Query("SELECT * FROM main_budget") suspend fun allMain(): List<MainBudgetEntity>
+    @Query("DELETE FROM transactions WHERE id = :id")
+    protected abstract suspend fun deleteTransaction(id: String)
 
-    @Upsert suspend fun upsert(budget: BudgetEntity)
-    @Upsert suspend fun upsertAll(budgets: List<BudgetEntity>)
-    @Upsert suspend fun upsertMain(budget: MainBudgetEntity)
-    @Upsert suspend fun upsertAllMain(budgets: List<MainBudgetEntity>)
-    @Delete suspend fun delete(budget: BudgetEntity)
-    @Delete suspend fun deleteMain(budget: MainBudgetEntity)
-}
+    @Query("DELETE FROM transactions WHERE transferId = :transferId")
+    protected abstract suspend fun deleteTransfer(transferId: String)
 
-@Dao
-interface TemplateDao {
-    @Query("SELECT * FROM template_transaction ORDER BY sort_order")
-    fun observeAll(): Flow<List<TemplateTransactionEntity>>
+    /**
+     * Logs every occurrence of repeating transactions that's due by [today], each at the start of its day.
+     * The repeat moves to the newest occurrence, which logs the next one. Returns how many were logged.
+     */
+    @RoomTransaction
+    open suspend fun logDueRepeats(today: LocalDate, zone: ZoneId): Int {
+        var logged = 0
+        for (source in repeating()) {
+            val repeat = source.repeat ?: continue
+            val days = Recurrence.due(source.date.atZone(zone).toLocalDate(), repeat, today)
+            if (days.isEmpty()) continue
 
-    @Query("SELECT * FROM template_transaction") suspend fun all(): List<TemplateTransactionEntity>
+            save(source.copy(repeat = null))
+            days.forEachIndexed { index, day ->
+                save(
+                    source.copy(
+                        id = newId(),
+                        date = day.atStartOfDay(zone).toInstant(),
+                        repeat = repeat.takeIf { index == days.lastIndex },
+                        fromRepeat = true,
+                    ),
+                )
+            }
+            logged += days.size
+        }
+        return logged
+    }
 
-    @Upsert suspend fun upsert(template: TemplateTransactionEntity)
-    @Upsert suspend fun upsertAll(templates: List<TemplateTransactionEntity>)
-    @Delete suspend fun delete(template: TemplateTransactionEntity)
+    @Query("SELECT * FROM transactions WHERE repeat_unit IS NOT NULL")
+    protected abstract suspend fun repeating(): List<Transaction>
+
+    // Categories
+
+    @Upsert abstract suspend fun save(category: Category)
+
+    /** Saves [categories] in the order given. */
+    @RoomTransaction
+    open suspend fun reorderCategories(categories: List<Category>) {
+        categories.forEachIndexed { index, category -> save(category.copy(sortOrder = index.toLong())) }
+    }
+
+    /** Deletes a category, first moving or deleting its transactions and Quick Adds. Its budget goes with it. */
+    @RoomTransaction
+    open suspend fun delete(category: Category, fate: CategoryFate) {
+        when (fate) {
+            is CategoryFate.Move -> {
+                moveTransactions(category.id, fate.toCategoryId)
+                moveQuickAdds(category.id, fate.toCategoryId)
+            }
+            CategoryFate.Delete -> {
+                deleteTransactionsIn(category.id)
+                deleteQuickAddsIn(category.id)
+            }
+        }
+        deleteCategory(category)
+    }
+
+    @Delete protected abstract suspend fun deleteCategory(category: Category)
+
+    @Query("UPDATE transactions SET categoryId = :to WHERE categoryId = :from")
+    protected abstract suspend fun moveTransactions(from: String, to: String?)
+
+    @Query("UPDATE quick_adds SET categoryId = :to WHERE categoryId = :from")
+    protected abstract suspend fun moveQuickAdds(from: String, to: String?)
+
+    // Transfers are deleted whole, so a leg is never left behind without its pair.
+    @Query("DELETE FROM transactions WHERE categoryId = :categoryId OR transferId IN (SELECT transferId FROM transactions WHERE categoryId = :categoryId AND transferId IS NOT NULL)")
+    protected abstract suspend fun deleteTransactionsIn(categoryId: String)
+
+    @Query("DELETE FROM quick_adds WHERE categoryId = :categoryId")
+    protected abstract suspend fun deleteQuickAddsIn(categoryId: String)
+
+    // Accounts
+
+    @Upsert abstract suspend fun save(account: Account)
+
+    @RoomTransaction
+    open suspend fun reorderAccounts(accounts: List<Account>) {
+        accounts.forEachIndexed { index, account -> save(account.copy(sortOrder = index.toLong())) }
+    }
+
+    /** Deletes an account; its transactions and Quick Adds move to Main. Main can't be deleted. */
+    open suspend fun delete(account: Account) {
+        require(!account.isMain) { "Main can't be deleted" }
+        deleteAccount(account)
+    }
+
+    @Delete protected abstract suspend fun deleteAccount(account: Account)
+
+    /** Main always exists. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertIfMissing(account: Account)
+
+    // Budgets
+
+    @Upsert abstract suspend fun save(budget: Budget)
+    @Delete abstract suspend fun delete(budget: Budget)
+
+    // Quick Adds
+
+    @Upsert abstract suspend fun save(quickAdd: QuickAdd)
+    @Delete abstract suspend fun delete(quickAdd: QuickAdd)
+
+    // Everything
+
+    @RoomTransaction
+    open suspend fun snapshot() = Snapshot(allAccounts(), allCategories(), allTransactions(), allBudgets(), allQuickAdds())
+
+    /** Adds rows in an order the foreign keys accept. */
+    @RoomTransaction
+    open suspend fun insert(rows: Snapshot) {
+        rows.accounts.forEach { save(it) }
+        rows.categories.forEach { save(it) }
+        rows.transactions.forEach { save(it) }
+        rows.budgets.forEach { save(it) }
+        rows.quickAdds.forEach { save(it) }
+    }
+
+    @Query("SELECT * FROM accounts") protected abstract suspend fun allAccounts(): List<Account>
+    @Query("SELECT * FROM categories") protected abstract suspend fun allCategories(): List<Category>
+    @Query("SELECT * FROM transactions") protected abstract suspend fun allTransactions(): List<Transaction>
+    @Query("SELECT * FROM budgets") protected abstract suspend fun allBudgets(): List<Budget>
+    @Query("SELECT * FROM quick_adds") protected abstract suspend fun allQuickAdds(): List<QuickAdd>
+
+    /** Erase All Data: everything goes, and Main is back to its defaults. */
+    @RoomTransaction
+    open suspend fun eraseAll() {
+        eraseTransactions()
+        eraseQuickAdds()
+        eraseBudgets()
+        eraseCategories()
+        eraseAccounts()
+        insertIfMissing(DimeDatabase.mainAccount())
+    }
+
+    @Query("DELETE FROM transactions") protected abstract suspend fun eraseTransactions()
+    @Query("DELETE FROM quick_adds") protected abstract suspend fun eraseQuickAdds()
+    @Query("DELETE FROM budgets") protected abstract suspend fun eraseBudgets()
+    @Query("DELETE FROM categories") protected abstract suspend fun eraseCategories()
+    @Query("DELETE FROM accounts") protected abstract suspend fun eraseAccounts()
 }

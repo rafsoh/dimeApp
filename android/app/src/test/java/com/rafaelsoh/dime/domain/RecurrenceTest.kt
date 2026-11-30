@@ -1,37 +1,35 @@
 package com.rafaelsoh.dime.domain
 
+import com.rafaelsoh.dime.data.db.Repeat
+import com.rafaelsoh.dime.data.db.RepeatUnit
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneId
 
 class RecurrenceTest {
-    private val zone = ZoneId.of("Asia/Singapore")
-    private fun day(text: String) = LocalDate.parse(text).atStartOfDay(zone)
+    private fun day(text: String) = LocalDate.parse(text)
 
     @Test
-    fun aCoefficientOfZeroStillAdvances() {
-        assertEquals(day("2025-01-02"), Recurrence.next(day("2025-01-01"), RecurringType.Daily, 0))
-    }
-
-    @Test
-    fun weeklyAndMonthlyIntervals() {
-        assertEquals(day("2025-01-15"), Recurrence.next(day("2025-01-01"), RecurringType.Weekly, 2))
+    fun advancesByTheInterval() {
+        assertEquals(day("2025-01-02"), Recurrence.next(day("2025-01-01"), Repeat(RepeatUnit.Day, 1)))
+        assertEquals(day("2025-01-15"), Recurrence.next(day("2025-01-01"), Repeat(RepeatUnit.Week, 2)))
         // Month ends clamp, as Calendar.date(byAdding: .month) does.
-        assertEquals(day("2025-02-28"), Recurrence.next(day("2025-01-31"), RecurringType.Monthly, 1))
-        assertNull(Recurrence.next(day("2025-01-01"), RecurringType.None, 1))
+        assertEquals(day("2025-02-28"), Recurrence.next(day("2025-01-31"), Repeat(RepeatUnit.Month, 1)))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun aRepeatThatNeverAdvancesIsRefused() {
+        Repeat(RepeatUnit.Day, 0)
     }
 
     @Test
-    fun logsEveryOccurrenceDueByToday() {
-        val due = Recurrence.dueOccurrences(day("2025-01-01"), RecurringType.Daily, 1, LocalDate.parse("2025-01-04"), zone)
+    fun everyOccurrenceDueByTodayIsLogged() {
+        val due = Recurrence.due(day("2025-01-01"), Repeat(RepeatUnit.Day, 1), today = day("2025-01-04"))
         assertEquals(listOf(day("2025-01-02"), day("2025-01-03"), day("2025-01-04")), due)
     }
 
     @Test
     fun nothingIsDueBeforeTheNextOccurrence() {
-        val due = Recurrence.dueOccurrences(day("2025-01-01"), RecurringType.Monthly, 1, LocalDate.parse("2025-01-20"), zone)
-        assertEquals(emptyList<Any>(), due)
+        assertEquals(emptyList<LocalDate>(), Recurrence.due(day("2025-01-01"), Repeat(RepeatUnit.Month, 1), day("2025-01-31")))
     }
 }
