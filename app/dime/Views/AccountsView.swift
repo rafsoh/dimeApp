@@ -364,6 +364,20 @@ struct AccountsIntroSheet: View {
     }
 }
 
+/// The green "NEW" capsule on feature announcements, so every intro sheet marks itself the same way.
+struct NewBadge: View {
+    var body: some View {
+        Text("New")
+            .font(.app(.caption, weight: .bold))
+            .textCase(.uppercase)
+            .foregroundColor(Color.IncomeGreen)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color.IncomeGreen.opacity(0.14)))
+            .fixedSize()
+    }
+}
+
 // MARK: - Onboarding
 
 private struct FinishOnboardingKey: EnvironmentKey {
@@ -653,13 +667,7 @@ struct AccountsView: View {
     private var announcement: some View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
-                Text("New")
-                    .font(.app(.caption, weight: .bold))
-                    .textCase(.uppercase)
-                    .foregroundColor(Color.IncomeGreen)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.IncomeGreen.opacity(0.14)))
+                NewBadge()
                     .accessibilityHidden(true)
 
                 Text("Keep cash, cards and savings apart")
