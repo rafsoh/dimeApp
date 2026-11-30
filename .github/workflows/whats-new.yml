@@ -32,6 +32,8 @@ jobs:
         run: |
           git add .github/whats-new-through app/dime/Assets.xcassets/WhatsNew.dataset/notes.json
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record What's New review"
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Record What's New review"
           git pull --rebase origin main
           git push origin HEAD:main
