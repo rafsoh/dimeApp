@@ -158,7 +158,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] Exchange rates fetched in the background reach the log on the next minute tick; make `ExchangeRateStore`
       observable if that's noticeable
 
-### Phase 4: Insights tab (`ui/insights/`)
+### Phase 4: Insights tab (`ui/insights/`): [~] in progress (owner: subagent, worktree)
 - [ ] Header: period picker (week, month, year), net total, spent per day
 - [ ] Income and expense summary blocks (`InsightsSummaryBlock.swift`)
 - [ ] Bar chart drawn on Canvas to match iOS, with the dashed average line and selection
@@ -166,7 +166,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] Account filter (`InsightsAccountFilter`)
 - [ ] Insights styles (`InsightsStyle.swift`)
 
-### Phase 5: Budget tab (`ui/budget/`)
+### Phase 5: Budget tab (`ui/budget/`): [~] in progress (owner: subagent, worktree)
 - [ ] Overview: overall budget semicircle gauge (`DonutSemicircle.swift`), category budget grid
       (`BudgetView.swift`, `BudgetModel.swift`)
 - [ ] Budget detail view and its transactions
