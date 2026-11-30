@@ -66,6 +66,68 @@ token=YOUR_TOKEN
 
 Or export `SENTRY_AUTH_TOKEN` in the environment. Do not commit the token. Setup and how to confirm an upload are in [SENTRY.md](SENTRY.md).
 
+Merges to `main` are archived and sent to TestFlight by GitHub Actions. The secrets and the one-time Apple setup are in [TestFlight](#testflight) below.
+
+## TestFlight
+
+`.github/workflows/testflight.yml` runs on every push to `main` (a merged pull request) and when someone starts it by hand. It does not run on pull requests. The repository is public, so a fork's pull request must not receive these secrets. The job also checks `github.repository == 'rafsoh/dimeApp'` before it uses them.
+
+One upload runs at a time. An upload that has started is left to finish.
+
+The lane is `fastlane ios testflight`. On a Mac it reads the same API key as the metadata lanes (`~/.appstoreconnect/testflight.env` and `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`). On CI it reads the repository secrets below. `ASC_KEY_P8` is written to a private temp file for `xcodebuild` and is never printed.
+
+### Repository secrets
+
+These secrets are already set on `rafsoh/dimeApp`. The workflow uses these names:
+
+| Secret | Value |
+| --- | --- |
+| `ASC_KEY_ID` | App Store Connect API key ID |
+| `ASC_ISSUER_ID` | Issuer ID from the API keys page |
+| `ASC_KEY_P8` | The `.p8` file as PEM text, including the `-----BEGIN PRIVATE KEY-----` line |
+| `SENTRY_AUTH_TOKEN` | Sentry org:ci token for `dime-1x` / `dime-ios`. See [SENTRY.md](SENTRY.md). |
+
+They live under Settings → Secrets and variables → Actions. To replace one:
+
+```sh
+printf '%s' 'YOUR_KEY_ID' | gh secret set ASC_KEY_ID --repo rafsoh/dimeApp
+printf '%s' 'YOUR_ISSUER_ID' | gh secret set ASC_ISSUER_ID --repo rafsoh/dimeApp
+gh secret set ASC_KEY_P8 --repo rafsoh/dimeApp < AuthKey_YOUR_KEY_ID.p8
+printf '%s' 'YOUR_SENTRY_TOKEN' | gh secret set SENTRY_AUTH_TOKEN --repo rafsoh/dimeApp
+```
+
+`ASC_KEY_P8` is the PEM file itself. `SENTRY_AUTH_TOKEN` is passed through to the Release archive for dSYM upload. The archive still succeeds when that token is missing; crash reports from that build stay unsymbolicated. The three App Store Connect secrets are required, and the job stops before archiving when one of them is absent.
+
+### One-time Apple setup
+
+1. App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → Generate a key. The role is **Admin**. Download the `.p8` once (Apple does not offer it again) and note the Key ID and the Issuer ID.
+2. The key has to be a team key. Individual keys cannot call the provisioning API.
+3. Admin is the role Xcode checks for cloud-managed distribution signing. A Developer or App Manager key fails export with `Cloud signing permission error` ("You haven't been given access to cloud-managed distribution certificates"). Account Holder and Admin can cloud-sign. The private key stays in Apple's cloud signing service.
+4. The app's bundle IDs already exist for team `5UNNTHMF44`, with the capabilities the entitlements use: `com.rafaelsoh.dime`, `com.rafaelsoh.dime.ExpenditureWidget`, `com.rafaelsoh.dime.BudgetIntent`, and `com.rafaelsoh.dime.BudgetIntentUI`.
+5. Accept any pending Apple Developer Program agreements. An unsigned agreement fails the upload.
+
+Signing on the runner: the archive is built with code signing turned off, because a fresh runner has no development certificate. Export uses `xcodebuild -exportArchive -allowProvisioningUpdates` and the API key, with an export options plist of method `app-store-connect`, destination `upload`, team `5UNNTHMF44`, automatic signing, `manageAppVersionAndBuildNumber` false, and `uploadSymbols` true. Xcode cloud-signs the app and the extensions and reuses the team's cloud-managed distribution certificate, so the job does not create a new certificate on every run and does not replace the certificate `scripts/testflight.sh` uses on a Mac.
+
+### Build numbers
+
+The build number is chosen at archive time and is not committed first. It is one higher than the newest TestFlight build for that marketing version (`latest_testflight_build_number` via the API key). When the marketing version is unchanged it is also kept above `CURRENT_PROJECT_VERSION`, so a number already written in the project is not reused. A new patch version starts at build 1 when TestFlight has no builds for it.
+
+After a successful upload on `main`, the job commits `Bump <version> to build <number>` (the same subject `scripts/testflight.sh` uses, for example `Bump 3.1.1 to build 4`) and pushes it with the workflow token. A push made with that token does not start GitHub Actions. The workflow also skips a commit whose subject or first body line matches `Bump <version>…`, and a merge from `build/<version>-<build>`. That is how `scripts/testflight.sh` lands its version bump, so the build it just uploaded is left as the only upload for that commit. The same commit from CI sets `CURRENT_PROJECT_VERSION` to the build TestFlight accepted, and the next local run adds one to that.
+
+If `main` rejects that push (branch protection), the TestFlight upload has still succeeded. The log names the version and build. Set `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` to those values before the next `scripts/testflight.sh` run, or allow GitHub Actions to push to `main`.
+
+When App Store Connect says the version `is closed for new build submissions`, or that it `must contain a higher version than that of the previously approved version`, the job moves to the next patch and uploads again (build 1 when that version is empty). It archives at most three times. If those versions are closed too, the job fails and the log says to raise `MARKETING_VERSION` in `app/dime.xcodeproj` and run the workflow again.
+
+### Run it by hand
+
+Actions → TestFlight → Run workflow, with the branch set to `main`. Or:
+
+```sh
+gh workflow run testflight.yml --ref main
+```
+
+A manual run uploads the selected branch. The project version is committed back only when the branch is `main`.
+
 ## Third party dependencies
 
 - [Alamofire](https://github.com/Alamofire/Alamofire)

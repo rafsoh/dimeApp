@@ -1,0 +1,231 @@
+name: TestFlight
+
+# Archives Dime and uploads it to TestFlight after a merge to main.
+# pull_request is not a trigger. This is a public repository, and a pull request
+# from a fork must not receive the App Store Connect or Sentry secrets.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One upload at a time. An upload that has started is left to finish.
+concurrency:
+  group: testflight-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Should this commit upload?
+    if: github.repository == 'rafsoh/dimeApp'
+    runs-on: ubuntu-latest
+    outputs:
+      upload: ${{ steps.decide.outputs.upload }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Skip a build that was already uploaded
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+            echo "Manual run: uploading this commit."
+            exit 0
+          fi
+          if ! command -v ruby >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ruby
+          fi
+          subject=$(git log -1 --format=%s)
+          body=$(git log -1 --format=%b)
+          upload=$(ruby -r./fastlane/lib/testflight_ci.rb -e 'puts TestflightCI.skip_testflight_push?(ARGV[0], ARGV[1]) ? "false" : "true"' "$subject" "$body")
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+          if [ "$upload" = "false" ]; then
+            echo "Skipping TestFlight. This commit is a version bump that was already uploaded."
+            echo "Subject: $subject"
+          fi
+
+  upload:
+    name: Archive and upload to TestFlight
+    needs: gate
+    if: needs.gate.outputs.upload == 'true' && github.repository == 'rafsoh/dimeApp'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select newest Xcode
+        # Use the newest stable Xcode on the image.
+        run: |
+          # Same selection as .github/workflows/ios.yml.
+          # shellcheck disable=SC2010
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Install sentry-cli
+        run: |
+          set -euo pipefail
+          if ! command -v sentry-cli >/dev/null 2>&1; then
+            brew install getsentry/tools/sentry
+          fi
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+          sentry-cli --version
+
+      - name: Install fastlane
+        run: |
+          set -euo pipefail
+          if ! command -v fastlane >/dev/null 2>&1; then
+            brew install fastlane
+          fi
+          fastlane --version
+
+      - name: Check App Store Connect secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          missing=""
+          if [ -z "${ASC_KEY_ID}" ]; then missing="${missing} ASC_KEY_ID"; fi
+          if [ -z "${ASC_ISSUER_ID}" ]; then missing="${missing} ASC_ISSUER_ID"; fi
+          if [ -z "${ASC_KEY_P8}" ]; then missing="${missing} ASC_KEY_P8"; fi
+          if [ -n "$missing" ]; then
+            echo "Missing repository secrets:${missing}"
+            echo "Add them on rafsoh/dimeApp under Settings, Secrets and variables, Actions. See the TestFlight section of README.md."
+            exit 1
+          fi
+          echo "App Store Connect secrets are present."
+
+      - name: Check the Sentry token
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SENTRY_AUTH_TOKEN}" ]; then
+            echo "::warning::SENTRY_AUTH_TOKEN is not set. The archive still uploads to TestFlight. dSYM upload is skipped. See SENTRY.md."
+          else
+            echo "Sentry token is present."
+          fi
+
+      - name: Archive and upload
+        env:
+          # ASC_KEY_P8 is the .p8 PEM text. SENTRY_AUTH_TOKEN is the org:ci token.
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          ASC_KEY_DIR: ${{ runner.temp }}
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_HIDE_CHANGELOG: "1"
+          FASTLANE_OPT_OUT_USAGE: "1"
+          FASTLANE_DISABLE_ANIMATION: "1"
+        run: |
+          set -euo pipefail
+          # GITHUB_ENV applies to later steps. The lane reads this in the current process.
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            export TESTFLIGHT_RECORD_VERSION=1
+          fi
+          fastlane ios testflight
+
+      - name: Record the uploaded build number
+        if: success()
+        run: |
+          set -euo pipefail
+          env_file=build/testflight-upload.env
+          if [ ! -f "$env_file" ]; then
+            echo "::warning::Upload finished without ${env_file}, so the project version was not recorded."
+            exit 0
+          fi
+          version=$(awk -F= '/^MARKETING_VERSION=/{print $2}' "$env_file")
+          build=$(awk -F= '/^BUILD_NUMBER=/{print $2}' "$env_file")
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::warning::Refusing to record marketing version '${version}'."
+            exit 0
+          fi
+          if ! [[ "$build" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::warning::Refusing to record build number '${build}'."
+            exit 0
+          fi
+
+          {
+            echo "### TestFlight"
+            echo "Uploaded **${version} (${build})**."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "This run was not on main, so the project version was left unchanged."
+            echo "The project version was left unchanged because this run was not on main." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git add app/dime.xcodeproj/project.pbxproj
+          if git diff --cached --quiet; then
+            echo "Project already records ${version} (${build})."
+            echo "The project already records this build." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Bump ${version} to build ${build}"
+          git fetch origin main
+          if ! GIT_EDITOR=true git rebase origin/main; then
+            git rebase --abort || true
+            echo "::warning::Uploaded ${version} (${build}) but could not rebase the version bump onto main. Before the next scripts/testflight.sh run, set MARKETING_VERSION to ${version} and CURRENT_PROJECT_VERSION to ${build}."
+            echo "Uploaded. The version bump could not be rebased onto main." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          ahead=$(git rev-list --count origin/main..HEAD)
+          subject=$(git log -1 --format=%s)
+          expected="Bump ${version} to build ${build}"
+          if [ "$ahead" != "1" ] || [ "$subject" != "$expected" ]; then
+            echo "::warning::Uploaded ${version} (${build}) but refused to push ${ahead} commit(s) (${subject})."
+            echo "Uploaded. The version bump was not pushed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git push origin HEAD:main; then
+            echo "::warning::Uploaded ${version} (${build}) but main rejected the version bump. If main is protected, allow GitHub Actions to update it, or set CURRENT_PROJECT_VERSION to ${build} before the next scripts/testflight.sh run."
+            echo "Uploaded. The push to main was rejected." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Recorded ${version} (${build}) on main."
+          echo "Recorded that build number on main, which is what scripts/testflight.sh increments." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the API key file
+        if: always()
+        run: rm -rf "${RUNNER_TEMP}/asc-private-keys"
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs
+          path: build/*.log
+          if-no-files-found: ignore
