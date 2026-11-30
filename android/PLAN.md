@@ -25,7 +25,7 @@ Android. Dual-screen and foldable support (iOS "Duo" vertical bar) is out of sco
 
 ### Build, test, screenshots
 Gradle's build cache can restore `testDebugUnitTest` without running it, so `-Pscreenshots` may write no
-PNGs; add `--rerun` when you need fresh renders.
+PNGs; add `--rerun` when you need fresh renders. Don't build with `-q` to check for warnings: it hides them.
 
 ```sh
 cd android
@@ -173,13 +173,20 @@ Ported to today's iOS dashboard of cards (`InsightsSummaryBlock.swift` is dead c
 - [ ] Ask the maintainer: iOS's year forecast multiplies the daily pace by the months to come, giving figures
       like "↑ 25809%" early in a year. Ported faithfully for now
 
-### Phase 5: Budget tab (`ui/budget/`): [~] paused: the subagent hit a usage limit mid-way; its unmerged work
-is in a local worktree branch and can be resumed
-- [ ] Overview: overall budget semicircle gauge (`DonutSemicircle.swift`), category budget grid
-      (`BudgetView.swift`, `BudgetModel.swift`)
-- [ ] Budget detail view and its transactions
-- [ ] New and edit budget flow (`NewBudgetView.swift`): amount, period, start date, colour, rollover, account scope
-- [ ] Budget style toggle (`budgetViewStyle`)
+### Phase 5: Budget tab (`ui/budget/`)
+Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detail; `DonutSemicircle` is no longer used).
+- [x] Overview: Overall card and category tiles (left or over, days to go, pace marker, rollover and over-budget icons)
+- [x] Detail: ring, rollover chip and sum, days with transactions, period stepper (`GlassStepperCapsule`)
+- [x] New and edit (the iOS sentence with capsules, the number pad), delete
+- [x] Budget maths in `domain/Budgets.kt` and `BudgetDraft.kt`, tested; the current period is computed from
+      `start`, never rolled forward and saved
+- [x] Rollover, computed from transactions with iOS's rules (the anchor and balance change only on saving an edit);
+      the iOS rollover tests are ported
+- [ ] Account scope picker and the "from [accounts]" token (scopes already work in the maths)
+- [ ] Detail's category breakdown and spending chart (reuse Insights' chart and rows)
+- [ ] Half-height detail sheet, stepper scrubbing, the yearly start-date sheet on small phones
+- [ ] Settings toggle for `budgetViewStyle` (the one-column layout is already read)
+- [ ] Use the shared `GlassStepperCapsule` in Insights (it has its own near-copy)
 
 ### Phase 6: Settings and the rest (`ui/settings/`, `ui/category/`, `ui/accounts/`)
 - [ ] `SettingsView` list, styled like iOS (`SettingsView.swift`, `SettingsSubviewModifier.swift`)
@@ -245,6 +252,9 @@ is in a local worktree branch and can be resumed
 - Sentry on Android: yes or no?
 
 ## Progress log
+- 2026-12-01: Budget tab merged and wired in. All four tabs are ported. Cleared the build's deprecation
+  warnings (bottom sheet state, the note field moved to `TextFieldState`). 145 tests, no warnings.
+- 2026-11-30: PR #237 merged: foundation, data, Log, transaction entry and Insights.
 - 2026-11-30: Insights tab merged and wired in (matches today's iOS cards). 115 tests.
 - 2026-11-30: Transaction entry merged and wired in. Merged the two agents' duplicate glass menus and delete
   confirmations into one each; moved the "Missing Amount" timer from the ViewModel to the screen, which made a

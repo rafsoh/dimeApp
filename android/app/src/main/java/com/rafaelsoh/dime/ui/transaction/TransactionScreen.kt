@@ -30,14 +30,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.InputTransformation
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,7 +126,7 @@ fun TransactionContent(
     onDismiss: () -> Unit,
     now: ZonedDateTime = ZonedDateTime.now(),
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
     LaunchedEffect(state.done) { if (state.done) close() }
@@ -359,6 +364,9 @@ private fun NoteField(note: String, onNoteChange: (String) -> Unit) {
     val style = appFont(17, FontWeight.Medium)
     val focusRequester = remember { FocusRequester() }
     val focus = LocalFocusManager.current
+    // The field owns its text while it's edited; the draft hears every change.
+    val field = rememberTextFieldState(note)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onNoteChange) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -373,17 +381,17 @@ private fun NoteField(note: String, onNoteChange: (String) -> Unit) {
         Box {
             Text(note.ifEmpty { "Note" }, style = style, maxLines = 1, modifier = Modifier.padding(end = 2.dp).alpha(0f))
             BasicTextField(
-                value = note,
-                onValueChange = onNoteChange,
+                state = field,
+                inputTransformation = InputTransformation.maxLengthTrim(TransactionDraft.NOTE_LIMIT),
                 textStyle = style.copy(color = colors.primaryText),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(colors.primaryText),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                onKeyboardAction = { focus.clearFocus() },
                 modifier = Modifier.matchParentSize().focusRequester(focusRequester).semantics { contentDescription = "Note" },
-                decorationBox = { field ->
+                decorator = { innerField ->
                     if (note.isEmpty()) Text("Note", style = style, color = colors.subtitleText.copy(alpha = 0.6f))
-                    field()
+                    innerField()
                 },
             )
         }
