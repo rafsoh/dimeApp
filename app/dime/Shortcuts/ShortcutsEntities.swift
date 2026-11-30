@@ -552,7 +552,7 @@ extension DataController {
             }
             request.predicate = predicates.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
 
-            return ((try? context.fetch(request)) ?? []).compactMap { category in
+            return context.fetchReportingFailure(request).compactMap { category in
                 category.id.map { ShortcutRecord(id: $0, name: category.wrappedName, emoji: category.wrappedEmoji, income: category.income) }
             }
         }
@@ -572,7 +572,7 @@ extension DataController {
                 request.predicate = NSPredicate(format: "id IN %@", ids)
             }
 
-            return ((try? context.fetch(request)) ?? []).compactMap { budget in
+            return context.fetchReportingFailure(request).compactMap { budget in
                 budget.id.map { ShortcutRecord(id: $0, name: budget.wrappedName, emoji: budget.wrappedEmoji) }
             }
         }

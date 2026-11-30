@@ -41,6 +41,29 @@ final class DataIntegrityLogTests: XCTestCase {
         XCTAssertEqual(DataIntegrityLog.partialErrorCodes(in: posix), "2")
     }
 
+    func testFailedReadsAreCapturedOnceThenThinnedToBreadcrumbs() {
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 1, capturedSoFar: 0), .capture)
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 2, capturedSoFar: 1), .breadcrumb(occurrence: 2))
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 3, capturedSoFar: 1), .skip)
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 9, capturedSoFar: 1), .skip)
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 10, capturedSoFar: 1), .breadcrumb(occurrence: 10))
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 20, capturedSoFar: 1), .skip)
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 100, capturedSoFar: 1), .breadcrumb(occurrence: 100))
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 1000, capturedSoFar: 1), .breadcrumb(occurrence: 1000))
+    }
+
+    func testFailedReadsStopCapturingAtTheLaunchCap() {
+        let cap = DataIntegrityLog.maximumCapturedReadFailuresPerLaunch
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 1, capturedSoFar: cap - 1), .capture)
+        XCTAssertEqual(DataIntegrityLog.readFailureReport(occurrence: 1, capturedSoFar: cap), .breadcrumb(occurrence: 1))
+    }
+
+    func testReadFailureSiteNamesTheTypeAndFunction() {
+        XCTAssertEqual(DataIntegrityLog.siteToken(file: "dime/DataController.swift", function: "results(for:in:file:function:)"), "DataController.results")
+        XCTAssertEqual(DataIntegrityLog.siteToken(file: "ExpenditureWidget/BudgetWidget.swift", function: "transferCounterpart"), "BudgetWidget.transferCounterpart")
+        XCTAssertEqual(DataIntegrityLog.siteToken(file: "Accounts.swift", function: "accountKeys(in:)"), "Accounts.accountKeys")
+    }
+
     func testEventContextDoesNotUseSentrysTypeKey() {
         XCTAssertEqual(DataIntegrityLog.eventContextKey("type"), "eventType")
         XCTAssertEqual(DataIntegrityLog.eventContextKey("domain"), "domain")

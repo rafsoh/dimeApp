@@ -49,6 +49,7 @@ These are the captured messages, in addition to ordinary crashes:
 | CloudKit setup fails and leaves the store out of the coordinator; the app opens it again without iCloud for the rest of the launch | Store reopened without iCloud after CloudKit setup removed it |
 | Store load, the pre-migration snapshot, a context save, a backup, a restore, or a CloudKit event fails, other than for the network or with 134400 or 134419 | The caught error, domain and code only. Partial CloudKit failures add their per-record codes as `partialCodes`. |
 | The store failed to open, then opened on the second attempt a second later | Persistent store loaded on the second attempt |
+| A fetch, count, or history read fails, and the screen or widget would have shown nothing | Reading data failed in `<Type.function>` (see below) |
 
 Captured events carry these values in the `data_integrity` context. A CloudKit event's kind (setup, import or export) is `eventType` there, because Sentry treats a context's `type` key as the kind of context and showed it as `default`; breadcrumbs keep `type`. A failed CloudKit event also carries `chain`, the domain and code of each error under it.
 
@@ -57,6 +58,20 @@ Breadcrumbs (not their own issues) also cover: migration start and the pre-migra
 The empty-store and below-backup issues are sent once per app version so a launch loop cannot drain the quota. Counts that can't be read are left out of these checks rather than read as 0; a failed read used to look like every row was gone.
 
 Counting happens on a background context, and only around CloudKit imports and setup. Exports follow every save, and counting on the main thread for each one waited on the store while CloudKit held it.
+
+## Failed reads
+
+Every fetch or count that would otherwise turn a failure into an empty list or a 0 reports it. Those reads go through `NSManagedObjectContext.fetchReportingFailure` / `countReportingFailure` or `DataController.results(for:)`, which pass on the caller's `#fileID` and `#function`. That covers the lists, insights, graphs, budgets, accounts, transfers, Quick Add templates, widgets, Shortcuts, auto-categorizing, the integrity counts, the CloudKit history read, the backups list (a missing folder is fine and isn't reported), and an interrupted main-currency change that can't be decoded. SwiftUI's `@FetchRequest` doesn't expose its errors, so lists fed that way are only covered by the store-load events.
+
+Each event is named after its call site, for example `Reading data failed in DataController.results`. The function name comes from the source code, not from anything the person typed. Events are grouped by site, entity, error domain and code, and they carry these tags so you can search for them:
+
+- `data.site`: the type and function, for example `Accounts.accountKeys`
+- `data.entity`: `Transaction`, `Category`, `Backup`, `PersistentHistory` and so on
+- `data.error`: `domain:code`, for example `NSCocoaErrorDomain:134060`
+
+The `data_integrity` context adds `operation` (fetch, count, history, list, decode), `occurrence`, `outOfSpace`, `process` (the app or an extension), and the domain and code chain.
+
+A store that can't be read fails on every screen many times a second, so the reporting is throttled per launch. The first failure at each site is captured, up to 5 events in a launch. After that, and for repeats, a breadcrumb is left on the 2nd, 10th, 100th… occurrence. Extensions queue their events in the app group like the other integrity records, and the app forwards them.
 
 ## iCloud with no account
 

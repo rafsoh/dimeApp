@@ -166,7 +166,17 @@ struct BackupStore {
     }
 
     func list() -> [BackupSummary] {
-        let urls = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        let urls: [URL]
+        do {
+            urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        } catch {
+            // No folder yet just means no backups. Anything else hides backups that are there.
+            let nsError = error as NSError
+            if !(nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError) {
+                DataIntegrityLog.readFailed(error, entity: "Backup", operation: "list")
+            }
+            urls = []
+        }
         return urls.compactMap(Self.summary(for:)).sorted { $0.createdAt > $1.createdAt }
     }
 

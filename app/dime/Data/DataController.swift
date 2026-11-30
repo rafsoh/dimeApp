@@ -970,7 +970,7 @@ class DataController: ObservableObject {
 
         context.perform {
             let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-            let count = try? context.count(for: request)
+            let count = context.countReportingFailure(for: request)
 
             DispatchQueue.main.async {
                 completion(count)
@@ -986,8 +986,15 @@ class DataController: ObservableObject {
             var deletesByAuthor: [String: Int] = [:]
             let request = NSPersistentHistoryChangeRequest.fetchHistory(after: date)
 
-            if let result = try? context.execute(request) as? NSPersistentHistoryResult,
-               let transactions = result.result as? [NSPersistentHistoryTransaction] {
+            let result: NSPersistentHistoryResult?
+            do {
+                result = try context.execute(request) as? NSPersistentHistoryResult
+            } catch {
+                DataIntegrityLog.readFailed(error, entity: "PersistentHistory", operation: "history")
+                result = nil
+            }
+
+            if let transactions = result?.result as? [NSPersistentHistoryTransaction] {
                 for transaction in transactions {
                     let deletes = (transaction.changes ?? []).filter {
                         $0.changeType == .delete && $0.changedObjectID.entity.name == "Transaction"
@@ -1186,7 +1193,7 @@ class DataController: ObservableObject {
 
         for fetchRequest in fetchRequests {
             fetchRequest.includesPropertyValues = false
-            let objects = (try? context.fetch(fetchRequest)) as? [NSManagedObject] ?? []
+            let objects = context.fetchReportingFailure(fetchRequest) as? [NSManagedObject] ?? []
             objects.forEach(context.delete)
         }
 
@@ -1664,7 +1671,7 @@ class DataController: ObservableObject {
 
     func accountCount() -> Int {
         let request: NSFetchRequest<Account> = Account.fetchRequest()
-        return (try? container.viewContext.count(for: request)) ?? 0
+        return container.viewContext.countReportingFailure(for: request) ?? 0
     }
 
     enum AccountNameError {
@@ -1792,7 +1799,7 @@ class DataController: ObservableObject {
     func transactionCount(in choice: AccountChoice) -> Int {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = choice.predicate
-        return (try? container.viewContext.count(for: request)) ?? 0
+        return container.viewContext.countReportingFailure(for: request) ?? 0
     }
 
     // MARK: Transfers
@@ -2047,14 +2054,19 @@ class DataController: ObservableObject {
         request.fetchLimit = 1
         request.predicate = NSPredicate(format: "id = %@", id as CVarArg)
 
+        let match: Category?
         do {
-            guard let foundCategory = try container.viewContext.fetch(request).first else {
-                throw CustomError.notFound
-            }
-            return foundCategory
+            match = try container.viewContext.fetch(request).first
         } catch {
+            // Shortcuts show "not found" either way; only a failed read is reported.
+            DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch")
             throw CustomError.notFound
         }
+
+        guard let foundCategory = match else {
+            throw CustomError.notFound
+        }
+        return foundCategory
     }
 
     func getAllBudgets() -> [Budget] {
@@ -2069,14 +2081,19 @@ class DataController: ObservableObject {
         request.fetchLimit = 1
         request.predicate = NSPredicate(format: "id = %@", id as CVarArg)
 
+        let match: Budget?
         do {
-            guard let foundBudget = try container.viewContext.fetch(request).first else {
-                throw CustomError.notFound
-            }
-            return foundBudget
+            match = try container.viewContext.fetch(request).first
         } catch {
+            // Shortcuts show "not found" either way; only a failed read is reported.
+            DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch")
             throw CustomError.notFound
         }
+
+        guard let foundBudget = match else {
+            throw CustomError.notFound
+        }
+        return foundBudget
     }
 
     func categoryCheck(name: String, emoji: String, income: Bool) -> (error: CategoryError, order: Int64) {
@@ -3385,14 +3402,7 @@ class DataController: ObservableObject {
         }
 
         let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
-
-        do {
-            return try container.viewContext.count(for: request)
-        } catch {
-            let nsError = error as NSError
-            logger.error("Counting \(entityName, privacy: .public) failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
-            return nil
-        }
+        return container.viewContext.countReportingFailure(for: request)
     }
 
     private struct StoreFileFacts {
@@ -3538,9 +3548,15 @@ class DataController: ObservableObject {
         }
     }
 
-    /// Fetches in the view context, or in `context` (on its queue) when given.
-    func results<T: NSManagedObject>(for fetchRequest: NSFetchRequest<T>, in context: NSManagedObjectContext? = nil) -> [T] {
-        return (try? (context ?? container.viewContext).fetch(fetchRequest)) ?? []
+    /// Fetches in the view context, or in `context` (on its queue) when given. A failure is reported to Sentry under
+    /// the caller's name (`file` and `function`), since the screen it feeds would otherwise just look empty.
+    func results<T: NSManagedObject>(
+        for fetchRequest: NSFetchRequest<T>,
+        in context: NSManagedObjectContext? = nil,
+        file: String = #fileID,
+        function: String = #function
+    ) -> [T] {
+        (context ?? container.viewContext).fetchReportingFailure(fetchRequest, file: file, function: function)
     }
 }
 

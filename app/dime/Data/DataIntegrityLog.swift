@@ -8,6 +8,7 @@
 //
 
 import CloudKit
+import CoreData
 import Foundation
 import os
 
@@ -148,6 +149,9 @@ enum DataIntegrityLog {
         var failureDomain: String?
         var failureCode: Int?
         var failureChain: String?
+        /// Searchable Sentry tags and a grouping override. Optional so records queued by an older build still decode.
+        var tags: [String: String]?
+        var fingerprint: [String]?
     }
 
     private static func deliver(
@@ -158,7 +162,9 @@ enum DataIntegrityLog {
         flags: [String: Bool],
         tokens: [String: String],
         persist: Bool,
-        chain: String? = nil
+        chain: String? = nil,
+        tags: [String: String]? = nil,
+        fingerprint: [String]? = nil
     ) {
         var safeTokens = tokens.mapValues(safeToken)
         safeTokens["process"] = processToken
@@ -176,7 +182,9 @@ enum DataIntegrityLog {
             tokens: safeTokens,
             failureDomain: summary?.domain,
             failureCode: summary?.code,
-            failureChain: summary?.chain ?? chain
+            failureChain: summary?.chain ?? chain,
+            tags: tags?.mapValues(safeToken),
+            fingerprint: fingerprint?.map(safeToken)
         )
 
         logLocally(record)
@@ -209,6 +217,12 @@ enum DataIntegrityLog {
         if record.capture {
             let sendEvent: (Scope) -> Void = { scope in
                 scope.setContext(value: eventContext(from: record), key: "data_integrity")
+                for (key, value) in record.tags ?? [:] {
+                    scope.setTag(value: value, key: key)
+                }
+                if let fingerprint = record.fingerprint {
+                    scope.setFingerprint(fingerprint)
+                }
             }
 
             if let domain = record.failureDomain, let code = record.failureCode {
@@ -256,6 +270,95 @@ enum DataIntegrityLog {
         return context
     }
     #endif
+
+    // MARK: - Failed reads
+
+    enum ReadFailureReport: Equatable {
+        case capture
+        case breadcrumb(occurrence: Int)
+        case skip
+    }
+
+    /// A store that can't be read fails every fetch on every screen, many times a second. Only the first few
+    /// distinct failures in a launch become events, so a few people with a broken store can't use up the quota.
+    static let maximumCapturedReadFailuresPerLaunch = 5
+
+    private static var readFailureOccurrences: [String: Int] = [:]
+    private static var capturedReadFailures = 0
+
+    /// A fetch or count that failed, which the interface would otherwise show as no data. `file` and `function`
+    /// name the call site, so each place that loses data is its own Sentry issue, searchable by the `data.site` tag.
+    static func readFailed(
+        _ error: Error,
+        entity: String?,
+        operation: String,
+        file: String = #fileID,
+        function: String = #function
+    ) {
+        let summary = failureSummary(for: error)
+        let site = siteToken(file: file, function: function)
+        let entityToken = safeToken(entity ?? "none")
+        let key = "\(site).\(entityToken).\(summary.domain).\(summary.code)"
+
+        lock.lock()
+        let occurrence = (readFailureOccurrences[key] ?? 0) + 1
+        readFailureOccurrences[key] = occurrence
+        let report = readFailureReport(occurrence: occurrence, capturedSoFar: capturedReadFailures)
+        if report == .capture {
+            capturedReadFailures += 1
+        }
+        lock.unlock()
+
+        let tokens = ["site": site, "entity": entityToken, "operation": operation, "failureDomain": summary.domain]
+        let numbers = ["failureCode": summary.code, "occurrence": occurrence]
+
+        switch report {
+        case .capture:
+            deliver(
+                message: "Reading data failed in \(site)",
+                capture: true,
+                error: nil,
+                numbers: numbers,
+                flags: ["outOfSpace": isOutOfSpace(error)],
+                tokens: tokens,
+                persist: true,
+                chain: summary.chain,
+                tags: [
+                    "data.site": site,
+                    "data.entity": entityToken,
+                    "data.error": "\(summary.domain):\(summary.code)"
+                ],
+                fingerprint: ["data-read-failed", site, entityToken, summary.domain, String(summary.code)]
+            )
+        case .breadcrumb:
+            deliver(message: "reading data failed", capture: false, error: nil, numbers: numbers, flags: [:], tokens: tokens, persist: false, chain: summary.chain)
+        case .skip:
+            break
+        }
+    }
+
+    /// Captured the first time a failure is seen in a launch, while under the launch's cap. Repeats are breadcrumbs
+    /// on the 2nd, 10th, 100th… time, so a failing list doesn't push the load and sync trail out of the 100 Sentry keeps.
+    static func readFailureReport(occurrence: Int, capturedSoFar: Int) -> ReadFailureReport {
+        if occurrence == 1 {
+            return capturedSoFar < maximumCapturedReadFailuresPerLaunch ? .capture : .breadcrumb(occurrence: 1)
+        }
+
+        var milestone = occurrence
+        while milestone >= 10, milestone % 10 == 0 {
+            milestone /= 10
+        }
+        return occurrence == 2 || milestone == 1 ? .breadcrumb(occurrence: occurrence) : .skip
+    }
+
+    /// "DataController.results" for `#fileID` "dime/DataController.swift" and `#function` "results(for:in:file:function:)".
+    /// Both are written in the source, never by the person.
+    static func siteToken(file: String, function: String) -> String {
+        let fileName = file.split(separator: "/").last.map(String.init) ?? file
+        let type = fileName.hasSuffix(".swift") ? String(fileName.dropLast(6)) : fileName
+        let name = function.split(separator: "(").first.map(String.init) ?? function
+        return safeToken("\(type).\(name)")
+    }
 
     // MARK: - App group queue
 
@@ -419,5 +522,35 @@ enum DataIntegrityLog {
             return "redacted"
         }
         return trimmed
+    }
+}
+
+extension NSManagedObjectContext {
+    /// Fetches, or reports the failure to Sentry and returns nothing. For reads whose callers would show an empty list.
+    func fetchReportingFailure<T: NSFetchRequestResult>(
+        _ request: NSFetchRequest<T>,
+        file: String = #fileID,
+        function: String = #function
+    ) -> [T] {
+        do {
+            return try fetch(request)
+        } catch {
+            DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch", file: file, function: function)
+            return []
+        }
+    }
+
+    /// Counts, or reports the failure to Sentry and returns nil.
+    func countReportingFailure<T: NSFetchRequestResult>(
+        for request: NSFetchRequest<T>,
+        file: String = #fileID,
+        function: String = #function
+    ) -> Int? {
+        do {
+            return try count(for: request)
+        } catch {
+            DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "count", file: file, function: function)
+            return nil
+        }
     }
 }
