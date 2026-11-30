@@ -8,8 +8,6 @@ import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.data.prefs.SettingsStore
 import com.rafaelsoh.dime.domain.TransactionDraft
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,8 +30,8 @@ data class TransactionState(
     val haptics: Int = 1,
     /** 1 Sunday … 7 Saturday, for the calendar. */
     val firstWeekday: Int = 1,
-    /** Shows "Missing Amount" for a moment after saving without one. */
-    val missingAmount: Boolean = false,
+    /** How many saves were refused for having no amount; each one shows "Missing Amount" for a moment. */
+    val refusedSaves: Int = 0,
     /** Saved or deleted, so the page closes. */
     val done: Boolean = false,
 ) {
@@ -48,9 +46,8 @@ data class TransactionState(
 class TransactionViewModel(private val dao: DimeDao, settings: SettingsStore, editingId: String?) : ViewModel() {
     private var original: Transaction? = null
     private val draft = MutableStateFlow<TransactionDraft?>(null)
-    private val missingAmount = MutableStateFlow(false)
+    private val refusedSaves = MutableStateFlow(0)
     private val done = MutableStateFlow(false)
-    private var toast: Job? = null
 
     init {
         viewModelScope.launch {
@@ -71,7 +68,7 @@ class TransactionViewModel(private val dao: DimeDao, settings: SettingsStore, ed
     ) { draft, categories, incomeTracking, haptics, firstWeekday ->
         TransactionState(draft, original, categories, incomeTracking, haptics, firstWeekday)
     }
-        .combine(missingAmount) { state, missingAmount -> state.copy(missingAmount = missingAmount) }
+        .combine(refusedSaves) { state, refused -> state.copy(refusedSaves = refused) }
         .combine(done) { state, done -> state.copy(done = done) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -82,7 +79,7 @@ class TransactionViewModel(private val dao: DimeDao, settings: SettingsStore, ed
     fun save(): Boolean {
         val draft = draft.value ?: return false
         if (draft.missingAmount) {
-            showMissingAmount()
+            refusedSaves.update { it + 1 }
             return false
         }
 
@@ -115,15 +112,6 @@ class TransactionViewModel(private val dao: DimeDao, settings: SettingsStore, ed
         viewModelScope.launch {
             dao.delete(transaction)
             done.value = true
-        }
-    }
-
-    private fun showMissingAmount() {
-        toast?.cancel()
-        missingAmount.value = true
-        toast = viewModelScope.launch {
-            delay(2_000)
-            missingAmount.value = false
         }
     }
 }

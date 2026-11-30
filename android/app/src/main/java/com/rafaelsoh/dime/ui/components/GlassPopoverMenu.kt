@@ -81,9 +81,9 @@ fun GlassPopoverMenu(
     }
 }
 
-/** iOS `GlassPopoverRow`: a title, with a checkmark when [selected]. */
+/** iOS `GlassPopoverRow`: a title, an optional detail, and a checkmark when [selected]. */
 @Composable
-fun GlassPopoverRow(title: String, onClick: () -> Unit, selected: Boolean = false) {
+fun GlassPopoverRow(title: String, onClick: () -> Unit, selected: Boolean = false, detail: String? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -97,11 +97,13 @@ fun GlassPopoverRow(title: String, onClick: () -> Unit, selected: Boolean = fals
     ) {
         Text(title, style = appFont(18.5.sp, FontWeight.Medium), color = Dime.colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
+        if (detail != null) Text(detail, style = appFont(18.5.sp), color = Dime.colors.subtitleText, maxLines = 1)
+        // iOS: the checkmark is 88% of the title size, semibold.
         Icon(
             painterResource(R.drawable.ic_sf_checkmark),
             contentDescription = null,
             tint = Dime.colors.primaryText,
-            modifier = Modifier.size(21.dp).alpha(if (selected) 1f else 0f),
+            modifier = Modifier.size(17.dp).alpha(if (selected) 1f else 0f),
         )
     }
 }

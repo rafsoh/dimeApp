@@ -80,7 +80,7 @@ internal fun RepeatMenu(repeat: Repeat?, onRepeatChange: (Repeat?) -> Unit, onCu
             tint = if (repeat != null) colors.incomeGreen.copy(alpha = 0.2f) else colors.glassTint,
         )
         if (open) {
-            GlassPopoverMenu(onDismiss = { open = false }, alignEnd = true) {
+            GlassPopoverMenu(onDismiss = { open = false }, alignment = Alignment.End) {
                 presets.forEach { (title, preset) ->
                     GlassPopoverRow(title, selected = repeat == preset, onClick = {
                         onRepeatChange(preset)

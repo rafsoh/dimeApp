@@ -15,18 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.ui.theme.Dime
-import com.rafaelsoh.dime.ui.theme.DimeColors
 import com.rafaelsoh.dime.ui.theme.appFont
-
-/** iOS `Color.glassTint`, the fill of Liquid Glass controls; Android draws it flat. */
-val DimeColors.glassTint: Color get() = primaryText.copy(alpha = 0.1f)
 
 /** iOS `GlassCapsuleButton`: a title and a trailing symbol in a 44-point glass capsule. */
 @Composable

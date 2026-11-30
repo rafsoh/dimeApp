@@ -38,6 +38,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -181,8 +182,16 @@ private fun TransactionPage(
                     RepeatMenu(draft.repeat, onRepeatChange = { repeat -> onChange { it.copy(repeat = repeat) } }, onCustom = { open(Sheet.CustomRepeat) })
                 }
             }
+            // "Missing Amount" shows for 2 seconds after each refused save.
+            var missingAmount by remember { mutableStateOf(false) }
+            LaunchedEffect(state.refusedSaves) {
+                if (state.refusedSaves == 0) return@LaunchedEffect
+                missingAmount = true
+                delay(2_000)
+                missingAmount = false
+            }
             AnimatedContent(
-                targetState = state.missingAmount,
+                targetState = missingAmount,
                 transitionSpec = { (fadeIn() + slideInVertically { -it }) togetherWith (fadeOut() + slideOutVertically { -it }) },
                 label = "toast",
             ) { missingAmount ->

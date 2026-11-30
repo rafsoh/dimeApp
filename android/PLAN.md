@@ -126,17 +126,22 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] First-launch defaults and suggested categories (with the welcome screen, phase 6)
 - [ ] Account scopes and the account filter's logic (with Budget and Insights)
 
-### Phase 2: Entering transactions (`ui/transaction/`): [~] in progress (owner: subagent, worktree)
-- [ ] `TransactionView`: expense/income toggle, amount display, note field, date and time row, category chip,
-      repeat button, delete key (`TransactionView.swift`)
-- [ ] `NumberPad` with both number entry types (`NumberPad.swift`, `numberEntryType`)
-- [ ] Category picker sheet (`TransactionCategoryPicker.swift`)
-- [ ] Date and time picker, recurring options sheet
+### Phase 2: Entering transactions (`ui/transaction/`)
+- [x] `TransactionView`: kind menu (and sideways swipe), amount, note (50 characters), date and time, category
+      chip, repeat menu with custom intervals, validation ("Missing Amount", note defaults to the category)
+- [x] `NumberPad`, both entry types, with the entry state machine in exact decimals (`domain/AmountEntry.kt`)
+- [x] Category picker sheet, date and time picker, custom repeat sheet
+- [x] Edit and delete, including transfers (both legs), with the shared `ConfirmationSheet`
+- [x] Shared: `Glass.kt` (glass tint, `GlassIconButton`), `Sheet.kt` (`DimeSheet`, `SheetHeader`,
+      `ConfirmationSheet`), and SF Symbol stand-ins `ic_sf_*`
+- [x] Wired to the tab bar's add button and to Log's edit
 - [ ] Currency picker and conversion note (`CurrencyPicker.swift`, `ConversionNote.swift`)
-- [ ] Account picker and transfers
+- [ ] Account picker and the account chip on the date line; creating transfers; remembering the last account
 - [ ] Suggested transactions (`SuggestedTransactions.swift`)
-- [ ] Edit and delete existing transactions, including the delete confirmation (`DeleteTransactionAlert`)
-- [ ] Confetti on the first save (`confetti` setting)
+- [ ] Calculator (`showCalculator`, off by default on iOS)
+- [ ] Confetti on saving (`confetti` setting)
+- [ ] Category picker's edit button and "New Category" (with phase 6)
+- [ ] Time picker: a Material dialog stands in for iOS's compact wheel; restyle
 
 ### Phase 3: Log tab (`ui/log/`)
 - [x] `LogView`: summary header (net, income or spent over today … all time: `logInsightsTimeFrame`,
@@ -150,7 +155,6 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] Filter menu (category, account, period, repeating, type, upcoming) and the account filter
 - [ ] Line graph (`LineGraph.swift`, `logViewLineGraph`)
 - [ ] Save a day as a photo (`SingleTransactionPhotoView.swift`)
-- [ ] Unify `ui/log/DeleteConfirmation.kt` with phase 2's delete alert
 - [ ] Exchange rates fetched in the background reach the log on the next minute tick; make `ExchangeRateStore`
       observable if that's noticeable
 
@@ -233,6 +237,9 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - Sentry on Android: yes or no?
 
 ## Progress log
+- 2026-11-30: Transaction entry merged and wired in. Merged the two agents' duplicate glass menus and delete
+  confirmations into one each; moved the "Missing Amount" timer from the ViewModel to the screen, which made a
+  racy test deterministic. 93 tests.
 - 2026-11-30: Log tab merged (matches iOS closely; search and filter deferred). Fixed repeating transfers
   logging pairs that shared one transfer id. 69 tests.
 - 2026-11-30: Phase 1's core done: new data model, DAO, backups, periods, money formatting, currency

@@ -71,7 +71,7 @@ class TransactionViewModelTest {
         viewModel.loaded()
 
         assertFalse(viewModel.save())
-        viewModel.state.filterNotNull().first { it.missingAmount }
+        viewModel.state.filterNotNull().first { it.refusedSaves == 1 }
         assertTrue(dao.transactions().first().isEmpty())
     }
 

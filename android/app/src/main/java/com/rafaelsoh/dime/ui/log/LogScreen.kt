@@ -43,6 +43,7 @@ import com.rafaelsoh.dime.domain.isTransfer
 import com.rafaelsoh.dime.domain.signedText
 import com.rafaelsoh.dime.domain.title
 import com.rafaelsoh.dime.ui.components.CategoryIcon
+import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.EmptyStateView
 import com.rafaelsoh.dime.ui.components.RowAction
 import com.rafaelsoh.dime.ui.components.TransactionRow
@@ -136,9 +137,16 @@ fun LogContent(
                 }
 
                 deletion?.let {
-                    DeleteConfirmation(it, onDismiss = { deletion = null }) {
-                        if (it.stopsRepeating) onStopRepeating(it.transaction) else onDelete(it.transaction)
-                    }
+                    ConfirmationSheet(
+                        title = if (it.stopsRepeating) "Stop Recurring?" else "Delete '${it.title}'?",
+                        message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else "This action cannot be undone.",
+                        destructiveTitle = if (it.stopsRepeating) "Confirm" else "Delete",
+                        onConfirm = {
+                            deletion = null
+                            if (it.stopsRepeating) onStopRepeating(it.transaction) else onDelete(it.transaction)
+                        },
+                        onDismiss = { deletion = null },
+                    )
                 }
             }
         }

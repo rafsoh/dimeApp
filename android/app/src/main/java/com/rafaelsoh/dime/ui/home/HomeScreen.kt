@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.rafaelsoh.dime.ui.components.PlaceholderScreen
 import com.rafaelsoh.dime.ui.log.LogScreen
+import com.rafaelsoh.dime.ui.transaction.TransactionScreen
 import com.rafaelsoh.dime.ui.theme.Dime
 
 /** iOS `HomeView`: the current tab's screen with the custom tab bar floating over its bottom. */
@@ -42,5 +43,6 @@ fun HomeScreen() {
         )
     }
 
-    // TODO(P2 TransactionView): the add/edit sheet.
+    if (addTransaction) TransactionScreen(editingId = null, onDismiss = { addTransaction = false })
+    editing?.let { id -> TransactionScreen(editingId = id, onDismiss = { editing = null }) }
 }
