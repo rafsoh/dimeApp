@@ -50,6 +50,8 @@ object Keys {
     val showUpcomingTransactionsWhenUpcoming = flag("showUpcomingTransactionsWhenUpcoming", false)
     /** Rows show the category instead of the time. */
     val swapTimeLabel = flag("swapTimeLabel", false)
+    /** Insights' time frame: 1 week, 2 month, 3 year. */
+    val chartTimeFrame = number("chartTimeFrame", 1)
 }
 
 class SettingsStore(private val context: Context) {

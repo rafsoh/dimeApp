@@ -66,6 +66,28 @@ object Samples {
     /** Cash moved from Main to Savings this morning: both legs. */
     val transfer = transferLegs("TR1", "100", "ATM", 0, 8, 5)
 
+    /** Seven weeks of spending and two salaries up to [TODAY], for Insights. */
+    val history = transactions + listOf(
+        spend("H1", "18.4", food, "Lunch", 5, 12, 30),
+        spend("H2", "62", family, "Groceries", 6, 18, 0),
+        spend("H3", "9.8", transport, "Bus card", 8, 8, 0),
+        spend("H4", "120", rent, "Utilities", 9, 10, 0),
+        spend("H5", "3000", salary, "Salary", 10, 9, 0, income = true),
+        spend("H6", "24.5", food, "Dinner", 11, 20, 0),
+        spend("H7", "15.2", transport, "Taxi", 13, 23, 10),
+        spend("H8", "33", food, "Brunch", 15, 11, 0),
+        spend("H9", "48.9", family, "Birthday gift", 17, 16, 0),
+        spend("H10", "11", food, "Coffee beans", 19, 9, 30),
+        spend("H11", "80", transport, "Petrol", 21, 17, 45),
+        spend("H12", "27.3", food, "Takeaway", 24, 19, 0),
+        spend("H13", "56", family, "Dinner out", 30, 20, 0),
+        spend("H14", "19.9", food, "Lunch", 34, 12, 15),
+        spend("H15", "1200", rent, "Rent", 38, 9, 0),
+        spend("H16", "3000", salary, "Salary", 41, 9, 0, income = true),
+        spend("H17", "22", transport, "Taxi", 45, 22, 30),
+        spend("H18", "41", food, "Groceries", 49, 18, 0),
+    )
+
     /** Repeating transactions, next due after [TODAY]: a monthly subscription and a weekly transfer. */
     val repeating = listOf(
         Transaction(
