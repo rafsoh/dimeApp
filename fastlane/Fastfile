@@ -5,8 +5,8 @@
 # ASC_ISSUER_ID in ~/.appstoreconnect/testflight.env, key at
 # ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8.
 #
-# CI has no home-directory key. The same variables may be set in the environment,
-# with ASC_KEY_P8 holding the .p8 contents or base64 of that file. The key is
+# CI has no home-directory key. The same names are repository secrets:
+# ASC_KEY_ID, ASC_ISSUER_ID, and ASC_KEY_P8 (the .p8 PEM text). The key is
 # written to a 0600 file outside the repo and is never printed.
 
 require "fileutils"

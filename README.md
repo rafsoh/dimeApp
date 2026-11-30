@@ -74,20 +74,20 @@ Merges to `main` are archived and sent to TestFlight by GitHub Actions. The secr
 
 One upload runs at a time. An upload that has started is left to finish.
 
-The lane is `fastlane ios testflight`. On a Mac it reads the same API key as the metadata lanes (`~/.appstoreconnect/testflight.env` and `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`). On CI those values come from the repository secrets below. The `.p8` can be the file contents or base64 of the file. It is written to a private temp file for `xcodebuild` and is not printed.
+The lane is `fastlane ios testflight`. On a Mac it reads the same API key as the metadata lanes (`~/.appstoreconnect/testflight.env` and `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`). On CI it reads the repository secrets below. `ASC_KEY_P8` is written to a private temp file for `xcodebuild` and is never printed.
 
 ### Repository secrets
 
-Create these on `rafsoh/dimeApp` under Settings → Secrets and variables → Actions → New repository secret. They are repository secrets, not environment secrets shared with forks.
+These secrets are already set on `rafsoh/dimeApp`. The workflow uses these names:
 
 | Secret | Value |
 | --- | --- |
 | `ASC_KEY_ID` | App Store Connect API key ID |
-| `ASC_ISSUER_ID` | Issuer ID shown at the top of the API keys page |
-| `ASC_KEY_P8` | The `.p8` file, or base64 of that file |
-| `SENTRY_AUTH_TOKEN` | Sentry organization token with `project:releases` for `dime-1x` / `dime-ios`. See [SENTRY.md](SENTRY.md). |
+| `ASC_ISSUER_ID` | Issuer ID from the API keys page |
+| `ASC_KEY_P8` | The `.p8` file as PEM text, including the `-----BEGIN PRIVATE KEY-----` line |
+| `SENTRY_AUTH_TOKEN` | Sentry org:ci token for `dime-1x` / `dime-ios`. See [SENTRY.md](SENTRY.md). |
 
-From a checkout of the private key, the same values can be set with the GitHub CLI:
+They live under Settings → Secrets and variables → Actions. To replace one:
 
 ```sh
 printf '%s' 'YOUR_KEY_ID' | gh secret set ASC_KEY_ID --repo rafsoh/dimeApp
@@ -96,13 +96,7 @@ gh secret set ASC_KEY_P8 --repo rafsoh/dimeApp < AuthKey_YOUR_KEY_ID.p8
 printf '%s' 'YOUR_SENTRY_TOKEN' | gh secret set SENTRY_AUTH_TOKEN --repo rafsoh/dimeApp
 ```
 
-Base64 is accepted for the key file when pasting into the GitHub form is awkward:
-
-```sh
-base64 < AuthKey_YOUR_KEY_ID.p8 | gh secret set ASC_KEY_P8 --repo rafsoh/dimeApp
-```
-
-`SENTRY_AUTH_TOKEN` is what the Release archive uses to upload dSYMs. The build still succeeds when it is missing; crash reports from that build stay unsymbolicated. The other three secrets are required, and the job stops before archiving when one of them is absent.
+`ASC_KEY_P8` is the PEM file itself. `SENTRY_AUTH_TOKEN` is passed through to the Release archive for dSYM upload. The archive still succeeds when that token is missing; crash reports from that build stay unsymbolicated. The three App Store Connect secrets are required, and the job stops before archiving when one of them is absent.
 
 ### One-time Apple setup
 

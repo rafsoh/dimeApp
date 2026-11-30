@@ -150,7 +150,7 @@ brew install getsentry/tools/sentry
 
 ### CI
 
-`.github/workflows/testflight.yml` archives the `dime` scheme on every merge to `main` and uploads it to TestFlight. That archive is a Release build, so this script runs. The workflow installs sentry-cli (`brew install getsentry/tools/sentry`) and passes the `SENTRY_AUTH_TOKEN` repository secret into the archive step as `SENTRY_AUTH_TOKEN`. The secret is listed with the App Store Connect secrets in the TestFlight section of [README.md](README.md).
+`.github/workflows/testflight.yml` archives the `dime` scheme on every merge to `main` and uploads it to TestFlight. That archive is a Release build, so this script runs. The workflow installs sentry-cli (`brew install getsentry/tools/sentry`) and passes the existing repository secret `SENTRY_AUTH_TOKEN` (the Sentry org:ci token) into the archive step as `SENTRY_AUTH_TOKEN`. That secret is listed with the App Store Connect secrets in the TestFlight section of [README.md](README.md).
 
 `.github/workflows/ios.yml` runs tests in Debug and does not upload symbols. There is no Xcode Cloud `ci_scripts` directory. An Xcode Cloud archive would use the same variable: a secret environment variable named `SENTRY_AUTH_TOKEN` on the workflow, and `brew install getsentry/tools/sentry` in `ci_scripts/ci_post_clone.sh`, because the image may not include the CLI.
 

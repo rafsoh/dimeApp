@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "base64"
 require "fileutils"
 require "tmpdir"
 
@@ -153,18 +152,13 @@ module TestflightCI
     redacted
   end
 
+  # ASC_KEY_P8 is the .p8 file itself: PEM text, including the BEGIN line.
   def decode_asc_p8(material)
-    raise ArgumentError, "ASC_KEY_P8 is empty. Set it to the .p8 file contents or to base64 of that file." if material.nil? || material.strip.empty?
+    raise ArgumentError, "ASC_KEY_P8 is empty. Set it to the .p8 file's PEM text." if material.nil? || material.strip.empty?
 
-    stripped = material.strip
-    if stripped.include?("PRIVATE KEY")
-      pem = stripped
-    else
-      decoded = Base64.decode64(stripped)
-      unless decoded.include?("PRIVATE KEY")
-        raise ArgumentError, "ASC_KEY_P8 is not a PEM private key and not base64 of one."
-      end
-      pem = decoded
+    pem = material.strip
+    unless pem.include?("-----BEGIN PRIVATE KEY-----")
+      raise ArgumentError, "ASC_KEY_P8 must be the .p8 PEM text, starting with -----BEGIN PRIVATE KEY-----."
     end
     pem.end_with?("\n") ? pem : "#{pem}\n"
   end
@@ -335,12 +329,12 @@ if File.expand_path($PROGRAM_NAME) == File.expand_path(__FILE__)
 
   pem = "-----BEGIN PRIVATE KEY-----\ndGVzdGtleW1hdGVyaWFsMTIz\n-----END PRIVATE KEY-----\n"
   assert_eq(TestflightCI.decode_asc_p8(pem), pem, "raw pem")
-  assert_eq(TestflightCI.decode_asc_p8(Base64.strict_encode64(pem)), pem, "base64 pem")
+  assert_eq(TestflightCI.decode_asc_p8(pem.strip), pem, "pem without trailing newline")
   begin
-    TestflightCI.decode_asc_p8("not a key")
-    raise "decode should have failed"
-  rescue ArgumentError
-    # expected, and the message must not echo the input
+    TestflightCI.decode_asc_p8("bm90IGEga2V5")
+    raise "non-pem key material should have failed"
+  rescue ArgumentError => e
+    raise "error echoed the secret" if e.message.include?("bm90IGEga2V5")
   end
 
   redacted = TestflightCI.redact("token dGVzdGtleW1hdGVyaWFsMTIz end", [pem])

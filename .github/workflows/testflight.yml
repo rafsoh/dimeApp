@@ -136,6 +136,7 @@ jobs:
 
       - name: Archive and upload
         env:
+          # ASC_KEY_P8 is the .p8 PEM text. SENTRY_AUTH_TOKEN is the org:ci token.
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
