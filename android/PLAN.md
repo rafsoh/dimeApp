@@ -3,7 +3,11 @@
 This file is the source of truth for the Android port. Read it before starting any Android work, and update it in
 the same commit as the work. Tick items off, add notes, and log decisions at the bottom.
 
-**Goal:** a Kotlin and Jetpack Compose app that looks and behaves identically to the iOS app. There is no sync
+**Goal:** a Kotlin and Jetpack Compose app that looks and behaves identically to the iOS app.
+
+**Standard:** the best-quality code, simplicity and minimalism at all costs. Fewer lines, fewer types, fewer
+settings. Port behaviour, not iOS's workarounds: anything that exists only because of iCloud, Core Data, or
+UIKit/SwiftUI limits is left out and noted in Decisions. There is no sync
 between iOS and Android. The one cross-platform piece is the backup file, which moves people from iPhone to
 Android. Dual-screen and foldable support (iOS "Duo" vertical bar) is out of scope.
 
@@ -39,12 +43,16 @@ cd android
   sizes, corner radii, font sizes and weights, opacities) one to one. iOS points = dp, and iOS font points = sp.
 - **Colours:** `Dime.colors.<name>` mirrors `Color.<Name>` (`ui/theme/Colors.kt`, light and dark from the asset
   catalog). Category colours are hex strings, parsed with `hexColor()`.
-- **Fonts:** `appFont(size, weight)` mirrors `Font.app(size:weight:)`. `appFont(TextStyleSize.X)` mirrors
-  `Font.app(.x)`. The user's font choice comes through `LocalAppFont`.
+- **Font:** Allo only. `appFont(size, weight)` mirrors `Font.app(size:weight:)` (iOS points = sp).
 - **Icons:** Iconsax SVGs from the asset catalog are converted by `tools/svg2vector.py` (`R.drawable.ic_*`,
   `R.drawable.tab_*`). SF Symbols can't ship on Android. Draw a close vector by hand
   (`res/drawable/ic_sf_<name>.xml`, see `ic_plus_bold.xml`), or use a Material Symbol, and note which.
-- **Settings:** `Keys.<name>` uses the same key and default as the iOS `@AppStorage`. Add new keys there.
+- **Settings:** `Keys.<name>` uses the same key and default as the iOS `@AppStorage`. Add keys only when a
+  ported screen uses them.
+- **Data:** everything goes through `DimeDao` (`data/db/Daos.kt`): flows to read, and atomic operations to
+  write. Money is `BigDecimal`: compare with `compareTo` or normalise with `normalized()`, and never use
+  `Double` for amounts except in the iOS backup format. Dates are `Instant`; a transaction's day comes from
+  its date in the device's zone. Periods and money formatting are in `domain/`.
 - **Haptics:** `LocalHapticFeedback` with the closest type, and respect the `haptics` setting.
 - **Strings:** English inline for now, then all moved to `strings.xml` in phase 7. Keep the iOS English text
   exactly (it's the key for the 28 translations).
@@ -75,12 +83,10 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
       compileSdk 37.2)
 - [x] iOS CI ignores `android/**`; Android-only CI workflow
 - [x] Theme: every named colour (light and dark), category palette, budget gradient
-- [x] Fonts: all six iOS choices. SF Pro Rounded and SF Pro are replaced by Google Sans Flex (roundness
-      axis 100 and 0); Allo, Atkinson, Fraunces and Geist Pixel are bundled
+- [x] Font: Allo only (decided after phase 0; the other fonts and the font setting were removed)
 - [x] Icons: 40 Iconsax SVGs converted to vector drawables (`tools/svg2vector.py`)
 - [x] Launcher icon (adaptive, from the iOS 1024 px icon)
-- [x] Room schema = Core Data MainModel 7 (Account, Category, Transaction, Budget, MainBudget,
-      TemplateTransaction), schema exported to `app/schemas`
+- [x] Room schema, exported to `app/schemas` (redesigned in phase 1, see below)
 - [x] Settings store with the iOS keys and defaults
 - [x] iOS-compatible backup JSON codec (Apple reference-date doubles, upper-case UUIDs, `transferID`), with tests
 - [x] Recurrence date maths, with tests
@@ -89,22 +95,25 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [x] JVM screenshot testing (Robolectric and Roborazzi)
 
 ### Phase 1: Core data and domain (do before the screens)
-- [ ] `DimeRepository`: transactions, categories, accounts, budgets, templates, in Kotlin flows
-      (port `DataController.swift`, skipping everything about CloudKit, sync dedupe and integrity logging)
-- [ ] First-launch defaults and the default categories (`ContentView.onAppear`, `WelcomeSheetView`)
-- [ ] Recurring transactions: log due occurrences on launch and resume (`updateRecurringTransactions`)
-- [ ] Time frames: week start (`firstWeekday`), month start (`firstDayOfMonth`), day/week/month/year ranges
-- [ ] Money formatting: currency symbol, cents on/off (`showCents`), sign (`showExpenseOrIncomeSign`),
-      abbreviations (port from `Helper.swift` and `ViewExtension.swift`)
-- [ ] Money summing (port `MoneySummingEquivalenceTests`)
-- [ ] Currencies: `CurrencyConverter`, `CurrencyPreferences`, `ExchangeRateStore` (jsDelivr currency API,
-      cached, with offline fallback), main currency change (`MainCurrencyChange.swift`)
-- [ ] Accounts: Main plus user accounts, transfers (two legs sharing `transferId`), account scopes
-      (`Accounts.swift`)
-- [ ] Backup restore that merges (port `BackupStore.restore`: match by id, then name or emoji, never remove),
-      automatic daily backups to `files/backups/` keeping 14, export and import with the system file picker
-- [ ] Port the iOS logic tests: `CurrencyPreferencesTests`, `BackupRoundTripTests`, `AccountsTests`,
-      `MoneySummingEquivalenceTests` and the rest of `app/dimeTests/` that isn't about Core Data or CloudKit
+- [x] Data model redesigned without iCloud's constraints (`data/db/Entities.kt`):
+  - Main is a real account (`"main"`); every transaction has an account and a currency.
+  - Amounts are exact `BigDecimal`.
+  - The overall budget is the category-less budget (`"overall"`).
+  - No stored day or month.
+  - Deleting a category or account never deletes transactions.
+- [x] `DimeDao`: every query and atomic write. Transfers are saved and deleted whole; deleting a category
+      moves or deletes its transactions; Main can't be deleted; Erase All Data.
+- [x] Repeating transactions: due occurrences are logged on every foreground (`DimeApplication.catchUp`)
+- [x] Periods: day, week (`firstWeekday`), month (`firstDayOfMonth`), year, and shifting (`domain/Periods.kt`)
+- [x] Money formatting in each currency's digits, with cents on or off (`domain/Money.kt`, iOS `MoneyFormatter`)
+- [x] Backups: iOS-format export (`backupOf`), merging restore as a pure function (`restoreRows`), automatic
+      backups every 20 h keeping 14 (`BackupStore`), all tested, including a round trip through the database
+- [~] Currencies: converter and historical exchange rates (`domain/currency/`), in progress (subagent)
+- [ ] Main currency change (`MainCurrencyChange.swift`): decide what's needed. Every Android transaction names
+      its currency, so changing the main currency converts nothing
+- [ ] Backup export and import with the system file picker (UI, with Settings > Backups)
+- [ ] First-launch defaults and suggested categories (with the welcome screen, phase 6)
+- [ ] Account scopes and the account filter's logic (with Budget and Insights)
 
 ### Phase 2: Entering transactions (`ui/transaction/`)
 - [ ] `TransactionView`: expense/income toggle, amount display, note field, date and time row, category chip,
@@ -191,9 +200,11 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 | 2026-11-30 | Monorepo folder `android/`, fully isolated from the iOS build and CI | The Swift code is the reference while porting; it can be split out later with `git subtree split` |
 | 2026-11-30 | No iOS↔Android sync; backups are JSON-compatible both ways; Android Auto Backup covers new phones | Android has no CloudKit equivalent; this covers what people use iCloud for |
 | 2026-11-30 | Look identical to iOS, not Material 3 | Requested. Material is used only for plumbing (text input, sheets), restyled |
-| 2026-11-30 | Google Sans Flex in place of SF Pro Rounded and SF Pro | SF fonts are Apple-licensed. Its ROND axis gives the rounded look; it's OFL |
-| 2026-11-30 | Room with UUID string primary keys, foreign keys with the Core Data deletion rules | Fresh store, no migration history needed; ids match backup refs |
-| 2026-11-30 | Amounts stay `Double` | Same as iOS, so totals and backups match exactly |
+| 2026-11-30 | Allo is the only font; no font setting | Maintainer's call. SF fonts can't ship on Android anyway |
+| 2026-11-30 | New data model rather than a mirror of Core Data (see phase 1) | Most of Core Data's shape and `DataController` exists for CloudKit. Backups keep the iOS format, so nothing is lost |
+| 2026-11-30 | Amounts are `BigDecimal`, stored as decimal text | Exact sums; no Double drift. Doubles appear only in the iOS backup format |
+| 2026-11-30 | Deleting a category or account never cascades to transactions | Robustness: data is only deleted when the user explicitly chooses it |
+| 2026-11-30 | No restore suggestion after apparent data loss, and no relinking of lost accounts | They repaired iCloud sync failures, which can't happen here |
 | 2026-11-30 | Manual DI through `DimeApplication` | The app is small; no need for Hilt's build cost |
 | 2026-11-30 | minSdk 26 | Variable fonts and java.time |
 | 2026-11-30 | Screenshot tests on the JVM (Robolectric and Roborazzi) | No emulator in the cloud sandbox; also gives CI visual artifacts |
@@ -205,5 +216,8 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - Sentry on Android: yes or no?
 
 ## Progress log
+- 2026-11-30: Phase 1 mostly done: new data model, DAO, backups, periods, money formatting; 33 tests.
+  Currency conversion in progress.
+- 2026-11-30: Allo-only font.
 - 2026-11-30: Phase 0 done. The shell builds, 9 unit tests pass, and screenshot tests render the home screen
   with the tab bar matching iOS.

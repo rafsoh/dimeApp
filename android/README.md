@@ -18,12 +18,12 @@ cd android
 ## Layout
 ```
 app/src/main/java/com/rafaelsoh/dime/
-  data/db/       Room database (mirror of the iOS Core Data model)
+  data/db/       Room database and the one DAO
   data/prefs/    Settings (same keys as iOS UserDefaults)
-  data/backup/   iOS-compatible backup JSON
+  data/backup/   iOS-compatible backup JSON, merging restore, automatic backups
   domain/        Plain-Kotlin logic ported from Swift, unit tested
   ui/theme/      Dime colours, fonts, theme
   ui/home/       Home screen and custom tab bar
 tools/           Asset conversion scripts (iOS asset catalog to Android resources)
-licenses/        Font licences (all OFL)
+licenses/        Font licence (Allo, OFL)
 ```

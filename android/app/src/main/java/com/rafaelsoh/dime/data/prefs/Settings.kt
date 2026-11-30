@@ -1,7 +1,6 @@
 package com.rafaelsoh.dime.data.prefs
 
 import android.content.Context
-import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -13,77 +12,39 @@ import kotlinx.coroutines.flow.map
 import java.util.Currency
 import java.util.Locale
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val Context.dataStore by preferencesDataStore(name = "settings")
+
+class Setting<T>(val key: Preferences.Key<T>, val default: T)
+
+private fun flag(name: String, default: Boolean) = Setting(booleanPreferencesKey(name), default)
+private fun number(name: String, default: Int) = Setting(intPreferencesKey(name), default)
+private fun text(name: String, default: String) = Setting(stringPreferencesKey(name), default)
 
 /**
- * A setting stored under the same key, with the same default, as the iOS app group's UserDefaults
- * (`group.com.rafaelsoh.dime`), so ported code reads the same way.
+ * Settings, under the same names and with the same defaults as iOS's `@AppStorage`, so ported code reads the
+ * same. Add keys as screens are ported.
  */
-sealed class Setting<T>(val default: T) {
-    abstract val key: Preferences.Key<T>
-
-    class Bool(name: String, default: kotlin.Boolean) : Setting<kotlin.Boolean>(default) {
-        override val key = booleanPreferencesKey(name)
-    }
-
-    class IntSetting(name: String, default: kotlin.Int) : Setting<kotlin.Int>(default) {
-        override val key = intPreferencesKey(name)
-    }
-
-    class Str(name: String, default: String) : Setting<String>(default) {
-        override val key = stringPreferencesKey(name)
-    }
-}
-
 object Keys {
-    val firstLaunch = Setting.Bool("firstLaunch", true)
-    val currency = Setting.Str("currency", localeCurrency())
-
-    /** 0 system, 1 light, 2 dark. */
-    val colourScheme = Setting.IntSetting("colourScheme", 0)
-
-    /** 1 Sunday … 7 Saturday (Calendar.firstWeekday). Fresh installs start on Sunday (1). */
-    val firstWeekday = Setting.IntSetting("firstWeekday", 1)
-    val firstDayOfMonth = Setting.IntSetting("firstDayOfMonth", 1)
-
-    val showCents = Setting.Bool("showCents", true)
-    val showExpenseOrIncomeSign = Setting.Bool("showExpenseOrIncomeSign", true)
-    val incomeTracking = Setting.Bool("incomeTracking", true)
-    val animated = Setting.Bool("animated", true)
-    val confetti = Setting.Bool("confetti", false)
-    val chromatic = Setting.Bool("chromatic", false)
-    val haptics = Setting.IntSetting("haptics", 1)
-    /** Number entry on the add screen; fresh installs get 2. */
-    val numberEntryType = Setting.IntSetting("numberEntryType", 2)
-    val swapTimeLabel = Setting.Bool("swapTimeLabel", false)
-    val categorySuggestions = Setting.Bool("categorySuggestions", true)
-
-    val showUpcomingTransactions = Setting.Bool("showUpcomingTransactions", true)
-    val showUpcomingTransactionsWhenUpcoming = Setting.Bool("showUpcomingTransactionsWhenUpcoming", false)
-
-    val logTimeFrame = Setting.IntSetting("logTimeFrame", 2)
-    val logInsightsTimeFrame = Setting.IntSetting("logInsightsTimeFrame", 2)
-    val logInsightsType = Setting.IntSetting("logInsightsType", 1)
-    val logViewLineGraph = Setting.Bool("logViewLineGraph", false)
-    val chartTimeFrame = Setting.IntSetting("chartTimeFrame", 1)
-    val budgetViewStyle = Setting.Bool("budgetViewStyle", false)
-
-    val showNotifications = Setting.Bool("showNotifications", false)
-    val notificationsEnabled = Setting.Bool("notificationsEnabled", true)
-    val notificationOption = Setting.IntSetting("notificationOption", 1)
-
-    val firstTransactionViewLaunch = Setting.Bool("firstTransactionViewLaunch", true)
-
-    val mainAccountName = Setting.Str("mainAccountName", "")
-    val mainAccountSymbol = Setting.Str("mainAccountSymbol", "")
-
-    private fun localeCurrency(): String =
-        runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrNull() ?: "USD"
+    val firstLaunch = flag("firstLaunch", true)
+    /** The main currency, ISO 4217. */
+    val currency = text("currency", runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrNull() ?: "USD")
+    /** 0 follows the system, 1 light, 2 dark. */
+    val colourScheme = number("colourScheme", 0)
+    /** 1 Sunday … 7 Saturday. */
+    val firstWeekday = number("firstWeekday", 1)
+    /** 1…28. */
+    val firstDayOfMonth = number("firstDayOfMonth", 1)
+    val showCents = flag("showCents", true)
+    val showExpenseOrIncomeSign = flag("showExpenseOrIncomeSign", true)
+    val incomeTracking = flag("incomeTracking", true)
+    val haptics = number("haptics", 1)
+    /** Number entry on the add screen; fresh iOS installs get 2. */
+    val numberEntryType = number("numberEntryType", 2)
+    val confetti = flag("confetti", false)
 }
 
 class SettingsStore(private val context: Context) {
-    fun <T> flow(setting: Setting<T>): Flow<T> =
-        context.dataStore.data.map { it[setting.key] ?: setting.default }
+    fun <T> flow(setting: Setting<T>): Flow<T> = context.dataStore.data.map { it[setting.key] ?: setting.default }
 
     suspend fun <T> set(setting: Setting<T>, value: T) {
         context.dataStore.edit { it[setting.key] = value }
