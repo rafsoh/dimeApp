@@ -494,7 +494,7 @@ func budgetAccountsSummary(_ budget: RolloverBudget) -> String? {
     guard let context = budget.managedObjectContext else { return nil }
 
     let request: NSFetchRequest<Account> = Account.fetchRequest()
-    let accounts = ((try? context.fetch(request)) ?? []).sorted { ($0.order, $0.key) < ($1.order, $1.key) }
+    let accounts = context.fetchReportingFailure(request).sorted { ($0.order, $0.key) < ($1.order, $1.key) }
     let scope = budget.countedAccounts.resolved(existingAccountKeys: Set(accounts.map(\.key)))
 
     guard let keys = scope.keys else { return nil }
