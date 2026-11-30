@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "title": "Ask for feedback after using Dime",
+    "subtitle": "Rate or provide feedback after creating budgets, expenses, or templates.",
+    "id": "6fa206614e8ce9c46499ecd8efe20284cd2e7015",
+    "version": "3.1.1"
+  },
+  {
+    "title": "New Release Notes",
+    "subtitle": "Users now see detailed release notes for each update, including version-specific features and changes.",
+    "id": "320f874b6f9ef219a3124d80172c96b47ce356bd",
+    "version": "3.1.1"
+  },
+  {
+    "title": "No encryption prompts on TestFlight",
+    "subtitle": "Users on TestFlight builds no longer see encryption compliance prompts.",
+    "id": "52dfa93573a199e17d2fc7b4033a28549fdf5426",
+    "version": "3.1.1"
+  }
+]
