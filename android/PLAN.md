@@ -126,7 +126,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] First-launch defaults and suggested categories (with the welcome screen, phase 6)
 - [ ] Account scopes and the account filter's logic (with Budget and Insights)
 
-### Phase 2: Entering transactions (`ui/transaction/`)
+### Phase 2: Entering transactions (`ui/transaction/`): [~] in progress (owner: subagent, worktree)
 - [ ] `TransactionView`: expense/income toggle, amount display, note field, date and time row, category chip,
       repeat button, delete key (`TransactionView.swift`)
 - [ ] `NumberPad` with both number entry types (`NumberPad.swift`, `numberEntryType`)
@@ -138,7 +138,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] Edit and delete existing transactions, including the delete confirmation (`DeleteTransactionAlert`)
 - [ ] Confetti on the first save (`confetti` setting)
 
-### Phase 3: Log tab (`ui/log/`)
+### Phase 3: Log tab (`ui/log/`): [~] in progress (owner: subagent, worktree; also owns `ui/components/TransactionRow.kt` and `CategoryIcon.kt`)
 - [ ] `LogView`: grouped by day with totals, header summary, time frame (`logTimeFrame`), line graph option
       (`LineGraph.swift`)
 - [ ] Upcoming recurring transactions section (`showUpcomingTransactions*`)
