@@ -1390,6 +1390,8 @@ struct TransactionView: View {
 
         dataController.save()
 
+        if !income && !transaction.isInserted { ReviewEngagement.record(.expense) }
+
         // Feature Lab: a note without a category gets one from Apple Intelligence, while its row glimmers.
         AutoCategorizer.shared.categoriseIfNeeded([transaction] + occurrences)
 
@@ -1430,6 +1432,7 @@ struct TransactionView: View {
 
         CurrencyPreferences.record(currencyCode, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
         dataController.save()
+        if case .new = target, !saved.isInserted { ReviewEngagement.record(.template) }
     }
 
     init(toEdit: Transaction? = nil) {

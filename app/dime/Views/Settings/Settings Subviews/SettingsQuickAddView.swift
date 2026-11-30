@@ -134,7 +134,9 @@ struct SettingsQuickAddView: View {
           ForEach(suggestions) { transaction in
             Button {
               withAnimation {
-                _ = dataController.addQuickAddTemplate(from: transaction)
+                if let template = dataController.addQuickAddTemplate(from: transaction), !template.isInserted {
+                    ReviewEngagement.record(.template)
+                }
               }
               UIImpactFeedbackGenerator(style: .light).impactOccurred()
             } label: {
