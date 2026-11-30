@@ -1,6 +1,5 @@
 """Collect release-note decisions for the bundled What’s New sheet."""
 import json
-import os
 import subprocess
 import re
 import urllib.request
@@ -26,16 +25,15 @@ def classify(commit):
         "otherwise exactly title (max 60 characters) and subtitle (max 200 characters), "
         "both plain English strings for users."
     )
-    body = {"model": "openai/gpt-4.1", "temperature": 0,
-            "response_format": {"type": "json_object"},
+    body = {"model": "qwen3:8b", "think": False, "stream": False, "format": "json",
+            "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 180},
             "messages": [{"role": "system", "content": prompt},
                          {"role": "user", "content": context[:1800] + files[:2500] + patch[:9000]}]}
-    request = urllib.request.Request("https://models.github.ai/inference/chat/completions",
+    request = urllib.request.Request("http://127.0.0.1:11434/api/chat",
                                      data=json.dumps(body).encode(),
-                                     headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
-                                              "Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        note = json.loads(json.load(response)["choices"][0]["message"]["content"])
+                                     headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=600) as response:
+        note = json.loads(json.load(response)["message"]["content"])
     if note == {}:
         return None
     if not isinstance(note, dict) or set(note) != {"title", "subtitle"} or any(
