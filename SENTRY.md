@@ -50,6 +50,7 @@ These are the captured messages, in addition to ordinary crashes:
 | Store load, the pre-migration snapshot, a context save, a backup, a restore, or a CloudKit event fails, other than for the network or with 134400 or 134419 | The caught error, domain and code only. Partial CloudKit failures add their per-record codes as `partialCodes`. |
 | The store failed to open, then opened on the second attempt a second later | Persistent store loaded on the second attempt |
 | A fetch, count, or history read fails, and the screen or widget would have shown nothing | Reading data failed in `<Type.function>` (see below) |
+| Changes made on this device haven't reached iCloud: iCloud is full, exports have failed for a day for a reason other than the network, or nothing has been exported for three days | iCloud uploads stalled (`reason` is `quota`, `failing` or `silent`; see "Uploads that don't reach iCloud") |
 
 Captured events carry these values in the `data_integrity` context. A CloudKit event's kind (setup, import or export) is `eventType` there, because Sentry treats a context's `type` key as the kind of context and showed it as `default`; breadcrumbs keep `type`. A failed CloudKit event also carries `chain`, the domain and code of each error under it.
 
@@ -58,6 +59,27 @@ Breadcrumbs (not their own issues) also cover: migration start and the pre-migra
 The empty-store and below-backup issues are sent once per app version so a launch loop cannot drain the quota. Counts that can't be read are left out of these checks rather than read as 0; a failed read used to look like every row was gone.
 
 Counting happens on a background context, and only around CloudKit imports and setup. Exports follow every save, and counting on the main thread for each one waited on the store while CloudKit held it.
+
+## Uploads that don't reach iCloud
+
+Support emails from 2.1.3 showed a pattern: changes stopped reaching iCloud, often because iCloud was full, and nobody knew until the device's copy was wiped and only what iCloud had came back. `UploadBacklog` (in `DataController.swift`) records the oldest change made on this device that no successful export has covered. Changes saved in the app, in Shortcuts and Siri, in widgets and intents (when the app merges them), and by a restore all count. The backlog is kept in the app group, so it lasts across launches. An export clears it only up to the moment that export started.
+
+The person is told with an alert, and Settings › iCloud Sync shows the problem for as long as it lasts:
+
+- iCloud full (CloudKit `quotaExceeded` anywhere in an export's error, or in a setup error): right away
+- exports failing for another reason: after 24 hours
+- no export failure and no export success: after 72 hours
+- offline (a network error was the last failure, and iCloud isn't also full): never
+
+At launch, nothing is shown until this launch has tried an upload or 2 minutes have passed, because CloudKit usually uploads what earlier launches left within seconds. The alert comes back every 7 days while the problem lasts. `iCloud uploads stalled` is captured once per app version for each reason, with `hoursPending`, `quotaExceeded`, and the last failure's domain and code. Nothing is tracked while sync is off or paused because there's no iCloud account.
+
+## Backups
+
+Automatic backups are written when the app goes to the background: after any change to records (made here, by an extension, or by sync), at most once an hour, and otherwise once every 20 hours. The newest backup is then close to what the store held at the end of the last session, which is what a sync wipe at the next launch would remove. The existing guards still apply: an empty store, or one with less than half the newest backup's transactions, doesn't write an automatic backup.
+
+Pruning keeps the 5 newest, the newest of each of the last 14 days and the last 8 weeks that have one, and the backup with the most transactions. Data loss is often noticed weeks later, and frequent backups would otherwise push out every copy from before it.
+
+When a CloudKit import or setup removes at least half the transactions (the `CloudKit sync reduced the transaction count` event), the app checks the newest backup at once and offers the restore, rather than waiting for the next launch.
 
 ## Failed reads
 

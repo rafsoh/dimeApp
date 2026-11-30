@@ -3,6 +3,7 @@
 //  dime
 //
 
+import Combine
 import CoreData
 import Foundation
 import os
@@ -153,7 +154,12 @@ struct BackupStore {
     }
 
     let directory: URL
-    var maximumCount = 14
+
+    // Backups are written after any change, so many can be written in a day. Loss is often noticed weeks later
+    // (support emails: "the last record was in May"), so older ones are thinned out rather than dropped.
+    static let recentCount = 5
+    static let dailyCount = 14
+    static let weeklyCount = 8
 
     static var defaultDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -243,9 +249,40 @@ struct BackupStore {
     }
 
     private func prune() {
-        for backup in list().dropFirst(maximumCount) {
+        let backups = list()
+        let kept = Self.retained(backups)
+
+        for backup in backups where !kept.contains(backup.url) {
             try? FileManager.default.removeItem(at: backup.url)
         }
+    }
+
+    /// The newest few, the newest of each of the last 14 days and 8 weeks that have one, and the one with the most
+    /// transactions, so a store that lost data slowly still has its fullest copy.
+    static func retained(_ backups: [BackupSummary], calendar: Calendar = .current) -> Set<URL> {
+        let newestFirst = backups.sorted { $0.createdAt > $1.createdAt }
+        var kept = Set(newestFirst.prefix(recentCount).map(\.url))
+        var days = Set<Date>()
+        var weeks = Set<Date>()
+
+        for backup in newestFirst {
+            let day = calendar.startOfDay(for: backup.createdAt)
+            if days.count < dailyCount, days.insert(day).inserted {
+                kept.insert(backup.url)
+            }
+
+            let week = calendar.dateInterval(of: .weekOfYear, for: backup.createdAt)?.start ?? day
+            if weeks.count < weeklyCount, weeks.insert(week).inserted {
+                kept.insert(backup.url)
+            }
+        }
+
+        // max(by:) keeps the first of equals, which is the newest.
+        if let fullest = newestFirst.max(by: { $0.transactionCount < $1.transactionCount }) {
+            kept.insert(fullest.url)
+        }
+
+        return kept
     }
 
     // Adds back whatever the backup has and the store lacks, matched by id. Existing objects are never
@@ -473,6 +510,10 @@ final class BackupManager: ObservableObject {
     @Published var suggestedRestore: SuggestedRestore?
 
     private static let backupInterval: TimeInterval = 20 * 60 * 60
+    /// After a change, a backup is written when the app goes to the background, at most this often. The newest
+    /// backup is then close to what the store held at the end of the last session, which is what a sync wipe at
+    /// the next launch would take.
+    private static let changedBackupInterval: TimeInterval = 60 * 60
     private static let handledBackupKey = "handledRestoreSuggestion"
 
     private let dataController: DataController
@@ -480,6 +521,10 @@ final class BackupManager: ObservableObject {
     private let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
     private let logger = Logger(subsystem: "com.rafaelsoh.dime", category: "Backups")
     private var observer: NSObjectProtocol?
+    private var observers: [NSObjectProtocol] = []
+    private var recordsObserver: AnyCancellable?
+    /// Records changed here or by sync since the newest backup was started. Main thread.
+    private var changedSinceBackup = false
 
     init(dataController: DataController, store: BackupStore = BackupStore(directory: BackupStore.defaultDirectory)) {
         self.dataController = dataController
@@ -499,6 +544,18 @@ final class BackupManager: ObservableObject {
 
         observer = NotificationCenter.default.addObserver(forName: DataController.dataIsCurrentNotification, object: nil, queue: .main) { [weak self] _ in
             self?.checkForMissingData()
+        }
+
+        observers.append(NotificationCenter.default.addObserver(forName: DataController.transactionsDroppedNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.checkForMissingData()
+        })
+
+        observers.append(NotificationCenter.default.addObserver(forName: DataController.extensionWritesMergedNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.changedSinceBackup = true
+        })
+
+        recordsObserver = NSManagedObjectContext.recordsDidSave.sink { [weak self] _ in
+            self?.changedSinceBackup = true
         }
 
         if dataController.isDataCurrentWithICloud {
@@ -562,8 +619,13 @@ final class BackupManager: ObservableObject {
     }
 
     func backUpIfNeeded() {
-        if let latest = store.list().first, Date.now.timeIntervalSince(latest.createdAt) < Self.backupInterval {
-            return
+        if let latest = store.list().first {
+            let age = Date.now.timeIntervalSince(latest.createdAt)
+            let due = age >= Self.backupInterval || (changedSinceBackup && age >= Self.changedBackupInterval)
+
+            guard due else {
+                return
+            }
         }
 
         backUp(automatic: true)
@@ -580,12 +642,15 @@ final class BackupManager: ObservableObject {
         }
 
         isWorking = true
+        // Changes saved while this one is written are picked up by the next.
+        changedSinceBackup = false
         let reference = referenceBackup(in: store.list())
         let deletedSinceBackup = defaults?.integer(forKey: DataController.deletedSinceBackupKey) ?? 0
         let finishBackgroundTask = beginBackgroundTask()
 
         dataController.container.performBackgroundTask { [store, logger] context in
             var succeeded = false
+            var failed = false
 
             do {
                 let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -613,6 +678,7 @@ final class BackupManager: ObservableObject {
                     )
                 }
             } catch {
+                failed = true
                 let nsError = error as NSError
                 logger.error("Backing up failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
                 DataIntegrityLog.capture(
@@ -626,6 +692,10 @@ final class BackupManager: ObservableObject {
                 if succeeded {
                     // The new backup already leaves out what was deleted before it.
                     self.defaults?.set(0, forKey: DataController.deletedSinceBackupKey)
+                }
+
+                if failed {
+                    self.changedSinceBackup = true
                 }
 
                 self.isWorking = false
@@ -685,6 +755,11 @@ final class BackupManager: ObservableObject {
                 case let .success(restored):
                     self.defaults?.set(backup.url.lastPathComponent, forKey: Self.handledBackupKey)
                     self.suggestedRestore = nil
+
+                    // Restored records exist only here until they're exported, like any other change.
+                    if restored.total > 0 {
+                        self.dataController.syncStatus.noteLocalChange()
+                    }
 
                     // Like everything else a restore adds, Main's name and icon only fill in what's missing.
                     if let name = restored.mainAccountName, self.defaults?.string(forKey: MainAccount.nameKey) == nil {
