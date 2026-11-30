@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "delete.left.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="19dp" android:height="15dp"
+    android:viewportWidth="19" android:viewportHeight="15">
+    <path android:fillType="evenOdd" android:fillColor="#FF000000"
+        android:pathData="M6.2,0.5H16A2.5,2.5 0,0 1,18.5 3V12A2.5,2.5 0,0 1,16 14.5H6.2A2,2 0,0 1,4.7 13.8L0.9,8.7A2,2 0,0 1,0.9 6.3L4.7,1.2A2,2 0,0 1,6.2 0.5ZM10.14,10.51L11.80,8.84L13.46,10.51L14.81,9.16L13.14,7.50L14.81,5.84L13.46,4.49L11.80,6.16L10.14,4.49L8.79,5.84L10.46,7.50L8.79,9.16Z" />
+</vector>
