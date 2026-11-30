@@ -43,6 +43,10 @@ abstract class DimeDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     abstract suspend fun transaction(id: String): Transaction?
 
+    /** Dates of transactions in other currencies, whose exchange rates are needed. */
+    @Query("SELECT date FROM transactions WHERE currency != :mainCurrency")
+    abstract suspend fun foreignCurrencyDates(mainCurrency: String): List<java.time.Instant>
+
     @Query("SELECT COUNT(*) FROM transactions")
     abstract suspend fun transactionCount(): Int
 

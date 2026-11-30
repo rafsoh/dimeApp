@@ -117,7 +117,9 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [x] Money formatting in each currency's digits, with cents on or off (`domain/Money.kt`, iOS `MoneyFormatter`)
 - [x] Backups: iOS-format export (`backupOf`), merging restore as a pure function (`restoreRows`), automatic
       backups every 20 h keeping 14 (`BackupStore`), all tested, including a round trip through the database
-- [~] Currencies: converter and historical exchange rates (`domain/currency/`), in progress (subagent)
+- [x] Currencies: converter (exact BigDecimal maths through the USD pivot; unknown rates are excluded and
+      counted, never 1:1) and historical daily rates (currency API, then Frankfurter for older days; cached in
+      `files/exchange_rates.json`), refreshed on foreground for foreign transactions' days (`domain/currency/`)
 - [ ] Main currency change (`MainCurrencyChange.swift`): decide what's needed. Every Android transaction names
       its currency, so changing the main currency converts nothing
 - [ ] Backup export and import with the system file picker (UI, with Settings > Backups)
@@ -225,8 +227,8 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - Sentry on Android: yes or no?
 
 ## Progress log
-- 2026-11-30: Phase 1 mostly done: new data model, DAO, backups, periods, money formatting; 33 tests.
-  Currency conversion in progress.
+- 2026-11-30: Phase 1's core done: new data model, DAO, backups, periods, money formatting, currency
+  conversion with historical rates; 52 tests.
 - 2026-11-30: Allo-only font.
 - 2026-11-30: Phase 0 done. The shell builds, 9 unit tests pass, and screenshot tests render the home screen
   with the tab bar matching iOS.
