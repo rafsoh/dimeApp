@@ -20,13 +20,14 @@ class TransactionDraftTest {
     private fun TransactionDraft.typed(vararg digits: Int) = copy(entry = digits.fold(entry) { e, d -> e.type(d) })
 
     @Test fun needsAnAmount() {
-        assertNull(draft.toTransaction(null, null))
-        assertNull(draft.copy(entry = draft.entry.point()).toTransaction(null, null))
+        assertTrue(draft.missingAmount)
+        assertTrue(draft.copy(entry = draft.entry.point()).missingAmount)
+        assertFalse(draft.typed(0, 1).missingAmount)
     }
 
     @Test fun savesANewTransaction() {
         val saved = draft.typed(5).withNote("  Coffee ").copy(categoryId = food.id, repeat = Repeat(RepeatUnit.Week, 2))
-            .toTransaction(null, food)!!
+            .toTransaction(null, food)
         assertEquals(BigDecimal("5"), saved.amount)
         assertEquals("USD", saved.currency)
         assertEquals(date, saved.date)
@@ -37,12 +38,12 @@ class TransactionDraftTest {
     }
 
     @Test fun aBlankNoteTakesTheCategorysName() {
-        assertEquals("Food", draft.typed(5).withNote("  ").toTransaction(null, food)!!.note)
-        assertEquals("", draft.typed(5).toTransaction(null, null)!!.note)
+        assertEquals("Food", draft.typed(5).withNote("  ").toTransaction(null, food).note)
+        assertEquals("", draft.typed(5).toTransaction(null, null).note)
     }
 
     @Test fun aDeletedCategoryIsDropped() {
-        assertNull(draft.typed(5).copy(categoryId = "GONE").toTransaction(null, null)!!.categoryId)
+        assertNull(draft.typed(5).copy(categoryId = "GONE").toTransaction(null, null).categoryId)
     }
 
     @Test fun switchingKindClearsTheCategory() {
@@ -64,7 +65,7 @@ class TransactionDraftTest {
         assertEquals("12.50", edit.entry.text)
         assertFalse(edit.hasChanges(original))
 
-        val saved = edit.copy(entry = edit.entry.delete().delete().type(9)).toTransaction(original, food)!!
+        val saved = edit.copy(entry = edit.entry.delete().delete().type(9)).toTransaction(original, food)
         assertEquals(original.copy(amount = BigDecimal("12.9")), saved)
     }
 
@@ -74,7 +75,7 @@ class TransactionDraftTest {
         assertTrue(draft.withNote("Taxi").hasChanges(null))
         assertFalse(draft.withNote("   ").hasChanges(null))
 
-        val original = draft.typed(5).toTransaction(null, null)!!
+        val original = draft.typed(5).toTransaction(null, null)
         val edit = TransactionDraft.of(original, decimalPoint = true)
         assertTrue(edit.withIncome(true).hasChanges(original))
         assertTrue(edit.copy(date = date.plusSeconds(60)).hasChanges(original))

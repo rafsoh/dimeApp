@@ -23,12 +23,15 @@ data class TransactionDraft(
 
     fun withNote(note: String) = copy(note = note.take(NOTE_LIMIT))
 
+    /** It can't be saved without an amount (iOS "Missing Amount"). */
+    val missingAmount get() = entry.amount.signum() == 0
+
     /**
-     * What to save, or null when there's no amount (iOS "Missing Amount"). An edit keeps [original]'s id, account
-     * and transfer. [category] is the draft's category if it still exists; a blank note takes its name, as on iOS.
+     * What to save. An edit keeps [original]'s id, account and transfer. [category] is the draft's category if it
+     * still exists; a blank note takes its name, as on iOS.
      */
-    fun toTransaction(original: Transaction?, category: Category?): Transaction? {
-        if (entry.amount.signum() == 0) return null
+    fun toTransaction(original: Transaction?, category: Category?): Transaction {
+        require(!missingAmount) { "A transaction needs an amount" }
         val base = original ?: Transaction(amount = entry.amount, currency = currency, income = income, date = date)
         return base.copy(
             amount = entry.amount.normalized(),
@@ -43,7 +46,7 @@ data class TransactionDraft(
 
     /** Whether closing would lose anything: on iOS, the sheet can't be swiped away then. */
     fun hasChanges(original: Transaction?): Boolean = when (original) {
-        null -> entry.amount.signum() != 0 || note.isNotBlank()
+        null -> !missingAmount || note.isNotBlank()
         else -> entry.amount.compareTo(original.amount) != 0 || note != original.note || date != original.date ||
             income != original.income || categoryId != original.categoryId || repeat != original.repeat
     }

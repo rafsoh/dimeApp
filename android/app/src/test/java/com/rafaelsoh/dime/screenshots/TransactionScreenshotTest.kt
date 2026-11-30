@@ -1,0 +1,96 @@
+package com.rafaelsoh.dime.screenshots
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.rafaelsoh.dime.data.db.Repeat
+import com.rafaelsoh.dime.data.db.RepeatUnit
+import com.rafaelsoh.dime.domain.TransactionDraft
+import com.rafaelsoh.dime.ui.theme.ColourScheme
+import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.DimeTheme
+import com.rafaelsoh.dime.ui.transaction.TransactionContent
+import com.rafaelsoh.dime.ui.transaction.TransactionState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The add page in its sheet, captured with the sheets it opens (they're windows of their own). */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], qualifiers = PHONE)
+class TransactionScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val now = Samples.TODAY.atTime(21, 13).atZone(Samples.ZONE)
+
+    private fun draft(amount: String, note: String, income: Boolean = false, decimalPoint: Boolean = true) =
+        TransactionDraft.new("USD", decimalPoint, date = now.toInstant()).let { draft ->
+            draft.copy(entry = amount.fold(draft.entry) { entry, key -> if (key == '.') entry.point() else entry.type(key.digitToInt()) })
+        }.withIncome(income).withNote(note)
+
+    private fun screenshot(name: String, state: TransactionState, action: () -> Unit = {}) {
+        val scheme = mutableStateOf(ColourScheme.Light)
+        compose.setContent {
+            DimeTheme(scheme.value) {
+                Box(Modifier.fillMaxSize().background(Dime.colors.primaryBackground))
+                TransactionContent(state, onChange = {}, onSave = { true }, onDelete = {}, onDismiss = {}, now = now)
+            }
+        }
+        action()
+        for (colourScheme in listOf(ColourScheme.Light, ColourScheme.Dark)) {
+            scheme.value = colourScheme
+            compose.waitForIdle()
+            captureScreenRoboImage("build/screenshots/$name-${colourScheme.name.lowercase()}.png")
+        }
+    }
+
+    @Test
+    fun newExpense() = screenshot(
+        "transaction-expense",
+        TransactionState(draft("5.80", "Oat latte").copy(categoryId = Samples.food.id), categories = Samples.categories),
+    )
+
+    /** Also the till-style number entry, with its delete key on the pad. */
+    @Test
+    fun income() = screenshot(
+        "transaction-income",
+        TransactionState(draft("25000", "Freelance", income = true, decimalPoint = false).copy(categoryId = Samples.salary.id), categories = Samples.categories),
+    )
+
+    @Test
+    fun categoryPicker() = screenshot(
+        "transaction-category-picker",
+        TransactionState(draft("5.80", "Oat latte").copy(categoryId = Samples.food.id), categories = Samples.categories),
+    ) { compose.onNodeWithContentDescription("Category, Food").performClick() }
+
+    @Test
+    fun datePicker() = screenshot(
+        "transaction-date-picker",
+        TransactionState(draft("5.80", "Oat latte").copy(categoryId = Samples.food.id), categories = Samples.categories),
+    ) { compose.onNodeWithContentDescription("Date, Today, 9:13 PM").performClick() }
+
+    @Test
+    fun repeatMenu() = screenshot(
+        "transaction-repeat-menu",
+        TransactionState(draft("5.80", "Oat latte").copy(repeat = Repeat(RepeatUnit.Week, 3)), categories = Samples.categories),
+    ) { compose.onNodeWithContentDescription("transaction recurs weekly, button to edit recurring duration").performClick() }
+
+    @Test
+    fun edit() {
+        val original = Samples.transactions.first().copy(repeat = Repeat(RepeatUnit.Month, 1))
+        screenshot(
+            "transaction-edit",
+            TransactionState(TransactionDraft.of(original, decimalPoint = true), original, Samples.categories),
+        )
+    }
+}
