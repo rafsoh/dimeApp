@@ -342,26 +342,80 @@ extension View {
 
 // MARK: - Finding a system tab
 
-/// Where the system draws one of the tabs, such as the iPhone Duo's scan tab, for the receipt camera to grow out
-/// of. SwiftUI's tabs only report being selected, so this looks at the tab bar controller's own views.
+/// Where the system draws its tabs, for the iPhone Duo's scan island to line up with. SwiftUI only reports which
+/// tab is selected, so this looks at the tab bar controller's own views.
 final class SystemTabs {
     static let shared = SystemTabs()
 
     fileprivate weak var tabBarController: UITabBarController?
 
-    /// The tab's frame in window coordinates, when it's showing.
-    ///
-    /// The system's bar is private, so the tab is found by its title: the button holding a label with it, or a
-    /// view or accessibility element labelled with it. Failing that, it's taken by its place: `fromBottom`
-    /// buttons up from the last one down the vertical bar (on the iPhone Duo, the add tab sits last, apart from
-    /// the others, and the scan tab just above it). The selected tab's own content is never searched.
-    func frame(ofTabTitled title: String, fromBottom: Int = 0) -> CGRect? {
-        guard !title.isEmpty, let tabBarController, let root = tabBarController.view, let window = root.window else {
+    /// The system's tab island while it's lifted, to put back.
+    private weak var liftedIsland: UIView?
+
+    /// Lifts the system's island of tabs in the Duo's vertical bar by `height`, to make room below it. The system
+    /// keeps its tabs at the bottom of the bar and makes no room below them for anything but its own add tab, so
+    /// the island itself is moved: the view holding its glass and its buttons. Lifting by 0 puts it back.
+    func liftTabs(by height: CGFloat) {
+        guard height > 0, let island = tabIsland() else {
+            liftedIsland?.transform = .identity
+            liftedIsland = nil
+            return
+        }
+
+        if island !== liftedIsland {
+            liftedIsland?.transform = .identity
+            liftedIsland = island
+        }
+
+        let lift = CGAffineTransform(translationX: 0, y: -height)
+
+        if island.transform != lift {
+            island.transform = lift
+        }
+    }
+
+    /// The outermost view of the tab island: up from a tab button, the last view still as narrow as the bar.
+    private func tabIsland() -> UIView? {
+        guard let tabBarController, let root = tabBarController.view else {
             return nil
         }
 
         let content = tabBarController.selectedViewController?.view
-        var buttons: [CGRect] = []
+        var stack: [UIView] = [root]
+        var button: UIView?
+
+        while let view = stack.popLast(), button == nil {
+            guard view !== content else {
+                continue
+            }
+
+            if view is UIControl, String(describing: type(of: view)).contains("TabButton") {
+                button = view
+            }
+
+            stack.append(contentsOf: view.subviews)
+        }
+
+        guard var island = button else {
+            return nil
+        }
+
+        while let parent = island.superview, parent !== root, parent.bounds.width > 0, parent.bounds.width < 100 {
+            island = parent
+        }
+
+        return island
+    }
+
+    /// The system's island of tabs in window coordinates: its tab buttons together.
+    func tabsFrame() -> CGRect? {
+        guard let tabBarController, let root = tabBarController.view else {
+            return nil
+        }
+
+        let content = tabBarController.selectedViewController?.view
+        var tabButtons: [CGRect] = []
+        var controls: [CGRect] = []
         var stack: [UIView] = [root]
 
         while let view = stack.popLast() {
@@ -369,44 +423,29 @@ final class SystemTabs {
                 continue
             }
 
-            if view !== root {
+            if view !== root, view is UIControl {
                 let frame = view.convert(view.bounds, to: nil)
 
-                if view.accessibilityLabel == title {
-                    return frame
-                }
+                if frame.width >= 28, frame.height >= 28 {
+                    controls.append(frame)
 
-                // The tab's title, hidden inside its button.
-                if let label = view as? UILabel, label.text == title {
-                    var ancestor = label.superview
-                    while let current = ancestor, current !== root {
-                        if current is UIControl {
-                            return current.convert(current.bounds, to: nil)
-                        }
-                        ancestor = current.superview
+                    // The bar is private, so its tab buttons are only known by their name.
+                    if String(describing: type(of: view)).contains("TabButton") {
+                        tabButtons.append(frame)
                     }
-                }
-
-                for case let element as UIAccessibilityElement in view.accessibilityElements ?? [] where element.accessibilityLabel == title {
-                    return window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
-                }
-
-                if view is UIControl, frame.width >= 28, frame.height >= 28 {
-                    buttons.append(frame)
                 }
             }
 
             stack.append(contentsOf: view.subviews)
         }
 
-        // The bar draws each button twice, for the selection lens; they share a place.
-        var places: [CGRect] = []
-        for frame in buttons.sorted(by: { $0.midY < $1.midY }) where !places.contains(where: { abs($0.midY - frame.midY) < 4 && abs($0.midX - frame.midX) < 4 }) {
-            places.append(frame)
+        let frames = tabButtons.isEmpty ? controls : tabButtons
+
+        guard let first = frames.first else {
+            return nil
         }
 
-        let index = places.count - 1 - fromBottom
-        return places.indices.contains(index) ? places[index] : nil
+        return frames.dropFirst().reduce(first) { $0.union($1) }
     }
 }
 
@@ -449,47 +488,3 @@ extension View {
         background(SystemTabsReader().frame(width: 0, height: 0))
     }
 }
-
-#if DEBUG
-extension SystemTabs {
-    /// Screenshots only: the tab bar controller's views outside the selected tab, to see how the system draws
-    /// the vertical bar.
-    func hierarchyDump() -> String {
-        guard let tabBarController, let root = tabBarController.view else {
-            return "No tab bar controller"
-        }
-
-        let content = tabBarController.selectedViewController?.view
-        let scan = frame(ofTabTitled: String(localized: "Scan Receipt"), fromBottom: 1).map { NSCoder.string(for: $0) } ?? "nil"
-        let add = frame(ofTabTitled: String(localized: "Add New Transaction")).map { NSCoder.string(for: $0) } ?? "nil"
-        var lines = ["scan: \(scan)  add: \(add)"]
-
-        func visit(_ view: UIView, depth: Int) {
-            // Only the tab buttons and what's in them.
-            guard view !== content, lines.count < 70, !(view is UIImageView) else {
-                return
-            }
-
-            let frame = view.convert(view.bounds, to: nil)
-            var line = String(repeating: " ", count: depth) + String(describing: type(of: view))
-            line += " \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
-            if view.isHidden { line += " hidden" }
-            if view is UIControl { line += " control" }
-            if let label = view.accessibilityLabel { line += " label=\(label)" }
-            if let label = view as? UILabel { line += " text=\(label.text ?? "nil")" }
-            if view.isAccessibilityElement { line += " ax" }
-            if let elements = view.accessibilityElements, !elements.isEmpty {
-                line += " elements=" + elements.compactMap { ($0 as? NSObject)?.accessibilityLabel }.joined(separator: "|")
-            }
-            lines.append(line)
-
-            for subview in view.subviews {
-                visit(subview, depth: depth + 1)
-            }
-        }
-
-        visit(root, depth: 0)
-        return lines.joined(separator: "\n")
-    }
-}
-#endif

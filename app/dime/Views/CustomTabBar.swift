@@ -103,15 +103,6 @@ struct CustomTabBar: View {
             }
             .padding(15)
             .accessibilityLabel("Add New Transaction")
-            #if DEBUG
-            .onAppear {
-                if ReceiptDemo.state == "menu" {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        showAddMenu = true
-                    }
-                }
-            }
-            #endif
             .modifier(ScanReceiptAccessibilityAction(isAvailable: scanReceipts && ReceiptScanner.shared.canScan, action: scanReceipt))
 
             TabButton(image: "Budget", zoomed: isZoomed, currentTab: $currentTab)
