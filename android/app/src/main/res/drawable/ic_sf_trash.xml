@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "trash". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp" android:height="18dp"
+    android:viewportWidth="16" android:viewportHeight="18">
+    <path android:pathData="M1.4,3.5H14.6M5,3.5V1.8A1.2,1.2 0,0 1,6.2 0.6H9.8A1.2,1.2 0,0 1,11 1.8V3.5M2.6,3.5L3.4,15.4A2,2 0,0 0,5.4 17.3H10.6A2,2 0,0 0,12.6 15.4L13.4,3.5M6.4,7V14M9.6,7V14"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.6" />
+</vector>

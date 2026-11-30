@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import com.rafaelsoh.dime.R
@@ -45,9 +46,6 @@ fun CustomTabBar(
 ) {
     val colors = Dime.colors
     val haptics = LocalHapticFeedback.current
-    // iOS pads `bottomEdge - 10`, with 15 where there's no home indicator.
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomEdge = if (bottomInset == 0.dp) 15.dp else bottomInset
 
     Box(
         modifier = modifier
@@ -69,7 +67,7 @@ fun CustomTabBar(
                 .fillMaxWidth()
                 .padding(top = 30.dp)
                 .padding(horizontal = 15.dp)
-                .padding(bottom = max(0.dp, bottomEdge - 10.dp)),
+                .padding(bottom = bottomPadding()),
         ) {
             TabButton(Tab.Log, currentTab, onSelect)
             TabButton(Tab.Insights, currentTab, onSelect)
@@ -126,3 +124,17 @@ private fun RowScope.TabButton(tab: Tab, currentTab: Tab, onSelect: (Tab) -> Uni
         )
     }
 }
+
+/** iOS pads `bottomEdge - 10`, with 15 for `bottomEdge` where there's no home indicator. */
+@Composable
+private fun bottomPadding(): Dp {
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return max(0.dp, (if (bottomInset == 0.dp) 15.dp else bottomInset) - 10.dp)
+}
+
+/**
+ * How far a tab's list pads its bottom to scroll clear of the tab bar (iOS `tabBarClearance`): the bar's
+ * height and 24 more.
+ */
+@Composable
+fun tabBarClearance(): Dp = 30.dp + 15.dp + 38.dp + 15.dp + bottomPadding() + 24.dp
