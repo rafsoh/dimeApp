@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "chart.bar". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="22dp"
+    android:viewportWidth="24" android:viewportHeight="22">
+    <path android:pathData="M2.5,13H5.5A1,1 0,0 1,6.5 14V20A1,1 0,0 1,5.5 21H2.5A1,1 0,0 1,1.5 20V14A1,1 0,0 1,2.5 13ZM10.5,7H13.5A1,1 0,0 1,14.5 8V20A1,1 0,0 1,13.5 21H10.5A1,1 0,0 1,9.5 20V8A1,1 0,0 1,10.5 7ZM18.5,1H21.5A1,1 0,0 1,22.5 2V20A1,1 0,0 1,21.5 21H18.5A1,1 0,0 1,17.5 20V2A1,1 0,0 1,18.5 1Z"
+        android:strokeColor="#FF000000" android:strokeLineJoin="round" android:strokeWidth="1.4" />
+</vector>

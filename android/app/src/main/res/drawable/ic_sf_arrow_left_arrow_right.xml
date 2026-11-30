@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "arrow.left.arrow.right". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="17dp"
+    android:viewportWidth="20" android:viewportHeight="17">
+    <path android:pathData="M17.5,4.5H2.5M6,1L2.5,4.5L6,8M2.5,12.5H17.5M14,9L17.5,12.5L14,16"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="2.2" />
+</vector>

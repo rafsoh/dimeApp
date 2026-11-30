@@ -7,6 +7,9 @@ on:
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - 'LICENSE'
+      # The Android app is separate; it has its own workflow (android.yml).
+      - 'android/**'
+      - '.github/workflows/android.yml'
   push:
     branches: [main]
     paths-ignore:
@@ -14,6 +17,9 @@ on:
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - 'LICENSE'
+      # The Android app is separate; it has its own workflow (android.yml).
+      - 'android/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
       screenshots:

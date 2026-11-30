@@ -1,0 +1,258 @@
+# Dime for Android: implementation plan
+
+This file is the source of truth for the Android port. Read it before starting any Android work, and update it in
+the same commit as the work. Tick items off, add notes, and log decisions at the bottom.
+
+**Goal:** a Kotlin and Jetpack Compose app that looks and behaves identically to the iOS app.
+
+**Standard:** the best-quality code, simplicity and minimalism at all costs. Fewer lines, fewer types, fewer
+settings. Port behaviour, not iOS's workarounds: anything that exists only because of iCloud, Core Data, or
+UIKit/SwiftUI limits is left out and noted in Decisions. There is no sync
+between iOS and Android. The one cross-platform piece is the backup file, which moves people from iPhone to
+Android. Dual-screen and foldable support (iOS "Duo" vertical bar) is out of scope.
+
+**Isolation rules (never break these):**
+- Everything Android lives in `android/`. Nothing in `app/`, `fastlane/` or `scripts/` references it.
+- The Xcode project lists its files explicitly (no synchronized folders), so `android/` is never in an iOS
+  target or the App Store build.
+- `.github/workflows/ios.yml` ignores `android/**`. Android CI is `.github/workflows/android.yml`, which runs
+  only on `android/**` changes, on Linux.
+- Don't copy the iOS asset catalog wholesale (36 MB). Convert only what's used, with the scripts in `tools/`.
+
+---
+
+## How to work on this
+
+### Build, test, screenshots
+Gradle's build cache can restore `testDebugUnitTest` without running it, so `-Pscreenshots` may write no
+PNGs; add `--rerun` when you need fresh renders.
+
+```sh
+cd android
+./gradlew :app:assembleDebug                       # build the APK
+./gradlew :app:testDebugUnitTest                   # unit tests
+./gradlew :app:testDebugUnitTest -Pscreenshots     # also writes PNGs to app/build/screenshots/
+```
+- Needs JDK 21 and the Android SDK with `platforms;android-37.2` (`local.properties`: `sdk.dir=...`).
+- The cloud sandbox has no emulator. **Screenshot tests (Robolectric and Roborazzi) are how you check a
+  screen:** render it at iPhone 15 size (`PHONE` qualifier, 393x852 dp at 3x) in light and dark, then compare
+  with the iOS screen. The iOS screenshots are in `docs/assets/` (older marketing shots) and on the
+  `ci-screenshots` branch (current, from iOS CI).
+- `settings.gradle.kts` lists Google's Maven Central mirror first, because `repo.maven.apache.org` returns
+  intermittent 404s behind the sandbox proxy.
+
+### Porting conventions
+- **Port from the Swift, not from screenshots.** Open the iOS file and match its layout constants (padding,
+  sizes, corner radii, font sizes and weights, opacities) one to one. iOS points = dp, and iOS font points = sp.
+- **Colours:** `Dime.colors.<name>` mirrors `Color.<Name>` (`ui/theme/Colors.kt`, light and dark from the asset
+  catalog). Category colours are hex strings, parsed with `hexColor()`.
+- **Font:** Allo only. `appFont(size, weight)` mirrors `Font.app(size:weight:)` (iOS points = sp).
+- **Icons:** Iconsax SVGs from the asset catalog are converted by `tools/svg2vector.py` (`R.drawable.ic_*`,
+  `R.drawable.tab_*`). SF Symbols can't ship on Android. Draw a close vector by hand
+  (`res/drawable/ic_sf_<name>.xml`, see `ic_plus_bold.xml`), or use a Material Symbol, and note which.
+- **Settings:** `Keys.<name>` uses the same key and default as the iOS `@AppStorage`. Add keys only when a
+  ported screen uses them.
+- **Data:** everything goes through `DimeDao` (`data/db/Daos.kt`): flows to read, and atomic operations to
+  write. Money is `BigDecimal`: compare with `compareTo` or normalise with `normalized()`, and never use
+  `Double` for amounts except in the iOS backup format. Dates are `Instant`; a transaction's day comes from
+  its date in the device's zone. Periods and money formatting are in `domain/`.
+- **Haptics:** `LocalHapticFeedback` with the closest type, and respect the `haptics` setting.
+- **Strings:** English inline for now, then all moved to `strings.xml` in phase 7. Keep the iOS English text
+  exactly (it's the key for the 28 translations).
+- **iOS sheets** become `ModalBottomSheet`, styled to match (or a full-screen dialog where iOS uses
+  `fullScreenCover`). iOS navigation pushes become Navigation Compose destinations.
+- **Logic** (money, dates, recurrence, budgets, search parsing, CSV, currency) goes in `domain/` as plain Kotlin
+  with unit tests, ported from Swift with the iOS tests (`app/dimeTests/`) as the spec.
+- No DI framework: `DimeApplication` holds the singletons (`dao`, `settings`, `backups`).
+- **Screens are split in two.** `XScreen()` is stateful: it gets its ViewModel with
+  `viewModel { XViewModel(dimeApp().dao, dimeApp().settings) }`. `XContent(state, on…)` is stateless and is
+  what screenshot tests render, with `screenshots/Samples.kt` data. ViewModels expose one
+  `StateFlow<XState>` (via `combine(...).stateIn(viewModelScope, WhileSubscribed(5_000), initial)`) and plain
+  functions for actions. Keep logic that isn't UI in `domain/`, with unit tests.
+- **Shared components** go in `ui/components/`, one file each, named after the iOS view where there is one
+  (e.g. `CategoryIcon.kt`). Check there before making one.
+- **iOS reference screenshots:** `git fetch origin ci-screenshots`, then `git show FETCH_HEAD:pr-219/<file>`
+  (and `pr-221`, `pr-197`, ...): current iPhone renders from iOS CI. Compare yours at the same size.
+
+### Parallel work (subagents)
+Workstreams that touch separate files can run at the same time. Before starting one:
+1. Mark it `[~] in progress (owner: <agent or session>)` here and commit that edit first.
+2. Stay inside the listed files or packages. Changes to shared files (`Theme`, `Colors`, `Fonts`, `Settings`,
+   `Entities`, `Daos`, `HomeScreen`, the version catalog) should be small, additive, and noted below.
+3. Finish with a green `testDebugUnitTest -Pscreenshots` and `assembleDebug`, tick the boxes, and add a line
+   to the progress log.
+
+Phase 1 must be done first. After that, phases 2 to 5 can run in parallel, one workstream per agent.
+
+---
+
+## Checklist
+
+Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see decisions).
+
+### Phase 0: Foundation  ✅
+- [x] Isolated `android/` Gradle project (AGP 9.5, Kotlin 2.4, Compose BOM 2026.11, Room 2.8, minSdk 26,
+      compileSdk 37.2)
+- [x] iOS CI ignores `android/**`; Android-only CI workflow
+- [x] Theme: every named colour (light and dark), category palette, budget gradient
+- [x] Font: Allo only (decided after phase 0; the other fonts and the font setting were removed)
+- [x] Icons: 40 Iconsax SVGs converted to vector drawables (`tools/svg2vector.py`)
+- [x] Launcher icon (adaptive, from the iOS 1024 px icon)
+- [x] Room schema, exported to `app/schemas` (redesigned in phase 1, see below)
+- [x] Settings store with the iOS keys and defaults
+- [x] iOS-compatible backup JSON codec (Apple reference-date doubles, upper-case UUIDs, `transferID`), with tests
+- [x] Recurrence date maths, with tests
+- [x] Android Auto Backup and device-transfer rules (database, datastore, `backups/`)
+- [x] App shell: `HomeScreen` and `CustomTabBar` (pixel-matched), with placeholder tabs
+- [x] JVM screenshot testing (Robolectric and Roborazzi)
+
+### Phase 1: Core data and domain (do before the screens)
+- [x] Data model redesigned without iCloud's constraints (`data/db/Entities.kt`):
+  - Main is a real account (`"main"`); every transaction has an account and a currency.
+  - Amounts are exact `BigDecimal`.
+  - The overall budget is the category-less budget (`"overall"`).
+  - No stored day or month.
+  - Deleting a category or account never deletes transactions.
+- [x] `DimeDao`: every query and atomic write. Transfers are saved and deleted whole; deleting a category
+      moves or deletes its transactions; Main can't be deleted; Erase All Data.
+- [x] Repeating transactions: due occurrences are logged on every foreground (`DimeApplication.catchUp`)
+- [x] Periods: day, week (`firstWeekday`), month (`firstDayOfMonth`), year, and shifting (`domain/Periods.kt`)
+- [x] Money formatting in each currency's digits, with cents on or off (`domain/Money.kt`, iOS `MoneyFormatter`)
+- [x] Backups: iOS-format export (`backupOf`), merging restore as a pure function (`restoreRows`), automatic
+      backups every 20 h keeping 14 (`BackupStore`), all tested, including a round trip through the database
+- [x] Currencies: converter (exact BigDecimal maths through the USD pivot; unknown rates are excluded and
+      counted, never 1:1) and historical daily rates (currency API, then Frankfurter for older days; cached in
+      `files/exchange_rates.json`), refreshed on foreground for foreign transactions' days (`domain/currency/`)
+- [ ] Main currency change (`MainCurrencyChange.swift`): decide what's needed. Every Android transaction names
+      its currency, so changing the main currency converts nothing
+- [ ] Backup export and import with the system file picker (UI, with Settings > Backups)
+- [ ] First-launch defaults and suggested categories (with the welcome screen, phase 6)
+- [ ] Account scopes and the account filter's logic (with Budget and Insights)
+
+### Phase 2: Entering transactions (`ui/transaction/`)
+- [x] `TransactionView`: kind menu (and sideways swipe), amount, note (50 characters), date and time, category
+      chip, repeat menu with custom intervals, validation ("Missing Amount", note defaults to the category)
+- [x] `NumberPad`, both entry types, with the entry state machine in exact decimals (`domain/AmountEntry.kt`)
+- [x] Category picker sheet, date and time picker, custom repeat sheet
+- [x] Edit and delete, including transfers (both legs), with the shared `ConfirmationSheet`
+- [x] Shared: `Glass.kt` (glass tint, `GlassIconButton`), `Sheet.kt` (`DimeSheet`, `SheetHeader`,
+      `ConfirmationSheet`), and SF Symbol stand-ins `ic_sf_*`
+- [x] Wired to the tab bar's add button and to Log's edit
+- [ ] Currency picker and conversion note (`CurrencyPicker.swift`, `ConversionNote.swift`)
+- [ ] Account picker and the account chip on the date line; creating transfers; remembering the last account
+- [ ] Suggested transactions (`SuggestedTransactions.swift`)
+- [ ] Calculator (`showCalculator`, off by default on iOS)
+- [ ] Confetti on saving (`confetti` setting)
+- [ ] Category picker's edit button and "New Category" (with phase 6)
+- [ ] Time picker: a Material dialog stands in for iOS's compact wheel; restyle
+
+### Phase 3: Log tab (`ui/log/`)
+- [x] `LogView`: summary header (net, income or spent over today … all time: `logInsightsTimeFrame`,
+      `logInsightsType`), days with totals, transfers shown once with their route (`domain/Log.kt`)
+- [x] Upcoming repeating transactions (`showUpcomingTransactions*`), stop repeating
+- [x] Swipe to delete (two thresholds, as iOS), long-press menu, delete confirmation, empty state
+- [x] Shared: `TransactionRow`, `CategoryIcon`, `GlassPopoverMenu`, `GlassCapsuleButton`, `EmptyStateView`,
+      `ConversionNote` (`ui/components/`)
+- [ ] Search with pull to search (`PullToSearch.swift`) and the query language (`TransactionSearchQuery.swift`,
+      with tests); the header keeps its space
+- [ ] Filter menu (category, account, period, repeating, type, upcoming) and the account filter
+- [ ] Line graph (`LineGraph.swift`, `logViewLineGraph`)
+- [ ] Save a day as a photo (`SingleTransactionPhotoView.swift`)
+- [ ] Exchange rates fetched in the background reach the log on the next minute tick; make `ExchangeRateStore`
+      observable if that's noticeable
+
+### Phase 4: Insights tab (`ui/insights/`)
+Ported to today's iOS dashboard of cards (`InsightsSummaryBlock.swift` is dead code on iOS, so it wasn't ported).
+- [x] Header and the floating period stepper (week, month, year), as far back as the first transaction
+- [x] Spent card: total, Canvas bar chart, dashed average with its label, forecast, change against the last period
+- [x] Income and Net card with the cash flow chart; Top categories; Largest expenses; Recurring
+- [x] Selected bar and category sheets with their transactions (`domain/Insights.kt`, tested)
+- [ ] Account filter (`InsightsAccountFilter`), "All Accounts" menu, "Spending by account" card
+- [ ] Sheets for all categories (arc ring), largest expenses, cash flow and recurring
+- [ ] Stepper drag-to-scrub, the reveal animations (`animated` setting)
+- [ ] Ask the maintainer: iOS's year forecast multiplies the daily pace by the months to come, giving figures
+      like "↑ 25809%" early in a year. Ported faithfully for now
+
+### Phase 5: Budget tab (`ui/budget/`): [~] paused: the subagent hit a usage limit mid-way; its unmerged work
+is in a local worktree branch and can be resumed
+- [ ] Overview: overall budget semicircle gauge (`DonutSemicircle.swift`), category budget grid
+      (`BudgetView.swift`, `BudgetModel.swift`)
+- [ ] Budget detail view and its transactions
+- [ ] New and edit budget flow (`NewBudgetView.swift`): amount, period, start date, colour, rollover, account scope
+- [ ] Budget style toggle (`budgetViewStyle`)
+
+### Phase 6: Settings and the rest (`ui/settings/`, `ui/category/`, `ui/accounts/`)
+- [ ] `SettingsView` list, styled like iOS (`SettingsView.swift`, `SettingsSubviewModifier.swift`)
+- [ ] Categories: list, reorder, add and edit (emoji, colour, name), delete (move or delete the transactions)
+      (`CategoryView.swift`)
+- [ ] Accounts management (`AccountsView.swift`), accounts intro sheet
+- [ ] Appearance (light, dark, system), Font, Haptics, Number entry, Week and month start, Currency,
+      Exchange rates, Upcoming, Quick Add templates
+- [ ] App lock with BiometricPrompt (`Authentication.swift`, `AppLockView`)
+- [ ] Notifications: daily reminder with WorkManager or AlarmManager, POST_NOTIFICATIONS permission
+      (`SettingsNotificationView.swift`)
+- [ ] Backups screen (`SettingsBackupsView.swift`), Export CSV (`ExportPeriodSheet.swift`), Erase data
+- [ ] CSV import (`CSVImport.swift`, `ImportDataView.swift`), with tests
+- [ ] Welcome and onboarding (`WelcomeSheetView.swift`), What's New (`UpdateSheet.swift`), feature tips
+- [ ] Toasts (`AlertToast.swift`, only the styles that are used)
+- [ ] Alternate app icons with activity-alias (`SettingsAppIconView.swift`), if worth it
+- [-] iCloud settings (`SettingsCloudView.swift`): no sync on Android, so this is replaced by the backups screen
+- [ ] Feature lab (`SettingsFeatureLabView.swift`): decide which experiments to carry over
+
+### Phase 7: Platform integration
+- [ ] Deep links `dimeapp://newExpense|search|insights|budget|quickAdd` (intent filter already declared)
+- [ ] Home screen shortcuts (iOS quick actions): New Expense, Search
+- [ ] Glance widgets: Budget, Main budget, Insights, Quick Add, Recent transactions, New expense
+      (`ExpenditureWidget/`)
+- [ ] App Shortcuts (`shortcuts.xml`) in place of App Intents, for New Transaction and Get Insights at most
+- [ ] Localisation: convert `app/Localizations/*.lproj` (`.strings` and `.stringsdict`) to `values-*/strings.xml`
+      and plurals with a script in `tools/`; move all inline strings to resources
+- [ ] Auto-categoriser: port the rule-based part of `AutoCategorizer.swift`. On-device AI (FoundationModels) has
+      no Android equivalent on most devices, so it's left out unless Gemini Nano is worth it later
+- [ ] Crash reporting (Sentry Android SDK, same project), if wanted
+
+### Phase 8: Polish and release
+- [ ] Side-by-side screenshot review of every screen against iOS, light and dark
+- [ ] Animations: match the iOS springs and easings where they're visible (sheet presentation, number pad,
+      tab switches are instant)
+- [ ] Accessibility: content descriptions, font scaling up to the iOS xxxLarge equivalent, TalkBack order
+- [ ] Performance: baseline profile, R8 rules, subset Google Sans Flex (3.9 MB) to the needed axes and glyphs
+- [ ] Release signing, Play Store listing (`fastlane/metadata` text can be reused), privacy policy link
+- [ ] Android-specific edge cases: process death, configuration changes, back gesture on every screen
+
+---
+
+## Decisions
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-30 | Monorepo folder `android/`, fully isolated from the iOS build and CI | The Swift code is the reference while porting; it can be split out later with `git subtree split` |
+| 2026-11-30 | No iOS↔Android sync; backups are JSON-compatible both ways; Android Auto Backup covers new phones | Android has no CloudKit equivalent; this covers what people use iCloud for |
+| 2026-11-30 | Look identical to iOS, not Material 3 | Requested. Material is used only for plumbing (text input, sheets), restyled |
+| 2026-11-30 | Allo is the only font; no font setting | Maintainer's call. SF fonts can't ship on Android anyway |
+| 2026-11-30 | New data model rather than a mirror of Core Data (see phase 1) | Most of Core Data's shape and `DataController` exists for CloudKit. Backups keep the iOS format, so nothing is lost |
+| 2026-11-30 | Amounts are `BigDecimal`, stored as decimal text | Exact sums; no Double drift. Doubles appear only in the iOS backup format |
+| 2026-11-30 | Deleting a category or account never cascades to transactions | Robustness: data is only deleted when the user explicitly chooses it |
+| 2026-11-30 | No restore suggestion after apparent data loss, and no relinking of lost accounts | They repaired iCloud sync failures, which can't happen here |
+| 2026-11-30 | Manual DI through `DimeApplication` | The app is small; no need for Hilt's build cost |
+| 2026-11-30 | minSdk 26 | Variable fonts and java.time |
+| 2026-11-30 | Screenshot tests on the JVM (Robolectric and Roborazzi) | No emulator in the cloud sandbox; also gives CI visual artifacts |
+
+## Open questions for the maintainer
+- Package and application id: currently `com.rafaelsoh.dime`. Confirm before the first Play Store upload, since
+  it can't change afterwards.
+- Alternate app icons: Android launchers handle these poorly (activity-alias restarts the app). Keep or drop?
+- Sentry on Android: yes or no?
+
+## Progress log
+- 2026-11-30: Insights tab merged and wired in (matches today's iOS cards). 115 tests.
+- 2026-11-30: Transaction entry merged and wired in. Merged the two agents' duplicate glass menus and delete
+  confirmations into one each; moved the "Missing Amount" timer from the ViewModel to the screen, which made a
+  racy test deterministic. 93 tests.
+- 2026-11-30: Log tab merged (matches iOS closely; search and filter deferred). Fixed repeating transfers
+  logging pairs that shared one transfer id. 69 tests.
+- 2026-11-30: Phase 1's core done: new data model, DAO, backups, periods, money formatting, currency
+  conversion with historical rates; 52 tests.
+- 2026-11-30: Allo-only font.
+- 2026-11-30: Phase 0 done. The shell builds, 9 unit tests pass, and screenshot tests render the home screen
+  with the tab bar matching iOS.

@@ -1,0 +1,416 @@
+package com.rafaelsoh.dime.ui.transaction
+
+import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.domain.TransactionDraft
+import com.rafaelsoh.dime.ui.components.ConfirmationSheet
+import com.rafaelsoh.dime.ui.components.GlassIconButton
+import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
+import com.rafaelsoh.dime.ui.components.GlassPopoverRow
+import com.rafaelsoh.dime.ui.components.SheetScrim
+import com.rafaelsoh.dime.ui.components.glass
+import com.rafaelsoh.dime.ui.dimeApp
+import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.appFont
+import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.TimeZone
+
+/**
+ * iOS `TransactionView`: adds a transaction, or edits the one with [editingId]. [onDismiss] is called once it has
+ * closed.
+ */
+@Composable
+fun TransactionScreen(editingId: String?, onDismiss: () -> Unit) {
+    val app = dimeApp()
+    // Scoped to this sheet, so each one starts afresh.
+    val viewModel = viewModel(rememberViewModelStoreOwner()) { TransactionViewModel(app.dao, app.settings, editingId) }
+    // Null for the moment the edited transaction takes to load.
+    val state = viewModel.state.collectAsStateWithLifecycle().value ?: return
+    TransactionContent(state, viewModel::edit, viewModel::save, viewModel::delete, onDismiss)
+}
+
+private enum class Sheet { Category, Date, CustomRepeat, Delete }
+
+/**
+ * The page, in a sheet that fills the screen below the status bar. As on iOS, it can't be swiped away while it
+ * holds something unsaved. It closes itself once [TransactionState.done]. [onSave] says whether it saved, for the
+ * haptic.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TransactionContent(
+    state: TransactionState,
+    onChange: ((TransactionDraft) -> TransactionDraft) -> Unit,
+    onSave: () -> Boolean,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+    now: ZonedDateTime = ZonedDateTime.now(),
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
+    LaunchedEffect(state.done) { if (state.done) close() }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        sheetGesturesEnabled = !state.hasChanges,
+        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        containerColor = Dime.colors.primaryBackground,
+        scrimColor = SheetScrim,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
+        TransactionPage(state, onChange, onSave, onDelete, close, now)
+    }
+}
+
+@Composable
+private fun TransactionPage(
+    state: TransactionState,
+    onChange: ((TransactionDraft) -> TransactionDraft) -> Unit,
+    onSave: () -> Boolean,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+    now: ZonedDateTime,
+) {
+    val colors = Dime.colors
+    val draft = state.draft
+    val focus = LocalFocusManager.current
+    val feedback = LocalHapticFeedback.current
+    val haptic: (HapticFeedbackType) -> Unit = { if (state.haptics != 0) feedback.performHapticFeedback(it) }
+    var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    val open: (Sheet) -> Unit = {
+        focus.clearFocus()
+        sheet = it
+    }
+    val setIncome: (Boolean) -> Unit = { income ->
+        if (income != draft.income) haptic(HapticFeedbackType.SegmentTick)
+        onChange { it.withIncome(income) }
+    }
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.primaryBackground)
+            .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
+            .padding(start = 17.dp, end = 17.dp, top = 17.dp, bottom = max(17.dp, bottomInset)),
+    ) {
+        // Close, the kind, and repeat.
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(top = 3.dp).fillMaxWidth().height(44.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                GlassIconButton(R.drawable.ic_sf_xmark, "Close", onClose)
+                Spacer(Modifier.weight(1f))
+                if (!state.isTransfer) {
+                    RepeatMenu(draft.repeat, onRepeatChange = { repeat -> onChange { it.copy(repeat = repeat) } }, onCustom = { open(Sheet.CustomRepeat) })
+                }
+            }
+            // "Missing Amount" shows for 2 seconds after each refused save.
+            var missingAmount by remember { mutableStateOf(false) }
+            LaunchedEffect(state.refusedSaves) {
+                if (state.refusedSaves == 0) return@LaunchedEffect
+                missingAmount = true
+                delay(2_000)
+                missingAmount = false
+            }
+            AnimatedContent(
+                targetState = missingAmount,
+                transitionSpec = { (fadeIn() + slideInVertically { -it }) togetherWith (fadeOut() + slideOutVertically { -it }) },
+                label = "toast",
+            ) { missingAmount ->
+                when {
+                    missingAmount -> Toast("Missing Amount", R.drawable.ic_sf_centsign_circle, colors.alertRed)
+                    state.isTransfer -> Title("Transfer")
+                    state.offersIncome -> KindMenu(draft.income, setIncome)
+                    else -> Title("Expense")
+                }
+            }
+        }
+
+        // The amount and note, where a sideways swipe switches between expense and income.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(state.offersIncome, draft.income) {
+                    if (!state.offersIncome) return@pointerInput
+                    // iOS switches once the eased offset, swipe^0.8, passes half its 100 pt capsule.
+                    val threshold = 133.dp.toPx()
+                    var travel = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { travel = 0f },
+                        onDragEnd = { if (if (draft.income) travel < -threshold else travel > threshold) setIncome(!draft.income) },
+                    ) { _, dx -> travel += dx }
+                },
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AmountDisplay(draft.entry, draft.currency) { change -> onChange { it.copy(entry = change(it.entry)) } }
+                NoteField(draft.note) { note -> onChange { it.withNote(note) } }
+            }
+            if (state.original != null) {
+                GlassIconButton(
+                    R.drawable.ic_sf_trash_fill,
+                    "delete transaction",
+                    onClick = { open(Sheet.Delete) },
+                    foreground = colors.alertRed,
+                    tint = colors.alertRed.copy(alpha = 0.2f),
+                    // iOS hangs it 10 pt under the repeat button.
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp),
+                )
+            }
+        }
+
+        // The date, then the category.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        ) {
+            DateToken(draft, now) { open(Sheet.Date) }
+            if (!state.isTransfer) {
+                Text("·", style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText.copy(alpha = 0.5f))
+                CategoryToken(state.category, { open(Sheet.Category) }, Modifier.weight(1f, fill = false))
+            }
+        }
+
+        NumberPad(
+            entry = draft.entry,
+            onEntryChange = { change -> onChange { it.copy(entry = change(it.entry)) } },
+            onSubmit = { haptic(if (onSave()) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) },
+            haptic = haptic,
+            keyHaptics = state.haptics == 2,
+        )
+    }
+
+    when (sheet) {
+        Sheet.Category -> CategoryPickerSheet(
+            categories = state.categories.filter { it.income == draft.income },
+            selected = state.category,
+            income = draft.income,
+            onSelect = { category ->
+                haptic(HapticFeedbackType.SegmentTick)
+                onChange { it.copy(categoryId = category?.id) }
+            },
+            onDismiss = { sheet = null },
+        )
+        Sheet.Date -> DateTimePickerSheet(
+            date = draft.date.atZone(now.zone).toLocalDateTime(),
+            today = now.toLocalDate(),
+            firstWeekday = state.firstWeekday,
+            onDateChange = { date -> onChange { it.copy(date = date.atZone(now.zone).toInstant()) } },
+            haptic = haptic,
+            onDismiss = { sheet = null },
+        )
+        Sheet.CustomRepeat -> CustomRepeatSheet(
+            repeat = draft.repeat,
+            onSave = { repeat ->
+                haptic(HapticFeedbackType.SegmentTick)
+                onChange { it.copy(repeat = repeat) }
+            },
+            onDismiss = { sheet = null },
+        )
+        Sheet.Delete -> ConfirmationSheet(
+            title = if (state.isTransfer) "Delete Transfer?" else "Delete Expense?",
+            message = if (state.isTransfer) "Both of its accounts lose it. This action cannot be undone." else "This action cannot be undone.",
+            onConfirm = onDelete,
+            onDismiss = { sheet = null },
+        )
+        null -> Unit
+    }
+}
+
+/** iOS `CategoryEditorTitle`. */
+@Composable
+private fun Title(text: String) = Text(text, style = appFont(20, FontWeight.SemiBold), color = Dime.colors.primaryText)
+
+/** iOS `EntryKindMenu`: the kind in a glass capsule, opening a menu of Expense and Income. */
+@Composable
+private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
+    val colors = Dime.colors
+    var open by remember { mutableStateOf(false) }
+    val title = if (income) "Income" else "Expense"
+    Box {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .height(44.dp)
+                .glass(CircleShape)
+                .clip(CircleShape)
+                .clickable(role = Role.Button) { open = true }
+                .semantics { contentDescription = "Type, $title" }
+                .padding(horizontal = 16.dp),
+        ) {
+            Text(title, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
+            Icon(painterResource(R.drawable.ic_sf_chevron_up_chevron_down), null, tint = colors.subtitleText)
+        }
+        if (open) {
+            GlassPopoverMenu(onDismiss = { open = false }) {
+                listOf(false, true).forEach { option ->
+                    GlassPopoverRow(if (option) "Income" else "Expense", selected = option == income, onClick = {
+                        onIncomeChange(option)
+                        open = false
+                    })
+                }
+            }
+        }
+    }
+}
+
+/** iOS `GlassToast`. */
+@Composable
+private fun Toast(title: String, icon: Int, color: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.5.dp),
+        modifier = Modifier
+            .height(40.dp)
+            .background(color.copy(alpha = 0.2f), CircleShape)
+            .border(1.dp, color.copy(alpha = 0.3f), CircleShape)
+            .padding(horizontal = 14.dp),
+    ) {
+        Icon(painterResource(icon), null, tint = color, modifier = Modifier.size(16.dp))
+        Text(title, style = appFont(17, FontWeight.SemiBold), color = color, maxLines = 1)
+    }
+}
+
+/** iOS `NoteView`: an icon and the note, centred together, up to two thirds of the screen wide. */
+@Composable
+private fun NoteField(note: String, onNoteChange: (String) -> Unit) {
+    val colors = Dime.colors
+    val style = appFont(17, FontWeight.Medium)
+    val focusRequester = remember { FocusRequester() }
+    val focus = LocalFocusManager.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { focusRequester.requestFocus() }
+            .padding(horizontal = 44.dp)
+            .widthIn(max = LocalWindowInfo.current.containerDpSize.width / 1.5f)
+            .height(44.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_sf_text_alignleft), null, tint = colors.subtitleText.copy(alpha = 0.6f))
+        // The invisible text sizes the field to its content, so the icon and the note stay centred as one.
+        Box {
+            Text(note.ifEmpty { "Note" }, style = style, maxLines = 1, modifier = Modifier.padding(end = 2.dp).alpha(0f))
+            BasicTextField(
+                value = note,
+                onValueChange = onNoteChange,
+                textStyle = style.copy(color = colors.primaryText),
+                singleLine = true,
+                cursorBrush = SolidColor(colors.primaryText),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = Modifier.matchParentSize().focusRequester(focusRequester).semantics { contentDescription = "Note" },
+                decorationBox = { field ->
+                    if (note.isEmpty()) Text("Note", style = style, color = colors.subtitleText.copy(alpha = 0.6f))
+                    field()
+                },
+            )
+        }
+    }
+}
+
+/** iOS `dateToken`: "Today, 9:41 PM" or "Mon, 10 Feb, 9:41 PM", with rays when it's still to come. */
+@Composable
+private fun DateToken(draft: TransactionDraft, now: ZonedDateTime, onClick: () -> Unit) {
+    val colors = Dime.colors
+    val date = draft.date.atZone(now.zone)
+    val time = DateFormat.getTimeFormat(LocalContext.current)
+        .apply { timeZone = TimeZone.getTimeZone(now.zone) }
+        .format(Date.from(draft.date))
+    val text = if (date.toLocalDate() == now.toLocalDate()) "Today, $time" else "${date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))}, $time"
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "Date, $text" }
+            .padding(vertical = 11.dp, horizontal = 4.dp),
+    ) {
+        if (draft.date > now.toInstant()) {
+            Icon(painterResource(R.drawable.ic_sf_rays), null, tint = colors.subtitleText, modifier = Modifier.size(15.dp))
+        }
+        Text(text, style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
