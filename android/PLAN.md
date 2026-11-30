@@ -60,7 +60,16 @@ cd android
   `fullScreenCover`). iOS navigation pushes become Navigation Compose destinations.
 - **Logic** (money, dates, recurrence, budgets, search parsing, CSV, currency) goes in `domain/` as plain Kotlin
   with unit tests, ported from Swift with the iOS tests (`app/dimeTests/`) as the spec.
-- No DI framework: `DimeApplication` holds the singletons. ViewModels take repositories in their constructor.
+- No DI framework: `DimeApplication` holds the singletons (`dao`, `settings`, `backups`).
+- **Screens are split in two.** `XScreen()` is stateful: it gets its ViewModel with
+  `viewModel { XViewModel(dimeApp().dao, dimeApp().settings) }`. `XContent(state, on…)` is stateless and is
+  what screenshot tests render, with `screenshots/Samples.kt` data. ViewModels expose one
+  `StateFlow<XState>` (via `combine(...).stateIn(viewModelScope, WhileSubscribed(5_000), initial)`) and plain
+  functions for actions. Keep logic that isn't UI in `domain/`, with unit tests.
+- **Shared components** go in `ui/components/`, one file each, named after the iOS view where there is one
+  (e.g. `CategoryIcon.kt`). Check there before making one.
+- **iOS reference screenshots:** `git fetch origin ci-screenshots`, then `git show FETCH_HEAD:pr-219/<file>`
+  (and `pr-221`, `pr-197`, ...): current iPhone renders from iOS CI. Compare yours at the same size.
 
 ### Parallel work (subagents)
 Workstreams that touch separate files can run at the same time. Before starting one:
