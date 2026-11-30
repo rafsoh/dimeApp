@@ -91,10 +91,17 @@ jobs:
       - name: Install sentry-cli
         run: |
           set -euo pipefail
+          # getsentry/tools/sentry is the new `sentry` binary (0.51+), which
+          # does not provide `sentry-cli`. upload-dsyms.sh calls sentry-cli.
           if ! command -v sentry-cli >/dev/null 2>&1; then
-            brew install getsentry/tools/sentry
+            brew install getsentry/tools/sentry-cli
           fi
-          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+          # GITHUB_PATH applies to later steps only. Export it here so the
+          # version check runs in this step.
+          brew_bin="$(brew --prefix)/bin"
+          echo "$brew_bin" >> "$GITHUB_PATH"
+          PATH="${brew_bin}:$PATH"
+          export PATH
           sentry-cli --version
 
       - name: Install fastlane
