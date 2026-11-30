@@ -5,6 +5,7 @@
 //
 
 import Foundation
+import StoreKit
 import SwiftUI
 import WidgetKit
 
@@ -104,6 +105,13 @@ struct ContentView: View {
                     savedTopEdge = topEdge
                     savedBottomEdge = bottomEdge
                 }
+        }
+        .background {
+            if scenePhase == .active, !showIntro, !showWhatsNew, !showAccountsIntro,
+               !whatsNewPending, backupManager.suggestedRestore == nil, dataController.saveFailure == nil,
+               !appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked {
+                ReviewInvitation()
+            }
         }
         .ignoresSafeArea(.keyboard)
         .alert(item: $backupManager.suggestedRestore) { suggestion in
@@ -343,6 +351,96 @@ private struct UploadBacklogAlert: ViewModifier {
                 message: Text("Changes since \(since) haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups."),
                 dismissButton: .default(Text("OK"))
             )
+        }
+    }
+}
+
+/// Installation-local progress from explicit, successfully saved creations in the app.
+enum ReviewEngagement {
+    enum Action {
+        case expense, budget, template
+    }
+
+    static let scoreKey = "reviewEngagementScore"
+    static let firstActionKey = "reviewFirstAction"
+    static let lastInvitationKey = "reviewLastInvitation"
+    static let invitationsKey = "reviewInvitations"
+
+    static func record(_ action: Action, defaults: UserDefaults = .standard, now: Date = Date()) {
+        guard defaults.integer(forKey: invitationsKey) < 2 else { return }
+        if defaults.object(forKey: firstActionKey) == nil {
+            defaults.set(now, forKey: firstActionKey)
+        }
+        let points = action == .expense ? 1 : 2
+        defaults.set(defaults.integer(forKey: scoreKey) + points, forKey: scoreKey)
+    }
+
+    static func isEligible(defaults: UserDefaults = .standard, now: Date = Date()) -> Bool {
+        let count = defaults.integer(forKey: invitationsKey)
+        let score = defaults.integer(forKey: scoreKey)
+        if count == 0 {
+            guard let first = defaults.object(forKey: firstActionKey) as? Date else { return false }
+            return score >= 6 && !Calendar.current.isDate(first, inSameDayAs: now) && now > first
+        }
+        guard count == 1, score >= 12, let last = defaults.object(forKey: lastInvitationKey) as? Date else { return false }
+        return now.timeIntervalSince(last) >= 180 * 86400
+    }
+
+    static func markShown(defaults: UserDefaults = .standard, now: Date = Date()) {
+        defaults.set(defaults.integer(forKey: invitationsKey) + 1, forKey: invitationsKey)
+        defaults.set(now, forKey: lastInvitationKey)
+        defaults.set(0, forKey: scoreKey)
+    }
+}
+
+private struct ReviewInvitation: View {
+    @Environment(\.openURL) private var openURL
+    @AppStorage(ReviewEngagement.scoreKey) private var score = 0
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .task(id: score) {
+                guard score > 0, ReviewEngagement.isEligible() else { return }
+                // Let the editor finish dismissing before presenting another modal.
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                guard !Task.isCancelled, ReviewEngagement.isEligible(),
+                      let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                          .first(where: { $0.activationState == .foregroundActive && $0.windows.contains(where: \.isKeyWindow) }),
+                      let root = scene.windows.first(where: \.isKeyWindow)?.rootViewController,
+                      root.presentedViewController == nil, root.viewIfLoaded?.window != nil else { return }
+
+                let alert = UIAlertController(title: NSLocalizedString("Are you enjoying using Dime so far?", comment: ""), message: nil, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: NSLocalizedString("Yes", comment: ""), style: .default) { [weak alert] _ in
+                    guard let alert else { return }
+                    afterDismissal(of: alert) {
+                        guard scene.activationState == .foregroundActive else { return }
+                        SKStoreReviewController.requestReview(in: scene)
+                    }
+                })
+                alert.addAction(UIAlertAction(title: NSLocalizedString("No", comment: ""), style: .default) { [weak alert] _ in
+                    guard let alert else { return }
+                    afterDismissal(of: alert) {
+                        guard scene.activationState == .foregroundActive, root.presentedViewController == nil else { return }
+                        let feedback = UIAlertController(title: NSLocalizedString("Would you like to tell us what we could improve?", comment: ""), message: nil, preferredStyle: .alert)
+                        feedback.addAction(UIAlertAction(title: NSLocalizedString("Send feedback", comment: ""), style: .default) { _ in
+                            SupportEmail(toAddress: "rafasohhh@gmail.com", subject: "Dime feedback").send(openURL: openURL)
+                        })
+                        feedback.addAction(UIAlertAction(title: NSLocalizedString("Done", comment: ""), style: .cancel))
+                        root.present(feedback, animated: true)
+                    }
+                })
+                alert.addAction(UIAlertAction(title: NSLocalizedString("Not now", comment: ""), style: .cancel))
+                root.present(alert, animated: true) { ReviewEngagement.markShown() }
+            }
+    }
+
+    private func afterDismissal(of alert: UIAlertController, perform action: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            if let transition = alert.transitionCoordinator {
+                transition.animate(alongsideTransition: nil) { _ in action() }
+            } else {
+                action()
+            }
         }
     }
 }

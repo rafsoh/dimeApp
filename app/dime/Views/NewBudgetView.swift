@@ -1017,6 +1017,7 @@ struct BrandNewBudgetView: View {
         let budgetType = Int16(budgetTypeInteger(timeFrame))
         let startDate = computedStartDate()
         let currentStart = newCurrentStart
+        var created: NSManagedObject?
 
         if let budget = toEditBudget {
             budget.category = selectedCategory
@@ -1038,6 +1039,7 @@ struct BrandNewBudgetView: View {
             }
 
             let budget = MainBudget(context: moc)
+            created = budget
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
@@ -1045,6 +1047,7 @@ struct BrandNewBudgetView: View {
             change.apply(to: budget, currentStart: currentStart, carry: 0)
         } else if let category = selectedCategory, category.budget == nil {
             let budget = Budget(context: moc)
+            created = budget
             budget.category = category
             budget.startDate = startDate
             budget.amount = price
@@ -1056,6 +1059,7 @@ struct BrandNewBudgetView: View {
         }
 
         dataController.save()
+        if let created, !created.isInserted { ReviewEngagement.record(.budget) }
         dismiss()
     }
 
