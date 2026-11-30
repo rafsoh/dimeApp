@@ -79,12 +79,15 @@ fun DimeSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(dismiss: 
     }
 }
 
-/** iOS sheets' header: a close button, a centred title (`CategoryEditorTitle`), and an optional trailing button. */
+/**
+ * iOS sheets' header: a close button (a back button with [back]), a centred title (`CategoryEditorTitle`), and an
+ * optional trailing button.
+ */
 @Composable
-fun SheetHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
+fun SheetHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, back: Boolean = false, trailing: @Composable () -> Unit = {}) {
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth().height(44.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            GlassIconButton(R.drawable.ic_sf_xmark, "Close", onClose)
+            if (back) GlassIconButton(R.drawable.ic_sf_chevron_left, "Back", onClose) else GlassIconButton(R.drawable.ic_sf_xmark, "Close", onClose)
             Spacer(Modifier.weight(1f))
             trailing()
         }

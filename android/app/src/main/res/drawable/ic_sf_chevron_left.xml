@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "chevron.left". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="9dp" android:height="16dp"
+    android:viewportWidth="9" android:viewportHeight="16">
+    <path android:pathData="M7.5,1.5L1.5,8L7.5,14.5"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="2.1" />
+</vector>

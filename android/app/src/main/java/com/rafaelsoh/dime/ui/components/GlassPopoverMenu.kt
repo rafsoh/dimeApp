@@ -51,19 +51,20 @@ import com.rafaelsoh.dime.ui.theme.appFont
 private val ShadowRoom = 24.dp
 
 /**
- * iOS `GlassPopoverMenu`: a rounded menu that pops up 10 points below its anchor, [alignment] to it. Put
- * [GlassPopoverRow]s in it.
+ * iOS `GlassPopoverMenu`: a rounded menu that pops up 10 points below its anchor ([above] it for a control at
+ * the bottom of the screen), [alignment] to it. Put [GlassPopoverRow]s in it.
  */
 @Composable
 fun GlassPopoverMenu(
     onDismiss: () -> Unit,
     alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+    above: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = Dime.colors
     val density = LocalDensity.current
-    val position = remember(alignment, density) {
-        BelowAnchor(alignment, gap = with(density) { 10.dp.roundToPx() }, room = with(density) { ShadowRoom.roundToPx() })
+    val position = remember(alignment, above, density) {
+        Anchored(alignment, gap = with(density) { 10.dp.roundToPx() }, room = with(density) { ShadowRoom.roundToPx() }, above)
     }
     val shape = RoundedCornerShape(22.dp)
 
@@ -108,11 +109,11 @@ fun GlassPopoverRow(title: String, onClick: () -> Unit, selected: Boolean = fals
     }
 }
 
-private class BelowAnchor(val alignment: Alignment.Horizontal, val gap: Int, val room: Int) : PopupPositionProvider {
+private class Anchored(val alignment: Alignment.Horizontal, val gap: Int, val room: Int, val above: Boolean) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val menuWidth = popupContentSize.width - 2 * room
         val x = anchorBounds.left + alignment.align(menuWidth, anchorBounds.width, layoutDirection) - room
-        val y = anchorBounds.bottom + gap - room
+        val y = if (above) anchorBounds.top - gap - popupContentSize.height + room else anchorBounds.bottom + gap - room
         return IntOffset(x.coerceIn(-room, (windowSize.width - popupContentSize.width + room).coerceAtLeast(-room)), y)
     }
 }
