@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rafaelsoh.dime.ui.budget.BudgetScreen
 import com.rafaelsoh.dime.ui.components.PlaceholderScreen
 import com.rafaelsoh.dime.ui.insights.InsightsScreen
 import com.rafaelsoh.dime.ui.log.LogScreen
@@ -32,7 +33,7 @@ fun HomeScreen() {
         when (currentTab) {
             Tab.Log -> LogScreen(onEdit = { editing = it })
             Tab.Insights -> InsightsScreen(onEdit = { editing = it })
-            Tab.Budget -> PlaceholderScreen("Budgets")
+            Tab.Budget -> BudgetScreen(onEdit = { editing = it })
             Tab.Settings -> PlaceholderScreen("Settings")
         }
 

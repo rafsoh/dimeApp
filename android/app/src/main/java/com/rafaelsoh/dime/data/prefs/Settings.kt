@@ -52,6 +52,8 @@ object Keys {
     val swapTimeLabel = flag("swapTimeLabel", false)
     /** Insights' time frame: 1 week, 2 month, 3 year. */
     val chartTimeFrame = number("chartTimeFrame", 1)
+    /** Budgets in one column rather than two (Feature Lab). */
+    val budgetViewStyle = flag("budgetViewStyle", false)
 }
 
 class SettingsStore(private val context: Context) {

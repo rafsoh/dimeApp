@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "arrow.uturn.forward", caption bold. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="13dp" android:height="12dp"
+    android:viewportWidth="13" android:viewportHeight="12">
+    <path android:pathData="M8.6,1.4L11.6,4.4L8.6,7.4M11.2,4.4H5A3.6,3.6 0,0 0,5 11.6H6.4"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.7" />
+</vector>

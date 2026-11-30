@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "xmark.circle.fill": a filled circle with the cross cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:viewportWidth="22" android:viewportHeight="22">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M11,1A10,10 0,1 1,11 21A10,10 0,1 1,11 1ZM7.6,6.4L6.4,7.6L9.8,11L6.4,14.4L7.6,15.6L11,12.2L14.4,15.6L15.6,14.4L12.2,11L15.6,7.6L14.4,6.4L11,9.8Z" />
+</vector>
