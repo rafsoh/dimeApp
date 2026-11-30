@@ -145,14 +145,16 @@ Or export `SENTRY_AUTH_TOKEN` in the shell before opening Xcode. Quit and reopen
 Install the CLI on the machine that archives. The script looks on `PATH`, then Homebrew on Apple Silicon (`/opt/homebrew/bin/sentry-cli`) and Intel (`/usr/local/bin/sentry-cli`), then a `sentry-cli` binary inside the Sentry Cocoa SPM checkout if that package ever provides one. The 9.35.0 package does not, so Homebrew is the path to use:
 
 ```sh
-brew install getsentry/tools/sentry
+brew install getsentry/tools/sentry-cli
 ```
+
+`getsentry/tools/sentry` is a different formula. It installs the `sentry` binary, and the upload script does not call that binary.
 
 ### CI
 
-`.github/workflows/testflight.yml` archives the `dime` scheme on every merge to `main` and uploads it to TestFlight. That archive is a Release build, so this script runs. The workflow installs sentry-cli (`brew install getsentry/tools/sentry`) and passes the existing repository secret `SENTRY_AUTH_TOKEN` (the Sentry org:ci token) into the archive step as `SENTRY_AUTH_TOKEN`. That secret is listed with the App Store Connect secrets in the TestFlight section of [README.md](README.md).
+`.github/workflows/testflight.yml` archives the `dime` scheme on every merge to `main` and uploads it to TestFlight. That archive is a Release build, so this script runs. The workflow installs sentry-cli (`brew install getsentry/tools/sentry-cli`) and passes the existing repository secret `SENTRY_AUTH_TOKEN` (the Sentry org:ci token) into the archive step as `SENTRY_AUTH_TOKEN`. That secret is listed with the App Store Connect secrets in the TestFlight section of [README.md](README.md).
 
-`.github/workflows/ios.yml` runs tests in Debug and does not upload symbols. There is no Xcode Cloud `ci_scripts` directory. An Xcode Cloud archive would use the same variable: a secret environment variable named `SENTRY_AUTH_TOKEN` on the workflow, and `brew install getsentry/tools/sentry` in `ci_scripts/ci_post_clone.sh`, because the image may not include the CLI.
+`.github/workflows/ios.yml` runs tests in Debug and does not upload symbols. There is no Xcode Cloud `ci_scripts` directory. An Xcode Cloud archive would use the same variable: a secret environment variable named `SENTRY_AUTH_TOKEN` on the workflow, and `brew install getsentry/tools/sentry-cli` in `ci_scripts/ci_post_clone.sh`, because the image may not include the CLI.
 
 ### Verifying an upload
 

@@ -142,7 +142,7 @@ find_sentry_cli() {
 }
 
 sentry_cli=$(find_sentry_cli) || {
-  warn "Sentry dSYM upload skipped for ${target_name} because sentry-cli is not installed. Install it with: brew install getsentry/tools/sentry"
+  warn "Sentry dSYM upload skipped for ${target_name} because sentry-cli is not installed. Install it with: brew install getsentry/tools/sentry-cli"
   exit 0
 }
 
