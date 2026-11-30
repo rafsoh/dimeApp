@@ -71,13 +71,7 @@ struct AutoCategoriseIntroSheet: View {
                     CategoryEditorTitle(title: "Auto-Categorise")
                         .multilineTextAlignment(.center)
 
-                    Text("New")
-                        .font(.app(.caption, weight: .semibold))
-                        .foregroundColor(Color.PrimaryText)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(Color.IncomeGreen.opacity(0.22), in: Capsule())
-                        .fixedSize()
+                    NewBadge()
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityElement(children: .combine)
