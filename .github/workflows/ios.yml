@@ -123,7 +123,6 @@ jobs:
               )
 
           main.__globals__["simctl"] = run_simctl
-          sys.argv = sys.argv[1:]
           main()
           PYTHON
           for phase in before processing after; do
