@@ -58,6 +58,8 @@ final class CloudSyncStatus: ObservableObject {
     @Published private var eventsInProgress: [UUID: NSPersistentCloudKitContainer.EventType] = [:]
 
     private static let lastSyncedKey = "lastICloudSync"
+    /// Serial, so the last sync date written is the newest one.
+    private static let defaultsQueue = DispatchQueue(label: "com.rafaelsoh.dime.syncStatusDefaults", qos: .utility)
     private let containerIdentifier: String
     private var observers: [NSObjectProtocol] = []
 
@@ -152,7 +154,11 @@ final class CloudSyncStatus: ObservableObject {
 
             if event.type != .setup {
                 lastSynced = endDate
-                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(endDate, forKey: Self.lastSyncedKey)
+                // An app-group write waits on the preferences daemon, and on the main thread that wait ended
+                // the app (DIME-IOS-1P). Exports follow every save, so this runs often.
+                Self.defaultsQueue.async {
+                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(endDate, forKey: Self.lastSyncedKey)
+                }
             }
         } else if let error = event.error {
             problems[event.type] = Self.problem(for: error)
@@ -1025,30 +1031,88 @@ class DataController: ObservableObject {
         }
     }
 
+    // Main thread only.
+    private var isMergingExtensionWrites = false
+    private var extensionWritesPending = false
+
+    /// Every save to the file posts a remote change, CloudKit's included, and this used to read persistent history
+    /// and merge each extension transaction on the main thread every time. That hung the app for 11 to 61 seconds
+    /// (DIME-IOS-1N). History is now read on a background context, and what changed is merged once. Changes that
+    /// arrive meanwhile are read when that finishes.
     private func mergeExtensionWrites() {
-        guard extensionHistoryToken != nil else {
+        guard let token = extensionHistoryToken else {
             return
         }
 
-        let request = NSPersistentHistoryChangeRequest.fetchHistory(after: extensionHistoryToken)
-
-        if let fetchRequest = NSPersistentHistoryTransaction.fetchRequest {
-            fetchRequest.predicate = NSPredicate(format: "%K == %@", #keyPath(NSPersistentHistoryTransaction.author), Self.extensionAuthor)
-            request.fetchRequest = fetchRequest
+        guard !isMergingExtensionWrites else {
+            extensionWritesPending = true
+            return
         }
 
-        do {
-            let result = try container.viewContext.execute(request) as? NSPersistentHistoryResult
-            let transactions = result?.result as? [NSPersistentHistoryTransaction] ?? []
+        isMergingExtensionWrites = true
+        let context = container.newBackgroundContext()
 
-            for transaction in transactions {
-                container.viewContext.mergeChanges(fromContextDidSave: transaction.objectIDNotification())
-                extensionHistoryToken = transaction.token
+        context.perform { [weak self] in
+            let request = NSPersistentHistoryChangeRequest.fetchHistory(after: token)
+
+            if let fetchRequest = NSPersistentHistoryTransaction.fetchRequest {
+                fetchRequest.predicate = NSPredicate(format: "%K == %@", #keyPath(NSPersistentHistoryTransaction.author), Self.extensionAuthor)
+                request.fetchRequest = fetchRequest
             }
-        } catch {
-            let nsError = error as NSError
-            logger.error("Reading changes from extensions failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
-            DataIntegrityLog.capture(error, message: "Reading changes from extensions failed")
+
+            var inserted: [NSManagedObjectID] = []
+            var updated: [NSManagedObjectID] = []
+            var deleted: [NSManagedObjectID] = []
+            var newestToken: NSPersistentHistoryToken?
+            var failure: Error?
+
+            do {
+                let result = try context.execute(request) as? NSPersistentHistoryResult
+
+                for transaction in result?.result as? [NSPersistentHistoryTransaction] ?? [] {
+                    for change in transaction.changes ?? [] {
+                        switch change.changeType {
+                        case .insert:
+                            inserted.append(change.changedObjectID)
+                        case .update:
+                            updated.append(change.changedObjectID)
+                        case .delete:
+                            deleted.append(change.changedObjectID)
+                        @unknown default:
+                            break
+                        }
+                    }
+
+                    newestToken = transaction.token
+                }
+            } catch {
+                failure = error
+            }
+
+            DispatchQueue.main.async {
+                guard let self else {
+                    return
+                }
+
+                self.isMergingExtensionWrites = false
+
+                if let failure {
+                    let nsError = failure as NSError
+                    self.logger.error("Reading changes from extensions failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+                    DataIntegrityLog.capture(failure, message: "Reading changes from extensions failed")
+                } else if let newestToken {
+                    self.extensionHistoryToken = newestToken
+                    NSManagedObjectContext.mergeChanges(
+                        fromRemoteContextSave: [NSInsertedObjectsKey: inserted, NSUpdatedObjectsKey: updated, NSDeletedObjectsKey: deleted],
+                        into: [self.container.viewContext]
+                    )
+                }
+
+                if self.extensionWritesPending {
+                    self.extensionWritesPending = false
+                    self.mergeExtensionWrites()
+                }
+            }
         }
     }
 
@@ -1952,24 +2016,30 @@ class DataController: ObservableObject {
             itemRequest.predicate = andPredicate
         }
 
+        // Only a few suggestions fit above the keypad. Comparing every match with every kept note was
+        // quadratic in the matches, and with thousands of transactions typing a note hung (DIME-IOS-12).
+        itemRequest.fetchBatchSize = 50
         let transactions = results(for: itemRequest)
 
-        var seen = [Transaction]()
-        let filtered = transactions.filter { entity -> Bool in
-            if seen.contains(where: { $0.wrappedNote == entity.wrappedNote }) {
-                return false
-            } else {
-                seen.append(entity)
-                return true
+        var seenNotes = Set<String>()
+        var suggestions: [Transaction] = []
+
+        for transaction in transactions {
+            guard seenNotes.insert(transaction.wrappedNote).inserted else {
+                continue
+            }
+
+            suggestions.append(transaction)
+
+            if suggestions.count == Self.suggestedNoteLimit {
+                break
             }
         }
 
-        return filtered
-//
-//        let notes = transactions.map { $0.wrappedNote }
-//
-//        return Array(Set(notes))
+        return suggestions
     }
+
+    static let suggestedNoteLimit = 12
 
     @available(iOS 16, *)
     func findCategory(withId id: UUID) throws -> Category {

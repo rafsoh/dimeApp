@@ -946,11 +946,17 @@ struct InsightsRecurringCharge: Identifiable {
 }
 
 // Compared in the main currency; amounts without a rate sort last.
-func insightsLargestFirst(_ transactions: [Transaction]) -> [Transaction] {
+func insightsLargestFirst(_ transactions: [Transaction], limit: Int? = nil) -> [Transaction] {
     let converter = CurrencyConverter.current()
-    let amounts = Dictionary(transactions.map { ($0.objectID, converter.convert($0.amount, from: $0.currencyCode, on: $0.wrappedDate) ?? -.infinity) }, uniquingKeysWith: { first, _ in first })
+    // Each amount is converted once. Sorting the transactions themselves looked both up by object ID in a
+    // dictionary on every comparison, hashing NSManagedObjectIDs, which hung a long month for 4 s (DIME-IOS-1R).
+    var amounts = transactions.indices.map { index in
+        (index: index, amount: converter.convert(transactions[index].amount, from: transactions[index].currencyCode, on: transactions[index].wrappedDate) ?? -.infinity)
+    }
+    amounts.sort { $0.amount != $1.amount ? $0.amount > $1.amount : $0.index < $1.index }
 
-    return transactions.sorted { (amounts[$0.objectID] ?? -.infinity) > (amounts[$1.objectID] ?? -.infinity) }
+    let kept = limit.map { amounts.prefix($0) } ?? amounts[...]
+    return kept.map { transactions[$0.index] }
 }
 
 /// Spending or income in a period, in the account Insights shows. Transfers are neither.
@@ -1356,7 +1362,7 @@ struct InsightsDashboardData {
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
         categories = InsightsCategoryTotal.make(from: expenses)
         accountTotals = breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : []
-        largest = Array(insightsLargestFirst(expenses).prefix(3))
+        largest = insightsLargestFirst(expenses, limit: 3)
 
         cashFlow = incomeTracking ? InsightsCashFlow.make(dataController, period: period, count: 6, firstDay: firstDay) : nil
         income = cashFlow?.income ?? 0
@@ -2436,7 +2442,7 @@ struct InsightsDetailSheet: View {
 
     @ViewBuilder
     var largestContent: some View {
-        let items = Array(insightsLargestFirst(insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)).prefix(25))
+        let items = insightsLargestFirst(insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false), limit: 25)
 
         if items.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No transactions")

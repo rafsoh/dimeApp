@@ -159,7 +159,24 @@ if [ ! -d "$dsym_path" ]; then
   exit 0
 fi
 
-echo "Sentry: uploading dSYM for ${target_name} from ${dsym_path} (token from ${token_source})"
+# Prints the sorted Mach-O UUIDs of a binary or dSYM, one per line, or nothing.
+macho_uuids() {
+  xcrun dwarfdump --uuid "$1" 2>/dev/null | awk '/^UUID:/ { print toupper($2) }' | sort
+}
+
+# 3.1 (8) shipped with a dSYM that never reached Sentry, while one from another build did: the phase
+# had run before the new dSYM was written. The phase now waits for the dSYM (its input files), and this
+# says so in the build log if the dSYM still doesn't belong to the binary that was built.
+dsym_uuids=$(macho_uuids "$dsym_path")
+binary_path="${TARGET_BUILD_DIR:-}/${EXECUTABLE_PATH:-}"
+if [ -n "${TARGET_BUILD_DIR:-}" ] && [ -n "${EXECUTABLE_PATH:-}" ] && [ -f "$binary_path" ]; then
+  binary_uuids=$(macho_uuids "$binary_path")
+  if [ -n "$binary_uuids" ] && [ "$binary_uuids" != "$dsym_uuids" ]; then
+    warn "Sentry: the dSYM for ${target_name} ($(echo $dsym_uuids)) is not the built binary's ($(echo $binary_uuids)). Crashes from this build won't be symbolicated. After the archive finishes, upload its dSYM by hand: sentry-cli debug-files upload --org dime-1x --project dime-ios <archive>/dSYMs"
+  fi
+fi
+
+echo "Sentry: uploading dSYM for ${target_name} from ${dsym_path} (UUID $(echo $dsym_uuids), token from ${token_source})"
 
 # Do not pass the token as an argument. On sentry-cli 2.x, --force-foreground keeps the
 # result in the build log; 3.x removed the flag and rejects it.

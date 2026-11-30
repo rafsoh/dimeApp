@@ -30,6 +30,13 @@ enum DataIntegrityLog {
     private static let suiteName = "group.com.rafaelsoh.dime"
     private static let allowedTokenCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-")
 
+    #if canImport(Sentry)
+    /// Sentry writes every breadcrumb to disk for its watchdog-termination reports, and the first cast of a
+    /// record's values can stall. Done on the main thread during a CloudKit event, that ended the app
+    /// (DIME-IOS-1Q). Serial, so breadcrumbs keep their order.
+    private static let sentryQueue = DispatchQueue(label: "com.rafaelsoh.dime.dataIntegrity", qos: .utility)
+    #endif
+
     /// A breadcrumb. `persist` keeps it for the app to forward when this process has no Sentry SDK
     /// (widgets and intents). Routine breadcrumbs stay in memory only.
     static func breadcrumb(
@@ -72,11 +79,22 @@ enum DataIntegrityLog {
         chainOf error: Error? = nil
     ) {
         let storageKey = onceStorageKey(key)
-        guard markOnce(storageKey) else {
-            return
+        let chain = error.map { failureSummary(for: $0).chain }
+        let deliverOnce = {
+            // Reading and writing the app-group flag waits on the preferences daemon.
+            guard markOnce(storageKey) else {
+                return
+            }
+
+            deliver(message: message, capture: true, error: nil, numbers: numbers, flags: flags, tokens: tokens, persist: true, chain: chain)
         }
 
-        deliver(message: message, capture: true, error: nil, numbers: numbers, flags: flags, tokens: tokens, persist: true, chain: error.map { failureSummary(for: $0).chain })
+        #if canImport(Sentry)
+        sentryQueue.async(execute: deliverOnce)
+        #else
+        // Extensions can be stopped as soon as they return, so their records are stored right away.
+        deliverOnce()
+        #endif
     }
 
     static func failureSummary(for error: Error) -> FailureSummary {
@@ -111,8 +129,10 @@ enum DataIntegrityLog {
     /// Sends diagnostics an extension stored in the app group. No-op until the app starts Sentry.
     static func flushPending() {
         #if canImport(Sentry)
-        for record in dequeueAll() {
-            send(record)
+        sentryQueue.async {
+            for record in dequeueAll() {
+                send(record)
+            }
         }
         #endif
     }
@@ -162,7 +182,9 @@ enum DataIntegrityLog {
         logLocally(record)
 
         #if canImport(Sentry)
-        send(record)
+        sentryQueue.async {
+            send(record)
+        }
         #else
         if capture || persist {
             enqueue(record)

@@ -1301,6 +1301,8 @@
 			);
 			inputPaths = (
 				"$(SRCROOT)/scripts/upload-dsyms.sh",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF/$(EXECUTABLE_NAME)",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Info.plist",
 			);
 			name = "Upload Debug Symbols";
 			outputFileListPaths = (
@@ -1322,6 +1324,8 @@
 			);
 			inputPaths = (
 				"$(SRCROOT)/scripts/upload-dsyms.sh",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF/$(EXECUTABLE_NAME)",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Info.plist",
 			);
 			name = "Upload Debug Symbols";
 			outputFileListPaths = (
@@ -1343,6 +1347,8 @@
 			);
 			inputPaths = (
 				"$(SRCROOT)/scripts/upload-dsyms.sh",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF/$(EXECUTABLE_NAME)",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Info.plist",
 			);
 			name = "Upload Debug Symbols";
 			outputFileListPaths = (
@@ -1364,6 +1370,8 @@
 			);
 			inputPaths = (
 				"$(SRCROOT)/scripts/upload-dsyms.sh",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF/$(EXECUTABLE_NAME)",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Info.plist",
 			);
 			name = "Upload Debug Symbols";
 			outputFileListPaths = (
