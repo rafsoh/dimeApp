@@ -604,7 +604,7 @@ class DataController: ObservableObject {
 
     private let logger = Logger(subsystem: "com.rafaelsoh.dime", category: "DataController")
 
-    /// Feature Lab: new transactions without a category wait here for Apple Intelligence to pick one.
+    /// New transactions without a category wait here for Apple Intelligence to pick one.
     var autoCategoryQueue = AutoCategoryQueue()
 
     // Main thread only.
