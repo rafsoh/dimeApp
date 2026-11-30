@@ -80,6 +80,13 @@ final class AutoCategorizer: ObservableObject {
     // MARK: Availability
 
     static var availability: AutoCategoryAvailability {
+        #if DEBUG
+        // Screenshots only: `-scanDemo` stands in for Apple Intelligence, which the simulator doesn't have.
+        if ProcessInfo.processInfo.arguments.contains("-scanDemo") {
+            return .available
+        }
+        #endif
+
 
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
