@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // Recreated when the language changes, so this follows it.
+        Strings.load(assets, resources.configuration.locales[0])
         val app = application as DimeApplication
         val settings = app.settings
 
