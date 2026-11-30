@@ -2,7 +2,7 @@
 //  AutoCategorizer.swift
 //  dime
 //
-//  Feature Lab: files a transaction logged with a note but no category under one of the user's
+//  Files a transaction logged with a note but no category under one of the user's
 //  categories, using the on-device Apple Intelligence model.
 //
 
