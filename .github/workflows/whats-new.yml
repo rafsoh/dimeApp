@@ -1,0 +1,37 @@
+name: Update What's New
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+  workflow_dispatch:
+
+concurrency:
+  group: whats-new-main
+  cancel-in-progress: false
+
+jobs:
+  notes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Start local release-note model
+        run: |
+          docker run --detach --name ollama --publish 127.0.0.1:11434:11434 ollama/ollama:0.11.4
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
+          docker exec ollama ollama pull qwen3:8b
+      - name: Review app changes
+        run: python3 scripts/classify-notes.py
+      - name: Record sheet updates
+        run: |
+          git add .github/whats-new-through app/dime/Assets.xcassets/WhatsNew.dataset/notes.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record What's New review"
+          git pull --rebase origin main
+          git push origin HEAD:main

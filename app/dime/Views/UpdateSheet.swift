@@ -22,7 +22,7 @@ struct WhatsNewRelease: Hashable {
 enum WhatsNew {
     /// Newest first. Adding a release at the top shows its sheet once to everyone who has opened Dime before; releases
     /// with nothing to announce can be left out.
-    static let releases = [
+    private static let historical = [
         WhatsNewRelease(version: "3.0.1", features: [
             WhatsNewFeature(icon: "dollarsign.arrow.circlepath", title: "Multiple Currencies", subtitle: "Tap the currency symbol to log in any currency. Totals are converted to your primary currency at each day's rate."),
             WhatsNewFeature(icon: "calendar", title: "Start Your Week Any Day", subtitle: "Weeks can now begin on any weekday. Pick yours in Settings."),
@@ -44,9 +44,52 @@ enum WhatsNew {
         ])
     ]
 
-    static var latest: WhatsNewRelease {
-        releases[0]
+    private struct Note: Decodable {
+        let version: String
+        let id: String
+        let title: String
+        let subtitle: String
     }
+
+    private static let notes: [Note] = {
+        guard let data = NSDataAsset(name: "WhatsNew")?.data,
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            guard let bytes = try? JSONSerialization.data(withJSONObject: row) else { return nil }
+            return try? JSONDecoder().decode(Note.self, from: bytes)
+        }
+    }()
+
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    private static let seenIDsKey = "whatsNewSeenNoteIDs"
+    private static var seenIDs: Set<String> {
+        Set(defaults.stringArray(forKey: seenIDsKey) ?? [])
+    }
+
+    // App Store marketing versions have up to three numeric components. Treat 4, 4.0 and 4.0.0 equally.
+    private static func compare(_ lhs: String, _ rhs: String) -> ComparisonResult {
+        func normalized(_ value: String) -> String {
+            var parts = value.components(separatedBy: ".")
+            while parts.count > 1 && parts.last == "0" { parts.removeLast() }
+            return parts.joined(separator: ".")
+        }
+        return normalized(lhs).compare(normalized(rhs), options: .numeric)
+    }
+
+    private static func releases(after seen: String?, excluding ids: Set<String>) -> [WhatsNewRelease] {
+        let history = historical.filter { release in
+            compare(release.version, version) != .orderedDescending &&
+                (seen.map { compare(release.version, $0) == .orderedDescending } ?? true)
+        }
+        var groups = Dictionary(uniqueKeysWithValues: history.map { ($0.version, $0.features) })
+        for note in notes.reversed() where !ids.contains(note.id) && compare(note.version, version) != .orderedDescending {
+            groups[note.version, default: []].append(WhatsNewFeature(icon: "sparkles", title: note.title, subtitle: note.subtitle))
+        }
+        return groups.keys.sorted { $0.compare($1, options: .numeric) == .orderedDescending }
+            .map { WhatsNewRelease(version: $0, features: groups[$0, default: []]) }
+    }
+
+    static var latest: [WhatsNewRelease] { Array(releases(after: nil, excluding: []).prefix(1)) }
 
     private static let lastSeenKey = "whatsNewLastSeenRelease"
     private static var defaults: UserDefaults {
@@ -56,18 +99,20 @@ enum WhatsNew {
     /// Releases newer than the last sheet shown. Versions before 3.0 recorded no release, so anyone updating from
     /// them sees every release listed.
     static var unseenReleases: [WhatsNewRelease] {
-        guard let lastSeen = defaults.string(forKey: lastSeenKey) else { return releases }
-        return releases.filter { lastSeen.compare($0.version, options: .numeric) == .orderedAscending }
+        releases(after: defaults.string(forKey: lastSeenKey), excluding: seenIDs)
     }
 
     static func markSeen() {
-        defaults.set(latest.version, forKey: lastSeenKey)
+        let visible = notes.filter { compare($0.version, version) != .orderedDescending }
+        defaults.set(Array(seenIDs.union(visible.map(\.id))), forKey: seenIDsKey)
+        if let previous = defaults.string(forKey: lastSeenKey), compare(previous, version) == .orderedDescending { return }
+        defaults.set(version, forKey: lastSeenKey)
     }
 }
 
 struct WhatsNewSheet: View {
     /// Newest first. Older releases follow under their own version headings.
-    var releases: [WhatsNewRelease] = [WhatsNew.latest]
+    var releases: [WhatsNewRelease] = WhatsNew.latest
 
     @Environment(\.dismiss) var dismiss
     @Environment(\.accessibilityReduceMotion) var reduceMotion
