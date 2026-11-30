@@ -41,6 +41,15 @@ object Keys {
     /** Number entry on the add screen; fresh iOS installs get 2. */
     val numberEntryType = number("numberEntryType", 2)
     val confetti = flag("confetti", false)
+    /** The log header's time frame: 1 today, 2 this week, 3 this month, 4 this year, 5 all time. */
+    val logInsightsTimeFrame = number("logInsightsTimeFrame", 2)
+    /** The log header's total: 1 net, 2 income, 3 spent. */
+    val logInsightsType = number("logInsightsType", 1)
+    val showUpcomingTransactions = flag("showUpcomingTransactions", true)
+    /** Upcoming shows only the next two weeks. */
+    val showUpcomingTransactionsWhenUpcoming = flag("showUpcomingTransactionsWhenUpcoming", false)
+    /** Rows show the category instead of the time. */
+    val swapTimeLabel = flag("swapTimeLabel", false)
 }
 
 class SettingsStore(private val context: Context) {

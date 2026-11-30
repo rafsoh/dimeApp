@@ -107,6 +107,12 @@ abstract class DimeDao {
     @Query("SELECT * FROM transactions WHERE repeat_unit IS NOT NULL")
     protected abstract suspend fun repeating(): List<Transaction>
 
+    /** Stops a transaction repeating; for a transfer, both legs. */
+    open suspend fun stopRepeating(transaction: Transaction) = stopRepeating(transaction.id, transaction.transferId)
+
+    @Query("UPDATE transactions SET repeat_unit = NULL, repeat_every = NULL WHERE id = :id OR transferId = :transferId")
+    protected abstract suspend fun stopRepeating(id: String, transferId: String?)
+
     // Categories
 
     @Upsert abstract suspend fun save(category: Category)

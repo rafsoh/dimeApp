@@ -122,6 +122,17 @@ class DimeDaoTest {
         assertEquals(0, dao.logDueRepeats(today = LocalDate.parse("2025-03-31"), zone = zone))
     }
 
+    @Test fun stoppingARepeatingTransferStopsBothLegs() = runTest {
+        val weekly = Repeat(RepeatUnit.Week, 1)
+        val (out, into) = transfer()
+        dao.saveTransfer(out.copy(repeat = weekly), into.copy(repeat = weekly))
+        dao.save(expense("1").copy(repeat = weekly))
+
+        dao.stopRepeating(out)
+
+        assertEquals(listOf(BigDecimal("1")), dao.transactions().first().filter { it.repeat != null }.map { it.amount })
+    }
+
     @Test fun eraseAllLeavesAFreshMain() = runTest {
         dao.save(Account(id = Account.MAIN_ID, name = "Wallet"))
         dao.save(food)
