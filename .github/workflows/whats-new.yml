@@ -1,0 +1,35 @@
+name: Update What's New
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+  workflow_dispatch:
+
+concurrency:
+  group: whats-new-main
+  cancel-in-progress: false
+
+jobs:
+  notes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      models: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Review app changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/classify-notes.py
+      - name: Record sheet updates
+        run: |
+          git add .github/whats-new-through app/dime/Assets.xcassets/WhatsNew.dataset/notes.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record What's New review"
+          git pull --rebase origin main
+          git push origin HEAD:main
