@@ -66,7 +66,7 @@ struct dimeApp: App {
 
         KeyboardHeightCache.shared.start()
 
-        // Feature Lab: categorises transactions queued by Shortcuts, widgets and recurring transactions.
+        // Categorises transactions queued by Shortcuts, widgets and recurring transactions.
         AutoCategorizer.shared.start()
 
         // The New Expense control (Control Center, Lock Screen, Action Button) runs

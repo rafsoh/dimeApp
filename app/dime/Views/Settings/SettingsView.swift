@@ -113,6 +113,11 @@ struct SettingsView: View {
   @AppStorage("showCalculator", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   var showCalculator: Bool = false
 
+  @AppStorage(AutoCategoryQueue.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+  private var autoCategorise = false
+
+  @State private var autoCategoryAvailability = AutoCategorizer.availability
+
   @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated:
     Bool = true
 
@@ -272,13 +277,27 @@ struct SettingsView: View {
               NavigationLink(destination: SettingsWeekStartView()) {
                 SettingsRowView(systemImage: "calendar", title: "Time Frames", colour: 109)
               }
-              
+
+              if autoCategoryAvailability != .unsupported {
+                ToggleRow(
+                  icon: "sparkles", color: "130", text: "Auto-Categorise", bool: autoCategorise,
+                  onTap: { autoCategorise.toggle() }
+                )
+                .disabled(autoCategoryAvailability != .available)
+              }
             }
             .settingsSectionRows()
+
+            if autoCategoryAvailability != .unsupported {
+              SettingsSectionFooter(autoCategoryAvailability.settingsExplanation)
+            }
           }
           .padding(.horizontal, .settingsPageInset)
           .padding(.top, 6)
           .padding(.bottom, .settingsHeaderSpacing)
+          .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            autoCategoryAvailability = AutoCategorizer.availability
+          }
           .onChange(of: currency) { _ in
             WidgetCenter.shared.reloadAllTimelines()
           }

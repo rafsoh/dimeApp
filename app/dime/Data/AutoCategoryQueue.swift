@@ -2,7 +2,7 @@
 //  AutoCategoryQueue.swift
 //  dime
 //
-//  Feature Lab's Auto-Categorise, as far as everything that saves transactions needs it: the app, its
+//  Auto-Categorise, as far as everything that saves transactions needs it: the app, its
 //  widgets and Shortcuts. Apple Intelligence itself only runs in the app (see AutoCategorizer).
 //
 
@@ -13,7 +13,7 @@ import Foundation
 /// without one. Kept in the app group, so a transaction logged from a widget is categorised the next time
 /// Dime opens.
 struct AutoCategoryQueue {
-    /// The Feature Lab switch.
+    /// The shared Auto-Categorise setting.
     static let enabledKey = "autoCategorise"
 
     /// Posted when transactions are queued, so the app can start on them straight away.

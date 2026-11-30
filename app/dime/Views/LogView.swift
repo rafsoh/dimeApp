@@ -1237,7 +1237,7 @@ struct SingleTransactionView: View {
     @Environment(\.logAccount) private var logAccount
     @Environment(\.showsAccountNames) private var showsAccountNames
 
-    /// Apple Intelligence is picking a category for it (Feature Lab).
+    /// Apple Intelligence is picking a category for it.
     var isCategorising: Bool {
         autoCategorizer.pending.contains(transaction.objectID)
     }
