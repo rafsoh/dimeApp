@@ -40,10 +40,12 @@ module TestflightCI
     CLOSED_STATES.include?(state.to_s)
   end
 
+  # App Store versions are one, two, or three numeric components. Dime's
+  # catalog includes a released version of "2".
   def version_parts(version)
     parts = version.to_s.split(".")
-    unless parts.length.between?(2, 3) && parts.all? { |part| part.match?(/\A\d+\z/) }
-      raise ArgumentError, "Marketing version must look like 3.1 or 3.1.1 (got #{version.inspect})"
+    unless parts.length.between?(1, 3) && parts.all? { |part| part.match?(/\A\d+\z/) }
+      raise ArgumentError, "Marketing version must look like 2, 3.1, or 3.1.1 (got #{version.inspect})"
     end
     parts.map(&:to_i)
   end
@@ -272,6 +274,15 @@ if File.expand_path($PROGRAM_NAME) == File.expand_path(__FILE__)
     "editable version above the live one"
   )
   assert_eq(TestflightCI.choose_marketing_version("3.1.1", nil), "3.1.1", "unknown catalog")
+  assert_eq(
+    TestflightCI.choose_marketing_version(
+      "3.1.1",
+      [["2", "READY_FOR_SALE"], ["3.1.1", "PREPARE_FOR_SUBMISSION"]]
+    ),
+    "3.1.1",
+    "one-component released version stays behind 3.1.1"
+  )
+  assert_eq(TestflightCI.next_patch_version("2"), "3", "one-component patch")
 
   assert_eq(
     TestflightCI.next_build_number(latest_uploaded: 4, committed: 4, same_version: true),
