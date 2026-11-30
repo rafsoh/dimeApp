@@ -83,6 +83,8 @@ abstract class DimeDao {
     @RoomTransaction
     open suspend fun logDueRepeats(today: LocalDate, zone: ZoneId): Int {
         var logged = 0
+        // A repeating transfer's two legs log together: each day's pair shares a new transfer id of its own.
+        val transferIds = mutableMapOf<Pair<String, LocalDate>, String>()
         for (source in repeating()) {
             val repeat = source.repeat ?: continue
             val days = Recurrence.due(source.date.atZone(zone).toLocalDate(), repeat, today)
@@ -94,6 +96,7 @@ abstract class DimeDao {
                     source.copy(
                         id = newId(),
                         date = day.atStartOfDay(zone).toInstant(),
+                        transferId = source.transferId?.let { transferIds.getOrPut(it to day, ::newId) },
                         repeat = repeat.takeIf { index == days.lastIndex },
                         fromRepeat = true,
                     ),

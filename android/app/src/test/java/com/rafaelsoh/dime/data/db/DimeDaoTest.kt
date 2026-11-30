@@ -133,6 +133,23 @@ class DimeDaoTest {
         assertEquals(listOf(BigDecimal("1")), dao.transactions().first().filter { it.repeat != null }.map { it.amount })
     }
 
+    @Test fun aRepeatingTransferLogsAPairPerOccurrence() = runTest {
+        val (out, into) = transfer()
+        val weekly = Repeat(RepeatUnit.Week, 1)
+        dao.saveTransfer(out.copy(repeat = weekly), into.copy(repeat = weekly))
+
+        dao.logDueRepeats(today = LocalDate.parse("2025-01-24"), zone = zone)
+
+        // The original pair plus two weeks of pairs, each pair with its own transfer id.
+        val byTransfer = dao.transactions().first().groupBy { it.transferId }
+        assertEquals(3, byTransfer.size)
+        byTransfer.values.forEach { legs -> assertEquals(setOf(false, true), legs.map { it.income }.toSet()) }
+
+        // Deleting one occurrence deletes only its own pair.
+        dao.delete(byTransfer.values.first { it.first().fromRepeat }.first())
+        assertEquals(4, dao.transactionCount())
+    }
+
     @Test fun eraseAllLeavesAFreshMain() = runTest {
         dao.save(Account(id = Account.MAIN_ID, name = "Wallet"))
         dao.save(food)

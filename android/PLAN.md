@@ -138,15 +138,21 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [ ] Edit and delete existing transactions, including the delete confirmation (`DeleteTransactionAlert`)
 - [ ] Confetti on the first save (`confetti` setting)
 
-### Phase 3: Log tab (`ui/log/`): [~] in progress (owner: subagent, worktree; also owns `ui/components/TransactionRow.kt` and `CategoryIcon.kt`)
-- [ ] `LogView`: grouped by day with totals, header summary, time frame (`logTimeFrame`), line graph option
-      (`LineGraph.swift`)
-- [ ] Upcoming recurring transactions section (`showUpcomingTransactions*`)
-- [ ] Swipe actions and context menu (edit, delete, duplicate)
+### Phase 3: Log tab (`ui/log/`)
+- [x] `LogView`: summary header (net, income or spent over today … all time: `logInsightsTimeFrame`,
+      `logInsightsType`), days with totals, transfers shown once with their route (`domain/Log.kt`)
+- [x] Upcoming repeating transactions (`showUpcomingTransactions*`), stop repeating
+- [x] Swipe to delete (two thresholds, as iOS), long-press menu, delete confirmation, empty state
+- [x] Shared: `TransactionRow`, `CategoryIcon`, `GlassPopoverMenu`, `GlassCapsuleButton`, `EmptyStateView`,
+      `ConversionNote` (`ui/components/`)
 - [ ] Search with pull to search (`PullToSearch.swift`) and the query language (`TransactionSearchQuery.swift`,
-      with tests)
-- [ ] Account filter
-- [ ] Empty states
+      with tests); the header keeps its space
+- [ ] Filter menu (category, account, period, repeating, type, upcoming) and the account filter
+- [ ] Line graph (`LineGraph.swift`, `logViewLineGraph`)
+- [ ] Save a day as a photo (`SingleTransactionPhotoView.swift`)
+- [ ] Unify `ui/log/DeleteConfirmation.kt` with phase 2's delete alert
+- [ ] Exchange rates fetched in the background reach the log on the next minute tick; make `ExchangeRateStore`
+      observable if that's noticeable
 
 ### Phase 4: Insights tab (`ui/insights/`)
 - [ ] Header: period picker (week, month, year), net total, spent per day
@@ -227,6 +233,8 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - Sentry on Android: yes or no?
 
 ## Progress log
+- 2026-11-30: Log tab merged (matches iOS closely; search and filter deferred). Fixed repeating transfers
+  logging pairs that shared one transfer id. 69 tests.
 - 2026-11-30: Phase 1's core done: new data model, DAO, backups, periods, money formatting, currency
   conversion with historical rates; 52 tests.
 - 2026-11-30: Allo-only font.

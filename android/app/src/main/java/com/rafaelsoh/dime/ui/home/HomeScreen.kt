@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.rafaelsoh.dime.ui.components.PlaceholderScreen
+import com.rafaelsoh.dime.ui.log.LogScreen
 import com.rafaelsoh.dime.ui.theme.Dime
 
 /** iOS `HomeView`: the current tab's screen with the custom tab bar floating over its bottom. */
@@ -18,6 +19,7 @@ import com.rafaelsoh.dime.ui.theme.Dime
 fun HomeScreen() {
     var currentTab by rememberSaveable { mutableStateOf(Tab.Log) }
     var addTransaction by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
     Box(
         modifier = Modifier
@@ -26,7 +28,7 @@ fun HomeScreen() {
     ) {
         // Tabs switch instantly, without animation, as on iOS.
         when (currentTab) {
-            Tab.Log -> PlaceholderScreen("Log")
+            Tab.Log -> LogScreen(onEdit = { editing = it })
             Tab.Insights -> PlaceholderScreen("Insights")
             Tab.Budget -> PlaceholderScreen("Budgets")
             Tab.Settings -> PlaceholderScreen("Settings")
