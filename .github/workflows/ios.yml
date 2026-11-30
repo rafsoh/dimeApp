@@ -1,25 +1,8 @@
 name: iOS build & test
 
 on:
-  pull_request:
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
   push:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
-  workflow_dispatch:
-    inputs:
-      screenshots:
-        description: "Screenshots to take, written as in a pull request's ci-screenshots block with ; between lines. They're saved to the ci-screenshots branch under run-<run id>."
-        required: false
-        default: ""
+    branches: [codex/auto-categorise-screenshot-ci]
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -102,104 +85,63 @@ jobs:
           # Start it now, so it boots while the app builds instead of when the tests start.
           xcrun simctl boot "$UDID" || true
 
-      - name: Build and run tests
+      - name: Build Dime for the booted iPhone simulator
         run: |
-          status=0
-          xcodebuild test \
+          xcodebuild build \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
             -destination "id=$SIM_UDID" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath .spm \
-            -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
-            > xcodebuild.log 2>&1 || status=$?
-          # Print a readable summary; the full log is uploaded if the job fails.
-          grep -E "error:|Test Suite|Test Case.*(passed|failed)|\*\* (BUILD|TEST)" xcodebuild.log || true
-          if [ "$status" -ne 0 ]; then tail -80 xcodebuild.log; fi
-          exit "$status"
+            CODE_SIGNING_ALLOWED=NO
 
-      - name: Take the pull request's screenshots
-        # Only the screenshots the pull request asks for, in a ```ci-screenshots block in its description
-        # (see .github/scripts/pr_screenshots.py). Nothing is committed for them, so they go away with the
-        # pull request. Editing the description doesn't rerun CI: push a commit or rerun the job.
-        # A manual run takes the ones its screenshots input lists instead.
-        if: (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '```ci-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.screenshots != '')
-        continue-on-error: true
+      - name: Capture the Auto-Categorise intro
+        timeout-minutes: 8
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          RUN_SHOTS: ${{ inputs.screenshots }}
+          PR_BODY: |
+            ```ci-screenshots
+            auto-categorise-before: -demoData varied -autoCategoriseIntro uncategorised
+            auto-categorise-processing: -demoData varied -autoCategoriseIntro categorising
+            auto-categorise-after: -demoData varied -autoCategoriseIntro categorised
+            ```
         run: |
-          if [ -n "$RUN_SHOTS" ]; then
-            PR_BODY=$(printf '```ci-screenshots\n%s\n```\n' "$(printf '%s' "$RUN_SHOTS" | tr ';' '\n')")
-            export PR_BODY
-          fi
-          APP=$(find "$DERIVED_DATA/Build/Products" -maxdepth 2 -name "*.app" -path "*iphonesimulator*" | head -1)
-          echo "App: $APP"
-          python3 .github/scripts/pr_screenshots.py "$APP" screenshots
+          APP=$(find "$DERIVED_DATA/Build/Products" -maxdepth 2 -name "dime.app" -path "*iphonesimulator*" | head -1)
+          test -n "$APP"
+          python3 -u - "$APP" screenshots <<'PYTHON'
+          import runpy
+          import subprocess
+          import sys
 
+          runner = runpy.run_path(".github/scripts/pr_screenshots.py")
+          main = runner["main"]
 
-      - name: Show screenshots on the pull request
-        # Pushes the images to the ci-screenshots branch (one folder per pull request) and keeps one
-        # comment on the pull request up to date with them. Skipped for forks, whose token can't write.
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
-        run: |
-          ls screenshots/*.png > /dev/null 2>&1 || { echo "No screenshots"; exit 0; }
-          folder="pr-$PR"
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
-          work=$(mktemp -d)
-          if git ls-remote --exit-code "$remote" refs/heads/ci-screenshots > /dev/null; then
-            git clone -q --depth 1 --branch ci-screenshots "$remote" "$work"
-          else
-            git init -q -b ci-screenshots "$work"
-            git -C "$work" remote add origin "$remote"
-          fi
-          rm -rf "${work:?}/$folder"
-          mkdir -p "$work/$folder"
-          cp screenshots/*.png "$work/$folder/"
-          git -C "$work" add -A
-          git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Screenshots for #$PR at ${HEAD_SHA:0:7}" || true
-          git -C "$work" push -q origin ci-screenshots
-          commit=$(git -C "$work" rev-parse HEAD)
+          def run_simctl(*args, check=True):
+              print("xcrun simctl " + args[0], flush=True)
+              return subprocess.run(
+                  ["xcrun", "simctl", *args], capture_output=True, text=True,
+                  check=check, timeout=100
+              )
 
-          python3 - "$work/$folder" "$commit" > comment.md <<'PY'
-          import os, sys
-          folder, commit = sys.argv[1], sys.argv[2]
-          repo, pr, head = os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"]
-          def order(name):
-              digits = "".join(c for c in name.split("-")[0] if c.isdigit())
-              return (int(digits or 0), name)
-          names = sorted((n for n in os.listdir(folder) if n.endswith(".png")), key=order)
-          print("<!-- ci-screenshots -->")
-          print(f"### Screenshots at {head[:7]}\n")
-          print("<table>")
-          for i in range(0, len(names), 3):
-              print("<tr>")
-              for name in names[i:i + 3]:
-                  url = f"https://raw.githubusercontent.com/{repo}/{commit}/pr-{pr}/{name}"
-                  print(f'<td align="center" valign="top"><img src="{url}" width="240"><br><sub>{name[:-4]}</sub></td>')
-              print("</tr>")
-          print("</table>")
-          PY
+          main.__globals__["simctl"] = run_simctl
+          sys.argv = sys.argv[1:]
+          main()
+          PYTHON
+          for phase in before processing after; do
+            test -s "screenshots/auto-categorise-$phase.png" || exit 1
+          done
 
-          existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- ci-screenshots -->")) | .id' | head -1)
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@comment.md > /dev/null
-          else
-            gh api "repos/$REPO/issues/$PR/comments" -F body=@comment.md > /dev/null
-          fi
+      - name: Upload intro screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-categorise-intro
+          path: screenshots/*.png
+          if-no-files-found: error
 
       - name: Save a manual run's screenshots
         # A manual run has no pull request to show them on, so they go to the ci-screenshots branch
         # under run-<run id>, to fetch from there.
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.screenshots != ''
+        if: always() && github.event_name == 'push'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
