@@ -514,6 +514,8 @@ final class BackupManager: ObservableObject {
     /// backup is then close to what the store held at the end of the last session, which is what a sync wipe at
     /// the next launch would take.
     private static let changedBackupInterval: TimeInterval = 60 * 60
+    @Published private(set) var lastStorageFailure: Date?
+    private static let storageFailureKey = "backupOutOfSpaceAt"
     private static let handledBackupKey = "handledRestoreSuggestion"
 
     private let dataController: DataController
@@ -529,6 +531,7 @@ final class BackupManager: ObservableObject {
     init(dataController: DataController, store: BackupStore = BackupStore(directory: BackupStore.defaultDirectory)) {
         self.dataController = dataController
         self.store = store
+        lastStorageFailure = defaults?.object(forKey: Self.storageFailureKey) as? Date
     }
 
     private var isUsingTemporaryStore: Bool {
@@ -619,7 +622,11 @@ final class BackupManager: ObservableObject {
     }
 
     func backUpIfNeeded() {
-        if let latest = store.list().first {
+        if let lastStorageFailure, (0..<Self.changedBackupInterval).contains(Date.now.timeIntervalSince(lastStorageFailure)) {
+            return
+        }
+
+        if lastStorageFailure == nil, let latest = store.list().first {
             let age = Date.now.timeIntervalSince(latest.createdAt)
             let due = age >= Self.backupInterval || (changedSinceBackup && age >= Self.changedBackupInterval)
 
@@ -651,6 +658,7 @@ final class BackupManager: ObservableObject {
         dataController.container.performBackgroundTask { [store, logger] context in
             var succeeded = false
             var failed = false
+            var outOfSpace = false
 
             do {
                 let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -681,17 +689,24 @@ final class BackupManager: ObservableObject {
                 failed = true
                 let nsError = error as NSError
                 logger.error("Backing up failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
-                DataIntegrityLog.capture(
-                    error,
-                    message: "Backup failed",
-                    flags: ["automatic": automatic]
-                )
+                outOfSpace = DataIntegrityLog.isOutOfSpace(error)
+                if outOfSpace {
+                    DataIntegrityLog.breadcrumb("backup failed: device storage full", flags: ["automatic": automatic])
+                } else {
+                    DataIntegrityLog.capture(error, message: "Backup failed", flags: ["automatic": automatic])
+                }
             }
 
             DispatchQueue.main.async {
                 if succeeded {
                     // The new backup already leaves out what was deleted before it.
                     self.defaults?.set(0, forKey: DataController.deletedSinceBackupKey)
+                }
+
+                if succeeded || failed {
+                    let failureDate: Date? = outOfSpace ? .now : nil
+                    self.lastStorageFailure = failureDate
+                    self.defaults?.set(failureDate, forKey: Self.storageFailureKey)
                 }
 
                 if failed {

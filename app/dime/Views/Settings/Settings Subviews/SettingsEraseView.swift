@@ -29,7 +29,7 @@ struct SettingsEraseView: View {
       SettingsSectionFooter("This action would delete all existing transactions, categories, and budgets, and cannot be undone.")
     }
     .modifier(SettingsSubviewModifier(title: "Erase Data"))
-    .sheet(isPresented: $showAlert) {
+    .diagnosedSheet("eraseData", isPresented: $showAlert) {
       DeleteAllAlert()
     }
   }

@@ -141,26 +141,26 @@ struct BudgetView: View {
         .onReceive(didSave) { _ in
             refreshID = UUID()
         }
-        .sheet(isPresented: $newBudget) {
+        .diagnosedSheet("newBudget", isPresented: $newBudget) {
             BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty)
         }
-        .sheet(item: $toEdit) { budget in
+        .diagnosedSheet("editCategoryBudget", item: $toEdit) { budget in
             BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
         }
-        .sheet(item: $toEditMain) { budget in
+        .diagnosedSheet("editMainBudget", item: $toEditMain) { budget in
             BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
         }
-        .sheet(item: $toDelete) { budget in
+        .diagnosedSheet("deleteCategoryBudget", item: $toDelete) { budget in
             DeleteBudgetAlert(title: "Delete the '\(budget.wrappedName)' budget?") {
                 delete(budget)
             }
         }
-        .sheet(item: $toDeleteMain) { budget in
+        .diagnosedSheet("deleteMainBudget", item: $toDeleteMain) { budget in
             DeleteBudgetAlert(title: "Delete your overall budget?") {
                 delete(budget)
             }
         }
-        .sheet(item: $detail) { route in
+        .diagnosedSheet("budgetDetail", item: $detail) { route in
             BudgetDetailSheet(route: route)
                 .environmentObject(dataController)
                 .environmentObject(toastPresenter)
@@ -502,12 +502,12 @@ struct BudgetDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .sheet(item: $sheetManager.toEdit, onDismiss: {
+        .diagnosedSheet("budgetEditTransaction", item: $sheetManager.toEdit, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
         }
-        .sheet(isPresented: $showEdit) {
+        .diagnosedSheet("budgetDetailEdit", isPresented: $showEdit) {
             switch route {
             case let .overall(budget):
                 BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
@@ -515,7 +515,7 @@ struct BudgetDetailSheet: View {
                 BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
             }
         }
-        .sheet(isPresented: $showDelete, onDismiss: deleteIfConfirmed) {
+        .diagnosedSheet("budgetDetailDelete", isPresented: $showDelete, onDismiss: deleteIfConfirmed) {
             DeleteBudgetAlert(title: deleteTitle) {
                 confirmedDelete = true
             }

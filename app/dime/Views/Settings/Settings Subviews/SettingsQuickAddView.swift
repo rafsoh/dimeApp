@@ -155,7 +155,7 @@ struct SettingsQuickAddView: View {
     }
     .animation(.easeInOut(duration: 0.2), value: templates.count)
     .modifier(SettingsSubviewModifier(title: "Quick Add"))
-    .sheet(item: $editing) { item in
+    .diagnosedSheet("quickAddEdit", item: $editing) { item in
       TransactionView(template: item.target)
     }
   }

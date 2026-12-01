@@ -111,7 +111,7 @@ struct ImportDataView: View {
                 toast("Couldn't Open File")
             }
         }
-        .sheet(isPresented: $sharingSample) {
+        .diagnosedSheet("importSample", isPresented: $sharingSample) {
             if let url = Bundle.main.url(forResource: "sample", withExtension: "csv") {
                 ActivityViewController(activityItems: [url])
             }
@@ -553,7 +553,7 @@ struct ImportDataView: View {
             .padding(.bottom, 20)
             .padding(.horizontal, .settingsPageInset)
         }
-        .sheet(isPresented: $creatingAccount) {
+        .diagnosedSheet("importCreateAccount", isPresented: $creatingAccount) {
             AccountEditorSheet(target: .new) { created in
                 accounts = dataController.accounts()
                 destination = created

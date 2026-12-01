@@ -7,6 +7,7 @@
 
 import Foundation
 import Sentry
+import SwiftUI
 
 enum SentryBootstrap {
     /// Public client DSN. An auth token is not part of this value and must not be committed.
@@ -91,6 +92,20 @@ enum SentryBootstrap {
         DataIntegrityLog.flushPending()
     }
 
+    @MainActor private static var lastSheet: (name: String, uptime: TimeInterval)?
+
+    @MainActor fileprivate static func recordSheetPresentation(_ name: StaticString) {
+        let route = String(describing: name)
+        let uptime = ProcessInfo.processInfo.systemUptime
+        // SwiftUI can ask for the same content more than once during a transition.
+        if let lastSheet, lastSheet.name == route, uptime - lastSheet.uptime < 1 {
+            return
+        }
+
+        lastSheet = (route, uptime)
+        DataIntegrityLog.breadcrumb("presenting sheet", tokens: ["sheet": route])
+    }
+
     static func scrub(event: Event) -> Event {
         event.user = nil
         event.request = nil
@@ -156,5 +171,33 @@ enum SentryBootstrap {
         }
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._ <>:-")
         return message.unicodeScalars.allSatisfy { allowed.contains($0) }
+    }
+}
+
+extension View {
+    @MainActor
+    func diagnosedSheet<Sheet: View>(
+        _ name: StaticString,
+        isPresented: Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping @MainActor () -> Sheet
+    ) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) {
+            let _ = SentryBootstrap.recordSheetPresentation(name)
+            content()
+        }
+    }
+
+    @MainActor
+    func diagnosedSheet<Item: Identifiable, Sheet: View>(
+        _ name: StaticString,
+        item: Binding<Item?>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping @MainActor (Item) -> Sheet
+    ) -> some View {
+        sheet(item: item, onDismiss: onDismiss) { selection in
+            let _ = SentryBootstrap.recordSheetPresentation(name)
+            content(selection)
+        }
     }
 }

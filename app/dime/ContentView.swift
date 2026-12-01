@@ -355,6 +355,7 @@ struct ContentView: View {
             unseenReleases: WhatsNew.unseenReleases,
             forcedIntro: forcedStartupIntro
         ) {
+            DataIntegrityLog.breadcrumb("presenting sheet", tokens: ["sheet": intro.id])
             startupIntro = intro
         }
         checkedStartupIntros = true

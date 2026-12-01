@@ -550,7 +550,7 @@ struct AccountsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .ignoresSafeArea(.keyboard, edges: .all)
             .background(Color.PrimaryBackground)
-            .sheet(item: $editing) { target in
+            .diagnosedSheet("editAccount", item: $editing) { target in
                 AccountEditorSheet(target: target)
                     .environmentObject(dataController)
             }
@@ -1111,7 +1111,7 @@ struct AccountPickerSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheetBackground()
-        .sheet(isPresented: $showEditAccounts) {
+        .diagnosedSheet("manageAccounts", isPresented: $showEditAccounts) {
             AccountsView(mode: .picker)
                 .environmentObject(dataController)
         }

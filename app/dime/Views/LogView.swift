@@ -1706,7 +1706,7 @@ struct DeleteTransactionAlert: View {
         Color.clear
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
-            .sheet(isPresented: $transactionManager.showPopup) {
+            .diagnosedSheet("logTransactionActions", isPresented: $transactionManager.showPopup) {
                 if let unwrappedToDelete = transactionManager.toDelete, unwrappedToDelete.managedObjectContext != nil {
                     ConfirmationSheet(
                         title: stopRecurring ? "Stop Recurring?" : "Delete '\(unwrappedToDelete.displayTitle)'?",
@@ -1908,7 +1908,7 @@ struct AccountFilterView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Account filter") + Text(", ") + Text(account.name))
         .accessibilityAddTraits(.isButton)
-        .sheet(isPresented: $showPicker) {
+        .diagnosedSheet("logDayPicker", isPresented: $showPicker) {
             AccountPickerSheet(title: "Account", selection: Binding(get: { account }, set: { account = $0 ?? .main }))
                 .environmentObject(dataController)
         }
@@ -2068,7 +2068,7 @@ struct CategoryStepperView: View {
             .accessibilityAddTraits(.isButton)
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .sheet(isPresented: $showPicker) {
+        .diagnosedSheet("logMonthPicker", isPresented: $showPicker) {
             CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true)
         }
         .onAppear {

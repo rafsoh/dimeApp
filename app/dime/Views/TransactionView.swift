@@ -669,14 +669,14 @@ struct TransactionView: View {
                 #endif
             }
         }
-        .sheet(isPresented: $showCategorySheet) {
+        .diagnosedSheet("transactionCategory", isPresented: $showCategorySheet) {
             CategoryPickerSheet(category: $category, income: income, allowsNone: true)
         }
-        .sheet(item: $accountPicker) { target in
+        .diagnosedSheet("transactionAccount", item: $accountPicker) { target in
             accountPickerSheet(for: target)
                 .environmentObject(dataController)
         }
-        .sheet(isPresented: $showPicker) {
+        .diagnosedSheet("transactionPhoto", isPresented: $showPicker) {
             if #available(iOS 16.0, *) {
                 CustomRecurringView(
                     repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, showPicker: $showPicker
@@ -688,10 +688,10 @@ struct TransactionView: View {
                     repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, showPicker: $showPicker)
             }
         }
-        .sheet(isPresented: $showingDatePicker) {
+        .diagnosedSheet("transactionDate", isPresented: $showingDatePicker) {
             DateTimePickerSheet(date: $date)
         }
-        .sheet(isPresented: $showCurrencyPicker) {
+        .diagnosedSheet("transactionCurrency", isPresented: $showCurrencyPicker) {
             CurrencyPickerSheet(currencyCode: Binding(get: { transactionCurrency }, set: { selectCurrency($0) }), mainCurrency: currency)
         }
         .onChange(of: dateString) { _ in

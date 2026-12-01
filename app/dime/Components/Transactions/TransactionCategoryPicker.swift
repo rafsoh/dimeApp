@@ -148,7 +148,7 @@ struct CategoryPickerSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheetBackground()
-        .sheet(isPresented: $showNewCategory) {
+        .diagnosedSheet("transactionNewCategory", isPresented: $showNewCategory) {
             CategoryView(mode: .transaction, income: income)
         }
         .onPreferenceChange(CategorySheetBodyHeightKey.self) { height in

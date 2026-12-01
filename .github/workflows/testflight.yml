@@ -139,7 +139,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${SENTRY_AUTH_TOKEN}" ]; then
-            echo "::warning::SENTRY_AUTH_TOKEN is not set. The archive still uploads to TestFlight. dSYM upload is skipped. See SENTRY.md."
+            echo "::error::SENTRY_AUTH_TOKEN is required to verify the archive symbols before uploading to TestFlight. See SENTRY.md."
+            exit 1
           else
             echo "Sentry token is present."
           fi
@@ -151,6 +152,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          VERIFY_ARCHIVED_DSYM: "1"
           ASC_KEY_DIR: ${{ runner.temp }}
           FASTLANE_SKIP_UPDATE_CHECK: "1"
           FASTLANE_HIDE_CHANGELOG: "1"

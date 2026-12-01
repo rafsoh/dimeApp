@@ -74,6 +74,8 @@ enum DataIntegrityLog {
     static func captureOnce(
         key: String,
         message: String,
+        tags: [String: String]? = nil,
+        fingerprint: [String]? = nil,
         numbers: [String: Int] = [:],
         flags: [String: Bool] = [:],
         tokens: [String: String] = [:],
@@ -87,7 +89,7 @@ enum DataIntegrityLog {
                 return
             }
 
-            deliver(message: message, capture: true, error: nil, numbers: numbers, flags: flags, tokens: tokens, persist: true, chain: chain)
+            deliver(message: message, capture: true, error: nil, numbers: numbers, flags: flags, tokens: tokens, persist: true, chain: chain, tags: tags, fingerprint: fingerprint)
         }
 
         #if canImport(Sentry)

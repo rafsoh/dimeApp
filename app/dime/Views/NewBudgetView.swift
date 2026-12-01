@@ -172,7 +172,7 @@ struct BrandNewBudgetView: View {
                 }
             }
         }
-        .sheet(isPresented: $showStartDateSheet) {
+        .diagnosedSheet("budgetStartDate", isPresented: $showStartDateSheet) {
             BudgetStartDateSheet(date: $chosenDayYear, range: oneYearAgo ... Date.now)
         }
         #if DEBUG
@@ -1377,7 +1377,7 @@ private struct BudgetCategoryGrid: View {
                 }
             }
         }
-        .sheet(isPresented: $showNewCategory) {
+        .diagnosedSheet("budgetNewCategory", isPresented: $showNewCategory) {
             CategoryView(mode: .transaction, income: false)
         }
     }
@@ -1429,7 +1429,7 @@ private struct BudgetAccountGrid: View {
                 }
             }
         }
-        .sheet(isPresented: $showNewAccount) {
+        .diagnosedSheet("budgetNewAccount", isPresented: $showNewAccount) {
             AccountEditorSheet(target: .new) { created in
                 // A scope of every account counts the new one already.
                 if let keys = scope.keys {
