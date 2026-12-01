@@ -308,10 +308,6 @@ struct HomeView: View {
             if arguments.contains("-screenshotAdd") {
                 addTransaction = true
             }
-            // Screenshots only: `-scanDemo` turns on Scan Receipts.
-            if arguments.contains("-scanDemo") {
-                scanReceipts = true
-            }
         }
         .sheet(item: Binding(get: { debugAccountsScreen.map(DebugScreen.init) }, set: { debugAccountsScreen = $0?.id })) { screen in
             debugAccountsSheet(screen.id)
