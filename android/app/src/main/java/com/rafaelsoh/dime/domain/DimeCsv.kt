@@ -7,11 +7,14 @@ import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.data.db.newId
 import com.rafaelsoh.dime.data.db.normalized
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
- * Imports a file from Dime's own Settings > Export Data, on iOS or Android:
+ * Dime's own CSV, as Settings > Export Data writes it on iOS or Android, and imports it:
  * `Date,Note,Amount,Category,Type,Currency,Account`, with the last two missing from older exports.
  * This is how people move from iPhone today, since iOS doesn't export its backups.
  */
@@ -19,7 +22,38 @@ object DimeCsv {
     const val HEADER = "Date,Note,Amount,Category,Type,Currency,Account"
     private const val TRANSFER_OUT = "transfer out"
     private const val TRANSFER_IN = "transfer in"
-    private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss Z")
+    private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss Z", Locale.ROOT)
+
+    /**
+     * iOS `ExportCSV`: newest first, dates in [zone] to the second, and amounts with two decimals, or three for
+     * currencies like KWD. Transfers' legs are "Transfer Out" and "Transfer In", so an import recreates the transfer.
+     */
+    fun write(transactions: List<Transaction>, categories: Map<String, Category>, accounts: Map<String, Account>, zone: ZoneId): String =
+        buildString {
+            append(HEADER).append('\n')
+            for (transaction in transactions.sortedByDescending { it.date }) {
+                val type = when {
+                    transaction.transferId != null -> if (transaction.income) "Transfer In" else "Transfer Out"
+                    transaction.income -> "Income"
+                    else -> "Expense"
+                }
+                val columns = listOf(
+                    DATE.format(transaction.date.atZone(zone)),
+                    field(transaction.note),
+                    transaction.amount.setScale(maxOf(2, Money.fractionDigits(transaction.currency)), RoundingMode.HALF_EVEN).toPlainString(),
+                    field(transaction.categoryId?.let(categories::get)?.name.orEmpty()),
+                    type,
+                    transaction.currency.uppercase(),
+                    field(accounts[transaction.accountId]?.name.orEmpty()),
+                )
+                append(columns.joinToString(",")).append('\n')
+            }
+        }
+
+    /** Quoted only when it holds a comma, a quote or a line break, as iOS does; [records] reads it back. */
+    private fun field(value: String): String =
+        if (value.none { it == ',' || it == '"' || it in "\n\r\u000B\u000C\u0085  " }) value
+        else "\"" + value.replace("\"", "\"\"") + "\""
 
     sealed interface Result {
         /** The rows to add, and how many of the file's transactions were already here. */

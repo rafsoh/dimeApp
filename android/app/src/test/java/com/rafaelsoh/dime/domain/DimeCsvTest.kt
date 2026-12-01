@@ -4,12 +4,14 @@ import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.db.Category
 import com.rafaelsoh.dime.data.db.DimeDatabase
 import com.rafaelsoh.dime.data.db.Snapshot
+import com.rafaelsoh.dime.data.db.Transaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.ZoneId
 
 class DimeCsvTest {
     // As iOS's ExportCSV writes it, including a quoted note with a comma and a quote.
@@ -88,5 +90,51 @@ class DimeCsvTest {
     @Test fun windowsLineEndingsAndAByteOrderMark() {
         val text = "﻿" + export.replace("\n", "\r\n")
         assertEquals(5, rows(text).rows.transactions.size)
+    }
+
+    // Writing, as iOS's ExportCSV does.
+
+    private val singapore = ZoneId.of("Asia/Singapore")
+    private val cash = Account(id = "CASH", name = "Cash", sortOrder = 1)
+    private val main = DimeDatabase.mainAccount()
+
+    private fun expense(amount: String, currency: String, note: String, at: String, categoryId: String? = null, accountId: String = main.id) =
+        Transaction(amount = BigDecimal(amount), currency = currency, income = false, date = Instant.parse(at), note = note, categoryId = categoryId, accountId = accountId)
+
+    private fun write(vararg transactions: Transaction) =
+        DimeCsv.write(transactions.toList(), mapOf(food.id to food), listOf(main, cash).associateBy { it.id }, singapore)
+
+    @Test fun writesIosColumnsNewestFirst() {
+        val text = write(
+            expense("12.5", "usd", "Lunch, with Sam", "2025-03-01T04:00:00Z", food.id),
+            expense("1.25", "KWD", "Taxi", "2025-03-02T01:30:00Z", accountId = cash.id),
+        )
+        assertEquals(
+            """
+            Date,Note,Amount,Category,Type,Currency,Account
+            2025-03-02 09:30:00 +0800,Taxi,1.250,,Expense,KWD,Cash
+            2025-03-01 12:00:00 +0800,"Lunch, with Sam",12.50,food,Expense,USD,Main
+
+            """.trimIndent(),
+            text,
+        )
+    }
+
+    @Test fun writesTwoDecimalsAtLeastAndQuotesWhatNeedsIt() {
+        val line = write(expense("1200", "JPY", "Say \"hi\"\nthen go", "2025-03-01T04:00:00Z")).lines()[1]
+        assertTrue(line, line.startsWith("2025-03-01 12:00:00 +0800,\"Say \"\"hi\"\""))
+        assertTrue(write(expense("1200", "JPY", "Ramen", "2025-03-01T04:00:00Z")).contains(",Ramen,1200.00,,Expense,JPY,Main"))
+    }
+
+    @Test fun whatIsWrittenReadsBackTheSame() {
+        val out = expense("100", "SGD", "ATM", "2025-02-09T00:05:00Z").copy(transferId = "T")
+        val into = out.copy(id = "IN", income = true, accountId = cash.id)
+        val salary = Transaction(amount = BigDecimal("3000"), currency = "SGD", income = true, date = Instant.parse("2025-02-10T01:00:00Z"), note = "Pay, finally")
+        val written = listOf(out, into, salary, expense("5.99", "SGD", "Fish \"and\" chips", "2025-02-11T13:13:00Z", food.id))
+
+        val read = rows(write(*written.toTypedArray()), Snapshot(accounts = listOf(main, cash), categories = listOf(food))).rows.transactions
+        fun key(t: Transaction) = listOf(t.date, t.amount, t.currency, t.income, t.note, t.categoryId, t.accountId, t.transferId != null)
+        assertEquals(written.map(::key).toSet(), read.map(::key).toSet())
+        assertEquals(1, read.mapNotNull { it.transferId }.toSet().size)
     }
 }
