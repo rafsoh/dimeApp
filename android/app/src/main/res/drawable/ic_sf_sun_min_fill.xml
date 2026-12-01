@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "sun.min.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:pathData="M5.7,10a4.3,4.3 0,1 0,8.6,0a4.3,4.3 0,1 0,-8.6,0Z"
+        android:fillColor="#FF000000" />
+    <path android:pathData="M16.90,10.00L18.30,10.00M14.88,14.88L15.87,15.87M10.00,16.90L10.00,18.30M5.12,14.88L4.13,15.87M3.10,10.00L1.70,10.00M5.12,5.12L4.13,4.13M10.00,3.10L10.00,1.70M14.88,5.12L15.87,4.13"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.8" />
+</vector>

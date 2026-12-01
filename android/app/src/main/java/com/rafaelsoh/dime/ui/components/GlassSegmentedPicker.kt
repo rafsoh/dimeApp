@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.ui.theme.Dime
@@ -24,7 +25,13 @@ import com.rafaelsoh.dime.ui.theme.appFont
 
 /** iOS `GlassSegmentedPicker`: titled segments in a glass capsule, the selected one on a darker capsule. */
 @Composable
-fun <T> GlassSegmentedPicker(selection: T, options: List<Pair<T, String>>, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> GlassSegmentedPicker(
+    selection: T,
+    options: List<Pair<T, String>>,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    segmentPadding: Dp = 16.dp,
+) {
     val colors = Dime.colors
     Row(modifier.glass(CircleShape).padding(4.dp)) {
         options.forEach { (value, title) ->
@@ -37,7 +44,7 @@ fun <T> GlassSegmentedPicker(selection: T, options: List<Pair<T, String>>, onSel
                     .background(colors.primaryText.copy(alpha = if (selected) 0.18f else 0f))
                     .clickable(role = Role.Tab) { onSelect(value) }
                     .semantics { this.selected = selected }
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = segmentPadding),
             ) {
                 BasicText(
                     title,
