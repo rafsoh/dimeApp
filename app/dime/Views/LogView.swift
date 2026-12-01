@@ -897,22 +897,15 @@ private struct LogEntryKindPicker: View {
 
     @Environment(\.floatingBarWidth) private var floatingBarWidth
     @State private var segmentedWidth: CGFloat?
-    @State private var showMenu = false
 
-    private var options: [EntryKind] {
-        showsIncome ? [.expense, .income, .transfer] : [.expense, .transfer]
-    }
-
-    private func title(for kind: EntryKind) -> LocalizedStringKey {
-        switch kind {
-        case .expense: return "Expense"
-        case .income: return "filter-picker-income"
-        case .transfer: return "Transfer"
-        }
+    private var options: [(value: EntryKind, title: LocalizedStringKey)] {
+        showsIncome
+            ? [(.expense, "Expense"), (.income, "filter-picker-income"), (.transfer, "Transfer")]
+            : [(.expense, "Expense"), (.transfer, "Transfer")]
     }
 
     private var segmentedPicker: some View {
-        GlassSegmentedPicker(selection: $selection, options: options.map { ($0, title(for: $0)) }, segmentPadding: 12)
+        GlassSegmentedPicker(selection: $selection, options: options, segmentPadding: 12)
             .fixedSize(horizontal: true, vertical: false)
     }
 
@@ -947,30 +940,7 @@ private struct LogEntryKindPicker: View {
     }
 
     private var menuButton: some View {
-        GlassCapsuleButton(title(for: selection), trailingSystemImage: "chevron.up") {
-            showMenu = true
-        }
-        .accessibilityLabel(Text("filter-tag-type"))
-        .accessibilityValue(Text(title(for: selection)))
-        .popover(present: $showMenu, attributes: {
-            $0.position = .absolute(originAnchor: .top, popoverAnchor: .bottom)
-            $0.rubberBandingMode = .none
-            $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
-            $0.presentation.animation = .easeInOut(duration: 0.2)
-            $0.dismissal.animation = .easeInOut(duration: 0.3)
-            $0.dismissesOnTapOutside($showMenu)
-        }) {
-            GlassPopoverMenu {
-                ForEach(options, id: \.self) { kind in
-                    GlassPopoverRow(title(for: kind), isSelected: selection == kind) {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            selection = kind
-                            showMenu = false
-                        }
-                    }
-                }
-            }
-        }
+        EntryKindMenu(selection: $selection, options: options, opensUp: true)
     }
 }
 
