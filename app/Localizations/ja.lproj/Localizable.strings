@@ -666,3 +666,26 @@
 "Choose a Photo" = "写真を選択";
 "Receipt" = "レシート";
 "Logged %@" = "%@を記録しました";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "自動でカテゴリ分けが設定に登場";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "メモを入力してカテゴリを選ばずに記録すると、Apple IntelligenceがiPhone上であなたのカテゴリからひとつを選びます。「設定」›「一般」でオンにできます。";
+"Scan Receipts in Feature Lab" = "実験室にレシートをスキャンが登場";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "「設定」›「実験室」でオンにしてから＋を長押しすると、レシートの写真や明細のスクリーンショットから支出を記録できます。Apple Intelligenceが必要です。";
+"A Heads-Up When iCloud Stops Syncing" = "iCloudの同期が止まったらお知らせ";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "iCloudがいっぱいのときや、変更がiCloudに届かなくなったときに、Dimeがお知らせするようになりました。このデバイスへのバックアップもより頻繁に行い、最近の変更を守ります。";
+"Fewer Freezes and Crashes" = "フリーズとクラッシュを削減";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "2件のクラッシュと、iCloudが変更を同期している間に起きるものを含む長いフリーズを複数修正しました。";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "メモを入力して取引を記録するとき、カテゴリは空欄のままで大丈夫です。Apple IntelligenceがiPhone上であなたのカテゴリからひとつを選べます。";
+"Cappuccino" = "カプチーノ";
+"Train Ticket" = "電車の切符";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dimeはカプチーノを「コーヒー」に、電車の切符を「交通費」に分類できます。";
+"Auto-Categorise requires Apple Intelligence." = "自動でカテゴリ分けにはApple Intelligenceが必要です。";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "iCloudストレージがいっぱいです";
+"Your changes aren't reaching iCloud" = "変更がiCloudに届いていません";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@以降の変更はこのデバイスにしかありません。ほかのデバイスとは同期されず、iCloudにも保存されていません。設定アプリでiCloudストレージの空き容量を増やしてください。Dimeはこのデバイスにもバックアップを保存しています（「設定」›「バックアップ」）。";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@以降の変更はまだiCloudと同期されていないため、このデバイスにしかありません。Dimeは引き続き同期を試みます。このデバイスにもバックアップを保存しています（「設定」›「バックアップ」）。";

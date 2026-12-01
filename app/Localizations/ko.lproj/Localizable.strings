@@ -666,3 +666,26 @@
 "Choose a Photo" = "사진 선택";
 "Receipt" = "영수증";
 "Logged %@" = "%@ 기록됨";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "자동 카테고리 분류, 이제 설정에서";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "메모를 입력하고 카테고리 없이 기록하면 Apple Intelligence가 iPhone에서 내 카테고리 중 하나를 골라 줍니다. 설정 › 일반에서 켜세요.";
+"Scan Receipts in Feature Lab" = "실험실에 영수증 스캔 추가";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "설정 › 실험실에서 켠 다음 +를 길게 눌러 영수증 사진이나 명세서 스크린샷으로 지출을 기록하세요. Apple Intelligence가 필요합니다.";
+"A Heads-Up When iCloud Stops Syncing" = "iCloud 동기화가 멈추면 알려 드려요";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "iCloud 저장 공간이 가득 찼거나 변경 사항이 iCloud에 도달하지 않으면 이제 Dime이 알려 줍니다. 또한 이 기기에 더 자주 백업해 최근 변경 사항을 지킵니다.";
+"Fewer Freezes and Crashes" = "멈춤과 충돌 감소";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "충돌 2건과, iCloud가 변경 사항을 동기화하는 동안 생기던 것을 포함한 긴 멈춤 여러 건을 수정했습니다.";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "메모와 함께 거래를 기록할 때 카테고리를 비워 두세요. Apple Intelligence가 iPhone에서 바로 내 카테고리 중 하나를 고를 수 있습니다.";
+"Cappuccino" = "카푸치노";
+"Train Ticket" = "기차표";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime은 카푸치노를 커피로, 기차표를 교통으로 분류할 수 있습니다.";
+"Auto-Categorise requires Apple Intelligence." = "자동 카테고리 분류를 사용하려면 Apple Intelligence가 필요합니다.";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "iCloud 저장 공간이 가득 찼습니다";
+"Your changes aren't reaching iCloud" = "변경 사항이 iCloud에 도달하지 않습니다";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ 이후의 변경 사항은 이 기기에만 있습니다. 다른 기기와 동기화되지 않으며 iCloud에도 보관되지 않습니다. 설정 앱에서 iCloud 저장 공간을 확보하세요. Dime은 이 기기에도 백업을 보관합니다(설정 › 백업).";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ 이후의 변경 사항이 아직 iCloud와 동기화되지 않아 이 기기에만 있습니다. Dime이 계속 시도하며, 이 기기에도 백업을 보관합니다(설정 › 백업).";

@@ -671,3 +671,26 @@
 "Choose a Photo" = "เลือกรูปภาพ";
 "Receipt" = "ใบเสร็จ";
 "Logged %@" = "บันทึก %@ แล้ว";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "จัดหมวดหมู่อัตโนมัติ ย้ายมาอยู่ในการตั้งค่าแล้ว";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "บันทึกรายการพร้อมโน้ตแต่ไม่เลือกหมวดหมู่ แล้ว Apple Intelligence จะเลือกหมวดหมู่หนึ่งของคุณให้บน iPhone ของคุณเอง เปิดได้ที่ การตั้งค่า › ทั่วไป";
+"Scan Receipts in Feature Lab" = "สแกนใบเสร็จในห้องทดลองฟีเจอร์";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "เปิดที่ การตั้งค่า › ห้องทดลองฟีเจอร์ แล้วแตะปุ่ม + ค้างไว้เพื่อบันทึกค่าใช้จ่ายจากรูปใบเสร็จหรือภาพหน้าจอรายการเดินบัญชี ต้องใช้ Apple Intelligence";
+"A Heads-Up When iCloud Stops Syncing" = "แจ้งเตือนเมื่อ iCloud หยุดซิงค์";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "หากพื้นที่ iCloud เต็มหรือการเปลี่ยนแปลงของคุณส่งไปไม่ถึง iCloud ตอนนี้ Dime จะแจ้งให้คุณทราบ และจะสำรองข้อมูลบนอุปกรณ์นี้บ่อยขึ้นเพื่อเก็บการเปลี่ยนแปลงล่าสุดไว้";
+"Fewer Freezes and Crashes" = "ค้างและแครชน้อยลง";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "แก้ไขแครช 2 กรณีและอาการค้างนานหลายกรณี รวมถึงขณะที่ iCloud กำลังซิงค์การเปลี่ยนแปลงของคุณ";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "เว้นหมวดหมู่ว่างไว้ได้เมื่อบันทึกรายการพร้อมโน้ต Apple Intelligence สามารถเลือกหมวดหมู่หนึ่งของคุณให้ได้บน iPhone ของคุณเอง";
+"Cappuccino" = "คาปูชิโน่";
+"Train Ticket" = "ตั๋วรถไฟ";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime จัดคาปูชิโน่ไว้ในหมวดกาแฟ หรือจัดตั๋วรถไฟไว้ในหมวดการเดินทางได้";
+"Auto-Categorise requires Apple Intelligence." = "จัดหมวดหมู่อัตโนมัติต้องใช้ Apple Intelligence";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "พื้นที่จัดเก็บ iCloud ของคุณเต็ม";
+"Your changes aren't reaching iCloud" = "การเปลี่ยนแปลงของคุณส่งไปไม่ถึง iCloud";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "การเปลี่ยนแปลงตั้งแต่ %@ มีอยู่บนอุปกรณ์นี้เท่านั้น ไม่ได้ซิงค์ไปยังอุปกรณ์อื่นของคุณและไม่ได้เก็บไว้ใน iCloud เพิ่มพื้นที่ว่าง iCloud ในแอปการตั้งค่า Dime ยังเก็บข้อมูลสำรองไว้บนอุปกรณ์นี้ที่ การตั้งค่า › ข้อมูลสำรอง";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "การเปลี่ยนแปลงตั้งแต่ %@ ยังไม่ได้ซิงค์กับ iCloud จึงมีอยู่บนอุปกรณ์นี้เท่านั้น Dime จะพยายามต่อไป และเก็บข้อมูลสำรองไว้บนอุปกรณ์นี้ที่ การตั้งค่า › ข้อมูลสำรอง";
