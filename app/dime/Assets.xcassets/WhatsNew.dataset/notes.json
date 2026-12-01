@@ -22,5 +22,11 @@
     "subtitle": "A new one-time intro sheet guides users through auto-categorisation features.",
     "id": "3aa52e0c1af412e67fd3615a7592738819b8bdd8",
     "version": "3.1.1"
+  },
+  {
+    "title": "New Badge Position Updated",
+    "subtitle": "The new badge now appears before the Auto-Categorise title in the intro sheet.",
+    "id": "b6e02fbeb4542db53f0306d4f7edb79569676b02",
+    "version": "3.1.1"
   }
 ]
