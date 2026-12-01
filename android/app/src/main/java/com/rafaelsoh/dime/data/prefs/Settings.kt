@@ -54,6 +54,8 @@ object Keys {
     val chartTimeFrame = number("chartTimeFrame", 1)
     /** Budgets in one column rather than two (Feature Lab). */
     val budgetViewStyle = flag("budgetViewStyle", false)
+    /** The categories page shows suggested categories. */
+    val categorySuggestions = flag("categorySuggestions", true)
 }
 
 class SettingsStore(private val context: Context) {

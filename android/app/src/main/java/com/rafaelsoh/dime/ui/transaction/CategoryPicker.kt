@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -20,6 +22,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +44,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.db.Category
+import com.rafaelsoh.dime.t
+import com.rafaelsoh.dime.ui.category.CategoriesSheet
+import com.rafaelsoh.dime.ui.category.NewCategorySheet
 import com.rafaelsoh.dime.ui.components.DimeSheet
+import com.rafaelsoh.dime.ui.components.GlassIconButton
+import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.SheetHeader
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
@@ -65,8 +76,8 @@ internal fun CategoryToken(category: Category?, onClick: () -> Unit, modifier: M
 }
 
 /**
- * iOS `CategoryPickerSheet` with a None tile: the kind's categories as tinted tiles, three to a row. Editing
- * categories (iOS's pencil button) comes with the categories screen.
+ * iOS `CategoryPickerSheet` with a None tile: the kind's categories as tinted tiles, three to a row. The pencil
+ * opens the categories page.
  */
 @Composable
 internal fun CategoryPickerSheet(
@@ -91,19 +102,46 @@ internal fun CategoryPicker(
     onClose: () -> Unit,
 ) {
     val colors = Dime.colors
+    // iOS's pencil opens the categories page; New Category, when there are none, opens the editor.
+    var editing by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    if (editing) CategoriesSheet(income, onDismiss = { editing = false })
+    if (adding) NewCategorySheet(income, onDismiss = { adding = false })
+
     SheetHeader(
         if (income) "Income Category" else "Expense Category",
         onClose,
         Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
-    )
+    ) {
+        GlassIconButton(R.drawable.ic_sf_pencil, t("Edit Categories"), { editing = true })
+    }
     if (categories.isEmpty()) {
-        Text(
-            if (income) "No income categories found" else "No expense categories found",
-            style = appFont(17, FontWeight.Medium),
-            color = colors.subtitleText,
-            textAlign = TextAlign.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxWidth().padding(20.dp),
-        )
+        ) {
+            Text(
+                t(if (income) "no_income_categories" else "no_expense_categories"),
+                style = appFont(17, FontWeight.Medium),
+                color = colors.subtitleText,
+                textAlign = TextAlign.Center,
+            )
+            // iOS `NewCategoryCapsule`.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .height(44.dp)
+                    .glass(CircleShape)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { adding = true }
+                    .padding(horizontal = 18.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_sf_plus), null, tint = colors.primaryText, modifier = Modifier.size(15.dp))
+                Text(t("New Category"), style = appFont(17, FontWeight.SemiBold), color = colors.primaryText)
+            }
+        }
         return
     }
 

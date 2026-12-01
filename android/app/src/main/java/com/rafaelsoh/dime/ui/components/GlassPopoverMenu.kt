@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -52,13 +54,15 @@ private val ShadowRoom = 24.dp
 
 /**
  * iOS `GlassPopoverMenu`: a rounded menu that pops up 10 points below its anchor ([above] it for a control at
- * the bottom of the screen), [alignment] to it. Put [GlassPopoverRow]s in it.
+ * the bottom of the screen), [alignment] to it. Put [GlassPopoverRow]s in it, or other content with [padding].
  */
 @Composable
 fun GlassPopoverMenu(
     onDismiss: () -> Unit,
     alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     above: Boolean = false,
+    cornerRadius: Dp = 22.dp,
+    padding: PaddingValues = PaddingValues(vertical = 4.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = Dime.colors
@@ -66,7 +70,7 @@ fun GlassPopoverMenu(
     val position = remember(alignment, above, density) {
         Anchored(alignment, gap = with(density) { 10.dp.roundToPx() }, room = with(density) { ShadowRoom.roundToPx() }, above)
     }
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(cornerRadius)
 
     Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
@@ -77,7 +81,7 @@ fun GlassPopoverMenu(
                 .dropShadow(shape, Shadow(radius = 16.dp, color = Color.Black.copy(alpha = if (colors.isDark) 0.3f else 0.12f), offset = DpOffset(0.dp, 6.dp)))
                 .background(if (colors.isDark) colors.alwaysDarkBackground else colors.alwaysLightBackground, shape)
                 .border(1.dp, colors.primaryText.copy(alpha = 0.1f), shape)
-                .padding(vertical = 4.dp),
+                .padding(padding),
         )
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "character.cursor.ibeam". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="16dp"
+    android:viewportWidth="20" android:viewportHeight="16">
+    <path android:pathData="M1.2,14.5L5.6,1.8L10,14.5M2.8,10H8.4M15.5,1.5V14.5M13.2,1.5H17.8M13.2,14.5H17.8"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.6" />
+</vector>

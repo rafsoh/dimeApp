@@ -116,7 +116,7 @@ fun SheetConfirmButton(contentDescription: String, onClick: () -> Unit) {
 
 /**
  * iOS `confirmationSheet`: a title, a message, then Delete over Cancel. A confirmation that isn't [destructive]
- * (an iOS alert's default button) is dark rather than red.
+ * (an iOS alert's default button) is dark rather than red. [choices] go above the buttons.
  */
 @Composable
 fun ConfirmationSheet(
@@ -126,6 +126,7 @@ fun ConfirmationSheet(
     onDismiss: () -> Unit,
     destructiveTitle: String = "Delete",
     destructive: Boolean = true,
+    choices: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = Dime.colors
     DimeSheet(onDismiss) { dismiss ->
@@ -133,6 +134,7 @@ fun ConfirmationSheet(
             Text(title, style = appFont(20, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.semantics { heading() })
             Text(message, style = appFont(17), color = colors.subtitleText, modifier = Modifier.padding(top = 6.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 24.dp)) {
+                choices()
                 if (destructive) CapsuleButton(destructiveTitle, Color.White, colors.alertRed, onConfirm)
                 else CapsuleButton(destructiveTitle, colors.lightIcon, colors.darkBackground, onConfirm)
                 CapsuleButton("Cancel", colors.primaryText, colors.glassTint, dismiss)

@@ -37,6 +37,22 @@ class DimeDaoTest {
     private val food = Category(name = "Food", emoji = "🍔", colour = "#279AF4", income = false)
     private val travel = Category(name = "Travel", emoji = "✈️", colour = "#FE724E", income = false)
 
+    @Test fun countsEachCategorysTransactions() = runTest {
+        dao.save(food)
+        dao.save(travel)
+        dao.save(expense("1", food))
+        dao.save(expense("2", food))
+        dao.save(expense("3"))
+        assertEquals(mapOf(food.id to 2), dao.categoryTransactionCounts().first())
+    }
+
+    @Test fun reorderingSavesTheOrderGiven() = runTest {
+        dao.save(food)
+        dao.save(travel.copy(sortOrder = 1))
+        dao.reorderCategories(listOf(travel, food))
+        assertEquals(listOf(travel.id, food.id), dao.categories().first().map { it.id })
+    }
+
     @Test fun mainAlwaysExists() = runTest {
         assertEquals(listOf(Account.MAIN_ID), dao.accounts().first().map { it.id })
     }
