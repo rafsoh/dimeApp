@@ -27,7 +27,8 @@ class TranslationKeysTest {
         "Import Data", "Import Complete", "1 transaction was added to Dime.", "%lld transactions were added to Dime.",
         "Couldn't Read File", "Couldn't Open File",
         // The categories page.
-        "Added %@", "Edited %@", "Duplicate Emoji", "Colour", "Edit Categories",
+        "Added %@", "Edited %@", "Duplicate Emoji", "Colour", "Edit Categories", "Emoji",
+        "Filter",
     )
 
     @Test fun everyKeyIsTranslated() {

@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.ui.components.GlassWindow
 import com.rafaelsoh.dime.data.db.BudgetPeriod
 import com.rafaelsoh.dime.domain.AmountEntry
 import com.rafaelsoh.dime.domain.BudgetDraft
@@ -125,7 +126,9 @@ internal fun BudgetEditorSheet(editor: BudgetEditor, options: BudgetOptions, now
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        BudgetEditorPage(editor, options, now, zone, actions, onClose = { after(actions::closeEditor) }, onSave = { after(actions::save) })
+        GlassWindow {
+            BudgetEditorPage(editor, options, now, zone, actions, onClose = { after(actions::closeEditor) }, onSave = { after(actions::save) })
+        }
     }
 }
 

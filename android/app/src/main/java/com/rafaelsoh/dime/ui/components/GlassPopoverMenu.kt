@@ -1,6 +1,9 @@
 package com.rafaelsoh.dime.ui.components
 
-import androidx.compose.foundation.background
+import android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+import android.view.WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +66,7 @@ fun GlassPopoverMenu(
     above: Boolean = false,
     cornerRadius: Dp = 22.dp,
     padding: PaddingValues = PaddingValues(vertical = 4.dp),
+    focusable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = Dime.colors
@@ -72,14 +76,16 @@ fun GlassPopoverMenu(
     }
     val shape = RoundedCornerShape(cornerRadius)
 
-    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+    val flags = FLAG_HARDWARE_ACCELERATED or FLAG_WATCH_OUTSIDE_TOUCH or
+        (if (focusable) 0 else FLAG_NOT_FOCUSABLE)
+    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(flags = flags)) {
         Column(
             content = content,
             modifier = Modifier
                 .padding(ShadowRoom)
                 .width(IntrinsicSize.Max)
                 .dropShadow(shape, Shadow(radius = 16.dp, color = Color.Black.copy(alpha = if (colors.isDark) 0.3f else 0.12f), offset = DpOffset(0.dp, 6.dp)))
-                .background(if (colors.isDark) colors.alwaysDarkBackground else colors.alwaysLightBackground, shape)
+                .glassBackdrop(shape, colors.primaryBackground.copy(alpha = 0.48f), popover = true)
                 .border(1.dp, colors.primaryText.copy(alpha = 0.1f), shape)
                 .padding(padding),
         )

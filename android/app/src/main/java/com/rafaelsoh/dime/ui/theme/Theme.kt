@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import com.rafaelsoh.dime.ui.components.GlassWindow
 
 /** Settings > Appearance (iOS `colourScheme`): 0 follows the system, 1 light, 2 dark. */
 enum class ColourScheme(val raw: Int) {
@@ -49,7 +50,7 @@ fun DimeTheme(
     }
 
     CompositionLocalProvider(LocalDimeColors provides colors) {
-        MaterialTheme(colorScheme = material, content = content)
+        MaterialTheme(colorScheme = material) { GlassWindow(content) }
     }
 }
 

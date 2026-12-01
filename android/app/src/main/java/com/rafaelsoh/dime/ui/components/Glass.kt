@@ -4,63 +4,79 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.DimeColors
-import com.rafaelsoh.dime.ui.theme.appFont
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
-/*
- * iOS 26's Liquid Glass controls (ViewExtension.swift). Glass can't be drawn on Android, so these draw what it looks
- * like over a plain background: its tint and a hairline rim.
- */
+internal val LocalGlassBlurEnabled = staticCompositionLocalOf { true }
 
-/** iOS `Color.glassTint`, what most glass is tinted with. */
+private val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
+private val LocalPopoverBackdrop = staticCompositionLocalOf<HazeState?> { null }
+
+/** Captures the window content for anchored popovers, including the controls near the anchor. */
+@Composable
+internal fun GlassWindow(content: @Composable () -> Unit) {
+    val glass = rememberHazeState(blurEnabled = true)
+    val popovers = rememberHazeState(blurEnabled = true)
+    CompositionLocalProvider(LocalGlassBackdrop provides glass, LocalPopoverBackdrop provides popovers) {
+        Box(Modifier.hazeSource(popovers)) { content() }
+    }
+}
+
+@Composable
+internal fun Modifier.glassSource(): Modifier =
+    LocalGlassBackdrop.current?.let { hazeSource(it) } ?: this
+
 val DimeColors.glassTint: Color get() = primaryText.copy(alpha = 0.1f)
 
-/** iOS `glassBackground(in:tint:)`. */
+@Composable
+internal fun Modifier.glassBackdrop(shape: Shape, tint: Color, popover: Boolean = false): Modifier {
+    val colors = Dime.colors
+    val state = if (popover) LocalPopoverBackdrop.current else LocalGlassBackdrop.current
+    val clipped = clip(shape)
+    if (state == null) return clipped.background(tint)
+    val base = colors.primaryBackground
+    val style = HazeStyle(
+        backgroundColor = base,
+        tints = emptyList(),
+        blurRadius = if (popover) 26.dp else 20.dp,
+        noiseFactor = 0f,
+        fallbackTint = HazeTint(base.copy(alpha = 0.85f)),
+    )
+    val canBlur = LocalGlassBlurEnabled.current && LocalView.current.isHardwareAccelerated
+    return clipped.hazeEffect(state, style) {
+        blurEnabled = canBlur
+    }.background(tint)
+}
+
 @Composable
 fun Modifier.glass(shape: Shape, tint: Color = Dime.colors.glassTint): Modifier =
-    background(tint, shape).border(0.5.dp, Dime.colors.primaryText.copy(alpha = 0.2f), shape)
+    glassBackdrop(shape, tint).border(0.5.dp, Dime.colors.primaryText.copy(alpha = 0.2f), shape)
 
 /** iOS `GlassIconButton`: a 44 dp glass circle with an icon. */
 @Composable

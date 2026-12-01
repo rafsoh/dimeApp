@@ -63,6 +63,15 @@ abstract class DimeDao {
 
     @Upsert abstract suspend fun save(transaction: Transaction)
 
+    @RoomTransaction
+    open suspend fun saveToAccount(transaction: Transaction) {
+        val accountId = existingAccountId(transaction.accountId) ?: Account.MAIN_ID
+        save(transaction.copy(accountId = accountId))
+    }
+
+    @Query("SELECT id FROM accounts WHERE id = :id")
+    protected abstract suspend fun existingAccountId(id: String): String?
+
     /** Both legs of a transfer, which must share a transfer id. */
     @RoomTransaction
     open suspend fun saveTransfer(expense: Transaction, income: Transaction) {
@@ -175,11 +184,22 @@ abstract class DimeDao {
         accounts.forEachIndexed { index, account -> save(account.copy(sortOrder = index.toLong())) }
     }
 
-    /** Deletes an account; its transactions and Quick Adds move to Main. Main can't be deleted. */
+    /** Moves entries and Quick Adds to Main, removing transfers that would send money to the same account. */
+    @RoomTransaction
     open suspend fun delete(account: Account) {
         require(!account.isMain) { "Main can't be deleted" }
+        deleteTransfersWithMain(account.id)
         deleteAccount(account)
     }
+
+    @Query("""
+        DELETE FROM transactions WHERE transferId IN (
+            SELECT source.transferId FROM transactions AS source JOIN transactions AS destination
+            ON source.transferId = destination.transferId
+            WHERE source.accountId = :id AND destination.accountId = 'main'
+        )
+    """)
+    protected abstract suspend fun deleteTransfersWithMain(id: String)
 
     @Delete protected abstract suspend fun deleteAccount(account: Account)
 

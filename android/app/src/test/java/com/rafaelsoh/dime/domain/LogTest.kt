@@ -1,10 +1,14 @@
 package com.rafaelsoh.dime.domain
 
+import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.db.Repeat
 import com.rafaelsoh.dime.data.db.RepeatUnit
 import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.ExchangeRates
+import com.rafaelsoh.dime.ui.log.LogFilter
+import com.rafaelsoh.dime.ui.log.LogOptions
+import com.rafaelsoh.dime.ui.log.logState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -47,6 +51,20 @@ class LogTest {
         // The incoming leg stands in when the outgoing one is missing.
         assertEquals(listOf("TR-in"), legs.drop(1).oneLegPerTransfer().map { it.id })
         assertEquals(listOf("A"), listOf(tx("A", "1", "2025-02-11T09:00", income = true)).oneLegPerTransfer().map { it.id })
+    }
+
+    @Test fun searchingAnAccountFilteredLogKeepsTheMatchedTransferLegAndRoute() {
+        val legs = transfer("TR", "50", "2025-02-11T09:00")
+        val accounts = listOf(Account(id = "main", name = "Main"), Account(id = "savings", name = "Savings"))
+        val state = logState(
+            legs + tx("other", "20", "2025-02-11T10:00", accountId = "savings"),
+            emptyList(), accounts, LogOptions(), null, now, zone,
+            query = "main",
+            filter = LogFilter.Account("savings"),
+        )
+
+        assertEquals(listOf("TR-in"), state.days.single().transactions.map { it.id })
+        assertEquals("Main → Savings", state.transferRoutes.getValue("TR").title(state.accountNames))
     }
 
     @Test fun daysAreNewestFirstWithSignedTotals() {

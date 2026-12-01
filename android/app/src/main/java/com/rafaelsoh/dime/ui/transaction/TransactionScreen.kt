@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,6 +84,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.ui.account.AccountListSheet
 import com.rafaelsoh.dime.domain.TransactionDraft
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
@@ -87,6 +92,9 @@ import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
 import com.rafaelsoh.dime.ui.components.GlassPopoverRow
 import com.rafaelsoh.dime.ui.components.SheetScrim
 import com.rafaelsoh.dime.ui.components.glass
+import com.rafaelsoh.dime.ui.components.glassBackdrop
+import com.rafaelsoh.dime.ui.components.glassSource
+import com.rafaelsoh.dime.ui.components.GlassWindow
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
@@ -110,7 +118,7 @@ fun TransactionScreen(editingId: String?, onDismiss: () -> Unit) {
     TransactionContent(state, viewModel::edit, viewModel::save, viewModel::delete, onDismiss)
 }
 
-private enum class Sheet { Category, Date, CustomRepeat, Delete }
+private enum class Sheet { Account, Category, Date, CustomRepeat, Delete }
 
 /**
  * The page, in a sheet that fills the screen below the status bar. As on iOS, it can't be swiped away while it
@@ -142,7 +150,7 @@ fun TransactionContent(
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        TransactionPage(state, onChange, onSave, onDelete, close, now)
+        GlassWindow { TransactionPage(state, onChange, onSave, onDelete, close, now) }
     }
 }
 
@@ -176,6 +184,7 @@ private fun TransactionPage(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.primaryBackground)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
             .padding(start = 17.dp, end = 17.dp, top = 17.dp, bottom = max(17.dp, bottomInset)),
     ) {
@@ -198,6 +207,7 @@ private fun TransactionPage(
             }
             AnimatedContent(
                 targetState = missingAmount,
+                contentAlignment = Alignment.Center,
                 transitionSpec = { (fadeIn() + slideInVertically { -it }) togetherWith (fadeOut() + slideOutVertically { -it }) },
                 label = "toast",
             ) { missingAmount ->
@@ -216,6 +226,7 @@ private fun TransactionPage(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .glassSource()
                 .pointerInput(state.offersIncome, draft.income) {
                     if (!state.offersIncome) return@pointerInput
                     // iOS switches once the eased offset, swipe^0.8, passes half its 100 pt capsule.
@@ -257,6 +268,21 @@ private fun TransactionPage(
             }
         }
 
+        if (!state.isTransfer && state.accounts.size > 1) {
+            val account = state.accounts.find { it.id == draft.accountId } ?: state.accounts.first()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+                    .glass(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = t("Choose Account")) { open(Sheet.Account) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_sf_banknote), null, tint = colors.subtitleText)
+                Text(account.name, style = appFont(15, FontWeight.Medium), color = colors.primaryText, maxLines = 1)
+            }
+        }
+
         NumberPad(
             entry = draft.entry,
             onEntryChange = { change -> onChange { it.copy(entry = change(it.entry)) } },
@@ -267,6 +293,12 @@ private fun TransactionPage(
     }
 
     when (sheet) {
+        Sheet.Account -> AccountListSheet(
+            accounts = state.accounts,
+            onDismiss = { sheet = null },
+            onSelect = { account -> onChange { it.copy(accountId = account.id) } },
+            selectedId = draft.accountId,
+        )
         Sheet.Category -> CategoryPickerSheet(
             categories = state.categories.filter { it.income == draft.income },
             selected = state.category,
@@ -352,7 +384,7 @@ internal fun GlassToast(title: String, icon: Int, color: Color) {
         horizontalArrangement = Arrangement.spacedBy(6.5.dp),
         modifier = Modifier
             .height(40.dp)
-            .background(color.copy(alpha = 0.2f), CircleShape)
+            .glassBackdrop(CircleShape, color.copy(alpha = 0.2f))
             .border(1.dp, color.copy(alpha = 0.3f), CircleShape)
             .padding(horizontal = 14.dp),
     ) {

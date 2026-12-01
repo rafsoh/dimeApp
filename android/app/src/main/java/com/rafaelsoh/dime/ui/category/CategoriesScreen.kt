@@ -93,6 +93,9 @@ import com.rafaelsoh.dime.ui.components.SheetHeader
 import com.rafaelsoh.dime.ui.components.SheetScrim
 import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.glassTint
+import com.rafaelsoh.dime.ui.components.glassSource
+import com.rafaelsoh.dime.ui.components.headerFade
+import com.rafaelsoh.dime.ui.components.GlassWindow
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
@@ -145,7 +148,9 @@ internal fun CategoriesSheet(income: Boolean, onDismiss: () -> Unit) {
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        Categories(CategoriesMode.Transaction, income) { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
+        GlassWindow {
+            Categories(CategoriesMode.Transaction, income) { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
+        }
     }
 }
 
@@ -183,6 +188,7 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
         if (state.loaded) Column(
             Modifier
                 .fillMaxSize()
+                .glassSource()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, top = top + header + 10.dp, bottom = bottom + 80.dp),
         ) {
@@ -197,7 +203,9 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
                 kind.isNotEmpty() -> Section {
                     CategoryRows(kind, reordering, deleting?.id, onEdit = { editor = EditorTarget(it, it.income) }, onDelete = { deleting = it }, onReorder = actions::reorder)
                 }
-                state.showSuggestions -> Section { EmptyStateView(R.drawable.ic_sf_square_grid_2x2, emptyTitle) }
+                else -> Section {
+                    EmptyStateView(R.drawable.ic_sf_square_grid_2x2, emptyTitle, Modifier.heightIn(min = 180.dp))
+                }
             }
 
             if (suggested.isNotEmpty()) {
@@ -223,7 +231,6 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
                 }
             }
         }
-        if (state.loaded && kind.isEmpty() && !state.showSuggestions) EmptyStateView(R.drawable.ic_sf_square_grid_2x2, emptyTitle)
 
         Header(mode, top, onClose, canContinue = state.categories.isNotEmpty())
 
@@ -293,8 +300,8 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
 @Composable
 private fun Header(mode: CategoriesMode, top: Dp, onClose: () -> Unit, canContinue: Boolean) {
     val colors = Dime.colors
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.background(colors.primaryBackground).padding(top = top)) {
+    Column(Modifier.fillMaxWidth().headerFade()) {
+        Box(Modifier.padding(top = top)) {
             if (mode == CategoriesMode.Settings) {
                 SheetHeader(t("Categories"), onClose, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), back = true)
             } else {
@@ -323,7 +330,6 @@ private fun Header(mode: CategoriesMode, top: Dp, onClose: () -> Unit, canContin
                 }
             }
         }
-        Spacer(Modifier.fillMaxWidth().height(24.dp).background(Brush.verticalGradient(listOf(colors.primaryBackground, colors.primaryBackground.copy(alpha = 0f)))))
     }
 }
 

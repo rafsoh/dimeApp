@@ -20,6 +20,8 @@ roborazzi = "1.79.0"
 androidxTestExt = "1.3.0"
 
 [libraries]
+haze = { module = "dev.chrisbanes.haze:haze", version = "1.7.3" }
+emoji-picker = { module = "androidx.emoji2:emoji2-emojipicker", version = "1.6.0" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }

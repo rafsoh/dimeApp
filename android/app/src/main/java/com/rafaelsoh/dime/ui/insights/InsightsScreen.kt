@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -49,6 +48,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.ui.components.glassSource
+import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.domain.InsightsPeriod
 import com.rafaelsoh.dime.domain.InsightsTimeFrame
 import com.rafaelsoh.dime.t
@@ -93,6 +94,7 @@ fun InsightsContent(state: InsightsState, onStep: (Int) -> Unit, onTimeFrame: (I
             else -> Column(
                 Modifier
                     .fillMaxSize()
+                    .glassSource()
                     .verticalScroll(rememberScrollState())
                     // Clear of the floating bar too: its 44 points and the 12 under it.
                     .padding(start = 16.dp, end = 16.dp, top = topEdge + HEADER_HEIGHT + 4.dp, bottom = clearance + 56.dp),
@@ -112,23 +114,16 @@ fun InsightsContent(state: InsightsState, onStep: (Int) -> Unit, onTimeFrame: (I
         }
 
         // iOS's tab header, over a fade into the cards.
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().headerFade()) {
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.primaryBackground)
-                    .padding(start = 30.dp, end = 30.dp, top = topEdge + 20.dp, bottom = 12.dp)
+                    .padding(start = 30.dp, end = 30.dp, top = topEdge + 20.dp)
                     .heightIn(min = 44.dp),
             ) {
                 Text(t("Insights"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.semantics { heading() })
             }
-            Spacer(
-                Modifier
-                    .fillMaxWidth()
-                    .height(24.dp)
-                    .background(Brush.verticalGradient(listOf(colors.primaryBackground, colors.primaryBackground.copy(alpha = 0f)))),
-            )
         }
 
         // Over the tab bar, 12 above it.

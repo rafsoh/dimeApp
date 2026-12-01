@@ -74,13 +74,15 @@ fun DimeSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(dismiss: 
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        Column(
-            modifier = Modifier
-                .padding(start = 8.dp, end = 8.dp, bottom = max(8.dp, bottomInset))
-                .clip(RoundedCornerShape(38.dp))
-                .background(Dime.colors.sheetBackground),
-        ) {
-            content(dismiss)
+        val shape = RoundedCornerShape(38.dp)
+        val surface = Modifier.glassBackdrop(shape, Dime.colors.sheetBackground.copy(alpha = 0.88f), popover = true)
+        Box(Modifier.padding(start = 8.dp, end = 8.dp, bottom = max(8.dp, bottomInset)).clip(shape)) {
+            GlassWindow {
+                Box {
+                    Box(Modifier.matchParentSize().glassSource().then(surface))
+                    Column { content(dismiss) }
+                }
+            }
         }
     }
 }

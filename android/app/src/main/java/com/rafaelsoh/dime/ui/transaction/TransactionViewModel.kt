@@ -2,6 +2,7 @@ package com.rafaelsoh.dime.ui.transaction
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.db.Category
 import com.rafaelsoh.dime.data.db.DimeDao
 import com.rafaelsoh.dime.data.db.Transaction
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
@@ -34,6 +36,7 @@ data class TransactionState(
     val refusedSaves: Int = 0,
     /** Saved or deleted, so the page closes. */
     val done: Boolean = false,
+    val accounts: List<Account> = emptyList(),
 ) {
     /** The draft's category, while it exists. */
     val category get() = categories.find { it.id == draft.categoryId }
@@ -48,6 +51,7 @@ class TransactionViewModel(private val dao: DimeDao, settings: SettingsStore, ed
     private val draft = MutableStateFlow<TransactionDraft?>(null)
     private val refusedSaves = MutableStateFlow(0)
     private val done = MutableStateFlow(false)
+    private var saveJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -69,6 +73,7 @@ class TransactionViewModel(private val dao: DimeDao, settings: SettingsStore, ed
         TransactionState(draft, original, categories, incomeTracking, haptics, firstWeekday)
     }
         .combine(refusedSaves) { state, refused -> state.copy(refusedSaves = refused) }
+        .combine(dao.accounts()) { state, accounts -> state.copy(accounts = accounts) }
         .combine(done) { state, done -> state.copy(done = done) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -77,18 +82,19 @@ class TransactionViewModel(private val dao: DimeDao, settings: SettingsStore, ed
 
     /** Saves, then the page is done. False, with "Missing Amount" shown, when there's no amount. */
     fun save(): Boolean {
+        if (done.value || saveJob?.isActive == true) return true
         val draft = draft.value ?: return false
         if (draft.missingAmount) {
             refusedSaves.update { it + 1 }
             return false
         }
 
-        viewModelScope.launch {
+        saveJob = viewModelScope.launch {
             val category = dao.categories().first().find { it.id == draft.categoryId }
             val transaction = draft.toTransaction(original, category)
             val transferId = transaction.transferId
             if (transferId == null) {
-                dao.save(transaction)
+                dao.saveToAccount(transaction)
             } else {
                 // Both legs change together.
                 val (income, expense) = dao.transfer(transferId)

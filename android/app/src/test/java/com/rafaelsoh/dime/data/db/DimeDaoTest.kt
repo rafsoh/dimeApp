@@ -75,6 +75,19 @@ class DimeDaoTest {
         assertEquals(Account.MAIN_ID, dao.transactions().first().single().accountId)
     }
 
+    @Test fun deletingAnAccountRemovesTransfersThatWouldBecomeSelfTransfers() = runTest {
+        val (out, into) = transfer()
+        val savings = dao.accounts().first().single { it.id == into.accountId }
+        dao.saveTransfer(out, into)
+        dao.save(expense("4.50", account = savings.id))
+
+        dao.delete(savings)
+
+        val remaining = dao.transactions().first().single()
+        assertEquals(Account.MAIN_ID, remaining.accountId)
+        assertNull(remaining.transferId)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun mainCantBeDeleted() = runTest {
         dao.delete(DimeDatabase.mainAccount())
