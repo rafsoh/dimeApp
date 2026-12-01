@@ -77,16 +77,12 @@ struct HomeView: View {
     @State private var addTransaction = false
     @State private var usesVerticalBar = false
 
-    // Feature Lab: the receipt camera, which grows out of the + button, or the Duo's scan button.
+    // Feature Lab: the receipt camera, which grows out of the + button.
     @State private var addButtonFrame: CGRect = .zero
     @State private var showsReceiptCamera = false
     /// Where the camera grows out of and shrinks back into, and that button's colour, kept while it's open.
     @State private var receiptCameraSource: CGRect = .zero
     @State private var receiptCameraSourceColor = Color.DarkBackground
-    @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
-
-    /// The Duo's scan button, in the tab bar's accessory, which the camera grows out of.
-    @State private var duoScanButtonFrame: CGRect = .zero
 
     private static let addTab = "Add"
 
@@ -102,10 +98,6 @@ struct HomeView: View {
         }
     }
 
-    /// On the Duo, scanning is a button in the vertical bar's accessory, beside the tabs and their add button.
-    private var showsDuoScanButton: Bool {
-        usesVerticalBar && scanReceipts && ReceiptScanner.shared.canScan
-    }
 
     // Hiding Native TabBar...
     init(topEdge: CGFloat, bottomEdge: CGFloat) {
@@ -161,11 +153,6 @@ struct HomeView: View {
                     }
                 }
             }
-            // Feature Lab: scanning a receipt, beside the tabs in the Duo's vertical bar. Elsewhere the + button
-            // offers it on a long press, and the system's tab bar is hidden.
-            .tabViewBottomAccessory(isEnabled: showsDuoScanButton) {
-                duoScanButton
-            }
         } else {
             TabView(selection: tabSelection) {
                 legacyTab("Log") { logTab }
@@ -197,32 +184,6 @@ struct HomeView: View {
             receiptCameraSourceColor = color
             showsReceiptCamera = true
         }
-    }
-
-    // MARK: The Duo's scan button
-
-    private var duoScanButton: some View {
-        Button {
-            scanReceipt(from: duoScanButtonFrame, color: Color.SecondaryBackground)
-        } label: {
-            Image(systemName: "camera")
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundColor(Color.PrimaryText)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background {
-            GeometryReader { proxy in
-                let frame = proxy.frame(in: .global)
-                Color.clear
-                    .onAppear { duoScanButtonFrame = frame }
-                    .onChange(of: frame) { if !showsReceiptCamera { duoScanButtonFrame = $0 } }
-            }
-        }
-        // The camera takes its place while it's open.
-        .opacity(showsReceiptCamera ? 0 : 1)
-        .accessibilityLabel("Scan Receipt")
     }
 
     private func open(_ url: URL) {
