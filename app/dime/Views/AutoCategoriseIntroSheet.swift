@@ -68,10 +68,10 @@ struct AutoCategoriseIntroSheet: View {
                 Spacer(minLength: 0)
 
                 HStack(spacing: 8) {
+                    NewBadge()
+
                     CategoryEditorTitle(title: "Auto-Categorise")
                         .multilineTextAlignment(.center)
-
-                    NewBadge()
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityElement(children: .combine)
