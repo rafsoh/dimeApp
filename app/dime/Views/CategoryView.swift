@@ -1012,6 +1012,9 @@ struct EditCategoryAlert: View {
                 toastImage = "character.cursor.ibeam"
 
                 focusedField = .name
+            case .dataUnavailable:
+                toastTitle = String(localized: "Dime couldn't open your data")
+                toastImage = "externaldrive.badge.exclamationmark"
             default:
                 return
             }

@@ -41,6 +41,11 @@ final class LocalSyncStore: @unchecked Sendable {
         let uploads: [Record]
         let ledger: Ledger
         let ambiguousCount: Int
+        /// Rows here that couldn't be encoded, such as a non-finite amount. They aren't uploaded, and nothing
+        /// incoming is applied over them.
+        var unreadableLocalCount = 0
+        /// Incoming records that couldn't be applied. They stay in the inbox for a later pass or build.
+        var rejectedIncomingCount = 0
     }
 
     func reconcile(_ previous: Ledger) throws -> Reconciliation {
@@ -63,19 +68,42 @@ final class LocalSyncStore: @unchecked Sendable {
         guard let store = context.persistentStoreCoordinator?.persistentStores.first,
               store.type == NSSQLiteStoreType else { throw Ledger.Failure.unsupportedSchema }
 
+        try assignPermanentIDs(in: context)
+
         var ledger = previous
         var objects: [Record.Key: NSManagedObject] = [:]
         var local: [Record.Key: Record] = [:]
         var ambiguous = Set<Record.Key>()
+        // Ambiguous or unreadable here: neither uploaded nor overwritten.
+        var held = Set<Record.Key>()
+        var unreadableLocal = 0
+        var rejectedIncoming = 0
 
+        // One row that can't be encoded used to stop the whole pass, and with it sync for every other record.
         for kind in Record.Kind.allCases {
             let request = NSFetchRequest<NSManagedObject>(entityName: kind.rawValue)
             request.fetchBatchSize = 256
             for object in try context.fetch(request) {
-                let record = try encode(object)
-                if objects[record.key] != nil { ambiguous.insert(record.key) }
-                objects[record.key] = object
-                local[record.key] = record
+                let key: Record.Key
+                do {
+                    key = try Self.key(for: object)
+                } catch {
+                    unreadableLocal += 1
+                    continue
+                }
+
+                if objects[key] != nil {
+                    ambiguous.insert(key)
+                    held.insert(key)
+                }
+                objects[key] = object
+
+                do {
+                    local[key] = try encode(object, key: key)
+                } catch {
+                    unreadableLocal += 1
+                    held.insert(key)
+                }
             }
         }
 
@@ -85,19 +113,24 @@ final class LocalSyncStore: @unchecked Sendable {
         let incoming = Dictionary(grouping: ledger.inbox.values, by: { $0.record.key.kind })
         for kind in kinds {
             for copy in incoming[kind, default: []] {
-                let record = copy.record
-                guard !ambiguous.contains(record.key) else { continue }
+                let key = copy.record.key
+                guard !held.contains(key) else { continue }
 
-                switch ledger.action(for: copy, local: local[record.key]) {
+                switch ledger.action(for: copy, local: local[key]) {
                 case .acknowledge:
                     ledger.acknowledge(copy)
-                case .apply:
-                    let linkedKeys = record.links.values
-                    guard linkedKeys.allSatisfy({ objects[$0] != nil && !ambiguous.contains($0) }) else { continue }
-                    guard let object = try apply(record, existing: objects[record.key], linked: objects, in: context) else { continue }
-                    objects[record.key] = object
-                    local[record.key] = record
-                    ledger.acknowledge(copy)
+                case .apply(let record):
+                    guard record.links.values.allSatisfy({ objects[$0] != nil && !held.contains($0) }) else { continue }
+
+                    do {
+                        guard let object = try apply(record, existing: objects[key], linked: objects, in: context) else { continue }
+                        objects[key] = object
+                        local[key] = record
+                        ledger.acknowledge(copy)
+                    } catch {
+                        // `apply` changes nothing until the whole record has been read, so the row is as it was.
+                        rejectedIncoming += 1
+                    }
                 case .hold:
                     break
                 }
@@ -107,9 +140,36 @@ final class LocalSyncStore: @unchecked Sendable {
         if context.hasChanges { try context.save() }
 
         let uploads = local.values.filter { record in
-            !ambiguous.contains(record.key) && record.links.values.allSatisfy { !ambiguous.contains($0) } && ledger.shouldUpload(record)
+            !held.contains(record.key) && record.links.values.allSatisfy { !held.contains($0) } && ledger.shouldUpload(record)
         }
-        return Reconciliation(uploads: uploads, ledger: ledger, ambiguousCount: ambiguous.count)
+        var reconciliation = Reconciliation(uploads: uploads, ledger: ledger, ambiguousCount: ambiguous.count)
+        reconciliation.unreadableLocalCount = unreadableLocal
+        reconciliation.rejectedIncomingCount = rejectedIncoming
+        return reconciliation
+    }
+
+    /// Rows from before ids existed would be keyed by an id derived from their object URI, which a restore or a
+    /// rebuilt store doesn't keep. They're given that same derived id for good, so a row already uploaded under it
+    /// keeps its key. This only adds ids; it changes nothing else.
+    private static func assignPermanentIDs(in context: NSManagedObjectContext) throws {
+        for kind in Record.Kind.allCases where kind != .mainBudget {
+            guard let entity = NSEntityDescription.entity(forEntityName: kind.rawValue, in: context),
+                  entity.attributesByName["id"]?.attributeType == .UUIDAttributeType
+            else {
+                continue
+            }
+
+            let request = NSFetchRequest<NSManagedObject>(entityName: kind.rawValue)
+            request.predicate = NSPredicate(format: "id == nil")
+
+            for object in try context.fetch(request) where !object.objectID.isTemporaryID {
+                object.setValue(legacyID(for: object) as NSUUID, forKey: "id")
+            }
+        }
+    }
+
+    private static func legacyID(for object: NSManagedObject) -> UUID {
+        SyncIdentity.derived("dime:legacy:\(object.objectID.uriRepresentation().absoluteString)")
     }
 
     private static func key(for object: NSManagedObject) throws -> Record.Key {
@@ -117,11 +177,11 @@ final class LocalSyncStore: @unchecked Sendable {
         if kind == .mainBudget { return Record.Key(kind: .mainBudget, id: Record.Key.mainBudgetID) }
         guard object.entity.attributesByName["id"]?.attributeType == .UUIDAttributeType,
               !object.objectID.isTemporaryID else { throw Ledger.Failure.inconsistentIdentity }
-        let id = (object.value(forKey: "id") as? UUID) ?? SyncIdentity.derived("dime:legacy:\(object.objectID.uriRepresentation().absoluteString)")
+        let id = (object.value(forKey: "id") as? UUID) ?? legacyID(for: object)
         return Record.Key(kind: kind, id: id)
     }
 
-    private static func encode(_ object: NSManagedObject) throws -> Record {
+    private static func encode(_ object: NSManagedObject, key: Record.Key) throws -> Record {
         var attributes: [String: Record.Value] = [:]
         var links: [String: Record.Key] = [:]
         for (name, attribute) in object.entity.attributesByName where name != "id" {
@@ -131,10 +191,10 @@ final class LocalSyncStore: @unchecked Sendable {
         }
         for (name, relationship) in object.entity.relationshipsByName where owns(relationship, entity: object.entity) {
             if let related = object.value(forKey: name) as? NSManagedObject {
-                links[name] = try key(for: related)
+                links[name] = try Self.key(for: related)
             }
         }
-        return Record(key: try key(for: object), attributes: attributes, links: links)
+        return Record(key: key, attributes: attributes, links: links)
     }
 
     // Budget.category owns the one-to-one link. Encoding both directions would make both rows wait for the other.
@@ -184,16 +244,25 @@ final class LocalSyncStore: @unchecked Sendable {
             }
         }
 
-        let object = existing ?? NSEntityDescription.insertNewObject(forEntityName: record.key.kind.rawValue, into: context)
-        if existing == nil, record.key.kind != .mainBudget { object.setValue(record.key.id as NSUUID, forKey: "id") }
+        // Read the whole record before changing anything, so one that fails leaves the row as it was. A missing
+        // field is one the sender had no value for, so it's cleared here, whatever its type: optional Booleans
+        // such as `income` and `green` have no default and are often unset.
+        var values: [(name: String, value: Any?)] = []
         for (name, attribute) in entity.attributesByName where name != "id" {
             if let value = record.attributes[name] {
-                object.setValue(try decode(value, as: attribute.attributeType), forKey: name)
-            } else if attribute.isOptional && [.stringAttributeType, .dateAttributeType, .UUIDAttributeType].contains(attribute.attributeType) {
-                object.setValue(nil, forKey: name)
+                let decoded = try decode(value, as: attribute.attributeType)
+                values.append((name: name, value: decoded))
+            } else if attribute.isOptional {
+                values.append((name: name, value: nil))
             } else {
                 throw Ledger.Failure.invalidRecord
             }
+        }
+
+        let object = existing ?? NSEntityDescription.insertNewObject(forEntityName: record.key.kind.rawValue, into: context)
+        if existing == nil, record.key.kind != .mainBudget { object.setValue(record.key.id as NSUUID, forKey: "id") }
+        for (name, value) in values {
+            object.setValue(value, forKey: name)
         }
         for (name, relationship) in entity.relationshipsByName where owns(relationship, entity: entity) {
             object.setValue(record.links[name].flatMap { linked[$0] }, forKey: name)

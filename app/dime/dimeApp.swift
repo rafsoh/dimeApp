@@ -164,8 +164,10 @@ private enum LocalSyncPreview {
               let url = dataController.container.persistentStoreDescriptions.first?.url else { return }
 
         let cloud = CKContainer(identifier: "iCloud.com.rafaelsoh.dime")
+        // `-localFirstSyncResumeUploads` lifts the pause that follows deleting Dime's data in iCloud settings.
         let engine = LocalSyncEngine(cloud: cloud, store: LocalSyncStore(container: dataController.container),
-                                     ledgerURL: url.deletingLastPathComponent().appendingPathComponent("CloudKitCheckpoint.json"))
+                                     ledgerURL: url.deletingLastPathComponent().appendingPathComponent("CloudKitCheckpoint.json"),
+                                     resumesUploads: ProcessInfo.processInfo.arguments.contains("-localFirstSyncResumeUploads"))
         let center = NotificationCenter.default
         let coordinator = dataController.container.persistentStoreCoordinator
 

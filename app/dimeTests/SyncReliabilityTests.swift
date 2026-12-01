@@ -94,7 +94,7 @@ final class SyncReliabilityTests: XCTestCase {
             try? context.save()
         }
         XCTAssertTrue(controller.updateRecurringTransaction(transaction: source) { firstRun.append($0) })
-        XCTAssertEqual(firstRun.map(\.id), [SyncIdentity.nextOccurrence(after: id), SyncIdentity.nextOccurrence(after: SyncIdentity.nextOccurrence(after: id))])
+        XCTAssertEqual(firstRun.map { $0.id as UUID? }, [SyncIdentity.nextOccurrence(after: id), SyncIdentity.nextOccurrence(after: SyncIdentity.nextOccurrence(after: id))])
 
         source.recurringType = 1
         var replay: [Transaction] = []
@@ -150,7 +150,9 @@ final class SyncReliabilityTests: XCTestCase {
         XCTAssertTrue(replayed.uploads.isEmpty)
         let records = try target.viewContext.fetch(Transaction.identifiersOnlyRequest)
         XCTAssertEqual(records.count, 1)
-        XCTAssertEqual(records.first?.category?.id, category.id)
+        let importedCategoryID: UUID? = records.first?.category?.id
+        let sourceCategoryID: UUID? = category.id
+        XCTAssertEqual(importedCategoryID, sourceCategoryID)
 
         ledger = replayed.ledger
         ledger.serverZoneRemoved()
@@ -203,6 +205,199 @@ final class SyncReliabilityTests: XCTestCase {
         XCTAssertNotEqual(copyURL, sourceURL)
         XCTAssertEqual(StoreSnapshot.recordCounts(storeAt: copyURL, model: model)?["transactions"], 1)
         XCTAssertEqual(try source.viewContext.count(for: Transaction.identifiersOnlyRequest), 1)
+    }
+
+    // MARK: Copies with one id
+
+    func testDeletingATransactionDeletesItsHiddenCopies() throws {
+        let controller = DataController.shared
+        let context = controller.container.viewContext
+        let id = UUID()
+        let shown = Transaction(context: context)
+        shown.id = id
+        shown.amount = 12
+        let hidden = Transaction(context: context)
+        hidden.id = id
+        hidden.amount = 12
+        controller.save()
+
+        controller.deleteTransaction(shown)
+
+        XCTAssertEqual(try controller.transactionIDs(in: context, among: [id]), [])
+    }
+
+    func testEditingATransactionReplacesItsHiddenCopies() throws {
+        let controller = DataController.shared
+        let context = controller.container.viewContext
+        let id = UUID()
+        let edited = Transaction(context: context)
+        edited.id = id
+        edited.amount = 12
+        let stale = Transaction(context: context)
+        stale.id = id
+        stale.amount = 12
+        controller.save()
+        defer { controller.delete(edited) }
+
+        edited.amount = 40
+        controller.save()
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as NSUUID)
+        let remaining = try context.fetch(request)
+        XCTAssertEqual(remaining.count, 1)
+        XCTAssertEqual(remaining.first?.amount, 40)
+    }
+
+    func testRenamingACategoryIgnoresCaseButNotItsOwnCopies() throws {
+        let controller = DataController.shared
+        let context = controller.container.viewContext
+        func category(_ name: String, _ emoji: String, id: UUID = UUID()) -> Category {
+            let category = Category(context: context)
+            category.id = id
+            category.name = name
+            category.emoji = emoji
+            category.income = false
+            return category
+        }
+
+        let rentID = UUID()
+        let groceries = category("Zz Groceries", "🧺")
+        let rent = category("Zz Rent", "🗝️", id: rentID)
+        let rentCopy = category("Zz Rent", "🗝️", id: rentID)
+        controller.save()
+        defer {
+            [groceries, rent, rentCopy].forEach(context.delete)
+            controller.save()
+        }
+
+        XCTAssertEqual(controller.categoryCheckEdit(name: "zz groceries ", emoji: "🗝️", toEdit: rent).error, .duplicateName)
+        XCTAssertEqual(controller.categoryCheck(name: "ZZ RENT", emoji: "🪴", income: false).error, .duplicateName)
+        XCTAssertEqual(controller.categoryCheckEdit(name: "Zz Rent", emoji: "🗝️", toEdit: rent).error, CategoryError.none)
+    }
+
+    // MARK: Local-first sync
+
+    func testFieldsChangedOnDifferentDevicesAreMerged() {
+        let key = LocalSyncRecord.Key(kind: .transaction, id: UUID())
+        let base = LocalSyncRecord(key: key, attributes: ["amount": .number(10), "note": .string("Lunch")], links: [:])
+        let local = LocalSyncRecord(key: key, attributes: ["amount": .number(10), "note": .string("Team lunch")], links: [:])
+        let remote = LocalSyncRecord(key: key, attributes: ["amount": .number(30), "note": .string("Lunch")], links: [:])
+
+        let merged = LocalSyncRecord.merge(base: base, local: local, remote: remote)
+        XCTAssertEqual(merged?.attributes, ["amount": .number(30), "note": .string("Team lunch")])
+
+        // The same field changed both ways is a conflict.
+        let otherAmount = LocalSyncRecord(key: key, attributes: ["amount": .number(20), "note": .string("Lunch")], links: [:])
+        XCTAssertNil(LocalSyncRecord.merge(base: base, local: otherAmount, remote: remote))
+
+        // Without a base, a field only one side has is kept rather than cleared.
+        let older = LocalSyncRecord(key: key, attributes: ["amount": .number(10)], links: [:])
+        XCTAssertEqual(LocalSyncRecord.merge(base: nil, local: local, remote: older)?.attributes, local.attributes)
+    }
+
+    @available(iOS 17.0, *)
+    func testAnEditFromEachDeviceIsAppliedAndUploaded() throws {
+        let container = try makeContainer(named: "Merge")
+        let transaction = Transaction(context: container.viewContext)
+        transaction.id = UUID()
+        transaction.amount = 10
+        transaction.note = "Lunch"
+        try container.viewContext.save()
+        let store = LocalSyncStore(container: container)
+        var ledger = LocalSyncLedger(account: "account")
+        let base = try copy(of: .transaction, from: store.reconcile(ledger).uploads)
+        ledger.acknowledge(base)
+
+        transaction.note = "Team lunch"
+        try container.viewContext.save()
+        var remoteAttributes = base.record.attributes
+        remoteAttributes["amount"] = .number(30)
+        ledger.receive(.init(record: LocalSyncRecord(key: base.record.key, attributes: remoteAttributes, links: [:]), systemFields: Data()))
+
+        let result = try store.reconcile(ledger)
+        XCTAssertTrue(result.ledger.inbox.isEmpty)
+        container.viewContext.refreshAllObjects()
+        XCTAssertEqual(transaction.amount, 30)
+        XCTAssertEqual(transaction.note, "Team lunch")
+        XCTAssertEqual(result.uploads.first?.attributes["amount"], .number(30))
+        XCTAssertEqual(result.uploads.first?.attributes["note"], .string("Team lunch"))
+    }
+
+    @available(iOS 17.0, *)
+    func testARecordThatCantBeAppliedIsHeldWhileOthersSync() throws {
+        let container = try makeContainer(named: "Rejected")
+        let store = LocalSyncStore(container: container)
+        var ledger = LocalSyncLedger(account: "account")
+        // Category.income is an optional Boolean with no default, so it's often unset.
+        let category = LocalSyncRecord(key: .init(kind: .category, id: UUID()), attributes: ["name": .string("Rent"), "order": .integer(0)], links: [:])
+        let fromANewerBuild = LocalSyncRecord(key: .init(kind: .transaction, id: UUID()),
+                                              attributes: ["amount": .number(5), "fieldFromANewerBuild": .string("x")], links: [:])
+        ledger.receive(.init(record: category, systemFields: Data()))
+        ledger.receive(.init(record: fromANewerBuild, systemFields: Data()))
+
+        let result = try store.reconcile(ledger)
+
+        XCTAssertEqual(result.rejectedIncomingCount, 1)
+        XCTAssertEqual(Array(result.ledger.inbox.keys), [fromANewerBuild.key.name])
+        let categories: NSFetchRequest<Category> = Category.fetchRequest()
+        XCTAssertEqual(try container.viewContext.count(for: categories), 1)
+        XCTAssertEqual(try container.viewContext.count(for: Transaction.identifiersOnlyRequest), 0)
+    }
+
+    @available(iOS 17.0, *)
+    func testDeletingICloudDataInSettingsStopsUploadsButKeepsLocalData() throws {
+        let container = try makeContainer(named: "Purged")
+        let transaction = Transaction(context: container.viewContext)
+        transaction.id = UUID()
+        transaction.amount = 8
+        try container.viewContext.save()
+        let store = LocalSyncStore(container: container)
+        var ledger = LocalSyncLedger(account: "account")
+        ledger.acknowledge(try copy(of: .transaction, from: store.reconcile(ledger).uploads))
+
+        ledger.serverZoneDeletedByPerson()
+        XCTAssertTrue(ledger.isUploadPaused)
+        XCTAssertTrue(try store.reconcile(ledger).uploads.isEmpty)
+        XCTAssertEqual(try container.viewContext.count(for: Transaction.identifiersOnlyRequest), 1)
+
+        ledger.resumeUploads()
+        XCTAssertEqual(try store.reconcile(ledger).uploads.count, 1)
+    }
+
+    @available(iOS 17.0, *)
+    func testARecordThisBuildCantReadIsNeverUploadedOver() throws {
+        let container = try makeContainer(named: "Unreadable")
+        let transaction = Transaction(context: container.viewContext)
+        transaction.id = UUID()
+        transaction.amount = 8
+        try container.viewContext.save()
+        let store = LocalSyncStore(container: container)
+        var ledger = LocalSyncLedger(account: "account")
+        let local = try copy(of: .transaction, from: store.reconcile(ledger).uploads)
+
+        ledger.keepUnreadable(.init(recordType: "DimeLocalRecord", payload: Data("{\"format\":2}".utf8), systemFields: Data()), named: local.record.key.name)
+        XCTAssertTrue(try store.reconcile(ledger).uploads.isEmpty)
+
+        // Once a readable copy arrives, the record syncs again.
+        ledger.receive(local)
+        XCTAssertNil(ledger.unreadable?[local.record.key.name])
+    }
+
+    @available(iOS 17.0, *)
+    func testARowWithoutAnIDKeepsTheIDItWasUploadedUnder() throws {
+        let container = try makeContainer(named: "Legacy")
+        let transaction = Transaction(context: container.viewContext)
+        transaction.amount = 3
+        try container.viewContext.save()
+
+        let uploaded = try copy(of: .transaction, from: LocalSyncStore(container: container).reconcile(LocalSyncLedger(account: "account")).uploads)
+
+        container.viewContext.refreshAllObjects()
+        let storedID: UUID? = transaction.id
+        XCTAssertEqual(storedID, uploaded.record.key.id)
+        let again = try copy(of: .transaction, from: LocalSyncStore(container: container).reconcile(LocalSyncLedger(account: "account")).uploads)
+        XCTAssertEqual(again.record.key, uploaded.record.key)
     }
 
     private func copy(of kind: LocalSyncRecord.Kind, from records: [LocalSyncRecord]) throws -> LocalSyncLedger.ServerCopy {
