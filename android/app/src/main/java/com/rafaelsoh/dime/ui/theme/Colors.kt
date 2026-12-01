@@ -101,14 +101,6 @@ val DarkDimeColors = DimeColors(
 
 val LocalDimeColors = staticCompositionLocalOf { LightDimeColors }
 
-/** Category colour palette (CategoryColors 1–25), in the iOS order. */
-val CategoryPalette = listOf(
-    0xFF279AF4, 0xFFFE724E, 0xFFB1638B, 0xFFD364FE, 0xFF6A7CF9, 0xFFFDBC3B, 0xFFFF78A3, 0xFFFDD011,
-    0xFFF73C60, 0xFF23CAFF, 0xFF7B01FE, 0xFFFE6663, 0xFF77B6F1, 0xFF158AB1, 0xFFB0D7FE, 0xFFCD8A53,
-    0xFF9DADFF, 0xFF6BB2AA, 0xFFFDD27D, 0xFF859977, 0xFFFEAB84, 0xFF244C7F, 0xFF3BB19F, 0xFFE3667E,
-    0xFF9EC983,
-).map { Color(it) }
-
 /** The budget progress gradient (Gradient 0.0–1.0), as colour stops. */
 val BudgetGradientStops = listOf(
     0.0f to Color(0xFFEB485D),
