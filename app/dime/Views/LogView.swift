@@ -1012,7 +1012,7 @@ struct ListView: View {
                         receiptScanRows(scans)
                     }
 
-                    ForEach(filtered.transactions, id: \.id) { transaction in
+                    ForEach(filtered.transactions, id: \.objectID) { transaction in
                         SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
                     }
                 }
@@ -1066,10 +1066,7 @@ struct ListView: View {
     }
 
     func filterOutDupes(_ day: [Transaction]) -> (transactions: [Transaction], string: String) {
-        var seen = Set<UUID?>()
-        let unique = day.filter { entity -> Bool in
-            seen.insert(entity.id).inserted
-        }
+        let unique = day.oneCopyPerTransactionID()
 
         // An account's own list shows its own side of each transfer; every other list shows each transfer once.
         let filtered = countsTransfers ? unique : unique.oneLegPerTransfer()

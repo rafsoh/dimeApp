@@ -7,6 +7,11 @@
 
 import SwiftUI
 
+#if DEBUG
+import CloudKit
+import CoreData
+#endif
+
 @main
 struct dimeApp: App {
     @StateObject var dataController: DataController
@@ -50,6 +55,9 @@ struct dimeApp: App {
         UITableView.appearance().backgroundColor = .clear
 
         #if DEBUG
+        if #available(iOS 17.0, *) {
+            LocalSyncPreview.start(dataController: dataController)
+        }
         // Launch with `-appFont <AppFont raw value>`, e.g. `-appFont 1` for Allo, `-appFont 0` for SF Pro Rounded.
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-appFont"), index + 1 < arguments.count, let font = Int(arguments[index + 1]) {
@@ -145,3 +153,38 @@ struct StoreLoadFailedView: View {
         .background(Color.PrimaryBackground.ignoresSafeArea())
     }
 }
+
+#if DEBUG
+@available(iOS 17.0, *)
+private enum LocalSyncPreview {
+    @MainActor private static var observers: [NSObjectProtocol] = []
+
+    @MainActor static func start(dataController: DataController) {
+        guard dataController.usesLocalFirstPreview, observers.isEmpty,
+              let url = dataController.container.persistentStoreDescriptions.first?.url else { return }
+
+        let cloud = CKContainer(identifier: "iCloud.com.rafaelsoh.dime")
+        let engine = LocalSyncEngine(cloud: cloud, store: LocalSyncStore(container: dataController.container),
+                                     ledgerURL: url.deletingLastPathComponent().appendingPathComponent("CloudKitCheckpoint.json"))
+        let center = NotificationCenter.default
+        let coordinator = dataController.container.persistentStoreCoordinator
+
+        observers.append(center.addObserver(forName: .NSManagedObjectContextDidSave, object: nil, queue: nil) { notice in
+            guard let context = notice.object as? NSManagedObjectContext,
+                  context.persistentStoreCoordinator === coordinator,
+                  context.transactionAuthor != "local-sync-import" else { return }
+            Task { await engine.requestSync() }
+        })
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+            Task { await engine.requestSync() }
+        })
+        observers.append(center.addObserver(forName: .CKAccountChanged, object: nil, queue: nil) { _ in
+            Task {
+                await engine.discardSession()
+                await engine.requestSync()
+            }
+        })
+        Task { await engine.requestSync() }
+    }
+}
+#endif

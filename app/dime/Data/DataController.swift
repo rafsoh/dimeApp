@@ -163,11 +163,11 @@ final class CloudSyncStatus: ObservableObject {
     private let containerIdentifier: String
     private var observers: [NSObjectProtocol] = []
 
-    init(isEnabled: Bool, isMirroring: Bool, containerIdentifier: String) {
+    init(isEnabled: Bool, isMirroring: Bool, containerIdentifier: String, usesLegacyBacklog: Bool = true) {
         self.isEnabled = isEnabled
         self.isMirroring = isMirroring
         self.containerIdentifier = containerIdentifier
-        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        let defaults = usesLegacyBacklog ? UserDefaults(suiteName: "group.com.rafaelsoh.dime") : nil
         lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
         uploadBacklog = defaults?.data(forKey: Self.uploadBacklogKey).flatMap { try? JSONDecoder().decode(UploadBacklog.self, from: $0) } ?? UploadBacklog()
 
@@ -568,6 +568,7 @@ class DataController: ObservableObject {
     var container = NSPersistentCloudKitContainer(name: "MainModel")
 
     let isCloudKitSyncEnabled: Bool
+    let usesLocalFirstPreview: Bool
     let syncStatus: CloudSyncStatus
 
     /// Why the store couldn't be opened, shown instead of the app until a retry succeeds. Nil once it's loaded.
@@ -630,6 +631,16 @@ class DataController: ObservableObject {
         let isAppExtension = Bundle.main.bundleURL.pathExtension == "appex"
         self.isAppExtension = isAppExtension
 
+        #if DEBUG
+        if #available(iOS 17.0, *), !isAppExtension, !usesDemoData {
+            usesLocalFirstPreview = ProcessInfo.processInfo.arguments.contains("-localFirstSyncPreview")
+        } else {
+            usesLocalFirstPreview = false
+        }
+        #else
+        usesLocalFirstPreview = false
+        #endif
+
         let description = NSPersistentStoreDescription()
 
         // Only the app migrates the store. After an update the widget is often started at the same moment as
@@ -641,7 +652,7 @@ class DataController: ObservableObject {
         description.setOption(true as NSNumber, forKey: NSPersistentHistoryTrackingKey)
         description.setOption(true as NSNumber, forKey: NSPersistentStoreRemoteChangeNotificationPostOptionKey)
 
-        if !isAppExtension {
+        if !isAppExtension && !usesLocalFirstPreview {
             Self.migrateLegacyICloudSyncSetting()
         }
 
@@ -649,10 +660,11 @@ class DataController: ObservableObject {
         // right after that the store read as empty (DIME-IOS-E); CloudKit also clears a mirrored store's records
         // when the account goes away. So while iCloud last reported no usable account, the store opens on its own.
         // The preference is untouched, and the next launch after an account appears mirrors again.
-        let syncPreferred = !isAppExtension && !usesDemoData && Self.isICloudSyncPreferred
+        let syncPreferred = !isAppExtension && !usesDemoData && !usesLocalFirstPreview && Self.isICloudSyncPreferred
         let accountUnavailable = syncPreferred && Self.lastKnownICloudAccountIsUnavailable
         isCloudKitSyncEnabled = syncPreferred && !accountUnavailable
-        syncStatus = CloudSyncStatus(isEnabled: syncPreferred, isMirroring: isCloudKitSyncEnabled, containerIdentifier: Self.cloudKitContainerIdentifier)
+        syncStatus = CloudSyncStatus(isEnabled: syncPreferred, isMirroring: isCloudKitSyncEnabled,
+                                     containerIdentifier: Self.cloudKitContainerIdentifier, usesLegacyBacklog: !usesLocalFirstPreview)
         recurringGate = RecurringGenerationGate(isSyncEnabled: isCloudKitSyncEnabled)
 
         if accountUnavailable {
@@ -670,6 +682,10 @@ class DataController: ObservableObject {
         if usesDemoData {
             // An in-memory SQLite store, so demo data never touches the user's real store.
             description.url = URL(fileURLWithPath: "/dev/null")
+        } else if usesLocalFirstPreview {
+            description.url = NSPersistentContainer.defaultDirectoryURL()
+                .appendingPathComponent("LocalFirstPreview", isDirectory: true)
+                .appendingPathComponent("Main.sqlite")
         } else if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) {
             description.url = url.appendingPathComponent("Main.sqlite")
         }
@@ -689,7 +705,7 @@ class DataController: ObservableObject {
             }
         }
 
-        reportsIntegrity = !usesDemoData
+        reportsIntegrity = !usesDemoData && !usesLocalFirstPreview
         migrationNeededAtLaunch = migrationNeeded
         self.countsBeforeMigration = countsBeforeMigration
 
@@ -723,7 +739,7 @@ class DataController: ObservableObject {
 
         observeExtensionWrites(isAppExtension: isAppExtension)
 
-        if !isAppExtension && !usesDemoData {
+        if !isAppExtension && !usesDemoData && !usesLocalFirstPreview {
             observeMainAccountName()
         }
 
@@ -817,6 +833,13 @@ class DataController: ObservableObject {
     /// Adds the store to the coordinator. Returns the error when it can't be opened; never crashes, because
     /// a crash on launch leaves people with no way to their data short of deleting the app.
     private func loadStore() -> NSError? {
+        if usesLocalFirstPreview, let directory = container.persistentStoreDescriptions.first?.url?.deletingLastPathComponent() {
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            } catch {
+                return error as NSError
+            }
+        }
         var loadError: NSError?
         let migrationNeeded = migrationNeededAtLaunch
         let countsBefore = self.countsBeforeMigration
@@ -1596,13 +1619,36 @@ class DataController: ObservableObject {
             return false
         }
 
+        var previousID = transaction.id ?? UUID()
+        var occurrences: [(id: UUID, date: Date, carriesRecurrence: Bool)] = []
+
         while occurrenceDate < startOfTomorrow {
-            guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else {
-                break
+            guard let followingDate = transaction.recurrenceDate(after: occurrenceDate), followingDate > occurrenceDate else {
+                return false
             }
 
-            inserted(insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow))
+            let id = SyncIdentity.nextOccurrence(after: previousID)
+            occurrences.append((id, occurrenceDate, followingDate >= startOfTomorrow))
+            previousID = id
             occurrenceDate = followingDate
+        }
+
+        let context = container.viewContext
+        var existingIDs = Set<UUID>()
+        let request = Transaction.identifiersOnlyRequest
+        for start in stride(from: 0, to: occurrences.count, by: 200) {
+            let ids = occurrences[start ..< min(start + 200, occurrences.count)].map { $0.id as NSUUID }
+            request.predicate = NSPredicate(format: "%K IN %@", #keyPath(Transaction.id), ids as NSArray)
+            do {
+                existingIDs.formUnion(try context.fetch(request).compactMap(\.id))
+            } catch {
+                DataIntegrityLog.readFailed(error, entity: "Transaction", operation: "find recurring occurrences")
+                return false
+            }
+        }
+
+        for occurrence in occurrences where !existingIDs.contains(occurrence.id) {
+            inserted(insertOccurrence(of: transaction, id: occurrence.id, on: occurrence.date, carriesRecurrence: occurrence.carriesRecurrence))
         }
 
         transaction.recurringType = 0
@@ -1612,7 +1658,7 @@ class DataController: ObservableObject {
         return true
     }
 
-    private func insertOccurrence(of transaction: Transaction, on date: Date, carriesRecurrence: Bool) -> Transaction {
+    private func insertOccurrence(of transaction: Transaction, id: UUID, on date: Date, carriesRecurrence: Bool) -> Transaction {
         let occurrence = Transaction(context: container.viewContext)
         occurrence.note = transaction.wrappedNote
         occurrence.category = transaction.category
@@ -1621,7 +1667,7 @@ class DataController: ObservableObject {
         // A missing currency would follow later changes of the main currency, so new rows always name one.
         occurrence.currencyCode = transaction.currencyCode ?? mainCurrency
         occurrence.date = date
-        occurrence.id = UUID()
+        occurrence.id = id
         occurrence.income = transaction.income
         occurrence.day = date
 
@@ -2345,59 +2391,29 @@ class DataController: ObservableObject {
     }
 
     func categoryCheck(name: String, emoji: String, income: Bool) -> (error: CategoryError, order: Int64) {
-        if name.trimmingCharacters(in: .whitespacesAndNewlines) == "" && emoji == "" {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty && emoji.isEmpty {
             return (CategoryError.incomplete, 0)
-        } else if name.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
+        } else if name.isEmpty {
             return (CategoryError.missingName, 0)
-        } else if emoji == "" {
+        } else if emoji.isEmpty {
             return (CategoryError.missingEmoji, 0)
         }
 
-        if income {
-            let fetchRequest = fetchRequestForCategories(income: true)
-            let incomeCategories = results(for: fetchRequest)
-
-            var emojiArray = [String]()
-            var nameArray = [String]()
-
-            incomeCategories.forEach { category in
-                emojiArray.append(category.wrappedEmoji)
-                nameArray.append(category.wrappedName)
-            }
-
-            if emojiArray.contains(emoji) && nameArray.contains(name) {
-                return (CategoryError.duplicate, 0)
-            } else if emojiArray.contains(emoji) {
-                return (CategoryError.duplicateEmoji, 0)
-            } else if nameArray.contains(name) {
-                return (CategoryError.duplicateName, 0)
-            } else {
-                let newItemOrder = (incomeCategories.last?.order ?? 0) + 1
-                return (CategoryError.none, newItemOrder)
-            }
-        } else {
-            let fetchRequest = fetchRequestForCategories(income: false)
-            let expenseCategories = results(for: fetchRequest)
-
-            var emojiArray = [String]()
-            var nameArray = [String]()
-
-            expenseCategories.forEach { category in
-                emojiArray.append(category.wrappedEmoji)
-                nameArray.append(category.wrappedName)
-            }
-
-            if emojiArray.contains(emoji) && nameArray.contains(name) {
-                return (CategoryError.duplicate, 0)
-            } else if emojiArray.contains(emoji) {
-                return (CategoryError.duplicateEmoji, 0)
-            } else if nameArray.contains(name) {
-                return (CategoryError.duplicateName, 0)
-            } else {
-                let newItemOrder = (expenseCategories.last?.order ?? 0) + 1
-                return (CategoryError.none, newItemOrder)
-            }
+        let categories: [Category]
+        do {
+            categories = try container.viewContext.fetch(fetchRequestForCategories(income: income))
+        } catch {
+            DataIntegrityLog.readFailed(error, entity: "Category", operation: "validate new category")
+            return (.dataUnavailable, 0)
         }
+
+        let hasName = categories.contains { $0.wrappedName.trimmedForDisplay.caseInsensitiveCompare(name) == .orderedSame }
+        let hasEmoji = categories.contains { $0.wrappedEmoji == emoji }
+        if hasName && hasEmoji { return (.duplicate, 0) }
+        if hasName { return (.duplicateName, 0) }
+        if hasEmoji { return (.duplicateEmoji, 0) }
+        return (.none, (categories.last?.order ?? 0) + 1)
     }
 
     func categoryCheckEdit(name: String, emoji: String, toEdit: Category) -> (error: CategoryError, order: Int64) {
@@ -2729,7 +2745,7 @@ class DataController: ObservableObject {
         let today = calendar.startOfDay(for: Date.now)
 
         let fetchRequest = fetchRequestForLineGraph(optionalIncome: nil)
-        let transactions = results(for: fetchRequest, in: context)
+        let transactions = results(for: fetchRequest, in: context).oneCopyPerTransactionID()
         let converter = currencyConverter
         var report = ConversionReport()
 
@@ -2897,7 +2913,7 @@ class DataController: ObservableObject {
         let today = calendar.startOfDay(for: Date.now)
 
         let fetchRequest = fetchRequestForLineGraph(optionalIncome: income)
-        let transactions = results(for: fetchRequest, in: context)
+        let transactions = results(for: fetchRequest, in: context).oneCopyPerTransactionID()
         let converter = currencyConverter
         var report = ConversionReport()
 
@@ -3141,7 +3157,7 @@ class DataController: ObservableObject {
 
     func getInsights(type: Int, date: Date, income: Bool, accounts: NSPredicate? = nil) -> (amount: Double, maximum: Double, average: Double, numberOfDays: Int, dates: [Date], dateDictionary: [Date: Double], report: ConversionReport) {
         let currentItemRequest: NSFetchRequest<Transaction> = fetchRequestForInsights(type: type, date: date, income: income, accounts: accounts)
-        let currentTransactions = results(for: currentItemRequest)
+        let currentTransactions = results(for: currentItemRequest).oneCopyPerTransactionID()
         let converter = currencyConverter
         var report = ConversionReport()
 

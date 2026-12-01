@@ -108,8 +108,6 @@ struct CategoryListView: View {
 
     @State var isEditing = false
 
-    @FetchRequest(sortDescriptors: [SortDescriptor(\.order)]) private var allCategories: FetchedResults<Category>
-
     /// Onboarding goes on from categories to accounts.
     @State private var showsAccountsStep = false
 
@@ -193,8 +191,8 @@ struct CategoryListView: View {
                 } label: {
                     Label("Continue", systemImage: "arrow.right")
                 }
-                .prominentToolbarButton(tint: Color.IncomeGreen, isProminent: !allCategories.isEmpty)
-                .disabled(allCategories.isEmpty)
+                // A returning user can finish onboarding while iCloud is still restoring categories.
+                .prominentToolbarButton(tint: Color.IncomeGreen, isProminent: true)
             case .settings, .transaction:
                 EmptyView()
             }
@@ -667,6 +665,9 @@ struct NewCategoryAlert: View {
                 toastImage = "character.cursor.ibeam"
 
                 focusedField = .name
+            case .dataUnavailable:
+                toastTitle = String(localized: "Dime couldn't open your data")
+                toastImage = "externaldrive.badge.exclamationmark"
             default:
                 return
             }
@@ -1385,28 +1386,26 @@ struct SuggestedCategoriesView: View {
                     .listRowSeparatorTint(Color.Outline)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        // double check
+                        let name = NSLocalizedString(category.name, comment: "category name")
+                        let id = SyncIdentity.derived("dime:suggested-category:\(income):\(category.name)")
+                        let (outcome, order) = dataController.categoryCheck(name: name, emoji: category.emoji, income: income)
 
-                        let (outcome, _) = dataController.categoryCheck(name: category.name, emoji: category.emoji, income: income)
-
-                        if outcome != .none {
-                            return
-                        }
+                        guard outcome == .none, !categories.contains(where: { $0.id == id }) else { return }
 
                         let impactMed = UIImpactFeedbackGenerator(style: .light)
                         impactMed.impactOccurred()
 
-                        if !income {
-                            let suggestedCategory = Category(context: moc)
-                            suggestedCategory.name = NSLocalizedString(category.name, comment: "category name")
-                            suggestedCategory.emoji = category.emoji
-                            suggestedCategory.dateCreated = Date.now
-                            suggestedCategory.id = UUID()
-                            suggestedCategory.colour = selectedColour
-                            suggestedCategory.order = (categories.last?.order ?? 0) + 1
-                            suggestedCategory.income = false
-                            dataController.save()
+                        let suggestedCategory = Category(context: moc)
+                        suggestedCategory.name = name
+                        suggestedCategory.emoji = category.emoji
+                        suggestedCategory.dateCreated = .now
+                        suggestedCategory.id = id
+                        suggestedCategory.colour = income ? "#76FBB0" : selectedColour
+                        suggestedCategory.order = order
+                        suggestedCategory.income = income
+                        dataController.save()
 
+                        if !income {
                             availableColours = Color.colorArray
                             categories.forEach { category in
                                 if availableColours.contains(category.wrappedColour) {
@@ -1419,16 +1418,6 @@ struct SuggestedCategoriesView: View {
                             } else {
                                 selectedColour = availableColours[0]
                             }
-                        } else {
-                            let suggestedCategory = Category(context: moc)
-                            suggestedCategory.name = NSLocalizedString(category.name, comment: "category name")
-                            suggestedCategory.emoji = category.emoji
-                            suggestedCategory.dateCreated = Date.now
-                            suggestedCategory.id = UUID()
-                            suggestedCategory.colour = "#76FBB0"
-                            suggestedCategory.order = (categories.last?.order ?? 0) + 1
-                            suggestedCategory.income = true
-                            dataController.save()
                         }
                     }
                 }

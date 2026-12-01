@@ -362,9 +362,13 @@ struct BackupStore {
         let existingTransactions: [Transaction] = try context.fetch(Transaction.fetchRequest())
         var transactionIDs = Set(existingTransactions.compactMap(\.id))
         let existingTransactionsByID = Dictionary(existingTransactions.compactMap { transaction in transaction.id.map { ($0, transaction) } }, uniquingKeysWith: { first, _ in first })
-        var transactionKeys = Set(existingTransactions.map {
-            TransactionRecord.contentKey(date: $0.date, amount: $0.amount, note: $0.note, income: $0.income)
-        })
+        let backupIDs = Set(file.transactions.compactMap(\.id))
+        var remainingLegacyMatches = existingTransactions.reduce(into: [String: Int]()) { counts, transaction in
+            // An identified backup row already claims its match. It cannot also stand in for an older row.
+            if let id = transaction.id, backupIDs.contains(id) { return }
+            let key = TransactionRecord.contentKey(date: transaction.date, amount: transaction.amount, note: transaction.note, income: transaction.income)
+            counts[key, default: 0] += 1
+        }
 
         for record in file.transactions {
             if let id = record.id {
@@ -379,7 +383,9 @@ struct BackupStore {
                     continue
                 }
             } else {
-                guard transactionKeys.insert(TransactionRecord.contentKey(date: record.date, amount: record.amount, note: record.note, income: record.income)).inserted else {
+                let key = TransactionRecord.contentKey(date: record.date, amount: record.amount, note: record.note, income: record.income)
+                if remainingLegacyMatches[key, default: 0] > 0 {
+                    remainingLegacyMatches[key, default: 0] -= 1
                     continue
                 }
             }
@@ -503,7 +509,13 @@ final class BackupManager: ObservableObject {
         case currencyChangeInProgress
     }
 
-    static let shared = BackupManager(dataController: .shared)
+    static let shared: BackupManager = {
+        let dataController = DataController.shared
+        let directory = dataController.usesLocalFirstPreview
+            ? NSPersistentContainer.defaultDirectoryURL().appendingPathComponent("LocalFirstPreview/Backups", isDirectory: true)
+            : BackupStore.defaultDirectory
+        return BackupManager(dataController: dataController, store: BackupStore(directory: directory))
+    }()
 
     @Published private(set) var backups: [BackupSummary] = []
     @Published private(set) var isWorking = false
