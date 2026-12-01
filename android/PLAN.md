@@ -25,7 +25,7 @@ Android. Dual-screen and foldable support (iOS "Duo" vertical bar) is out of sco
 
 ### Build, test, screenshots
 Gradle's build cache can restore `testDebugUnitTest` without running it, so `-Pscreenshots` may write no
-PNGs; add `--rerun` when you need fresh renders.
+PNGs; add `--rerun` when you need fresh renders. Don't build with `-q` to check for warnings: it hides them.
 
 ```sh
 cd android
@@ -173,52 +173,59 @@ Ported to today's iOS dashboard of cards (`InsightsSummaryBlock.swift` is dead c
 - [ ] Ask the maintainer: iOS's year forecast multiplies the daily pace by the months to come, giving figures
       like "↑ 25809%" early in a year. Ported faithfully for now
 
-### Phase 5: Budget tab (`ui/budget/`): [~] paused: the subagent hit a usage limit mid-way; its unmerged work
-is in a local worktree branch and can be resumed
-- [ ] Overview: overall budget semicircle gauge (`DonutSemicircle.swift`), category budget grid
-      (`BudgetView.swift`, `BudgetModel.swift`)
-- [ ] Budget detail view and its transactions
-- [ ] New and edit budget flow (`NewBudgetView.swift`): amount, period, start date, colour, rollover, account scope
-- [ ] Budget style toggle (`budgetViewStyle`)
+### Phase 5: Budget tab (`ui/budget/`)
+Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detail; `DonutSemicircle` is no longer used).
+- [x] Overview: Overall card and category tiles (left or over, days to go, pace marker, rollover and over-budget icons)
+- [x] Detail: ring, rollover chip and sum, days with transactions, period stepper (`GlassStepperCapsule`)
+- [x] New and edit (the iOS sentence with capsules, the number pad), delete
+- [x] Budget maths in `domain/Budgets.kt` and `BudgetDraft.kt`, tested; the current period is computed from
+      `start`, never rolled forward and saved
+- [x] Rollover, computed from transactions with iOS's rules (the anchor and balance change only on saving an edit);
+      the iOS rollover tests are ported
+- [ ] Account scope picker and the "from [accounts]" token (scopes already work in the maths)
+- [ ] Detail's category breakdown and spending chart (reuse Insights' chart and rows)
+- [ ] Half-height detail sheet, stepper scrubbing, the yearly start-date sheet on small phones
+- [ ] Settings toggle for `budgetViewStyle` (the one-column layout is already read)
+- [ ] Use the shared `GlassStepperCapsule` in Insights (it has its own near-copy)
 
-### Phase 6: Settings and the rest (`ui/settings/`, `ui/category/`, `ui/accounts/`)
-- [ ] `SettingsView` list, styled like iOS (`SettingsView.swift`, `SettingsSubviewModifier.swift`)
-- [ ] Categories: list, reorder, add and edit (emoji, colour, name), delete (move or delete the transactions)
-      (`CategoryView.swift`)
-- [ ] Accounts management (`AccountsView.swift`), accounts intro sheet
-- [ ] Appearance (light, dark, system), Font, Haptics, Number entry, Week and month start, Currency,
-      Exchange rates, Upcoming, Quick Add templates
-- [ ] App lock with BiometricPrompt (`Authentication.swift`, `AppLockView`)
-- [ ] Notifications: daily reminder with WorkManager or AlarmManager, POST_NOTIFICATIONS permission
-      (`SettingsNotificationView.swift`)
-- [ ] Backups screen (`SettingsBackupsView.swift`), Export CSV (`ExportPeriodSheet.swift`), Erase data
-- [ ] CSV import (`CSVImport.swift`, `ImportDataView.swift`), with tests
-- [ ] Welcome and onboarding (`WelcomeSheetView.swift`), What's New (`UpdateSheet.swift`), feature tips
-- [ ] Toasts (`AlertToast.swift`, only the styles that are used)
-- [ ] Alternate app icons with activity-alias (`SettingsAppIconView.swift`), if worth it
-- [-] iCloud settings (`SettingsCloudView.swift`): no sync on Android, so this is replaced by the backups screen
-- [ ] Feature lab (`SettingsFeatureLabView.swift`): decide which experiments to carry over
+### Phase 6: Settings, categories, onboarding
+- [x] Settings, styled like iOS: currency (searchable), exchange rates, number entry, income tracking, time
+      frames, theme, cents, upcoming logs, +/- symbol, haptics, Feature Lab (budget rows, time label), links,
+      version (`ui/settings/`)
+- [x] Backups: list, back up now, restore, export and import a backup file, with clear messages for empty,
+      damaged and newer files
+- [x] Import Data: Dime's own CSV export (`domain/DimeCsv.kt`), the way to move from iPhone today; Export Data
+      in the same format; Erase Data with iOS's hold-to-erase
+- [x] Categories: list, reorder, add and edit (emoji, colour, name, iOS validation), delete with move or
+      delete, suggestions (`ui/category/`); the entry picker's edit and New Category
+- [x] Welcome and first-launch onboarding with suggested categories (`ui/welcome/`); first-launch defaults
+- [x] Main currency change: nothing to convert, since every transaction stores its currency
+- [ ] Hide the tab bar on Settings subpages, as iOS does (it shows on Android)
+- [ ] Accounts management (`AccountsView.swift`); imported accounts already work
+- [ ] App lock (BiometricPrompt), notifications and reminders, Quick Add templates, alternate app icons,
+      What's New, feature tips
+- [-] iCloud, Font, Tip Jar (StoreKit), Calculator, Animated Charts, Scan Receipts: not on Android for now
 
 ### Phase 7: Platform integration
-- [ ] Deep links `dimeapp://newExpense|search|insights|budget|quickAdd` (intent filter already declared)
-- [ ] Home screen shortcuts (iOS quick actions): New Expense, Search
-- [ ] Glance widgets: Budget, Main budget, Insights, Quick Add, Recent transactions, New expense
-      (`ExpenditureWidget/`)
-- [ ] App Shortcuts (`shortcuts.xml`) in place of App Intents, for New Transaction and Get Insights at most
-- [ ] Localisation: convert `app/Localizations/*.lproj` (`.strings` and `.stringsdict`) to `values-*/strings.xml`
-      and plurals with a script in `tools/`; move all inline strings to resources
-- [ ] Auto-categoriser: port the rule-based part of `AutoCategorizer.swift`. On-device AI (FoundationModels) has
-      no Android equivalent on most devices, so it's left out unless Gemini Nano is worth it later
-- [ ] Crash reporting (Sentry Android SDK, same project), if wanted
+- [x] Localisation: the 28 iOS languages via `t()` with the iOS keys (`tools/strings2json.py`,
+      `Strings.kt`); `TranslationKeysTest` rejects keys iOS doesn't have; per-app language setting. Text
+      that iOS itself doesn't translate stays English on both
+- [ ] Deep links `dimeapp://...` (intent filter declared, not handled), home screen shortcuts
+- [ ] Glance widgets, App Shortcuts, the auto-categoriser, crash reporting
 
-### Phase 8: Polish and release
-- [ ] Side-by-side screenshot review of every screen against iOS, light and dark
-- [ ] Animations: match the iOS springs and easings where they're visible (sheet presentation, number pad,
-      tab switches are instant)
-- [ ] Accessibility: content descriptions, font scaling up to the iOS xxxLarge equivalent, TalkBack order
-- [ ] Performance: baseline profile, R8 rules, subset Google Sans Flex (3.9 MB) to the needed axes and glyphs
-- [ ] Release signing, Play Store listing (`fastlane/metadata` text can be reused), privacy policy link
-- [ ] Android-specific edge cases: process death, configuration changes, back gesture on every screen
+### Phase 8: Release
+- [x] Version 1.0.0; release signing from the building machine (`DIME_KEYSTORE` and friends, see
+      `app/build.gradle.kts`), checked with a throwaway key; minified release APK and Play bundle build in CI
+- [x] CI uploads the debug APK for every pull request (`dime-debug-apk`)
+- [x] Play listing, English (`fastlane/metadata/android/en-US`), claiming only what Android does
+- [x] Privacy policy: Android section (needs the maintainer's review)
+- [ ] **Run it on a phone** (no emulator in the cloud sandbox): first launch, add and edit, each tab, backup
+      export and import, CSV import from iOS, dark mode, a second language, back gesture, rotation, process death
+- [ ] Confirm the application id `com.rafaelsoh.dime` before the first upload (it can't change later)
+- [ ] Create the upload key, build `./gradlew :app:bundleRelease` with it, and upload to a Play internal test track
+- [ ] Play Console: Data safety form (no data collected or shared; network use is exchange rates only),
+      content rating, screenshots
+- [ ] Optional iOS change: a "Share backup" button, so iPhone users bring budgets, repeats and category looks too
 
 ---
 
@@ -245,6 +252,11 @@ is in a local worktree branch and can be resumed
 - Sentry on Android: yes or no?
 
 ## Progress log
+- 2026-12-01: Settings, categories, onboarding and translations merged; release setup done. Every tab is
+  ported. 220 tests, no warnings. What's left for 1.0 is device testing and the Play Console steps.
+- 2026-12-01: Budget tab merged and wired in. All four tabs are ported. Cleared the build's deprecation
+  warnings (bottom sheet state, the note field moved to `TextFieldState`). 145 tests, no warnings.
+- 2026-11-30: PR #237 merged: foundation, data, Log, transaction entry and Insights.
 - 2026-11-30: Insights tab merged and wired in (matches today's iOS cards). 115 tests.
 - 2026-11-30: Transaction entry merged and wired in. Merged the two agents' duplicate glass menus and delete
   confirmations into one each; moved the "Missing Amount" timer from the ViewModel to the screen, which made a

@@ -30,14 +30,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.InputTransformation
+import com.rafaelsoh.dime.t
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,7 +127,7 @@ fun TransactionContent(
     onDismiss: () -> Unit,
     now: ZonedDateTime = ZonedDateTime.now(),
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
     LaunchedEffect(state.done) { if (state.done) close() }
@@ -176,7 +182,7 @@ private fun TransactionPage(
         // Close, the kind, and repeat.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(top = 3.dp).fillMaxWidth().height(44.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                GlassIconButton(R.drawable.ic_sf_xmark, "Close", onClose)
+                GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose)
                 Spacer(Modifier.weight(1f))
                 if (!state.isTransfer) {
                     RepeatMenu(draft.repeat, onRepeatChange = { repeat -> onChange { it.copy(repeat = repeat) } }, onCustom = { open(Sheet.CustomRepeat) })
@@ -196,10 +202,10 @@ private fun TransactionPage(
                 label = "toast",
             ) { missingAmount ->
                 when {
-                    missingAmount -> Toast("Missing Amount", R.drawable.ic_sf_centsign_circle, colors.alertRed)
-                    state.isTransfer -> Title("Transfer")
+                    missingAmount -> GlassToast(t("Missing Amount"), R.drawable.ic_sf_centsign_circle, colors.alertRed)
+                    state.isTransfer -> Title(t("Transfer"))
                     state.offersIncome -> KindMenu(draft.income, setIncome)
-                    else -> Title("Expense")
+                    else -> Title(t("Expense"))
                 }
             }
         }
@@ -288,8 +294,8 @@ private fun TransactionPage(
             onDismiss = { sheet = null },
         )
         Sheet.Delete -> ConfirmationSheet(
-            title = if (state.isTransfer) "Delete Transfer?" else "Delete Expense?",
-            message = if (state.isTransfer) "Both of its accounts lose it. This action cannot be undone." else "This action cannot be undone.",
+            title = if (state.isTransfer) t("Delete Transfer?") else t("Delete Expense?"),
+            message = if (state.isTransfer) t("Both of its accounts lose it. This action cannot be undone.") else t("This action cannot be undone."),
             onConfirm = onDelete,
             onDismiss = { sheet = null },
         )
@@ -301,12 +307,15 @@ private fun TransactionPage(
 @Composable
 private fun Title(text: String) = Text(text, style = appFont(20, FontWeight.SemiBold), color = Dime.colors.primaryText)
 
+/** "Expense" or "Income", by iOS's keys for the kind menu. */
+private fun kindTitle(income: Boolean) = if (income) t("transaction-view-income-picker") else t("Expense")
+
 /** iOS `EntryKindMenu`: the kind in a glass capsule, opening a menu of Expense and Income. */
 @Composable
 private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
     val colors = Dime.colors
     var open by remember { mutableStateOf(false) }
-    val title = if (income) "Income" else "Expense"
+    val title = kindTitle(income)
     Box {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -316,7 +325,7 @@ private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
                 .glass(CircleShape)
                 .clip(CircleShape)
                 .clickable(role = Role.Button) { open = true }
-                .semantics { contentDescription = "Type, $title" }
+                .semantics { contentDescription = t("Type") + ", " + title }
                 .padding(horizontal = 16.dp),
         ) {
             Text(title, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
@@ -325,7 +334,7 @@ private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
         if (open) {
             GlassPopoverMenu(onDismiss = { open = false }) {
                 listOf(false, true).forEach { option ->
-                    GlassPopoverRow(if (option) "Income" else "Expense", selected = option == income, onClick = {
+                    GlassPopoverRow(kindTitle(option), selected = option == income, onClick = {
                         onIncomeChange(option)
                         open = false
                     })
@@ -337,7 +346,7 @@ private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
 
 /** iOS `GlassToast`. */
 @Composable
-private fun Toast(title: String, icon: Int, color: Color) {
+internal fun GlassToast(title: String, icon: Int, color: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.5.dp),
@@ -359,6 +368,9 @@ private fun NoteField(note: String, onNoteChange: (String) -> Unit) {
     val style = appFont(17, FontWeight.Medium)
     val focusRequester = remember { FocusRequester() }
     val focus = LocalFocusManager.current
+    // The field owns its text while it's edited; the draft hears every change.
+    val field = rememberTextFieldState(note)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onNoteChange) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -373,17 +385,17 @@ private fun NoteField(note: String, onNoteChange: (String) -> Unit) {
         Box {
             Text(note.ifEmpty { "Note" }, style = style, maxLines = 1, modifier = Modifier.padding(end = 2.dp).alpha(0f))
             BasicTextField(
-                value = note,
-                onValueChange = onNoteChange,
+                state = field,
+                inputTransformation = InputTransformation.maxLengthTrim(TransactionDraft.NOTE_LIMIT),
                 textStyle = style.copy(color = colors.primaryText),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(colors.primaryText),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                onKeyboardAction = { focus.clearFocus() },
                 modifier = Modifier.matchParentSize().focusRequester(focusRequester).semantics { contentDescription = "Note" },
-                decorationBox = { field ->
+                decorator = { innerField ->
                     if (note.isEmpty()) Text("Note", style = style, color = colors.subtitleText.copy(alpha = 0.6f))
-                    field()
+                    innerField()
                 },
             )
         }
@@ -398,7 +410,7 @@ private fun DateToken(draft: TransactionDraft, now: ZonedDateTime, onClick: () -
     val time = DateFormat.getTimeFormat(LocalContext.current)
         .apply { timeZone = TimeZone.getTimeZone(now.zone) }
         .format(Date.from(draft.date))
-    val text = if (date.toLocalDate() == now.toLocalDate()) "Today, $time" else "${date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))}, $time"
+    val text = if (date.toLocalDate() == now.toLocalDate()) t("Today, %@", time) else "${date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))}, $time"
 
     Row(
         verticalAlignment = Alignment.CenterVertically,

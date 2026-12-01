@@ -27,9 +27,10 @@ fun EmptyStateView(@DrawableRes icon: Int, title: String, modifier: Modifier = M
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            // As iOS: the text is up to 280 wide, inside the padding.
             modifier = Modifier
-                .widthIn(max = 280.dp)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 24.dp)
+                .widthIn(max = 280.dp),
         ) {
             // A 40-point symbol.
             Icon(painterResource(icon), contentDescription = null, tint = Dime.colors.subtitleText, modifier = Modifier.size(46.dp))

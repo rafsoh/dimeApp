@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "questionmark.app". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="18dp"
+    android:viewportWidth="18" android:viewportHeight="18">
+    <path android:pathData="M5,1H13A4,4 0,0 1,17 5V13A4,4 0,0 1,13 17H5A4,4 0,0 1,1 13V5A4,4 0,0 1,5 1ZM6.7,7A2.3,2.3 0,1 1,9 9.3V10.6"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.6" />
+    <path android:fillColor="#FF000000" android:pathData="M9,12.3A1,1 0,1 1,9 14.3A1,1 0,1 1,9 12.3Z" />
+</vector>

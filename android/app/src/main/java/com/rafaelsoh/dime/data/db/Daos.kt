@@ -3,6 +3,7 @@ package com.rafaelsoh.dime.data.db
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.MapColumn
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
@@ -53,6 +54,10 @@ abstract class DimeDao {
 
     @Query("SELECT COUNT(*) FROM transactions")
     abstract suspend fun transactionCount(): Int
+
+    /** How many transactions each category has, by category id; categories without any are left out. */
+    @Query("SELECT categoryId, COUNT(*) AS count FROM transactions WHERE categoryId IS NOT NULL GROUP BY categoryId")
+    abstract fun categoryTransactionCounts(): Flow<Map<@MapColumn("categoryId") String, @MapColumn("count") Int>>
 
     // Transactions
 

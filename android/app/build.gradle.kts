@@ -17,11 +17,26 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+    }
+
+    // Release signing comes from the machine that builds it, never from the repository: set
+    // DIME_KEYSTORE (a path), DIME_KEYSTORE_PASSWORD, DIME_KEY_ALIAS and DIME_KEY_PASSWORD as Gradle
+    // properties (~/.gradle/gradle.properties) or environment variables. Without them, release builds are unsigned.
+    fun secret(name: String) = providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orNull
+    val keystore = secret("DIME_KEYSTORE")
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = secret("DIME_KEYSTORE_PASSWORD")
+            keyAlias = secret("DIME_KEY_ALIAS")
+            keyPassword = secret("DIME_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -35,6 +50,8 @@ android {
 
     buildFeatures {
         compose = true
+        // The welcome page shows the version.
+        buildConfig = true
     }
 
     testOptions {

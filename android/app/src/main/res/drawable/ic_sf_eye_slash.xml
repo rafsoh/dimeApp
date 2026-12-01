@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "eye.slash". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="17dp"
+    android:viewportWidth="22" android:viewportHeight="17">
+    <path android:pathData="M1.2,8.5C3.6,4.3 7,2.2 11,2.2C15,2.2 18.4,4.3 20.8,8.5C18.4,12.7 15,14.8 11,14.8C7,14.8 3.6,12.7 1.2,8.5ZM3,1L19,16"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.7" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M11,5.3A3.2,3.2 0,1 1,11 11.7A3.2,3.2 0,1 1,11 5.3Z" />
+</vector>

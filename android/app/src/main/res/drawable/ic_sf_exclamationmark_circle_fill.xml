@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "exclamationmark.circle.fill" in its palette, white on AlertRed. Drawn untinted. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:fillColor="#FFFE473A" android:pathData="M10,0.5A9.5,9.5 0,1 1,10 19.5A9.5,9.5 0,1 1,10 0.5Z" />
+    <path android:pathData="M10,5.2V11"
+        android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeWidth="2.2" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,13.1A1.35,1.35 0,1 1,10 15.8A1.35,1.35 0,1 1,10 13.1Z" />
+</vector>

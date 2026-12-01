@@ -1,0 +1,89 @@
+package com.rafaelsoh.dime.screenshots
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.rafaelsoh.dime.data.backup.BackupSummary
+import com.rafaelsoh.dime.data.prefs.Keys
+import com.rafaelsoh.dime.data.prefs.SettingValues
+import com.rafaelsoh.dime.domain.ExportCatalog
+import com.rafaelsoh.dime.domain.currency.RateSource
+import com.rafaelsoh.dime.ui.home.CustomTabBar
+import com.rafaelsoh.dime.ui.home.Tab
+import com.rafaelsoh.dime.ui.settings.ErasePage
+import com.rafaelsoh.dime.ui.settings.Prompt
+import com.rafaelsoh.dime.ui.settings.RatesInfo
+import com.rafaelsoh.dime.ui.settings.SettingsActions
+import com.rafaelsoh.dime.ui.settings.SettingsContent
+import com.rafaelsoh.dime.ui.settings.SettingsPage
+import com.rafaelsoh.dime.ui.settings.SettingsState
+import com.rafaelsoh.dime.ui.theme.ColourScheme
+import com.rafaelsoh.dime.ui.theme.DimeTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Duration
+import java.time.YearMonth
+
+/** The Settings tab under the tab bar, some of its pages, and the sheets it opens (windows of their own, so captured whole). */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], qualifiers = PHONE)
+class SettingsScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val state = SettingsState(
+        values = SettingValues(preferencesOf(Keys.currency.key to "USD", Keys.colourScheme.key to 1)),
+        backups = listOf(0L, 1L, 2L).map { BackupSummary(File("backup-$it"), Samples.NOW.minus(Duration.ofHours(21 * it + 2)), 120 - it.toInt()) },
+        rates = RatesInfo(RateSource.CurrencyApi, Samples.NOW, 42),
+        zone = Samples.ZONE,
+    )
+
+    @Composable
+    private fun Settings(page: SettingsPage? = null, state: SettingsState = this.state) = Box {
+        SettingsContent(state, page, {}, object : SettingsActions {}, "Version 3.1 (1)")
+        CustomTabBar(Tab.Settings, onSelect = {}, onAdd = {}, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+
+    private fun capture(name: String, content: @Composable () -> Unit) {
+        val scheme = mutableStateOf(ColourScheme.Light)
+        compose.setContent { DimeTheme(scheme.value) { content() } }
+        for (colourScheme in listOf(ColourScheme.Light, ColourScheme.Dark)) {
+            scheme.value = colourScheme
+            compose.waitForIdle()
+            captureScreenRoboImage("build/screenshots/$name-${colourScheme.name.lowercase()}.png")
+        }
+    }
+
+    @Test fun list() = screenshot("settings") { Settings() }
+
+    @Test fun currency() = screenshot("settings-currency") { Settings(SettingsPage.Currency) }
+
+    @Test fun timeFrames() = screenshot("settings-time-frames") { Settings(SettingsPage.TimeFrames) }
+
+    @Test fun exchangeRates() = screenshot("settings-exchange-rates") { Settings(SettingsPage.ExchangeRates) }
+
+    @Test fun backups() = screenshot("settings-backups") { Settings(SettingsPage.Backups) }
+
+    @Test fun numberEntry() = capture("settings-number-entry") { Settings(SettingsPage.NumberEntry) }
+
+    @Test fun eraseConfirmation() = capture("settings-erase") { ErasePage(object : SettingsActions {}, {}, confirming = true) }
+
+    @Test fun restored() = capture("settings-restored") {
+        Settings(SettingsPage.Backups, state.copy(prompt = Prompt.Notice("Restore complete", "Items added back: 12.")))
+    }
+
+    @Test fun export() = capture("settings-export") {
+        val months = List(3) { YearMonth.of(2025, 2) } + List(5) { YearMonth.of(2025, 1) } + YearMonth.of(2024, 11)
+        Settings(state = state.copy(export = ExportCatalog(months)))
+    }
+}

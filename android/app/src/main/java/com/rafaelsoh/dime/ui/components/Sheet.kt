@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +15,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -28,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.DimeColors
 import com.rafaelsoh.dime.ui.theme.appFont
@@ -53,7 +59,7 @@ val SheetScrim = Color.Black.copy(alpha = 0.12f)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DimeSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
     val dismiss: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -87,7 +93,7 @@ fun DimeSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(dismiss: 
 fun SheetHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, back: Boolean = false, trailing: @Composable () -> Unit = {}) {
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth().height(44.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            if (back) GlassIconButton(R.drawable.ic_sf_chevron_left, "Back", onClose) else GlassIconButton(R.drawable.ic_sf_xmark, "Close", onClose)
+            if (back) GlassIconButton(R.drawable.ic_sf_chevron_left, t("Back"), onClose) else GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose)
             Spacer(Modifier.weight(1f))
             trailing()
         }
@@ -113,24 +119,55 @@ fun SheetConfirmButton(contentDescription: String, onClick: () -> Unit) {
     )
 }
 
-/** iOS `confirmationSheet`: a title, a message, then Delete over Cancel. */
+/**
+ * iOS `confirmationSheet`: a title, a message, then Delete over Cancel. A confirmation that isn't [destructive]
+ * (an iOS alert's default button) is dark rather than red. [choices] go above the buttons.
+ */
 @Composable
-fun ConfirmationSheet(title: String, message: String, onConfirm: () -> Unit, onDismiss: () -> Unit, destructiveTitle: String = "Delete") {
+fun ConfirmationSheet(
+    title: String,
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    destructiveTitle: String = t("Delete"),
+    destructive: Boolean = true,
+    choices: @Composable ColumnScope.() -> Unit = {},
+) {
+    val colors = Dime.colors
+    ConfirmationSheet(title, message, onDismiss) { dismiss ->
+        choices()
+        if (destructive) CapsuleButton(destructiveTitle, Color.White, colors.alertRed, onConfirm)
+        else CapsuleButton(destructiveTitle, colors.lightIcon, colors.darkBackground, onConfirm)
+        CapsuleButton(t("Cancel"), colors.primaryText, colors.glassTint, dismiss)
+    }
+}
+
+/** iOS `ConfirmationSheet` with its own [actions], stacked 10 points apart, and an optional [icon] before the title. */
+@Composable
+fun ConfirmationSheet(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    @DrawableRes icon: Int? = null,
+    actions: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+) {
     val colors = Dime.colors
     DimeSheet(onDismiss) { dismiss ->
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp)) {
-            Text(title, style = appFont(20, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.semantics { heading() })
-            Text(message, style = appFont(17), color = colors.subtitleText, modifier = Modifier.padding(top = 6.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 24.dp)) {
-                CapsuleButton(destructiveTitle, Color.White, colors.alertRed, onConfirm)
-                CapsuleButton("Cancel", colors.primaryText, colors.glassTint, dismiss)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
+                // A callout-sized symbol.
+                if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = colors.primaryText, modifier = Modifier.size(17.dp))
+                Text(title, style = appFont(20, FontWeight.SemiBold), color = colors.primaryText)
             }
+            Text(message, style = appFont(17), color = colors.subtitleText, modifier = Modifier.padding(top = 6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 24.dp)) { actions(dismiss) }
         }
     }
 }
 
+/** A confirmation sheet's 50-point capsule button (iOS `ConfirmationCancelButton` and its siblings). */
 @Composable
-private fun CapsuleButton(title: String, foreground: Color, tint: Color, onClick: () -> Unit) {
+fun CapsuleButton(title: String, foreground: Color, tint: Color, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

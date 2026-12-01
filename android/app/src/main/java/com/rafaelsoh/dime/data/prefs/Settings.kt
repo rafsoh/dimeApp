@@ -1,9 +1,11 @@
 package com.rafaelsoh.dime.data.prefs
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -52,12 +54,46 @@ object Keys {
     val swapTimeLabel = flag("swapTimeLabel", false)
     /** Insights' time frame: 1 week, 2 month, 3 year. */
     val chartTimeFrame = number("chartTimeFrame", 1)
+    /** Budgets in one column rather than two (Feature Lab). */
+    val budgetViewStyle = flag("budgetViewStyle", false)
+    /** The categories page shows suggested categories. */
+    val categorySuggestions = flag("categorySuggestions", true)
+
+    /** What iOS sets on the first launch. Most equal their defaults; the currency is pinned so a locale change can't move it. */
+    internal val firstLaunchDefaults = listOf(firstWeekday, haptics, firstDayOfMonth, confetti, showCents, numberEntryType, currency)
+}
+
+/** Every setting at once, for a screen that shows many: `values[Keys.showCents]`. */
+class SettingValues(private val preferences: Preferences = emptyPreferences()) {
+    operator fun <T> get(setting: Setting<T>): T = preferences[setting.key] ?: setting.default
 }
 
 class SettingsStore(private val context: Context) {
     fun <T> flow(setting: Setting<T>): Flow<T> = context.dataStore.data.map { it[setting.key] ?: setting.default }
 
+    val all: Flow<SettingValues> get() = context.dataStore.data.map(::SettingValues)
+
     suspend fun <T> set(setting: Setting<T>, value: T) {
         context.dataStore.edit { it[setting.key] = value }
+    }
+
+    /**
+     * True on the first launch only (iOS `ContentView.onAppear`): it stores the first-launch defaults and clears
+     * [Keys.firstLaunch] as it answers, so onboarding is offered once even if it's left unfinished.
+     */
+    suspend fun takeFirstLaunch(): Boolean {
+        var first = false
+        context.dataStore.edit { prefs ->
+            first = prefs[Keys.firstLaunch.key] ?: Keys.firstLaunch.default
+            if (first) {
+                prefs[Keys.firstLaunch.key] = false
+                Keys.firstLaunchDefaults.forEach { prefs.pin(it) }
+            }
+        }
+        return first
+    }
+
+    private fun <T> MutablePreferences.pin(setting: Setting<T>) {
+        this[setting.key] = this[setting.key] ?: setting.default
     }
 }

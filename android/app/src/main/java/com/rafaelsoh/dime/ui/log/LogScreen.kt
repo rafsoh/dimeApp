@@ -2,11 +2,9 @@ package com.rafaelsoh.dime.ui.log
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,15 +38,16 @@ import com.rafaelsoh.dime.domain.displayTitle
 import com.rafaelsoh.dime.domain.isTransfer
 import com.rafaelsoh.dime.domain.signedText
 import com.rafaelsoh.dime.domain.title
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.CategoryIcon
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
+import com.rafaelsoh.dime.ui.components.DayHeader
 import com.rafaelsoh.dime.ui.components.EmptyStateView
 import com.rafaelsoh.dime.ui.components.RowAction
 import com.rafaelsoh.dime.ui.components.TransactionRow
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
-import com.rafaelsoh.dime.ui.theme.appFont
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
@@ -105,7 +102,7 @@ fun LogContent(
 
                     if (state.upcoming.isNotEmpty()) {
                         item(key = "upcoming") {
-                            SectionHeader("UPCOMING", state.upcomingTotal?.signedText(state.options.currency, state.options.showCents).orEmpty())
+                            DayHeader(t("UPCOMING"), state.upcomingTotal?.signedText(state.options.currency, state.options.showCents).orEmpty(), Modifier.padding(horizontal = 30.dp))
                         }
                         items(state.upcoming, key = { "upcoming-${it.transaction.id}" }) {
                             LogRow(it.transaction, state, actions, time, upcomingDay.format(it.day).uppercase())
@@ -115,9 +112,10 @@ fun LogContent(
 
                     for (day in state.days) {
                         item(key = day.day.toString()) {
-                            SectionHeader(
+                            DayHeader(
                                 dayLabel(day.day, today).uppercase(),
                                 day.total?.signedText(state.options.currency, state.options.showCents).orEmpty(),
+                                Modifier.padding(horizontal = 30.dp),
                             )
                         }
                         items(day.transactions, key = { it.id }) { LogRow(it, state, actions, time) }
@@ -138,9 +136,9 @@ fun LogContent(
 
                 deletion?.let {
                     ConfirmationSheet(
-                        title = if (it.stopsRepeating) "Stop Recurring?" else "Delete '${it.title}'?",
-                        message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else "This action cannot be undone.",
-                        destructiveTitle = if (it.stopsRepeating) "Confirm" else "Delete",
+                        title = if (it.stopsRepeating) "Stop Recurring?" else t("Delete '%@'?", it.title),
+                        message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else t("This action cannot be undone."),
+                        destructiveTitle = if (it.stopsRepeating) "Confirm" else t("Delete"),
                         onConfirm = {
                             deletion = null
                             if (it.stopsRepeating) onStopRepeating(it.transaction) else onDelete(it.transaction)
@@ -155,26 +153,6 @@ fun LogContent(
 
 /** The header bar: 20 points below the status bar, 44 tall, and 12 above the list. */
 private val HEADER_HEIGHT: Dp = 20.dp + 44.dp + 12.dp
-
-/** iOS `ListView`'s day header and `FutureListView`'s "UPCOMING": a title, a total and a rule under them. */
-@Composable
-private fun SectionHeader(title: String, total: String) {
-    val colors = Dime.colors
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(horizontal = 30.dp).padding(top = 10.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val style = appFont(16, FontWeight.SemiBold)
-            Text(title, style = style, color = colors.subtitleText, maxLines = 1, modifier = Modifier.weight(1f))
-            Text(total, style = style, color = colors.subtitleText, maxLines = 1)
-        }
-        // A 1.3-point rule at the top of the 10 points a SwiftUI shape takes up here.
-        Box(Modifier.fillMaxWidth().height(10.dp)) {
-            Box(Modifier.fillMaxWidth().height(1.3.dp).background(colors.outline))
-        }
-    }
-}
 
 /** What a row's long press, swipe and confirmation do. */
 private class RowActions(
@@ -202,7 +180,7 @@ private fun LazyItemScope.LogRow(
 
     val subtitle = when {
         future -> upcomingDay
-        options.swapTimeLabel -> if (transaction.isTransfer) "Transfer" else category?.name ?: "No Category"
+        options.swapTimeLabel -> if (transaction.isTransfer) t("Transfer") else category?.name ?: t("No Category")
         else -> time.format(Date.from(transaction.date))
     } + when {
         // A transfer without a note is already titled with its accounts.
@@ -228,8 +206,8 @@ private fun LazyItemScope.LogRow(
         onClick = { actions.onEdit(transaction.id) },
         actions = buildList {
             if (transaction.repeat != null) add(RowAction("Stop Recurring") { actions.onStopRepeating(transaction) })
-            add(RowAction("Edit") { actions.onEdit(transaction.id) })
-            if (!stopsRepeating) add(RowAction("Delete", delete))
+            add(RowAction(t("Edit")) { actions.onEdit(transaction.id) })
+            if (!stopsRepeating) add(RowAction(t("Delete"), delete))
         },
         onSwipeDelete = { confirmed ->
             when {

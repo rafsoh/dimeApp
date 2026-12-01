@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "externaldrive". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="14dp"
+    android:viewportWidth="20" android:viewportHeight="14">
+    <path android:pathData="M1,8.5L3.6,2.3A1.5,1.5 0,0 1,5 1.4H15A1.5,1.5 0,0 1,16.4 2.3L19,8.5V11.6A1,1 0,0 1,18 12.6H2A1,1 0,0 1,1 11.6ZM1,8.5H19"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.5" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M15.5,9.6A1,1 0,1 1,15.5 11.6A1,1 0,1 1,15.5 9.6Z" />
+</vector>

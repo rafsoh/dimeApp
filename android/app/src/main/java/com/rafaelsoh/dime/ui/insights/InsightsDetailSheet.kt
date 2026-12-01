@@ -26,6 +26,7 @@ import com.rafaelsoh.dime.domain.InsightsPeriod
 import com.rafaelsoh.dime.domain.InsightsTimeFrame
 import com.rafaelsoh.dime.domain.currency.MoneyTotal
 import com.rafaelsoh.dime.domain.marking
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.CategoryIcon
 import com.rafaelsoh.dime.ui.components.DimeSheet
 import com.rafaelsoh.dime.ui.components.SheetHeader
@@ -58,7 +59,7 @@ internal fun InsightsDetailSheet(
     val route = path.lastOrNull() ?: return
     val title = when (route) {
         is InsightsRoute.Bucket -> bucketTitle(route.day, period.timeFrame)
-        is InsightsRoute.Category -> state.category(route.slice.categoryId)?.name ?: NO_CATEGORY
+        is InsightsRoute.Category -> state.category(route.slice.categoryId)?.name ?: t("No Category")
     }
     DimeSheet(onDismiss = { onPath(emptyList()) }) { dismiss ->
         SheetHeader(

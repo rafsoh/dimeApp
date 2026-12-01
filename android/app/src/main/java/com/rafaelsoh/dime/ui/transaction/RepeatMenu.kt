@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.db.Repeat
 import com.rafaelsoh.dime.data.db.RepeatUnit
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.DimeSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
@@ -45,24 +46,28 @@ import com.rafaelsoh.dime.ui.components.SheetHeader
 import com.rafaelsoh.dime.ui.components.glassTint
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
+import java.util.Locale
 
-/** The unit as iOS's custom interval shows it, after the number. */
-private val RepeatUnit.plural get() = when (this) {
-    RepeatUnit.Day -> "days"
-    RepeatUnit.Week -> "weeks"
-    RepeatUnit.Month -> "months"
+/** The unit as iOS's custom interval shows it, after [count]: "days", or "Tage" and "Tag" in German. */
+private fun RepeatUnit.plural(count: Int) = when (this) {
+    RepeatUnit.Day -> t("%lld days", count)
+    RepeatUnit.Week -> t("%lld weeks", count)
+    RepeatUnit.Month -> t("%lld months", count)
 }
+
+/** iOS's `localizedCapitalized`, for the menu's lower-case keys. */
+private fun String.capitalized() = replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
 /** iOS `RecurringMenu`: the repeat button, green while repeating, and its menu of presets and Custom. */
 @Composable
 internal fun RepeatMenu(repeat: Repeat?, onRepeatChange: (Repeat?) -> Unit, onCustom: () -> Unit) {
     val colors = Dime.colors
     var open by remember { mutableStateOf(false) }
-    val presets = listOf("None" to null) + RepeatUnit.entries.map {
+    val presets = listOf(t("none") to null) + RepeatUnit.entries.map {
         when (it) {
-            RepeatUnit.Day -> "Daily"
-            RepeatUnit.Week -> "Weekly"
-            RepeatUnit.Month -> "Monthly"
+            RepeatUnit.Day -> t("daily")
+            RepeatUnit.Week -> t("weekly")
+            RepeatUnit.Month -> t("monthly")
         } to Repeat(it, 1)
     }
 
@@ -82,13 +87,13 @@ internal fun RepeatMenu(repeat: Repeat?, onRepeatChange: (Repeat?) -> Unit, onCu
         if (open) {
             GlassPopoverMenu(onDismiss = { open = false }, alignment = Alignment.End) {
                 presets.forEach { (title, preset) ->
-                    GlassPopoverRow(title, selected = repeat == preset, onClick = {
+                    GlassPopoverRow(title.capitalized(), selected = repeat == preset, onClick = {
                         onRepeatChange(preset)
                         open = false
                     })
                 }
                 val custom = repeat?.takeIf { it.every > 1 }
-                GlassPopoverRow("Custom", selected = custom != null, detail = custom?.let { "${it.every} ${it.unit.plural}" }, onClick = {
+                GlassPopoverRow(t("custom").capitalized(), selected = custom != null, detail = custom?.let { "${it.every} ${it.unit.plural(it.every)}" }, onClick = {
                     open = false
                     onCustom()
                 })
@@ -108,14 +113,14 @@ internal fun CustomRepeatSheet(repeat: Repeat?, onSave: (Repeat) -> Unit, onDism
     DimeSheet(onDismiss) { dismiss ->
         // iOS gives this sheet a fixed 210 pt.
         Column(Modifier.height(210.dp).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
-            SheetHeader("Custom Interval", dismiss) {
-                SheetConfirmButton("Save") {
+            SheetHeader(t("Custom Interval"), dismiss) {
+                SheetConfirmButton(t("Save")) {
                     onSave(Repeat(unit, every))
                     dismiss()
                 }
             }
             Text(
-                "Repeats every",
+                t("Repeats every"),
                 style = appFont(17, FontWeight.Medium),
                 color = colors.subtitleText,
                 modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp),
@@ -132,7 +137,7 @@ internal fun CustomRepeatSheet(repeat: Repeat?, onSave: (Repeat) -> Unit, onDism
                     R.drawable.ic_sf_chevron_right, "Next unit", unit != RepeatUnit.Month, { unit = RepeatUnit.entries[unit.ordinal + 1] },
                     mirrorDecrement = true,
                 ) {
-                    Text(unit.plural, style = appFont(20, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
+                    Text(unit.plural(every), style = appFont(20, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
                 }
             }
         }

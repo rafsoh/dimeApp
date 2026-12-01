@@ -25,6 +25,14 @@ When the app crashes, freezes, or detects that data may have gone missing, it se
 
 Reports never include your transaction amounts, notes, dates, currencies, category names, budget names or any other text you type. They also don't include your name, Apple ID, device name, advertising identifier, or screenshots of the app. IP addresses are not stored, and reports are not linked to you or used for tracking or advertising.
 
+**Dime for Android**
+
+On Android, your transactions, categories, budgets and notes stay on your device. If you have turned on Android's backup in your phone's settings, Android includes them in your device backup to your Google account, and when you set up a new phone from an old one. Google handles those backups under its own privacy policy; I cannot see them.
+
+The Android app does not send crash or diagnostic reports.
+
+To show amounts in your main currency, the app downloads public exchange rates from jsDelivr (cdn.jsdelivr.net), currency-api.pages.dev and Frankfurter (api.frankfurter.dev). These requests ask for the rates on given dates; they never include your amounts, notes or any other data you enter.
+
 **Cookies**
 
 Cookies are files with a small amount of data that are commonly used as anonymous unique identifiers. These are sent to your browser from the websites that you visit and are stored on your device's internal memory.

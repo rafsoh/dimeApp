@@ -59,6 +59,8 @@ class ExchangeRateStore(
     /** When the latest rates were last fetched. */
     val lastUpdated get() = state.lastUpdated
     val latestSource get() = state.latestSource
+    /** Days with rates on this device. */
+    val dayCount get() = state.days.size
 
     /** The exact day, then the nearest earlier day that has the currency, then a later day within a month. */
     override fun unitsPerDollar(currency: String, on: Instant): Double? {

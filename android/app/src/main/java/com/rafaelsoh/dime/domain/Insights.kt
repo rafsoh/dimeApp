@@ -1,10 +1,17 @@
 package com.rafaelsoh.dime.domain
 
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
+import android.icu.text.RelativeDateTimeFormatter.Direction
+import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
+import android.icu.util.ULocale
 import com.rafaelsoh.dime.data.db.RepeatUnit
 import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.currency.ConversionReport
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.MoneyTotal
+import com.rafaelsoh.dime.t
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -116,14 +123,17 @@ data class RecurringCharge(val transaction: Transaction, val next: LocalDate, va
             return perMonth.divide(BigDecimal(every), MathContext.DECIMAL64)
         }
 
-    /** "Today", "Tomorrow", "In 5 days", or "14 Jan" more than a month ahead. */
+    /** "Today", "Tomorrow" or "In 5 days" in the user's language (iOS's `RelativeDateTimeFormatter`), or "14 Jan" more than a month ahead. */
     fun due(today: LocalDate, locale: Locale = Locale.getDefault()): String {
         val days = ChronoUnit.DAYS.between(today, next)
+        if (days > 30) return DateTimeFormatter.ofPattern("d MMM", locale).format(next)
+        val relative = RelativeDateTimeFormatter.getInstance(
+            ULocale.forLocale(locale), null, RelativeDateTimeFormatter.Style.LONG, DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE,
+        )
         return when {
-            days > 30 -> DateTimeFormatter.ofPattern("d MMM", locale).format(next)
-            days <= 0 -> "Today"
-            days == 1L -> "Tomorrow"
-            else -> "In $days days"
+            days <= 0 -> relative.format(Direction.THIS, AbsoluteUnit.DAY)
+            days == 1L -> relative.format(Direction.NEXT, AbsoluteUnit.DAY)
+            else -> relative.format(days.toDouble(), Direction.NEXT, RelativeUnit.DAYS)
         }
     }
 

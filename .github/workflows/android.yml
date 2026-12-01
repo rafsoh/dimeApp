@@ -45,7 +45,8 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest -Pscreenshots
 
       - name: Build
-        run: ./gradlew :app:assembleDebug
+        # The release bundle is unsigned here; signing happens on the maintainer's machine (see app/build.gradle.kts).
+        run: ./gradlew :app:assembleDebug :app:bundleRelease
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -53,3 +54,9 @@ jobs:
           name: android-screenshots
           path: android/app/build/screenshots/
           if-no-files-found: ignore
+
+      # Install it on a phone to try the pull request: unzip, then open the APK (allow installs from your browser or files app).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dime-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

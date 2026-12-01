@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "ladybug.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="21dp"
+    android:viewportWidth="20" android:viewportHeight="21">
+    <path android:pathData="M10,7.6A6.5,6.8 0,1 0,10 20.4A6.5,6.8 0,1 0,10 7.6Z M9.3,8.2H10.7V19.8H9.3Z"
+        android:fillColor="#FF000000" android:fillType="evenOdd" />
+    <path android:pathData="M6.8,7.2A3.4,3.4 0,0 1,13.2 7.2Z"
+        android:fillColor="#FF000000" />
+    <path android:pathData="M7.6,4.4L5.6,1.6M12.4,4.4L14.4,1.6"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.4" />
+</vector>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "lock.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp" android:height="20dp"
+    android:viewportWidth="16" android:viewportHeight="20">
+    <path android:pathData="M4.6,9V6.1A3.4,3.4 0,0 1,11.4 6.1V9"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="2" />
+    <path android:pathData="M3,8.5H13A1.8,1.8 0,0 1,14.8 10.3V17.2A1.8,1.8 0,0 1,13 19H3A1.8,1.8 0,0 1,1.2 17.2V10.3A1.8,1.8 0,0 1,3 8.5Z"
+        android:fillColor="#FF000000" />
+</vector>

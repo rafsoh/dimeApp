@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "shareplay". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="20dp"
+    android:viewportWidth="22" android:viewportHeight="20">
+    <path android:pathData="M8.3,7.2a2.7,2.7 0,1 0,5.4,0a2.7,2.7 0,1 0,-5.4,0Z"
+        android:fillColor="#FF000000" />
+    <path android:pathData="M6.2,17.8A4.8,4.5 0,0 1,15.8 17.8Z"
+        android:fillColor="#FF000000" />
+    <path android:pathData="M5.2,3.2A8.2,8.2 0,0 0,5.2 14.4M16.8,3.2A8.2,8.2 0,0 1,16.8 14.4"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.7" />
+</vector>
