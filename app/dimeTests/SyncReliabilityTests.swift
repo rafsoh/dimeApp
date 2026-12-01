@@ -4,6 +4,7 @@ import XCTest
 
 final class SyncReliabilityTests: XCTestCase {
     private var directory: URL!
+    private var containers: [NSPersistentContainer] = []
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -11,6 +12,14 @@ final class SyncReliabilityTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        // Deleting a database SQLite still has open logs "vnode unlinked while in use" and can fail later tests.
+        for container in containers {
+            let coordinator = container.persistentStoreCoordinator
+            for store in coordinator.persistentStores {
+                try? coordinator.remove(store)
+            }
+        }
+        containers.removeAll()
         try FileManager.default.removeItem(at: directory)
     }
 
@@ -415,6 +424,7 @@ final class SyncReliabilityTests: XCTestCase {
         container.loadPersistentStores { _, error in loadError = error }
         if let loadError { throw loadError }
         container.viewContext.automaticallyMergesChangesFromParent = true
+        containers.append(container)
         return container
     }
 }

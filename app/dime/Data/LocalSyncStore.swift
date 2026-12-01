@@ -26,6 +26,8 @@ final class LocalSyncStore: @unchecked Sendable {
 
         do {
             try StoreSnapshot.copyWithSQLite(from: source, to: target)
+            // Otherwise the read-only count below can't open the copy, and every store with a write-ahead log fails.
+            try StoreSnapshot.useRollbackJournal(at: target)
             guard sourceCounts == StoreSnapshot.recordCounts(storeAt: target, model: model),
                   sourceCounts == StoreSnapshot.recordCounts(storeAt: source, model: model) else {
                 throw Ledger.Failure.migrationVerificationFailed
