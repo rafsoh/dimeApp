@@ -77,7 +77,7 @@ struct CategoryView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 12)
             }
-        .sheet(isPresented: $newCategory) {
+        .diagnosedSheet("newCategory", isPresented: $newCategory) {
             if #available(iOS 16.0, *) {
                 NewCategoryAlert(income: $income, bottomSpacers: false)
                     .presentationDetents([.height(300)])
@@ -373,10 +373,10 @@ struct CategoryListView: View {
         #endif
         .tint(Color.PrimaryText)
         .animation(.easeOut(duration: 0.2), value: showToast)
-        .sheet(item: $toDelete) { category in
+        .diagnosedSheet("deleteCategory", item: $toDelete) { category in
             DeleteCategoryAlert(toDelete: category, deleted: .constant(false))
         }
-        .sheet(item: $toEdit, onDismiss: {
+        .diagnosedSheet("editCategory", item: $toEdit, onDismiss: {
             toEdit = nil
         }) { category in
             if #available(iOS 16.0, *) {
@@ -944,7 +944,7 @@ struct EditCategoryAlert: View {
                 }
             }
         }
-        .sheet(item: $toDelete, onDismiss: {
+        .diagnosedSheet("deleteCategories", item: $toDelete, onDismiss: {
             toDelete = nil
         }) { category in
             DeleteCategoryAlert(toDelete: category, deleted: $deleteMode)

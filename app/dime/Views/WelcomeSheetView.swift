@@ -152,7 +152,7 @@ struct WelcomeSheetView: View {
             }
         }
         #endif
-        .sheet(isPresented: $importing, onDismiss: {
+        .diagnosedSheet("welcomeImport", isPresented: $importing, onDismiss: {
             // Closing the import without importing leaves the welcome page as it was.
             if DataController.shared.transactionCount() > transactionsBeforeImport {
                 withAnimation {

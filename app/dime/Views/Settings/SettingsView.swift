@@ -551,7 +551,7 @@ struct SettingsView: View {
       .tabHeader {
         TabHeader("Settings")
       }
-      .sheet(isPresented: $showExportSheet, onDismiss: shareExportIfNeeded) {
+      .diagnosedSheet("export", isPresented: $showExportSheet, onDismiss: shareExportIfNeeded) {
         ExportPeriodSheet { url in
           exportFile = url
         }
@@ -559,13 +559,13 @@ struct SettingsView: View {
     }
     .settingsNavigationBar(hidden: true)
     .background(Color.PrimaryBackground)
-    .sheet(isPresented: $showTipJarMenu) {
+    .diagnosedSheet("tipJar", isPresented: $showTipJarMenu) {
       TipJarSheet()
     }
-    .sheet(isPresented: $showUpdate) {
+    .diagnosedSheet("whatsNew", isPresented: $showUpdate) {
       WhatsNewSheet()
     }
-    .sheet(isPresented: $showImportGuide) {
+    .diagnosedSheet("importGuide", isPresented: $showImportGuide) {
       ImportDataView()
     }
   }

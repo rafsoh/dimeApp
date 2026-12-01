@@ -169,6 +169,9 @@ def archive_app(version, build)
     "MARKETING_VERSION=#{version}"
   ])
   UI.user_error!("Archive was not created at #{archive_path}") unless File.directory?(archive_path)
+  if ENV["VERIFY_ARCHIVED_DSYM"] == "1"
+    sh("sh", File.join(repo_root, "app/scripts/upload-dsyms.sh"), archive_path)
+  end
   archive_path
 end
 

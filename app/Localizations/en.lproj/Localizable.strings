@@ -359,6 +359,7 @@
 // Backups
 "Backups" = "Backups";
 "Back Up Now" = "Back Up Now";
+"The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime.";
 "No backups yet" = "No backups yet";
 "Restore" = "Restore";

@@ -891,10 +891,20 @@ class DataController: ObservableObject {
     /// For Shortcuts actions: tries once more to open the store, and throws if it still can't be opened, so an
     /// action doesn't report a total of zero or a transaction logged when nothing was read or saved.
     @available(iOS 16, *)
-    func requireLoadedStore() throws {
-        if !isStoreLoaded {
-            retryLoadingStore()
+    @MainActor
+    func requireLoadedStore() async throws {
+        // The coordinator may be busy with an import when a shortcut starts (DIME-IOS-1X).
+        let coordinator = container.persistentStoreCoordinator
+        let loaded = await withCheckedContinuation { continuation in
+            coordinator.perform {
+                continuation.resume(returning: !coordinator.persistentStores.isEmpty)
+            }
         }
+        if loaded {
+            return
+        }
+
+        retryLoadingStore()
 
         guard isStoreLoaded else {
             throw CustomError.storeUnavailable
@@ -1072,7 +1082,6 @@ class DataController: ObservableObject {
         if let error = event.error {
             let nsError = error as NSError
             let networkError = CloudSyncStatus.isNetworkError(error)
-            let summary = DataIntegrityLog.failureSummary(for: error)
             let expected = nsError.domain == NSCocoaErrorDomain && Self.expectedCloudKitErrorCodes.contains(nsError.code)
             logger.error("CloudKit event failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
             numbers["code"] = nsError.code
@@ -1089,8 +1098,10 @@ class DataController: ObservableObject {
 
             if !networkError, !expected {
                 DataIntegrityLog.captureOnce(
-                    key: "ck.\(type).\(summary.domain).\(summary.code)",
+                    key: "ck.sync-failed",
                     message: "CloudKit sync failed",
+                    tags: ["sync.error": "\(nsError.domain):\(nsError.code)", "sync.operation": type],
+                    fingerprint: ["cloudkit-sync-failed", type, nsError.domain, String(nsError.code)],
                     numbers: numbers,
                     flags: flags,
                     tokens: tokens,

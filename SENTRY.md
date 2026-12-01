@@ -52,9 +52,11 @@ These are the captured messages, in addition to ordinary crashes:
 | A fetch, count, or history read fails, and the screen or widget would have shown nothing | Reading data failed in `<Type.function>` (see below) |
 | Changes made on this device haven't reached iCloud: iCloud is full, exports have failed for a day for a reason other than the network, or nothing has been exported for three days | iCloud uploads stalled (`reason` is `quota`, `failing` or `silent`; see "Uploads that don't reach iCloud") |
 
-Captured events carry these values in the `data_integrity` context. A CloudKit event's kind (setup, import or export) is `eventType` there, because Sentry treats a context's `type` key as the kind of context and showed it as `default`; breadcrumbs keep `type`. A failed CloudKit event also carries `chain`, the domain and code of each error under it.
+Captured events carry these values in the `data_integrity` context. A CloudKit event's kind (setup, import or export) is `eventType` there, because Sentry treats a context's `type` key as the kind of context and showed it as `default`; breadcrumbs keep `type`. Only the first eligible CloudKit sync failure on each device and build becomes an event. Later failures remain breadcrumbs. The event carries the top-level domain and code in the `sync.error` tag and the phase in `sync.operation`. Its fingerprint includes the phase, domain and code, so these events group separately from native crashes. It includes `chain`, the domain and code of each error under it.
 
 Breadcrumbs (not their own issues) also cover: migration start and the pre-migration snapshot from the store copy kept before migrating (including `pre-migration snapshot made by SQLite after Core Data refused`, when Core Data's copy failed and SQLite's online backup made it instead), store load counts, iCloud sync preference changes, the legacy iCloud setting being carried over, CloudKit event start and finish, CSV import counts, backup written or skipped, restore started and finished, erase-all, and a bulk delete (a category, or 10 or more transactions). The pre-migration count is an integer read from the old store with migration disabled.
+
+An out-of-space backup failure leaves a breadcrumb and a message in Settings › Backups. Automatic attempts can retry after an hour, and Back Up Now can retry immediately.
 
 The empty-store and below-backup issues are sent once per app version so a launch loop cannot drain the quota. Counts that can't be read are left out of these checks rather than read as 0; a failed read used to look like every row was gone.
 
@@ -107,6 +109,8 @@ Before migrating, the app copies the store only when the volume has room for the
 
 A store that fails to load no longer crashes the app. The app tries once more after a second, and if that fails too it shows a screen that says the data is still on the device, with Try Again and Contact Support, and the error's domain and code. Nothing is changed or deleted. If the failure is the device running out of storage (SQLite code 13, a file write out of space, or ENOSPC anywhere in the error chain), the screen says so and asks the person to free up space first. Only the app migrates the store: the widget and intents extensions open it without migration, so they can't race the app (the cause of `NSMigrationError` 134110 on the first launch after an update) or be stopped partway through by their memory limit. Until the app has migrated the file, an extension leaves it closed and its widgets show nothing; the app reloads them once the migration finishes.
 
+Sheet presentation breadcrumbs record fixed route names as SwiftUI requests sheet content, before it lays out the sheet. They contain no names or IDs from the selected record.
+
 ## Uploading dSYMs
 
 Release and Archive builds upload each shipping target's dSYM. The run script phase "Upload Debug Symbols" is on `dime`, `ExpenditureWidgetExtension`, `BudgetIntent`, and `BudgetIntentUI`, and it runs `app/scripts/upload-dsyms.sh` last. Shortcuts are compiled into the app, so they are in the app dSYM. The test target does not upload.
@@ -119,7 +123,7 @@ The phase lists the dSYM's DWARF file and `Info.plist` as input files, so Xcode 
 sentry-cli debug-files upload --org dime-1x --project dime-ios /path/to/dime.xcarchive/dSYMs
 ```
 
-A missing `sentry-cli`, a missing token, a missing dSYM, or a failed upload prints a warning and exits 0. The build is not failed. That includes Debug builds, simulator builds, and forks that do not have a token.
+A missing `sentry-cli`, a missing token, a missing dSYM, or a failed upload prints a warning and exits 0. That includes Debug builds, simulator builds, and forks that do not have a token. The GitHub TestFlight workflow requires its Sentry token and waits for Sentry to process the finished archive’s app dSYM before exporting the build. It compares the archived app and dSYM UUIDs and stops before upload if they differ or Sentry rejects the symbols.
 
 ### Where the token lives
 

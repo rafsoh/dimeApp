@@ -270,7 +270,7 @@ struct InsightsView: View {
             }
         }
         #endif
-        .sheet(item: $route) { selection in
+        .diagnosedSheet("insightsDetail", item: $route) { selection in
             InsightsDetailSheet(route: selection, period: period, firstDay: firstDay, formatter: formatter)
                 .environmentObject(dataController)
                 .environmentObject(toastPresenter)
@@ -2206,7 +2206,7 @@ struct InsightsDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .sheet(item: $sheetManager.toEdit, onDismiss: {
+        .diagnosedSheet("insightsEditTransaction", item: $sheetManager.toEdit, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)

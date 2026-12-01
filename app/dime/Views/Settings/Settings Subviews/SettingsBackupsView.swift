@@ -36,7 +36,7 @@ struct SettingsBackupsView: View {
     VStack(spacing: 0) {
       Button {
         backupManager.backUpNow { succeeded in
-          if !succeeded {
+          if !succeeded, backupManager.lastStorageFailure == nil {
             alert = .failed
           }
         }
@@ -60,6 +60,10 @@ struct SettingsBackupsView: View {
       .settingsSectionRows()
 
       SettingsSectionFooter("Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime.")
+
+      if backupManager.lastStorageFailure != nil {
+        SettingsSectionFooter("The last backup failed because this device is out of storage. Free up space, then tap Back Up Now.")
+      }
 
       if !backupManager.backups.isEmpty {
         VStack(spacing: 0) {

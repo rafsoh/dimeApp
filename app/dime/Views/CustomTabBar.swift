@@ -170,19 +170,18 @@ private struct AddTransactionSheet: ViewModifier {
     @Binding var counter: Int
 
     // A count query when the sheet opens and closes, rather than a live fetch of every transaction.
-    @State private var count = 0
+    @State private var count: Int?
 
     @AppStorage("confetti", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var confetti: Bool = false
     @AppStorage("firstTransactionViewLaunch", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var firstLaunch: Bool = true
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $isPresented, onDismiss: {
-                if confetti {
-                    if count != DataController.shared.transactionCount() {
-                        counter += 1
-                    }
+            .diagnosedSheet("newTransaction", isPresented: $isPresented, onDismiss: {
+                if confetti, let count, count != DataController.shared.transactionCount() {
+                    counter += 1
                 }
+                count = nil
 
                 if firstLaunch {
                     firstLaunch = false
@@ -203,7 +202,7 @@ private struct AddTransactionSheet: ViewModifier {
             #endif
             .onChange(of: isPresented) { _ in
                 if isPresented {
-                    count = DataController.shared.transactionCount()
+                    count = confetti ? DataController.shared.transactionCount() : nil
                 }
             }
     }
