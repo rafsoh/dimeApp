@@ -1569,7 +1569,7 @@ class DataController: ObservableObject {
         for start in stride(from: 0, to: uniqueIDs.count, by: 200) {
             let chunk = uniqueIDs[start ..< min(start + 200, uniqueIDs.count)].map { $0 as NSUUID }
             let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-            request.predicate = NSPredicate(format: "%K IN %@", #keyPath(Transaction.id), chunk as NSArray)
+            request.predicate = NSPredicate(format: "id IN %@", chunk as NSArray)
             copies += context.fetchReportingFailure(request).filter { !changedObjectIDs.contains($0.objectID) && !$0.isDeleted }
         }
 
@@ -1685,16 +1685,17 @@ class DataController: ObservableObject {
         return true
     }
 
-    /// Which of `ids` a transaction in `context` already has, unsaved ones included. `\.id` is ambiguous on a managed
-    /// object (its UUID attribute, or Identifiable's ObjectIdentifier), so the closures name the type.
+    /// Which of `ids` a transaction in `context` already has, unsaved ones included. `id` is ambiguous on a managed
+    /// object (its UUID attribute, or Identifiable's ObjectIdentifier), so `#keyPath(Transaction.id)` doesn't compile
+    /// and the attribute is named as a string.
     func transactionIDs(in context: NSManagedObjectContext, among ids: [UUID]) throws -> Set<UUID> {
         var found = Set<UUID>()
 
         for start in stride(from: 0, to: ids.count, by: 200) {
             let chunk = ids[start ..< min(start + 200, ids.count)].map { $0 as NSUUID }
             let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-            request.predicate = NSPredicate(format: "%K IN %@", #keyPath(Transaction.id), chunk as NSArray)
-            request.propertiesToFetch = [#keyPath(Transaction.id)]
+            request.predicate = NSPredicate(format: "id IN %@", chunk as NSArray)
+            request.propertiesToFetch = ["id"]
 
             for transaction in try context.fetch(request) {
                 if let id: UUID = transaction.id {

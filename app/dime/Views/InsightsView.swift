@@ -589,7 +589,8 @@ enum CategorySlice: Hashable {
     var predicate: NSPredicate {
         if let category {
             if let id = category.id {
-                let categoryIDPath = "\(#keyPath(Transaction.category)).\(#keyPath(Category.id))"
+                // `#keyPath(Category.id)` is ambiguous with Identifiable's `id`, so the attribute is named as a string.
+                let categoryIDPath = "\(#keyPath(Transaction.category)).id"
                 return NSPredicate(format: "%K == %@", categoryIDPath, id as NSUUID)
             }
             return NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category)
