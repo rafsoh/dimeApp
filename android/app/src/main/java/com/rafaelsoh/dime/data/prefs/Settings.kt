@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -62,8 +63,15 @@ object Keys {
     internal val firstLaunchDefaults = listOf(firstWeekday, haptics, firstDayOfMonth, confetti, showCents, numberEntryType, currency)
 }
 
+/** Every setting at once, for a screen that shows many: `values[Keys.showCents]`. */
+class SettingValues(private val preferences: Preferences = emptyPreferences()) {
+    operator fun <T> get(setting: Setting<T>): T = preferences[setting.key] ?: setting.default
+}
+
 class SettingsStore(private val context: Context) {
     fun <T> flow(setting: Setting<T>): Flow<T> = context.dataStore.data.map { it[setting.key] ?: setting.default }
+
+    val all: Flow<SettingValues> get() = context.dataStore.data.map(::SettingValues)
 
     suspend fun <T> set(setting: Setting<T>, value: T) {
         context.dataStore.edit { it[setting.key] = value }

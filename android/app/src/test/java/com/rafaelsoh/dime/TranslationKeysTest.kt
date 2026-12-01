@@ -13,13 +13,29 @@ import java.io.File
 class TranslationKeysTest {
     /** Text Android has and iOS doesn't. It stays English until it's translated; keep this short. */
     private val androidOnly = setOf(
-        // iOS's categories page has these too, but no translations for them.
+        "Export Backup", "Import Backup", "Rate on Google Play", "Privacy Policy",
+        "This file is empty.", "This file isn't a Dime backup, or it's damaged.",
+        "This backup is from a newer version of Dime. Update Dime, then try again.",
+        "This isn't a file from Export Data.", "Line %lld of this file can't be read.", "%lld were already in Dime.",
+    )
+
+    /** iOS text that iOS itself doesn't translate yet, so it's English there too. */
+    private val untranslatedOnIos = setOf(
+        "Haptics", "Haptic Feedback", "The 'Excessive' mode makes the entire numpad haptic.", "Feature Request",
+        "Follow Dime on X", "Follow Rafael on X", "Start of Month", "Display on Log Page", "Limit to 14-Day Outlook",
+        "Don't worry, even if you do hide them there, you will aways be able to find all upcoming transactions right here.",
+        "Import Data", "Import Complete", "1 transaction was added to Dime.", "%lld transactions were added to Dime.",
+        "Couldn't Read File", "Couldn't Open File",
+        // The categories page.
         "Added %@", "Edited %@", "Duplicate Emoji", "Colour", "Edit Categories",
     )
 
     @Test fun everyKeyIsTranslated() {
-        val english = Json.parseToJsonElement(File("src/main/assets/strings/en.json").readText()).jsonObject
-        val known = english["strings"]!!.jsonObject.keys + english["plurals"]!!.jsonObject.keys + androidOnly
+        // English lists only the keys en.lproj has; others, such as "Theme", are translated but use the key as English.
+        val known = File("src/main/assets/strings").listFiles()!!.flatMap { file ->
+            val table = Json.parseToJsonElement(file.readText()).jsonObject
+            table["strings"]!!.jsonObject.keys + table["plurals"]!!.jsonObject.keys
+        }.toSet() + androidOnly + untranslatedOnIos
 
         val call = Regex("""(?<![A-Za-z0-9_.])t\(\s*"((?:[^"\\$]|\\.)*)"""")
         val unknown = File("src/main/java").walk().filter { it.extension == "kt" }.flatMap { file ->
