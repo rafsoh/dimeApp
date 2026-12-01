@@ -28,5 +28,11 @@
     "subtitle": "The new badge now appears before the Auto-Categorise title in the intro sheet.",
     "id": "b6e02fbeb4542db53f0306d4f7edb79569676b02",
     "version": "3.1.1"
+  },
+  {
+    "title": "Duo Scan Button Simplified",
+    "subtitle": "The receipt camera now grows out of the + button, removing the separate scan island on Duo devices.",
+    "id": "eb5ed6e675465afcbc6b8d1d4b25bf3083aa1cda",
+    "version": "3.1.1"
   }
 ]
