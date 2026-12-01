@@ -676,7 +676,7 @@
 /* What's New 3.1.1 */
 "Auto-Categorise, Now in Settings" = "Catégoriser automatiquement, désormais dans Paramètres";
 "Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "Saisissez une transaction avec une note mais sans catégorie, et Apple Intelligence choisit l’une de vos catégories, sur votre iPhone. Activez-le dans Paramètres › Général.";
-"Scan Receipts in Feature Lab" = "Scanner les reçus (expérimental)";
+"Scan Receipts in Feature Lab" = "Scanner les reçus dans le Labo expérimental";
 "Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "Activez-le dans Paramètres › Labo expérimental, puis maintenez + enfoncé pour enregistrer des dépenses à partir de la photo d’un reçu ou d’une capture d’un relevé. Nécessite Apple Intelligence.";
 "A Heads-Up When iCloud Stops Syncing" = "Une alerte quand iCloud ne se synchronise plus";
 "If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "Si iCloud est plein ou si vos modifications ne lui parviennent plus, Dime vous prévient désormais. Il sauvegarde aussi plus souvent sur cet appareil pour conserver vos modifications récentes.";
