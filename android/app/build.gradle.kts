@@ -50,6 +50,8 @@ android {
 
     buildFeatures {
         compose = true
+        // The welcome page shows the version.
+        buildConfig = true
     }
 
     testOptions {

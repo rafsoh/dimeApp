@@ -5,7 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -14,6 +18,7 @@ import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.ui.home.HomeScreen
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
+import com.rafaelsoh.dime.ui.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -36,8 +41,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val scheme by settings.flow(Keys.colourScheme).collectAsStateWithLifecycle(initialValue = 0)
 
+            // The first launch shows onboarding over the app, as iOS's full-screen cover does.
+            var welcome by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) { if (settings.takeFirstLaunch()) welcome = true }
+
             DimeTheme(colourScheme = ColourScheme.fromRaw(scheme)) {
-                HomeScreen()
+                if (welcome) WelcomeScreen(onFinish = { welcome = false }) else HomeScreen()
             }
         }
     }

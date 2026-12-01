@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "archivebox.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="20dp"
+    android:viewportWidth="22" android:viewportHeight="20">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M2.5,1H19.5A1.5,1.5 0,0 1,21 2.5V4.5A1.5,1.5 0,0 1,19.5 6H2.5A1.5,1.5 0,0 1,1 4.5V2.5A1.5,1.5 0,0 1,2.5 1ZM2.2,7.4H19.8V16A3,3 0,0 1,16.8 19H5.2A3,3 0,0 1,2.2 16ZM8.3,9.4A0.9,0.9 0,0 0,8.3 11.2H13.7A0.9,0.9 0,0 0,13.7 9.4Z" />
+</vector>
