@@ -2,6 +2,7 @@ package com.rafaelsoh.dime.screenshots
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ import com.rafaelsoh.dime.ui.home.Tab
 import com.rafaelsoh.dime.ui.insights.InsightsContent
 import com.rafaelsoh.dime.ui.insights.InsightsOptions
 import com.rafaelsoh.dime.ui.insights.insightsState
+import com.rafaelsoh.dime.ui.components.LocalGlassBlurEnabled
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
 import org.junit.Rule
@@ -36,15 +38,18 @@ class InsightsScreenshotTest {
         name: String,
         transactions: List<Transaction> = Samples.history + Samples.repeating,
         timeFrame: InsightsTimeFrame = InsightsTimeFrame.Week,
+        blurEnabled: Boolean = true,
         action: () -> Unit = {},
     ) {
         val state = insightsState(transactions, Samples.categories, InsightsOptions(timeFrame = timeFrame), 0, rates = null, now = Samples.NOW, zone = Samples.ZONE)
         val scheme = mutableStateOf(ColourScheme.Light)
         compose.setContent {
-            DimeTheme(scheme.value) {
-                Box(Modifier.fillMaxSize()) {
-                    InsightsContent(state, onStep = {}, onTimeFrame = {}, onEdit = {})
-                    CustomTabBar(Tab.Insights, onSelect = {}, onAdd = {}, modifier = Modifier.align(Alignment.BottomCenter))
+            CompositionLocalProvider(LocalGlassBlurEnabled provides blurEnabled) {
+                DimeTheme(scheme.value) {
+                    Box(Modifier.fillMaxSize()) {
+                        InsightsContent(state, onStep = {}, onTimeFrame = {}, onEdit = {})
+                        CustomTabBar(Tab.Insights, onSelect = {}, onAdd = {}, modifier = Modifier.align(Alignment.BottomCenter))
+                    }
                 }
             }
         }
@@ -75,7 +80,7 @@ class InsightsScreenshotTest {
     fun category() = screenshot("insights-category") { compose.onNodeWithContentDescription("Rent, ", substring = true).performClick() }
 
     @Test
-    fun timeFrameMenu() = screenshot("insights-time-frame") { compose.onNodeWithContentDescription("Time frame").performClick() }
+    fun timeFrameMenu() = screenshot("insights-time-frame", blurEnabled = false) { compose.onNodeWithContentDescription("Time frame").performClick() }
 
     @Test
     fun empty() = screenshot("insights-empty", transactions = emptyList())

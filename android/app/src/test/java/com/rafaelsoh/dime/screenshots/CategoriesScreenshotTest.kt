@@ -171,7 +171,11 @@ class CategoriesScreenshotTest {
     fun deleteMoving() = capture("category-delete-move") { Delete(Samples.food, 48) }
 
     @Test
-    fun deleteMenu() = capture("category-delete-menu", { compose.onNodeWithText("No Category").performClick() }) { Delete(Samples.food, 48) }
+    fun deleteMenu() = capture(
+        "category-delete-menu",
+        { compose.onNodeWithText("No Category").performClick() },
+        blurEnabled = false,
+    ) { Delete(Samples.food, 48) }
 
     @Test
     fun deleteThem() = capture("category-delete-them", { compose.onNodeWithText("Delete them").performClick() }) { Delete(Samples.food, 48) }
