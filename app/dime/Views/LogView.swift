@@ -49,8 +49,8 @@ struct LogView: View {
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
 
     func resetIncomeFilterIfNeeded() {
-        if !incomeTracking && filter == .type {
-            filter = .all
+        if !incomeTracking && entryKind == .income {
+            entryKind = .expense
         }
     }
 
@@ -71,7 +71,7 @@ struct LogView: View {
     @State var dateFilter = Date.now
     @State var weekFilter = Date.now
     @State var monthFilter = Date.now
-    @State var income = false
+    @State private var entryKind: EntryKind = .expense
 
     @Binding var launchSearch: Bool
 
@@ -88,7 +88,7 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, income: income, showCents: showCents, currencySymbol: currencySymbol, dataVersion: dataVersion)
+                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, entryKind: entryKind, showCents: showCents, currencySymbol: currencySymbol, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
@@ -328,7 +328,7 @@ struct LogView: View {
         case .month:
             MonthStepperView(showingDate: $monthFilter)
         case .type:
-            GlassSegmentedPicker(selection: $income, options: [(false, "Expense"), (true, "filter-picker-income")])
+            LogEntryKindPicker(selection: $entryKind, showsIncome: incomeTracking)
         case .all, .recurring, .upcoming:
             EmptyView()
         }
@@ -445,7 +445,7 @@ struct LogListContent: View, Equatable {
     let date: Date
     let week: Date
     let month: Date
-    let income: Bool
+    let entryKind: EntryKind
     let showCents: Bool
     let currencySymbol: String
     /// Insights and upcoming rows fetch in their bodies, so bump this on every store
@@ -458,7 +458,7 @@ struct LogListContent: View, Equatable {
                 LogInsightsView(showCents: showCents, currencySymbol: currencySymbol, dataVersion: dataVersion)
             }
 
-            TransactionsList(filter: filter, category: category, account: account, date: date, week: week, month: month, income: income)
+            TransactionsList(filter: filter, category: category, account: account, date: date, week: week, month: month, entryKind: entryKind)
                 .zIndex(0)
                 .padding(.horizontal, 20)
         }
@@ -870,18 +870,9 @@ struct FilterPickerView: View {
     @Binding var filterType: FilterType
     @Binding var showMenu: Bool
 
-    @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
-
-    var filters: [FilterType] {
-        FilterType.allCases.filter { filter in
-            // By Account is offered even with only Main, so it's always where people expect it.
-            incomeTracking || filter != .type
-        }
-    }
-
     var body: some View {
         GlassPopoverMenu {
-            ForEach(filters, id: \.self) { filter in
+            ForEach(FilterType.allCases, id: \.self) { filter in
                 GlassPopoverRow(LocalizedStringKey(filter.rawValue), systemImage: FilterType.imageDictionary[filter], isSelected: filterType == filter) {
                     if filterType == filter {
                         showMenu = false
@@ -900,6 +891,59 @@ struct FilterPickerView: View {
     }
 }
 
+private struct LogEntryKindPicker: View {
+    @Binding var selection: EntryKind
+    let showsIncome: Bool
+
+    @Environment(\.floatingBarWidth) private var floatingBarWidth
+    @State private var segmentedWidth: CGFloat?
+
+    private var options: [(value: EntryKind, title: LocalizedStringKey)] {
+        showsIncome
+            ? [(.expense, "Expense"), (.income, "filter-picker-income"), (.transfer, "Transfer")]
+            : [(.expense, "Expense"), (.transfer, "Transfer")]
+    }
+
+    private var segmentedPicker: some View {
+        GlassSegmentedPicker(selection: $selection, options: options, segmentPadding: 12)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: .horizontal) {
+                segmentedPicker
+                menuButton
+            }
+        } else {
+            let availableWidth = (floatingBarWidth ?? UIScreen.main.bounds.width) - 32
+            Group {
+                if let segmentedWidth, segmentedWidth <= availableWidth {
+                    segmentedPicker
+                } else {
+                    menuButton
+                }
+            }
+            .background {
+                segmentedPicker
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { segmentedWidth = proxy.size.width }
+                                .onChange(of: proxy.size.width) { segmentedWidth = $0 }
+                        }
+                    }
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var menuButton: some View {
+        EntryKindMenu(selection: $selection, options: options, opensUp: true)
+    }
+}
+
 struct TransactionsList: View {
     var filter: FilterType
     var category: CategorySlice?
@@ -907,7 +951,7 @@ struct TransactionsList: View {
     var date: Date
     var week: Date
     var month: Date
-    var income: Bool
+    var entryKind: EntryKind
 
     @AppStorage("showUpcomingTransactions", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showUpcoming: Bool = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showSoon: Bool = false
@@ -923,7 +967,7 @@ struct TransactionsList: View {
     var body: some View {
         VStack {
             if (filter == .all && showUpcoming) || filter == .upcoming {
-                FutureListView(dataController: dataController, filterMode: filter == .upcoming, limitedMode: showSoon)
+                FutureListView(dataController: dataController, filterMode: filter == .upcoming, limitedMode: filter == .all && showSoon)
                     .padding(.top, 10)
             }
 
@@ -943,7 +987,7 @@ struct TransactionsList: View {
             case .recurring:
                 FilteredRecurringView()
             case .type:
-                FilteredTypeView(income: income)
+                FilteredTypeView(entryKind: entryKind)
             case .upcoming:
                 EmptyView()
             }
@@ -1780,30 +1824,43 @@ struct FilteredRecurringView: View {
 struct FilteredTypeView: View {
     @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
 
-    var income: Bool
+    let entryKind: EntryKind
+
+    private var emptyTitle: LocalizedStringKey {
+        switch entryKind {
+        case .expense: return "No expense logs"
+        case .income: return "No income logs"
+        case .transfer: return "No transfer logs"
+        }
+    }
 
     var body: some View {
         if transactions.isEmpty {
-            EmptyStateView(systemImage: "tray", title: income ? "No income logs" : "No expense logs")
+            EmptyStateView(systemImage: "tray", title: emptyTitle)
                 .fillsScrollViewport()
         } else {
             ListView(transactions: _transactions)
         }
     }
 
-    init(income: Bool) {
-        let incomePredicate = NSPredicate(format: "income = %d", income)
-        let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
-
-        // Transfers are neither expenses nor income.
-        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [incomePredicate, datePredicate, TransferPredicate.excluded])
-
+    init(entryKind: EntryKind) {
         _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
-        ], predicate: andPredicate)
+        ], predicate: Self.predicate(for: entryKind, through: .now))
 
-        self.income = income
+        self.entryKind = entryKind
+    }
+
+    static func predicate(for entryKind: EntryKind, through now: Date) -> NSPredicate {
+        let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as NSDate)
+        if entryKind == .transfer {
+            let transferPredicate = NSPredicate(format: "%K != nil", #keyPath(Transaction.transferID))
+            return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, transferPredicate])
+        }
+
+        let incomePredicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.income), NSNumber(value: entryKind == .income))
+        return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, incomePredicate, TransferPredicate.excluded])
     }
 }
 

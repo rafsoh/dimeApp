@@ -58,10 +58,6 @@ struct TransactionView: View {
         var id: String { rawValue }
     }
 
-    enum EntryKind: Hashable {
-        case expense, income, transfer
-    }
-
     /// Every entry shows its account, Main included, so accounts are there to find before there's a second one.
     /// A transfer needs two, so Transfer only shows once there's an account besides Main, or when editing one.
     var allowsTransfer: Bool {
@@ -1724,10 +1720,12 @@ private struct RecurringToolbarMenu: View {
     }
 }
 
-/// Expense, Income or Transfer as a menu, like the repeat menu, so the top bar stays uncluttered.
-private struct EntryKindMenu: View {
-    @Binding var selection: TransactionView.EntryKind
-    let options: [(value: TransactionView.EntryKind, title: LocalizedStringKey)]
+/// A compact transaction type selector for the editor and the Log.
+struct EntryKindMenu: View {
+    @Binding var selection: EntryKind
+    let options: [(value: EntryKind, title: LocalizedStringKey)]
+
+    var opensUp = false
 
     @State private var showMenu = false
 
@@ -1742,11 +1740,11 @@ private struct EntryKindMenu: View {
         .accessibilityLabel(Text("Type") + Text(", ") + Text(selectedTitle))
         .popover(present: $showMenu, attributes: {
             $0.position = .absolute(
-                originAnchor: .bottom,
-                popoverAnchor: .top
+                originAnchor: opensUp ? .top : .bottom,
+                popoverAnchor: opensUp ? .bottom : .top
             )
             $0.rubberBandingMode = .none
-            $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
+            $0.sourceFrameInset = UIEdgeInsets(top: opensUp ? -10 : 0, left: 0, bottom: opensUp ? 0 : -10, right: 0)
             $0.presentation.animation = .easeInOut(duration: 0.2)
             $0.dismissal.animation = .easeInOut(duration: 0.3)
             $0.dismissesOnTapOutside($showMenu)
