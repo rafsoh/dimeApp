@@ -287,10 +287,6 @@ struct SettingsView: View {
               }
             }
             .settingsSectionRows()
-
-            if autoCategoryAvailability != .unsupported {
-              SettingsSectionFooter(autoCategoryAvailability.settingsExplanation)
-            }
           }
           .padding(.horizontal, .settingsPageInset)
           .padding(.top, 6)
