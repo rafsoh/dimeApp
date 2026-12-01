@@ -7,7 +7,7 @@ Why You’ll Love Dime:
 • Create budgets for your categories, or one for everything, and stick to them.
 • Carry unspent budget over to the next period with rollover.
 • Create recurring expenses with custom time frames.
-• Track spending in any currency, converted at the rate of the day.
+• Choose a main currency. New expenses use it, and amounts in another currency are converted at the rate on their date.
 • Automatic backups on your phone, included in your Android backup.
 • A gorgeous night theme for dark mode fanatics.
 • Available in 28 languages.
