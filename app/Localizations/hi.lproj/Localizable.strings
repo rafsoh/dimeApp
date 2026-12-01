@@ -671,3 +671,26 @@
 "Choose a Photo" = "फ़ोटो चुनें";
 "Receipt" = "रसीद";
 "Logged %@" = "%@ दर्ज किया गया";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "अपने-आप श्रेणी, अब सेटिंग्ज़ में";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "नोट के साथ, पर बिना श्रेणी के कुछ दर्ज करें, और Apple Intelligence आपके iPhone पर ही आपकी कोई श्रेणी चुन लेगा। इसे सेटिंग्ज़ › सामान्य में चालू करें।";
+"Scan Receipts in Feature Lab" = "फ़ीचर लैब में रसीदें स्कैन करें";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "इसे सेटिंग्ज़ › फ़ीचर लैब में चालू करें, फिर रसीद की फ़ोटो या स्टेटमेंट के स्क्रीनशॉट से खर्च दर्ज करने के लिए + को दबाकर रखें। Apple Intelligence ज़रूरी है।";
+"A Heads-Up When iCloud Stops Syncing" = "iCloud सिंक रुकने पर सूचना";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "अगर iCloud भर गया है या आपके बदलाव उस तक नहीं पहुँच रहे हैं, तो Dime अब आपको बताता है। यह इस डिवाइस पर ज़्यादा बार बैकअप भी लेता है, ताकि हाल के बदलाव सुरक्षित रहें।";
+"Fewer Freezes and Crashes" = "कम फ़्रीज़ और क्रैश";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "दो क्रैश और कई लंबे फ़्रीज़ ठीक किए गए, जिनमें iCloud के आपके बदलाव सिंक करते समय होने वाले फ़्रीज़ भी शामिल हैं।";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "नोट के साथ लेनदेन दर्ज करते समय श्रेणी ख़ाली छोड़ दें। Apple Intelligence आपके iPhone पर ही आपकी कोई श्रेणी चुन सकता है।";
+"Cappuccino" = "कैपुचीनो";
+"Train Ticket" = "ट्रेन टिकट";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime कैपुचीनो को कॉफ़ी में और ट्रेन टिकट को यातायात में रख सकता है।";
+"Auto-Categorise requires Apple Intelligence." = "अपने-आप श्रेणी के लिए Apple Intelligence ज़रूरी है।";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "आपका iCloud स्टोरेज भर गया है";
+"Your changes aren't reaching iCloud" = "आपके बदलाव iCloud तक नहीं पहुँच रहे हैं";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ से किए गए बदलाव सिर्फ़ इस डिवाइस पर हैं। वे आपके दूसरे डिवाइस पर सिंक नहीं हो रहे हैं और iCloud में भी नहीं रखे जा रहे हैं। सेटिंग्ज़ ऐप में iCloud स्टोरेज ख़ाली करें। Dime इस डिवाइस पर सेटिंग्ज़ › बैकअप में बैकअप भी रखता है।";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ से किए गए बदलाव अभी iCloud पर सिंक नहीं हुए हैं, इसलिए वे सिर्फ़ इस डिवाइस पर हैं। Dime कोशिश करता रहेगा, और इस डिवाइस पर सेटिंग्ज़ › बैकअप में बैकअप रखता है।";

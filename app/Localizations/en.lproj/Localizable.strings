@@ -641,3 +641,26 @@
 "Choose a Photo" = "Choose a Photo";
 "Receipt" = "Receipt";
 "Logged %@" = "Logged %@";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "Auto-Categorise, Now in Settings";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General.";
+"Scan Receipts in Feature Lab" = "Scan Receipts in Feature Lab";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence.";
+"A Heads-Up When iCloud Stops Syncing" = "A Heads-Up When iCloud Stops Syncing";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept.";
+"Fewer Freezes and Crashes" = "Fewer Freezes and Crashes";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "Fixed two crashes and several long freezes, including ones while iCloud syncs your changes.";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone.";
+"Cappuccino" = "Cappuccino";
+"Train Ticket" = "Train Ticket";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime can categorise a cappuccino as Coffee or a train ticket as Transport.";
+"Auto-Categorise requires Apple Intelligence." = "Auto-Categorise requires Apple Intelligence.";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "Your iCloud storage is full";
+"Your changes aren't reaching iCloud" = "Your changes aren't reaching iCloud";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups.";

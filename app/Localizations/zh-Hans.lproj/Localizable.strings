@@ -666,3 +666,26 @@
 "Choose a Photo" = "选取照片";
 "Receipt" = "收据";
 "Logged %@" = "已记录 %@";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "自动分类，现已移至设置";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "记录带备注但未选类别的内容时，Apple 智能会直接在你的 iPhone 上从你的类别中选择一个。可在“设置”›“通用”中开启。";
+"Scan Receipts in Feature Lab" = "实验室新增扫描收据";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "在“设置”›“实验室”中开启后，按住 + 即可通过收据照片或账单截图记录支出。需要 Apple 智能。";
+"A Heads-Up When iCloud Stops Syncing" = "iCloud 停止同步时提醒你";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "当 iCloud 空间已满或你的更改无法上传到 iCloud 时，Dime 现在会提醒你。Dime 还会更频繁地在此设备上备份，以保留最近的更改。";
+"Fewer Freezes and Crashes" = "更少卡顿和崩溃";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "修复了两个崩溃问题和多处长时间卡顿，包括 iCloud 同步更改时出现的卡顿。";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "记录带备注的交易时，可以将类别留空。Apple 智能可以直接在你的 iPhone 上从你的类别中选择一个。";
+"Cappuccino" = "卡布奇诺";
+"Train Ticket" = "火车票";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime 可以把卡布奇诺归入“咖啡”，把火车票归入“交通”。";
+"Auto-Categorise requires Apple Intelligence." = "自动分类需要 Apple 智能。";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "你的 iCloud 储存空间已满";
+"Your changes aren't reaching iCloud" = "你的更改未能上传到 iCloud";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "自 %@ 以来的更改仅保存在此设备上。这些更改不会同步到你的其他设备，也不会保存在 iCloud 中。请在“设置”App 中释放 iCloud 储存空间。Dime 也会在此设备上保留备份，位于“设置”›“备份”。";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "自 %@ 以来的更改尚未同步到 iCloud，因此仅保存在此设备上。Dime 会继续尝试，并在此设备上保留备份，位于“设置”›“备份”。";

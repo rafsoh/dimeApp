@@ -671,3 +671,26 @@
 "Choose a Photo" = "ছবি বেছে নিন";
 "Receipt" = "রসিদ";
 "Logged %@" = "%@ লেখা হয়েছে";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "স্বয়ংক্রিয় বিভাগ, এখন সেটিংসে";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "নোটসহ কিন্তু বিভাগ ছাড়া কিছু লিখুন, Apple Intelligence আপনার iPhone-এই আপনার একটি বিভাগ বেছে দেবে। সেটিংস › সাধারণ থেকে চালু করুন।";
+"Scan Receipts in Feature Lab" = "ফিচার ল্যাবে রসিদ স্ক্যান";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "সেটিংস › ফিচার ল্যাব থেকে চালু করুন, তারপর রসিদের ছবি বা স্টেটমেন্টের স্ক্রিনশট থেকে খরচ লিখতে + চেপে ধরে রাখুন। Apple Intelligence প্রয়োজন।";
+"A Heads-Up When iCloud Stops Syncing" = "iCloud সিঙ্ক থামলে সতর্কবার্তা";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "iCloud পূর্ণ হলে বা আপনার পরিবর্তন সেখানে না পৌঁছালে Dime এখন আপনাকে জানায়। এটি এই ডিভাইসে আরও ঘন ঘন ব্যাকআপও নেয়, যাতে সাম্প্রতিক পরিবর্তনগুলো থেকে যায়।";
+"Fewer Freezes and Crashes" = "কম ফ্রিজ ও ক্র্যাশ";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "দুটি ক্র্যাশ এবং কয়েকটি দীর্ঘ ফ্রিজ ঠিক করা হয়েছে, iCloud আপনার পরিবর্তন সিঙ্ক করার সময়কারগুলোও।";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "নোটসহ লেনদেন লেখার সময় বিভাগ ফাঁকা রাখুন। Apple Intelligence আপনার iPhone-এই আপনার একটি বিভাগ বেছে দিতে পারে।";
+"Cappuccino" = "ক্যাপুচিনো";
+"Train Ticket" = "ট্রেনের টিকিট";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime ক্যাপুচিনোকে কফি এবং ট্রেনের টিকিটকে যাতায়াত বিভাগে রাখতে পারে।";
+"Auto-Categorise requires Apple Intelligence." = "স্বয়ংক্রিয় বিভাগের জন্য Apple Intelligence প্রয়োজন।";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "আপনার iCloud স্টোরেজ পূর্ণ";
+"Your changes aren't reaching iCloud" = "আপনার পরিবর্তন iCloud-এ পৌঁছাচ্ছে না";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ থেকে করা পরিবর্তন শুধু এই ডিভাইসে আছে। সেগুলো আপনার অন্য ডিভাইসে সিঙ্ক হচ্ছে না বা iCloud-এ রাখা হচ্ছে না। সেটিংস অ্যাপে iCloud স্টোরেজ খালি করুন। Dime এই ডিভাইসে সেটিংস › ব্যাকআপ-এ ব্যাকআপও রাখে।";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ থেকে করা পরিবর্তন এখনও iCloud-এ সিঙ্ক হয়নি, তাই সেগুলো শুধু এই ডিভাইসে আছে। Dime চেষ্টা চালিয়ে যাবে, এবং এই ডিভাইসে সেটিংস › ব্যাকআপ-এ ব্যাকআপ রাখে।";

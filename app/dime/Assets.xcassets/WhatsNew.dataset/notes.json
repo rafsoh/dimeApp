@@ -1,38 +1,26 @@
 [
   {
-    "title": "Ask for feedback after using Dime",
-    "subtitle": "Rate or provide feedback after creating budgets, expenses, or templates.",
-    "id": "6fa206614e8ce9c46499ecd8efe20284cd2e7015",
+    "title": "Fewer Freezes and Crashes",
+    "subtitle": "Fixed two crashes and several long freezes, including ones while iCloud syncs your changes.",
+    "id": "4fc977f5debd4fb236537c2a07528ed2b3b0f838",
     "version": "3.1.1"
   },
   {
-    "title": "New Release Notes",
-    "subtitle": "Users now see detailed release notes for each update, including version-specific features and changes.",
-    "id": "320f874b6f9ef219a3124d80172c96b47ce356bd",
+    "title": "A Heads-Up When iCloud Stops Syncing",
+    "subtitle": "If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept.",
+    "id": "92ee0d53ffc2ce99feab8b72f1f27274f1dae709",
     "version": "3.1.1"
   },
   {
-    "title": "No encryption prompts on TestFlight",
-    "subtitle": "Users on TestFlight builds no longer see encryption compliance prompts.",
-    "id": "52dfa93573a199e17d2fc7b4033a28549fdf5426",
+    "title": "Scan Receipts in Feature Lab",
+    "subtitle": "Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence.",
+    "id": "8be987c3dc23a9d23684b949c314042b54348dd8",
     "version": "3.1.1"
   },
   {
-    "title": "Auto-Categorise Intro Sheet",
-    "subtitle": "A new one-time intro sheet guides users through auto-categorisation features.",
-    "id": "3aa52e0c1af412e67fd3615a7592738819b8bdd8",
-    "version": "3.1.1"
-  },
-  {
-    "title": "New Badge Position Updated",
-    "subtitle": "The new badge now appears before the Auto-Categorise title in the intro sheet.",
-    "id": "b6e02fbeb4542db53f0306d4f7edb79569676b02",
-    "version": "3.1.1"
-  },
-  {
-    "title": "Duo Scan Button Simplified",
-    "subtitle": "The receipt camera now grows out of the + button, removing the separate scan island on Duo devices.",
-    "id": "eb5ed6e675465afcbc6b8d1d4b25bf3083aa1cda",
+    "title": "Auto-Categorise, Now in Settings",
+    "subtitle": "Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General.",
+    "id": "ac3952733c97735ed13431adb93e49b354ff9689",
     "version": "3.1.1"
   }
 ]

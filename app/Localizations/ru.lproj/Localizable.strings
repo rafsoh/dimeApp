@@ -672,3 +672,26 @@
 "Choose a Photo" = "Выбрать фото";
 "Receipt" = "Чек";
 "Logged %@" = "Записано: %@";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "Автокатегории теперь в настройках";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "Добавьте запись с примечанием, но без категории, и Apple Intelligence прямо на вашем iPhone выберет одну из ваших категорий. Включается в разделе «Настройки» › «Основные».";
+"Scan Receipts in Feature Lab" = "Сканирование чеков в Лаборатории";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "Включите его в разделе «Настройки» › «Лаборатория», затем нажмите и удерживайте +, чтобы добавить расходы по фото чека или снимку экрана с выпиской. Требуется Apple Intelligence.";
+"A Heads-Up When iCloud Stops Syncing" = "Предупреждение, когда iCloud перестаёт синхронизироваться";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "Если хранилище iCloud заполнено или изменения перестали туда попадать, Dime теперь сообщит вам об этом. Кроме того, Dime чаще делает резервные копии на этом устройстве, чтобы недавние изменения сохранялись.";
+"Fewer Freezes and Crashes" = "Меньше зависаний и сбоев";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "Исправлены два сбоя и несколько долгих зависаний, в том числе во время синхронизации изменений с iCloud.";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "Оставьте категорию пустой, когда добавляете запись с примечанием. Apple Intelligence может выбрать одну из ваших категорий прямо на вашем iPhone.";
+"Cappuccino" = "Капучино";
+"Train Ticket" = "Билет на поезд";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime может отнести капучино к категории «Кофе», а билет на поезд — к «Транспорту».";
+"Auto-Categorise requires Apple Intelligence." = "Для автокатегорий требуется Apple Intelligence.";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "Хранилище iCloud заполнено";
+"Your changes aren't reaching iCloud" = "Изменения не попадают в iCloud";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Изменения с %@ есть только на этом устройстве. Они не синхронизируются с другими вашими устройствами и не сохраняются в iCloud. Освободите место в iCloud в приложении «Настройки». Кроме того, Dime хранит резервные копии на этом устройстве в разделе «Настройки» › «Резервные копии».";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Изменения с %@ ещё не синхронизированы с iCloud, поэтому они есть только на этом устройстве. Dime продолжит попытки и хранит резервные копии на этом устройстве в разделе «Настройки» › «Резервные копии».";

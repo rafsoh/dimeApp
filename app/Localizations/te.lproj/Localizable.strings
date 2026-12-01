@@ -671,3 +671,26 @@
 "Choose a Photo" = "ఫోటోను ఎంచుకోండి";
 "Receipt" = "రసీదు";
 "Logged %@" = "%@ నమోదు చేయబడింది";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "ఆటో వర్గీకరణ, ఇప్పుడు సెట్టింగ్‌లలో";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "నోట్‌తో కానీ వర్గం లేకుండా ఏదైనా నమోదు చేయండి, Apple Intelligence మీ iPhoneలోనే మీ వర్గాల్లో ఒకదాన్ని ఎంచుకుంటుంది. సెట్టింగ్‌లు › సాధారణంలో దీన్ని ఆన్ చేయండి.";
+"Scan Receipts in Feature Lab" = "ఫీచర్ ల్యాబ్‌లో రసీదుల స్కాన్";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "సెట్టింగ్‌లు › ఫీచర్ ల్యాబ్‌లో దీన్ని ఆన్ చేసి, రసీదు ఫోటో లేదా స్టేట్‌మెంట్ స్క్రీన్‌షాట్ నుండి ఖర్చులను నమోదు చేయడానికి + ను తాకి పట్టుకోండి. Apple Intelligence అవసరం.";
+"A Heads-Up When iCloud Stops Syncing" = "iCloud సింక్ ఆగితే హెచ్చరిక";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "iCloud నిండినా లేదా మీ మార్పులు దానికి చేరకపోయినా, Dime ఇప్పుడు మీకు చెబుతుంది. ఇటీవలి మార్పులు నిలిచేలా ఈ పరికరంలో తరచుగా బ్యాకప్ కూడా తీసుకుంటుంది.";
+"Fewer Freezes and Crashes" = "తక్కువ ఫ్రీజ్‌లు, క్రాష్‌లు";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "రెండు క్రాష్‌లు మరియు అనేక సుదీర్ఘ ఫ్రీజ్‌లను సరిచేశాం, iCloud మీ మార్పులను సింక్ చేస్తున్నప్పుడు వచ్చేవి కూడా.";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "నోట్‌తో లావాదేవీని నమోదు చేసేటప్పుడు వర్గాన్ని ఖాళీగా వదిలేయండి. Apple Intelligence మీ iPhoneలోనే మీ వర్గాల్లో ఒకదాన్ని ఎంచుకోగలదు.";
+"Cappuccino" = "కాపుచినో";
+"Train Ticket" = "రైలు టికెట్";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime కాపుచినోను కాఫీగా లేదా రైలు టికెట్‌ను ప్రయాణంగా వర్గీకరించగలదు.";
+"Auto-Categorise requires Apple Intelligence." = "ఆటో వర్గీకరణకు Apple Intelligence అవసరం.";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "మీ iCloud స్టోరేజ్ నిండిపోయింది";
+"Your changes aren't reaching iCloud" = "మీ మార్పులు iCloudకు చేరడం లేదు";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ నుండి చేసిన మార్పులు ఈ పరికరంలో మాత్రమే ఉన్నాయి. అవి మీ ఇతర పరికరాలతో సింక్ అవ్వడం లేదు, iCloudలో ఉంచబడటం లేదు. సెట్టింగ్‌ల యాప్‌లో iCloud స్టోరేజ్‌ను ఖాళీ చేయండి. Dime ఈ పరికరంలో సెట్టింగ్‌లు › బ్యాకప్‌లులో బ్యాకప్‌లను కూడా ఉంచుతుంది.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ నుండి చేసిన మార్పులు ఇంకా iCloudతో సింక్ కాలేదు, కాబట్టి అవి ఈ పరికరంలో మాత్రమే ఉన్నాయి. Dime ప్రయత్నిస్తూనే ఉంటుంది, మరియు ఈ పరికరంలో సెట్టింగ్‌లు › బ్యాకప్‌లులో బ్యాకప్‌లను ఉంచుతుంది.";

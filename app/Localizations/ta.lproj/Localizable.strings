@@ -671,3 +671,26 @@
 "Choose a Photo" = "படத்தைத் தேர்ந்தெடு";
 "Receipt" = "ரசீது";
 "Logged %@" = "%@ பதிவுசெய்யப்பட்டது";
+
+/* What's New 3.1.1 */
+"Auto-Categorise, Now in Settings" = "தானியங்கு வகைப்படுத்தல், இப்போது அமைப்புகளில்";
+"Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General." = "குறிப்புடன் ஆனால் வகை இல்லாமல் எதையாவது பதிவுசெய்யுங்கள், Apple Intelligence உங்கள் iPhone இலேயே உங்கள் வகைகளில் ஒன்றைத் தேர்ந்தெடுக்கும். அமைப்புகள் › பொது என்பதில் இதை இயக்குங்கள்.";
+"Scan Receipts in Feature Lab" = "அம்ச ஆய்வகத்தில் ரசீது ஸ்கேன்";
+"Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence." = "அமைப்புகள் › அம்ச ஆய்வகம் என்பதில் இதை இயக்கி, ரசீதுப் படம் அல்லது அறிக்கையின் ஸ்கிரீன்ஷாட்டிலிருந்து செலவுகளைப் பதிவுசெய்ய + ஐத் தொட்டுப் பிடியுங்கள். Apple Intelligence தேவை.";
+"A Heads-Up When iCloud Stops Syncing" = "iCloud ஒத்திசைவு நின்றால் எச்சரிக்கை";
+"If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept." = "iCloud நிரம்பியிருந்தாலோ உங்கள் மாற்றங்கள் அதைச் சென்றடையாவிட்டாலோ, Dime இப்போது உங்களுக்குத் தெரிவிக்கும். சமீபத்திய மாற்றங்கள் பாதுகாக்கப்பட, இந்தச் சாதனத்தில் அடிக்கடி காப்புப்பிரதியும் எடுக்கும்.";
+"Fewer Freezes and Crashes" = "குறைவான முடக்கங்களும் செயலிழப்புகளும்";
+"Fixed two crashes and several long freezes, including ones while iCloud syncs your changes." = "இரண்டு செயலிழப்புகளும் பல நீண்ட முடக்கங்களும் சரிசெய்யப்பட்டன, iCloud உங்கள் மாற்றங்களை ஒத்திசைக்கும்போது ஏற்பட்டவை உட்பட.";
+
+/* Auto-Categorise introduction */
+"Leave the category blank when you log a transaction with a note. Apple Intelligence can pick one of your categories right on your iPhone." = "குறிப்புடன் பரிவர்த்தனையைப் பதிவுசெய்யும்போது வகையைக் காலியாக விடுங்கள். Apple Intelligence உங்கள் iPhone இலேயே உங்கள் வகைகளில் ஒன்றைத் தேர்ந்தெடுக்கலாம்.";
+"Cappuccino" = "கப்புச்சினோ";
+"Train Ticket" = "ரயில் டிக்கெட்";
+"Dime can categorise a cappuccino as Coffee or a train ticket as Transport." = "Dime ஒரு கப்புச்சினோவை காபி என்றும் ரயில் டிக்கெட்டை போக்குவரத்து என்றும் வகைப்படுத்தலாம்.";
+"Auto-Categorise requires Apple Intelligence." = "தானியங்கு வகைப்படுத்தலுக்கு Apple Intelligence தேவை.";
+
+/* iCloud upload alerts */
+"Your iCloud storage is full" = "உங்கள் iCloud சேமிப்பகம் நிரம்பிவிட்டது";
+"Your changes aren't reaching iCloud" = "உங்கள் மாற்றங்கள் iCloud ஐச் சென்றடையவில்லை";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ முதல் செய்த மாற்றங்கள் இந்தச் சாதனத்தில் மட்டுமே உள்ளன. அவை உங்கள் பிற சாதனங்களுடன் ஒத்திசைக்கப்படவில்லை, iCloud இல் சேமிக்கப்படவும் இல்லை. அமைப்புகள் ஆப்ஸில் iCloud சேமிப்பகத்தைக் காலிசெய்யுங்கள். Dime இந்தச் சாதனத்தில் அமைப்புகள் › காப்புப்பிரதிகள் என்பதில் காப்புப்பிரதிகளையும் வைத்திருக்கிறது.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ முதல் செய்த மாற்றங்கள் இன்னும் iCloud உடன் ஒத்திசைக்கப்படவில்லை, அதனால் அவை இந்தச் சாதனத்தில் மட்டுமே உள்ளன. Dime தொடர்ந்து முயலும், மேலும் இந்தச் சாதனத்தில் அமைப்புகள் › காப்புப்பிரதிகள் என்பதில் காப்புப்பிரதிகளை வைத்திருக்கிறது.";
