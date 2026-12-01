@@ -11,11 +11,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.rafaelsoh.dime.ui.budget.BudgetScreen
-import com.rafaelsoh.dime.ui.settings.SettingsScreen
+import com.rafaelsoh.dime.ui.category.CategoriesScreen
 import com.rafaelsoh.dime.ui.insights.InsightsScreen
 import com.rafaelsoh.dime.ui.log.LogScreen
-import com.rafaelsoh.dime.ui.transaction.TransactionScreen
+import com.rafaelsoh.dime.ui.settings.SettingsScreen
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.transaction.TransactionScreen
 
 /** iOS `HomeView`: the current tab's screen with the custom tab bar floating over its bottom. */
 @Composable
@@ -23,6 +24,7 @@ fun HomeScreen() {
     var currentTab by rememberSaveable { mutableStateOf(Tab.Log) }
     var addTransaction by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var categories by rememberSaveable { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -34,7 +36,7 @@ fun HomeScreen() {
             Tab.Log -> LogScreen(onEdit = { editing = it })
             Tab.Insights -> InsightsScreen(onEdit = { editing = it })
             Tab.Budget -> BudgetScreen(onEdit = { editing = it })
-            Tab.Settings -> SettingsScreen(onCategories = {})
+            Tab.Settings -> SettingsScreen(onCategories = { categories = true })
         }
 
         CustomTabBar(
@@ -43,6 +45,9 @@ fun HomeScreen() {
             onAdd = { addTransaction = true },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+
+        // Pushed from Settings over the whole screen, tab bar included, as on iOS.
+        if (categories) CategoriesScreen(onClose = { categories = false })
     }
 
     if (addTransaction) TransactionScreen(editingId = null, onDismiss = { addTransaction = false })
