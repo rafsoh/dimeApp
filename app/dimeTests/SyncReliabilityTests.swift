@@ -252,8 +252,8 @@ final class SyncReliabilityTests: XCTestCase {
     func testRenamingACategoryIgnoresCaseButNotItsOwnCopies() throws {
         let controller = DataController.shared
         let context = controller.container.viewContext
-        func category(_ name: String, _ emoji: String, id: UUID = UUID()) -> Category {
-            let category = Category(context: context)
+        func category(_ name: String, _ emoji: String, id: UUID = UUID()) -> dime.Category {
+            let category = dime.Category(context: context)
             category.id = id
             category.name = name
             category.emoji = emoji
@@ -340,7 +340,7 @@ final class SyncReliabilityTests: XCTestCase {
 
         XCTAssertEqual(result.rejectedIncomingCount, 1)
         XCTAssertEqual(Array(result.ledger.inbox.keys), [fromANewerBuild.key.name])
-        let categories: NSFetchRequest<Category> = Category.fetchRequest()
+        let categories: NSFetchRequest<dime.Category> = dime.Category.fetchRequest()
         XCTAssertEqual(try container.viewContext.count(for: categories), 1)
         XCTAssertEqual(try container.viewContext.count(for: Transaction.identifiersOnlyRequest), 0)
     }
