@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.ui.components.GlassWindow
+import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.domain.AmountEntry
 import com.rafaelsoh.dime.domain.Currencies
@@ -117,8 +119,8 @@ internal fun CurrencyPage(state: SettingsState, actions: SettingsActions, back: 
     PageHeader(topEdge + HeaderBar, { SheetHeader(t("Primary Currency"), back, back = true) }) {
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 8.dp, bottom = tabBarClearance()),
-            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp, bottom = tabBarClearance()),
+            modifier = Modifier.fillMaxSize().glassSource(),
         ) {
             item(key = "search") { SearchField(query) }
             itemsIndexed(shown, key = { _, it -> it.code }) { index, currency ->
@@ -280,7 +282,9 @@ internal fun FeatureLabPage(state: SettingsState, actions: SettingsActions, back
 @Composable
 internal fun NumberEntryPage(state: SettingsState, actions: SettingsActions, back: () -> Unit) {
     Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        NumberEntryContent(state, actions, back)
+        GlassWindow {
+            NumberEntryContent(state, actions, back)
+        }
     }
 }
 

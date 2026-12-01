@@ -2,6 +2,7 @@ package com.rafaelsoh.dime.screenshots
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,8 +21,10 @@ import com.rafaelsoh.dime.ui.category.CategoryActions
 import com.rafaelsoh.dime.ui.category.CategoryEditorSheet
 import com.rafaelsoh.dime.ui.category.DeleteCategorySheet
 import com.rafaelsoh.dime.ui.category.EditorTarget
+import com.rafaelsoh.dime.ui.components.LocalGlassBlurEnabled
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -45,9 +48,18 @@ class CategoriesScreenshotTest {
 
     @Before fun loadEnglish() = Strings.load(ApplicationProvider.getApplicationContext<Context>().assets, Locale.ENGLISH)
 
-    private fun capture(name: String, action: () -> Unit = {}, content: @Composable () -> Unit) {
+    private fun capture(
+        name: String,
+        action: () -> Unit = {},
+        blurEnabled: Boolean = true,
+        content: @Composable () -> Unit,
+    ) {
         val scheme = mutableStateOf(ColourScheme.Light)
-        compose.setContent { DimeTheme(scheme.value) { content() } }
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassBlurEnabled provides blurEnabled) {
+                DimeTheme(scheme.value) { content() }
+            }
+        }
         action()
         // Past the tap's ripple.
         compose.mainClock.advanceTimeBy(1_000)
@@ -73,6 +85,25 @@ class CategoriesScreenshotTest {
     }
 
     @Test
+    fun hidingSuggestionsKeepsTheEmptyCategorySection() {
+        val initial = CategoriesState(loaded = true, showSuggestions = true)
+        val shown = mutableStateOf(initial)
+        val toggleSuggestions = object : CategoryActions {
+            override fun showSuggestions(show: Boolean) {
+                shown.value = initial.copy(showSuggestions = show)
+            }
+        }
+        compose.setContent {
+            DimeTheme { CategoriesContent(shown.value, toggleSuggestions, CategoriesMode.Settings) }
+        }
+
+        compose.onNodeWithContentDescription("Hide Suggestions").performClick()
+        compose.onNodeWithText("EXPENSE CATEGORIES").assertExists()
+        compose.onNodeWithText("No expense categories found").assertExists()
+        compose.onNodeWithContentDescription("Show Suggestions").assertExists()
+    }
+
+    @Test
     fun fromCategoryPicker() = capture("categories-sheet") { Page(mode = CategoriesMode.Transaction) }
 
     @Test
@@ -88,7 +119,38 @@ class CategoriesScreenshotTest {
     }
 
     @Test
-    fun colours() = capture("category-editor-colours", { compose.onNodeWithContentDescription("Colour").performClick() }) {
+    fun savingAnExpenseCategoryClosesTheEditor() {
+        val open = mutableStateOf(true)
+        var savedName: String? = null
+        val editActions = object : CategoryActions {
+            override fun edit(category: Category, name: String, emoji: String, colour: String) {
+                savedName = name
+            }
+        }
+        compose.setContent {
+            DimeTheme {
+                if (open.value) {
+                    CategoryEditorSheet(
+                        EditorTarget(Samples.food, income = false), state, editActions,
+                        onDelete = {}, onEdited = {}, onDismiss = { open.value = false },
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithContentDescription("Save Category").performClick()
+        compose.waitForIdle()
+        assertEquals(Samples.food.name, savedName)
+        compose.onNodeWithContentDescription("Save Category").assertDoesNotExist()
+    }
+
+    @Test
+    fun colours() = capture(
+        "category-editor-colours",
+        { compose.onNodeWithContentDescription("Colour").performClick() },
+        // The software capture of a separate popup window cannot allocate a RenderScript surface.
+        blurEnabled = false,
+    ) {
         Page()
         CategoryEditorSheet(EditorTarget(Samples.food, income = false), state, actions, onDelete = {}, onEdited = {}, onDismiss = {})
     }
@@ -109,7 +171,11 @@ class CategoriesScreenshotTest {
     fun deleteMoving() = capture("category-delete-move") { Delete(Samples.food, 48) }
 
     @Test
-    fun deleteMenu() = capture("category-delete-menu", { compose.onNodeWithText("No Category").performClick() }) { Delete(Samples.food, 48) }
+    fun deleteMenu() = capture(
+        "category-delete-menu",
+        { compose.onNodeWithText("No Category").performClick() },
+        blurEnabled = false,
+    ) { Delete(Samples.food, 48) }
 
     @Test
     fun deleteThem() = capture("category-delete-them", { compose.onNodeWithText("Delete them").performClick() }) { Delete(Samples.food, 48) }

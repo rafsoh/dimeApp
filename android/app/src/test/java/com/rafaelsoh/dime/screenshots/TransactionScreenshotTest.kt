@@ -3,6 +3,7 @@ package com.rafaelsoh.dime.screenshots
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +15,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.rafaelsoh.dime.data.db.Repeat
 import com.rafaelsoh.dime.data.db.RepeatUnit
 import com.rafaelsoh.dime.domain.TransactionDraft
+import com.rafaelsoh.dime.ui.components.LocalGlassBlurEnabled
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.DimeTheme
@@ -38,12 +40,19 @@ class TransactionScreenshotTest {
             draft.copy(entry = amount.fold(draft.entry) { entry, key -> if (key == '.') entry.point() else entry.type(key.digitToInt()) })
         }.withIncome(income).withNote(note)
 
-    private fun screenshot(name: String, state: TransactionState, action: () -> Unit = {}) {
+    private fun screenshot(
+        name: String,
+        state: TransactionState,
+        blurEnabled: Boolean = true,
+        action: () -> Unit = {},
+    ) {
         val scheme = mutableStateOf(ColourScheme.Light)
         compose.setContent {
-            DimeTheme(scheme.value) {
-                Box(Modifier.fillMaxSize().background(Dime.colors.primaryBackground))
-                TransactionContent(state, onChange = {}, onSave = { true }, onDelete = {}, onDismiss = {}, now = now)
+            CompositionLocalProvider(LocalGlassBlurEnabled provides blurEnabled) {
+                DimeTheme(scheme.value) {
+                    Box(Modifier.fillMaxSize().background(Dime.colors.primaryBackground))
+                    TransactionContent(state, onChange = {}, onSave = { true }, onDelete = {}, onDismiss = {}, now = now)
+                }
             }
         }
         action()
@@ -83,6 +92,7 @@ class TransactionScreenshotTest {
     fun repeatMenu() = screenshot(
         "transaction-repeat-menu",
         TransactionState(draft("5.80", "Oat latte").copy(repeat = Repeat(RepeatUnit.Week, 3)), categories = Samples.categories),
+        blurEnabled = false,
     ) { compose.onNodeWithContentDescription("transaction recurs weekly, button to edit recurring duration").performClick() }
 
     @Test

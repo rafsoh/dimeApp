@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
@@ -49,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.ui.components.glassSource
+import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.ui.components.SheetHeader
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
@@ -110,8 +111,9 @@ internal fun SettingsPage(
             content = content,
             modifier = Modifier
                 .fillMaxSize()
+                .glassSource()
                 .verticalScroll(scroll)
-                .padding(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 8.dp, bottom = tabBarClearance()),
+                .padding(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp, bottom = tabBarClearance()),
         )
     }
 }
@@ -123,15 +125,13 @@ internal fun PageHeader(height: Dp, header: @Composable () -> Unit, content: @Co
     val topEdge = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize().background(colors.primaryBackground)) {
         content()
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().headerFade()) {
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(height)
-                    .background(colors.primaryBackground)
                     .padding(start = 20.dp, end = 20.dp, top = topEdge + 20.dp),
             ) { header() }
-            Spacer(Modifier.fillMaxWidth().height(24.dp).background(Brush.verticalGradient(listOf(colors.primaryBackground, colors.primaryBackground.copy(alpha = 0f)))))
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.domain
 
+import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.db.Category
 import com.rafaelsoh.dime.data.db.Repeat
 import com.rafaelsoh.dime.data.db.Transaction
@@ -17,6 +18,7 @@ data class TransactionDraft(
     val note: String = "",
     val categoryId: String? = null,
     val repeat: Repeat? = null,
+    val accountId: String = Account.MAIN_ID,
 ) {
     /** Expense and income have their own categories, so switching clears it, as on iOS. */
     fun withIncome(income: Boolean) = if (income == this.income) this else copy(income = income, categoryId = null)
@@ -27,7 +29,7 @@ data class TransactionDraft(
     val missingAmount get() = entry.amount.signum() == 0
 
     /**
-     * What to save. An edit keeps [original]'s id, account and transfer. [category] is the draft's category if it
+     * What to save. An edit keeps [original]'s id and transfer. [category] is the draft's category if it
      * still exists; a blank note takes its name, as on iOS.
      */
     fun toTransaction(original: Transaction?, category: Category?): Transaction {
@@ -41,14 +43,15 @@ data class TransactionDraft(
             note = note.trim().ifEmpty { category?.name.orEmpty() },
             categoryId = category?.id,
             repeat = repeat,
+            accountId = accountId,
         )
     }
 
     /** Whether closing would lose anything: on iOS, the sheet can't be swiped away then. */
     fun hasChanges(original: Transaction?): Boolean = when (original) {
-        null -> !missingAmount || note.isNotBlank()
+        null -> !missingAmount || note.isNotBlank() || accountId != Account.MAIN_ID
         else -> entry.amount.compareTo(original.amount) != 0 || note != original.note || date != original.date ||
-            income != original.income || categoryId != original.categoryId || repeat != original.repeat
+            income != original.income || categoryId != original.categoryId || repeat != original.repeat || accountId != original.accountId
     }
 
     companion object {
@@ -67,6 +70,7 @@ data class TransactionDraft(
                 note = note,
                 categoryId = categoryId,
                 repeat = repeat,
+                accountId = accountId,
             )
         }
     }

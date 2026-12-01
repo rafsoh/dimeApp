@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
@@ -64,6 +63,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.ui.components.glassSource
+import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.data.db.Budget
 import com.rafaelsoh.dime.domain.BudgetLine
 import com.rafaelsoh.dime.domain.BudgetMoney
@@ -118,6 +119,7 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxSize()
+                    .glassSource()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 16.dp, end = 16.dp, top = topEdge + HEADER_HEIGHT + 4.dp, bottom = bottom),
             ) {
@@ -144,19 +146,17 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions) {
         }
 
         // iOS `TabHeader`, over a fade into what scrolls under it.
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().headerFade()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.primaryBackground)
-                    .padding(top = topEdge + 20.dp, bottom = 12.dp, start = 30.dp, end = 30.dp)
+                    .padding(top = topEdge + 20.dp, start = 30.dp, end = 30.dp)
                     .heightIn(min = 44.dp),
             ) {
                 Text(t("Budgets"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.weight(1f).semantics { heading() })
                 GlassIconButton(R.drawable.ic_sf_plus, t("New Budget"), actions::newBudget)
             }
-            Spacer(Modifier.fillMaxWidth().height(24.dp).background(Brush.verticalGradient(listOf(colors.primaryBackground, colors.primaryBackground.copy(alpha = 0f)))))
         }
     }
 

@@ -50,6 +50,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.ui.account.AccountsSheet
+import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.data.backup.BackupSummary
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.data.prefs.Setting
@@ -61,7 +63,7 @@ import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 
 /** The pages Settings opens. */
-enum class SettingsPage { Appearance, Currency, ExchangeRates, NumberEntry, TimeFrames, Upcoming, Haptics, FeatureLab, Backups, Erase }
+enum class SettingsPage { Appearance, Currency, ExchangeRates, NumberEntry, TimeFrames, Upcoming, Haptics, FeatureLab, Backups, Erase, Accounts }
 
 /** Where Settings' links go. */
 enum class Link { ReportBug, FeatureRequest, Rate, Share, FollowDime, FollowRafael, PrivacyPolicy }
@@ -116,7 +118,7 @@ fun SettingsContent(state: SettingsState, page: SettingsPage?, onPage: (Settings
 
     // Number Entry covers the tab bar, as on iOS, so it's over the list rather than in its place.
     AnimatedContent(
-        targetState = page.takeUnless { it == SettingsPage.NumberEntry },
+        targetState = page.takeUnless { it == SettingsPage.NumberEntry || it == SettingsPage.Accounts },
         transitionSpec = {
             val forward = targetState != null
             slideInHorizontally(tween(350)) { if (forward) it else -it / 3 } togetherWith slideOutHorizontally(tween(350)) { if (forward) -it / 3 else it }
@@ -135,9 +137,10 @@ fun SettingsContent(state: SettingsState, page: SettingsPage?, onPage: (Settings
             SettingsPage.FeatureLab -> FeatureLabPage(state, actions, back)
             SettingsPage.Backups -> BackupsPage(state, actions, back)
             SettingsPage.Erase -> ErasePage(actions, back)
-            SettingsPage.NumberEntry -> Unit
+            SettingsPage.Accounts, SettingsPage.NumberEntry -> Unit
         }
     }
+    if (page == SettingsPage.Accounts) AccountsSheet { onPage(null) }
     if (page == SettingsPage.NumberEntry) NumberEntryPage(state, actions) { onPage(null) }
 
     state.export?.let { ExportSheet(it, actions) }
@@ -152,14 +155,15 @@ private fun SettingsList(state: SettingsState, onPage: (SettingsPage?) -> Unit, 
     val topEdge = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     PageHeader(
-        topEdge + HeaderBar + 12.dp,
+        topEdge + HeaderBar,
         { Text(t("Settings"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.padding(start = 10.dp, top = 4.dp).semantics { heading() }) },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .glassSource()
                 .verticalScroll(scroll)
-                .padding(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp + 6.dp, bottom = tabBarClearance()),
+                .padding(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp, bottom = tabBarClearance()),
         ) {
             SectionHeader(t("General"))
             Section {
@@ -184,6 +188,7 @@ private fun SettingsList(state: SettingsState, onPage: (SettingsPage?) -> Unit, 
 
             SectionHeader(t("Data"), Modifier.padding(top = SectionSpacing))
             Section {
+                SettingsRow(R.drawable.ic_sf_banknote, IconColours.leaf, t("Accounts"), { onPage(SettingsPage.Accounts) })
                 SettingsRow(R.drawable.ic_sf_square_grid_2x2_fill, IconColours.indigo, t("Categories"), actions::categories)
                 SettingsRow(R.drawable.ic_sf_clock_arrow_circlepath, IconColours.leaf, t("Backups"), { onPage(SettingsPage.Backups) })
                 SettingsRow(R.drawable.ic_sf_square_and_arrow_down, IconColours.sage, t("Import Data"), actions::importCsv)

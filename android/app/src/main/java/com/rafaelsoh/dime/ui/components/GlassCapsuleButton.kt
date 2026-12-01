@@ -1,7 +1,6 @@
 package com.rafaelsoh.dime.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -37,8 +35,7 @@ fun GlassCapsuleButton(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .height(44.dp)
-            .clip(CircleShape)
-            .background(Dime.colors.glassTint)
+            .glassBackdrop(CircleShape, Dime.colors.glassTint)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
     ) {

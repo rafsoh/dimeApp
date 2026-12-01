@@ -13,6 +13,11 @@ import com.rafaelsoh.dime.domain.LogDay
 import com.rafaelsoh.dime.domain.LogSummary
 import com.rafaelsoh.dime.domain.LogTimeFrame
 import com.rafaelsoh.dime.domain.PeriodSettings
+import com.rafaelsoh.dime.domain.Periods
+import com.rafaelsoh.dime.domain.TimeFrame
+import com.rafaelsoh.dime.domain.amountText
+import com.rafaelsoh.dime.domain.isTransfer
+import com.rafaelsoh.dime.domain.title
 import com.rafaelsoh.dime.domain.TransferRoute
 import com.rafaelsoh.dime.domain.Upcoming
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
@@ -26,6 +31,7 @@ import com.rafaelsoh.dime.domain.upcoming
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,6 +41,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** The log header's total (iOS `logInsightsType`). */
 enum class LogTotal(val raw: Int) {
@@ -62,6 +70,18 @@ data class LogOptions(
     val shownTotal get() = if (incomeTracking) total else LogTotal.Spent
 }
 
+sealed interface LogFilter {
+    data object All : LogFilter
+    data object Expense : LogFilter
+    data object Income : LogFilter
+    data object Transfer : LogFilter
+    data object Recurring : LogFilter
+    data object Upcoming : LogFilter
+    data class Category(val id: String) : LogFilter
+    data class Account(val id: String) : LogFilter
+    data class DateRange(val frame: TimeFrame) : LogFilter
+}
+
 data class LogState(
     /** False until the database has been read, so neither the empty state nor zero totals flash up first. */
     val loaded: Boolean = false,
@@ -78,6 +98,8 @@ data class LogState(
     val options: LogOptions = LogOptions(),
     val now: Instant = Instant.EPOCH,
     val zone: ZoneId = ZoneId.systemDefault(),
+    val query: String = "",
+    val filter: LogFilter = LogFilter.All,
 ) {
     /** Rows name their account once there's one besides Main. */
     val showsAccountNames get() = accountNames.size > 1
@@ -92,19 +114,66 @@ fun logState(
     rates: ExchangeRates?,
     now: Instant,
     zone: ZoneId,
+    query: String = "",
+    filter: LogFilter = LogFilter.All,
 ): LogState {
     val converter = CurrencyConverter(options.currency, rates)
-    val upcoming = if (options.showUpcoming) upcoming(transactions, now, zone, options.upcomingSoonOnly) else emptyList()
+    val categoryById = categories.associateBy { it.id }
+    val accountNames = accounts.associate { it.id to it.name }
+    val routes = transferRoutes(transactions)
+    val term = query.trim()
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(zone)
+    val dateRange = (filter as? LogFilter.DateRange)?.let {
+        Periods.containing(now.atZone(zone).toLocalDate(), it.frame, options.periods)
+    }
+    val matching = transactions.filter { transaction ->
+        val matchesFilter = when (filter) {
+            LogFilter.All, LogFilter.Upcoming, is LogFilter.DateRange -> true
+            LogFilter.Expense -> !transaction.income && !transaction.isTransfer
+            LogFilter.Income -> transaction.income && !transaction.isTransfer
+            LogFilter.Transfer -> transaction.isTransfer
+            LogFilter.Recurring -> transaction.repeat != null
+            is LogFilter.Category -> transaction.categoryId == filter.id
+            is LogFilter.Account -> transaction.accountId == filter.id
+        }
+        matchesFilter && (term.isEmpty() || sequenceOf(
+            transaction.note,
+            transaction.categoryId?.let { categoryById[it]?.let { category -> "${category.emoji} ${category.name}" } },
+            accountNames[transaction.accountId],
+            transaction.transferId?.let { routes[it]?.title(accountNames) },
+            transaction.amount.toPlainString(),
+            transaction.amountText(options.showCents, options.showSign, neutral = transaction.isTransfer),
+            transaction.date.atZone(zone).toLocalDate().toString(),
+            dateFormat.format(transaction.date),
+            transaction.currency,
+        ).filterNotNull().any { it.contains(term, ignoreCase = true) })
+    }
+    val upcomingOnly = filter == LogFilter.Upcoming
+    val upcoming = when {
+        upcomingOnly -> upcoming(matching, now, zone, soon = false)
+        options.showUpcoming -> upcoming(matching, now, zone, options.upcomingSoonOnly)
+        else -> emptyList()
+    }
+    val shownUpcoming = if (dateRange == null) upcoming else upcoming.filter { it.day in dateRange }
+    val logged = when {
+        upcomingOnly -> emptyList()
+        dateRange != null -> matching.filter { it.date.atZone(zone).toLocalDate() in dateRange }
+        else -> matching
+    }
+    val days = logDays(logged, now, zone, converter)
+    val narrowed = filter != LogFilter.All || term.isNotEmpty()
     return LogState(
         loaded = true,
-        isEmpty = transactions.isEmpty(),
-        summary = logSummary(transactions, options.timeFrame, now, zone, options.periods, converter),
-        upcoming = upcoming,
-        upcomingTotal = signedTotal(upcoming.map { it.transaction }, converter),
-        days = logDays(transactions, now, zone, converter),
-        categories = categories.associateBy { it.id },
-        accountNames = accounts.associate { it.id to it.name },
-        transferRoutes = transferRoutes(transactions),
+        isEmpty = if (narrowed) days.isEmpty() && shownUpcoming.isEmpty() else transactions.isEmpty(),
+        query = query,
+        filter = filter,
+        summary = logSummary(logged, options.timeFrame, now, zone, options.periods, converter),
+        upcoming = shownUpcoming,
+        upcomingTotal = signedTotal(shownUpcoming.map { it.transaction }, converter),
+        days = days,
+        categories = categoryById,
+        accountNames = accountNames,
+        transferRoutes = routes,
         converter = converter,
         options = options,
         now = now,
@@ -118,12 +187,30 @@ class LogViewModel(
     rates: ExchangeRates,
     zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
-    val state: StateFlow<LogState> =
-        combine(dao.transactions(), dao.categories(), dao.accounts(), settings.logOptions(), minutes()) { transactions, categories, accounts, options, now ->
-            logState(transactions, categories, accounts, options, rates, now, zone)
-        }
-            .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState())
+    private val query = MutableStateFlow("")
+    private val filter = MutableStateFlow<LogFilter>(LogFilter.All)
+    private class Rows(val transactions: List<Transaction>, val categories: List<Category>, val accounts: List<Account>)
+
+    val state: StateFlow<LogState> = combine(
+        combine(dao.transactions(), dao.categories(), dao.accounts(), ::Rows),
+        settings.logOptions(),
+        minutes(),
+        query,
+        filter,
+    ) { rows, options, now, query, filter ->
+        val activeFilter = when (filter) {
+            is LogFilter.Account -> filter.takeIf { rows.accounts.any { account -> account.id == it.id } }
+            is LogFilter.Category -> filter.takeIf { rows.categories.any { category -> category.id == it.id } }
+            else -> filter
+        } ?: LogFilter.All
+        logState(rows.transactions, rows.categories, rows.accounts, options, rates, now, zone, query, activeFilter)
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState())
+
+    fun search(text: String) { query.value = text }
+
+    fun setFilter(selected: LogFilter) { filter.value = selected }
 
     fun setTimeFrame(frame: LogTimeFrame) = viewModelScope.launch { settings.set(Keys.logInsightsTimeFrame, frame.raw) }
 

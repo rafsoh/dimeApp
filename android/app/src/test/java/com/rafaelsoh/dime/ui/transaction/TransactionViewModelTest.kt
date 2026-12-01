@@ -80,6 +80,18 @@ class TransactionViewModelTest {
     private val expenseLeg = Transaction(id = "OUT", amount = BigDecimal("50"), currency = "SGD", income = false, date = date, transferId = "TR")
     private val incomeLeg = expenseLeg.copy(id = "IN", income = true, accountId = savings.id)
 
+    @Test fun savingAnExpenseUsesTheSelectedAccountAndCloses() = runTest {
+        dao.save(savings)
+        val viewModel = TransactionViewModel(dao, settings, editingId = null)
+        viewModel.loaded()
+
+        viewModel.edit { it.copy(entry = it.entry.type(5), accountId = savings.id) }
+        assertTrue(viewModel.save())
+        viewModel.closed()
+
+        assertEquals(savings.id, dao.transactions().first().single().accountId)
+    }
+
     @Test fun editingATransferChangesBothLegs() = runTest {
         dao.save(savings)
         dao.saveTransfer(expenseLeg, incomeLeg)

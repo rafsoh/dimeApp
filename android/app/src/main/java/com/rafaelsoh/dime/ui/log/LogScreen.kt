@@ -1,6 +1,14 @@
 package com.rafaelsoh.dime.ui.log
 
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +25,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,11 +58,17 @@ import com.rafaelsoh.dime.ui.components.CategoryIcon
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.DayHeader
 import com.rafaelsoh.dime.ui.components.EmptyStateView
+import com.rafaelsoh.dime.ui.components.GlassIconButton
+import com.rafaelsoh.dime.ui.components.glass
+import com.rafaelsoh.dime.ui.components.glassTint
+import com.rafaelsoh.dime.ui.components.glassSource
+import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.ui.components.RowAction
 import com.rafaelsoh.dime.ui.components.TransactionRow
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.appFont
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
@@ -66,6 +87,8 @@ fun LogScreen(onEdit: (String) -> Unit) {
         onStopRepeating = { viewModel.stopRepeating(it) },
         onTimeFrame = { viewModel.setTimeFrame(it) },
         onTotal = { viewModel.setTotal(it) },
+        onSearch = viewModel::search,
+        onFilter = viewModel::setFilter,
     )
 }
 
@@ -80,15 +103,33 @@ fun LogContent(
     onStopRepeating: (Transaction) -> Unit,
     onTimeFrame: (LogTimeFrame) -> Unit,
     onTotal: (LogTotal) -> Unit,
+    onSearch: (String) -> Unit = {},
+    onFilter: (LogFilter) -> Unit = {},
 ) {
     val colors = Dime.colors
     val topEdge = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = tabBarClearance()
+    var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
+    var text by rememberSaveable { mutableStateOf(state.query) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val closeSearch = {
+        keyboard?.hide()
+        searching = false
+        text = ""
+        onSearch("")
+    }
+    BackHandler(enabled = searching, onBack = closeSearch)
 
     Box(Modifier.fillMaxSize().background(colors.primaryBackground)) {
         when {
             !state.loaded -> Unit
-            state.isEmpty -> EmptyStateView(R.drawable.ic_sf_tray, "No logs yet", Modifier.padding(top = topEdge, bottom = bottom))
+            state.isEmpty -> EmptyStateView(
+                R.drawable.ic_sf_tray,
+                t(if (state.query.isNotBlank() || state.filter != LogFilter.All) "No entries found." else "No logs yet"),
+                Modifier.imePadding().padding(top = topEdge + HEADER_HEIGHT, bottom = bottom),
+            )
             else -> {
                 var deletion by remember { mutableStateOf<Deletion?>(null) }
                 val actions = remember(onEdit, onDelete, onStopRepeating) { RowActions(onEdit, onDelete, onStopRepeating, ask = { deletion = it }) }
@@ -97,7 +138,7 @@ fun LogContent(
                 val context = LocalContext.current
                 val time = remember(context, state.zone) { DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone(state.zone) } }
 
-                LazyColumn(contentPadding = PaddingValues(top = topEdge + HEADER_HEIGHT, bottom = bottom), modifier = Modifier.fillMaxSize()) {
+                LazyColumn(contentPadding = PaddingValues(top = topEdge + HEADER_HEIGHT, bottom = bottom), modifier = Modifier.fillMaxSize().imePadding().glassSource()) {
                     item(key = "summary") { LogSummaryHeader(state, onTimeFrame, onTotal, Modifier.padding(bottom = 8.dp)) }
 
                     if (state.upcoming.isNotEmpty()) {
@@ -123,17 +164,6 @@ fun LogContent(
                     }
                 }
 
-                // iOS's header bar, where search and the filter (not ported yet) go, over a fade into the list.
-                Column(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.fillMaxWidth().height(topEdge + HEADER_HEIGHT).background(colors.primaryBackground))
-                    Spacer(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(24.dp)
-                            .background(Brush.verticalGradient(listOf(colors.primaryBackground, colors.primaryBackground.copy(alpha = 0f)))),
-                    )
-                }
-
                 deletion?.let {
                     ConfirmationSheet(
                         title = if (it.stopsRepeating) "Stop Recurring?" else t("Delete '%@'?", it.title),
@@ -148,7 +178,60 @@ fun LogContent(
                 }
             }
         }
+        if (state.loaded) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .headerFade()
+                    .padding(start = 20.dp, end = 20.dp, top = topEdge + 20.dp)
+                    .height(44.dp),
+            ) {
+                if (searching) {
+                    val style = appFont(17)
+                    BasicTextField(
+                        value = text,
+                        onValueChange = {
+                            text = it
+                            onSearch(it)
+                        },
+                        textStyle = style.copy(color = colors.primaryText),
+                        singleLine = true,
+                        cursorBrush = SolidColor(colors.primaryText),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .glass(CircleShape)
+                            .padding(horizontal = 16.dp)
+                            .focusRequester(focus),
+                        decorationBox = { field ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (text.isEmpty()) Text(t("Search"), color = colors.subtitleText, style = style)
+                                field()
+                            }
+                        },
+                    )
+                    LaunchedEffect(Unit) {
+                        focus.requestFocus()
+                        keyboard?.show()
+                    }
+                    GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), closeSearch)
+                } else {
+                    GlassIconButton(R.drawable.ic_search, t("Search"), { searching = true })
+                    Spacer(Modifier.weight(1f))
+                    GlassIconButton(
+                        R.drawable.ic_filter,
+                        t("Filter"),
+                        { filtering = true },
+                        tint = if (state.filter == LogFilter.All) colors.glassTint else colors.primaryText.copy(alpha = 0.22f),
+                    )
+                }
+            }
+        }
     }
+    if (filtering) LogFilterSheet(state, onFilter, onDismiss = { filtering = false })
 }
 
 /** The header bar: 20 points below the status bar, 44 tall, and 12 above the list. */
