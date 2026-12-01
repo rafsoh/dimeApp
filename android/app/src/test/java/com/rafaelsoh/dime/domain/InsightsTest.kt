@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.domain
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelsoh.dime.data.db.Repeat
 import com.rafaelsoh.dime.data.db.RepeatUnit
 import com.rafaelsoh.dime.data.db.Transaction
@@ -11,12 +12,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
 
+/** On Robolectric for Android's ICU, which words when a recurring charge is due. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36])
 class InsightsTest {
     private val zone = ZoneId.of("Asia/Singapore")
     /** A Tuesday evening; weeks start on Sunday, so this week is 9 to 15 February. */
@@ -164,6 +170,8 @@ class InsightsTest {
         assertEquals("In 2 days", charge.due(day("2025-02-11")))
         assertEquals("Tomorrow", charge.due(day("2025-02-12")))
         assertEquals("Today", charge.due(day("2025-02-13")))
+        assertEquals("In 2 Tagen", charge.due(day("2025-02-11"), Locale.GERMAN))
+        assertEquals("Morgen", charge.due(day("2025-02-12"), Locale.GERMAN))
         assertEquals("13 Feb", charge.due(day("2025-01-01"), us))
         assertAmount("15", charge.monthly)
         assertAmount("30", charge.total(day("2025-02-01"), day("2025-03-14")))

@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.budget
 
+import android.icu.text.ListFormatter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelsoh.dime.data.db.Account
@@ -27,6 +28,7 @@ import com.rafaelsoh.dime.domain.reaches
 import com.rafaelsoh.dime.domain.rolloverNotice
 import com.rafaelsoh.dime.domain.scope
 import com.rafaelsoh.dime.domain.span
+import com.rafaelsoh.dime.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -154,7 +156,10 @@ fun budgetState(
             hasPrevious = budget.reaches(route.offset + 1, earliest, now, zone),
             hasNext = budget.reaches(route.offset - 1, earliest, now, zone),
             days = logDays(card.figures.transactions, now, zone, converter),
-            accounts = budget.scope(accountIds)?.let { scope -> accounts.filter { it.id in scope }.map { it.name }.joinedAsList()?.let { "Only $it" } },
+            // "Only Card and Cash", listed in the user's language.
+            accounts = budget.scope(accountIds)?.let { scope ->
+                accounts.filter { it.id in scope }.map { it.name }.takeIf { it.isNotEmpty() }?.let { t("Only %@", ListFormatter.getInstance().format(it)) }
+            },
         )
     }
 
@@ -188,13 +193,6 @@ fun budgetState(
         now = now,
         zone = zone,
     )
-}
-
-/** "Card", "Card and Cash", "Card, Cash and Savings"; null for none. */
-private fun List<String>.joinedAsList(): String? = when (size) {
-    0 -> null
-    1 -> first()
-    else -> dropLast(1).joinToString(", ") + " and " + last()
 }
 
 /** What the tab's screens can do; each does nothing by default, for previews and screenshots. */

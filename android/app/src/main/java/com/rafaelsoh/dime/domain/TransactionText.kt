@@ -4,6 +4,7 @@ import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.currency.ConversionReport
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.MoneyTotal
+import com.rafaelsoh.dime.t
 import java.math.BigDecimal
 
 // How transactions and totals read on screen, worded as on iOS.
@@ -24,9 +25,9 @@ fun TransferRoute.title(accountNames: Map<String, String>) =
 /** Its note, or when it has none, a transfer's [transferTitle], or "Expense" or "Income". */
 fun Transaction.displayTitle(transferTitle: String?): String = note.trim().ifEmpty {
     when {
-        isTransfer -> transferTitle ?: "Transfer"
-        income -> "Income"
-        else -> "Expense"
+        isTransfer -> transferTitle ?: t("Transfer")
+        income -> t("Income")
+        else -> t("Expense")
     }
 }
 
@@ -39,7 +40,7 @@ fun Transaction.amountText(showCents: Boolean, showSign: Boolean, neutral: Boole
 /** "≈ $12.30" in the main currency, for a transaction in another currency; null for one in the main currency. */
 fun Transaction.convertedAmountText(converter: CurrencyConverter, showCents: Boolean): String? {
     if (converter.isMainCurrency(currency)) return null
-    val converted = converter.convert(amount, currency, date) ?: return "No exchange rate yet"
+    val converted = converter.convert(amount, currency, date) ?: return t("No exchange rate yet")
     return "≈ " + Money.format(converted, converter.mainCurrency, showCents)
 }
 
@@ -50,7 +51,7 @@ fun MoneyTotal.signedText(currency: String, showCents: Boolean): String {
 }
 
 /** "2 excluded" when a total leaves out amounts without a rate, otherwise null. */
-val ConversionReport.note get() = if (excludedCount > 0) "$excludedCount excluded" else null
+val ConversionReport.note get() = if (excludedCount > 0) t("%lld excluded", excludedCount) else null
 
 /** [total] with "≈ " when it's approximate, and how many amounts it leaves out. */
 fun ConversionReport.marking(total: String): String {

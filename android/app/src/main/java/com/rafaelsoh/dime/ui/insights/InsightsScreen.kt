@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.domain.InsightsPeriod
 import com.rafaelsoh.dime.domain.InsightsTimeFrame
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.EmptyStateView
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
@@ -120,7 +121,7 @@ fun InsightsContent(state: InsightsState, onStep: (Int) -> Unit, onTimeFrame: (I
                     .padding(start = 30.dp, end = 30.dp, top = topEdge + 20.dp, bottom = 12.dp)
                     .heightIn(min = 44.dp),
             ) {
-                Text("Insights", style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.semantics { heading() })
+                Text(t("Insights"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.semantics { heading() })
             }
             Spacer(
                 Modifier
@@ -140,6 +141,14 @@ fun InsightsContent(state: InsightsState, onStep: (Int) -> Unit, onTimeFrame: (I
 /** The header: 20 points below the status bar, 44 tall, and 12 above the cards. */
 private val HEADER_HEIGHT = 20.dp + 44.dp + 12.dp
 
+/** The time frame menu's "week", "month" or "year" (iOS `ChartTimeFrame`). */
+private val InsightsTimeFrame.menuTitle
+    get() = when (this) {
+        InsightsTimeFrame.Week -> t("week")
+        InsightsTimeFrame.Month -> t("month")
+        InsightsTimeFrame.Year -> t("year")
+    }
+
 /** A calendar button for the time frame, beside iOS's `GlassStepperCapsule` stepping through the periods. */
 @Composable
 private fun PeriodBar(period: InsightsPeriod, state: InsightsState, onStep: (Int) -> Unit, onTimeFrame: (InsightsTimeFrame) -> Unit, modifier: Modifier) {
@@ -150,11 +159,11 @@ private fun PeriodBar(period: InsightsPeriod, state: InsightsState, onStep: (Int
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Box {
-            GlassIconButton(R.drawable.ic_sf_calendar, "Time frame", { pickTimeFrame = true }, Modifier.background(Dime.colors.primaryBackground, CircleShape))
+            GlassIconButton(R.drawable.ic_sf_calendar, t("Time frame"), { pickTimeFrame = true }, Modifier.background(Dime.colors.primaryBackground, CircleShape))
             if (pickTimeFrame) {
                 GlassPopoverMenu(onDismiss = { pickTimeFrame = false }, alignment = Alignment.Start, above = true) {
                     InsightsTimeFrame.entries.forEach { frame ->
-                        GlassPopoverRow(frame.title, selected = frame == period.timeFrame, onClick = {
+                        GlassPopoverRow(frame.menuTitle, selected = frame == period.timeFrame, onClick = {
                             pickTimeFrame = false
                             onTimeFrame(frame)
                         })

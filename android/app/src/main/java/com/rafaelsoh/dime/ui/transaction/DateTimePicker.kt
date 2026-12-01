@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.domain.PeriodSettings
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.DimeSheet
 import com.rafaelsoh.dime.ui.components.SheetConfirmButton
 import com.rafaelsoh.dime.ui.components.SheetHeader
@@ -81,7 +82,7 @@ internal fun DateTimePickerSheet(
     val scope = rememberCoroutineScope()
     DimeSheet(onDismiss) { dismiss ->
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
-            SheetHeader("Date & Time", dismiss) { SheetConfirmButton("Done", dismiss) }
+            SheetHeader("Date & Time", dismiss) { SheetConfirmButton(t("Done"), dismiss) }
             GlassDatePicker(
                 selection = date,
                 today = today,
@@ -220,7 +221,7 @@ private fun TimeRow(time: LocalTime, onTimeChange: (LocalTime) -> Unit, modifier
     var picking by rememberSaveable { mutableStateOf(false) }
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp)) {
-        Text("Time", style = appFont(18.5.sp, FontWeight.Medium), color = colors.primaryText, maxLines = 1)
+        Text(t("Time"), style = appFont(18.5.sp, FontWeight.Medium), color = colors.primaryText, maxLines = 1)
         Spacer(Modifier.weight(1f))
         Text(
             time.format(DateTimeFormatter.ofPattern(if (is24Hour) "H:mm" else "h:mm a")),
@@ -261,7 +262,7 @@ private fun TimeRow(time: LocalTime, onTimeChange: (LocalTime) -> Unit, modifier
                     ),
                 )
                 Text(
-                    "Done",
+                    t("Done"),
                     style = appFont(17, FontWeight.SemiBold),
                     color = colors.primaryText,
                     modifier = Modifier

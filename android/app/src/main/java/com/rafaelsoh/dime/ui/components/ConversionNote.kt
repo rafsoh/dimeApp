@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.rafaelsoh.dime.domain.currency.ConversionReport
 import com.rafaelsoh.dime.domain.note
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 
@@ -21,7 +22,7 @@ fun ConversionNote(report: ConversionReport, modifier: Modifier = Modifier) {
         color = Dime.colors.subtitleText,
         maxLines = 1,
         modifier = modifier.semantics {
-            contentDescription = "${report.excludedCount} transactions have no exchange rate yet and are left out"
+            contentDescription = t("%lld transactions have no exchange rate yet and are left out", report.excludedCount)
         },
     )
 }

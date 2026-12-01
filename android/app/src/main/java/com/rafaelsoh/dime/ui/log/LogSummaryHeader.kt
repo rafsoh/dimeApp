@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.domain.LogTimeFrame
 import com.rafaelsoh.dime.domain.Money
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.ConversionNote
 import com.rafaelsoh.dime.ui.components.GlassCapsuleButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
@@ -41,10 +42,10 @@ import java.math.RoundingMode
 
 private val LogTimeFrame.title
     get() = when (this) {
-        LogTimeFrame.Today -> "today"
-        LogTimeFrame.Week -> "this week"
-        LogTimeFrame.Month -> "this month"
-        LogTimeFrame.Year -> "this year"
+        LogTimeFrame.Today -> t("today")
+        LogTimeFrame.Week -> t("this week")
+        LogTimeFrame.Month -> t("this month")
+        LogTimeFrame.Year -> t("this year")
         LogTimeFrame.AllTime -> "all time"
     }
 
@@ -88,9 +89,9 @@ internal fun LogSummaryHeader(state: LogState, onTimeFrame: (LogTimeFrame) -> Un
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val style = appFont(20, FontWeight.Medium)
                     val heading = when (shown) {
-                        LogTotal.Net -> "Net total"
-                        LogTotal.Income -> "Earned"
-                        LogTotal.Spent -> "Spent"
+                        LogTotal.Net -> t("Net total")
+                        LogTotal.Income -> t("Earned")
+                        LogTotal.Spent -> t("Spent")
                     }
                     Text(heading, style = style, color = colors.subtitleText, maxLines = 1)
                     Box {
@@ -124,7 +125,7 @@ internal fun LogSummaryHeader(state: LogState, onTimeFrame: (LogTimeFrame) -> Un
 
                 if (pickTotal) {
                     GlassPopoverMenu(onDismiss = { pickTotal = false }) {
-                        listOf(LogTotal.Spent to "Total Spent", LogTotal.Income to "Total Income", LogTotal.Net to "Net Total")
+                        listOf(LogTotal.Spent to t("Total Spent"), LogTotal.Income to t("Total Income"), LogTotal.Net to t("Net Total"))
                             .filter { it.first != options.total }
                             .forEach { (choice, title) ->
                                 GlassPopoverRow(title, onClick = {

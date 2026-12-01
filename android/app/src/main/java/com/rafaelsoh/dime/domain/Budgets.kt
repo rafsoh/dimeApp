@@ -7,6 +7,7 @@ import com.rafaelsoh.dime.data.db.Category
 import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.MoneyTotal
+import com.rafaelsoh.dime.t
 import java.math.BigDecimal
 import java.math.MathContext
 import java.text.NumberFormat
@@ -202,12 +203,12 @@ private val BudgetSnapshot.running get() = status != BudgetStatus.Over && status
 /** "left", "over" or "under", after a tile's amount. */
 val BudgetSnapshot.resultWord: String
     get() = when {
-        status == BudgetStatus.Ended -> if (isOver) "over" else "under"
-        isOver -> "over"
-        else -> "left"
+        status == BudgetStatus.Ended -> if (isOver) t("over") else "under"
+        isOver -> t("over")
+        else -> t("left")
     }
 
-fun BudgetSnapshot.overallAmountWord(f: BudgetMoney) = if (running) "left of ${f.whole(amount)}" else resultWord
+fun BudgetSnapshot.overallAmountWord(f: BudgetMoney) = if (running) t("left of %@", f.whole(amount)) else resultWord
 
 val BudgetSnapshot.overallTrailing get() = if (status == BudgetStatus.Ended) "${span.name()} · ended" else span.toGo
 
@@ -236,10 +237,10 @@ private val HALF_CENT = BigDecimal("0.005")
 fun BudgetSnapshot.rolloverText(f: BudgetMoney): String? {
     val carry = carryIn ?: return null
     return when {
-        carry >= HALF_CENT -> "+${f.money(carry)} rolled over"
-        carry <= HALF_CENT.negate() -> "−${f.money(carry)} rolled over"
-        span.isCurrent -> "Leftover rolls over ${span.resetText()}"
-        else -> "Nothing rolled over"
+        carry >= HALF_CENT -> t("+%@ rolled over", f.money(carry))
+        carry <= HALF_CENT.negate() -> t("−%@ rolled over", f.money(carry))
+        span.isCurrent -> t("Leftover rolls over %@", span.resetText())
+        else -> t("Nothing rolled over")
     }
 }
 
@@ -247,7 +248,7 @@ fun BudgetSnapshot.rolloverText(f: BudgetMoney): String? {
 fun BudgetSnapshot.rolloverSummary(f: BudgetMoney): String? {
     val carry = carryIn?.takeIf { it.abs() >= HALF_CENT } ?: return null
     val total = (if (amount.signum() < 0) "−" else "") + f.money(amount)
-    return "${f.whole(base)} budget ${if (carry.signum() < 0) "−" else "+"} ${f.money(carry)} = $total"
+    return t("%@ budget %@ %@ = %@", f.whole(base), if (carry.signum() < 0) "−" else "+", f.money(carry), total)
 }
 
 // Rollover

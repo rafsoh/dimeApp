@@ -73,6 +73,7 @@ import com.rafaelsoh.dime.domain.overallAmountWord
 import com.rafaelsoh.dime.domain.rolloverSummary
 import com.rafaelsoh.dime.domain.rolloverText
 import com.rafaelsoh.dime.domain.signedText
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.CategoryIcon
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.ConversionNote
@@ -151,8 +152,8 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
 
     deletion?.let { transaction ->
         ConfirmationSheet(
-            title = "Delete '${transaction.displayTitle(null)}'?",
-            message = "This action cannot be undone.",
+            title = t("Delete '%@'?", transaction.displayTitle(null)),
+            message = t("This action cannot be undone."),
             onConfirm = {
                 deletion = null
                 actions.deleteTransaction(transaction)
@@ -167,7 +168,7 @@ private fun DetailHeader(title: String, isCategory: Boolean, onClose: () -> Unit
     var menu by remember { mutableStateOf(false) }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(44.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            GlassIconButton(R.drawable.ic_sf_xmark, "Close", onClose)
+            GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose)
             Spacer(Modifier.weight(1f))
             Box {
                 GlassIconButton(R.drawable.ic_sf_ellipsis, "More", { menu = true })
@@ -328,7 +329,7 @@ private fun Transactions(detail: BudgetDetail, state: BudgetState, actions: Budg
             DayHeader(dayLabel(day.day, today).uppercase(), day.total?.signedText(options.currency, options.showCents).orEmpty(), Modifier.padding(horizontal = 10.dp))
             day.transactions.forEach { transaction ->
                 val category = transaction.categoryId?.let { state.categories[it] }
-                val subtitle = (if (options.swapTimeLabel) category?.name ?: "No Category" else time.format(Date.from(transaction.date))) +
+                val subtitle = (if (options.swapTimeLabel) category?.name ?: t("No Category") else time.format(Date.from(transaction.date))) +
                     if (showsAccounts) " · " + state.accountNames[transaction.accountId].orEmpty() else ""
                 TransactionRow(
                     title = transaction.displayTitle(null),
@@ -339,7 +340,7 @@ private fun Transactions(detail: BudgetDetail, state: BudgetState, actions: Budg
                     icon = { CategoryIcon(category, income = false) },
                     repeating = transaction.repeat != null,
                     onClick = { actions.editTransaction(transaction.id) },
-                    actions = listOf(RowAction("Edit") { actions.editTransaction(transaction.id) }, RowAction("Delete") { ask(transaction) }),
+                    actions = listOf(RowAction(t("Edit")) { actions.editTransaction(transaction.id) }, RowAction(t("Delete")) { ask(transaction) }),
                     onSwipeDelete = { confirmed -> if (confirmed) actions.deleteTransaction(transaction) else ask(transaction) },
                 )
             }

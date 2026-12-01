@@ -1,17 +1,26 @@
 package com.rafaelsoh.dime.domain
 
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelsoh.dime.Strings
 import com.rafaelsoh.dime.data.db.Budget
 import com.rafaelsoh.dime.data.db.BudgetPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
+/** On Robolectric to load the English text: the period after "every" has a symbolic key. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36])
 class BudgetDraftTest {
     private val zone = ZoneId.of("Asia/Singapore")
     // A Tuesday.
@@ -22,6 +31,8 @@ class BudgetDraftTest {
         BudgetDraft.new("USD", decimalPoint = true, today, PeriodSettings()).let { draft ->
             draft.copy(entry = amount.fold(draft.entry) { entry, key -> if (key == '.') entry.point() else entry.type(key.digitToInt()) }, period = period)
         }
+
+    @Before fun english() = Strings.load(ApplicationProvider.getApplicationContext<android.content.Context>().assets, Locale.ENGLISH)
 
     private fun midnight(day: LocalDate) = day.atStartOfDay(zone).toInstant()
 

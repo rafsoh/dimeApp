@@ -38,6 +38,7 @@ import com.rafaelsoh.dime.domain.displayTitle
 import com.rafaelsoh.dime.domain.isTransfer
 import com.rafaelsoh.dime.domain.signedText
 import com.rafaelsoh.dime.domain.title
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.CategoryIcon
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.DayHeader
@@ -101,7 +102,7 @@ fun LogContent(
 
                     if (state.upcoming.isNotEmpty()) {
                         item(key = "upcoming") {
-                            DayHeader("UPCOMING", state.upcomingTotal?.signedText(state.options.currency, state.options.showCents).orEmpty(), Modifier.padding(horizontal = 30.dp))
+                            DayHeader(t("UPCOMING"), state.upcomingTotal?.signedText(state.options.currency, state.options.showCents).orEmpty(), Modifier.padding(horizontal = 30.dp))
                         }
                         items(state.upcoming, key = { "upcoming-${it.transaction.id}" }) {
                             LogRow(it.transaction, state, actions, time, upcomingDay.format(it.day).uppercase())
@@ -135,9 +136,9 @@ fun LogContent(
 
                 deletion?.let {
                     ConfirmationSheet(
-                        title = if (it.stopsRepeating) "Stop Recurring?" else "Delete '${it.title}'?",
-                        message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else "This action cannot be undone.",
-                        destructiveTitle = if (it.stopsRepeating) "Confirm" else "Delete",
+                        title = if (it.stopsRepeating) "Stop Recurring?" else t("Delete '%@'?", it.title),
+                        message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else t("This action cannot be undone."),
+                        destructiveTitle = if (it.stopsRepeating) "Confirm" else t("Delete"),
                         onConfirm = {
                             deletion = null
                             if (it.stopsRepeating) onStopRepeating(it.transaction) else onDelete(it.transaction)
@@ -179,7 +180,7 @@ private fun LazyItemScope.LogRow(
 
     val subtitle = when {
         future -> upcomingDay
-        options.swapTimeLabel -> if (transaction.isTransfer) "Transfer" else category?.name ?: "No Category"
+        options.swapTimeLabel -> if (transaction.isTransfer) t("Transfer") else category?.name ?: t("No Category")
         else -> time.format(Date.from(transaction.date))
     } + when {
         // A transfer without a note is already titled with its accounts.
@@ -205,8 +206,8 @@ private fun LazyItemScope.LogRow(
         onClick = { actions.onEdit(transaction.id) },
         actions = buildList {
             if (transaction.repeat != null) add(RowAction("Stop Recurring") { actions.onStopRepeating(transaction) })
-            add(RowAction("Edit") { actions.onEdit(transaction.id) })
-            if (!stopsRepeating) add(RowAction("Delete", delete))
+            add(RowAction(t("Edit")) { actions.onEdit(transaction.id) })
+            if (!stopsRepeating) add(RowAction(t("Delete"), delete))
         },
         onSwipeDelete = { confirmed ->
             when {

@@ -47,6 +47,7 @@ import com.rafaelsoh.dime.domain.InsightsFormatter
 import com.rafaelsoh.dime.domain.amountText
 import com.rafaelsoh.dime.domain.convertedAmountText
 import com.rafaelsoh.dime.domain.displayTitle
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.CategoryIcon
 import com.rafaelsoh.dime.ui.components.ConversionNote
 import com.rafaelsoh.dime.ui.components.TransactionRow
@@ -152,7 +153,7 @@ private fun SpentCard(dashboard: InsightsDashboard, formatter: InsightsFormatter
         Column {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CardTitle("Spent", Modifier.alignByBaseline())
+                    CardTitle(t("Spent"), Modifier.alignByBaseline())
                     Spacer(Modifier.weight(1f))
                     if (!hasFooter) labels()
                 }
@@ -178,7 +179,7 @@ private fun CashFlowCard(dashboard: InsightsDashboard, formatter: InsightsFormat
     InsightsCard(PaddingValues(16.dp)) {
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CashFlowFigure("Income", dashboard.income, "", formatter)
+                CashFlowFigure(t("Income"), dashboard.income, "", formatter)
                 CashFlowFigure("Net", net.abs(), if (net.signum() < 0) "−" else "+", formatter)
             }
             dashboard.cashFlow?.let { cashFlow ->
@@ -233,14 +234,14 @@ private fun ShareBar(categories: List<CategoryTotal>, state: InsightsState) {
 private fun CategoryRow(total: CategoryTotal, state: InsightsState, onClick: () -> Unit) {
     val colors = Dime.colors
     val category = state.category(total.slice.categoryId)
-    val name = category?.name ?: NO_CATEGORY
+    val name = category?.name ?: t("No Category")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "$name, ${state.formatter.string(total.amount)}, ${total.percent} percent of spending" }
+            .semantics { contentDescription = t("%@, %@, %lld percent of spending", name, state.formatter.string(total.amount), total.percent) }
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .defaultMinSize(minHeight = 52.dp),
     ) {
@@ -300,9 +301,6 @@ internal fun InsightsTransactionRow(transaction: Transaction, subtitle: String, 
         modifier = modifier,
     )
 }
-
-/** iOS `Uncategorised.name`. */
-internal const val NO_CATEGORY = "No Category"
 
 internal fun InsightsState.category(id: String?) = id?.let { categories[it] }
 

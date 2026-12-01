@@ -4,6 +4,7 @@ import com.rafaelsoh.dime.data.db.Budget
 import com.rafaelsoh.dime.data.db.BudgetPeriod
 import com.rafaelsoh.dime.data.db.newId
 import com.rafaelsoh.dime.data.db.normalized
+import com.rafaelsoh.dime.t
 import java.math.BigDecimal
 import java.math.MathContext
 import java.text.NumberFormat
@@ -100,8 +101,14 @@ data class BudgetDraft(
         }.format(entry.amount)
     }
 
-    /** "week", "month" … after "every". */
-    val periodText get() = period.noun
+    /** "day", "week" … after "every" (iOS's "weekNewBudget" and so on). */
+    val periodText: String
+        get() = when (period) {
+            BudgetPeriod.Day -> "day"
+            BudgetPeriod.Week -> t("weekNewBudget")
+            BudgetPeriod.Month -> t("monthNewBudget")
+            BudgetPeriod.Year -> t("yearNewBudget")
+        }
 
     /** After "starting": a weekday, "the 1st", or a date. Empty for daily budgets, which have no start. */
     fun startText(locale: Locale = Locale.getDefault()): String = when (period) {
@@ -153,11 +160,14 @@ fun ordinal(day: Int): String = day.toString() + when {
     else -> "th"
 }
 
-/** "day", "week", "month" or "year". */
-val BudgetPeriod.noun get() = name.lowercase()
-
 /** The period menu's "Daily", "Weekly", "Monthly" or "Yearly" (iOS `BudgetTimeFrame`). */
-val BudgetPeriod.adjective get() = if (this == BudgetPeriod.Day) "Daily" else name + "ly"
+val BudgetPeriod.adjective: String
+    get() = when (this) {
+        BudgetPeriod.Day -> t("Daily")
+        BudgetPeriod.Week -> t("Weekly")
+        BudgetPeriod.Month -> t("Monthly")
+        BudgetPeriod.Year -> t("Yearly")
+    }
 
 /** The alert before saving an edit that starts, stops or changes rollover (iOS `RolloverNotice`). */
 data class RolloverNotice(val title: String, val message: String, val confirm: String, val destructive: Boolean)
@@ -169,7 +179,7 @@ data class RolloverNotice(val title: String, val message: String, val confirm: S
 fun rolloverNotice(draft: BudgetDraft, original: Budget?, carry: BigDecimal, today: LocalDate, zone: ZoneId, money: BudgetMoney): RolloverNotice? {
     original ?: return null
     val hasCarry = carry.abs() >= BigDecimal("0.005")
-    val carryPhrase = if (carry.signum() < 0) "${money.money(carry)} overspend" else "${money.money(carry)} left over"
+    val carryPhrase = if (carry.signum() < 0) t("%@ overspend", money.money(carry)) else t("%@ left over", money.money(carry))
     val currentStart = original.currentStart(today, zone).atStartOfDay(zone).toInstant()
     // Rollover that began this period has nothing earlier to keep or lose.
     val startedThisPeriod = original.rolloverAnchor?.let { it >= currentStart } ?: false
@@ -178,41 +188,41 @@ fun rolloverNotice(draft: BudgetDraft, original: Budget?, carry: BigDecimal, tod
     return when (draft.rolloverChange(original, today, zone)) {
         RolloverChange.Unchanged -> null
         RolloverChange.Start -> RolloverNotice(
-            "Rollover starts this period",
-            "What's left at the end of this period, or overspent, carries into the next one. Earlier periods aren't counted.",
-            "Turn On Rollover",
+            t("Rollover starts this period"),
+            t("What's left at the end of this period, or overspent, carries into the next one. Earlier periods aren't counted."),
+            t("Turn On Rollover"),
             destructive = false,
         )
         RolloverChange.Stop -> RolloverNotice(
-            "Turn off rollover?",
-            if (hasCarry) "The $carryPhrase from earlier periods will be cleared. Turning rollover back on starts fresh."
-            else "Leftovers will stop carrying over. Turning rollover back on starts fresh.",
-            "Turn Off",
+            t("Turn off rollover?"),
+            if (hasCarry) t("The %@ from earlier periods will be cleared. Turning rollover back on starts fresh.", carryPhrase)
+            else t("Leftovers will stop carrying over. Turning rollover back on starts fresh."),
+            t("Turn Off"),
             destructive = true,
         )
         RolloverChange.Reset -> if (!hasCarry && startedThisPeriod) null else RolloverNotice(
-            "Reset rollover?",
+            t("Reset rollover?"),
             when {
-                hasCarry && typeChanged -> "Changing how often this budget repeats clears the $carryPhrase from earlier periods. Rollover starts again from this period."
-                hasCarry -> "Changing the category clears the $carryPhrase from earlier periods. Rollover starts again from this period."
-                typeChanged -> "Changing how often this budget repeats restarts rollover from this period."
-                else -> "Changing the category restarts rollover from this period."
+                hasCarry && typeChanged -> t("Changing how often this budget repeats clears the %@ from earlier periods. Rollover starts again from this period.", carryPhrase)
+                hasCarry -> t("Changing the category clears the %@ from earlier periods. Rollover starts again from this period.", carryPhrase)
+                typeChanged -> t("Changing how often this budget repeats restarts rollover from this period.")
+                else -> t("Changing the category restarts rollover from this period.")
             },
-            "Save",
+            t("Save"),
             destructive = true,
         )
         RolloverChange.LockIn -> if (!hasCarry && startedThisPeriod) null else {
             val amountChanged = original.amount.compareTo(draft.entry.amount) != 0
             val startChanged = original.currentStart(today, zone) != draft.period.startOfPeriod(draft.start(today), today)
             val first = when {
-                amountChanged && startChanged -> "Your changes apply from this period on, and earlier periods keep their old settings."
-                amountChanged -> "The new amount applies from this period on, and earlier periods keep the old one."
-                else -> "The new reset day applies from this period on, and earlier periods keep the old one."
+                amountChanged && startChanged -> t("Your changes apply from this period on, and earlier periods keep their old settings.")
+                amountChanged -> t("The new amount applies from this period on, and earlier periods keep the old one.")
+                else -> t("The new reset day applies from this period on, and earlier periods keep the old one.")
             }
             RolloverNotice(
-                "Apply from this period?",
-                first + if (hasCarry) " The $carryPhrase from earlier periods is kept." else "",
-                "Save",
+                t("Apply from this period?"),
+                first + if (hasCarry) " " + t("The %@ from earlier periods is kept.", carryPhrase) else "",
+                t("Save"),
                 destructive = false,
             )
         }

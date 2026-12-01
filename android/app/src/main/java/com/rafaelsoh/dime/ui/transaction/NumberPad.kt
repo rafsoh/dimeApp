@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.domain.AmountEntry
 import com.rafaelsoh.dime.domain.Money
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.glassTint
@@ -106,7 +107,7 @@ internal fun NumberPad(
                     }
                 }
                 Digit(0)
-                Key("Save", tint = Dime.colors.darkBackground, onClick = onSubmit) {
+                Key(t("Save"), tint = Dime.colors.darkBackground, onClick = onSubmit) {
                     Icon(painterResource(R.drawable.ic_sf_checkmark), null, tint = Dime.colors.lightIcon, modifier = Modifier.size(30.dp))
                 }
             }

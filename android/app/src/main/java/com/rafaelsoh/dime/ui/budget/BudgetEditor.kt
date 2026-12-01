@@ -76,6 +76,7 @@ import com.rafaelsoh.dime.domain.BudgetDraft
 import com.rafaelsoh.dime.domain.adjective
 import com.rafaelsoh.dime.domain.ordinal
 import com.rafaelsoh.dime.domain.weekdayName
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
@@ -177,13 +178,13 @@ internal fun BudgetEditorPage(
 
     fun submit() {
         when {
-            draft.missingAmount && draft.missingCategory -> flag(Problem("Incomplete Entry", R.drawable.ic_sf_questionmark_app, setOf(Token.Amount, Token.Category)))
+            draft.missingAmount && draft.missingCategory -> flag(Problem(t("Incomplete Entry"), R.drawable.ic_sf_questionmark_app, setOf(Token.Amount, Token.Category)))
             draft.missingAmount -> {
-                flag(Problem("Missing Amount", R.drawable.ic_sf_centsign_circle, setOf(Token.Amount)))
+                flag(Problem(t("Missing Amount"), R.drawable.ic_sf_centsign_circle, setOf(Token.Amount)))
                 active = Editor.Amount
             }
             draft.missingCategory -> {
-                flag(Problem("Missing Category", R.drawable.ic_sf_tray, setOf(Token.Category)))
+                flag(Problem(t("Missing Category"), R.drawable.ic_sf_tray, setOf(Token.Category)))
                 active = Editor.Category
             }
             editor.notice != null -> showsNotice = true
@@ -216,7 +217,7 @@ internal fun BudgetEditorPage(
 
     Column(Modifier.fillMaxSize().background(colors.primaryBackground)) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(44.dp)) {
-            GlassIconButton(R.drawable.ic_sf_xmark, "Close", onClose, Modifier.align(Alignment.CenterStart))
+            GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose, Modifier.align(Alignment.CenterStart))
             // The plain overload: the page's ColumnScope one can't be called inside this Box.
             androidx.compose.animation.AnimatedVisibility(showsToast, enter = fadeIn() + slideInVertically { -it }, exit = fadeOut() + slideOutVertically { -it }) {
                 problem?.let { GlassToast(it.title, it.icon, colors.alertRed) }
@@ -269,7 +270,7 @@ internal fun BudgetEditorPage(
                         onEntryChange = { change -> actions.change { it.copy(entry = change(it.entry)) } },
                         onSubmit = {
                             if (draft.missingAmount) {
-                                flag(Problem("Missing Amount", R.drawable.ic_sf_centsign_circle, setOf(Token.Amount)))
+                                flag(Problem(t("Missing Amount"), R.drawable.ic_sf_centsign_circle, setOf(Token.Amount)))
                             } else {
                                 haptic(HapticFeedbackType.SegmentTick)
                                 advance(Editor.Amount)
@@ -313,7 +314,7 @@ internal fun BudgetEditorPage(
                         }
                     }
                 }
-                null -> CreateButton(if (editor.original == null) "Create Budget" else "Save", ::submit, Modifier.padding(top = 20.dp, bottom = 8.dp + bottomInset))
+                null -> CreateButton(if (editor.original == null) "Create Budget" else t("Save"), ::submit, Modifier.padding(top = 20.dp, bottom = 8.dp + bottomInset))
             }
         }
     }
@@ -392,14 +393,14 @@ private fun Sentence(
                 focused = active == Editor.Category,
                 error = Token.Category in flagged,
                 shake = shaking(Token.Category),
-                description = "Category, $text",
+                description = t("Category") + ", " + text,
                 enabled = canChooseCategory,
                 onClick = { onToken(Editor.Category) },
             )
         }
         Clause("every") {
             Box {
-                SentenceToken(draft.periodText, colors.primaryText, description = "Repeats every ${draft.periodText}", onClick = { onMenu(Menu.Period) })
+                SentenceToken(draft.periodText, colors.primaryText, description = t("Repeats every") + " " + draft.periodText, onClick = { onMenu(Menu.Period) })
                 if (menu == Menu.Period) {
                     GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start) {
                         BudgetPeriod.entries.forEach { period ->
@@ -426,20 +427,20 @@ private fun Sentence(
                 }
             }
         }
-        Clause("with") {
+        Clause(t("with")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box {
-                    val text = if (draft.rollover) "rollover" else "no rollover"
+                    val text = if (draft.rollover) t("rollover") else t("no rollover")
                     SentenceToken(
                         text,
                         if (draft.rollover) colors.primaryText else colors.subtitleText,
-                        description = "Rollover, $text",
+                        description = t("Rollover") + ", " + text,
                         onClick = { onMenu(Menu.Rollover) },
                     )
                     if (menu == Menu.Rollover) {
                         GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start) {
                             listOf(false, true).forEach { rollover ->
-                                GlassPopoverRow(if (rollover) "rollover" else "no rollover", selected = rollover == draft.rollover, onClick = { onChange { it.copy(rollover = rollover) } })
+                                GlassPopoverRow(if (rollover) t("rollover") else t("no rollover"), selected = rollover == draft.rollover, onClick = { onChange { it.copy(rollover = rollover) } })
                             }
                         }
                     }
@@ -531,7 +532,7 @@ private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onSelect: (o
     val count = editor.categories.size + if (editor.canChooseOverall) 1 else 0
     if (count == 0) {
         Text(
-            "No expense categories found",
+            t("no_expense_categories"),
             style = appFont(17, FontWeight.Medium),
             color = colors.subtitleText,
             textAlign = TextAlign.Center,
@@ -543,7 +544,7 @@ private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onSelect: (o
     val tileWidth = (LocalWindowInfo.current.containerDpSize.width - 40.dp - 20.dp) / 3
     val tiles: List<@Composable () -> Unit> = buildList {
         if (editor.canChooseOverall) add {
-            PickerTile("Everything", colors.primaryText, draft.overall, "Everything, overall budget", { onSelect(true, null) }, fill = 0.08f, selectedFill = 0.2f) {
+            PickerTile(t("Everything"), colors.primaryText, draft.overall, t("Everything, overall budget"), { onSelect(true, null) }, fill = 0.08f, selectedFill = 0.2f) {
                 Icon(painterResource(R.drawable.ic_sf_square_grid_2x2_fill), contentDescription = null, tint = colors.primaryText)
             }
         }

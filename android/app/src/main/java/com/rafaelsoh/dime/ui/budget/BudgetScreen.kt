@@ -73,6 +73,7 @@ import com.rafaelsoh.dime.domain.overallLine
 import com.rafaelsoh.dime.domain.overallTrailing
 import com.rafaelsoh.dime.domain.resultWord
 import com.rafaelsoh.dime.domain.tileStatus
+import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.ConversionNote
 import com.rafaelsoh.dime.ui.components.EmptyStateView
@@ -152,8 +153,8 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions) {
                     .padding(top = topEdge + 20.dp, bottom = 12.dp, start = 30.dp, end = 30.dp)
                     .heightIn(min = 44.dp),
             ) {
-                Text("Budgets", style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.weight(1f).semantics { heading() })
-                GlassIconButton(R.drawable.ic_sf_plus, "New Budget", actions::newBudget)
+                Text(t("Budgets"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.weight(1f).semantics { heading() })
+                GlassIconButton(R.drawable.ic_sf_plus, t("New Budget"), actions::newBudget)
             }
             Spacer(Modifier.fillMaxWidth().height(24.dp).background(Brush.verticalGradient(listOf(colors.primaryBackground, colors.primaryBackground.copy(alpha = 0f)))))
         }
@@ -164,8 +165,8 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions) {
     deleting?.let { budget ->
         val name = budget.categoryId?.let { state.categories[it]?.name }
         ConfirmationSheet(
-            title = if (name == null) "Delete your overall budget?" else "Delete the '$name' budget?",
-            message = "This action cannot be undone.",
+            title = if (name == null) t("Delete your overall budget?") else t("Delete the '%@' budget?", name),
+            message = t("This action cannot be undone."),
             onConfirm = {
                 deleting = null
                 actions.delete(budget)
@@ -213,8 +214,8 @@ private fun BudgetButton(onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -
         )
         if (menu) {
             GlassPopoverMenu(onDismiss = { menu = false }) {
-                GlassPopoverRow("Edit", onClick = { menu = false; onEdit() })
-                GlassPopoverRow("Delete", onClick = { menu = false; onDelete() })
+                GlassPopoverRow(t("Edit"), onClick = { menu = false; onEdit() })
+                GlassPopoverRow(t("Delete"), onClick = { menu = false; onDelete() })
             }
         }
     }
@@ -273,7 +274,7 @@ private fun CategoryTile(card: BudgetCard, money: BudgetMoney) {
 @Composable
 internal fun RolloverIcon(tint: Color = Dime.colors.subtitleText) = Icon(
     painterResource(R.drawable.ic_sf_arrow_uturn_forward),
-    contentDescription = "Rolls over",
+    contentDescription = t("Rolls over"),
     tint = tint,
 )
 

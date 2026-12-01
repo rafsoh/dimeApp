@@ -4,6 +4,7 @@ import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.MoneyEntry
 import com.rafaelsoh.dime.domain.currency.MoneyTotal
+import com.rafaelsoh.dime.t
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -102,8 +103,8 @@ fun logSummary(
 
 /** A day's heading before it's upper-cased: "today", "yesterday", "Tue, 4 Feb", or "Tue, 4 Feb '24" in other years. */
 fun dayLabel(day: LocalDate, today: LocalDate, locale: Locale = Locale.getDefault()): String = when {
-    day == today -> "today"
-    day == today.minusDays(1) -> "yesterday"
+    day == today -> t("today")
+    day == today.minusDays(1) -> t("yesterday")
     day.year < today.year -> DateTimeFormatter.ofPattern("EEE, d MMM ''yy", locale).format(day)
     else -> DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(day)
 }
