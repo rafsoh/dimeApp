@@ -138,6 +138,29 @@ final class AccountsTests: XCTestCase {
         XCTAssertFalse(shown.contains(legs.incoming))
     }
 
+    func testLogTypeFiltersSeparateTransfersFromExpensesAndIncome() throws {
+        let savings = makeAccount("Savings")
+        let expense = add(25)
+        let income = add(50, income: true)
+        let past = transfer(100, from: .main, to: .account(savings))
+        let future = transfer(200, from: .main, to: .account(savings), minutesAgo: -60 * 24 * 30)
+        let now = Date.now
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        let fixtures = Set([expense, income, past.outgoing, past.incoming, future.outgoing, future.incoming])
+
+        request.predicate = FilteredTypeView.predicate(for: .expense, through: now)
+        XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [expense])
+
+        request.predicate = FilteredTypeView.predicate(for: .income, through: now)
+        XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [income])
+
+        request.predicate = FilteredTypeView.predicate(for: .transfer, through: now)
+        let transfers = try context.fetch(request).filter { fixtures.contains($0) }
+        XCTAssertEqual(Set(transfers), [past.outgoing, past.incoming])
+        XCTAssertEqual(transfers.oneLegPerTransfer(), [past.outgoing])
+    }
+
     // An incoming leg whose outgoing one is gone, such as deleted on a device from before transfers, still shows.
     func testATransferMissingItsOutgoingLegStillShows() throws {
         let savings = makeAccount("Savings")

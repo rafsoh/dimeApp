@@ -30,3 +30,7 @@ enum FilterType: String, CaseIterable {
         .upcoming: "sun.min.fill"
     ]
 }
+
+enum EntryKind: Hashable {
+    case expense, income, transfer
+}

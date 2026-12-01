@@ -58,10 +58,6 @@ struct TransactionView: View {
         var id: String { rawValue }
     }
 
-    enum EntryKind: Hashable {
-        case expense, income, transfer
-    }
-
     /// Every entry shows its account, Main included, so accounts are there to find before there's a second one.
     /// A transfer needs two, so Transfer only shows once there's an account besides Main, or when editing one.
     var allowsTransfer: Bool {
