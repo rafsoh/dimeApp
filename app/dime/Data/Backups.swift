@@ -683,6 +683,13 @@ final class BackupManager: ObservableObject {
     }
 
     func start() {
+        #if DEBUG
+        // Screenshots, with demo data: `-missingEntriesAlert` shows what's said when no backup has the missing entries.
+        if ProcessInfo.processInfo.arguments.contains("-missingEntriesAlert"), unrecoverableLoss == nil {
+            unrecoverableLoss = DataController.DetectedLoss(before: 1243, after: 0, source: "local")
+        }
+        #endif
+
         guard observer == nil, !isUsingTemporaryStore else {
             return
         }

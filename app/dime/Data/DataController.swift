@@ -829,6 +829,12 @@ class DataController: ObservableObject {
         if let demoDataset {
             seedDemoData(demoDataset)
         }
+
+        // Screenshots: `-syncPausedAlert noAccount|accountChanged` shows why iCloud sync was paused.
+        if let index = ProcessInfo.processInfo.arguments.firstIndex(of: "-syncPausedAlert"), index + 1 < ProcessInfo.processInfo.arguments.count,
+           let reason = SyncPausedNotice.Reason(rawValue: ProcessInfo.processInfo.arguments[index + 1]) {
+            syncPausedNotice = SyncPausedNotice(reason: reason)
+        }
         #endif
     }
 
