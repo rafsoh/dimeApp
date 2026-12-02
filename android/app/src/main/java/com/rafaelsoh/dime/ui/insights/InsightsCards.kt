@@ -78,7 +78,7 @@ internal fun InsightsDashboardCards(dashboard: InsightsDashboard, state: Insight
         if (dashboard.categories.isNotEmpty()) CategoriesCard(dashboard.categories, state, actions)
         if (dashboard.largest.isNotEmpty()) {
             InsightsCard {
-                CardTitle("Largest expenses", Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp))
+                CardTitle(t("Largest expenses"), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp))
                 dashboard.largest.forEach { InsightsTransactionRow(it, dayMonth(it, state), state, actions.onEdit, Modifier.padding(horizontal = 6.dp)) }
             }
         }
@@ -137,8 +137,8 @@ internal fun ChangeLabel(percent: Int, modifier: Modifier = Modifier, increaseIs
 /** Pace and comparison share a footer row; either one alone sits beside the title instead. */
 @Composable
 private fun SpentCard(dashboard: InsightsDashboard, formatter: InsightsFormatter, actions: DashboardActions) {
-    val summary = dashboard.projection?.let { "~${formatter.rounded(it.amount)} forecasted" }
-        ?: "No spending in this period".takeIf { dashboard.spent.value.signum() == 0 }
+    val summary = dashboard.projection?.let { t("~%@ forecasted", formatter.rounded(it.amount)) }
+        ?: t("No spending in this period").takeIf { dashboard.spent.value.signum() == 0 }
     val change = dashboard.changePercent
     val hasFooter = summary != null && change != null
     val labels: @Composable RowScope.() -> Unit = {
@@ -180,7 +180,7 @@ private fun CashFlowCard(dashboard: InsightsDashboard, formatter: InsightsFormat
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CashFlowFigure(t("Income"), dashboard.income, "", formatter)
-                CashFlowFigure("Net", net.abs(), if (net.signum() < 0) "−" else "+", formatter)
+                CashFlowFigure(t("Net"), net.abs(), if (net.signum() < 0) "−" else "+", formatter)
             }
             dashboard.cashFlow?.let { cashFlow ->
                 InsightsCashFlowChart(cashFlow.points, if (cashFlow.usesPeriods) cashFlow.points.lastIndex else null, Modifier.padding(top = 12.dp))
@@ -204,7 +204,7 @@ private fun CategoriesCard(categories: List<CategoryTotal>, state: InsightsState
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 13.dp),
         ) {
-            CardTitle("Top categories")
+            CardTitle(t("Top categories"))
             ShareBar(categories, state)
         }
         categories.take(3).forEach { total -> CategoryRow(total, state) { actions.onCategory(total.slice) } }
@@ -248,7 +248,7 @@ private fun CategoryRow(total: CategoryTotal, state: InsightsState, onClick: () 
         CategoryIcon(category, total.slice.income)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
             Text(name, style = appFont(17, FontWeight.Medium), color = colors.primaryText, maxLines = 1)
-            Text("${total.percent}% of spending", style = appFont(15), color = colors.subtitleText, maxLines = 1)
+            Text(t("%lld%% of spending", total.percent), style = appFont(15), color = colors.subtitleText, maxLines = 1)
         }
         InsightsAmountText(total.amount, state.formatter, 17, FontWeight.Medium, Modifier.widthIn(min = 8.dp))
     }
@@ -265,10 +265,10 @@ private fun RecurringCard(dashboard: InsightsDashboard, state: InsightsState, ac
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CardTitle("Recurring", Modifier.alignByBaseline())
+                CardTitle(t("Recurring"), Modifier.alignByBaseline())
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "${formatter.rounded(monthly * BigDecimal(12))}/year",
+                    t("%@/year", formatter.rounded(monthly * BigDecimal(12))),
                     style = appFont(15, FontWeight.Medium),
                     color = colors.subtitleText,
                     maxLines = 1,
@@ -277,7 +277,7 @@ private fun RecurringCard(dashboard: InsightsDashboard, state: InsightsState, ac
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 InsightsAmountText(monthly, formatter, 22, FontWeight.SemiBold, Modifier.alignByBaseline())
-                Text("/month", style = appFont(17, FontWeight.Medium), color = colors.subtitleText, maxLines = 1, modifier = Modifier.alignByBaseline())
+                Text(t("/month"), style = appFont(17, FontWeight.Medium), color = colors.subtitleText, maxLines = 1, modifier = Modifier.alignByBaseline())
             }
             state.insights?.let { ConversionNote(it.report(dashboard.recurring)) }
         }

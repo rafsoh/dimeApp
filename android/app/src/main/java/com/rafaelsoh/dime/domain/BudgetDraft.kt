@@ -87,7 +87,7 @@ data class BudgetDraft(
             minimumFractionDigits = 0
             maximumFractionDigits = if (average < BigDecimal.TEN) 2 else 0
         }
-        return "≈ ${formatter.format(average)} a day"
+        return t("≈ %@ a day", formatter.format(average))
     }
 
     /** The sentence's amount: as typed while [typing] or while it's zero, else "$460" or "$12.50". */
@@ -104,7 +104,7 @@ data class BudgetDraft(
     /** "day", "week" … after "every" (iOS's "weekNewBudget" and so on). */
     val periodText: String
         get() = when (period) {
-            BudgetPeriod.Day -> "day"
+            BudgetPeriod.Day -> t("day")
             BudgetPeriod.Week -> t("weekNewBudget")
             BudgetPeriod.Month -> t("monthNewBudget")
             BudgetPeriod.Year -> t("yearNewBudget")

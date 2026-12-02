@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "آپ کا ڈیٹا کھولنے کے لیے یہ ضروری ہے۔";
+"NSCameraUsageDescription" = "Dime رسیدیں اسکین کرنے کے لیے کیمرہ استعمال کرتا ہے، جنہیں Apple Intelligence آپ کے iPhone پر پڑھتا ہے۔";
+"NSPhotoLibraryAddUsageDescription" = "شیئر کرنے کے لیے لین دین کی تصویر محفوظ کریں۔";

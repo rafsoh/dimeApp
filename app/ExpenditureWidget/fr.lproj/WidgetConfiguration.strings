@@ -1,102 +1,52 @@
-"0S0EUc" = "Year";
-
-"1RQFcH-DGV4UF" = "Just to confirm, you wanted ‘Year’?";
-
-"1RQFcH-P3jTfV" = "Just to confirm, you wanted ‘Day’?";
-
-"1RQFcH-czRaIN" = "Just to confirm, you wanted ‘Month’?";
-
-"1RQFcH-kmTpVR" = "Just to confirm, you wanted ‘Week’?";
-
-"1hyBus" = "Budget Widget Configuration";
-
-"6cmEVw" = "Net Total";
-
-"7qqVwM" = "Recent Widget Configuration";
-
-"AUFESp" = "Insights Widget Configuration";
-
-"Bhhyri" = "Week";
-
-"DGV4UF" = "Year";
-
-"Eh1Ri6-DGV4UF" = "There are ${count} options matching ‘Year’.";
-
-"Eh1Ri6-P3jTfV" = "There are ${count} options matching ‘Day’.";
-
-"Eh1Ri6-czRaIN" = "There are ${count} options matching ‘Month’.";
-
-"Eh1Ri6-kmTpVR" = "There are ${count} options matching ‘Week’.";
-
-"H5x4UP-6cmEVw" = "There are ${count} options matching ‘Net Total’.";
-
-"H5x4UP-YcEMd2" = "There are ${count} options matching ‘Total Expenditure’.";
-
-"H5x4UP-mM5dSQ" = "There are ${count} options matching ‘Total Income’.";
-
-"Ho0bYB" = "Insights Time Period";
-
-"JAwE5i-ZNKfLE" = "There are ${count} options matching ‘Expenses’.";
-
-"JAwE5i-qZQiJe" = "There are ${count} options matching ‘Income’.";
-
-"OIASDL-ZNKfLE" = "Just to confirm, you wanted ‘Expenses’?";
-
-"OIASDL-qZQiJe" = "Just to confirm, you wanted ‘Income’?";
-
-"P3jTfV" = "Day";
-
-"QBbDzN" = "Income";
-
-"QEV7yi" = "WidgetBudget";
-
-"XTKaD2" = "Month";
-
-"XlOqjc" = "Time Period";
-
-"YQ1Wnb" = "Time Period";
-
-"YcEMd2" = "Total Expenditure";
-
-"ZNKfLE" = "Expenses";
-
+/* Widget configuration. */
+"0S0EUc" = "Année";
+"1RQFcH-DGV4UF" = "Juste pour confirmer : vous vouliez « Année » ?";
+"1RQFcH-P3jTfV" = "Juste pour confirmer : vous vouliez « Jour » ?";
+"1RQFcH-czRaIN" = "Juste pour confirmer : vous vouliez « Mois » ?";
+"1RQFcH-kmTpVR" = "Juste pour confirmer : vous vouliez « Semaine » ?";
+"1hyBus" = "Configuration du widget Budget";
+"6cmEVw" = "Total net";
+"7qqVwM" = "Configuration du widget Récents";
+"AUFESp" = "Configuration du widget Perspectives";
+"Bhhyri" = "Semaine";
+"DGV4UF" = "Année";
+"Eh1Ri6-DGV4UF" = "Il y a ${count} options pour « Année ».";
+"Eh1Ri6-P3jTfV" = "Il y a ${count} options pour « Jour ».";
+"Eh1Ri6-czRaIN" = "Il y a ${count} options pour « Mois ».";
+"Eh1Ri6-kmTpVR" = "Il y a ${count} options pour « Semaine ».";
+"H5x4UP-6cmEVw" = "Il y a ${count} options pour « Total net ».";
+"H5x4UP-YcEMd2" = "Il y a ${count} options pour « Dépenses totales ».";
+"H5x4UP-mM5dSQ" = "Il y a ${count} options pour « Revenu total ».";
+"Ho0bYB" = "Période des perspectives";
+"JAwE5i-ZNKfLE" = "Il y a ${count} options pour « Dépenses ».";
+"JAwE5i-qZQiJe" = "Il y a ${count} options pour « Revenu ».";
+"OIASDL-ZNKfLE" = "Juste pour confirmer : vous vouliez « Dépenses » ?";
+"OIASDL-qZQiJe" = "Juste pour confirmer : vous vouliez « Revenu » ?";
+"P3jTfV" = "Jour";
+"QBbDzN" = "Revenu";
+"QEV7yi" = "Budget du widget";
+"XTKaD2" = "Mois";
+"XlOqjc" = "Période de temps";
+"YQ1Wnb" = "Période de temps";
+"YcEMd2" = "Dépenses totales";
+"ZNKfLE" = "Dépenses";
 "Za14jD" = "Budget";
-
-"czRaIN" = "Month";
-
-"e1simm-DGV4UF" = "There are ${count} options matching ‘Year’.";
-
-"e1simm-P3jTfV" = "There are ${count} options matching ‘Day’.";
-
-"e1simm-czRaIN" = "There are ${count} options matching ‘Month’.";
-
-"e1simm-kmTpVR" = "There are ${count} options matching ‘Week’.";
-
-"eeVlqE" = "Insights Type";
-
-"gBvLZr" = "Time Period";
-
-"iDgY1G-DGV4UF" = "Just to confirm, you wanted ‘Year’?";
-
-"iDgY1G-P3jTfV" = "Just to confirm, you wanted ‘Day’?";
-
-"iDgY1G-czRaIN" = "Just to confirm, you wanted ‘Month’?";
-
-"iDgY1G-kmTpVR" = "Just to confirm, you wanted ‘Week’?";
-
-"kmTpVR" = "Week";
-
-"mM5dSQ" = "Total Income";
-
-"ocCluD-6cmEVw" = "Just to confirm, you wanted ‘Net Total’?";
-
-"ocCluD-YcEMd2" = "Just to confirm, you wanted ‘Total Expenditure’?";
-
-"ocCluD-mM5dSQ" = "Just to confirm, you wanted ‘Total Income’?";
-
-"qZQiJe" = "Income";
-
-"wfQ8VF" = "Insights Type";
-
-"zlEWQ3" = "Insights Type";
-
+"czRaIN" = "Mois";
+"e1simm-DGV4UF" = "Il y a ${count} options pour « Année ».";
+"e1simm-P3jTfV" = "Il y a ${count} options pour « Jour ».";
+"e1simm-czRaIN" = "Il y a ${count} options pour « Mois ».";
+"e1simm-kmTpVR" = "Il y a ${count} options pour « Semaine ».";
+"eeVlqE" = "Type de perspectives";
+"gBvLZr" = "Période de temps";
+"iDgY1G-DGV4UF" = "Juste pour confirmer : vous vouliez « Année » ?";
+"iDgY1G-P3jTfV" = "Juste pour confirmer : vous vouliez « Jour » ?";
+"iDgY1G-czRaIN" = "Juste pour confirmer : vous vouliez « Mois » ?";
+"iDgY1G-kmTpVR" = "Juste pour confirmer : vous vouliez « Semaine » ?";
+"kmTpVR" = "Semaine";
+"mM5dSQ" = "Revenu total";
+"ocCluD-6cmEVw" = "Juste pour confirmer : vous vouliez « Total net » ?";
+"ocCluD-YcEMd2" = "Juste pour confirmer : vous vouliez « Dépenses totales » ?";
+"ocCluD-mM5dSQ" = "Juste pour confirmer : vous vouliez « Revenu total » ?";
+"qZQiJe" = "Revenu";
+"wfQ8VF" = "Type de perspectives";
+"zlEWQ3" = "Type de perspectives";

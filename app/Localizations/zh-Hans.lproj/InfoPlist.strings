@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "我们需要它来解锁你的数据。";
+"NSCameraUsageDescription" = "Dime 使用相机扫描收据，由 Apple Intelligence 在你的 iPhone 上读取。";
+"NSPhotoLibraryAddUsageDescription" = "保存交易图片以便分享。";
