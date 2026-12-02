@@ -38,11 +38,10 @@ struct InsightsFormatter {
     /// Short enough for a chart label. Compact notation and the currency-symbol position follow the locale.
     func compact(_ amount: Double) -> String {
         let magnitude = abs(amount)
-        let number = magnitude.formatted(
-            .number
-                .notation(magnitude >= 1000 ? .compactName : .standard)
-                .precision(.fractionLength(magnitude >= 1000 && magnitude < 10_000 ? 1 : 0))
-        )
+        // Compact notation has no "plain" case, so smaller amounts skip it.
+        let number = magnitude >= 1000
+            ? magnitude.formatted(.number.notation(.compactName).precision(.fractionLength(magnitude < 10_000 ? 1 : 0)))
+            : magnitude.formatted(.number.precision(.fractionLength(0)))
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencySymbol = "¤"
