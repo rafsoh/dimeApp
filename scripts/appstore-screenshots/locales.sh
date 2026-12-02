@@ -4,7 +4,7 @@ ALL_LOCALES=(en-GB en-US en-AU en-CA de-DE es-ES fr-FR it ja ko nl-NL pt-BR pt-P
 
 locale_settings() {
   case "$1" in
-    en-GB) echo "en en_US USD" ;;
+    en-GB) echo "en en_GB GBP" ;;
     en-US) echo "en en_US USD" ;;
     en-AU) echo "en en_AU AUD" ;;
     en-CA) echo "en en_CA CAD" ;;

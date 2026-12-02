@@ -569,7 +569,7 @@ struct AccountsView: View {
                     case "new", "typed":
                         editing = .new
                     default:
-                        if let card = accounts.first(where: { $0.wrappedName == "Card" }) ?? accounts.first {
+                        if let card = accounts.first(where: { $0.wrappedName == DemoLocale.text("Card") }) ?? accounts.first {
                             editing = .edit(.account(card))
                         }
                     }

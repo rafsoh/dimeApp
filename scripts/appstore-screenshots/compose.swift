@@ -28,7 +28,7 @@ struct HeroCopy: Decodable {
 
 struct Captions: Decodable {
     let hero: HeroCopy
-    let input, charts, budgets, custom, dark, widgets, insights: String
+    let input, charts, budgets, accounts, custom, dark, widgets, insights: String
 }
 
 let allCaptions = try JSONDecoder().decode([String: Captions].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[4])))
@@ -642,6 +642,7 @@ try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirector
 let input = (captions.input, ["bolt.fill"], hex("#F84C6E"), hex("#FDC6D1"))
 let charts = (captions.charts, ["chart.bar.xaxis"], hex("#6476F9"), hex("#D4D9FD"))
 let budgets = (captions.budgets, ["chart.pie.fill"], hex("#FDB933"), hex("#FEECC6"))
+let accounts = (captions.accounts, ["creditcard.fill", "creditcard"], hex("#8B5CF6"), hex("#E1D6FD"))
 let custom = (captions.custom, ["steeringwheel.circle.fill", "steeringwheel", "gearshape.fill"], hex("#00CC83"), hex("#B6F0DC"))
 let dark = (captions.dark, ["circle.lefthalf.filled"], hex("#FE6E49"), hex("#FFD6CC"))
 let widgets = (captions.widgets, ["rectangle.3.group.fill"], hex("#1B96F5"), hex("#C1E2FC"))
@@ -660,13 +661,14 @@ var iPhoneTiles = [
     tile("add.png", input, "03-input"),
     tile("insights.png", charts, "04-charts"),
     tile("budgets.png", budgets, "05-budgets"),
-    tile("settings.png", custom, "06-custom"),
-    tile("dark_log.png", dark, "07-dark"),
+    tile("accounts.png", accounts, "06-accounts"),
+    tile("settings.png", custom, "07-custom"),
+    tile("dark_log.png", dark, "08-dark"),
 ]
 if FileManager.default.fileExists(atPath: "\(rawDir)/iphone/widgets.png") {
-    iPhoneTiles.append(tile("widgets.png", widgets, "08-widgets"))
+    iPhoneTiles.append(tile("widgets.png", widgets, "09-widgets"))
 }
-iPhoneTiles.append(tile("categories.png", insights, "09-insights"))
+iPhoneTiles.append(tile("categories.png", insights, "10-insights"))
 for t in iPhoneTiles {
     exportIPhone(renderIPhoneTile(t), t.output)
 }
@@ -676,9 +678,10 @@ if FileManager.default.fileExists(atPath: "\(rawDir)/duo") {
         tile("add.png", input, "duo-1-input"),
         tile("insights.png", charts, "duo-2-charts"),
         tile("budgets.png", budgets, "duo-3-budgets"),
-        tile("settings.png", custom, "duo-4-custom"),
-        tile("dark_log.png", dark, "duo-5-dark"),
-        tile("categories.png", insights, "duo-6-insights"),
+        tile("accounts.png", accounts, "duo-4-accounts"),
+        tile("settings.png", custom, "duo-5-custom"),
+        tile("dark_log.png", dark, "duo-6-dark"),
+        tile("categories.png", insights, "duo-7-insights"),
     ] {
         save(renderDuoTile(t), "\(t.output).png")
     }
