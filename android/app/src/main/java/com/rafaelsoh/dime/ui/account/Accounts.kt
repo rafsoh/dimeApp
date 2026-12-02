@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -100,18 +103,81 @@ import java.text.Normalizer
 
 // iOS AccountsView.swift: the accounts page, the account editor, the picker and the entry page's token.
 
-/** The SF Symbol stand-ins drawn for account icons; other symbols iOS offers draw as the wallet. */
+/**
+ * Each SF Symbol iOS offers for accounts, as its Material Symbol (tools/material2vector.py). A symbol saved on a newer
+ * iPhone draws as the wallet, as iOS's `AccountIcons.displayable` does.
+ */
 private val IconDrawables = mapOf(
-    "wallet.bifold" to R.drawable.ic_sf_wallet,
-    "creditcard" to R.drawable.ic_sf_creditcard,
-    "banknote" to R.drawable.ic_sf_banknote,
-    "building.columns" to R.drawable.ic_sf_building_columns,
+    "wallet.bifold" to R.drawable.ic_account_wallet_bifold,
+    "creditcard" to R.drawable.ic_account_creditcard,
+    "banknote" to R.drawable.ic_account_banknote,
+    "building.columns" to R.drawable.ic_account_building_columns,
+    "giftcard" to R.drawable.ic_account_giftcard,
+    "iphone" to R.drawable.ic_account_iphone,
+    "lock" to R.drawable.ic_account_lock,
+    "umbrella" to R.drawable.ic_account_umbrella,
+    "chart.line.uptrend.xyaxis" to R.drawable.ic_account_chart_line_uptrend_xyaxis,
+    "chart.pie" to R.drawable.ic_account_chart_pie,
+    "archivebox" to R.drawable.ic_account_archivebox,
+    "star" to R.drawable.ic_account_star,
+    "house" to R.drawable.ic_account_house,
+    "car" to R.drawable.ic_account_car,
+    "airplane" to R.drawable.ic_account_airplane,
+    "globe" to R.drawable.ic_account_globe,
+    "briefcase" to R.drawable.ic_account_briefcase,
+    "building.2" to R.drawable.ic_account_building_2,
+    "person.2" to R.drawable.ic_account_person_2,
+    "person" to R.drawable.ic_account_person,
+    "heart" to R.drawable.ic_account_heart,
+    "gift" to R.drawable.ic_account_gift,
+    "graduationcap" to R.drawable.ic_account_graduationcap,
+    "pawprint" to R.drawable.ic_account_pawprint,
+    // iOS 15's stand-ins for symbols it lacks, which an older iPhone may have saved.
+    "wallet.pass" to R.drawable.ic_account_wallet_bifold,
+    "chart.bar" to R.drawable.ic_account_chart_line_uptrend_xyaxis,
 )
 
 /** iOS `AccountIconView`: a plain symbol in the colour of the text around it, never a coloured tile. */
 @Composable
-fun AccountIcon(symbol: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 19.dp) =
-    Icon(painterResource(IconDrawables[symbol] ?: R.drawable.ic_sf_wallet), null, tint = tint, modifier = modifier.size(size))
+fun AccountIcon(symbol: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) =
+    Icon(painterResource(IconDrawables[symbol] ?: R.drawable.ic_account_wallet_bifold), null, tint = tint, modifier = modifier.size(size))
+
+/**
+ * iOS `AccountIconGrid`: every account icon, six to a row, the picked one on a dark circle. The account editor
+ * shows it where the keyboard was, as the category editor shows its emoji.
+ */
+@Composable
+internal fun AccountIconGrid(selected: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    val colors = Dime.colors
+    val feedback = LocalHapticFeedback.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier) {
+        AccountIcons.all.chunked(6).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { symbol ->
+                    val picked = symbol == selected
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clip(CircleShape)
+                            .background(if (picked) colors.darkBackground else colors.primaryText.copy(alpha = 0.06f))
+                            .clickable(role = Role.Button) {
+                                feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onPick(symbol)
+                            }
+                            .semantics {
+                                contentDescription = symbol
+                                this.selected = picked
+                            },
+                    ) {
+                        AccountIcon(symbol, if (picked) colors.lightIcon else colors.primaryText, size = 22.dp)
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** iOS `AccountToken`: an account on the entry page's date line; red when a transfer's two sides are the same. */
 @Composable
@@ -174,7 +240,7 @@ private fun PickerRow(name: String, symbol: String?, selected: Boolean, onClick:
     ) {
         Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
             if (symbol != null) AccountIcon(symbol, colors.subtitleText)
-            else Icon(painterResource(R.drawable.ic_sf_rectangle_stack), null, tint = colors.subtitleText, modifier = Modifier.size(19.dp))
+            else Icon(painterResource(R.drawable.ic_sf_rectangle_stack), null, tint = colors.subtitleText, modifier = Modifier.size(20.dp))
         }
         Text(name, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (selected) Icon(painterResource(R.drawable.ic_sf_checkmark), null, tint = colors.primaryText)
@@ -370,51 +436,59 @@ private fun String.sameName(other: String): Boolean {
 
 /**
  * iOS `AccountEditorSheet`: names a new account or renames one, laid out like the category editor: the title (or
- * what's wrong), the icon where a category has its emoji, then the name and the confirm button. Main can be
- * renamed; renaming it to nothing restores its name.
+ * what's wrong), the icon where a category has its emoji, then the name and the confirm button. Tapping the icon
+ * swaps the keyboard for every icon; tapping the name swaps back. Main can be renamed; renaming it to nothing
+ * restores its name.
  */
 @Composable
-private fun AccountEditorSheet(editing: Account?, accounts: List<Account>, onSave: (Account) -> Unit, onDismiss: () -> Unit) {
+private fun AccountEditorSheet(editing: Account?, accounts: List<Account>, onSave: (Account) -> Unit, onDismiss: () -> Unit, startsOnIcons: Boolean = false) {
+    DimeSheet(onDismiss) { dismiss -> AccountEditor(editing, accounts, onSave = { onSave(it); dismiss() }, onClose = dismiss, startsOnIcons) }
+}
+
+/** The editor's content, apart from the sheet. */
+@Composable
+internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (Account) -> Unit, onClose: () -> Unit, startsOnIcons: Boolean = false) {
     val colors = Dime.colors
     val feedback = LocalHapticFeedback.current
     val name = rememberTextFieldState(editing?.name.orEmpty())
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var choosingIcon by remember { mutableStateOf(startsOnIcons) }
     var problem by remember { mutableStateOf<String?>(null) }
     var problems by remember { mutableIntStateOf(0) }
     LaunchedEffect(problems) {
         delay(2_000)
         problem = null
     }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { if (!startsOnIcons) focus.requestFocus() }
+    BackHandler(enabled = choosingIcon) { choosingIcon = false }
     val typed = name.text.toString().trim()
-    // A new account's icon follows its name until one is picked.
-    val symbol = editing?.symbol?.ifEmpty { null } ?: AccountIcons.guess(typed)
+    // The icon picked here; until one is, a new account's icon follows its name.
+    var picked by remember { mutableStateOf(editing?.icon) }
+    val symbol = picked ?: AccountIcons.guess(typed)
 
-    DimeSheet(onDismiss) { dismiss ->
-        fun save() {
-            val isMain = editing?.isMain == true
-            val missing = typed.isEmpty() && !isMain
-            val duplicate = typed.isNotEmpty() && accounts.any { it.id != editing?.id && it.name.sameName(typed) }
-            if (missing || duplicate) {
-                feedback.performHapticFeedback(HapticFeedbackType.Reject)
-                problem = t(if (missing) "Missing Name" else "Duplicate Name")
-                problems++
-                return
-            }
-            feedback.performHapticFeedback(HapticFeedbackType.Confirm)
-            val saved = typed.ifEmpty { t("Main") }
-            onSave(editing?.copy(name = saved) ?: Account(name = saved, symbol = symbol, sortOrder = (accounts.maxOfOrNull { it.sortOrder } ?: 0L) + 1L))
-            dismiss()
+    fun save() {
+        val isMain = editing?.isMain == true
+        val missing = typed.isEmpty() && !isMain
+        val duplicate = typed.isNotEmpty() && accounts.any { it.id != editing?.id && it.name.sameName(typed) }
+        if (missing || duplicate) {
+            feedback.performHapticFeedback(HapticFeedbackType.Reject)
+            problem = t(if (missing) "Missing Name" else "Duplicate Name")
+            problems++
+            choosingIcon = false
+            focus.requestFocus()
+            return
         }
+        feedback.performHapticFeedback(HapticFeedbackType.Confirm)
+        keyboard?.hide()
+        val saved = typed.ifEmpty { t("Main") }
+        onSave(editing?.copy(name = saved, symbol = symbol) ?: Account(name = saved, symbol = symbol, sortOrder = (accounts.maxOfOrNull { it.sortOrder } ?: 0L) + 1L))
+    }
 
-        Column(
-            Modifier
-                .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
-                .height(300.dp)
-                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
-        ) {
+    Column(Modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))) {
+        Column(Modifier.height(300.dp).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(44.dp)) {
-                GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), dismiss, Modifier.align(Alignment.CenterStart))
+                GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose, Modifier.align(Alignment.CenterStart))
                 AnimatedContent(problem, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "account validation") { shown ->
                     if (shown != null) GlassToast(shown, R.drawable.ic_sf_character_cursor_ibeam, colors.alertRed)
                     else Text(t(if (editing == null) "New Account" else "Edit Account"), style = appFont(20, FontWeight.SemiBold), color = colors.primaryText)
@@ -426,9 +500,14 @@ private fun AccountEditorSheet(editing: Account?, accounts: List<Account>, onSav
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .size(96.dp)
-                    .glassField(RoundedCornerShape(28.dp), false)
+                    .glassField(RoundedCornerShape(28.dp), choosingIcon)
+                    .clickable(role = Role.Button) {
+                        focus.freeFocus()
+                        keyboard?.hide()
+                        choosingIcon = true
+                    }
                     .semantics { contentDescription = t("Icon") },
-            ) { AccountIcon(symbol, colors.primaryText, size = 38.dp) }
+            ) { AccountIcon(symbol, colors.primaryText, size = 44.dp) }
             Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val style = appFont(17, FontWeight.Medium)
@@ -442,9 +521,10 @@ private fun AccountEditorSheet(editing: Account?, accounts: List<Account>, onSav
                     modifier = Modifier
                         .weight(1f)
                         .height(50.dp)
-                        .glassField(CircleShape, true)
+                        .glassField(CircleShape, !choosingIcon)
                         .padding(horizontal = 18.dp)
-                        .focusRequester(focus),
+                        .focusRequester(focus)
+                        .onFocusChanged { if (it.isFocused) choosingIcon = false },
                     decorator = { field ->
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (name.text.isEmpty()) Text(t("Account Name"), style = style, color = colors.subtitleText.copy(alpha = 0.6f))
@@ -463,5 +543,6 @@ private fun AccountEditorSheet(editing: Account?, accounts: List<Account>, onSav
                 )
             }
         }
+        if (choosingIcon) AccountIconGrid(symbol, onPick = { picked = it }, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp))
     }
 }

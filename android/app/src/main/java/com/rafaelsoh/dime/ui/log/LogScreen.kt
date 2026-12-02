@@ -282,7 +282,7 @@ private fun FilterIcon(type: LogFilterType) = when (type) {
     LogFilterType.Week -> LetterSquare("W")
     LogFilterType.Month -> LetterSquare("M")
     LogFilterType.Category -> PopoverIcon(R.drawable.ic_sf_circle_grid_2x2_fill)
-    LogFilterType.Account -> PopoverIcon(R.drawable.ic_sf_wallet_fill)
+    LogFilterType.Account -> PopoverIcon(R.drawable.ic_account_wallet_bifold_fill)
     LogFilterType.Recurring -> Box(Modifier.size(19.dp).background(Dime.colors.subtitleText, CircleShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(R.drawable.ic_sf_repeat), null, tint = Dime.colors.primaryBackground, modifier = Modifier.size(11.dp))
     }

@@ -187,7 +187,7 @@ private fun SettingsList(state: SettingsState, onPage: (SettingsPage?) -> Unit, 
 
             SectionHeader(t("Data"), Modifier.padding(top = SectionSpacing))
             Section {
-                SettingsRow(R.drawable.ic_sf_wallet_fill, IconColours.purple, t("Accounts"), actions::accounts)
+                SettingsRow(R.drawable.ic_account_wallet_bifold_fill, IconColours.purple, t("Accounts"), actions::accounts)
                 SettingsRow(R.drawable.ic_sf_square_grid_2x2_fill, IconColours.indigo, t("Categories"), actions::categories)
                 SettingsRow(R.drawable.ic_sf_clock_arrow_circlepath, IconColours.leaf, t("Backups"), { onPage(SettingsPage.Backups) })
                 SettingsRow(R.drawable.ic_sf_square_and_arrow_down, IconColours.sage, t("Import Data"), actions::importCsv)

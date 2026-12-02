@@ -210,7 +210,8 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - [ ] Hide the tab bar on Settings subpages, as iOS does (it shows on Android)
 - [x] Accounts page (`AccountsView.swift`), pushed from Settings like Categories: Main and accounts, reorder,
       swipe to edit or delete, suggestions, New, the name editor; also from the account picker's pencil
-- [ ] Account icon picker (`AccountIconGrid`): needs the other 20 SF Symbol stand-ins; icons are guessed from names
+- [x] Account icon picker (`AccountIconGrid`), in place of the keyboard as iOS: iOS's 24 icons as Material Symbols
+      (`tools/material2vector.py`); a new account's icon follows its name until one is picked
 - [ ] App lock (BiometricPrompt), notifications and reminders, Quick Add templates, alternate app icons,
       What's New, feature tips
 - [-] iCloud, Font, Tip Jar (StoreKit), Calculator, Animated Charts, Scan Receipts: not on Android for now
@@ -253,6 +254,7 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 | 2026-11-30 | Manual DI through `DimeApplication` | The app is small; no need for Hilt's build cost |
 | 2026-11-30 | minSdk 26 | Variable fonts and java.time |
 | 2026-11-30 | Screenshot tests on the JVM (Robolectric and Roborazzi) | No emulator in the cloud sandbox; also gives CI visual artifacts |
+| 2026-12-02 | Account icons are Material Symbols Rounded (weight 500, Apache 2.0), one per iOS SF Symbol, stored under the iOS names | SF Symbols can't ship; one consistent set beats hand-drawn stand-ins, and backups keep iOS's names |
 | 2026-12-02 | Every page sheet is `DimePageSheet`: it stops 10 dp under the status bar like iOS's large sheets, and `expandable` opens it at half height (iOS `[.medium, .large]`) | Raw `ModalBottomSheet`s with zeroed insets ran under the status bar |
 
 ## Open questions for the maintainer
@@ -264,7 +266,8 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 ## Progress log
 - 2026-12-02: Parity pass against iOS: transfers and the account token on the add page, the Accounts page, the
   Log's filter popover and bars and its search states, every Insights sheet route and the account scope, and
-  page sheets that respect the status bar (half height for budget and Insights details). 252 tests, no warnings.
+  page sheets that respect the status bar (half height for budget and Insights details), and the account icon
+  picker. 256 tests, no warnings.
 - 2026-12-01: Settings, categories, onboarding and translations merged; release setup done. Every tab is
   ported. 220 tests, no warnings. What's left for 1.0 is device testing and the Play Console steps.
 - 2026-12-01: Budget tab merged and wired in. All four tabs are ported. Cleared the build's deprecation

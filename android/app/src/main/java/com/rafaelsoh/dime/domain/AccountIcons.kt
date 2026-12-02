@@ -8,6 +8,14 @@ object AccountIcons {
     /** Main's, and an account's that has none and whose name suggests nothing. */
     const val DEFAULT = "wallet.bifold"
 
+    /** In the order the picker shows them: where money is kept, what it's kept for, then what it's for in life. */
+    val all = listOf(
+        "wallet.bifold", "creditcard", "banknote", "building.columns", "giftcard", "iphone",
+        "lock", "umbrella", "chart.line.uptrend.xyaxis", "chart.pie", "archivebox", "star",
+        "house", "car", "airplane", "globe", "briefcase", "building.2",
+        "person.2", "person", "heart", "gift", "graduationcap", "pawprint",
+    )
+
     /** The suggested accounts, one tap to add (iOS `AccountSuggestionsSection`). */
     val suggestions get() = listOf(t("Cash"), t("Debit Card"), t("Credit Card"), t("Savings"))
 

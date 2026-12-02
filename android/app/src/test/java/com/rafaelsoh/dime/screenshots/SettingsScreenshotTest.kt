@@ -14,6 +14,9 @@ import com.rafaelsoh.dime.data.backup.BackupSummary
 import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.ui.account.AccountActions
+import com.rafaelsoh.dime.ui.account.AccountEditor
+import com.rafaelsoh.dime.ui.theme.Dime
+import androidx.compose.foundation.background
 import com.rafaelsoh.dime.ui.account.AccountsContent
 import com.rafaelsoh.dime.ui.account.AccountsMode
 import com.rafaelsoh.dime.data.prefs.SettingValues
@@ -73,6 +76,14 @@ class SettingsScreenshotTest {
     /** Pushed from Settings like Categories, not a sheet. */
     @Test fun accounts() = screenshot("settings-accounts") {
         AccountsContent(Samples.accounts + Account(id = "CARD", name = "Credit Card", sortOrder = 2), object : AccountActions {}, AccountsMode.Settings)
+    }
+
+    @Test fun accountEditor() = screenshot("account-editor") {
+        Box(Modifier.background(Dime.colors.primaryBackground)) { AccountEditor(null, Samples.accounts, onSave = {}, onClose = {}) }
+    }
+
+    @Test fun accountIcons() = screenshot("account-editor-icons") {
+        Box(Modifier.background(Dime.colors.primaryBackground)) { AccountEditor(Samples.savings, Samples.accounts, onSave = {}, onClose = {}, startsOnIcons = true) }
     }
 
     @Test fun currency() = screenshot("settings-currency") { Settings(SettingsPage.Currency) }
