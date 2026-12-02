@@ -8,6 +8,7 @@
 import AppKit
 import CoreGraphics
 import CoreImage
+import CoreText
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -144,6 +145,7 @@ func bottomIsDark(_ img: CGImage) -> Bool {
 }
 
 /// The largest system font up to `size` at which every line fits in `maxWidth`.
+/// Single-line tile captions only. The hero uses `layoutHeroText`, which wraps instead of shrinking without a floor.
 func fittedFont(_ lines: [String], size: CGFloat, weight: NSFont.Weight, kern: (CGFloat) -> CGFloat, maxWidth: CGFloat) -> NSFont {
     var size = size
     while size > 40 {
@@ -432,21 +434,140 @@ func renderPhone(_ phone: Phone, canvas: CGSize) -> CGImage {
     return ciContext.createCGImage(acc, from: extent)!
 }
 
-/// Right-aligned headline, with the award laurel above it.
-func drawHeroCopy(right: CGFloat, maxWidth: CGFloat, firstBaseline: CGFloat, fontSize: CGFloat, laurelCenter: CGPoint, laurelScale: CGFloat) {
-    let copy = captions.hero
-    let font = fittedFont(copy.lines, size: fontSize, weight: .semibold, kern: { -$0 * 0.012 }, maxWidth: maxWidth)
-    let size = font.pointSize
-    let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink, .kern: -size * 0.012]
-    let lineGap = fontSize * 1.14
-    // Shrunk headlines stay bottom-aligned with the English one, close to the phones.
-    let firstBaseline = firstBaseline + (fontSize - size) * 0.6
+// The hero headline stays large. It shrinks from the target only down to the minimum while each
+// source line still fits, then word-wraps to at most three lines, and only then shrinks further.
+let heroTargetSize: CGFloat = 124
+let heroMinimumSize: CGFloat = 84
+let heroLineHeightFactor: CGFloat = 1.14
+let heroMaxLineCount = 3
+let heroAbsoluteFloor: CGFloat = 48
 
-    for (index, line) in copy.lines.enumerated() {
-        let baseline = firstBaseline + CGFloat(index) * lineGap
-        let text = NSAttributedString(string: line, attributes: attrs)
-        let x0 = right - text.size().width
-        text.draw(at: CGPoint(x: x0, y: baseline - font.ascender))
+struct HeroTextLayout {
+    let font: NSFont
+    let lines: [NSAttributedString]
+    let lineHeight: CGFloat
+    let rightToLeft: Bool
+}
+
+/// Urdu (and any other Arabic-script headline) stays right-to-left. Alignment is always right.
+func heroIsRightToLeft(_ locale: String, _ lines: [String]) -> Bool {
+    if locale == "ur" || locale == "ur-PK" || locale.hasPrefix("ur-") { return true }
+    for scalar in lines.joined().unicodeScalars {
+        switch scalar.value {
+        case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF:
+            return true
+        case 0x0041...0x024F, 0x0400...0x04FF, 0x0900...0x0DFF, 0x0E00...0x0E7F, 0x3040...0x30FF, 0x4E00...0x9FFF, 0xAC00...0xD7AF:
+            return false
+        default:
+            continue
+        }
+    }
+    return false
+}
+
+func heroAttributes(font: NSFont, rightToLeft: Bool, charWrap: Bool) -> [NSAttributedString.Key: Any] {
+    let size = font.pointSize
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .right
+    paragraph.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight
+    paragraph.lineBreakMode = charWrap ? .byCharWrapping : .byWordWrapping
+    paragraph.hyphenationFactor = 0
+    return [
+        .font: font,
+        .foregroundColor: ink,
+        .kern: -size * 0.012,
+        .paragraphStyle: paragraph,
+        NSAttributedString.Key(kCTLanguageAttributeName as String): locale,
+    ]
+}
+
+func heroLineWidth(_ text: NSAttributedString) -> CGFloat {
+    let line = CTLineCreateWithAttributedString(text)
+    var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
+    return CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+}
+
+/// Core Text line breaks, so Indic text shapes and CJK/Thai can wrap without spaces.
+func heroBrokenLines(_ source: [String], font: NSFont, maxWidth: CGFloat, rightToLeft: Bool, charWrap: Bool) -> [NSAttributedString] {
+    let text = NSAttributedString(string: source.joined(separator: "\n"), attributes: heroAttributes(font: font, rightToLeft: rightToLeft, charWrap: charWrap))
+    let setter = CTFramesetterCreateWithAttributedString(text)
+    let path = CGPath(rect: CGRect(x: 0, y: 0, width: max(maxWidth, 1), height: 100_000), transform: nil)
+    let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: text.length), path, nil)
+    let ctLines = (CTFrameGetLines(frame) as? [CTLine]) ?? []
+    let ns = text.string as NSString
+    var lines: [NSAttributedString] = []
+    for ctLine in ctLines {
+        let raw = CTLineGetStringRange(ctLine)
+        guard raw.length > 0 else { continue }
+        var range = NSRange(location: raw.location, length: raw.length)
+        while range.length > 0 {
+            let c = ns.character(at: range.location)
+            if c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D { range.location += 1; range.length -= 1 } else { break }
+        }
+        while range.length > 0 {
+            let c = ns.character(at: range.location + range.length - 1)
+            if c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D { range.length -= 1 } else { break }
+        }
+        if range.length > 0 { lines.append(text.attributedSubstring(from: range)) }
+    }
+    return lines
+}
+
+func heroLinesFit(_ lines: [NSAttributedString], maxWidth: CGFloat) -> Bool {
+    guard !lines.isEmpty, lines.count <= heroMaxLineCount else { return false }
+    return lines.allSatisfy { heroLineWidth($0) <= maxWidth + 0.5 }
+}
+
+func layoutHeroText(_ source: [String], maxWidth: CGFloat, rightToLeft: Bool) -> HeroTextLayout {
+    func font(_ size: CGFloat) -> NSFont { NSFont.systemFont(ofSize: size, weight: .semibold) }
+    func layout(_ size: CGFloat, _ lines: [NSAttributedString]) -> HeroTextLayout {
+        HeroTextLayout(font: font(size), lines: lines, lineHeight: size * heroLineHeightFactor, rightToLeft: rightToLeft)
+    }
+
+    var size = heroTargetSize
+    while true {
+        let face = font(size)
+        let attrs = heroAttributes(font: face, rightToLeft: rightToLeft, charWrap: false)
+        let single = source.map { NSAttributedString(string: $0, attributes: attrs) }
+        if heroLinesFit(single, maxWidth: maxWidth) { return layout(size, single) }
+        if size <= heroMinimumSize { break }
+        size = max(heroMinimumSize, size - 2)
+    }
+
+    size = heroMinimumSize
+    var charWrap = false
+    var last = layout(size, heroBrokenLines(source, font: font(size), maxWidth: maxWidth, rightToLeft: rightToLeft, charWrap: false))
+    while true {
+        let lines = heroBrokenLines(source, font: font(size), maxWidth: maxWidth, rightToLeft: rightToLeft, charWrap: charWrap)
+        last = layout(size, lines)
+        if heroLinesFit(lines, maxWidth: maxWidth) { return last }
+        if size > heroAbsoluteFloor {
+            size = max(heroAbsoluteFloor, size - 2)
+            continue
+        }
+        if !charWrap {
+            // A single word wider than the column (no spaces to break on) may still overflow.
+            charWrap = true
+            size = heroMinimumSize
+            continue
+        }
+        return last
+    }
+}
+
+/// Headline under the laurel. The block is top-anchored at `top` and right-anchored
+/// at `left + maxWidth` for every locale, in the same column the laurel is centered on.
+func drawHeroCopy(left: CGFloat, top: CGFloat, maxWidth: CGFloat, laurelCenter: CGPoint, laurelScale: CGFloat) {
+    let copy = captions.hero
+    let rightToLeft = heroIsRightToLeft(locale, copy.lines)
+    let layout = layoutHeroText(copy.lines, maxWidth: maxWidth, rightToLeft: rightToLeft)
+    let right = left + maxWidth
+    FileHandle.standardError.write("\(locale): \(Int(layout.font.pointSize))pt, \(layout.lines.count) line(s)\n".data(using: .utf8)!)
+    for (index, line) in layout.lines.enumerated() {
+        let width = heroLineWidth(line)
+        let x = right - width
+        let y = top + CGFloat(index) * layout.lineHeight
+        line.draw(at: CGPoint(x: x, y: y))
     }
 
     let s = laurelScale
@@ -488,7 +609,18 @@ func renderHero() -> (CGImage, CGImage) {
     let scene = drawImage(width: Int(size.width), height: Int(size.height), opaque: true) { ctx in
         ctx.setFillColor(NSColor.white.cgColor)
         ctx.fill(CGRect(origin: .zero, size: size))
-        drawHeroCopy(right: tileW + gap + 1130, maxWidth: 1000, firstBaseline: 620, fontSize: 124, laurelCenter: CGPoint(x: tileW + gap + 644, y: 290), laurelScale: 1.05)
+        // Column centered on the laurel. The right screenshot is 1290pt wide; the old
+        // 1200pt column left 44pt on the left and 46pt on the right (~45pt). Both side
+        // insets are 20% larger (53pt and 55pt), so the column is 1182pt and headlines
+        // re-fit to that width. The laurel stays where it is.
+        // `top` is the ascender line of a 124pt headline whose baseline is y=620, so the block
+        // stays where the English hero used to sit and grows downward instead of floating.
+        let sideInsetLeft: CGFloat = 53
+        let sideInsetRight: CGFloat = 55
+        let columnWidth = canvasW - sideInsetLeft - sideInsetRight
+        let laurelCenter = CGPoint(x: tileW + gap + 644, y: 290)
+        let reference = NSFont.systemFont(ofSize: heroTargetSize, weight: .semibold)
+        drawHeroCopy(left: tileW + gap + sideInsetLeft, top: 620 - reference.ascender, maxWidth: columnWidth, laurelCenter: laurelCenter, laurelScale: 1.05)
         for layer in layers {
             ctx.saveGState()
             ctx.translateBy(x: 0, y: size.height)
