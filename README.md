@@ -115,7 +115,7 @@ On the Mac that already has the certificate:
 3. Select `Apple Development: Rafael Soh`. Exporting from My Certificates includes the private key.
 4. Export a `.p12` and choose a password.
 
-Then set the two secrets (the `base64` and `gh secret set` commands above). The workflow creates a temporary keychain, unlocks it, makes it the default keychain and the user search list, imports the `.p12` with `/usr/bin/codesign` allowed to use the key, and sets the key partition list so `codesign` can sign without a prompt. An `always()` step deletes that keychain and any decoded `.p12`, including when a later step fails.
+Then set the two secrets (the `base64` and `gh secret set` commands above). The workflow creates a temporary keychain, unlocks it, sets a six-hour lock timeout, puts that keychain first on the user search list and keeps the login keychain there, makes the temporary keychain the default, imports the `.p12` with `/usr/bin/codesign` allowed to use the key, and sets the key partition list (`apple-tool:`, `apple:`, `codesign:`) so `codesign` can sign without a prompt. An `always()` step deletes that keychain and any decoded `.p12`, including when a later step fails. That cleanup step still succeeds when the keychain was never created.
 
 When Apple reports that the team has reached the maximum number of certificates, revoke every `Apple Development: Created via API` certificate for team `5UNNTHMF44` in the Apple Developer portal (Certificates). Leave `Apple Development: Rafael Soh` in place, add the two secrets, and run the workflow again. The lane prints those steps when it sees that error.
 
