@@ -1,13 +1,5 @@
-Nieuw in Dime 3.1
+Nieuw in Dime 3.1.2
 
-• Rekeningen en overboekingen. Houd contant geld, passen en spaargeld gescheiden. Voeg rekeningen toe in Instellingen, kies er een wanneer je een bedrag vastlegt en filter het logboek en Inzichten op rekening. Verplaats geld tussen rekeningen met een overboeking; overboekingen tellen nooit mee als uitgave of inkomsten. Alles wat je al hebt vastgelegd blijft in Hoofdrekening.
-• Kies welke rekeningen een budget omvat en stel een rekening in voor sjablonen van Snel toevoegen en in Opdrachten.
-• Een optionele rekenmachine voor het cijferpaneel: zet hem aan in Instellingen onder Algemeen, tik op ± en voer een som in zoals 86,40 ÷ 3.
-• Toegangsbeveiliging heeft nu een eigen pagina in Instellingen, met een respijtperiode zodat Dime niet bij elke terugkeer om Face ID vraagt.
-• Automatisch categoriseren: op apparaten met Apple Intelligence kan Dime een categorie kiezen voor posten die je bewaart met een notitie maar zonder categorie. Standaard uit.
-
-Oplossingen
-• Vastlopers op het invoerscherm bij het wisselen van valuta zijn opgelost.
-• Vastlopers bij het bewaren vanuit Opdrachten zijn opgelost.
-• De balken in Inzichten schuiven bij het openen niet meer van buiten het scherm naar binnen.
-• Buiten een popover tikken sluit deze nu alleen nog.
+• Oekraïens, met vertalingen in de app en de widgets.
+• Het overzicht kan filteren op overboekingen en toont alle geplande boekingen.
+• Stabiliteitsverbeteringen.

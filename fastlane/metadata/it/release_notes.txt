@@ -1,13 +1,5 @@
-Novità di Dime 3.1
+Novità di Dime 3.1.2
 
-• Conti e trasferimenti. Tieni separati contanti, carte e risparmi. Aggiungi conti in Impostazioni, scegline uno quando registri una voce e filtra il registro e Analisi per conto. Sposta denaro tra conti con un trasferimento; i trasferimenti non contano mai come spesa o entrata. Tutto ciò che hai già registrato resta in Principale.
-• Scegli quali conti include un budget e assegna un conto ai modelli di Aggiunta rapida e in Comandi rapidi.
-• Una calcolatrice opzionale per il tastierino numerico: attivala in Impostazioni, in Generali, tocca ± e digita un'operazione come 86,40 ÷ 3.
-• Autenticazione ha ora una pagina tutta sua in Impostazioni, con un periodo di tolleranza così Dime non chiede Face ID a ogni ritorno nell'app.
-• Categorizza automaticamente: sui dispositivi con Apple Intelligence, Dime può scegliere una categoria per le voci salvate con una nota ma senza categoria. Disattivato per impostazione predefinita.
-
-Correzioni
-• Risolti i blocchi nella schermata di inserimento quando si cambia valuta.
-• Risolti i blocchi durante il salvataggio da Comandi rapidi.
-• Le barre di Analisi non scorrono più da fuori schermo all'apertura.
-• Toccare fuori da un popover ora lo chiude soltanto.
+• Ucraino, con traduzioni nell’app e nei widget.
+• Il registro può filtrare i trasferimenti e mostra tutte le voci in arrivo.
+• Correzioni di stabilità.
