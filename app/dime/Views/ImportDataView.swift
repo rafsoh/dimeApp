@@ -135,7 +135,7 @@ struct ImportDataView: View {
     var header: some View {
         HStack {
             if !isImporting {
-                GlassIconButton(systemName: step == .start || step == .finished ? "xmark" : "chevron.left", accessibilityLabel: step == .start || step == .finished ? "Close" : "Back") {
+                GlassIconButton(systemName: step == .start || step == .finished ? "xmark" : "chevron.backward", accessibilityLabel: step == .start || step == .finished ? "Close" : "Back") {
                     goBack()
                 }
                 .hiddenInSideBar()
@@ -187,7 +187,7 @@ struct ImportDataView: View {
             }
         case .review:
             let count = rowsToImport.count
-            PrimaryImportButton(title: count == 1 ? "Import 1 Transaction" : "Import \(count) Transactions", enabled: count > 0) {
+            PrimaryImportButton(title: "Import \(count) Transactions", enabled: count > 0) {
                 runImport()
             }
         case .finished:
@@ -726,7 +726,7 @@ struct ImportDataView: View {
                                     .font(.app(.body, weight: .medium))
                                     .foregroundColor(Color.PrimaryText)
 
-                                Text(duplicateRows.count == 1 ? "1 transaction is already in Dime" : "\(duplicateRows.count) transactions are already in Dime")
+                                Text("\(duplicateRows.count) transactions are already in Dime")
                                     .font(.app(.footnote))
                                     .foregroundColor(Color.SubtitleText)
                             }
@@ -741,7 +741,7 @@ struct ImportDataView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(ImportSkipReason.allCases.filter { (parsed.skipped[$0] ?? 0) > 0 }, id: \.self) { reason in
                             let count = parsed.skipped[reason] ?? 0
-                            Text(count == 1 ? "1 row \(NSLocalizedString(reason.description, comment: "")) will be skipped." : "\(count) rows \(NSLocalizedString(reason.description, comment: "")) will be skipped.")
+                            Text("\(count) rows \(NSLocalizedString(reason.description, comment: "")) will be skipped.")
                         }
                     }
                     .font(.app(.footnote))
@@ -779,7 +779,7 @@ struct ImportDataView: View {
                         .font(.app(.title2, weight: .semibold))
                         .foregroundColor(Color.PrimaryText)
 
-                    Text(importedCount == 1 ? "1 transaction was added to Dime." : "\(importedCount) transactions were added to Dime.")
+                    Text("\(importedCount) transactions were added to Dime.")
                         .font(.app(.body))
                         .foregroundColor(Color.SubtitleText)
                         .multilineTextAlignment(.center)

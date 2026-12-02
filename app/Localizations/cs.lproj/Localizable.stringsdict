@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld days left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>Prázdné</string>
+			<key>one</key>
+			<string>zbývá 1 den</string>
+			<key>few</key>
+			<string>zbývají %lld dny</string>
+			<key>many</key>
+			<string>zbývá %lld dne</string>
+			<key>other</key>
+			<string>zbývá %lld dní</string>
+		</dict>
+	</dict>
+	<key>%lld hours left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>Prázdné</string>
+			<key>one</key>
+			<string>zbývá 1 hodina</string>
+			<key>few</key>
+			<string>zbývají %lld hodiny</string>
+			<key>many</key>
+			<string>zbývá %lld hodiny</string>
+			<key>other</key>
+			<string>zbývá %lld hodin</string>
+		</dict>
+	</dict>
+	<key>%lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>dní</string>
+			<key>one</key>
+			<string>den</string>
+			<key>few</key>
+			<string>dny</string>
+			<key>many</key>
+			<string>dne</string>
+			<key>other</key>
+			<string>dní</string>
+		</dict>
+	</dict>
+	<key>%lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>týdnů</string>
+			<key>one</key>
+			<string>týden</string>
+			<key>few</key>
+			<string>týdny</string>
+			<key>many</key>
+			<string>týdne</string>
+			<key>other</key>
+			<string>týdnů</string>
+		</dict>
+	</dict>
+	<key>%lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>měsíců</string>
+			<key>one</key>
+			<string>měsíc</string>
+			<key>few</key>
+			<string>měsíce</string>
+			<key>many</key>
+			<string>měsíce</string>
+			<key>other</key>
+			<string>měsíců</string>
+		</dict>
+	</dict>
+	<key>%lld weeks ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>týdnů</string>
+			<key>one</key>
+			<string>před %lld týdnem</string>
+			<key>few</key>
+			<string>před %lld týdny</string>
+			<key>many</key>
+			<string>před %lld týdnem</string>
+			<key>other</key>
+			<string>před %lld týdny</string>
+		</dict>
+	</dict>
+	<key>%lld months ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>měsíců</string>
+			<key>one</key>
+			<string>před %lld měsícem</string>
+			<key>few</key>
+			<string>před %lld měsíci</string>
+			<key>many</key>
+			<string>před %lld měsícem</string>
+			<key>other</key>
+			<string>před %lld měsíci</string>
+		</dict>
+	</dict>
+	<key>%lld years ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>let</string>
+			<key>one</key>
+			<string>před %lld rokem</string>
+			<key>few</key>
+			<string>před %lld roky</string>
+			<key>many</key>
+			<string>před %lld rokem</string>
+			<key>other</key>
+			<string>před %lld lety</string>
+		</dict>
+	</dict>
+	<key>%lld transactions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transakce</string>
+			<key>few</key>
+			<string>%lld transakce</string>
+			<key>many</key>
+			<string>%lld transakce</string>
+			<key>other</key>
+			<string>%lld transakcí</string>
+		</dict>
+	</dict>
+	<key>%lld excluded</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld vynechaná</string>
+			<key>few</key>
+			<string>%lld vynechané</string>
+			<key>many</key>
+			<string>%lld vynecháno</string>
+			<key>other</key>
+			<string>%lld vynecháno</string>
+		</dict>
+	</dict>
+	<key>%lld transactions have no exchange rate yet and are left out</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transakce ještě nemá kurz a je vynechaná</string>
+			<key>few</key>
+			<string>%lld transakce ještě nemají kurz a jsou vynechané</string>
+			<key>many</key>
+			<string>%lld transakce ještě nemá kurz a je vynechaná</string>
+			<key>other</key>
+			<string>%lld transakcí ještě nemá kurz a je vynecháno</string>
+		</dict>
+	</dict>
+	<key>This account has %lld transactions. What should happen to them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Tenhle účet má %lld transakci. Co s ní?</string>
+			<key>few</key>
+			<string>Tenhle účet má %lld transakce. Co s nimi?</string>
+			<key>many</key>
+			<string>Tenhle účet má %lld transakce. Co s ní?</string>
+			<key>other</key>
+			<string>Tenhle účet má %lld transakcí. Co s nimi?</string>
+		</dict>
+	</dict>
+	<key>Import %lld Transactions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Importovat %lld transakci</string>
+			<key>few</key>
+			<string>Importovat %lld transakce</string>
+			<key>many</key>
+			<string>Importovat %lld transakce</string>
+			<key>other</key>
+			<string>Importovat %lld transakcí</string>
+		</dict>
+	</dict>
+	<key>%lld transactions are already in Dime</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transakce už v Dime je</string>
+			<key>few</key>
+			<string>%lld transakce už v Dime jsou</string>
+			<key>many</key>
+			<string>%lld transakce už v Dime je</string>
+			<key>other</key>
+			<string>%lld transakcí už v Dime je</string>
+		</dict>
+	</dict>
+	<key>%lld rows %@ will be skipped.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld řádek %@ se přeskočí.</string>
+			<key>few</key>
+			<string>%lld řádky %@ se přeskočí.</string>
+			<key>many</key>
+			<string>%lld řádku %@ se přeskočí.</string>
+			<key>other</key>
+			<string>%lld řádků %@ se přeskočí.</string>
+		</dict>
+	</dict>
+	<key>%lld transactions were added to Dime.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Do Dime byla přidána %lld transakce.</string>
+			<key>few</key>
+			<string>Do Dime byly přidány %lld transakce.</string>
+			<key>many</key>
+			<string>Do Dime byla přidána %lld transakce.</string>
+			<key>other</key>
+			<string>Do Dime bylo přidáno %lld transakcí.</string>
+		</dict>
+	</dict>
+	<key>Every %lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Každý %lld den</string>
+			<key>few</key>
+			<string>Každé %lld dny</string>
+			<key>many</key>
+			<string>Každého %lld dne</string>
+			<key>other</key>
+			<string>Každých %lld dní</string>
+		</dict>
+	</dict>
+	<key>Every %lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Každý %lld týden</string>
+			<key>few</key>
+			<string>Každé %lld týdny</string>
+			<key>many</key>
+			<string>Každého %lld týdne</string>
+			<key>other</key>
+			<string>Každých %lld týdnů</string>
+		</dict>
+	</dict>
+	<key>Every %lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Každý %lld měsíc</string>
+			<key>few</key>
+			<string>Každé %lld měsíce</string>
+			<key>many</key>
+			<string>Každého %lld měsíce</string>
+			<key>other</key>
+			<string>Každých %lld měsíců</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

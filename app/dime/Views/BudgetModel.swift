@@ -85,20 +85,18 @@ struct BudgetPeriod: Equatable {
         return ends
     }
 
-    func format(_ date: Date, _ format: String) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = format
-        return formatter.string(from: date)
+    func format(_ date: Date, _ template: String) -> String {
+        CachedFormatter.date(template: template).string(from: date)
     }
 
     var rangeTitle: String {
         switch type {
         case 1:
-            return format(start, "d MMM yyyy")
+            return format(start, "dMMMyyyy")
         case 4:
-            return format(start, "d MMM yy") + " – " + format(lastDay, "d MMM yy")
+            return String(localized: "\(format(start, "dMMMyy")) – \(format(lastDay, "dMMMyy"))")
         default:
-            return format(start, "d MMM") + " – " + format(lastDay, "d MMM")
+            return String(localized: "\(format(start, "dMMM")) – \(format(lastDay, "dMMM"))")
         }
     }
 
@@ -108,9 +106,9 @@ struct BudgetPeriod: Equatable {
         let sameYear = calendar.isDate(start, equalTo: Date.now, toGranularity: .year)
         switch type {
         case 1:
-            return format(start, "d MMM")
+            return format(start, "dMMM")
         case 3 where calendar.component(.day, from: start) == 1:
-            return format(start, sameYear ? "MMMM" : "MMMM yyyy")
+            return format(start, sameYear ? "MMMM" : "MMMMyyyy")
         case 4 where calendar.component(.day, from: start) == 1 && calendar.component(.month, from: start) == 1:
             return format(start, "yyyy")
         default:
@@ -140,7 +138,7 @@ struct BudgetPeriod: Equatable {
         if end.timeIntervalSince(Date.now) < 7 * 86400 {
             return format(end, "EEEE")
         }
-        return format(end, "d\u{00A0}MMM")
+        return format(end, "dMMM")
     }
 
     var toGo: String {

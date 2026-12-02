@@ -27,7 +27,10 @@ TOKEN = re.compile(r"\$\{[A-Za-z0-9_]+\}")
 
 # Categories an integer can actually select. Romance "many" is only for millions and falls back to other.
 ONLY_OTHER = {"ja", "ko", "zh-Hans", "zh-Hant", "th", "vi", "id", "ms"}
-SLAVIC = {"ru", "uk"}
+# one / few / many / other. Czech and Slovak use "many" for fractions.
+SLAVIC = {"ru", "uk", "pl", "cs", "sk"}
+# one / few / other.
+FEW = {"hr", "ro"}
 INFO_KEYS = (
     "NSFaceIDUsageDescription",
     "NSCameraUsageDescription",
@@ -100,6 +103,14 @@ def required_categories(lang):
         return {"other"}
     if lang in SLAVIC:
         return {"one", "few", "many", "other"}
+    if lang == "ar":
+        return {"zero", "one", "two", "few", "many", "other"}
+    if lang == "he":
+        return {"one", "two", "many", "other"}
+    if lang in FEW:
+        return {"one", "few", "other"}
+    if lang == "sl":
+        return {"one", "two", "few", "other"}
     return {"one", "other"}
 
 

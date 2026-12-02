@@ -1,0 +1,1 @@
+utgifter,budget,pengar,sparande,inkomst,plånbok,transaktion,abonnemang,konto,ekonomi

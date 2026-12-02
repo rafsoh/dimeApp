@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Vi skal bruge det til at låse dine data op.";
+"NSCameraUsageDescription" = "Dime bruger kameraet til at scanne kvitteringer, som Apple Intelligence læser på din iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "Gem et billede af en post, så du kan dele det.";

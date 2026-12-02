@@ -1,0 +1,5 @@
+Nové v Dime 3.1.3
+
+• Aplikácia, widgety a skratky sa riadia tvojím jazykom, vrátane dátumov a súm.
+• Arabčina, hebrejčina a ďalších 14 jazykov.
+• Opravy stability.

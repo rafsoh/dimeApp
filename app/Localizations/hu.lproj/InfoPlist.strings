@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Az adataid feloldásához használjuk.";
+"NSCameraUsageDescription" = "A Dime a kamerával olvassa be a nyugtákat, amelyeket az Apple Intelligence értelmez az iPhone-odon.";
+"NSPhotoLibraryAddUsageDescription" = "Egy tranzakció képének mentése megosztáshoz.";

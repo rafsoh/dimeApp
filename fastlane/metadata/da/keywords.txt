@@ -1,0 +1,1 @@
+udgifter,budget,penge,opsparing,indtægt,pung,transaktion,abonnement,konto,økonomi,forbrug

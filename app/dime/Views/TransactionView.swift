@@ -183,7 +183,7 @@ struct TransactionView: View {
     }
 
     var dateString: String {
-        CachedFormatter.date(format: "d MMM yyyy").string(from: date)
+        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
     }
 
     @State var showPicker = false
@@ -1128,11 +1128,11 @@ struct TransactionView: View {
         let formatter = DateFormatter()
 
         if isDateToday(date: date) {
-            formatter.dateFormat = "d MMM"
+            formatter.setLocalizedDateFormatFromTemplate("dMMM")
 
             return formatter.string(from: date)
         } else {
-            formatter.dateFormat = "E, d MMM"
+            formatter.setLocalizedDateFormatFromTemplate("EdMMM")
 
             return formatter.string(from: date)
         }
@@ -1933,22 +1933,24 @@ struct CustomRecurringView: View {
                 }
 
                 CustomRecurringStepper(
-                    decrementImage: "chevron.left",
+                    decrementImage: "chevron.backward",
                     decrementLabel: "Previous unit",
                     canDecrement: holdingType > 1,
-                    incrementImage: "chevron.right",
+                    incrementImage: "chevron.forward",
                     incrementLabel: "Next unit",
                     canIncrement: holdingType < 3,
                     decrement: { holdingType -= 1 },
                     increment: { holdingType += 1 }
                 ) {
                     Group {
+                        // The catalog entry is the unit word ("day" / "days"). The count is shown beside it,
+                        // as in the repeat menu. A stringsdict match would otherwise replace this whole label.
                         if holdingType == 1 {
-                            Text("\(holdingCoefficient) days")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) days"))
                         } else if holdingType == 2 {
-                            Text("\(holdingCoefficient) weeks")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) weeks"))
                         } else if holdingType == 3 {
-                            Text("\(holdingCoefficient) months")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) months"))
                         }
                     }
                     .font(.app(.title3, weight: .semibold))
