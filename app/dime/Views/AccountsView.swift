@@ -554,20 +554,8 @@ struct AccountsView: View {
                 AccountEditorSheet(target: target)
                     .environmentObject(dataController)
             }
-            .confirmationSheet(
-                item: $toDelete,
-                title: { "Delete '\($0.wrappedName)'?" },
-                message: { account in
-                    // Transfers with Main would be from Main to Main once this account's side moves there.
-                    if dataController.transfersWithMain(of: account).isEmpty {
-                        return "Its transactions and Quick Add templates move to \(MainAccount.name). Nothing else is deleted."
-                    }
-                    return "Its transactions and Quick Add templates move to \(MainAccount.name). Its transfers with \(MainAccount.name) are deleted, since both sides would be \(MainAccount.name)."
-                }
-            ) { account in
-                withAnimation {
-                    dataController.deleteAccount(account)
-                }
+            .diagnosedSheet("deleteAccount", item: $toDelete) { account in
+                DeleteAccountSheet(account: account, dataController: dataController)
             }
             #if DEBUG
             .onAppear {
@@ -1225,5 +1213,119 @@ struct SettingsAccountsView: View {
     var body: some View {
         AccountsView(mode: .settings)
             .background(Color.PrimaryBackground)
+    }
+}
+
+private struct DeleteAccountSheet: View {
+    @ObservedObject var account: Account
+    @ObservedObject var dataController: DataController
+    @Environment(\.dismiss) private var dismiss
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)])
+    private var accounts: FetchedResults<Account>
+
+    @State private var moveTarget: AccountChoice = .main
+    @State private var deleting = false
+
+    private var destinations: [AccountChoice] {
+        [.main] + accounts.filter { $0 != account && !$0.isGone }.map(AccountChoice.account)
+    }
+
+    private var destination: AccountChoice {
+        destinations.contains(moveTarget) ? moveTarget : .main
+    }
+
+    var body: some View {
+        let transactions = (account.transactions as? Set<Transaction> ?? []).filter { !$0.isGone }
+        let count = transactions.count
+        let hasTemplates = (account.templates as? Set<TemplateTransaction> ?? []).contains { !$0.isGone }
+        let hasContents = count > 0 || hasTemplates
+
+        ConfirmationSheet(title: "Delete '\(account.wrappedName)'?", message: message(count: count, hasTemplates: hasTemplates)) {
+            if hasContents {
+                VStack(spacing: 0) {
+                    moveRow
+                    Divider().padding(.leading, 34)
+                    FateRow(title: "Delete contents", selected: deleting, destructive: true) {
+                        deleting = true
+                    }
+                }
+                .settingsSectionRows()
+
+                if deleting && transactions.contains(where: \.isTransfer) {
+                    detail("Both sides of any transfers will be deleted.")
+                } else if !deleting && !dataController.transfersCollapsing(from: account, to: destination).isEmpty {
+                    detail("Transfers that would start and end in \(destination.name) will be deleted.")
+                }
+            }
+
+            ConfirmationDestructiveButton("Delete Account") {
+                let fate: DeleteAccountFate = hasContents && deleting ? .delete : .move(to: destination)
+                dismiss()
+                withAnimation {
+                    dataController.deleteAccount(account, fate: fate)
+                }
+            }
+            ConfirmationCancelButton { dismiss() }
+        }
+    }
+
+    private func message(count: Int, hasTemplates: Bool) -> LocalizedStringKey {
+        if count == 0 {
+            return hasTemplates ? "What should happen to this account’s Quick Add templates?" : "This action cannot be undone."
+        }
+        if hasTemplates {
+            return "What should happen to this account’s transactions and Quick Add templates?"
+        }
+        if count == 1 {
+            return "This account has 1 transaction. What should happen to it?"
+        }
+        return "This account has \(count) transactions. What should happen to them?"
+    }
+
+    private func detail(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.app(.footnote))
+            .foregroundColor(Color.SubtitleText)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var moveRow: some View {
+        HStack(spacing: 12) {
+            FateRow(title: "Move to", selected: !deleting, destructive: false) {
+                deleting = false
+            }
+
+            Menu {
+                ForEach(destinations) { choice in
+                    Button {
+                        moveTarget = choice
+                        deleting = false
+                    } label: {
+                        Label(choice.name, systemImage: !deleting && choice == destination ? "checkmark" : AccountIcons.displayable(choice.symbol))
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    AccountIconView(symbol: destination.symbol)
+                    Text(destination.name)
+                        .font(.app(.subheadline, weight: .semibold))
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.app(.caption, weight: .semibold))
+                        .foregroundColor(Color.SubtitleText)
+                }
+                .foregroundColor(Color.PrimaryText)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .glassBackground(in: Capsule(), tint: .glassTint)
+                .contentShape(Capsule())
+                .frame(maxWidth: 220, alignment: .trailing)
+                .opacity(deleting ? 0.4 : 1)
+            }
+            .layoutPriority(1)
+            .accessibilityLabel(Text("Move to"))
+            .accessibilityValue(Text(destination.name))
+        }
     }
 }

@@ -1184,7 +1184,7 @@ struct DeleteCategoryAlert: View {
 }
 
 /// One choice in the delete sheet: a selection mark and a title, filling the row so the whole row is tappable.
-private struct FateRow: View {
+struct FateRow: View {
     let title: LocalizedStringKey
     let selected: Bool
     let destructive: Bool
