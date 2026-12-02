@@ -168,6 +168,11 @@ enum AccountIcons {
     ]
 }
 
+enum DeleteAccountFate {
+    case move(to: AccountChoice)
+    case delete
+}
+
 // MARK: - Choosing an account
 
 /// An account a transaction can be in: Main, or one of the user's accounts.

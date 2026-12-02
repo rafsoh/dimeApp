@@ -2,7 +2,7 @@
 //  AccountsTests.swift
 //  dimeTests
 //
-//  Accounts must never cost a transaction, and transfers must never count as spending or income.
+//  Account changes preserve transactions unless explicitly deleted, and transfers never count as spending or income.
 //
 
 import CoreData
@@ -277,7 +277,7 @@ final class AccountsTests: XCTestCase {
         let withCard = transfer(40, from: .account(savings), to: .account(card))
         let spend = add(12, account: savings)
 
-        XCTAssertEqual(dataController.transfersWithMain(of: savings), [withMain.incoming])
+        XCTAssertEqual(dataController.transfersCollapsing(from: savings, to: .main), [withMain.incoming])
 
         dataController.deleteAccount(savings)
 
@@ -288,6 +288,45 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(withCard.outgoing.transferID, withCard.incoming.transferID)
         XCTAssertNil(spend.account)
         XCTAssertNotNil(spend.managedObjectContext)
+    }
+
+    func testMovingADeletedAccountsContentsToAnotherAccount() throws {
+        let source = makeAccount("Source")
+        let destination = makeAccount("Destination")
+        let spend = add(12, account: source)
+        let template = try XCTUnwrap(dataController.addQuickAddTemplate(from: spend))
+        inserted.append(template)
+        let collapsing = transfer(30, from: .account(source), to: .account(destination))
+        let remaining = transfer(40, from: .main, to: .account(source))
+
+        dataController.deleteAccount(source, fate: .move(to: .account(destination)))
+
+        XCTAssertTrue(source.isGone)
+        XCTAssertEqual(spend.account, destination)
+        XCTAssertEqual(template.account, destination)
+        XCTAssertTrue(collapsing.outgoing.isGone)
+        XCTAssertTrue(collapsing.incoming.isGone)
+        XCTAssertFalse(remaining.outgoing.isGone)
+        XCTAssertEqual(remaining.incoming.account, destination)
+    }
+
+    func testDeletingAnAccountsContentsRemovesBothTransferLegs() throws {
+        let source = makeAccount("Source")
+        let other = makeAccount("Other")
+        let spend = add(12, account: source)
+        let unrelated = add(15, account: other)
+        let template = try XCTUnwrap(dataController.addQuickAddTemplate(from: spend))
+        inserted.append(template)
+        let legs = transfer(30, from: .account(other), to: .account(source))
+
+        dataController.deleteAccount(source, fate: .delete)
+
+        XCTAssertTrue(source.isGone)
+        XCTAssertTrue(spend.isGone)
+        XCTAssertTrue(template.isGone)
+        XCTAssertTrue(legs.outgoing.isGone)
+        XCTAssertTrue(legs.incoming.isGone)
+        XCTAssertEqual(unrelated.account, other)
     }
 
     func testDeletingAnAccountNeverCountsAsABulkDeletion() throws {

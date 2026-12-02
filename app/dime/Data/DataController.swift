@@ -1998,46 +1998,54 @@ class DataController: ObservableObject {
         objectWillChange.send()
     }
 
-    /// The transfers between an account and Main, as the legs in the account. Once the account is deleted and
-    /// its side moves to Main, each would move money from Main to Main.
-    func transfersWithMain(of account: Account) -> [Transaction] {
-        let legs = (account.transactions as? Set<Transaction> ?? []).filter { $0.isTransfer && !$0.isDeleted }
-
-        return legs.filter { leg in
-            guard let other = leg.transferCounterpart else { return false }
-            return other.account == nil || other.account == account
+    /// The source legs of transfers that would have both sides in the destination after a move.
+    func transfersCollapsing(from account: Account, to destination: AccountChoice) -> [Transaction] {
+        (account.transactions as? Set<Transaction> ?? []).filter { leg in
+            guard !leg.isGone, let other = leg.transferCounterpart, !other.isGone else { return false }
+            return other.accountChoice == destination || other.account == account
         }
     }
 
-    /// Deletes an account. Its transactions and Quick Add templates move to Main. The only thing deleted with it
-    /// is its transfers with Main, which would be from Main to Main, and the confirmation says so first.
-    ///
-    /// The model's delete rule would also leave the rest in Main, but they're moved here first so that no
-    /// transaction ever depends on a delete rule to survive.
-    func deleteAccount(_ account: Account) {
-        // Sync can delete it while the confirmation is up, and deleting an object with no context throws.
-        guard !account.isDeleted, account.managedObjectContext != nil else { return }
+    func deleteAccount(_ account: Account, fate: DeleteAccountFate = .move(to: .main)) {
+        guard !account.isGone else { return }
 
-        for leg in transfersWithMain(of: account) where !leg.isDeleted {
-            if let other = leg.transferCounterpart {
-                container.viewContext.delete(other)
+        let context = container.viewContext
+        let transactions = account.transactions as? Set<Transaction> ?? []
+        let templates = account.templates as? Set<TemplateTransaction> ?? []
+
+        let legsToDelete: [Transaction]
+        switch fate {
+        case let .move(to: destination):
+            let target = destination.account.flatMap {
+                !$0.isGone && $0 != account && $0.managedObjectContext === context ? $0 : nil
             }
-            container.viewContext.delete(leg)
+            legsToDelete = transfersCollapsing(from: account, to: AccountChoice(target))
+
+            for transaction in transactions where !transaction.isGone {
+                transaction.account = target
+            }
+
+            for template in templates where !template.isGone {
+                template.account = target
+            }
+        case .delete:
+            legsToDelete = Array(transactions)
+            for template in templates where !template.isGone {
+                context.delete(template)
+            }
         }
 
-        for transaction in account.transactions as? Set<Transaction> ?? [] where !transaction.isDeleted {
-            transaction.account = nil
-        }
-
-        for template in account.templates as? Set<TemplateTransaction> ?? [] {
-            template.account = nil
+        // Collect both legs before deleting either. Save the account and its contents together.
+        let transactionsToDelete = Set(legsToDelete + legsToDelete.compactMap { $0.transferCounterpart })
+        for transaction in transactionsToDelete where !transaction.isGone {
+            context.delete(transaction)
         }
 
         if AccountPreferences.lastUsed(among: accounts()) == .account(account) {
             AccountPreferences.record(.main)
         }
 
-        container.viewContext.delete(account)
+        context.delete(account)
         save()
     }
 
