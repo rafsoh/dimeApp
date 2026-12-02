@@ -84,9 +84,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
-import com.rafaelsoh.dime.ui.account.AccountListSheet
+import com.rafaelsoh.dime.ui.account.AccountPickerSheet
+import com.rafaelsoh.dime.ui.account.AccountToken
+import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.domain.AccountIcons
+import com.rafaelsoh.dime.domain.EntryKind
+import com.rafaelsoh.dime.domain.icon
+import com.rafaelsoh.dime.ui.components.FirstThatFits
 import com.rafaelsoh.dime.domain.TransactionDraft
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
+import com.rafaelsoh.dime.ui.components.DimePageSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
 import com.rafaelsoh.dime.ui.components.GlassPopoverRow
@@ -118,14 +125,13 @@ fun TransactionScreen(editingId: String?, onDismiss: () -> Unit) {
     TransactionContent(state, viewModel::edit, viewModel::save, viewModel::delete, onDismiss)
 }
 
-private enum class Sheet { Account, Category, Date, CustomRepeat, Delete }
+private enum class Sheet { Account, From, To, Category, Date, CustomRepeat, Delete }
 
 /**
  * The page, in a sheet that fills the screen below the status bar. As on iOS, it can't be swiped away while it
  * holds something unsaved. It closes itself once [TransactionState.done]. [onSave] says whether it saved, for the
  * haptic.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionContent(
     state: TransactionState,
@@ -135,22 +141,9 @@ fun TransactionContent(
     onDismiss: () -> Unit,
     now: ZonedDateTime = ZonedDateTime.now(),
 ) {
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
-    val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
-    LaunchedEffect(state.done) { if (state.done) close() }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        sheetGesturesEnabled = !state.hasChanges,
-        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
-        containerColor = Dime.colors.primaryBackground,
-        scrimColor = SheetScrim,
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0) },
-    ) {
-        GlassWindow { TransactionPage(state, onChange, onSave, onDelete, close, now) }
+    DimePageSheet(onDismiss, locked = state.hasChanges) { close ->
+        LaunchedEffect(state.done) { if (state.done) close() }
+        TransactionPage(state, onChange, onSave, onDelete, close, now)
     }
 }
 
@@ -173,10 +166,11 @@ private fun TransactionPage(
         focus.clearFocus()
         sheet = it
     }
-    val setIncome: (Boolean) -> Unit = { income ->
-        if (income != draft.income) haptic(HapticFeedbackType.SegmentTick)
-        onChange { it.withIncome(income) }
+    val setKind: (EntryKind) -> Unit = { kind ->
+        if (kind != draft.kind) haptic(HapticFeedbackType.SegmentTick)
+        onChange { it.withKind(kind, state.accountIds) }
     }
+    val swipesKind = state.offersIncome && !draft.transfer
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
@@ -184,7 +178,6 @@ private fun TransactionPage(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.primaryBackground)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
             .padding(start = 17.dp, end = 17.dp, top = 17.dp, bottom = max(17.dp, bottomInset)),
     ) {
@@ -197,25 +190,25 @@ private fun TransactionPage(
                     RepeatMenu(draft.repeat, onRepeatChange = { repeat -> onChange { it.copy(repeat = repeat) } }, onCustom = { open(Sheet.CustomRepeat) })
                 }
             }
-            // "Missing Amount" shows for 2 seconds after each refused save.
-            var missingAmount by remember { mutableStateOf(false) }
+            // Why a save was refused shows for 2 seconds after each refusal.
+            var refused by remember { mutableStateOf(false) }
             LaunchedEffect(state.refusedSaves) {
                 if (state.refusedSaves == 0) return@LaunchedEffect
-                missingAmount = true
+                refused = true
                 delay(2_000)
-                missingAmount = false
+                refused = false
             }
             AnimatedContent(
-                targetState = missingAmount,
+                targetState = refused,
                 contentAlignment = Alignment.Center,
                 transitionSpec = { (fadeIn() + slideInVertically { -it }) togetherWith (fadeOut() + slideOutVertically { -it }) },
                 label = "toast",
-            ) { missingAmount ->
+            ) { refused ->
                 when {
-                    missingAmount -> GlassToast(t("Missing Amount"), R.drawable.ic_sf_centsign_circle, colors.alertRed)
-                    state.isTransfer -> Title(t("Transfer"))
-                    state.offersIncome -> KindMenu(draft.income, setIncome)
-                    else -> Title(t("Expense"))
+                    refused && state.refusedForAccounts -> GlassToast(t("Pick Two Accounts"), R.drawable.ic_sf_arrow_left_arrow_right, colors.alertRed)
+                    refused -> GlassToast(t("Missing Amount"), R.drawable.ic_sf_centsign_circle, colors.alertRed)
+                    state.kinds.size > 1 -> KindMenu(draft.kind, state.kinds, setKind)
+                    else -> Title(kindTitle(draft.kind))
                 }
             }
         }
@@ -227,14 +220,16 @@ private fun TransactionPage(
                 .weight(1f)
                 .fillMaxWidth()
                 .glassSource()
-                .pointerInput(state.offersIncome, draft.income) {
-                    if (!state.offersIncome) return@pointerInput
+                .pointerInput(swipesKind, draft.income) {
+                    if (!swipesKind) return@pointerInput
                     // iOS switches once the eased offset, swipe^0.8, passes half its 100 pt capsule.
                     val threshold = 133.dp.toPx()
                     var travel = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { travel = 0f },
-                        onDragEnd = { if (if (draft.income) travel < -threshold else travel > threshold) setIncome(!draft.income) },
+                        onDragEnd = {
+                            if (if (draft.income) travel < -threshold else travel > threshold) setKind(if (draft.income) EntryKind.Expense else EntryKind.Income)
+                        },
                     ) { _, dx -> travel += dx }
                 },
         ) {
@@ -255,33 +250,57 @@ private fun TransactionPage(
             }
         }
 
-        // The date, then the category.
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        ) {
-            DateToken(draft, now) { open(Sheet.Date) }
-            if (!state.isTransfer) {
-                Text("·", style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText.copy(alpha = 0.5f))
-                CategoryToken(state.category, { open(Sheet.Category) }, Modifier.weight(1f, fill = false))
+        // The date, then what it's filed under: a category and its account, or a transfer's two accounts. Wraps
+        // onto more lines when it doesn't fit, as iOS's ViewThatFits does.
+        val account = state.account(draft.accountId)
+        val separator = @Composable { Text("·", style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText.copy(alpha = 0.5f)) }
+        val date = @Composable { DateToken(draft, now) { open(Sheet.Date) } }
+        val category = @Composable { CategoryToken(state.category, { open(Sheet.Category) }) }
+        val accountToken = @Composable { AccountToken(account?.name ?: t("Main"), account?.icon ?: AccountIcons.DEFAULT, { open(Sheet.Account) }) }
+        val transfer = @Composable {
+            val to = state.account(draft.transferTo)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                AccountToken(account?.name ?: t("Main"), account?.icon ?: AccountIcons.DEFAULT, { open(Sheet.From) }, isError = draft.missingAccounts && to != null, description = t("From"))
+                // Turns the transfer around, so money can go either way with only two accounts.
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(28.dp, 44.dp)
+                        .clickable(enabled = to != null, interactionSource = null, indication = null, role = Role.Button) {
+                            haptic(HapticFeedbackType.SegmentTick)
+                            onChange { it.swapped() }
+                        }
+                        .semantics { contentDescription = t("Swap Accounts") },
+                ) {
+                    Icon(painterResource(R.drawable.ic_sf_arrow_right), null, tint = colors.subtitleText.copy(alpha = 0.6f), modifier = Modifier.size(15.dp))
+                }
+                AccountToken(to?.name ?: t("Account"), to?.icon, { open(Sheet.To) }, isError = draft.missingAccounts && to != null, description = t("To"))
             }
         }
-
-        if (!state.isTransfer && state.accounts.size > 1) {
-            val account = state.accounts.find { it.id == draft.accountId } ?: state.accounts.first()
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-                    .glass(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = t("Choose Account")) { open(Sheet.Account) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_sf_banknote), null, tint = colors.subtitleText)
-                Text(account.name, style = appFont(15, FontWeight.Medium), color = colors.primaryText, maxLines = 1)
-            }
-        }
+        FirstThatFits(
+            Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    date()
+                    separator()
+                    if (draft.transfer) transfer() else { category(); separator(); accountToken() }
+                }
+            },
+            {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    date()
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (draft.transfer) transfer() else { category(); separator(); accountToken() }
+                    }
+                }
+            },
+            {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    date()
+                    if (draft.transfer) transfer() else { category(); accountToken() }
+                }
+            },
+        )
 
         NumberPad(
             entry = draft.entry,
@@ -293,12 +312,9 @@ private fun TransactionPage(
     }
 
     when (sheet) {
-        Sheet.Account -> AccountListSheet(
-            accounts = state.accounts,
-            onDismiss = { sheet = null },
-            onSelect = { account -> onChange { it.copy(accountId = account.id) } },
-            selectedId = draft.accountId,
-        )
+        Sheet.Account -> AccountPickerSheet(t("Account"), state.accounts, draft.accountId, onSelect = { id -> onChange { it.copy(accountId = id ?: Account.MAIN_ID) } }, onDismiss = { sheet = null })
+        Sheet.From -> AccountPickerSheet(t("From"), state.accounts, draft.accountId, onSelect = { id -> onChange { it.withFrom(id ?: Account.MAIN_ID) } }, onDismiss = { sheet = null })
+        Sheet.To -> AccountPickerSheet(t("To"), state.accounts, draft.transferTo, onSelect = { id -> if (id != null) onChange { it.withTo(id, state.accountIds) } }, onDismiss = { sheet = null })
         Sheet.Category -> CategoryPickerSheet(
             categories = state.categories.filter { it.income == draft.income },
             selected = state.category,
@@ -326,8 +342,8 @@ private fun TransactionPage(
             onDismiss = { sheet = null },
         )
         Sheet.Delete -> ConfirmationSheet(
-            title = if (state.isTransfer) t("Delete Transfer?") else t("Delete Expense?"),
-            message = if (state.isTransfer) t("Both of its accounts lose it. This action cannot be undone.") else t("This action cannot be undone."),
+            title = if (state.original?.transferId != null) t("Delete Transfer?") else t("Delete Expense?"),
+            message = if (state.original?.transferId != null) t("Both of its accounts lose it. This action cannot be undone.") else t("This action cannot be undone."),
             onConfirm = onDelete,
             onDismiss = { sheet = null },
         )
@@ -339,15 +355,19 @@ private fun TransactionPage(
 @Composable
 private fun Title(text: String) = Text(text, style = appFont(20, FontWeight.SemiBold), color = Dime.colors.primaryText)
 
-/** "Expense" or "Income", by iOS's keys for the kind menu. */
-private fun kindTitle(income: Boolean) = if (income) t("transaction-view-income-picker") else t("Expense")
+/** A kind's title, by iOS's keys for the kind menu. */
+private fun kindTitle(kind: EntryKind) = when (kind) {
+    EntryKind.Expense -> t("Expense")
+    EntryKind.Income -> t("transaction-view-income-picker")
+    EntryKind.Transfer -> t("Transfer")
+}
 
-/** iOS `EntryKindMenu`: the kind in a glass capsule, opening a menu of Expense and Income. */
+/** iOS `EntryKindMenu`: the kind in a glass capsule, opening a menu of [kinds]. */
 @Composable
-private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
+private fun KindMenu(kind: EntryKind, kinds: List<EntryKind>, onKindChange: (EntryKind) -> Unit) {
     val colors = Dime.colors
     var open by remember { mutableStateOf(false) }
-    val title = kindTitle(income)
+    val title = kindTitle(kind)
     Box {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -365,9 +385,9 @@ private fun KindMenu(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
         }
         if (open) {
             GlassPopoverMenu(onDismiss = { open = false }) {
-                listOf(false, true).forEach { option ->
-                    GlassPopoverRow(kindTitle(option), selected = option == income, onClick = {
-                        onIncomeChange(option)
+                kinds.forEach { option ->
+                    GlassPopoverRow(kindTitle(option), selected = option == kind, onClick = {
+                        onKindChange(option)
                         open = false
                     })
                 }

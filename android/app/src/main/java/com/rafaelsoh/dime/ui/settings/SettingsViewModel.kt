@@ -69,6 +69,7 @@ data class SettingsState(
 interface SettingsActions {
     fun <T> set(setting: Setting<T>, value: T) {}
     fun categories() {}
+    fun accounts() {}
     suspend fun refreshRates(): RefreshResult? = null
     fun backUpNow() {}
     fun askToRestore(backup: BackupSummary) {}

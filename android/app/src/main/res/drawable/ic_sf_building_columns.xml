@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "building.columns". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:viewportWidth="22" android:viewportHeight="22">
+    <path android:pathData="M11,1.8L20.2,6.6V8.2H1.8V6.6Z"
+        android:strokeColor="#FF000000" android:strokeLineJoin="round" android:strokeWidth="1.6" />
+    <path android:pathData="M4.2,10.2V16.6M8.4,10.2V16.6M13.6,10.2V16.6M17.8,10.2V16.6"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeWidth="1.6" />
+    <path android:pathData="M2.2,19.6H19.8" android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeWidth="1.8" />
+</vector>

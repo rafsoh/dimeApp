@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "rectangle.stack". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:viewportWidth="22" android:viewportHeight="22">
+    <path android:pathData="M5.2,2.4H16.8M3.4,5.6H18.6"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeWidth="1.6" />
+    <path android:pathData="M4.4,8.8H17.6A2.6,2.6 0,0 1,20.2 11.4V17A2.6,2.6 0,0 1,17.6 19.6H4.4A2.6,2.6 0,0 1,1.8 17V11.4A2.6,2.6 0,0 1,4.4 8.8Z"
+        android:strokeColor="#FF000000" android:strokeLineJoin="round" android:strokeWidth="1.6" />
+</vector>

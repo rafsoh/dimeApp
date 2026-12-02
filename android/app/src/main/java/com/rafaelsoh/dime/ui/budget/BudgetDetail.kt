@@ -75,7 +75,11 @@ import com.rafaelsoh.dime.domain.rolloverText
 import com.rafaelsoh.dime.domain.signedText
 import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.CategoryIcon
+import com.rafaelsoh.dime.ui.components.ArcRing
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
+import com.rafaelsoh.dime.ui.components.arcSegments
+import com.rafaelsoh.dime.ui.components.DimePageSheet
+import androidx.compose.foundation.layout.wrapContentWidth
 import com.rafaelsoh.dime.ui.components.ConversionNote
 import com.rafaelsoh.dime.ui.components.DayHeader
 import com.rafaelsoh.dime.ui.components.EmptyStateView
@@ -103,39 +107,16 @@ import kotlin.math.sin
  * iOS `BudgetDetailSheet`: a budget's ring, what rolled over, and the period's transactions, with a stepper back
  * through earlier periods. [onDelete] asks before deleting the budget.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions: BudgetActions, onDelete: () -> Unit) {
     val colors = Dime.colors
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
-    val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { actions.closeDetail() } }
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var deletion by remember { mutableStateOf<Transaction?>(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = actions::closeDetail,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+    DimePageSheet(
+        onDismiss = actions::closeDetail,
+        expandable = true,
         containerColor = colors.sheetBackground,
-        scrimColor = SheetScrim,
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0) },
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
-                DetailHeader(detail.card.title, detail.card.category != null, close, onEdit = { actions.edit(detail.card.budget) }, onDelete = onDelete)
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(32.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = 16.dp, bottom = 24.dp + 64.dp + bottomInset),
-                ) {
-                    Summary(detail, state)
-                    Transactions(detail, state, actions, ask = { deletion = it })
-                }
-            }
+        bottomBar = {
             val period = detail.card.budget.period.name.lowercase()
             GlassStepperCapsule(
                 title = detail.title,
@@ -144,9 +125,23 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
                 hasPrevious = detail.hasPrevious,
                 hasNext = detail.hasNext,
                 onStep = { actions.step(detail.offset - it) },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(top = 8.dp, bottom = 12.dp + bottomInset),
+                modifier = Modifier.fillMaxWidth().wrapContentWidth().padding(top = 8.dp, bottom = 12.dp),
                 backdrop = colors.sheetBackground,
             )
+        },
+    ) { close ->
+        Column(Modifier.fillMaxSize()) {
+            DetailHeader(detail.card.title, detail.card.category != null, close, onEdit = { actions.edit(detail.card.budget) }, onDelete = onDelete)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(32.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 16.dp, bottom = 24.dp + 64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            ) {
+                Summary(detail, state)
+                Transactions(detail, state, actions, ask = { deletion = it })
+            }
         }
     }
 
@@ -197,7 +192,10 @@ private fun Summary(detail: BudgetDetail, state: BudgetState) {
     val snapshot = detail.card.snapshot
     val money = state.money
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-        ArcRing(detail.card, snapshot.span.elapsed.takeIf { snapshot.showsTick }) {
+        // The budget's segments fill the arc as far as they've spent, over the track.
+        val colours = detail.card.segments.map { it.color() }
+        val segments = arcSegments(detail.card.segments.indices.toList(), { detail.card.segments[it].share }, { it.toString() }, { colours[it] }, minimum = 0.005, scale = false)
+        ArcRing(segments, showsTrack = true, tick = snapshot.span.elapsed.takeIf { snapshot.showsTick }) {
             BudgetAmountText(snapshot.difference, money, 28)
             Text(snapshot.overallAmountWord(money), style = appFont(15, FontWeight.Medium), color = colors.subtitleText, maxLines = 1)
             RolloverChip(snapshot, state, Modifier.padding(top = 6.dp))
@@ -235,80 +233,6 @@ private fun RolloverChip(snapshot: BudgetSnapshot, state: BudgetState, modifier:
         )
     }
 }
-
-/**
- * iOS `ArcRing` with its track: a ring open at the bottom, 70% of a circle, filled by the budget's segments with
- * hairline gaps, and the pace marker on its outer edge at [tick].
- */
-@Composable
-private fun ArcRing(card: BudgetCard, tick: Double?, content: @Composable ColumnScope.() -> Unit) {
-    val track = Dime.colors.primaryText.copy(alpha = 0.12f)
-    val marker = Dime.colors.primaryText
-    // Each segment's start, end and colour, as fractions of the arc.
-    var cursor = 0.0
-    val segments = card.segments.filter { it.share >= 0.005 }.map {
-        val start = cursor
-        cursor = minOf(1.0, cursor + it.share)
-        Triple(start.toFloat(), cursor.toFloat(), it.color())
-    }
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(RingSize)
-            // The open bottom takes up less room than the circle.
-            .layout { measurable, constraints ->
-                val ring = measurable.measure(constraints)
-                layout(ring.width, (ring.height * 0.84f).roundToInt()) { ring.place(0, 0) }
-            },
-    ) {
-        Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            val line = RingLine.toPx()
-            val circumference = PI.toFloat() * (size.width - line)
-            val cap = line / 2 / circumference
-            val halfGap = 1.dp.toPx() / circumference
-            val arcSize = Size(size.width - line, size.height - line)
-            fun arc(from: Float, to: Float, color: Color, strokeCap: StrokeCap = StrokeCap.Butt, blendMode: BlendMode = BlendMode.SrcOver) = drawArc(
-                color, ROTATION + from * 360, (to - from) * 360, useCenter = false, topLeft = Offset(line / 2, line / 2), size = arcSize,
-                style = Stroke(line, cap = strokeCap), blendMode = blendMode,
-            )
-
-            arc(0f, ARC, track)
-            val filled = segments.lastOrNull()?.second ?: 0f
-            segments.forEachIndexed { index, (start, end, color) ->
-                val joinsNext = index < segments.lastIndex || filled < 0.999f
-                val from = start * ARC + if (index == 0) 0f else halfGap
-                arc(from, maxOf(from + 0.0001f, end * ARC - if (joinsNext) halfGap else 0f), color)
-            }
-            // Rounds the ring's two ends.
-            arc(cap, ARC - cap, Color.Black, StrokeCap.Round, BlendMode.DstIn)
-        }
-        if (tick != null) {
-            Canvas(Modifier.matchParentSize()) {
-                val angle = ROTATION + tick.toFloat().coerceIn(0f, 1f) * ARC * 360
-                val radius = size.width / 2 + 1.dp.toPx()
-                val radians = angle * PI.toFloat() / 180
-                val at = center + Offset(radius * cos(radians), radius * sin(radians))
-                val triangle = Size(14.dp.toPx(), 6.5.dp.toPx())
-                rotate(angle + 90, pivot = at) {
-                    roundedTriangle(at - Offset(triangle.width / 2, triangle.height / 2), triangle, 1.3.dp.toPx(), marker)
-                }
-            }
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(horizontal = RingLine + 12.dp),
-            content = content,
-        )
-    }
-}
-
-private val RingSize = 220.dp
-private val RingLine = 16.dp
-private const val ARC = 0.7f
-/** Where the arc starts: the open part is centred at the bottom. */
-private const val ROTATION = 90 + (1 - ARC) * 180
 
 /** The period's expenses by day, as iOS's `ListView`, or "No transactions". */
 @Composable

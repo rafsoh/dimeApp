@@ -58,6 +58,10 @@ object Keys {
     val budgetViewStyle = flag("budgetViewStyle", false)
     /** The categories page shows suggested categories. */
     val categorySuggestions = flag("categorySuggestions", true)
+    /** New transactions go into the account the last one went into (iOS `AccountPreferences`); "main" or an id. */
+    val lastUsedAccount = text("lastUsedAccount", "main")
+    /** The account Insights shows; empty for every account (iOS `InsightsAccountFilter`). */
+    val insightsAccount = text("insightsAccount", "")
 
     /** What iOS sets on the first launch. Most equal their defaults; the currency is pinned so a locale change can't move it. */
     internal val firstLaunchDefaults = listOf(firstWeekday, haptics, firstDayOfMonth, confetti, showCents, numberEntryType, currency)

@@ -7,6 +7,8 @@ import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.ExchangeRates
 import com.rafaelsoh.dime.ui.log.LogFilter
+import com.rafaelsoh.dime.ui.log.LogFilterType
+import com.rafaelsoh.dime.ui.log.LogStep
 import com.rafaelsoh.dime.ui.log.LogOptions
 import com.rafaelsoh.dime.ui.log.logState
 import org.junit.Assert.assertEquals
@@ -53,18 +55,58 @@ class LogTest {
         assertEquals(listOf("A"), listOf(tx("A", "1", "2025-02-11T09:00", income = true)).oneLegPerTransfer().map { it.id })
     }
 
-    @Test fun searchingAnAccountFilteredLogKeepsTheMatchedTransferLegAndRoute() {
+    private val accounts = listOf(Account(id = "main", name = "Main"), Account(id = "savings", name = "Savings"))
+
+    @Test fun anAccountsLogShowsItsSideOfATransferAndCountsIt() {
         val legs = transfer("TR", "50", "2025-02-11T09:00")
-        val accounts = listOf(Account(id = "main", name = "Main"), Account(id = "savings", name = "Savings"))
+        val state = logState(
+            legs + tx("other", "20", "2025-02-11T10:00", accountId = "savings"),
+            emptyList(), accounts, LogOptions(), null, now, zone,
+            filter = LogFilter(type = LogFilterType.Account, accountId = "savings"),
+        )
+
+        val day = state.days.single()
+        assertEquals(listOf("other", "TR-in"), day.transactions.map { it.id })
+        // 50 in, 20 out.
+        assertEquals(0, BigDecimal("30").compareTo(day.total!!.value))
+    }
+
+    @Test fun searchSpansEveryAccountWhateverTheFilter() {
+        val legs = transfer("TR", "50", "2025-02-11T09:00")
         val state = logState(
             legs + tx("other", "20", "2025-02-11T10:00", accountId = "savings"),
             emptyList(), accounts, LogOptions(), null, now, zone,
             query = "main",
-            filter = LogFilter.Account("savings"),
+            filter = LogFilter(type = LogFilterType.Account, accountId = "savings"),
         )
 
-        assertEquals(listOf("TR-in"), state.days.single().transactions.map { it.id })
+        assertEquals(listOf("TR-out"), state.days.single().transactions.map { it.id })
         assertEquals("Main → Savings", state.transferRoutes.getValue("TR").title(state.accountNames))
+        assertEquals(emptyList<Upcoming>(), state.upcoming)
+    }
+
+    @Test fun typeFilterSeparatesExpensesIncomeAndTransfers() {
+        val rows = transfer("TR", "50", "2025-02-11T09:00") + tx("food", "5", "2025-02-11T10:00") + tx("pay", "9", "2025-02-11T11:00", income = true)
+        fun shown(kind: EntryKind) = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Type, kind = kind))
+            .days.flatMap { day -> day.transactions.map { it.id } }
+
+        assertEquals(listOf("food"), shown(EntryKind.Expense))
+        assertEquals(listOf("pay"), shown(EntryKind.Income))
+        assertEquals(listOf("TR-out"), shown(EntryKind.Transfer))
+    }
+
+    @Test fun dayWeekAndMonthFiltersStartAtTheLatestLoggedAndStepNoFurther() {
+        val rows = listOf(tx("jan", "1", "2025-01-20T10:00"), tx("feb", "2", "2025-02-03T10:00"), tx("later", "3", "2025-03-01T10:00"))
+        val month = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Month))
+        assertEquals(LogStep(day("2025-02-01"), hasPrevious = true, hasNext = false), month.step)
+        assertEquals(listOf("feb"), month.days.flatMap { d -> d.transactions.map { it.id } })
+
+        val january = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Month, month = day("2025-01-01")))
+        assertEquals(LogStep(day("2025-01-01"), hasPrevious = false, hasNext = true), january.step)
+
+        val today = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Day))
+        assertEquals(LogStep(day("2025-02-11"), hasPrevious = true, hasNext = false), today.step)
+        assertEquals(true, today.days.isEmpty())
     }
 
     @Test fun daysAreNewestFirstWithSignedTotals() {

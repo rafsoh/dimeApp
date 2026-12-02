@@ -86,9 +86,10 @@ internal fun CategoryPickerSheet(
     income: Boolean,
     onSelect: (Category?) -> Unit,
     onDismiss: () -> Unit,
+    allowsEditing: Boolean = true,
 ) {
     DimeSheet(onDismiss) { dismiss ->
-        CategoryPicker(categories, selected, income, onSelect = { onSelect(it); dismiss() }, onClose = dismiss)
+        CategoryPicker(categories, selected, income, onSelect = { onSelect(it); dismiss() }, onClose = dismiss, allowsEditing = allowsEditing)
     }
 }
 
@@ -100,6 +101,7 @@ internal fun CategoryPicker(
     income: Boolean,
     onSelect: (Category?) -> Unit,
     onClose: () -> Unit,
+    allowsEditing: Boolean = true,
 ) {
     val colors = Dime.colors
     // iOS's pencil opens the categories page; New Category, when there are none, opens the editor.
@@ -113,7 +115,7 @@ internal fun CategoryPicker(
         onClose,
         Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
     ) {
-        GlassIconButton(R.drawable.ic_sf_pencil, t("Edit Categories"), { editing = true })
+        if (allowsEditing) GlassIconButton(R.drawable.ic_sf_pencil, t("Edit Categories"), { editing = true })
     }
     if (categories.isEmpty()) {
         Column(

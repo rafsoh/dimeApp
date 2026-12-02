@@ -70,7 +70,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
-import com.rafaelsoh.dime.ui.components.GlassWindow
+import com.rafaelsoh.dime.ui.components.DimePageSheet
 import com.rafaelsoh.dime.data.db.BudgetPeriod
 import com.rafaelsoh.dime.domain.AmountEntry
 import com.rafaelsoh.dime.domain.BudgetDraft
@@ -110,25 +110,15 @@ private data class Problem(val title: String, val icon: Int, val tokens: Set<Tok
  * iOS `BrandNewBudgetView`: a budget as a sentence ("Spend at most $460 on 🍜 Food every month starting the 1st with
  * rollover."), each part a token that opens its editor, in a sheet that fills the screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BudgetEditorSheet(editor: BudgetEditor, options: BudgetOptions, now: Instant, zone: ZoneId, actions: BudgetActions) {
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
-    val after: (() -> Unit) -> Unit = { then -> scope.launch { sheetState.hide() }.invokeOnCompletion { then() } }
-
-    ModalBottomSheet(
-        onDismissRequest = actions::closeEditor,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
-        containerColor = Dime.colors.primaryBackground,
-        scrimColor = SheetScrim,
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0) },
-    ) {
-        GlassWindow {
-            BudgetEditorPage(editor, options, now, zone, actions, onClose = { after(actions::closeEditor) }, onSave = { after(actions::save) })
-        }
+    // Closing or saving waits for the sheet to slide away, as on iOS.
+    var then by remember { mutableStateOf<(() -> Unit)?>(null) }
+    DimePageSheet(onDismiss = { (then ?: actions::closeEditor)() }) { dismiss ->
+        BudgetEditorPage(editor, options, now, zone, actions, onClose = dismiss, onSave = {
+            then = actions::save
+            dismiss()
+        })
     }
 }
 

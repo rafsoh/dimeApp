@@ -3,6 +3,7 @@ package com.rafaelsoh.dime.ui.transaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.domain.EntryKind
 import com.rafaelsoh.dime.data.db.DimeDao
 import com.rafaelsoh.dime.data.db.DimeDatabase
 import com.rafaelsoh.dime.data.db.Transaction
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -40,6 +42,8 @@ class TransactionViewModelTest {
         db = DimeDatabase.inMemory(ApplicationProvider.getApplicationContext())
         dao = db.dao()
         settings = SettingsStore(ApplicationProvider.getApplicationContext())
+        // Settings outlive a test; the database doesn't.
+        runBlocking { settings.set(Keys.lastUsedAccount, Account.MAIN_ID) }
     }
 
     @After fun close() {
@@ -90,6 +94,65 @@ class TransactionViewModelTest {
         viewModel.closed()
 
         assertEquals(savings.id, dao.transactions().first().single().accountId)
+    }
+
+    @Test fun aNewTransferSavesBothLegsAndNeedsTwoAccounts() = runTest {
+        dao.save(savings)
+        val viewModel = TransactionViewModel(dao, settings, editingId = null)
+        val state = viewModel.loaded()
+        assertEquals(listOf(EntryKind.Expense, EntryKind.Income, EntryKind.Transfer), state.kinds)
+
+        viewModel.edit { it.copy(entry = it.entry.type(8)).withKind(EntryKind.Transfer, state.accountIds) }
+        // Pointed at the first account that isn't where it comes from.
+        assertEquals(savings.id, viewModel.state.filterNotNull().first().draft.transferTo)
+        viewModel.edit { it.withTo(Account.MAIN_ID, state.accountIds) }
+        // Picking where it comes from as where it goes swaps them, so it still has two accounts.
+        assertEquals(savings.id to Account.MAIN_ID, viewModel.state.filterNotNull().first().draft.let { it.accountId to it.transferTo })
+
+        viewModel.edit { it.copy(transferTo = it.accountId) }
+        assertFalse(viewModel.save())
+        assertTrue(viewModel.state.filterNotNull().first { it.refusedSaves == 1 }.refusedForAccounts)
+
+        viewModel.edit { it.swapped().copy(transferTo = Account.MAIN_ID) }
+        assertTrue(viewModel.save())
+        viewModel.closed()
+
+        val legs = dao.transactions().first()
+        assertEquals(2, legs.size)
+        assertEquals(1, legs.map { it.transferId }.toSet().size)
+        assertEquals(savings.id, legs.single { !it.income }.accountId)
+        assertEquals(Account.MAIN_ID, legs.single { it.income }.accountId)
+    }
+
+    @Test fun transferIsOfferedOnlyWithASecondAccount() = runTest {
+        val viewModel = TransactionViewModel(dao, settings, editingId = null)
+        assertEquals(listOf(EntryKind.Expense, EntryKind.Income), viewModel.loaded().kinds)
+    }
+
+    @Test fun aTransferMadeAnExpenseKeepsOneLeg() = runTest {
+        dao.save(savings)
+        dao.saveTransfer(expenseLeg, incomeLeg)
+        val viewModel = TransactionViewModel(dao, settings, editingId = expenseLeg.id)
+        val state = viewModel.loaded()
+
+        viewModel.edit { it.withKind(EntryKind.Expense, state.accountIds) }
+        assertTrue(viewModel.save())
+        viewModel.closed()
+
+        val kept = dao.transactions().first().single()
+        assertEquals(expenseLeg.id, kept.id)
+        assertEquals(null, kept.transferId)
+    }
+
+    @Test fun aNewTransactionStartsInTheLastAccountUsed() = runTest {
+        dao.save(savings)
+        val first = TransactionViewModel(dao, settings, editingId = null)
+        first.loaded()
+        first.edit { it.copy(entry = it.entry.type(5), accountId = savings.id) }
+        assertTrue(first.save())
+        first.closed()
+
+        assertEquals(savings.id, TransactionViewModel(dao, settings, editingId = null).loaded().draft.accountId)
     }
 
     @Test fun editingATransferChangesBothLegs() = runTest {

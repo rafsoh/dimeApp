@@ -324,7 +324,7 @@ private fun Title(title: String) = Text(title, style = appFont(20, FontWeight.Se
 
 /** iOS `glassField`: a tinted field, outlined more strongly while it's being edited. */
 @Composable
-private fun Modifier.glassField(shape: Shape, focused: Boolean): Modifier {
+internal fun Modifier.glassField(shape: Shape, focused: Boolean): Modifier {
     val colors = Dime.colors
     return glassBackdrop(shape, colors.primaryText.copy(alpha = 0.12f))
         .border(if (focused) 2.dp else 1.dp, if (focused) colors.subtitleText else colors.primaryText.copy(alpha = 0.1f), shape)
