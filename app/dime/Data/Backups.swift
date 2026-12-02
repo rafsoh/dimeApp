@@ -490,6 +490,145 @@ struct BackupStore {
     }
 }
 
+// MARK: Pre-migration copies
+
+extension BackupStore {
+    /// Writes a backup from a copy of the store kept before a migration (see StoreSnapshot), so the restore offer and
+    /// Settings › Backups can bring back what it holds. People updating from 2.1.3 have no other copy: Dime only
+    /// started writing backups in 3.0. Returns nil when the copy has no transactions. Not on the main thread.
+    func writeBackup(fromSnapshotAt snapshotURL: URL, createdAt date: Date, mainCurrency: String?) throws -> BackupSummary? {
+        let models = StoreSnapshot.modelVersions()
+        guard let model = StoreSnapshot.sourceModel(forStoreAt: snapshotURL, among: models) else {
+            throw StoreSnapshot.SnapshotError.unknownSourceModel
+        }
+
+        // Read from a scratch copy, so the kept copy is never opened for writing, and a write-ahead-log file
+        // doesn't need its shared-memory file to be opened.
+        let fileManager = FileManager.default
+        let scratch = fileManager.temporaryDirectory.appendingPathComponent("snapshot-\(UUID().uuidString).sqlite")
+        let suffixes = ["", "-wal", "-shm"]
+        defer {
+            for suffix in suffixes {
+                try? fileManager.removeItem(at: URL(fileURLWithPath: scratch.path + suffix))
+            }
+        }
+
+        for suffix in suffixes {
+            let source = URL(fileURLWithPath: snapshotURL.path + suffix)
+            if fileManager.fileExists(atPath: source.path) {
+                try fileManager.copyItem(at: source, to: URL(fileURLWithPath: scratch.path + suffix))
+            }
+        }
+
+        let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
+        let store = try coordinator.addPersistentStore(
+            ofType: NSSQLiteStoreType,
+            configurationName: nil,
+            at: scratch,
+            options: [
+                NSPersistentHistoryTrackingKey: true as NSNumber,
+                NSMigratePersistentStoresAutomaticallyOption: false as NSNumber,
+                NSInferMappingModelAutomaticallyOption: false as NSNumber
+            ]
+        )
+        defer { try? coordinator.remove(store) }
+
+        let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        context.persistentStoreCoordinator = coordinator
+
+        var read: Result<BackupFile, Error>?
+        context.performAndWait {
+            read = Result { try Self.backupFile(readingFrom: context, model: model, createdAt: date, mainCurrency: mainCurrency) }
+        }
+
+        guard let file = try read?.get(), !file.transactions.isEmpty else {
+            return nil
+        }
+
+        return try write(file, transactionCount: file.transactions.count, at: date)
+    }
+
+    fileprivate func write(_ file: BackupFile, transactionCount: Int, at date: Date) throws -> BackupSummary {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent("backup-\(Int(date.timeIntervalSince1970))-\(transactionCount).json")
+        try JSONEncoder().encode(file).write(to: url, options: .atomic)
+        prune()
+
+        return BackupSummary(url: url, createdAt: Date(timeIntervalSince1970: TimeInterval(Int(date.timeIntervalSince1970))), transactionCount: transactionCount)
+    }
+
+    /// The records of a store opened with an earlier model version, whose entities are plain NSManagedObject and may
+    /// lack attributes added since. Call on the context's queue.
+    private static func backupFile(readingFrom context: NSManagedObjectContext, model: NSManagedObjectModel, createdAt date: Date, mainCurrency: String?) throws -> BackupFile {
+        func all(_ entityName: String) throws -> [NSManagedObject] {
+            guard model.entitiesByName[entityName] != nil else {
+                return []
+            }
+            return try context.fetch(NSFetchRequest<NSManagedObject>(entityName: entityName))
+        }
+
+        // Matches Account.key and the category references write(from:) uses.
+        func reference(_ object: NSManagedObject) -> String {
+            object.snapshotUUID("id")?.uuidString ?? object.objectID.uriRepresentation().absoluteString
+        }
+
+        let categories = try all("Category")
+        let transactions = try all("Transaction")
+        let budgets = try all("Budget")
+        let mainBudgets = try all("MainBudget")
+        let templates = try all("TemplateTransaction")
+        let accounts = try all("Account")
+
+        return BackupFile(
+            createdAt: date,
+            mainCurrency: mainCurrency?.uppercased(),
+            categories: categories.map { (object: NSManagedObject) -> CategoryRecord in
+                CategoryRecord(ref: reference(object), id: object.snapshotUUID("id"), name: object.snapshotString("name"), emoji: object.snapshotString("emoji"), colour: object.snapshotString("colour"), income: object.snapshotNumber("income")?.boolValue ?? false, order: object.snapshotNumber("order")?.int64Value ?? 0, dateCreated: object.snapshotDate("dateCreated"))
+            },
+            transactions: transactions.map { (object: NSManagedObject) -> TransactionRecord in
+                TransactionRecord(id: object.snapshotUUID("id"), note: object.snapshotString("note"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, date: object.snapshotDate("date"), day: object.snapshotDate("day"), month: object.snapshotDate("month"), income: object.snapshotNumber("income")?.boolValue ?? false, onceRecurring: object.snapshotNumber("onceRecurring")?.boolValue ?? false, recurringType: object.snapshotNumber("recurringType")?.int16Value ?? 0, recurringCoefficient: object.snapshotNumber("recurringCoefficient")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), currencyCode: object.snapshotString("currencyCode"), accountRef: object.snapshotRelated("account").map(reference), transferID: object.snapshotUUID("transferID"))
+            },
+            budgets: budgets.map { (object: NSManagedObject) -> BudgetRecord in
+                BudgetRecord(id: object.snapshotUUID("id"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: object.snapshotDate("dateCreated"), green: object.snapshotNumber("green")?.boolValue ?? false, startDate: object.snapshotDate("startDate"), type: object.snapshotNumber("type")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), rolloverEnabled: object.snapshotNumber("rolloverEnabled")?.boolValue, rolloverAnchor: object.snapshotDate("rolloverAnchor"), rolloverBalance: object.snapshotNumber("rolloverBalance")?.doubleValue, accountScope: object.snapshotString("accountScope"))
+            },
+            mainBudgets: mainBudgets.map { (object: NSManagedObject) -> MainBudgetRecord in
+                MainBudgetRecord(amount: object.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: object.snapshotDate("dateCreated"), green: object.snapshotNumber("green")?.boolValue ?? false, startDate: object.snapshotDate("startDate"), type: object.snapshotNumber("type")?.int16Value ?? 0, rolloverEnabled: object.snapshotNumber("rolloverEnabled")?.boolValue, rolloverAnchor: object.snapshotDate("rolloverAnchor"), rolloverBalance: object.snapshotNumber("rolloverBalance")?.doubleValue, accountScope: object.snapshotString("accountScope"))
+            },
+            templates: templates.map { (object: NSManagedObject) -> TemplateRecord in
+                TemplateRecord(id: object.snapshotUUID("id"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, income: object.snapshotNumber("income")?.boolValue ?? false, note: object.snapshotString("note"), order: object.snapshotNumber("order")?.int16Value ?? 0, recurringCoefficient: object.snapshotNumber("recurringCoefficient")?.int16Value ?? 0, recurringType: object.snapshotNumber("recurringType")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), currencyCode: object.snapshotString("currencyCode"), accountRef: object.snapshotRelated("account").map(reference))
+            },
+            accounts: accounts.map { (object: NSManagedObject) -> AccountRecord in
+                AccountRecord(ref: reference(object), id: object.snapshotUUID("id"), name: object.snapshotString("name"), order: object.snapshotNumber("order")?.int64Value ?? 0, dateCreated: object.snapshotDate("dateCreated"), symbol: object.snapshotString("symbol"))
+            },
+            // Main's name and icon live in preferences, not in the store.
+            mainAccountName: nil,
+            mainAccountSymbol: nil
+        )
+    }
+}
+
+/// Values from a store opened with an earlier model version. Nil when that version doesn't have the property.
+private extension NSManagedObject {
+    func snapshotAttribute(_ key: String) -> Any? {
+        guard entity.attributesByName[key] != nil else {
+            return nil
+        }
+        return value(forKey: key)
+    }
+
+    func snapshotString(_ key: String) -> String? { snapshotAttribute(key) as? String }
+    func snapshotDate(_ key: String) -> Date? { snapshotAttribute(key) as? Date }
+    func snapshotUUID(_ key: String) -> UUID? { snapshotAttribute(key) as? UUID }
+    func snapshotNumber(_ key: String) -> NSNumber? { snapshotAttribute(key) as? NSNumber }
+
+    func snapshotRelated(_ key: String) -> NSManagedObject? {
+        guard entity.relationshipsByName[key] != nil else {
+            return nil
+        }
+        return value(forKey: key) as? NSManagedObject
+    }
+}
+
 final class BackupManager: ObservableObject {
     struct SuggestedRestore: Identifiable {
         let backup: BackupSummary
@@ -508,6 +647,9 @@ final class BackupManager: ObservableObject {
     @Published private(set) var backups: [BackupSummary] = []
     @Published private(set) var isWorking = false
     @Published var suggestedRestore: SuggestedRestore?
+    /// Transactions went missing and no backup on this device has them. The person is asked to contact support
+    /// rather than delete the app.
+    @Published var unrecoverableLoss: DataController.DetectedLoss?
 
     private static let backupInterval: TimeInterval = 20 * 60 * 60
     /// After a change, a backup is written when the app goes to the background, at most this often. The newest
@@ -517,6 +659,10 @@ final class BackupManager: ObservableObject {
     @Published private(set) var lastStorageFailure: Date?
     private static let storageFailureKey = "backupOutOfSpaceAt"
     private static let handledBackupKey = "handledRestoreSuggestion"
+    /// File names of pre-migration copies already turned into backups.
+    private static let importedSnapshotsKey = "backups.importedSnapshots"
+    /// File names of the backups written from those copies.
+    private static let copyBackupsKey = "backups.fromPreMigrationCopies"
 
     private let dataController: DataController
     private let store: BackupStore
@@ -544,6 +690,7 @@ final class BackupManager: ObservableObject {
         }
 
         refreshList()
+        importPreMigrationSnapshots()
 
         observer = NotificationCenter.default.addObserver(forName: DataController.dataIsCurrentNotification, object: nil, queue: .main) { [weak self] _ in
             self?.checkForMissingData()
@@ -587,9 +734,10 @@ final class BackupManager: ObservableObject {
         return latest
     }
 
-    // Only called once the store is current with iCloud, so anything missing now is missing from iCloud too.
+    // Only called once the store is current with iCloud, so anything missing now is missing from iCloud too, or
+    // when the store itself saw transactions go.
     func checkForMissingData() {
-        guard suggestedRestore == nil, !isWorking, let backup = referenceBackup(in: store.list()) else {
+        guard suggestedRestore == nil, !isWorking else {
             return
         }
 
@@ -598,27 +746,185 @@ final class BackupManager: ObservableObject {
             return
         }
 
-        // What the person deleted on this device since the backup isn't missing (DIME-IOS-G).
-        let deletedSinceBackup = defaults?.integer(forKey: DataController.deletedSinceBackupKey) ?? 0
+        let backups = store.list()
 
-        if BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount + deletedSinceBackup, backupTransactionCount: backup.transactionCount) {
-            DataIntegrityLog.captureOnce(
-                key: "below-backup",
-                message: "Transaction count is far below the newest backup",
-                numbers: [
-                    "transactions": currentCount,
-                    "backupTransactions": backup.transactionCount,
-                    "deletedSinceBackup": deletedSinceBackup
-                ],
-                flags: ["cloudKit": dataController.isCloudKitSyncEnabled]
-            )
-            suggestedRestore = SuggestedRestore(backup: backup, currentTransactionCount: currentCount)
+        if let backup = referenceBackup(in: backups) {
+            // What the person deleted on this device since the backup isn't missing (DIME-IOS-G).
+            let deletedSinceBackup = defaults?.integer(forKey: DataController.deletedSinceBackupKey) ?? 0
+
+            if BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount + deletedSinceBackup, backupTransactionCount: backup.transactionCount) {
+                DataIntegrityLog.captureOnce(
+                    key: "below-backup",
+                    message: "Transaction count is far below the newest backup",
+                    numbers: [
+                        "transactions": currentCount,
+                        "backupTransactions": backup.transactionCount,
+                        "deletedSinceBackup": deletedSinceBackup
+                    ],
+                    flags: ["cloudKit": dataController.isCloudKitSyncEnabled]
+                )
+                suggestedRestore = SuggestedRestore(backup: backup, currentTransactionCount: currentCount)
+                return
+            }
         }
+
+        offerFullestBackupForDetectedLoss(currentCount: currentCount, backups: backups)
+
+        if suggestedRestore == nil, unrecoverableLoss == nil {
+            offerPreMigrationCopy(currentCount: currentCount, backups: backups)
+        }
+    }
+
+    /// The copy kept before an update has far more transactions than the store. DIME-IOS-2G: on the first launch of
+    /// 3.1 (8), CloudKit setup with no iCloud account emptied stores of 920 and 179 transactions seconds after
+    /// their copies were made. A backup written after such a loss is newer and small, so the newest backup alone
+    /// never shows it.
+    private func offerPreMigrationCopy(currentCount: Int, backups: [BackupSummary]) {
+        let fromCopies = Set(defaults?.stringArray(forKey: Self.copyBackupsKey) ?? [])
+        let handled = defaults?.string(forKey: Self.handledBackupKey)
+        let lastBulkDeletion = defaults?.object(forKey: DataController.lastBulkDeletionKey) as? Date
+
+        let copies = backups.filter { backup in
+            fromCopies.contains(backup.url.lastPathComponent) && backup.url.lastPathComponent != handled
+                && !(lastBulkDeletion.map { $0 > backup.createdAt } ?? false)
+        }
+
+        guard let copy = copies.max(by: { $0.transactionCount < $1.transactionCount }),
+              BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount, backupTransactionCount: copy.transactionCount)
+        else {
+            return
+        }
+
+        DataIntegrityLog.captureOnce(
+            key: "below-pre-migration-copy",
+            message: "Transaction count is far below the copy kept before an update",
+            numbers: ["transactions": currentCount, "copyTransactions": copy.transactionCount, "backups": backups.count],
+            flags: ["cloudKit": dataController.isCloudKitSyncEnabled]
+        )
+        suggestedRestore = SuggestedRestore(backup: copy, currentTransactionCount: currentCount)
+    }
+
+    /// The store saw transactions go (at load, in a sync, or while not synced) and the newest backup doesn't cover
+    /// them, as when the newest was written after the loss. The fullest backup with clearly more is offered instead;
+    /// when there's none, the person is told so and asked to contact support rather than delete the app.
+    private func offerFullestBackupForDetectedLoss(currentCount: Int, backups: [BackupSummary]) {
+        guard let loss = dataController.detectedLoss, unrecoverableLoss == nil else {
+            return
+        }
+
+        // Back since the drop was seen, for one by an import.
+        guard BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount, backupTransactionCount: loss.before) else {
+            dataController.acknowledgeDetectedLoss()
+            return
+        }
+
+        let handled = defaults?.string(forKey: Self.handledBackupKey)
+        let lastBulkDeletion = defaults?.object(forKey: DataController.lastBulkDeletionKey) as? Date
+        let candidates = backups.filter { backup in
+            // One older than a deliberate bulk delete would bring back what the person removed.
+            backup.url.lastPathComponent != handled && !(lastBulkDeletion.map { $0 > backup.createdAt } ?? false)
+        }
+
+        if let fullest = candidates.max(by: { $0.transactionCount < $1.transactionCount }),
+           BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount, backupTransactionCount: fullest.transactionCount) {
+            DataIntegrityLog.captureOnce(
+                key: "below-fullest-backup",
+                message: "Transactions went missing; offering the fullest backup",
+                numbers: ["transactions": currentCount, "backupTransactions": fullest.transactionCount, "before": loss.before, "backups": backups.count],
+                tokens: ["source": loss.source]
+            )
+            suggestedRestore = SuggestedRestore(backup: fullest, currentTransactionCount: currentCount)
+            return
+        }
+
+        DataIntegrityLog.captureOnce(
+            key: "loss-without-backup",
+            message: "Transactions went missing and no backup on this device has them",
+            numbers: ["transactions": currentCount, "before": loss.before, "after": loss.after, "backups": backups.count],
+            flags: ["cloudKit": dataController.isCloudKitSyncEnabled],
+            tokens: ["source": loss.source]
+        )
+        unrecoverableLoss = loss
+    }
+
+    /// The person has read that nothing on this device can bring the entries back.
+    func acknowledgeUnrecoverableLoss() {
+        unrecoverableLoss = nil
+        dataController.acknowledgeDetectedLoss()
+    }
+
+    /// Turns copies of the store kept before a migration into backups, once each, so what a 2.1.3 store held can
+    /// be offered and restored like any backup.
+    private func importPreMigrationSnapshots() {
+        guard let storeURL = dataController.container.persistentStoreDescriptions.first?.url, storeURL.path != "/dev/null" else {
+            return
+        }
+
+        let imported = Set(defaults?.stringArray(forKey: Self.importedSnapshotsKey) ?? [])
+        let pending = StoreSnapshot.list(in: StoreSnapshot.directory(forStoreAt: storeURL)).filter { !imported.contains($0.lastPathComponent) }
+
+        guard !pending.isEmpty else {
+            return
+        }
+
+        let mainCurrency = defaults?.string(forKey: "currency")
+
+        DispatchQueue.global(qos: .utility).async { [store] in
+            var done: [String] = []
+            var written: [BackupSummary] = []
+
+            for snapshot in pending {
+                autoreleasepool {
+                    do {
+                        if let backup = try store.writeBackup(fromSnapshotAt: snapshot, createdAt: Self.creationDate(ofSnapshot: snapshot), mainCurrency: mainCurrency) {
+                            written.append(backup)
+                        }
+                        done.append(snapshot.lastPathComponent)
+                    } catch {
+                        // Tried again at the next launch; reported once per version.
+                        DataIntegrityLog.captureOnce(
+                            key: "snapshot-import-failed",
+                            message: "Reading a pre-migration copy failed",
+                            chainOf: error
+                        )
+                    }
+                }
+            }
+
+            DispatchQueue.main.async {
+                self.defaults?.set(Array(imported.union(done)), forKey: Self.importedSnapshotsKey)
+                let copyBackups = Set(self.defaults?.stringArray(forKey: Self.copyBackupsKey) ?? []).union(written.map(\.url.lastPathComponent))
+                self.defaults?.set(Array(copyBackups), forKey: Self.copyBackupsKey)
+                DataIntegrityLog.breadcrumb(
+                    "pre-migration copies read",
+                    numbers: ["copies": pending.count, "backups": written.count, "mostTransactions": written.map(\.transactionCount).max() ?? 0],
+                    persist: true
+                )
+                self.refreshList()
+
+                if !written.isEmpty, self.dataController.isDataCurrentWithICloud || self.dataController.detectedLoss != nil {
+                    self.checkForMissingData()
+                }
+            }
+        }
+    }
+
+    /// From the copy's name, Main-<seconds>.sqlite, or else the file's creation date.
+    private static func creationDate(ofSnapshot url: URL) -> Date {
+        let name = url.deletingPathExtension().lastPathComponent
+
+        if name.hasPrefix("Main-"), let seconds = TimeInterval(name.dropFirst("Main-".count)) {
+            return Date(timeIntervalSince1970: seconds)
+        }
+
+        return (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast
     }
 
     func dismissSuggestion(_ suggestion: SuggestedRestore) {
         defaults?.set(suggestion.backup.url.lastPathComponent, forKey: Self.handledBackupKey)
         suggestedRestore = nil
+        // The person chose; the same drop isn't raised again this launch.
+        dataController.acknowledgeDetectedLoss()
     }
 
     func backUpIfNeeded() {
@@ -770,6 +1076,8 @@ final class BackupManager: ObservableObject {
                 case let .success(restored):
                     self.defaults?.set(backup.url.lastPathComponent, forKey: Self.handledBackupKey)
                     self.suggestedRestore = nil
+                    self.unrecoverableLoss = nil
+                    self.dataController.acknowledgeDetectedLoss()
 
                     // Restored records exist only here until they're exported, like any other change.
                     if restored.total > 0 {

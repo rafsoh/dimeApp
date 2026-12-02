@@ -148,6 +148,7 @@ struct ImportDataView: View {
             }
         }
         .frame(height: 44)
+        .dataStatusRow()
         .overlay {
             if showToast {
                 GlassToast(title: toastTitle, systemImage: "exclamationmark.triangle.fill", color: Color.AlertRed)

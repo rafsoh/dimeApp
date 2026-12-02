@@ -347,6 +347,7 @@ struct TransactionView: View {
                     }
                     .frame(height: 44)
                     .frame(maxWidth: .infinity)
+                    .dataStatusRow()
                     .overlay {
                         if showToast {
                             GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)

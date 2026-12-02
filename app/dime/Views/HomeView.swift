@@ -279,6 +279,15 @@ struct HomeView: View {
                 open(url)
             }
         }
+        .onAppear {
+            // A widget or quick action that launched the app while the store was still opening.
+            guard let url = PendingLaunchURL.take() else { return }
+            if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
+                pendingURL = url
+            } else {
+                open(url)
+            }
+        }
         #if DEBUG
         .onAppear {
             // Accounts screenshots. Remove before merging, with the rest of the accounts launch arguments.

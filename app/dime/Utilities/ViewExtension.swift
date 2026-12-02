@@ -382,6 +382,7 @@ struct GlassSheetHeader: View {
             Spacer()
         }
         .frame(height: 44)
+        .dataStatusRow()
         .overlay {
             title
                 .font(.app(.title3, weight: .semibold))
@@ -418,6 +419,7 @@ struct TabHeader<Trailing: View>: View {
             trailing
         }
         .frame(maxWidth: .infinity, minHeight: 44)
+        .dataStatusRow()
         .padding(.horizontal, 30)
         .padding(.top, 20)
         .padding(.bottom, 12)

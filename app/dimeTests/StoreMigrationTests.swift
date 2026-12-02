@@ -112,6 +112,63 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    // People updating from 2.1.3 have no backups: Dime started writing them in 3.0. The copy kept before the
+    // migration is the only one, so it's turned into a backup the restore offer can use.
+    func testPreMigrationCopyBecomesARestorableBackup() throws {
+        XCTAssertFalse(earlierModels.isEmpty)
+
+        for (index, model) in earlierModels.enumerated() {
+            let storeURL = directory.appendingPathComponent("copy\(index)", isDirectory: true).appendingPathComponent("Main.sqlite")
+            try FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let expected = try writeFixture(to: storeURL, model: model)
+            let snapshot = try XCTUnwrap(StoreSnapshot.snapshotIfMigrationNeeded(storeAt: storeURL, to: currentModel, in: StoreSnapshot.directory(forStoreAt: storeURL)))
+
+            let backups = BackupStore(directory: directory.appendingPathComponent("Backups\(index)", isDirectory: true))
+            let summary = try XCTUnwrap(backups.writeBackup(fromSnapshotAt: snapshot, createdAt: Date(timeIntervalSince1970: 1_700_000_000), mainCurrency: "usd"))
+
+            XCTAssertEqual(summary.transactionCount, expected.count, "Model \(index)")
+            XCTAssertEqual(backups.list().map(\.url), [summary.url])
+            // The kept copy is read through a scratch copy and stays as it was.
+            XCTAssertEqual(try readTransactions(at: snapshot, model: model), expected, "Model \(index)")
+
+            let coordinator = NSPersistentStoreCoordinator(managedObjectModel: currentModel)
+            try coordinator.addPersistentStore(ofType: NSInMemoryStoreType, configurationName: nil, at: nil)
+            let target = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+            target.persistentStoreCoordinator = coordinator
+
+            let restored = try backups.restore(summary, into: target)
+            try target.save()
+
+            XCTAssertEqual(restored.transactions, expected.count, "Model \(index)")
+            XCTAssertEqual(restored.categories, 3, "Model \(index)")
+            XCTAssertEqual(restored.budgets, 1, "Model \(index)")
+
+            let transactions = try target.fetch(NSFetchRequest<NSManagedObject>(entityName: "Transaction"))
+            XCTAssertEqual(Set(transactions.compactMap { $0.value(forKey: "id") as? UUID }), Set(expected.keys), "Model \(index)")
+            for transaction in transactions {
+                let id = try XCTUnwrap(transaction.value(forKey: "id") as? UUID)
+                XCTAssertEqual(transaction.value(forKey: "amount") as? Double, expected[id]?.amount, "Model \(index)")
+                XCTAssertEqual(transaction.value(forKey: "note") as? String, expected[id]?.note, "Model \(index)")
+                XCTAssertEqual(transaction.value(forKey: "date") as? Date, expected[id]?.date, "Model \(index)")
+                XCTAssertEqual((transaction.value(forKey: "category") as? NSManagedObject)?.value(forKey: "name") as? String, expected[id]?.categoryName, "Model \(index)")
+            }
+        }
+    }
+
+    func testAPreMigrationCopyWithNoTransactionsWritesNoBackup() throws {
+        let model = try XCTUnwrap(earlierModels.first)
+        let storeURL = directory.appendingPathComponent("empty", isDirectory: true).appendingPathComponent("Main.sqlite")
+        try FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let context = try openStore(at: storeURL, model: model)
+        try close(context)
+
+        let snapshot = try XCTUnwrap(StoreSnapshot.snapshotIfMigrationNeeded(storeAt: storeURL, to: currentModel, in: StoreSnapshot.directory(forStoreAt: storeURL)))
+        let backups = BackupStore(directory: directory.appendingPathComponent("EmptyBackups", isDirectory: true))
+
+        XCTAssertNil(try backups.writeBackup(fromSnapshotAt: snapshot, createdAt: .now, mainCurrency: nil))
+        XCTAssertTrue(backups.list().isEmpty)
+    }
+
     // Models 2 onward have MainBudget; model 3 added a currency to transactions, model 4 one to templates,
     // and model 5 rollover to both budget entities.
     private var modelTwo: NSManagedObjectModel? {
