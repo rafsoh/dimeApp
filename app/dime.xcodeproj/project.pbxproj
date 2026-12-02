@@ -70,6 +70,7 @@
 		5311A22B29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition in Sources */ = {isa = PBXBuildFile; fileRef = 5311A22F29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition */; };
 		5311A22C29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition in Sources */ = {isa = PBXBuildFile; fileRef = 5311A22F29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition */; };
 		5311A22D29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition in Sources */ = {isa = PBXBuildFile; fileRef = 5311A22F29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition */; };
+		A7C0F15100000000000000F1 /* WidgetConfiguration.strings in Resources */ = {isa = PBXBuildFile; fileRef = A7C0F15100000000000000F0 /* WidgetConfiguration.strings */; };
 		5313EC5D28ACE941000EAB0C /* Intents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5313EC5C28ACE941000EAB0C /* Intents.framework */; };
 		5313EC6028ACE941000EAB0C /* IntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5313EC5F28ACE941000EAB0C /* IntentHandler.swift */; };
 		5313EC6828ACE941000EAB0C /* IntentsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5313EC6728ACE941000EAB0C /* IntentsUI.framework */; };
@@ -363,6 +364,10 @@
 		530C89D52A793B6C00B5028D /* ShortcutsEntities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsEntities.swift; sourceTree = "<group>"; };
 		530C9DFC28ACE14A0038535F /* BudgetWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetWidget.swift; sourceTree = "<group>"; };
 		5311A22E29F04EF300A5BE20 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.intentdefinition; name = Base; path = Base.lproj/WidgetConfiguration.intentdefinition; sourceTree = "<group>"; };
+		A7C0F1510000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/WidgetConfiguration.strings; sourceTree = "<group>"; };
+		A7C0F1510000000000000002 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/WidgetConfiguration.strings; sourceTree = "<group>"; };
+		A7C0F1510000000000000003 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/WidgetConfiguration.strings; sourceTree = "<group>"; };
+		A7C0F1510000000000000004 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/WidgetConfiguration.strings; sourceTree = "<group>"; };
 		5313EC5B28ACE941000EAB0C /* BudgetIntent.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BudgetIntent.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5313EC5C28ACE941000EAB0C /* Intents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Intents.framework; path = System/Library/Frameworks/Intents.framework; sourceTree = SDKROOT; };
 		5313EC5F28ACE941000EAB0C /* IntentHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentHandler.swift; sourceTree = "<group>"; };
@@ -884,6 +889,7 @@
 				53B1D192288ED87000E28062 /* Assets.xcassets */,
 				53B1D194288ED87000E28062 /* Info.plist */,
 				5311A22F29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition */,
+				A7C0F15100000000000000F0 /* WidgetConfiguration.strings */,
 			);
 			path = ExpenditureWidget;
 			sourceTree = "<group>";
@@ -1264,6 +1270,7 @@
 			files = (
 				D7A1B2C32E9F000500A1B2C3 /* Localizable.strings in Resources */,
 				D7A1B2C32E9F000600A1B2C3 /* Localizable.stringsdict in Resources */,
+				A7C0F15100000000000000F1 /* WidgetConfiguration.strings in Resources */,
 				533182D328A0D61D00DEBFA3 /* Assets.xcassets in Resources */,
 				53B1D193288ED87000E28062 /* Assets.xcassets in Resources */,
 				A110F0042F0C000000A110F0 /* Allo-Regular.ttf in Resources */,
@@ -1666,6 +1673,17 @@
 				5311A22E29F04EF300A5BE20 /* Base */,
 			);
 			name = WidgetConfiguration.intentdefinition;
+			sourceTree = "<group>";
+		};
+		A7C0F15100000000000000F0 /* WidgetConfiguration.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A7C0F1510000000000000001 /* en */,
+				A7C0F1510000000000000002 /* fr */,
+				A7C0F1510000000000000003 /* ru */,
+				A7C0F1510000000000000004 /* uk */,
+			);
+			name = WidgetConfiguration.strings;
 			sourceTree = "<group>";
 		};
 		5313EC6C28ACE941000EAB0C /* MainInterface.storyboard */ = {
