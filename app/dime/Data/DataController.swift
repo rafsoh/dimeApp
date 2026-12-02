@@ -5597,14 +5597,14 @@ extension DataController {
             return account
         }
 
-        let card = account(DemoLocale.text("Card"), symbol: "creditcard", order: 0)
-        let cash = account(DemoLocale.text("Cash"), symbol: "banknote", order: 1)
-        let savings = account(DemoLocale.text("Savings"), symbol: "building.columns", order: 2)
-        // More than fit across the screen, so Balances shows its cards scrolling.
-        let checking = account(DemoLocale.text("Checking"), symbol: "building.2", order: 3)
-        let emergency = account(DemoLocale.text("Emergency Fund"), symbol: "umbrella", order: 4)
-        let travel = account(DemoLocale.text("Travel"), symbol: "airplane", order: 5)
-        let investments = account(DemoLocale.text("Investments"), symbol: "chart.line.uptrend.xyaxis", order: 6)
+        let card = account(DemoLocale.text("Card"), symbol: "creditcard", order: 5)
+        let cash = account(DemoLocale.text("Cash"), symbol: "banknote", order: 6)
+        let savings = account(DemoLocale.text("Savings"), symbol: "building.columns", order: 0)
+        // More than fit across the screen, so Balances shows its cards scrolling. The ones in credit come first, then the card and cash.
+        let checking = account(DemoLocale.text("Checking"), symbol: "building.2", order: 1)
+        let emergency = account(DemoLocale.text("Emergency Fund"), symbol: "umbrella", order: 2)
+        let travel = account(DemoLocale.text("Travel"), symbol: "airplane", order: 3)
+        let investments = account(DemoLocale.text("Investments"), symbol: "chart.line.uptrend.xyaxis", order: 4)
 
         // Earlier seeding saved along the way, so the transactions are fetched rather than taken from the inserted objects.
         for transaction in results(for: Transaction.fetchRequest() as NSFetchRequest<Transaction>) {
@@ -5627,7 +5627,7 @@ extension DataController {
             saveTransfer(from: .main, to: .account(savings), amount: DemoLocale.amount(500), currencyCode: currencyCode, date: date, note: "")
         }
 
-        for (target, amount, monthsAgo) in [(checking, 1200.0, 1), (emergency, 1500.0, 2), (emergency, 750.0, 0), (travel, 900.0, 1), (investments, 2500.0, 3), (investments, 1000.0, 0)] {
+        for (target, amount, monthsAgo) in [(checking, 1200.0, 1), (emergency, 1500.0, 2), (emergency, 750.0, 0), (travel, 900.0, 1), (investments, 2500.0, 3), (investments, 1000.0, 0), (card, 800.0, 1), (card, 800.0, 2), (card, 800.0, 3), (cash, 300.0, 3)] {
             let month = calendar.date(byAdding: .month, value: -monthsAgo, to: firstOfMonth) ?? firstOfMonth
             guard let day = calendar.date(byAdding: .day, value: 4, to: month),
                   let date = calendar.date(bySettingHour: 10, minute: 15, second: 0, of: day),

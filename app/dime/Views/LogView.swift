@@ -865,9 +865,21 @@ private struct AccountBalanceCards: View {
     }
 
     private var scrollingCards: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            cards
-                .padding(.horizontal, margin)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                cards
+                    .padding(.horizontal, margin)
+            }
+            #if DEBUG
+            .onAppear {
+                // `-demoBalances` leaves the row scrolled part way, for screenshots.
+                if ProcessInfo.processInfo.arguments.contains("-demoBalances"), choices.count > 4 {
+                    DispatchQueue.main.async {
+                        proxy.scrollTo(choices[4].id, anchor: .center)
+                    }
+                }
+            }
+            #endif
         }
     }
 
