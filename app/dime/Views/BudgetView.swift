@@ -653,7 +653,7 @@ struct BudgetDetailContent: View {
     }
 
     var body: some View {
-        let transactions = Array(periodTransactions)
+        let transactions = periodTransactions.oneCopyPerTransactionID()
         let spending = transactions.total(using: .current())
         let carry = rollover?.carryIn(at: period.start, spentSinceAnchor: rolloverTransactions.total(using: .current()).value)
         let snapshot = BudgetSnapshot(amount: route.amount, spent: spending.value, period: period, carryIn: carry)

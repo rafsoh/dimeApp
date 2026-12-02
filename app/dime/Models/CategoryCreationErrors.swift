@@ -8,5 +8,5 @@
 import Foundation
 
 enum CategoryError {
-    case none, incomplete, missingEmoji, missingName, duplicate, duplicateEmoji, duplicateName
+    case none, incomplete, missingEmoji, missingName, duplicate, duplicateEmoji, duplicateName, dataUnavailable
 }

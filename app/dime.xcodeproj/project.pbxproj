@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		EE2B7BB58EB63635E0C688F0 /* SyncReliabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7445CD9D025C39B8227532E9 /* SyncReliabilityTests.swift */; };
+		5BC8431FF8F1C2DE88A28221 /* LocalSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D992DF13D8C02C88C0FDB0CD /* LocalSyncStore.swift */; };
+		D2802AB7FB77D0BCA65AE6DF /* LocalSyncLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC9E887E2632E829611F7981 /* LocalSyncLedger.swift */; };
+		79732AB9EB9B906448B4596B /* LocalSyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E11E072E924D3F950F85000 /* LocalSyncEngine.swift */; };
 		47E69EBDA458EA10E57086BF /* ReceiptScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */; };
 		CFF0014C803363EB836B4D39 /* ReceiptCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00F5445C225F65E48A38A87 /* ReceiptCameraView.swift */; };
 		0979286F969DB26F49B29EEE /* ReceiptScanRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F812614BFBACA90AB87FEAAE /* ReceiptScanRow.swift */; };
@@ -326,6 +330,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		7445CD9D025C39B8227532E9 /* SyncReliabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncReliabilityTests.swift; sourceTree = "<group>"; };
+		D992DF13D8C02C88C0FDB0CD /* LocalSyncStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSyncStore.swift; sourceTree = "<group>"; };
+		DC9E887E2632E829611F7981 /* LocalSyncLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSyncLedger.swift; sourceTree = "<group>"; };
+		8E11E072E924D3F950F85000 /* LocalSyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSyncEngine.swift; sourceTree = "<group>"; };
 		5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScannerTests.swift; sourceTree = "<group>"; };
 		A00F5445C225F65E48A38A87 /* ReceiptCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptCameraView.swift; sourceTree = "<group>"; };
 		F812614BFBACA90AB87FEAAE /* ReceiptScanRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScanRow.swift; sourceTree = "<group>"; };
@@ -913,6 +921,9 @@
 				5327D2AC287C6AD200F76ADF /* DataController.swift */,
 				E6BEA1042D26000100A1B2C1 /* DataIntegrityLog.swift */,
 				C1DCA5B1C44C8843357B82C4 /* Backups.swift */,
+				D992DF13D8C02C88C0FDB0CD /* LocalSyncStore.swift */,
+				DC9E887E2632E829611F7981 /* LocalSyncLedger.swift */,
+				8E11E072E924D3F950F85000 /* LocalSyncEngine.swift */,
 				7C2F4C180CD6273FAE74092C /* StoreSnapshot.swift */,
 				F8AA3384CBE3F80582BE7112 /* CurrencyConverter.swift */,
 				B836338BBA573E260BA57B8E /* ExchangeRateStore.swift */,
@@ -1112,6 +1123,7 @@
 			children = (
 				64D591C139E5526C2F17E652 /* AccountsTests.swift */,
 				726F48F68CFB577527C9FD9B /* StoreMigrationTests.swift */,
+				7445CD9D025C39B8227532E9 /* SyncReliabilityTests.swift */,
 				D7E1F2A12F30000100A1B2C3 /* BudgetRolloverTests.swift */,
 				D7C0E1A12F2C000600A1B2C3 /* QuickAddTemplateTests.swift */,
 				7E8FCB3246270FF26866F1DF /* DeleteCategoryTests.swift */,
@@ -1551,6 +1563,7 @@
 				47E69EBDA458EA10E57086BF /* ReceiptScannerTests.swift in Sources */,
 				F4343515FBB246810EB3B0D6 /* AccountsTests.swift in Sources */,
 				CFF3458851630E5DDD45BF0C /* StoreMigrationTests.swift in Sources */,
+				EE2B7BB58EB63635E0C688F0 /* SyncReliabilityTests.swift in Sources */,
 				E6BEA10F2D26000100A1B2C1 /* DataIntegrityLogTests.swift in Sources */,
 				D7E1F2A12F30000200A1B2C3 /* BudgetRolloverTests.swift in Sources */,
 				D7C0E1A12F2C000700A1B2C3 /* QuickAddTemplateTests.swift in Sources */,
@@ -1674,6 +1687,9 @@
 				5327D2D7287C6B5F00F76ADF /* TransactionView.swift in Sources */,
 				53D6BDDA2AF73DE900F5728E /* SettingsCloudView.swift in Sources */,
 				E0F34B4E35F1114FE00D38C7 /* Backups.swift in Sources */,
+				5BC8431FF8F1C2DE88A28221 /* LocalSyncStore.swift in Sources */,
+				D2802AB7FB77D0BCA65AE6DF /* LocalSyncLedger.swift in Sources */,
+				79732AB9EB9B906448B4596B /* LocalSyncEngine.swift in Sources */,
 				FCD721AAB121BA80CFF1293F /* SettingsBackupsView.swift in Sources */,
 				D7C0E1A12F2C000300A1B2C3 /* SettingsQuickAddView.swift in Sources */,
 				5327D2AD287C6AD200F76ADF /* DataController.swift in Sources */,

@@ -566,10 +566,14 @@ enum CategorySlice: Hashable {
 
     var id: String {
         switch self {
-        case let .categorised(category): return category.objectID.uriRepresentation().absoluteString
+        case let .categorised(category): return category.id?.uuidString ?? category.objectID.uriRepresentation().absoluteString
         case let .uncategorised(income): return income ? "uncategorised-income" : "uncategorised"
         }
     }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
     var name: String {
         category?.wrappedName ?? Uncategorised.name
@@ -581,6 +585,11 @@ enum CategorySlice: Hashable {
 
     var predicate: NSPredicate {
         if let category {
+            if let id = category.id {
+                // `#keyPath(Category.id)` is ambiguous with Identifiable's `id`, so the attribute is named as a string.
+                let categoryIDPath = "\(#keyPath(Transaction.category)).id"
+                return NSPredicate(format: "%K == %@", categoryIDPath, id as NSUUID)
+            }
             return NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category)
         }
         // Transfers have no category either, but they're neither spending nor income.
@@ -980,7 +989,7 @@ func insightsTransactions(_ dataController: DataController, from start: Date, to
     request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
     request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
 
-    return dataController.results(for: request)
+    return dataController.results(for: request).oneCopyPerTransactionID()
 }
 
 func insightsFirstTransactionDate(_ dataController: DataController, from start: Date, to end: Date) -> Date? {

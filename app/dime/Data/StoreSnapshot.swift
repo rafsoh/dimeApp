@@ -239,6 +239,20 @@ enum StoreSnapshot {
         guard finish == SQLITE_OK else { throw failure(finish) }
     }
 
+    /// A backup copies the source's header, so a copy of a write-ahead-log store is itself in WAL mode, with no
+    /// -wal or -shm file beside it, and SQLite can't open that read-only (error 14). Switching the copy to a rollback
+    /// journal lets it be counted read-only; Core Data puts it back in WAL mode the next time it opens it to write.
+    static func useRollbackJournal(at url: URL) throws {
+        var database: OpaquePointer?
+        defer { sqlite3_close(database) }
+
+        var result = sqlite3_open_v2(url.path, &database, SQLITE_OPEN_READWRITE, nil)
+        guard result == SQLITE_OK else { throw NSError(domain: NSSQLiteErrorDomain, code: Int(result)) }
+
+        result = sqlite3_exec(database, "PRAGMA journal_mode=DELETE;", nil, nil, nil)
+        guard result == SQLITE_OK else { throw NSError(domain: NSSQLiteErrorDomain, code: Int(result)) }
+    }
+
     static func list(in directory: URL) -> [URL] {
         let urls = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
 
