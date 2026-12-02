@@ -312,13 +312,15 @@ struct BudgetCategoryTile: View {
                     }
 
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        // The word keeps its width and the amount scales down to fit, so a long word in
+                        // another language isn't cut short beside a big amount.
                         BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter)
-                            .layoutPriority(1)
 
                         Text(snapshot.resultWord)
                             .font(.app(.body, weight: .medium))
                             .foregroundColor(Color.SubtitleText)
                             .lineLimit(1)
+                            .layoutPriority(1)
                     }
                     .padding(.top, 10)
 
