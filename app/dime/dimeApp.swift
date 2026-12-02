@@ -489,8 +489,10 @@ struct DataStatusToast: View {
                 .id(status.token)
             }
         }
-        // The window is a band centred on the header row, so centred here is centred on the row.
+        // The window is a band centred on the header row, so centred here is centred on the row. The band sits
+        // inside the screen's top safe area on iPhones with one, which would otherwise push the toast down by it.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .ignoresSafeArea()
         .background(
             GeometryReader { proxy in
                 Color.clear.preference(key: DataStatusBandWidthKey.self, value: proxy.size.width)

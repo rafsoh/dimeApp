@@ -96,6 +96,11 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
 
         let host = UIHostingController(rootView: DataStatusToast(presenter: DataStatusPresenter.shared))
         host.view.backgroundColor = .clear
+        // The band is placed by the header row's frame on screen; the screen's safe area mustn't move it again
+        // (it pushed the toast 30 points below the row on iPhones with a Dynamic Island).
+        if #available(iOS 16.4, *) {
+            host.safeAreaRegions = []
+        }
         window.rootViewController = host
 
         statusWindow = window
