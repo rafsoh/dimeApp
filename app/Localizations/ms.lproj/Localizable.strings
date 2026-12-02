@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "Rekod ${income} sebanyak ${amount}";
 "under" = "di bawah";
 "≈ %@ a day" = "≈ %@ sehari";
+"Net worth" = "Nilai bersih";
+"Balances" = "Baki";

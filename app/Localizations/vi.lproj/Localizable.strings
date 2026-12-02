@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "Ghi ${income} ${amount}";
 "under" = "dưới mức";
 "≈ %@ a day" = "≈ %@ mỗi ngày";
+"Net worth" = "Tài sản ròng";
+"Balances" = "Số dư";

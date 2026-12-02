@@ -385,6 +385,8 @@ struct NumberView: AnimatableModifier {
     let netTotal: Bool
     let positive: Bool
     let hasCents: Bool
+    /// Off for a balance, which shows a minus sign when it's negative but no plus sign.
+    var showsPlusSign = true
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
@@ -421,7 +423,7 @@ struct NumberView: AnimatableModifier {
     func body(content _: Content) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 2) {
             Group {
-                Text(netTotal ? (positive ? "+\(currencySymbol)" : "-\(currencySymbol)") : currencySymbol)
+                Text(netTotal ? (positive ? (showsPlusSign ? "+" : "") + currencySymbol : "-\(currencySymbol)") : currencySymbol)
                     .foregroundColor(Color.SubtitleText) +
 
                 Text("\(number, specifier: showCents && hasCents ? "%.2f" : "%.0f")")
@@ -490,10 +492,50 @@ struct LogInsightsView: View {
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
 
     var displayType: Int {
-        incomeTracking ? insightsType : 3
+        if showsBalances {
+            return Self.balancesType
+        }
+        return incomeTracking ? insightsType : 3
     }
 
     @AppStorage("logViewLineGraph", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var lineGraph: Bool = false
+
+    // Balances mode
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
+    @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
+    @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountSymbol = ""
+    @State private var balances = AccountBalancesSummary()
+    /// The account whose card is picked, or nil for every account together.
+    @State private var pickedAccountKey: String?
+
+    /// `insightsType` for Balances mode, after Net Total (1), Total Income (2) and Total Spent (3).
+    static let balancesType = 4
+
+    var showsBalances: Bool {
+        insightsType == Self.balancesType
+    }
+
+    var accountChoices: [AccountChoice] {
+        [.main] + accounts.map(AccountChoice.account)
+    }
+
+    /// Cards for each account show only when there's more than Main.
+    var showsAccountCards: Bool {
+        showsBalances && !accounts.isEmpty
+    }
+
+    var pickedAccount: AccountChoice? {
+        guard showsAccountCards, let pickedAccountKey else { return nil }
+        return accountChoices.first { $0.key == pickedAccountKey }
+    }
+
+    var shownBalance: MoneyTotal {
+        pickedAccount.map { balances.balance(of: $0) } ?? balances.total
+    }
+
+    var shownBalanceChange: MoneyTotal {
+        pickedAccount.map { balances.change(of: $0) } ?? balances.totalChange
+    }
 
     var netTotal: (value: Double, positive: Bool) {
         let total = summary.net.value
@@ -501,6 +543,7 @@ struct LogInsightsView: View {
     }
 
     struct SummaryKey: Equatable {
+        let balances: Bool
         let timeframe: Int
         let lineGraph: Int?
         let dataVersion: Int
@@ -511,7 +554,7 @@ struct LogInsightsView: View {
     }
 
     var summaryKey: SummaryKey {
-        SummaryKey(timeframe: timeframe, lineGraph: lineGraph ? displayType : nil, dataVersion: dataVersion, refreshCount: refreshCount, currency: currency, firstWeekday: firstWeekday, firstDayOfMonth: firstDayOfMonth)
+        SummaryKey(balances: showsBalances, timeframe: timeframe, lineGraph: lineGraph && !showsBalances ? displayType : nil, dataVersion: dataVersion, refreshCount: refreshCount, currency: currency, firstWeekday: firstWeekday, firstDayOfMonth: firstDayOfMonth)
     }
 
     var range: Int {
@@ -567,7 +610,9 @@ struct LogInsightsView: View {
     }
 
     var amount: Double {
-        if displayType == 1 {
+        if showsBalances {
+            return abs(shownBalance.value)
+        } else if displayType == 1 {
             return netTotal.value
         } else if displayType == 2 {
             return totalIncome
@@ -577,7 +622,9 @@ struct LogInsightsView: View {
     }
 
     var displayedReport: ConversionReport {
-        if displayType == 1 {
+        if showsBalances {
+            return shownBalance.report
+        } else if displayType == 1 {
             return summary.net.report
         } else if displayType == 2 {
             return summary.income.report
@@ -599,49 +646,65 @@ struct LogInsightsView: View {
     var body: some View {
         VStack(spacing: -3) {
             VStack(spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(LocalizedStringKey(headingText))
+                if showsBalances {
+                    // An account's name as it was given, or "Net worth" for every account together.
+                    Text(pickedAccount?.name ?? String(localized: "Net worth"))
                         .font(.app(.title3, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                         .lineLimit(1)
+                        .frame(minHeight: 36)
+                        .id(pickedAccount?.key)
+                        .transition(.opacity)
+                } else {
+                    HStack(spacing: 8) {
+                        Text(LocalizedStringKey(headingText))
+                            .font(.app(.title3, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
 
-                    GlassCapsuleButton(LocalizedStringKey(subtitleText[timeframe - 1]), trailingSystemImage: "chevron.up.chevron.down", font: .app(.title3, weight: .medium)) {
-                        showMenu1 = true
-                    }
-                    .popover(present: $showMenu1, attributes: {
-                        $0.position = .absolute(
-                            originAnchor: .bottom,
-                            popoverAnchor: .top
-                        )
-                        $0.rubberBandingMode = .none
-                        $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
-                        $0.presentation.animation = .easeInOut(duration: 0.2)
-                        $0.dismissal.animation = .easeInOut(duration: 0.3)
-                        $0.dismissesOnTapOutside($showMenu1)
-                    }) {
-                        TimePickerView(showMenu: $showMenu1, timeframe: $timeframe)
+                        GlassCapsuleButton(LocalizedStringKey(subtitleText[timeframe - 1]), trailingSystemImage: "chevron.up.chevron.down", font: .app(.title3, weight: .medium)) {
+                            showMenu1 = true
+                        }
+                        .popover(present: $showMenu1, attributes: {
+                            $0.position = .absolute(
+                                originAnchor: .bottom,
+                                popoverAnchor: .top
+                            )
+                            $0.rubberBandingMode = .none
+                            $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
+                            $0.presentation.animation = .easeInOut(duration: 0.2)
+                            $0.dismissal.animation = .easeInOut(duration: 0.3)
+                            $0.dismissesOnTapOutside($showMenu1)
+                        }) {
+                            TimePickerView(showMenu: $showMenu1, timeframe: $timeframe)
+                        }
                     }
                 }
 
                 EmptyView()
-                    .modifier(NumberView(number: amount, dynamicTypeSize: _dynamicTypeSize.wrappedValue, netTotal: displayType == 1, positive: netTotal.positive, hasCents: Int((abs(amount) * 100).rounded()) % 100 != 0))
-                    // Hidden rather than showing zero until the first totals arrive.
-                    .opacity(loadedKey == nil ? 0 : 1)
+                    .modifier(NumberView(number: amount, dynamicTypeSize: _dynamicTypeSize.wrappedValue, netTotal: displayType == 1 || showsBalances, positive: showsBalances ? shownBalance.value > -0.005 : netTotal.positive, hasCents: Int((abs(amount) * 100).rounded()) % 100 != 0, showsPlusSign: !showsBalances))
+                    // Hidden rather than showing zero until the first totals arrive, and until a new mode's do.
+                    .opacity(loadedKey?.balances == showsBalances ? 1 : 0)
+
+                if showsBalances && timeframe != 5 {
+                    balanceChange
+                        .opacity(loadedKey?.balances == true ? 1 : 0)
+                }
 
                 ConversionNote(report: displayedReport)
             }
             .padding(7)
             .contentShape(Rectangle())
             .contextMenu {
-                if incomeTracking {
-                    if insightsType != 3 {
-                        Button {
-                            insightsType = 3
-                        } label: {
-                            Label("Total Spent", systemImage: "minus")
-                        }
+                if (incomeTracking || showsBalances) && insightsType != 3 {
+                    Button {
+                        insightsType = 3
+                    } label: {
+                        Label("Total Spent", systemImage: "minus")
                     }
+                }
 
+                if incomeTracking {
                     if insightsType != 2 {
                         Button {
                             insightsType = 2
@@ -658,6 +721,25 @@ struct LogInsightsView: View {
                         }
                     }
                 }
+
+                if !showsBalances {
+                    Divider()
+
+                    Button {
+                        pickedAccountKey = nil
+                        insightsType = Self.balancesType
+                    } label: {
+                        Label("Balances", systemImage: "rectangle.stack")
+                    }
+                }
+            }
+
+            if showsAccountCards {
+                AccountBalanceCards(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents, pickedKey: $pickedAccountKey)
+                    .opacity(loadedKey?.balances == true ? 1 : 0)
+                    .padding(.top, 14)
+                    // Edge to edge, so the cards scroll from under the screen's edges.
+                    .padding(.horizontal, -20)
             }
 
             if totalSpent != 0 && totalIncome != 0 && displayType == 1 {
@@ -708,7 +790,7 @@ struct LogInsightsView: View {
                 .padding(.bottom, 13)
             }
 
-            if lineGraph {
+            if lineGraph && !showsBalances {
                 LineGraph(data: lineGraphData, green: lineGraphGreen, type: timeframe, range: range)
                     .frame(height: 25)
                     .padding(.horizontal, 60)
@@ -717,7 +799,8 @@ struct LogInsightsView: View {
         }
         .padding([.bottom, .horizontal], 20)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .frame(height: lineGraph ? 295 : 225)
+        .frame(height: widgetHeight)
+        .animation(.easeInOut(duration: 0.2), value: pickedAccountKey)
         .task(id: summaryKey) {
             await loadSummary()
         }
@@ -737,18 +820,52 @@ struct LogInsightsView: View {
         // A CloudKit import changes the view context many times a second. Waiting a moment lets a burst of
         // changes cancel this load and be counted once. The first load, and a time frame or graph someone
         // just picked, don't wait.
-        if let loadedKey, loadedKey.timeframe == key.timeframe, loadedKey.lineGraph == key.lineGraph {
+        if let loadedKey, loadedKey.balances == key.balances, loadedKey.timeframe == key.timeframe, loadedKey.lineGraph == key.lineGraph {
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
 
         guard !Task.isCancelled else { return }
 
-        let loaded = await dataController.loadLogInsightsSummary(type: key.timeframe, lineGraph: key.lineGraph)
+        if key.balances {
+            let loaded = await dataController.loadAccountBalancesSummary(type: key.timeframe)
 
-        guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return }
 
-        summary = loaded
+            balances = loaded
+        } else {
+            let loaded = await dataController.loadLogInsightsSummary(type: key.timeframe, lineGraph: key.lineGraph)
+
+            guard !Task.isCancelled else { return }
+
+            summary = loaded
+        }
+
         loadedKey = key
+    }
+
+    var widgetHeight: CGFloat {
+        if showsBalances {
+            return showsAccountCards ? 300 : 225
+        }
+        return lineGraph ? 295 : 225
+    }
+
+    /// How much the shown balance changed in the time frame, such as "+$141.25 this week".
+    var balanceChange: some View {
+        let change = shownBalanceChange.value
+        let rounded = (change * 100).rounded() / 100
+        let amount = MoneyFormatter.string(abs(change), currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
+
+        return HStack(spacing: 4) {
+            Text((rounded > 0 ? "+" : rounded < 0 ? "-" : "") + amount)
+                .foregroundColor(rounded > 0 ? Color.IncomeGreen : rounded < 0 ? Color.AlertRed : Color.SubtitleText)
+
+            Text(LocalizedStringKey(subtitleText[timeframe - 1]))
+                .foregroundColor(Color.SubtitleText)
+        }
+        .font(.app(.subheadline, weight: .semibold))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 
     func formatNumber(showCents: Bool, number: Double) -> String {
@@ -757,6 +874,90 @@ struct LogInsightsView: View {
         } else {
             return String(format: "%d", Int(floor(number)))
         }
+    }
+}
+
+/// The log header's account cards in Balances mode, one for each account. Picking one shows its balance in the
+/// header; picking it again goes back to every account together. The cards sit centred when they all fit, and
+/// scroll when they don't.
+private struct AccountBalanceCards: View {
+    let choices: [AccountChoice]
+    let balances: AccountBalancesSummary
+    let currencyCode: String
+    let showCents: Bool
+    @Binding var pickedKey: String?
+
+    /// The same for every card, whatever its amount, so the row stays even.
+    @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 112
+    private let spacing: CGFloat = 8
+    private let margin: CGFloat = 16
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            // The first that fits: all the cards side by side, centred, or else a row to scroll.
+            ViewThatFits(in: .horizontal) {
+                cards
+                    .padding(.horizontal, margin)
+
+                scrollingCards
+            }
+        } else {
+            scrollingCards
+        }
+    }
+
+    private var cards: some View {
+        HStack(spacing: spacing) {
+            ForEach(choices) { choice in
+                card(for: choice)
+            }
+        }
+    }
+
+    private var scrollingCards: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            cards
+                .padding(.horizontal, margin)
+        }
+    }
+
+    private func card(for choice: AccountChoice) -> some View {
+        let isPicked = pickedKey == choice.key
+        let balance = balances.balance(of: choice).value
+        let isNegative = balance <= -0.005
+        let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(balance), currencyCode: currencyCode, showCents: showCents)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+
+        return Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            pickedKey = isPicked ? nil : choice.key
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    AccountIconView(symbol: choice.symbol)
+
+                    Text(choice.name)
+                        .lineLimit(1)
+                }
+                .font(.app(.caption, weight: .semibold))
+                .foregroundColor(isPicked ? Color.PrimaryBackground.opacity(0.7) : Color.SubtitleText)
+
+                Text(amount)
+                    .font(.app(.callout, weight: .semibold))
+                    .foregroundColor(isNegative ? Color.AlertRed : isPicked ? Color.PrimaryBackground : Color.PrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(width: cardWidth, alignment: .leading)
+            .background(shape.fill(isPicked ? Color.PrimaryText : Color.SecondaryBackground))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(choice.name), \(amount)"))
+        .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
     }
 }
 

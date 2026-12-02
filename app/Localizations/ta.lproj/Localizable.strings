@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount} ${income} பதிவுசெய்";
 "under" = "குறைவு";
 "≈ %@ a day" = "ஒரு நாளுக்கு ≈ %@";
+"Net worth" = "நிகர மதிப்பு";
+"Balances" = "இருப்புகள்";

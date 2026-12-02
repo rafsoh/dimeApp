@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "บันทึก${income} ${amount}";
 "under" = "ต่ำกว่า";
 "≈ %@ a day" = "≈ %@ ต่อวัน";
+"Net worth" = "มูลค่าสุทธิ";
+"Balances" = "ยอดคงเหลือ";

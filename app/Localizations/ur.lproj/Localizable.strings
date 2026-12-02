@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount} کا ${income} درج کریں";
 "under" = "کم";
 "≈ %@ a day" = "≈ %@ فی دن";
+"Net worth" = "خالص مالیت";
+"Balances" = "بیلنس";

@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "Catat ${income} sebesar ${amount}";
 "under" = "di bawah";
 "≈ %@ a day" = "≈ %@ per hari";
+"Net worth" = "Kekayaan bersih";
+"Balances" = "Saldo";

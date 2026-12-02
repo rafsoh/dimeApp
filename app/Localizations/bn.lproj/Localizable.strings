@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount}-এর ${income} লিখুন";
 "under" = "কম";
 "≈ %@ a day" = "দিনে ≈ %@";
+"Net worth" = "নিট সম্পদ";
+"Balances" = "ব্যালেন্স";

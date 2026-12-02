@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount} चे ${income} नोंदवा";
 "under" = "कमी";
 "≈ %@ a day" = "दिवसाला ≈ %@";
+"Net worth" = "निव्वळ संपत्ती";
+"Balances" = "शिल्लक";

@@ -765,3 +765,5 @@
 "Log an ${income} of ${amount}" = "Записать ${income} на ${amount}";
 "under" = "меньше";
 "≈ %@ a day" = "≈ %@ в день";
+"Net worth" = "Чистые активы";
+"Balances" = "Балансы";

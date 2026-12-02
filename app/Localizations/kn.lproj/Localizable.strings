@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount} ${income} ದಾಖಲಿಸಿ";
 "under" = "ಕಡಿಮೆ";
 "≈ %@ a day" = "ದಿನಕ್ಕೆ ≈ %@";
+"Net worth" = "ನಿವ್ವಳ ಮೌಲ್ಯ";
+"Balances" = "ಬ್ಯಾಲೆನ್ಸ್‌ಗಳು";
