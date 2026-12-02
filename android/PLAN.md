@@ -267,7 +267,7 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - 2026-12-02: Parity pass against iOS: transfers and the account token on the add page, the Accounts page, the
   Log's filter popover and bars and its search states, every Insights sheet route and the account scope, and
   page sheets that respect the status bar (half height for budget and Insights details), and the account icon
-  picker. 256 tests, no warnings.
+  picker. 257 tests, no warnings.
 - 2026-12-01: Settings, categories, onboarding and translations merged; release setup done. Every tab is
   ported. 220 tests, no warnings. What's left for 1.0 is device testing and the Play Console steps.
 - 2026-12-01: Budget tab merged and wired in. All four tabs are ported. Cleared the build's deprecation

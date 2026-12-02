@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -84,6 +87,16 @@ class SettingsScreenshotTest {
 
     @Test fun accountIcons() = screenshot("account-editor-icons") {
         Box(Modifier.background(Dime.colors.primaryBackground)) { AccountEditor(Samples.savings, Samples.accounts, onSave = {}, onClose = {}, startsOnIcons = true) }
+    }
+
+    /** The icon takes the name's place, and the name takes it back, as iOS swaps the keyboards. */
+    @Test fun iconsAndNameSwap() {
+        compose.setContent { DimeTheme(ColourScheme.Light) { AccountEditor(Samples.savings, Samples.accounts, onSave = {}, onClose = {}) } }
+        compose.onNodeWithContentDescription("creditcard").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Icon").performClick()
+        compose.onNodeWithContentDescription("creditcard").assertExists()
+        compose.onNodeWithText("Savings").performClick()
+        compose.onNodeWithContentDescription("creditcard").assertDoesNotExist()
     }
 
     @Test fun currency() = screenshot("settings-currency") { Settings(SettingsPage.Currency) }

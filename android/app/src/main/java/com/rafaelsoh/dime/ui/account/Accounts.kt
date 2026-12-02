@@ -54,6 +54,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -452,8 +454,16 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
     val feedback = LocalHapticFeedback.current
     val name = rememberTextFieldState(editing?.name.orEmpty())
     val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var choosingIcon by remember { mutableStateOf(startsOnIcons) }
+    // The icons take the name's keyboard's place at its height, so the sheet above them stays put (iOS
+    // `AccountIconKeyboard`): at least 240, or 270 until a keyboard has shown, such as with a hardware keyboard.
+    val density = LocalDensity.current
+    val imeHeight = with(density) { WindowInsets.ime.exclude(WindowInsets.navigationBars).getBottom(density).toDp() }
+    var keyboardHeight by remember { mutableStateOf(0.dp) }
+    if (imeHeight > keyboardHeight) keyboardHeight = imeHeight
+    val iconsHeight = if (keyboardHeight >= 200.dp) maxOf(240.dp, keyboardHeight) else 270.dp
     var problem by remember { mutableStateOf<String?>(null) }
     var problems by remember { mutableIntStateOf(0) }
     LaunchedEffect(problems) {
@@ -502,7 +512,8 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
                     .size(96.dp)
                     .glassField(RoundedCornerShape(28.dp), choosingIcon)
                     .clickable(role = Role.Button) {
-                        focus.freeFocus()
+                        // Letting go of the name hides its keyboard; tapping the name again brings it back.
+                        focusManager.clearFocus()
                         keyboard?.hide()
                         choosingIcon = true
                     }
@@ -543,6 +554,10 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
                 )
             }
         }
-        if (choosingIcon) AccountIconGrid(symbol, onPick = { picked = it }, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp))
+        if (choosingIcon) {
+            Box(Modifier.fillMaxWidth().height(iconsHeight).verticalScroll(rememberScrollState())) {
+                AccountIconGrid(symbol, onPick = { picked = it }, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp))
+            }
+        }
     }
 }
