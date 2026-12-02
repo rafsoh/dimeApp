@@ -453,7 +453,7 @@ enum ReviewEngagement {
     static let lastInvitationKey = "reviewLastInvitation"
     static let invitationsKey = "reviewInvitations"
 
-    /// Points needed since the previous invitation, for each invitation in turn.
+    /// Total points needed for each invitation in turn. The score keeps counting across invitations.
     static let thresholds = [6, 20, 50, 100, 200]
 
     static func record(_ action: Action, defaults: UserDefaults = .standard) {
@@ -471,7 +471,6 @@ enum ReviewEngagement {
     static func markShown(defaults: UserDefaults = .standard, now: Date = Date()) {
         defaults.set(defaults.integer(forKey: invitationsKey) + 1, forKey: invitationsKey)
         defaults.set(now, forKey: lastInvitationKey)
-        defaults.set(0, forKey: scoreKey)
     }
 }
 
