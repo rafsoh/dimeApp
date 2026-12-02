@@ -533,10 +533,6 @@ struct LogInsightsView: View {
         pickedAccount.map { balances.balance(of: $0) } ?? balances.total
     }
 
-    var shownBalanceChange: MoneyTotal {
-        pickedAccount.map { balances.change(of: $0) } ?? balances.totalChange
-    }
-
     var netTotal: (value: Double, positive: Bool) {
         let total = summary.net.value
         return (abs(total), total >= 0)
@@ -686,52 +682,22 @@ struct LogInsightsView: View {
                     // Hidden rather than showing zero until the first totals arrive, and until a new mode's do.
                     .opacity(loadedKey?.balances == showsBalances ? 1 : 0)
 
-                if showsBalances && timeframe != 5 {
-                    balanceChange
-                        .opacity(loadedKey?.balances == true ? 1 : 0)
-                }
-
                 ConversionNote(report: displayedReport)
             }
             .padding(7)
             .contentShape(Rectangle())
             .contextMenu {
-                if (incomeTracking || showsBalances) && insightsType != 3 {
-                    Button {
-                        insightsType = 3
-                    } label: {
-                        Label("Total Spent", systemImage: "minus")
-                    }
-                }
+                // Every option, with a checkmark on the one showing.
+                menuOption("Total Spent", systemImage: "minus", type: 3)
 
                 if incomeTracking {
-                    if insightsType != 2 {
-                        Button {
-                            insightsType = 2
-                        } label: {
-                            Label("Total Income", systemImage: "plus")
-                        }
-                    }
-
-                    if insightsType != 1 {
-                        Button {
-                            insightsType = 1
-                        } label: {
-                            Label("Net Total", systemImage: "alternatingcurrent")
-                        }
-                    }
+                    menuOption("Total Income", systemImage: "plus", type: 2)
+                    menuOption("Net Total", systemImage: "alternatingcurrent", type: 1)
                 }
 
-                if !showsBalances {
-                    Divider()
+                Divider()
 
-                    Button {
-                        pickedAccountKey = nil
-                        insightsType = Self.balancesType
-                    } label: {
-                        Label("Balances", systemImage: "rectangle.stack")
-                    }
-                }
+                menuOption("Balances", systemImage: "rectangle.stack", type: Self.balancesType)
             }
 
             if showsAccountCards {
@@ -845,27 +811,26 @@ struct LogInsightsView: View {
 
     var widgetHeight: CGFloat {
         if showsBalances {
-            return showsAccountCards ? 300 : 225
+            return showsAccountCards ? 290 : 225
         }
         return lineGraph ? 295 : 225
     }
 
-    /// How much the shown balance changed in the time frame, such as "+$141.25 this week".
-    var balanceChange: some View {
-        let change = shownBalanceChange.value
-        let rounded = (change * 100).rounded() / 100
-        let amount = MoneyFormatter.string(abs(change), currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
-
-        return HStack(spacing: 4) {
-            Text((rounded > 0 ? "+" : rounded < 0 ? "-" : "") + amount)
-                .foregroundColor(rounded > 0 ? Color.IncomeGreen : rounded < 0 ? Color.AlertRed : Color.SubtitleText)
-
-            Text(LocalizedStringKey(subtitleText[timeframe - 1]))
-                .foregroundColor(Color.SubtitleText)
+    /// A widget menu option, checked when it's the one showing.
+    @ViewBuilder
+    func menuOption(_ title: LocalizedStringKey, systemImage: String, type: Int) -> some View {
+        Button {
+            if type == Self.balancesType && !showsBalances {
+                pickedAccountKey = nil
+            }
+            insightsType = type
+        } label: {
+            if displayType == type {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Label(title, systemImage: systemImage)
+            }
         }
-        .font(.app(.subheadline, weight: .semibold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
     }
 
     func formatNumber(showCents: Bool, number: Double) -> String {
@@ -888,7 +853,7 @@ private struct AccountBalanceCards: View {
     @Binding var pickedKey: String?
 
     /// The same for every card, whatever its amount, so the row stays even.
-    @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 112
+    @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 132
     private let spacing: CGFloat = 8
     private let margin: CGFloat = 16
 
@@ -932,24 +897,25 @@ private struct AccountBalanceCards: View {
             UISelectionFeedbackGenerator().selectionChanged()
             pickedKey = isPicked ? nil : choice.key
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 5) {
                     AccountIconView(symbol: choice.symbol)
+                        .font(.app(.caption, weight: .semibold))
 
                     Text(choice.name)
+                        .font(.app(.footnote, weight: .semibold))
                         .lineLimit(1)
                 }
-                .font(.app(.caption, weight: .semibold))
                 .foregroundColor(isPicked ? Color.PrimaryBackground.opacity(0.7) : Color.SubtitleText)
 
                 Text(amount)
-                    .font(.app(.callout, weight: .semibold))
+                    .font(.app(.title3, weight: .semibold))
                     .foregroundColor(isNegative ? Color.AlertRed : isPicked ? Color.PrimaryBackground : Color.PrimaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
             .frame(width: cardWidth, alignment: .leading)
             .background(shape.fill(isPicked ? Color.PrimaryText : Color.SecondaryBackground))
             .contentShape(shape)
