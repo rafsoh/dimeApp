@@ -3,7 +3,9 @@
 
 English (app/Localizations/en.lproj) is the source of truth. A translation may reorder the same
 specifiers with positions (%1$@, %2$lld) and may add one integer specifier where English hardcodes
-the number 1 inside a plural form. Android JSON from tools/strings2json.py must carry the same keys.
+the number 1 inside a plural form. Android JSON from tools/strings2json.py must carry the same keys
+and the same text. Every locale's strings, stringsdict, InfoPlist, and widget table must be in the
+Xcode project, and the widget table must be copied into a target.
 
 Usage: python3 tools/check_localizations.py
 """
@@ -153,6 +155,25 @@ def main():
                 if key in widget and TOKEN.findall(value) != TOKEN.findall(widget[key]):
                     errors.append(f"{lang}: widget placeholder mismatch “{key}”")
 
+    pbx_path = os.path.join(ROOT, "app", "dime.xcodeproj", "project.pbxproj")
+    pbx = open(pbx_path, encoding="utf-8").read()
+    regions = re.search(r"knownRegions = \((.*?)\);", pbx, re.S)
+    region_body = regions.group(1) if regions else ""
+    if "WidgetConfiguration.strings in Resources" not in pbx:
+        errors.append("WidgetConfiguration.strings is not in a Copy Bundle Resources phase")
+    for lang in langs:
+        token = f'"{lang}"' if "-" in lang else lang
+        if not re.search(rf"(?m)^\s*{re.escape(token)}\s*,\s*$", region_body):
+            errors.append(f"{lang}: not in knownRegions")
+        for rel in (
+            f"Localizations/{lang}.lproj/Localizable.strings",
+            f"Localizations/{lang}.lproj/Localizable.stringsdict",
+            f"Localizations/{lang}.lproj/InfoPlist.strings",
+            f"{lang}.lproj/WidgetConfiguration.strings",
+        ):
+            if rel not in pbx:
+                errors.append(f"{lang}: {rel} is not in the Xcode project")
+
     if os.path.isdir(JSON_DIR):
         for lang in langs:
             path = os.path.join(JSON_DIR, f"{lang}.json")
@@ -162,10 +183,19 @@ def main():
             data = json.load(open(path, encoding="utf-8"))
             ios = strings(os.path.join(LOCS, f"{lang}.lproj", "Localizable.strings"))
             ios_pl = plurals(os.path.join(LOCS, f"{lang}.lproj", "Localizable.stringsdict"))
-            if set(data.get("strings", {})) != set(ios):
-                errors.append(f"{lang}: Android JSON string keys differ from iOS ({len(data.get('strings', {}))} vs {len(ios)})")
+            strings_json = data.get("strings", {})
+            if strings_json != ios:
+                changed = sorted(k for k in set(ios) & set(strings_json) if strings_json[k] != ios[k])
+                errors.append(
+                    f"{lang}: Android JSON strings differ from iOS "
+                    f"(missing {len(set(ios) - set(strings_json))}, extra {len(set(strings_json) - set(ios))}, changed {len(changed)})"
+                )
             if set(data.get("plurals", {})) != set(ios_pl):
                 errors.append(f"{lang}: Android JSON plural keys differ from iOS")
+            else:
+                for key, forms in data.get("plurals", {}).items():
+                    if forms != ios_pl[key]:
+                        errors.append(f"{lang}: Android JSON plural “{key}” differs from iOS")
 
     if errors:
         print(f"{len(errors)} localization problem(s):", file=sys.stderr)

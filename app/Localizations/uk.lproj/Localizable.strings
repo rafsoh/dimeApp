@@ -735,7 +735,7 @@
 "%@ a day for %lld days" = "%@ на день протягом %lld дн.";
 "%@ left today" = "сьогодні ще %@";
 "%lld days to go" = "ще %lld дн.";
-"%lld hours to go" = "ще %lld год";
+"%lld hours to go" = "ще %lld год.";
 "%lld%% of spending" = "%lld%% витрат";
 "1 day to go" = "залишився 1 день";
 "1 hour to go" = "залишилася 1 година";

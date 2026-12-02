@@ -26,7 +26,7 @@ Every shipping locale, including Ukrainian, has 696/696 (100%). Russian keeps tw
 Also present for all 29 locales:
 
 - `InfoPlist.strings` for Face ID, camera, and photo library add, wired into the dime target.
-- `WidgetConfiguration.strings` (51 keys). French and Russian are translated; `${count}` is unchanged.
+- `WidgetConfiguration.strings` (51 keys), in the widget extension target so the configuration UI loads them. French and Russian are translated; `${count}` is unchanged.
 
 ## Issues fixed
 
@@ -47,4 +47,4 @@ The new strings were written to match each locale’s existing finance terms. Th
 - Russian plural one-forms for the unit words (`неделя`, `месяц`) are the dictionary form. The number is drawn beside them.
 - Strings that are still English because they were not part of this catalog: the CSV import flow, What’s New, several empty states (`No budgets yet`, `No logs yet`), `Stop Recurring`, the “Spent … of …” budget sentences, and `the 1st`. Confirming each call site is a follow-up, not a behavior change.
 
-`tools/check_localizations.py` does not judge tone. It only checks that every locale has the English keys, the same specifier types, the plural categories for that language (other; plus one; plus few and many for Russian and Ukrainian), a widget table, permission strings, and Android JSON that matches iOS.
+`tools/check_localizations.py` does not judge tone. It only checks that every locale has the English keys, the same specifier types, the plural categories for that language (other; plus one; plus few and many for Russian and Ukrainian), a widget table, permission strings, that those files are members of the Xcode project, and that Android JSON matches the iOS strings and plurals.
