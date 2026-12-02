@@ -196,16 +196,6 @@ final class DataStatusPresenter: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
 
     init(dataController: DataController = .shared) {
-        #if DEBUG
-        // Screenshots: `-dataStatus opening|updating|syncing|synced|offline|syncProblem` pins the status.
-        let arguments = ProcessInfo.processInfo.arguments
-        if let index = arguments.firstIndex(of: "-dataStatus"), index + 1 < arguments.count,
-           let pinned = [Status.opening, .updating, .syncing, .synced, .offline, .syncProblem].first(where: { $0.token == arguments[index + 1] }) {
-            status = pinned
-            return
-        }
-        #endif
-
         Publishers.CombineLatest3(dataController.$storeActivity, dataController.$isWaitingForICloud, dataController.$isOnline)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] activity, waiting, online in
