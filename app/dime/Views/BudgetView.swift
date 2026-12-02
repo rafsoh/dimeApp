@@ -559,6 +559,7 @@ struct BudgetDetailSheet: View {
             .hiddenInSideBar()
         }
         .frame(height: 44)
+        .dataStatusRow()
         .overlay {
             title
                 .font(.app(.title3, weight: .semibold))

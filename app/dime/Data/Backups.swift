@@ -661,6 +661,8 @@ final class BackupManager: ObservableObject {
     private static let handledBackupKey = "handledRestoreSuggestion"
     /// File names of pre-migration copies already turned into backups.
     private static let importedSnapshotsKey = "backups.importedSnapshots"
+    /// File names of the backups written from those copies.
+    private static let copyBackupsKey = "backups.fromPreMigrationCopies"
 
     private let dataController: DataController
     private let store: BackupStore
@@ -774,6 +776,39 @@ final class BackupManager: ObservableObject {
         }
 
         offerFullestBackupForDetectedLoss(currentCount: currentCount, backups: backups)
+
+        if suggestedRestore == nil, unrecoverableLoss == nil {
+            offerPreMigrationCopy(currentCount: currentCount, backups: backups)
+        }
+    }
+
+    /// The copy kept before an update has far more transactions than the store. DIME-IOS-2G: on the first launch of
+    /// 3.1 (8), CloudKit setup with no iCloud account emptied stores of 920 and 179 transactions seconds after
+    /// their copies were made. A backup written after such a loss is newer and small, so the newest backup alone
+    /// never shows it.
+    private func offerPreMigrationCopy(currentCount: Int, backups: [BackupSummary]) {
+        let fromCopies = Set(defaults?.stringArray(forKey: Self.copyBackupsKey) ?? [])
+        let handled = defaults?.string(forKey: Self.handledBackupKey)
+        let lastBulkDeletion = defaults?.object(forKey: DataController.lastBulkDeletionKey) as? Date
+
+        let copies = backups.filter { backup in
+            fromCopies.contains(backup.url.lastPathComponent) && backup.url.lastPathComponent != handled
+                && !(lastBulkDeletion.map { $0 > backup.createdAt } ?? false)
+        }
+
+        guard let copy = copies.max(by: { $0.transactionCount < $1.transactionCount }),
+              BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount, backupTransactionCount: copy.transactionCount)
+        else {
+            return
+        }
+
+        DataIntegrityLog.captureOnce(
+            key: "below-pre-migration-copy",
+            message: "Transaction count is far below the copy kept before an update",
+            numbers: ["transactions": currentCount, "copyTransactions": copy.transactionCount, "backups": backups.count],
+            flags: ["cloudKit": dataController.isCloudKitSyncEnabled]
+        )
+        suggestedRestore = SuggestedRestore(backup: copy, currentTransactionCount: currentCount)
     }
 
     /// The store saw transactions go (at load, in a sync, or while not synced) and the newest backup doesn't cover
@@ -843,13 +878,13 @@ final class BackupManager: ObservableObject {
 
         DispatchQueue.global(qos: .utility).async { [store] in
             var done: [String] = []
-            var written: [Int] = []
+            var written: [BackupSummary] = []
 
             for snapshot in pending {
                 autoreleasepool {
                     do {
                         if let backup = try store.writeBackup(fromSnapshotAt: snapshot, createdAt: Self.creationDate(ofSnapshot: snapshot), mainCurrency: mainCurrency) {
-                            written.append(backup.transactionCount)
+                            written.append(backup)
                         }
                         done.append(snapshot.lastPathComponent)
                     } catch {
@@ -865,9 +900,11 @@ final class BackupManager: ObservableObject {
 
             DispatchQueue.main.async {
                 self.defaults?.set(Array(imported.union(done)), forKey: Self.importedSnapshotsKey)
+                let copyBackups = Set(self.defaults?.stringArray(forKey: Self.copyBackupsKey) ?? []).union(written.map(\.url.lastPathComponent))
+                self.defaults?.set(Array(copyBackups), forKey: Self.copyBackupsKey)
                 DataIntegrityLog.breadcrumb(
                     "pre-migration copies read",
-                    numbers: ["copies": pending.count, "backups": written.count, "mostTransactions": written.max() ?? 0],
+                    numbers: ["copies": pending.count, "backups": written.count, "mostTransactions": written.map(\.transactionCount).max() ?? 0],
                     persist: true
                 )
                 self.refreshList()

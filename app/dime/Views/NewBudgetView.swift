@@ -224,6 +224,7 @@ struct BrandNewBudgetView: View {
             Spacer()
         }
         .frame(height: 44)
+        .dataStatusRow()
         .overlay {
             if showToast {
                 GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)

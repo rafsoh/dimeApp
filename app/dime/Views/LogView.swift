@@ -143,6 +143,7 @@ struct LogView: View {
                 headerRow
                     .padding(.horizontal, 25)
                     .frame(height: 44, alignment: .top)
+                    .dataStatusRow()
                     .padding(.top, topEdge + 20)
                 .padding(.bottom, 12)
             }

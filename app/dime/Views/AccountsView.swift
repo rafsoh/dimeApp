@@ -457,6 +457,7 @@ struct AccountsView: View {
                         .hiddenInSideBar()
                     }
                     .frame(height: 44)
+                    .dataStatusRow()
                     .overlay {
                         CategoryEditorTitle(title: "Accounts")
                     }
@@ -879,6 +880,7 @@ struct AccountEditorSheet: View {
                 Spacer()
             }
             .frame(height: 44)
+            .dataStatusRow()
             .overlay {
                 if showToast {
                     GlassToast(title: toastTitle, systemImage: "character.cursor.ibeam", color: Color.AlertRed)
@@ -1102,6 +1104,7 @@ struct AccountPickerSheet: View {
                 .hiddenInSideBar()
             }
             .frame(height: 44)
+            .dataStatusRow()
             .overlay {
                 CategoryEditorTitle(title: title)
             }

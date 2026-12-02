@@ -85,6 +85,7 @@ struct AutoCategoriseIntroSheet: View {
                     .hiddenInSideBar()
             }
             .frame(minHeight: 44)
+            .dataStatusRow()
             .padding(.horizontal, 20)
             .padding(.top, 20)
         }

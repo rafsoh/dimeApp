@@ -122,11 +122,23 @@ struct WhatsNewSheet: View {
     var body: some View {
         if #available(iOS 16.0, *) {
             content
+                .overlay(alignment: .top) { statusRow }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
         } else {
             content
+                .overlay(alignment: .top) { statusRow }
         }
+    }
+
+    /// No header row here, so the data status lines up where a sheet's header row sits.
+    private var statusRow: some View {
+        Color.clear
+            .frame(height: 44)
+            .dataStatusRow()
+            .padding(.top, 20)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     var content: some View {

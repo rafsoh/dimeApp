@@ -1539,8 +1539,9 @@ class DataController: ObservableObject {
             self.transactionDeletionAuthors(since: start) { authors in
                 var tokens = ["type": type]
                 for (index, author) in authors.enumerated() {
-                    tokens["author\(index + 1)"] = author.name
-                    dropNumbers["author\(index + 1)Deletes"] = author.deletes
+                    // Not "author": Sentry's scrubber hides any key containing "auth", and DIME-IOS-2G arrived as [Filtered].
+                    tokens["deleter\(index + 1)"] = author.name
+                    dropNumbers["deleter\(index + 1)Count"] = author.deletes
                 }
 
                 DataIntegrityLog.capture(

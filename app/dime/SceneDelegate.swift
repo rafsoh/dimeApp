@@ -13,9 +13,11 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
     private weak var windowScene: UIWindowScene?
     private weak var previousKeyWindow: UIWindow?
     private var appLockWindow: UIWindow?
-    /// Shows `DataStatusToast` above everything but the app lock, sheets included. A band below the status bar
-    /// rather than the whole screen: a window over the status bar would decide its style.
+    /// Shows `DataStatusToast` above everything but the app lock, sheets included. A band centred on the header row
+    /// of the screen on top (see `DataStatusLayout`), rather than the whole screen: a window over the status bar
+    /// would decide its style.
     private var statusWindow: UIWindow?
+    private var statusLayoutSubscription: AnyCancellable?
     private var appLockSubscription: AnyCancellable?
     private var sceneIsActive = false
 
@@ -70,6 +72,7 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
     func sceneDidDisconnect(_ scene: UIScene) {
         statusWindow?.isHidden = true
         statusWindow = nil
+        statusLayoutSubscription = nil
         appLockSubscription = nil
         appLockWindow?.isHidden = true
         appLockWindow = nil
@@ -96,16 +99,46 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
         window.rootViewController = host
 
         statusWindow = window
-        layoutStatusWindow()
+        layoutStatusWindow(row: DataStatusLayout.shared.row, animated: false)
         window.isHidden = false
+
+        // @Published sends the new value before the property changes, so the value is passed along.
+        statusLayoutSubscription = DataStatusLayout.shared.$row
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] row in
+                self?.layoutStatusWindow(row: row, animated: true)
+            }
     }
 
-    private func layoutStatusWindow() {
+    /// The band's height; the toast is 40 points tall and centred in it.
+    private static let statusBandHeight: CGFloat = 64
+
+    private func layoutStatusWindow(row: CGRect?, animated: Bool) {
         guard let windowScene, let statusWindow else { return }
 
         let bounds = windowScene.coordinateSpace.bounds
-        let top = windowScene.statusBarManager?.statusBarFrame.height ?? 0
-        statusWindow.frame = CGRect(x: bounds.minX, y: bounds.minY + top, width: bounds.width, height: 64)
+        let frame: CGRect
+
+        if let row {
+            frame = CGRect(x: row.minX, y: row.midY - Self.statusBandHeight / 2, width: row.width, height: Self.statusBandHeight)
+        } else {
+            // No row yet, as while the store opens: where the log's search row will be, 20 points under the safe
+            // area and 44 tall.
+            let mainWindow = windowScene.windows.first { $0.windowLevel == .normal }
+            let safeTop = mainWindow?.safeAreaInsets.top ?? windowScene.statusBarManager?.statusBarFrame.height ?? 0
+            frame = CGRect(x: bounds.minX, y: safeTop + 20 + 22 - Self.statusBandHeight / 2, width: bounds.width, height: Self.statusBandHeight)
+        }
+
+        guard statusWindow.frame != frame else { return }
+
+        if animated, !statusWindow.isHidden {
+            UIView.animate(withDuration: 0.3, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
+                statusWindow.frame = frame
+            }
+        } else {
+            statusWindow.frame = frame
+        }
     }
 
     func windowScene(
@@ -114,7 +147,7 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
         interfaceOrientation _: UIInterfaceOrientation,
         traitCollection _: UITraitCollection
     ) {
-        layoutStatusWindow()
+        layoutStatusWindow(row: DataStatusLayout.shared.row, animated: false)
     }
 
     private func updateAppLockWindow(enabled: Bool, unlocked: Bool) {

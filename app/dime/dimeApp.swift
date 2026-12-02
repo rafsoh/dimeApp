@@ -359,10 +359,89 @@ final class DataStatusPresenter: ObservableObject {
     }
 }
 
+private struct DataStatusBandWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+/// Where the data status sits: centred on the header row of the screen or sheet on top, the row with the search
+/// button in the log, the close button and Expense picker in the add sheet, a sheet's title and close button.
+/// Each such row reports its frame in window coordinates with `dataStatusRow()`; the last to appear is on top.
+final class DataStatusLayout: ObservableObject {
+    static let shared = DataStatusLayout()
+
+    @Published private(set) var row: CGRect?
+
+    private var rows: [(id: UUID, frame: CGRect)] = []
+
+    func update(_ id: UUID, frame: CGRect) {
+        if let index = rows.firstIndex(where: { $0.id == id }) {
+            rows[index].frame = frame
+        } else {
+            rows.append((id, frame))
+        }
+        publish()
+    }
+
+    func remove(_ id: UUID) {
+        rows.removeAll { $0.id == id }
+        publish()
+    }
+
+    private func publish() {
+        // A row scrolled or animated off screen reports a frame above the window; it isn't one to line up with.
+        let top = rows.last { $0.frame.height > 0 && $0.frame.maxY > 0 }?.frame
+        if row != top {
+            row = top
+        }
+    }
+}
+
+private struct DataStatusRowModifier: ViewModifier {
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content.background(
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear {
+                        DataStatusLayout.shared.update(id, frame: proxy.frame(in: .global))
+                    }
+                    .onChange(of: proxy.frame(in: .global)) { frame in
+                        DataStatusLayout.shared.update(id, frame: frame)
+                    }
+                    .onDisappear {
+                        DataStatusLayout.shared.remove(id)
+                    }
+            }
+        )
+    }
+}
+
+extension View {
+    /// The header row the data status lines up with while this screen or sheet is on top. Put it on the 44-point
+    /// row itself, before any padding around it.
+    func dataStatusRow() -> some View {
+        modifier(DataStatusRowModifier())
+    }
+}
+
 /// The status at the top of the window, in the style of the glass toasts the entry screen shows for a missing amount.
 struct DataStatusToast: View {
     @ObservedObject var presenter: DataStatusPresenter
     @AppStorage("colourScheme", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var colourScheme: Int = 0
+    @State private var bandWidth: CGFloat = 0
+
+    /// Between the row's buttons: a 44-point button and its spacing on each side.
+    private var maxWidth: CGFloat {
+        guard bandWidth > 0 else {
+            return 320
+        }
+        return min(320, max(180, bandWidth - 2 * (44 + 12)))
+    }
 
     var body: some View {
         ZStack {
@@ -391,16 +470,21 @@ struct DataStatusToast: View {
                 .background(Capsule().fill(status.color.opacity(0.12)))
                 .glassBackground(in: Capsule(), tint: status.color.opacity(0.25), interactive: false, fallback: Color.SecondaryBackground.opacity(0.95))
                 .overlay(Capsule().strokeBorder(status.color.opacity(0.3), lineWidth: 1))
-                .frame(maxWidth: 320)
+                .frame(maxWidth: maxWidth)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.updatesFrequently)
                 .transition(AnyTransition.opacity.combined(with: .move(edge: .top)))
                 .id(status.token)
             }
         }
-        .padding(.top, 6)
-        .padding(.horizontal, 20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The window is a band centred on the header row, so centred here is centred on the row.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: DataStatusBandWidthKey.self, value: proxy.size.width)
+            }
+        )
+        .onPreferenceChange(DataStatusBandWidthKey.self) { bandWidth = $0 }
         .allowsHitTesting(false)
         .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
     }
