@@ -1,1 +1,1 @@
-simpanan,pendapatan,dompet,langganan,percuma,wang,rekod,kewangan,peringatan,perbelanjaan
+simpanan,pendapatan,dompet,langganan,rekod,kewangan,peringatan,bil,resit,gaji,pemindahan,baki,tunai

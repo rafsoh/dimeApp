@@ -1,1 +1,1 @@
-výdaje,rozpočet,peníze,spoření,příjmy,peněženka,transakce,předplatné,účet,finance
+peníze,spoření,příjmy,transakce,předplatné,účet,finance,faktury,účtenky,úspory,výplata,převod,účty

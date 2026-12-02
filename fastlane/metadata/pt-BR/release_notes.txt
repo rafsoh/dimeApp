@@ -1,5 +1,5 @@
-Novidades do Dime 3.1.2
+Novidades do Dime 3.1.3
 
-• Ucraniano, com traduções no app e nos widgets.
-• O histórico pode filtrar por transferências e mostra todos os lançamentos próximos.
+• O app, os widgets e os atalhos seguem o seu idioma, incluindo datas e valores.
+• Árabe, hebraico e mais 14 idiomas.
 • Correções de estabilidade.

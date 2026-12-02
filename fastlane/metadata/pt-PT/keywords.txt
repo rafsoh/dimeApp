@@ -1,1 +1,1 @@
-despesas,orçamento,dinheiro,poupança,rendimento,carteira,transação,subscrição,conta,finanças
+poupança,rendimento,carteira,transação,subscrição,conta,finanças,faturas,recibos,salário,saldo,iva

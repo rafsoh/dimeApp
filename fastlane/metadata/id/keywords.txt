@@ -1,1 +1,1 @@
-pengeluaran,tabungan,pemasukan,dompet,langganan,gratis,catatan,uang,keuangan,pengingat
+tabungan,pemasukan,dompet,langganan,catatan,uang,keuangan,tagihan,struk,gaji,transfer,saldo,tunai

@@ -1,1 +1,1 @@
-besparen,kosten,inkomsten,abonnement,huishoudboekje,tracker,portemonnee,overzicht,boekhouding
+besparen,inkomsten,abonnement,huishoudboekje,tracker,portemonnee,overzicht,boekhouding,rekeningen
