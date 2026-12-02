@@ -50,7 +50,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
-import com.rafaelsoh.dime.ui.account.AccountsSheet
 import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.data.backup.BackupSummary
 import com.rafaelsoh.dime.data.prefs.Keys
@@ -63,14 +62,14 @@ import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 
 /** The pages Settings opens. */
-enum class SettingsPage { Appearance, Currency, ExchangeRates, NumberEntry, TimeFrames, Upcoming, Haptics, FeatureLab, Backups, Erase, Accounts }
+enum class SettingsPage { Appearance, Currency, ExchangeRates, NumberEntry, TimeFrames, Upcoming, Haptics, FeatureLab, Backups, Erase }
 
 /** Where Settings' links go. */
 enum class Link { ReportBug, FeatureRequest, Rate, Share, FollowDime, FollowRafael, PrivacyPolicy }
 
-/** The Settings tab (iOS `SettingsView`). [onCategories] opens the categories. */
+/** The Settings tab (iOS `SettingsView`). [onCategories] and [onAccounts] push those pages. */
 @Composable
-fun SettingsScreen(onCategories: () -> Unit) {
+fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit) {
     val app = dimeApp()
     val context = LocalContext.current
     val viewModel = viewModel { SettingsViewModel(app.dao, app.settings, app.backups, app.exchangeRates, app.contentResolver) }
@@ -81,10 +80,11 @@ fun SettingsScreen(onCategories: () -> Unit) {
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importBackup(it) }
     val openCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importCsv(it) }
 
-    val actions = remember(viewModel, onCategories) {
+    val actions = remember(viewModel, onCategories, onAccounts) {
         object : SettingsActions {
             override fun <T> set(setting: Setting<T>, value: T) = viewModel.set(setting, value)
             override fun categories() = onCategories()
+            override fun accounts() = onAccounts()
             override suspend fun refreshRates() = viewModel.refreshRates()
             override fun backUpNow() = viewModel.backUpNow()
             override fun askToRestore(backup: BackupSummary) = viewModel.askToRestore(backup)
@@ -118,7 +118,7 @@ fun SettingsContent(state: SettingsState, page: SettingsPage?, onPage: (Settings
 
     // Number Entry covers the tab bar, as on iOS, so it's over the list rather than in its place.
     AnimatedContent(
-        targetState = page.takeUnless { it == SettingsPage.NumberEntry || it == SettingsPage.Accounts },
+        targetState = page.takeUnless { it == SettingsPage.NumberEntry },
         transitionSpec = {
             val forward = targetState != null
             slideInHorizontally(tween(350)) { if (forward) it else -it / 3 } togetherWith slideOutHorizontally(tween(350)) { if (forward) -it / 3 else it }
@@ -137,10 +137,9 @@ fun SettingsContent(state: SettingsState, page: SettingsPage?, onPage: (Settings
             SettingsPage.FeatureLab -> FeatureLabPage(state, actions, back)
             SettingsPage.Backups -> BackupsPage(state, actions, back)
             SettingsPage.Erase -> ErasePage(actions, back)
-            SettingsPage.Accounts, SettingsPage.NumberEntry -> Unit
+            SettingsPage.NumberEntry -> Unit
         }
     }
-    if (page == SettingsPage.Accounts) AccountsSheet { onPage(null) }
     if (page == SettingsPage.NumberEntry) NumberEntryPage(state, actions) { onPage(null) }
 
     state.export?.let { ExportSheet(it, actions) }
@@ -188,7 +187,7 @@ private fun SettingsList(state: SettingsState, onPage: (SettingsPage?) -> Unit, 
 
             SectionHeader(t("Data"), Modifier.padding(top = SectionSpacing))
             Section {
-                SettingsRow(R.drawable.ic_sf_banknote, IconColours.leaf, t("Accounts"), { onPage(SettingsPage.Accounts) })
+                SettingsRow(R.drawable.ic_account_wallet_bifold_fill, IconColours.purple, t("Accounts"), actions::accounts)
                 SettingsRow(R.drawable.ic_sf_square_grid_2x2_fill, IconColours.indigo, t("Categories"), actions::categories)
                 SettingsRow(R.drawable.ic_sf_clock_arrow_circlepath, IconColours.leaf, t("Backups"), { onPage(SettingsPage.Backups) })
                 SettingsRow(R.drawable.ic_sf_square_and_arrow_down, IconColours.sage, t("Import Data"), actions::importCsv)

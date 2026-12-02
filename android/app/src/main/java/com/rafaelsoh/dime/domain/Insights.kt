@@ -92,6 +92,29 @@ data class CategoryTotal(val slice: CategorySlice, val amount: BigDecimal, val s
 }
 
 /** A slot of the cash flow chart: a period, or a day, week or month of one. */
+/**
+ * One account's share of a period's spending. Accounts have no colour of their own, so its [rank] by spending
+ * picks a grey from [count] (iOS `InsightsAccountTotal`).
+ */
+data class AccountTotal(val accountId: String, val amount: BigDecimal, val share: Double, val rank: Int = 0, val count: Int = 1) {
+    val percent get() = (share * 100).roundToInt()
+
+    /** iOS `InsightsAccountShade`: darkest for the biggest share in light mode, lightest in dark mode. */
+    fun level(dark: Boolean): Float {
+        val step = if (count > 1) minOf(rank, count - 1).toFloat() / (count - 1) else 0f
+        return if (dark) 0.72f - step * 0.4f else 0.42f + step * 0.4f
+    }
+}
+
+/** An account's spending, its share of all spending, its change since the last period and its own bars. */
+data class AccountDetail(
+    val total: AccountTotal,
+    val change: Int?,
+    val buckets: List<InsightsBucket>,
+    val average: BigDecimal,
+    val transactions: List<Transaction>,
+)
+
 data class CashFlowPoint(
     val start: LocalDate,
     val end: LocalDate,
@@ -137,6 +160,21 @@ data class RecurringCharge(val transaction: Transaction, val next: LocalDate, va
         }
     }
 
+    /** iOS `cadence`: "Weekly", "Every 2 weeks", "Yearly"… */
+    val cadence: String
+        get() = when (transaction.repeat?.unit) {
+            RepeatUnit.Day -> if (every == 1) t("Daily") else "Every $every days"
+            RepeatUnit.Week -> if (every == 1) t("Weekly") else "Every $every weeks"
+            else -> when (every) {
+                12 -> t("Yearly")
+                1 -> t("Monthly")
+                else -> "Every $every months"
+            }
+        }
+
+    /** The due day and how often: "Tomorrow · Monthly". */
+    fun subtitle(today: LocalDate) = due(today) + " · " + cadence
+
     /** What's still to be charged in [start, end); occurrences already logged are in the period's transactions. */
     fun total(start: LocalDate, end: LocalDate): BigDecimal {
         val repeat = transaction.repeat ?: return BigDecimal.ZERO
@@ -166,6 +204,8 @@ data class InsightsDashboard(
     val largest: List<Transaction>,
     val cashFlow: CashFlow?,
     val recurring: List<RecurringCharge>,
+    /** Each account's spending, once spending spreads over more than one (iOS "Spending by account"). */
+    val accounts: List<AccountTotal> = emptyList(),
 ) {
     val income get() = cashFlow?.income ?: BigDecimal.ZERO
     val net get() = income - spent.value
@@ -201,15 +241,19 @@ data class CategoryDetail(
     val transactions: List<Transaction>,
 )
 
-/** Insights over [transactions] at [now], in the main currency. Transfers are neither spending nor income. */
+/**
+ * Insights over [transactions] at [now], in the main currency, in [accountId]'s account or every account when it's
+ * null. Transfers are neither spending nor income.
+ */
 class Insights(
     transactions: List<Transaction>,
     private val converter: CurrencyConverter,
     private val now: Instant,
     private val zone: ZoneId,
     private val settings: PeriodSettings = PeriodSettings(),
+    val accountId: String? = null,
 ) {
-    private val counted = transactions.filter { !it.isTransfer }.sortedByDescending { it.date }
+    private val counted = transactions.filter { !it.isTransfer && (accountId == null || it.accountId == accountId) }.sortedByDescending { it.date }
     private val today = now.atZone(zone).toLocalDate()
 
     /** The first day anything was logged, transfers included. */
@@ -240,7 +284,7 @@ class Insights(
 
     fun total(transactions: List<Transaction>): MoneyTotal = converter.total(transactions.map { it.money })
 
-    fun dashboard(period: InsightsPeriod, incomeTracking: Boolean): InsightsDashboard {
+    fun dashboard(period: InsightsPeriod, incomeTracking: Boolean, breaksDownByAccount: Boolean = false): InsightsDashboard {
         val expenses = transactions(period, income = false)
         val spent = total(expenses)
         val previous = total(transactions(period.shifted(-1), income = false)).value
@@ -253,10 +297,47 @@ class Insights(
             change = if (previous.signum() > 0 && spent.value.signum() > 0) ratio(spent.value - previous, previous) else null,
             projection = projection(period, expenses, previous, recurring),
             categories = categoryTotals(expenses),
-            largest = expenses.sortedByDescending { converter.convert(it.amount, it.currency, it.date) ?: MINUS_INFINITY }.take(3),
+            largest = largestFirst(expenses).take(3),
             cashFlow = if (incomeTracking) cashFlow(period, 6) else null,
             recurring = recurring,
+            accounts = if (breaksDownByAccount) accountTotals(expenses).takeIf { it.size > 1 }.orEmpty() else emptyList(),
         )
+    }
+
+    /** Largest first in the main currency; amounts without a rate sort last. */
+    fun largestFirst(transactions: List<Transaction>): List<Transaction> =
+        transactions.sortedByDescending { converter.convert(it.amount, it.currency, it.date) ?: MINUS_INFINITY }
+
+    /** The period's largest expenses, for their sheet. */
+    fun largest(period: InsightsPeriod, limit: Int = 25) = largestFirst(transactions(period, income = false)).take(limit)
+
+    /** Income from [start] to [end], up to now, newest first: a cash flow slot's. */
+    fun income(start: LocalDate, end: LocalDate) = transactions(start.instant(), minOf(end.instant(), now), income = true)
+
+    /** The period's expenses, newest first. */
+    fun expenses(period: InsightsPeriod) = transactions(period, income = false)
+
+    /** Each account's share of [expenses], largest first; accounts that spent nothing are left out. */
+    fun accountTotals(expenses: List<Transaction>): List<AccountTotal> {
+        val totals = expenses.groupBy { it.accountId }.mapValues { total(it.value).value }
+        val sum = totals.values.fold(BigDecimal.ZERO, BigDecimal::add)
+        val spent = totals.filter { it.value.signum() > 0 }
+        return spent.entries
+            .sortedWith(compareByDescending<Map.Entry<String, BigDecimal>> { it.value }.thenBy { it.key })
+            .mapIndexed { rank, (id, amount) -> AccountTotal(id, amount, if (sum.signum() > 0) ratio(amount, sum) else 0.0, rank, spent.size) }
+    }
+
+    /** One account's spending in [period], laid out like a category's (iOS `accountContent`). */
+    fun accountDetail(period: InsightsPeriod, accountId: String): AccountDetail {
+        val expenses = transactions(period, income = false)
+        val items = expenses.filter { it.accountId == accountId }
+        val summary = accountTotals(expenses).firstOrNull { it.accountId == accountId } ?: AccountTotal(accountId, BigDecimal.ZERO, 0.0)
+        val previous = period.shifted(-1)
+        val from = previous.start.instant()
+        val cutoff = if (isCurrent(period)) from.plusMillis(now.toEpochMilli() - period.start.instant().toEpochMilli()) else period.start.instant()
+        val base = total(transactions(from, cutoff, income = false).filter { it.accountId == accountId }).value
+        val change = if (base.signum() > 0 && summary.amount.signum() > 0) (ratio(summary.amount - base, base) * 100).roundToInt().takeIf { it != 0 } else null
+        return AccountDetail(summary, change, buckets(period, items), summary.amount.divide(BigDecimal(averageSpan(period)), MathContext.DECIMAL64), items)
     }
 
     /** The period's bars, totalling [transactions]. */

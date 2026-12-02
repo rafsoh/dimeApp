@@ -81,6 +81,14 @@ abstract class DimeDao {
         save(income)
     }
 
+    /** Saves [kept], one leg of a transfer made an expense or income, and deletes the other leg. */
+    @RoomTransaction
+    open suspend fun endTransfer(kept: Transaction) {
+        val transferId = requireNotNull(transaction(kept.id)?.transferId) { "Not a transfer" }
+        deleteTransfer(transferId)
+        saveToAccount(kept.copy(transferId = null))
+    }
+
     /** Deletes a transaction, and the other leg of a transfer: one leg alone would be money from nowhere. */
     @RoomTransaction
     open suspend fun delete(transaction: Transaction) {

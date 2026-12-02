@@ -6,12 +6,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.rafaelsoh.dime.data.backup.BackupSummary
+import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.prefs.Keys
+import com.rafaelsoh.dime.ui.account.AccountActions
+import com.rafaelsoh.dime.ui.account.AccountEditor
+import com.rafaelsoh.dime.ui.theme.Dime
+import androidx.compose.foundation.background
+import com.rafaelsoh.dime.ui.account.AccountsContent
+import com.rafaelsoh.dime.ui.account.AccountsMode
 import com.rafaelsoh.dime.data.prefs.SettingValues
 import com.rafaelsoh.dime.domain.ExportCatalog
 import com.rafaelsoh.dime.domain.currency.RateSource
@@ -65,6 +75,29 @@ class SettingsScreenshotTest {
     }
 
     @Test fun list() = screenshot("settings") { Settings() }
+
+    /** Pushed from Settings like Categories, not a sheet. */
+    @Test fun accounts() = screenshot("settings-accounts") {
+        AccountsContent(Samples.accounts + Account(id = "CARD", name = "Credit Card", sortOrder = 2), object : AccountActions {}, AccountsMode.Settings)
+    }
+
+    @Test fun accountEditor() = screenshot("account-editor") {
+        Box(Modifier.background(Dime.colors.primaryBackground)) { AccountEditor(null, Samples.accounts, onSave = {}, onClose = {}) }
+    }
+
+    @Test fun accountIcons() = screenshot("account-editor-icons") {
+        Box(Modifier.background(Dime.colors.primaryBackground)) { AccountEditor(Samples.savings, Samples.accounts, onSave = {}, onClose = {}, startsOnIcons = true) }
+    }
+
+    /** The icon takes the name's place, and the name takes it back, as iOS swaps the keyboards. */
+    @Test fun iconsAndNameSwap() {
+        compose.setContent { DimeTheme(ColourScheme.Light) { AccountEditor(Samples.savings, Samples.accounts, onSave = {}, onClose = {}) } }
+        compose.onNodeWithContentDescription("creditcard").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Icon").performClick()
+        compose.onNodeWithContentDescription("creditcard").assertExists()
+        compose.onNodeWithText("Savings").performClick()
+        compose.onNodeWithContentDescription("creditcard").assertDoesNotExist()
+    }
 
     @Test fun currency() = screenshot("settings-currency") { Settings(SettingsPage.Currency) }
 

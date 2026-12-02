@@ -14,6 +14,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.rafaelsoh.dime.data.db.Repeat
 import com.rafaelsoh.dime.data.db.RepeatUnit
+import com.rafaelsoh.dime.domain.EntryKind
 import com.rafaelsoh.dime.domain.TransactionDraft
 import com.rafaelsoh.dime.ui.components.LocalGlassBlurEnabled
 import com.rafaelsoh.dime.ui.theme.ColourScheme
@@ -75,6 +76,36 @@ class TransactionScreenshotTest {
         "transaction-income",
         TransactionState(draft("25000", "Freelance", income = true, decimalPoint = false).copy(categoryId = Samples.salary.id), categories = Samples.categories),
     )
+
+    /** With only Main, the account still shows, so accounts are there to find before there's a second one. */
+    @Test
+    fun oneAccount() = screenshot(
+        "transaction-one-account",
+        TransactionState(draft("5.80", "Oat latte").copy(categoryId = Samples.food.id), categories = Samples.categories, accounts = listOf(Samples.main)),
+    )
+
+    @Test
+    fun kindMenu() = screenshot(
+        "transaction-kind-menu",
+        TransactionState(draft("5.80", "Oat latte"), categories = Samples.categories, accounts = Samples.accounts),
+        blurEnabled = false,
+    ) { compose.onNodeWithContentDescription("Type, Expense").performClick() }
+
+    @Test
+    fun transfer() = screenshot(
+        "transaction-transfer",
+        TransactionState(
+            draft("200", "Rainy day").withKind(EntryKind.Transfer, Samples.accounts.map { it.id }),
+            categories = Samples.categories,
+            accounts = Samples.accounts,
+        ),
+    )
+
+    @Test
+    fun accountPicker() = screenshot(
+        "transaction-account-picker",
+        TransactionState(draft("5.80", "Oat latte"), categories = Samples.categories, accounts = Samples.accounts),
+    ) { compose.onNodeWithContentDescription("Account, Main").performClick() }
 
     @Test
     fun categoryPicker() = screenshot(

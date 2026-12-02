@@ -38,15 +38,18 @@ fun signedTotal(transactions: List<Transaction>, converter: CurrencyConverter): 
 /** One day of the log. */
 data class LogDay(val day: LocalDate, val transactions: List<Transaction>, val total: MoneyTotal?)
 
-/** Transactions up to [now], by day, newest first, each transfer once. */
-fun logDays(transactions: List<Transaction>, now: Instant, zone: ZoneId, converter: CurrencyConverter): List<LogDay> =
+/**
+ * Transactions up to [now], by day, newest first, each transfer once. An account's own list [countsTransfers] in
+ * its totals, since money did leave or reach it.
+ */
+fun logDays(transactions: List<Transaction>, now: Instant, zone: ZoneId, converter: CurrencyConverter, countsTransfers: Boolean = false): List<LogDay> =
     transactions
         .filter { it.date <= now }
         .sortedWith(compareByDescending<Transaction> { it.date }.thenBy { it.note })
         .groupBy { it.date.atZone(zone).toLocalDate() }
         .map { (day, list) ->
             val shown = list.oneLegPerTransfer()
-            LogDay(day, shown, signedTotal(shown, converter))
+            LogDay(day, shown, if (countsTransfers) converter.total(shown.map { it.money }, signed = true) else signedTotal(shown, converter))
         }
 
 /** A repeating transaction at its next occurrence, or a transaction dated in the future. */

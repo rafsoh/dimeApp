@@ -58,6 +58,17 @@ import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
 import com.rafaelsoh.dime.ui.components.GlassPopoverRow
 import com.rafaelsoh.dime.ui.components.glass
+import com.rafaelsoh.dime.ui.components.GlassCapsuleButton
+import com.rafaelsoh.dime.ui.components.PopoverIcon
+import com.rafaelsoh.dime.ui.account.AccountIcon
+import com.rafaelsoh.dime.domain.icon
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
@@ -73,7 +84,7 @@ fun InsightsScreen(onEdit: (String) -> Unit) {
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    InsightsContent(state, onStep = viewModel::step, onTimeFrame = viewModel::setTimeFrame, onEdit = onEdit)
+    InsightsContent(state, onStep = viewModel::step, onTimeFrame = viewModel::setTimeFrame, onEdit = onEdit, onAccount = viewModel::setAccount)
 }
 
 /**
@@ -81,7 +92,14 @@ fun InsightsScreen(onEdit: (String) -> Unit) {
  * tab bar. Tapping a bar or a category opens its detail sheet.
  */
 @Composable
-fun InsightsContent(state: InsightsState, onStep: (Int) -> Unit, onTimeFrame: (InsightsTimeFrame) -> Unit, onEdit: (String) -> Unit) {
+internal fun InsightsContent(
+    state: InsightsState,
+    onStep: (Int) -> Unit,
+    onTimeFrame: (InsightsTimeFrame) -> Unit,
+    onEdit: (String) -> Unit,
+    onAccount: (String?) -> Unit = {},
+    route: InsightsRoute? = null,
+) {
     val colors = Dime.colors
     val topEdge = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val clearance = tabBarClearance()
@@ -99,36 +117,62 @@ fun InsightsContent(state: InsightsState, onStep: (Int) -> Unit, onTimeFrame: (I
                     // Clear of the floating bar too: its 44 points and the 12 under it.
                     .padding(start = 16.dp, end = 16.dp, top = topEdge + HEADER_HEIGHT + 4.dp, bottom = clearance + 56.dp),
             ) {
-                var path by remember(dashboard.period) { mutableStateOf(emptyList<InsightsRoute>()) }
-                InsightsDashboardCards(
-                    dashboard,
-                    state,
-                    DashboardActions(
-                        onBucket = { path = listOf(InsightsRoute.Bucket(it)) },
-                        onCategory = { path = listOf(InsightsRoute.Category(it)) },
-                        onEdit = onEdit,
-                    ),
-                )
+                var path by remember(dashboard.period) { mutableStateOf(listOfNotNull(route)) }
+                InsightsDashboardCards(dashboard, state, DashboardActions(onRoute = { path = listOf(it) }, onEdit = onEdit))
                 InsightsDetailSheet(path, dashboard.period, state, onPath = { path = it }, onEdit = onEdit)
             }
         }
 
         // iOS's tab header, over a fade into the cards.
         Column(Modifier.fillMaxWidth().headerFade()) {
-            Box(
-                contentAlignment = Alignment.CenterStart,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 30.dp, end = 30.dp, top = topEdge + 20.dp)
+                    .padding(start = 30.dp, end = 20.dp, top = topEdge + 20.dp)
                     .heightIn(min = 44.dp),
             ) {
-                Text(t("Insights"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.semantics { heading() })
+                Text(t("Insights"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.weight(1f).semantics { heading() })
+                // Hidden until there's an account besides Main, so Insights looks as it always has for one account.
+                if (state.accounts.size > 1) AccountMenu(state, onAccount)
             }
         }
 
         // Over the tab bar, 12 above it.
         if (dashboard != null) {
             PeriodBar(dashboard.period, state, onStep, onTimeFrame, Modifier.align(Alignment.BottomCenter).padding(bottom = clearance - 24.dp + 12.dp))
+        }
+    }
+}
+
+/** iOS `accountMenu`: which account the dashboard shows, All Accounts first. */
+@Composable
+private fun AccountMenu(state: InsightsState, onAccount: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val name = state.accountId?.let { state.accountName(it) } ?: t("All Accounts")
+    Box(Modifier.widthIn(max = 190.dp)) {
+        GlassCapsuleButton(name, R.drawable.ic_sf_chevron_up_chevron_down, { open = true }, Modifier.semantics { contentDescription = t("Account") + ", " + name })
+        if (open) {
+            var picked by remember { mutableStateOf(state.accountId) }
+            // Like the time frame menu: the tick moves, then the menu closes.
+            val pick: (String?) -> Unit = { id ->
+                if (id == picked) open = false else {
+                    picked = id
+                    scope.launch {
+                        delay(400)
+                        open = false
+                        onAccount(id)
+                    }
+                }
+            }
+            GlassPopoverMenu(onDismiss = { open = false }, alignment = Alignment.End) {
+                GlassPopoverRow(t("All Accounts"), { pick(null) }, selected = picked == null, icon = { PopoverIcon(R.drawable.ic_sf_rectangle_stack) })
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(0.5.dp).background(Dime.colors.outline))
+                state.accounts.forEach { account ->
+                    GlassPopoverRow(account.name, { pick(account.id) }, selected = picked == account.id, icon = { AccountIcon(account.icon, Dime.colors.subtitleText) })
+                }
+            }
         }
     }
 }

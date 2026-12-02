@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -37,6 +42,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import com.rafaelsoh.dime.R
@@ -45,6 +52,7 @@ import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.DimeColors
 import com.rafaelsoh.dime.ui.theme.appFont
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** What iOS 26's glass sheets look like over the dimmed page. */
 val DimeColors.sheetBackground: Color get() = primaryText.copy(alpha = 0.07f).compositeOver(primaryBackground)
@@ -66,6 +74,7 @@ fun DimeSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(dismiss: 
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.padding(top = sheetTopGap()),
         sheetState = state,
         shape = RectangleShape,
         containerColor = Color.Transparent,
@@ -82,6 +91,64 @@ fun DimeSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(dismiss: 
                     Box(Modifier.matchParentSize().glassSource().then(surface))
                     Column { content(dismiss) }
                 }
+            }
+        }
+    }
+}
+
+/** Where iOS's large sheets stop: 10 points below the status bar, so the page never runs under it. */
+@Composable
+internal fun sheetTopGap(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp
+
+/**
+ * An iOS page sheet: as tall as the screen allows below [sheetTopGap], with large rounded top corners. When
+ * [expandable] it opens at half height and drags up to full (iOS `[.medium, .large]`); scrolling its content up
+ * expands it too. [bottomBar] stays at the bottom of the part that shows. [content] gets `dismiss`, which slides
+ * the sheet away before calling [onDismiss]. While [locked], it can't be swiped away (iOS `interactiveDismissDisabled`).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DimePageSheet(
+    onDismiss: () -> Unit,
+    expandable: Boolean = false,
+    locked: Boolean = false,
+    containerColor: Color = Dime.colors.primaryBackground,
+    bottomBar: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    content: @Composable (dismiss: () -> Unit) -> Unit,
+) {
+    val values = if (expandable) setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded) else setOf(SheetValue.Hidden, SheetValue.Expanded)
+    val state = rememberBottomSheetState(SheetValue.Hidden, values)
+    val scope = rememberCoroutineScope()
+    val dismiss: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.padding(top = sheetTopGap()),
+        sheetState = state,
+        sheetGesturesEnabled = !locked,
+        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        containerColor = containerColor,
+        scrimColor = SheetScrim,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0) },
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !locked),
+    ) {
+        GlassWindow {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val fullHeight = constraints.maxHeight.toFloat()
+                Box(Modifier.fillMaxSize().glassSource()) { content(dismiss) }
+                if (bottomBar != null) Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                        .offset {
+                            // Half open, the sheet's bottom half is below the screen: lift the bar into view, as far as
+                            // half the sheet, and no further while it slides away.
+                            val hidden = if (expandable) runCatching { state.requireOffset() }.getOrDefault(0f) else 0f
+                            IntOffset(0, -hidden.coerceIn(0f, fullHeight / 2).roundToInt())
+                        },
+                ) { bottomBar(dismiss) }
             }
         }
     }

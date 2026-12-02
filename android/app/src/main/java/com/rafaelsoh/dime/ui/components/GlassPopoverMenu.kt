@@ -7,6 +7,7 @@ import android.view.WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -92,9 +93,9 @@ fun GlassPopoverMenu(
     }
 }
 
-/** iOS `GlassPopoverRow`: a title, an optional detail, and a checkmark when [selected]. */
+/** iOS `GlassPopoverRow`: an optional [icon], a title, an optional detail, and a checkmark when [selected]. */
 @Composable
-fun GlassPopoverRow(title: String, onClick: () -> Unit, selected: Boolean = false, detail: String? = null) {
+fun GlassPopoverRow(title: String, onClick: () -> Unit, selected: Boolean = false, detail: String? = null, icon: (@Composable () -> Unit)? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -106,6 +107,7 @@ fun GlassPopoverRow(title: String, onClick: () -> Unit, selected: Boolean = fals
             .semantics { this.selected = selected }
             .padding(horizontal = 16.dp),
     ) {
+        if (icon != null) Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) { icon() }
         Text(title, style = appFont(18.5.sp, FontWeight.Medium), color = Dime.colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
         if (detail != null) Text(detail, style = appFont(18.5.sp), color = Dime.colors.subtitleText, maxLines = 1)
@@ -127,3 +129,7 @@ private class Anchored(val alignment: Alignment.Horizontal, val gap: Int, val ro
         return IntOffset(x.coerceIn(-room, (windowSize.width - popupContentSize.width + room).coerceAtLeast(-room)), y)
     }
 }
+
+/** A [GlassPopoverRow] icon: [icon] in the subtitle colour at the title's size. */
+@Composable
+fun PopoverIcon(icon: Int) = Icon(painterResource(icon), contentDescription = null, tint = Dime.colors.subtitleText, modifier = Modifier.size(19.dp))

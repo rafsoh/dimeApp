@@ -139,11 +139,13 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
       `ConfirmationSheet`), and SF Symbol stand-ins `ic_sf_*`
 - [x] Wired to the tab bar's add button and to Log's edit
 - [ ] Currency picker and conversion note (`CurrencyPicker.swift`, `ConversionNote.swift`)
-- [ ] Account picker and the account chip on the date line; creating transfers; remembering the last account
+- [x] Account picker and the account token on the date line (shown with Main alone, as iOS); Transfer in the kind
+      menu once there's a second account, with From → To tokens and swap; transfers made into expenses keep one
+      leg; remembering the last account (`lastUsedAccount`)
 - [ ] Suggested transactions (`SuggestedTransactions.swift`)
 - [ ] Calculator (`showCalculator`, off by default on iOS)
 - [ ] Confetti on saving (`confetti` setting)
-- [ ] Category picker's edit button and "New Category" (with phase 6)
+- [x] Category picker's edit button and "New Category" (with phase 6)
 - [ ] Time picker: a Material dialog stands in for iOS's compact wheel; restyle
 
 ### Phase 3: Log tab (`ui/log/`)
@@ -153,9 +155,12 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
 - [x] Swipe to delete (two thresholds, as iOS), long-press menu, delete confirmation, empty state
 - [x] Shared: `TransactionRow`, `CategoryIcon`, `GlassPopoverMenu`, `GlassCapsuleButton`, `EmptyStateView`,
       `ConversionNote` (`ui/components/`)
-- [ ] Search with pull to search (`PullToSearch.swift`) and the query language (`TransactionSearchQuery.swift`,
-      with tests); the header keeps its space
-- [ ] Filter menu (category, account, period, repeating, type, upcoming) and the account filter
+- [x] Search, as iOS: the capsule grows into the field, the list gives way to the search prompt, then results or
+      "No results"; the totals never show while searching, and a search spans every filter
+- [ ] Pull to search (`PullToSearch.swift`) and the date query language (`TransactionSearchQuery.swift`)
+- [x] iOS's filter popover (all, type, day, week, month, category, account, recurring, upcoming), the tag that
+      clears it, and each filter's bar over the tab bar (type picker, steppers, Expense/Income and category,
+      account); an account's own log counts its transfers
 - [ ] Line graph (`LineGraph.swift`, `logViewLineGraph`)
 - [ ] Save a day as a photo (`SingleTransactionPhotoView.swift`)
 - [ ] Exchange rates fetched in the background reach the log on the next minute tick; make `ExchangeRateStore`
@@ -167,8 +172,9 @@ Ported to today's iOS dashboard of cards (`InsightsSummaryBlock.swift` is dead c
 - [x] Spent card: total, Canvas bar chart, dashed average with its label, forecast, change against the last period
 - [x] Income and Net card with the cash flow chart; Top categories; Largest expenses; Recurring
 - [x] Selected bar and category sheets with their transactions (`domain/Insights.kt`, tested)
-- [ ] Account filter (`InsightsAccountFilter`), "All Accounts" menu, "Spending by account" card
-- [ ] Sheets for all categories (arc ring), largest expenses, cash flow and recurring
+- [x] Account filter (`insightsAccount`), "All Accounts" menu, "Spending by account" card
+- [x] Every iOS route in the detail sheet: bucket, category, all categories (ring), account, all accounts, largest,
+      cash flow (selectable), recurring; every card opens its sheet, as iOS's tappable cards
 - [ ] Stepper drag-to-scrub, the reveal animations (`animated` setting)
 - [ ] Ask the maintainer: iOS's year forecast multiplies the daily pace by the months to come, giving figures
       like "↑ 25809%" early in a year. Ported faithfully for now
@@ -184,7 +190,8 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
       the iOS rollover tests are ported
 - [ ] Account scope picker and the "from [accounts]" token (scopes already work in the maths)
 - [ ] Detail's category breakdown and spending chart (reuse Insights' chart and rows)
-- [ ] Half-height detail sheet, stepper scrubbing, the yearly start-date sheet on small phones
+- [x] Half-height detail sheet that drags to full (`DimePageSheet(expandable = true)`), stepper pinned in view
+- [ ] Stepper scrubbing, the yearly start-date sheet on small phones
 - [ ] Settings toggle for `budgetViewStyle` (the one-column layout is already read)
 - [ ] Use the shared `GlassStepperCapsule` in Insights (it has its own near-copy)
 
@@ -201,7 +208,10 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - [x] Welcome and first-launch onboarding with suggested categories (`ui/welcome/`); first-launch defaults
 - [x] Main currency change: nothing to convert, since every transaction stores its currency
 - [ ] Hide the tab bar on Settings subpages, as iOS does (it shows on Android)
-- [ ] Accounts management (`AccountsView.swift`); imported accounts already work
+- [x] Accounts page (`AccountsView.swift`), pushed from Settings like Categories: Main and accounts, reorder,
+      swipe to edit or delete, suggestions, New, the name editor; also from the account picker's pencil
+- [x] Account icon picker (`AccountIconGrid`), in place of the keyboard as iOS: iOS's 24 icons as Material Symbols
+      (`tools/material2vector.py`); a new account's icon follows its name until one is picked
 - [ ] App lock (BiometricPrompt), notifications and reminders, Quick Add templates, alternate app icons,
       What's New, feature tips
 - [-] iCloud, Font, Tip Jar (StoreKit), Calculator, Animated Charts, Scan Receipts: not on Android for now
@@ -244,6 +254,8 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 | 2026-11-30 | Manual DI through `DimeApplication` | The app is small; no need for Hilt's build cost |
 | 2026-11-30 | minSdk 26 | Variable fonts and java.time |
 | 2026-11-30 | Screenshot tests on the JVM (Robolectric and Roborazzi) | No emulator in the cloud sandbox; also gives CI visual artifacts |
+| 2026-12-02 | Account icons are Material Symbols Rounded (weight 500, Apache 2.0), one per iOS SF Symbol, stored under the iOS names | SF Symbols can't ship; one consistent set beats hand-drawn stand-ins, and backups keep iOS's names |
+| 2026-12-02 | Every page sheet is `DimePageSheet`: it stops 10 dp under the status bar like iOS's large sheets, and `expandable` opens it at half height (iOS `[.medium, .large]`) | Raw `ModalBottomSheet`s with zeroed insets ran under the status bar |
 
 ## Open questions for the maintainer
 - Package and application id: currently `com.rafaelsoh.dime`. Confirm before the first Play Store upload, since
@@ -252,6 +264,10 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - Sentry on Android: yes or no?
 
 ## Progress log
+- 2026-12-02: Parity pass against iOS: transfers and the account token on the add page, the Accounts page, the
+  Log's filter popover and bars and its search states, every Insights sheet route and the account scope, and
+  page sheets that respect the status bar (half height for budget and Insights details), and the account icon
+  picker. 257 tests, no warnings.
 - 2026-12-01: Settings, categories, onboarding and translations merged; release setup done. Every tab is
   ported. 220 tests, no warnings. What's left for 1.0 is device testing and the Play Console steps.
 - 2026-12-01: Budget tab merged and wired in. All four tabs are ported. Cleared the build's deprecation

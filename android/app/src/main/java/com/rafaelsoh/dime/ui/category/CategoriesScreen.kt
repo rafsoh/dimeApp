@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -86,6 +87,7 @@ import com.rafaelsoh.dime.domain.SuggestedCategory
 import com.rafaelsoh.dime.domain.moved
 import com.rafaelsoh.dime.domain.suggestions
 import com.rafaelsoh.dime.t
+import com.rafaelsoh.dime.ui.components.DimePageSheet
 import com.rafaelsoh.dime.ui.components.EmptyStateView
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassSegmentedPicker
@@ -115,7 +117,7 @@ enum class CategoriesMode { Settings, Transaction, Welcome }
 internal data class Toast(val title: String, val icon: Int, val positive: Boolean)
 
 /** iOS `settingsRowHeight`. */
-private val RowHeight = 48.dp
+internal val RowHeight = 48.dp
 
 /** iOS `CategoryView` in Settings: the expense and income categories, to add, edit, reorder and delete. */
 @Composable
@@ -134,24 +136,9 @@ internal fun Categories(mode: CategoriesMode, income: Boolean, onClose: () -> Un
 }
 
 /** iOS `CategoryView(mode: .transaction)`: the page in a sheet, from the category picker. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CategoriesSheet(income: Boolean, onDismiss: () -> Unit) {
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
-        containerColor = Dime.colors.primaryBackground,
-        scrimColor = SheetScrim,
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0) },
-    ) {
-        GlassWindow {
-            Categories(CategoriesMode.Transaction, income) { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
-        }
-    }
+    DimePageSheet(onDismiss) { dismiss -> Categories(CategoriesMode.Transaction, income, dismiss) }
 }
 
 /**
@@ -335,7 +322,7 @@ private fun Header(mode: CategoriesMode, top: Dp, onClose: () -> Unit, canContin
 
 /** iOS's section header: an upper-case title and an optional button. */
 @Composable
-private fun SectionHeader(title: String, trailing: @Composable () -> Unit) {
+internal fun SectionHeader(title: String, trailing: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 14.dp)) {
         Text(
             title.uppercase(Locale.getDefault()),
@@ -350,7 +337,7 @@ private fun SectionHeader(title: String, trailing: @Composable () -> Unit) {
 
 /** iOS `SectionHeaderButton`: a symbol at the header's trailing edge. */
 @Composable
-private fun HeaderButton(icon: Int, description: String, tint: Color, onClick: () -> Unit) {
+internal fun HeaderButton(icon: Int, description: String, tint: Color, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.CenterEnd,
         modifier = Modifier
@@ -365,19 +352,16 @@ private fun HeaderButton(icon: Int, description: String, tint: Color, onClick: (
 
 /** iOS's inset grouped list section: rows on a rounded card. */
 @Composable
-private fun Section(content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Dime.colors.settings), content = content)
 }
 
 @Composable
-private fun Separator() {
+internal fun Separator() {
     Box(Modifier.padding(start = 14.dp, end = 20.dp).fillMaxWidth().height(0.5.dp).background(Dime.colors.outline))
 }
 
-/**
- * The kind's categories. While [reordering], each drags by its handle; the new order shows straight away and is
- * saved on letting go.
- */
+/** The kind's categories, to edit, delete and reorder. */
 @Composable
 private fun CategoryRows(
     categories: List<Category>,
@@ -388,7 +372,36 @@ private fun CategoryRows(
     onReorder: (List<Category>) -> Unit,
 ) {
     val colors = Dime.colors
-    var order by remember(categories) { mutableStateOf(categories) }
+    ReorderableRows(categories, reordering, onEdit, onDelete, onReorder) { category ->
+        Text(category.emoji, style = TextStyle(fontSize = 15.sp))
+        Text(
+            category.name,
+            style = appFont(17),
+            color = if (category.id == deletingId) colors.alertRed else colors.primaryText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (!category.income) Box(Modifier.size(20.dp).background(hexColor(category.colour), RoundedCornerShape(5.dp)))
+    }
+}
+
+/**
+ * A section's rows: tap or swipe right to edit, swipe left to delete. While [reordering], each drags by its handle;
+ * the new order shows straight away and is saved on letting go. [showsFirstSeparator] for rows under another.
+ */
+@Composable
+internal fun <T> ReorderableRows(
+    items: List<T>,
+    reordering: Boolean,
+    onEdit: (T) -> Unit,
+    onDelete: (T) -> Unit,
+    onReorder: (List<T>) -> Unit,
+    showsFirstSeparator: Boolean = false,
+    row: @Composable RowScope.(T) -> Unit,
+) {
+    val colors = Dime.colors
+    var order by remember(items) { mutableStateOf(items) }
     var dragged by remember { mutableStateOf<Int?>(null) }
     var drag by remember { mutableFloatStateOf(0f) }
     val rowHeight = with(LocalDensity.current) { RowHeight.toPx() }
@@ -403,7 +416,7 @@ private fun CategoryRows(
         drag = 0f
     }
 
-    order.forEachIndexed { index, category ->
+    order.forEachIndexed { index, item ->
         val from = dragged
         // Rows between the dragged one and where it would land make room for it.
         val shift = when {
@@ -413,29 +426,20 @@ private fun CategoryRows(
             else -> 0f
         }
         Column(Modifier.zIndex(if (index == from) 1f else 0f).graphicsLayer { translationY = if (index == from) drag else shift }) {
-            if (index > 0) Separator()
-            SwipeRow(enabled = !reordering, onClick = { if (!reordering) onEdit(category) }, onEdit = { onEdit(category) }, onDelete = { onDelete(category) }) {
+            if (index > 0 || showsFirstSeparator) Separator()
+            SwipeRow(enabled = !reordering, onClick = { if (!reordering) onEdit(item) }, onEdit = { onEdit(item) }, onDelete = { onDelete(item) }) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth().background(colors.settings).heightIn(min = RowHeight).padding(start = 14.dp, end = if (reordering) 0.dp else 14.dp),
                 ) {
-                    Text(category.emoji, style = TextStyle(fontSize = 15.sp))
-                    Text(
-                        category.name,
-                        style = appFont(17),
-                        color = if (category.id == deletingId) colors.alertRed else colors.primaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!category.income) Box(Modifier.size(20.dp).background(hexColor(category.colour), RoundedCornerShape(5.dp)))
+                    row(item)
                     if (reordering) Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(44.dp, RowHeight)
                             .semantics { contentDescription = t("Reorder") }
-                            .pointerInput(category.id, index) {
+                            .pointerInput(index) {
                                 detectDragGestures(
                                     onDragStart = { dragged = index },
                                     onDragEnd = ::drop,
@@ -460,7 +464,7 @@ private fun CategoryRows(
  * half the row does it straight away.
  */
 @Composable
-private fun SwipeRow(enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, content: @Composable () -> Unit) {
+internal fun SwipeRow(enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: (() -> Unit)?, content: @Composable () -> Unit) {
     val colors = Dime.colors
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -485,7 +489,7 @@ private fun SwipeRow(enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, 
                     .fillMaxHeight()
                     .width(with(density) { abs(offset).toDp() })
                     .background(if (editing) colors.yellow else colors.alertRed)
-                    .clickable { act(if (editing) onEdit else onDelete) },
+                    .clickable { act(if (editing) onEdit else onDelete ?: {}) },
             ) {
                 Icon(painterResource(if (editing) R.drawable.ic_sf_pencil else R.drawable.ic_sf_trash_fill), t(if (editing) "Edit" else "Delete"), tint = Color.White)
             }
@@ -495,13 +499,13 @@ private fun SwipeRow(enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, 
                 .offset { IntOffset(offset.roundToInt(), 0) }
                 .clickable { if (offset != 0f) settle(0f) else onClick() }
                 .draggable(
-                    rememberDraggableState { offset += it },
+                    rememberDraggableState { offset = (offset + it).let { o -> if (onDelete == null) o.coerceAtLeast(0f) else o } },
                     Orientation.Horizontal,
                     enabled = enabled,
                     onDragStopped = {
                         when {
                             offset > width / 2f -> act(onEdit)
-                            offset < -width / 2f -> act(onDelete)
+                            offset < -width / 2f && onDelete != null -> act(onDelete)
                             abs(offset) > button / 2 -> settle(sign(offset) * button)
                             else -> settle(0f)
                         }

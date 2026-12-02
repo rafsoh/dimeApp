@@ -37,6 +37,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.domain.CashFlowPoint
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import com.rafaelsoh.dime.domain.InsightsBucket
 import com.rafaelsoh.dime.domain.InsightsFormatter
 import com.rafaelsoh.dime.domain.InsightsTimeFrame
@@ -183,14 +185,20 @@ private fun BoxScope.AverageLabel(amount: String, lineY: Dp) {
  * none the slots inside the period, are in focus.
  */
 @Composable
-internal fun InsightsCashFlowChart(points: List<CashFlowPoint>, selected: Int?, modifier: Modifier = Modifier) {
+internal fun InsightsCashFlowChart(points: List<CashFlowPoint>, selected: Int?, modifier: Modifier = Modifier, height: Dp = 64.dp, onSelect: ((Int) -> Unit)? = null) {
     val colors = Dime.colors
     val count = points.size
     val maxValue = points.maxOfOrNull { it.income.max(it.spent) }?.toDouble()?.takeIf { it > 0 }?.times(1.1) ?: 1.0
     val barWidth = if (count > 9) 8.dp else if (count > 6) 10.dp else 12.dp
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-        Canvas(Modifier.fillMaxWidth().height(64.dp)) {
+        Canvas(
+            Modifier.fillMaxWidth().height(height).then(
+                if (onSelect == null) Modifier else Modifier.pointerInput(count) {
+                    detectTapGestures { onSelect((it.x / (size.width.toFloat() / count)).toInt().coerceIn(0, count - 1)) }
+                },
+            ),
+        ) {
             val slot = size.width / count
             val width = barWidth.toPx()
             val gap = 3.dp.toPx()

@@ -9,20 +9,54 @@ import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.ui.home.CustomTabBar
 import com.rafaelsoh.dime.ui.home.Tab
 import com.rafaelsoh.dime.ui.log.LogContent
+import com.rafaelsoh.dime.ui.log.LogFilter
+import com.rafaelsoh.dime.ui.log.LogFilterType
 import com.rafaelsoh.dime.ui.log.LogOptions
 import com.rafaelsoh.dime.ui.log.logState
+import org.junit.Rule
 import org.junit.Test
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.rafaelsoh.dime.ui.components.LocalGlassBlurEnabled
+import com.rafaelsoh.dime.ui.theme.ColourScheme
+import com.rafaelsoh.dime.ui.theme.DimeTheme
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = PHONE)
 class LogScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    /** iOS's filter menu, a popover from the filter button (a window of its own, so the screen is captured). */
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun filterMenu() {
+        val scheme = mutableStateOf(ColourScheme.Light)
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassBlurEnabled provides false) {
+                DimeTheme(scheme.value) { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Week)) }
+            }
+        }
+        compose.onNodeWithContentDescription("Filter").performClick()
+        for (colourScheme in listOf(ColourScheme.Light, ColourScheme.Dark)) {
+            scheme.value = colourScheme
+            compose.waitForIdle()
+            captureScreenRoboImage("build/screenshots/log-filter-menu-${colourScheme.name.lowercase()}.png")
+        }
+    }
+
     /** The log under the tab bar, as on the home screen. */
     @Composable
-    private fun Log(transactions: List<Transaction>, options: LogOptions = LogOptions()) = Box {
+    private fun Log(transactions: List<Transaction>, options: LogOptions = LogOptions(), filter: LogFilter = LogFilter(), query: String = "", searching: Boolean = false) = Box {
         LogContent(
-            state = logState(transactions, Samples.categories, Samples.accounts, options, rates = null, now = Samples.NOW, zone = Samples.ZONE),
+            state = logState(transactions, Samples.categories, Samples.accounts, options, rates = null, now = Samples.NOW, zone = Samples.ZONE, query = query, filter = filter),
+            startsSearching = searching,
             onEdit = {},
             onDelete = {},
             onStopRepeating = {},
@@ -40,4 +74,26 @@ class LogScreenshotTest {
 
     @Test
     fun empty() = screenshot("log-empty") { Log(emptyList()) }
+
+    /** Search opens on its prompt, in place of the list and the totals. */
+    @Test
+    fun searchStart() = screenshot("log-search") { Log(Samples.transactions + Samples.transfer, searching = true) }
+
+    @Test
+    fun searchResults() = screenshot("log-search-results") { Log(Samples.transactions + Samples.transfer, query = "a", searching = true) }
+
+    @Test
+    fun searchNoResults() = screenshot("log-search-none") { Log(Samples.transactions, query = "zzz", searching = true) }
+
+    @Test
+    fun byType() = screenshot("log-filter-type") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Type)) }
+
+    @Test
+    fun byCategory() = screenshot("log-filter-category") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Category)) }
+
+    @Test
+    fun byAccount() = screenshot("log-filter-account") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Account, accountId = Samples.savings.id)) }
+
+    @Test
+    fun byMonth() = screenshot("log-filter-month") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Month)) }
 }
