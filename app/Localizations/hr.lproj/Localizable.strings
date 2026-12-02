@@ -963,3 +963,5 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "Najviše {amount} na {category} po {period} od {start} i {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Najviše {amount} na {category} po {period} i {rollover}.";
 "ADD\nBUDGET" = "DODAJ\nBUDŽET";
+"Net worth" = "Neto vrijednost";
+"Balances" = "Salda";

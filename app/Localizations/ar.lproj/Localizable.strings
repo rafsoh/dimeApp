@@ -963,3 +963,5 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "اصرف بحد أقصى {amount} على {category} كل {period} بدءًا من {start} مع {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "اصرف بحد أقصى {amount} على {category} كل {period} مع {rollover}.";
 "ADD\nBUDGET" = "أضف\nميزانية";
+"Net worth" = "صافي الثروة";
+"Balances" = "الأرصدة";

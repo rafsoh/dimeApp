@@ -962,3 +962,5 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "Legfeljebb {amount} erre: {category} minden {period} ettől: {start} és {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Legfeljebb {amount} erre: {category} minden {period} és {rollover}.";
 "ADD\nBUDGET" = "ÚJ\nKERET";
+"Net worth" = "Nettó vagyon";
+"Balances" = "Egyenlegek";

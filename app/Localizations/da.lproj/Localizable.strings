@@ -963,3 +963,5 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "Højst {amount} på {category} pr. {period} fra {start} med {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Højst {amount} på {category} pr. {period} med {rollover}.";
 "ADD\nBUDGET" = "TILFØJ\nBUDGET";
+"Net worth" = "Nettoformue";
+"Balances" = "Saldi";

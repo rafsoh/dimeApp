@@ -963,3 +963,5 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "Το πολύ {amount} για {category} κάθε {period} από {start} με {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Το πολύ {amount} για {category} κάθε {period} με {rollover}.";
 "ADD\nBUDGET" = "ΠΡΟΣΘΗΚΗ\nΠΡΟΫΠΟΛΟΓΙΣΜΟΥ";
+"Net worth" = "Καθαρή θέση";
+"Balances" = "Υπόλοιπα";

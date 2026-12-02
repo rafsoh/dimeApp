@@ -961,3 +961,5 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "Käytä enintään {amount} joka {period} luokassa {category}, alkaen {start}, ja {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Käytä enintään {amount} joka {period} luokassa {category}, ja {rollover}.";
 "ADD\nBUDGET" = "LISÄÄ\nBUDJETTI";
+"Net worth" = "Nettovarallisuus";
+"Balances" = "Saldot";

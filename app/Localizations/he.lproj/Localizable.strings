@@ -962,3 +962,5 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "להוציא לכל היותר {amount} על {category} כל {period} החל מ-{start} עם {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "להוציא לכל היותר {amount} על {category} כל {period} עם {rollover}.";
 "ADD\nBUDGET" = "הוסף\nתקציב";
+"Net worth" = "שווי נקי";
+"Balances" = "יתרות";
