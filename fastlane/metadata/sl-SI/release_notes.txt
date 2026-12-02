@@ -1,0 +1,5 @@
+Novo v Dime 3.1.3
+
+• Aplikacija, pripomočki in bližnjice sledijo tvojemu jeziku, vključno z datumi in zneski.
+• Arabščina, hebrejščina in še 14 jezikov.
+• Popravki stabilnosti.

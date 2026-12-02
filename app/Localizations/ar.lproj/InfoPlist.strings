@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "نحتاجها لفتح قفل بياناتك.";
+"NSCameraUsageDescription" = "يستخدم Dime الكاميرا لمسح الإيصالات، ويقرأها Apple Intelligence على iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "لحفظ صورة عملية ومشاركتها.";

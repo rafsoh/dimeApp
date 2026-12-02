@@ -1311,9 +1311,6 @@ private struct DeleteAccountSheet: View {
         if hasTemplates {
             return "What should happen to this account’s transactions and Quick Add templates?"
         }
-        if count == 1 {
-            return "This account has 1 transaction. What should happen to it?"
-        }
         return "This account has \(count) transactions. What should happen to them?"
     }
 

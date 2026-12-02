@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld days left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>Κενό</string>
+			<key>one</key>
+			<string>Απομένει 1 ημέρα</string>
+			<key>other</key>
+			<string>Απομένουν %lld ημέρες</string>
+		</dict>
+	</dict>
+	<key>%lld hours left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>Κενό</string>
+			<key>one</key>
+			<string>Απομένει 1 ώρα</string>
+			<key>other</key>
+			<string>Απομένουν %lld ώρες</string>
+		</dict>
+	</dict>
+	<key>%lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>ημέρες</string>
+			<key>one</key>
+			<string>ημέρα</string>
+			<key>other</key>
+			<string>ημέρες</string>
+		</dict>
+	</dict>
+	<key>%lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>εβδομάδες</string>
+			<key>one</key>
+			<string>εβδομάδα</string>
+			<key>other</key>
+			<string>εβδομάδες</string>
+		</dict>
+	</dict>
+	<key>%lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>μήνες</string>
+			<key>one</key>
+			<string>μήνας</string>
+			<key>other</key>
+			<string>μήνες</string>
+		</dict>
+	</dict>
+    <key>%lld weeks ago</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>εβδομάδες</string>
+            <key>one</key>
+            <string>πριν %lld εβδομάδα</string>
+            <key>other</key>
+            <string>πριν %lld εβδομάδες</string>
+        </dict>
+    </dict>
+    <key>%lld months ago</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>μήνες</string>
+            <key>one</key>
+            <string>πριν %lld μήνα</string>
+            <key>other</key>
+            <string>πριν %lld μήνες</string>
+        </dict>
+    </dict>
+    <key>%lld years ago</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>χρόνια</string>
+            <key>one</key>
+            <string>πριν %lld χρόνο</string>
+            <key>other</key>
+            <string>πριν %lld χρόνια</string>
+        </dict>
+    </dict>
+    <key>%lld transactions</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld συναλλαγή</string>
+            <key>other</key>
+            <string>%lld συναλλαγές</string>
+        </dict>
+    </dict>
+    <key>%lld excluded</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld εξαιρείται</string>
+            <key>other</key>
+            <string>%lld εξαιρούνται</string>
+        </dict>
+    </dict>
+    <key>%lld transactions have no exchange rate yet and are left out</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld συναλλαγή δεν έχει ακόμα ισοτιμία και μένει εκτός</string>
+            <key>other</key>
+            <string>%lld συναλλαγές δεν έχουν ακόμα ισοτιμία και μένουν εκτός</string>
+        </dict>
+    </dict>
+
+    <key>This account has %lld transactions. What should happen to them?</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Αυτός ο λογαριασμός έχει %lld συναλλαγή. Τι να την κάνεις;</string>
+            <key>other</key>
+            <string>Αυτός ο λογαριασμός έχει %lld συναλλαγές. Τι να τις κάνεις;</string>
+        </dict>
+    </dict>
+    <key>Import %lld Transactions</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Εισαγωγή %lld συναλλαγής</string>
+            <key>other</key>
+            <string>Εισαγωγή %lld συναλλαγών</string>
+        </dict>
+    </dict>
+    <key>%lld transactions are already in Dime</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld συναλλαγή είναι ήδη στο Dime</string>
+            <key>other</key>
+            <string>%lld συναλλαγές είναι ήδη στο Dime</string>
+        </dict>
+    </dict>
+    <key>%lld rows %@ will be skipped.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld γραμμή %@ θα παραλειφθεί.</string>
+            <key>other</key>
+            <string>%lld γραμμές %@ θα παραλειφθούν.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions were added to Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Προστέθηκε %lld συναλλαγή στο Dime.</string>
+            <key>other</key>
+            <string>Προστέθηκαν %lld συναλλαγές στο Dime.</string>
+        </dict>
+    </dict>
+    <key>Every %lld days</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Κάθε %lld ημέρα</string>
+            <key>other</key>
+            <string>Κάθε %lld ημέρες</string>
+        </dict>
+    </dict>
+    <key>Every %lld weeks</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Κάθε %lld εβδομάδα</string>
+            <key>other</key>
+            <string>Κάθε %lld εβδομάδες</string>
+        </dict>
+    </dict>
+    <key>Every %lld months</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Κάθε %lld μήνα</string>
+            <key>other</key>
+            <string>Κάθε %lld μήνες</string>
+        </dict>
+    </dict>
+</dict>
+</plist>

@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Potrzebujemy tego, żeby odblokować twoje dane.";
+"NSCameraUsageDescription" = "Dime używa aparatu, żeby skanować paragony, które Apple Intelligence odczytuje na twoim iPhonie.";
+"NSPhotoLibraryAddUsageDescription" = "Zapisuje obraz transakcji, żeby go udostępnić.";

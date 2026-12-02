@@ -183,7 +183,7 @@ struct TransactionView: View {
     }
 
     var dateString: String {
-        CachedFormatter.date(format: "d MMM yyyy").string(from: date)
+        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
     }
 
     @State var showPicker = false
@@ -1128,11 +1128,11 @@ struct TransactionView: View {
         let formatter = DateFormatter()
 
         if isDateToday(date: date) {
-            formatter.dateFormat = "d MMM"
+            formatter.setLocalizedDateFormatFromTemplate("dMMM")
 
             return formatter.string(from: date)
         } else {
-            formatter.dateFormat = "E, d MMM"
+            formatter.setLocalizedDateFormatFromTemplate("EdMMM")
 
             return formatter.string(from: date)
         }
@@ -1933,10 +1933,10 @@ struct CustomRecurringView: View {
                 }
 
                 CustomRecurringStepper(
-                    decrementImage: "chevron.left",
+                    decrementImage: "chevron.backward",
                     decrementLabel: "Previous unit",
                     canDecrement: holdingType > 1,
-                    incrementImage: "chevron.right",
+                    incrementImage: "chevron.forward",
                     incrementLabel: "Next unit",
                     canIncrement: holdingType < 3,
                     decrement: { holdingType -= 1 },

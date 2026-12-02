@@ -1,0 +1,5 @@
+Uutta Dimessa 3.1.3
+
+• Sovellus, widgetit ja oikotiet seuraavat kieltäsi, myös päivämäärät ja summat.
+• Arabia, heprea ja 14 muuta kieltä.
+• Vakauskorjauksia.

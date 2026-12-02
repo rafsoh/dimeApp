@@ -35,13 +35,20 @@ struct InsightsFormatter {
         return currencySymbol + (formatter.string(from: NSNumber(value: amount.rounded())) ?? "0")
     }
 
-    /// Short enough for a chart label, e.g. "$42" or "$1.2k".
+    /// Short enough for a chart label. Compact notation and the currency-symbol position follow the locale.
     func compact(_ amount: Double) -> String {
-        if amount >= 1000 {
-            let thousands = amount / 1000
-            return currencySymbol + String(format: thousands >= 10 ? "%.0fk" : "%.1fk", thousands)
-        }
-        return currencySymbol + String(Int(amount.rounded()))
+        let magnitude = abs(amount)
+        let number = magnitude.formatted(
+            .number
+                .notation(magnitude >= 1000 ? .compactName : .standard)
+                .precision(.fractionLength(magnitude >= 1000 && magnitude < 10_000 ? 1 : 0))
+        )
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencySymbol = "¤"
+        formatter.maximumFractionDigits = 0
+        let sample = formatter.string(from: NSNumber(value: amount < 0 ? -1 : 1)) ?? "¤1"
+        return sample.replacingOccurrences(of: "¤", with: currencySymbol).replacingOccurrences(of: "1", with: number)
     }
 }
 

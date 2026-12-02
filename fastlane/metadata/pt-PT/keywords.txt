@@ -1,0 +1,1 @@
+despesas,orçamento,dinheiro,poupança,rendimento,carteira,transação,subscrição,conta,finanças

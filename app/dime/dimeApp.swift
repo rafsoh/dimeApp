@@ -125,7 +125,7 @@ struct StoreLoadFailedView: View {
             .padding(.top, 8)
 
             Button {
-                SupportEmail(toAddress: "rafasohhh@gmail.com", subject: "Dime couldn't open my data (\(failure.domain) \(failure.code))").send(openURL: openURL)
+                SupportEmail(toAddress: "rafasohhh@gmail.com", subject: String(localized: "Dime couldn't open my data (\(failure.domain) \(failure.code))")).send(openURL: openURL)
             } label: {
                 Text("Contact Support")
                     .font(.app(.body, weight: .semibold))
@@ -134,7 +134,7 @@ struct StoreLoadFailedView: View {
             }
             .buttonStyle(.plain)
 
-            Text("\(failure.domain) \(String(failure.code))")
+            Text(String(localized: "\(failure.domain) (\(failure.code))"))
                 .font(.app(.caption))
                 .foregroundColor(Color.SubtitleText)
                 .textSelection(.enabled)

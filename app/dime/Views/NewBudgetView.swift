@@ -315,78 +315,97 @@ struct BrandNewBudgetView: View {
 
     // MARK: - Sentence
 
+    /// One sentence, with `{amount}` and the other tokens in the order this language uses.
+    var sentencePattern: String {
+        let hasStart = timeFrame != .day
+        if !accounts.isEmpty && hasStart {
+            return String(localized: "Spend at most {amount} on {category} from {accounts} every {period} starting {start} with {rollover}.")
+        }
+        if !accounts.isEmpty {
+            return String(localized: "Spend at most {amount} on {category} from {accounts} every {period} with {rollover}.")
+        }
+        if hasStart {
+            return String(localized: "Spend at most {amount} on {category} every {period} starting {start} with {rollover}.")
+        }
+        return String(localized: "Spend at most {amount} on {category} every {period} with {rollover}.")
+    }
+
+    var sentencePieces: [(text: String, token: String?)] {
+        let tokens = ["amount", "category", "accounts", "period", "start", "rollover"]
+        var pieces: [(text: String, token: String?)] = []
+        var rest = sentencePattern[...]
+        while let open = rest.range(of: "{") {
+            let word = rest[..<open.lowerBound].trimmingCharacters(in: .whitespaces)
+            if !word.isEmpty {
+                pieces.append((String(word), nil))
+            }
+            rest = rest[open.upperBound...]
+            guard let close = rest.range(of: "}") else { break }
+            let name = String(rest[..<close.lowerBound])
+            if tokens.contains(name) {
+                pieces.append(("", name))
+            }
+            rest = rest[close.upperBound...]
+        }
+        let tail = rest.trimmingCharacters(in: .whitespaces)
+        if !tail.isEmpty {
+            pieces.append((String(tail), nil))
+        }
+        return pieces
+    }
+
+    @ViewBuilder
+    func sentenceToken(_ name: String) -> some View {
+        switch name {
+        case "amount": amountToken
+        case "category": categoryToken
+        case "accounts": accountsToken
+        case "period": periodToken
+        case "start": startToken
+        case "rollover": rolloverToken
+        default: EmptyView()
+        }
+    }
+
     @ViewBuilder var sentence: some View {
         Group {
             if #available(iOS 16.0, *) {
                 SentenceFlowLayout(spacing: 10, lineSpacing: 6) {
-                    lead("Spend at most").layoutValue(key: KeepWithNext.self, value: true)
-                    amountToken
-
-                    lead("on").layoutValue(key: KeepWithNext.self, value: true)
-                    categoryToken
-
-                    if !accounts.isEmpty {
-                        lead("from").layoutValue(key: KeepWithNext.self, value: true)
-                        accountsToken
+                    ForEach(Array(sentencePieces.enumerated()), id: \.offset) { _, piece in
+                        if let token = piece.token {
+                            sentenceToken(token)
+                        } else {
+                            lead(verbatim: piece.text)
+                                .padding(.leading, sentencePunctuation(piece.text) ? -10 : 0)
+                                .layoutValue(key: KeepWithNext.self, value: true)
+                        }
                     }
-
-                    lead("every").layoutValue(key: KeepWithNext.self, value: true)
-                    periodToken
-
-                    if timeFrame != .day {
-                        lead("starting").layoutValue(key: KeepWithNext.self, value: true)
-                        startToken
-                    }
-
-                    lead("with").layoutValue(key: KeepWithNext.self, value: true)
-                    endOfSentence(rolloverToken)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    clause("Spend at most") { amountToken }
-                    clause("on") { categoryToken }
-
-                    if !accounts.isEmpty {
-                        clause("from") { accountsToken }
+                    ForEach(Array(sentencePieces.enumerated()), id: \.offset) { _, piece in
+                        if let token = piece.token {
+                            sentenceToken(token)
+                        } else {
+                            lead(verbatim: piece.text)
+                        }
                     }
-
-                    clause("every") { periodToken }
-
-                    if timeFrame != .day {
-                        clause("starting") { startToken }
-                    }
-
-                    clause("with") { endOfSentence(rolloverToken) }
                 }
             }
         }
         .accessibilityElement(children: .contain)
     }
 
-    func lead(_ text: LocalizedStringKey) -> some View {
-        Text(text)
+    func sentencePunctuation(_ text: String) -> Bool {
+        text.count <= 2 && text.rangeOfCharacter(from: .letters.union(.decimalDigits)) == nil
+    }
+
+    func lead(verbatim text: String) -> some View {
+        Text(verbatim: text)
             .font(sentenceFont)
             .foregroundColor(Color.PrimaryText)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-    }
-
-    func clause<Token: View>(_ text: LocalizedStringKey, @ViewBuilder token: () -> Token) -> some View {
-        HStack(spacing: 10) {
-            lead(text)
-            token()
-        }
-    }
-
-    func endOfSentence<Token: View>(_ token: Token) -> some View {
-        HStack(spacing: 0) {
-            token
-
-            Text(".")
-                .font(sentenceFont)
-                .foregroundColor(Color.PrimaryText)
-                .accessibilityHidden(true)
-        }
     }
 
     var amountToken: some View {
@@ -505,7 +524,7 @@ struct BrandNewBudgetView: View {
             isFocused: activeEditor == .start,
             isError: false,
             shake: false,
-            accessibilityLabel: Text("Starting") + Text(" ") + Text(startText)
+            accessibilityLabel: Text(String(localized: "Starting \(startText)"))
         ) {
             if timeFrame == .week {
                 closeEditor {
@@ -593,23 +612,34 @@ struct BrandNewBudgetView: View {
         return formatter.string(from: NSNumber(value: price)) ?? currencySymbol + typedAmount
     }
 
+    /// Digits as the user is typing them, with the locale's decimal separator and no grouping.
+    func typedNumber(fractionDigits: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = fractionDigits
+        formatter.maximumFractionDigits = fractionDigits
+        return formatter.string(from: NSNumber(value: price)) ?? "0"
+    }
+
     var typedAmount: String {
         if numberEntryType == 1 {
-            return String(format: "%.2f", price)
+            return typedNumber(fractionDigits: 2)
         }
+        let separator = Locale.current.decimalSeparator ?? "."
         if isEditingDecimal {
             switch decimalValuesAssigned {
             case .none:
-                return String(format: "%.0f", price) + "."
+                return typedNumber(fractionDigits: 0) + separator
             case .first:
-                return String(format: "%.1f", price)
+                return typedNumber(fractionDigits: 1)
             case .second:
-                return String(format: "%.2f", price)
+                return typedNumber(fractionDigits: 2)
             case .third:
-                return String(format: "%.3f", price)
+                return typedNumber(fractionDigits: 3)
             }
         }
-        return String(format: "%.0f", price)
+        return typedNumber(fractionDigits: 0)
     }
 
     var periodText: String {

@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Avem nevoie ca să-ți deblocăm datele.";
+"NSCameraUsageDescription" = "Dime folosește camera ca să scaneze bonuri, pe care Apple Intelligence le citește pe iPhone-ul tău.";
+"NSPhotoLibraryAddUsageDescription" = "Salvează imaginea unei tranzacții ca s-o distribui.";

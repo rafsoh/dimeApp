@@ -238,5 +238,166 @@
 			<string>%lld транзакції ще без курсу, тож їх не враховано</string>
 		</dict>
 	</dict>
+
+	<key>This account has %lld transactions. What should happen to them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>На цьому рахунку %lld транзакція. Що з нею зробити?</string>
+			<key>few</key>
+			<string>На цьому рахунку %lld транзакції. Що з ними зробити?</string>
+			<key>many</key>
+			<string>На цьому рахунку %lld транзакцій. Що з ними зробити?</string>
+			<key>other</key>
+			<string>На цьому рахунку %lld транзакції. Що з ними зробити?</string>
+		</dict>
+	</dict>
+	<key>Import %lld Transactions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Імпортувати %lld транзакцію</string>
+			<key>few</key>
+			<string>Імпортувати %lld транзакції</string>
+			<key>many</key>
+			<string>Імпортувати %lld транзакцій</string>
+			<key>other</key>
+			<string>Імпортувати %lld транзакції</string>
+		</dict>
+	</dict>
+	<key>%lld transactions are already in Dime</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld транзакція вже є в Dime</string>
+			<key>few</key>
+			<string>%lld транзакції вже є в Dime</string>
+			<key>many</key>
+			<string>%lld транзакцій вже є в Dime</string>
+			<key>other</key>
+			<string>%lld транзакції вже є в Dime</string>
+		</dict>
+	</dict>
+	<key>%lld rows %@ will be skipped.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld рядок %@ буде пропущено.</string>
+			<key>few</key>
+			<string>%lld рядки %@ буде пропущено.</string>
+			<key>many</key>
+			<string>%lld рядків %@ буде пропущено.</string>
+			<key>other</key>
+			<string>%lld рядки %@ буде пропущено.</string>
+		</dict>
+	</dict>
+	<key>%lld transactions were added to Dime.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>До Dime додано %lld транзакцію.</string>
+			<key>few</key>
+			<string>До Dime додано %lld транзакції.</string>
+			<key>many</key>
+			<string>До Dime додано %lld транзакцій.</string>
+			<key>other</key>
+			<string>До Dime додано %lld транзакції.</string>
+		</dict>
+	</dict>
+	<key>Every %lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Кожен %lld день</string>
+			<key>few</key>
+			<string>Кожні %lld дні</string>
+			<key>many</key>
+			<string>Кожні %lld днів</string>
+			<key>other</key>
+			<string>Кожні %lld дні</string>
+		</dict>
+	</dict>
+	<key>Every %lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Кожен %lld тиждень</string>
+			<key>few</key>
+			<string>Кожні %lld тижні</string>
+			<key>many</key>
+			<string>Кожні %lld тижнів</string>
+			<key>other</key>
+			<string>Кожні %lld тижні</string>
+		</dict>
+	</dict>
+	<key>Every %lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Кожен %lld місяць</string>
+			<key>few</key>
+			<string>Кожні %lld місяці</string>
+			<key>many</key>
+			<string>Кожні %lld місяців</string>
+			<key>other</key>
+			<string>Кожні %lld місяці</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -375,7 +375,7 @@ struct GlassSheetHeader: View {
     var body: some View {
         HStack {
             if showsButton {
-                GlassIconButton(systemName: showsBack ? "chevron.left" : "xmark", accessibilityLabel: showsBack ? "Back" : "Close", action: action)
+                GlassIconButton(systemName: showsBack ? "chevron.backward" : "xmark", accessibilityLabel: showsBack ? "Back" : "Close", action: action)
                     .hiddenInSideBar()
             }
 
@@ -693,6 +693,7 @@ struct GlassCapsuleTag: View {
 
 struct GlassStepperCapsule: View {
     @Environment(\.floatingBarWidth) private var floatingBarWidth
+    @Environment(\.layoutDirection) private var layoutDirection
     var accessibilityTitle: String?
     /// The width of whatever shares its row, so the two fit between the margins; it then grows leftward while scrubbing, over what sits beside it.
     var reservedWidth: CGFloat = 0
@@ -741,7 +742,7 @@ struct GlassStepperCapsule: View {
         let currentTitle = title(0) ?? ""
 
         HStack(spacing: 8) {
-            chevron("chevron.left", label: previousLabel, enabled: title(-1) != nil) { onStep(-1) }
+            chevron("chevron.backward", label: previousLabel, enabled: title(-1) != nil) { onStep(-1) }
 
             VStack(spacing: 6) {
                 Text(isScrubbing ? title(pending) ?? currentTitle : currentTitle)
@@ -760,7 +761,7 @@ struct GlassStepperCapsule: View {
             }
             .frame(maxWidth: .infinity)
 
-            chevron("chevron.right", label: nextLabel, enabled: title(1) != nil) { onStep(1) }
+            chevron("chevron.forward", label: nextLabel, enabled: title(1) != nil) { onStep(1) }
         }
         .padding(4)
         .frame(width: isScrubbing ? scrubbingWidth : restingWidth, height: isScrubbing ? 66 : 44)
@@ -810,7 +811,7 @@ struct GlassStepperCapsule: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 let now = Date()
-                latestTranslation = value.translation.width
+                latestTranslation = directed(value.translation.width)
 
                 if !isTouching {
                     isTouching = true
@@ -840,9 +841,9 @@ struct GlassStepperCapsule: View {
                     return
                 }
 
-                let delta = value.translation.width - lastTranslation
+                let delta = directed(value.translation.width) - lastTranslation
                 let elapsed = max(now.timeIntervalSince(lastSampleTime), 1 / 120)
-                lastTranslation = value.translation.width
+                lastTranslation = directed(value.translation.width)
                 lastSampleTime = now
 
                 // Flicking speeds up the steps, so long ranges cross in one swipe while slow drags stay precise.
@@ -893,7 +894,12 @@ struct GlassStepperCapsule: View {
         }
     }
 
-    /// Dragging right travels back in time, like pulling earlier dates into view.
+    /// Finger movement in the direction of earlier dates. In a right-to-left layout that direction is to the left.
+    func directed(_ width: CGFloat) -> CGFloat {
+        layoutDirection == .rightToLeft ? -width : width
+    }
+
+    /// Dragging towards earlier dates pulls them into view.
     func scrub(by distance: CGFloat) {
         if distance * CGFloat(pinnedDirection) > 0 {
             pinnedDirection = 0

@@ -194,5 +194,133 @@
 			<string>%lld ವಹಿವಾಟುಗಳಿಗೆ ಇನ್ನೂ ವಿನಿಮಯ ದರವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅವುಗಳನ್ನು ಹೊರಗಿಡಲಾಗಿದೆ</string>
 		</dict>
 	</dict>
+	<key>This account has %lld transactions. What should happen to them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ಈ ಖಾತೆಯಲ್ಲಿ %lld ವಹಿವಾಟು ಇದೆ. ಅದನ್ನು ಏನು ಮಾಡಬೇಕು?</string>
+			<key>other</key>
+			<string>ಈ ಖಾತೆಯಲ್ಲಿ %lld ವಹಿವಾಟುಗಳಿವೆ. ಅವುಗಳನ್ನು ಏನು ಮಾಡಬೇಕು?</string>
+		</dict>
+	</dict>
+	<key>Import %lld Transactions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ವಹಿವಾಟು ಆಮದು ಮಾಡಿ</string>
+			<key>other</key>
+			<string>%lld ವಹಿವಾಟುಗಳನ್ನು ಆಮದು ಮಾಡಿ</string>
+		</dict>
+	</dict>
+	<key>%lld transactions are already in Dime</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ವಹಿವಾಟು ಈಗಾಗಲೇ Dime ನಲ್ಲಿದೆ</string>
+			<key>other</key>
+			<string>%lld ವಹಿವಾಟುಗಳು ಈಗಾಗಲೇ Dime ನಲ್ಲಿವೆ</string>
+		</dict>
+	</dict>
+	<key>%lld rows %@ will be skipped.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ಸಾಲನ್ನು %@ ಬಿಡಲಾಗುತ್ತದೆ.</string>
+			<key>other</key>
+			<string>%lld ಸಾಲುಗಳನ್ನು %@ ಬಿಡಲಾಗುತ್ತದೆ.</string>
+		</dict>
+	</dict>
+	<key>%lld transactions were added to Dime.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ವಹಿವಾಟನ್ನು Dime ಗೆ ಸೇರಿಸಲಾಗಿದೆ.</string>
+			<key>other</key>
+			<string>%lld ವಹಿವಾಟುಗಳನ್ನು Dime ಗೆ ಸೇರಿಸಲಾಗಿದೆ.</string>
+		</dict>
+	</dict>
+	<key>Every %lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ಪ್ರತಿ %lld ದಿನ</string>
+			<key>other</key>
+			<string>ಪ್ರತಿ %lld ದಿನಗಳು</string>
+		</dict>
+	</dict>
+	<key>Every %lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ಪ್ರತಿ %lld ವಾರ</string>
+			<key>other</key>
+			<string>ಪ್ರತಿ %lld ವಾರಗಳು</string>
+		</dict>
+	</dict>
+	<key>Every %lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ಪ್ರತಿ %lld ತಿಂಗಳು</string>
+			<key>other</key>
+			<string>ಪ್ರತಿ %lld ತಿಂಗಳುಗಳು</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

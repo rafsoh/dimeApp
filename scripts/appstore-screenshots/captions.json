@@ -1,6 +1,60 @@
 {
   "en-GB": {
-    "hero": { "lines": ["Private by design.", "No ads, no paywalls."], "award": "Must-Have\nFinance Apps" },
+    "hero": {
+      "lines": [
+        "Private by design.",
+        "No ads, no paywalls."
+      ],
+      "award": "Must-Have\nFinance Apps"
+    },
+    "input": "Blazing Fast Input.",
+    "charts": "Good Ol’ Charts.",
+    "budgets": "Budget. Budget. Budget.",
+    "custom": "Make It Yours.",
+    "dark": "Gorgeous In Black.",
+    "widgets": "Stunning Widgets.",
+    "insights": "Richer Insights."
+  },
+  "en-US": {
+    "hero": {
+      "lines": [
+        "Private by design.",
+        "No ads, no paywalls."
+      ],
+      "award": "Must-Have\nFinance Apps"
+    },
+    "input": "Blazing Fast Input.",
+    "charts": "Good Ol’ Charts.",
+    "budgets": "Budget. Budget. Budget.",
+    "custom": "Make It Yours.",
+    "dark": "Gorgeous In Black.",
+    "widgets": "Stunning Widgets.",
+    "insights": "Richer Insights."
+  },
+  "en-AU": {
+    "hero": {
+      "lines": [
+        "Private by design.",
+        "No ads, no paywalls."
+      ],
+      "award": "Must-Have\nFinance Apps"
+    },
+    "input": "Blazing Fast Input.",
+    "charts": "Good Ol’ Charts.",
+    "budgets": "Budget. Budget. Budget.",
+    "custom": "Make It Yours.",
+    "dark": "Gorgeous In Black.",
+    "widgets": "Stunning Widgets.",
+    "insights": "Richer Insights."
+  },
+  "en-CA": {
+    "hero": {
+      "lines": [
+        "Private by design.",
+        "No ads, no paywalls."
+      ],
+      "award": "Must-Have\nFinance Apps"
+    },
     "input": "Blazing Fast Input.",
     "charts": "Good Ol’ Charts.",
     "budgets": "Budget. Budget. Budget.",
@@ -10,7 +64,13 @@
     "insights": "Richer Insights."
   },
   "de-DE": {
-    "hero": { "lines": ["Von Grund auf privat.", "Keine Werbung, keine Käufe."], "award": "Unverzichtbare\nFinanz-Apps" },
+    "hero": {
+      "lines": [
+        "Von Grund auf privat.",
+        "Keine Werbung, keine Käufe."
+      ],
+      "award": "Unverzichtbare\nFinanz-Apps"
+    },
     "input": "Blitzschnell erfasst.",
     "charts": "Gute alte Diagramme.",
     "budgets": "Budget. Budget. Budget.",
@@ -20,7 +80,13 @@
     "insights": "Tiefere Einblicke."
   },
   "es-ES": {
-    "hero": { "lines": ["Privada por diseño.", "Sin anuncios ni compras."], "award": "Apps de finanzas\nimprescindibles" },
+    "hero": {
+      "lines": [
+        "Privada por diseño.",
+        "Sin anuncios ni compras."
+      ],
+      "award": "Apps de finanzas\nimprescindibles"
+    },
     "input": "Registro ultrarrápido.",
     "charts": "Gráficos de siempre.",
     "budgets": "Presupuestos claros.",
@@ -30,7 +96,13 @@
     "insights": "Análisis más completos."
   },
   "fr-FR": {
-    "hero": { "lines": ["Privée par conception.", "Sans pub, sans frais."], "award": "Apps de finance\nincontournables" },
+    "hero": {
+      "lines": [
+        "Privée par conception.",
+        "Sans pub, sans frais."
+      ],
+      "award": "Apps de finance\nincontournables"
+    },
     "input": "Saisie ultra rapide.",
     "charts": "De bons vieux graphiques.",
     "budgets": "Budget. Budget. Budget.",
@@ -40,7 +112,13 @@
     "insights": "Des analyses plus riches."
   },
   "it": {
-    "hero": { "lines": ["Progettata per la privacy.", "Senza pubblicità né costi."], "award": "App di finanza\nimperdibili" },
+    "hero": {
+      "lines": [
+        "Progettata per la privacy.",
+        "Senza pubblicità né costi."
+      ],
+      "award": "App di finanza\nimperdibili"
+    },
     "input": "Inserimento fulmineo.",
     "charts": "I buoni vecchi grafici.",
     "budgets": "Budget. Budget. Budget.",
@@ -50,7 +128,13 @@
     "insights": "Analisi più ricche."
   },
   "ja": {
-    "hero": { "lines": ["プライバシー優先。", "広告なし、課金なし。"], "award": "必携の\nファイナンスApp" },
+    "hero": {
+      "lines": [
+        "プライバシー優先。",
+        "広告なし、課金なし。"
+      ],
+      "award": "必携の\nファイナンスApp"
+    },
     "input": "爆速で記録。",
     "charts": "見やすいグラフ。",
     "budgets": "予算、予算、予算。",
@@ -60,7 +144,13 @@
     "insights": "もっと深い分析。"
   },
   "ko": {
-    "hero": { "lines": ["개인정보가 우선.", "광고 없음, 유료 기능 없음."], "award": "필수\n금융 앱" },
+    "hero": {
+      "lines": [
+        "개인정보가 우선.",
+        "광고 없음, 유료 기능 없음."
+      ],
+      "award": "필수\n금융 앱"
+    },
     "input": "초고속 입력.",
     "charts": "보기 쉬운 차트.",
     "budgets": "예산. 예산. 예산.",
@@ -70,7 +160,13 @@
     "insights": "더 깊은 인사이트."
   },
   "nl-NL": {
-    "hero": { "lines": ["Privé ontworpen.", "Geen reclame, niets te koop."], "award": "Onmisbare\nfinanciële apps" },
+    "hero": {
+      "lines": [
+        "Privé ontworpen.",
+        "Geen reclame, niets te koop."
+      ],
+      "award": "Onmisbare\nfinanciële apps"
+    },
     "input": "Bliksemsnel invoeren.",
     "charts": "Goede oude grafieken.",
     "budgets": "Budget. Budget. Budget.",
@@ -80,7 +176,13 @@
     "insights": "Rijkere inzichten."
   },
   "pt-BR": {
-    "hero": { "lines": ["Privado desde o projeto.", "Sem anúncios, sem taxas."], "award": "Apps de finanças\nessenciais" },
+    "hero": {
+      "lines": [
+        "Privado desde o projeto.",
+        "Sem anúncios, sem taxas."
+      ],
+      "award": "Apps de finanças\nessenciais"
+    },
     "input": "Registro ultrarrápido.",
     "charts": "Os bons e velhos gráficos.",
     "budgets": "Orçamentos sob controle.",
@@ -89,8 +191,30 @@
     "widgets": "Widgets incríveis.",
     "insights": "Análises mais completas."
   },
+  "pt-PT": {
+    "hero": {
+      "lines": [
+        "Privada por desenho.",
+        "Sem anúncios nem pagamentos."
+      ],
+      "award": "Apps de finanças\nimprescindíveis"
+    },
+    "input": "Registo à velocidade da luz.",
+    "charts": "Os bons e velhos gráficos.",
+    "budgets": "Orçamento. Orçamento. Orçamento.",
+    "custom": "Faz à tua maneira.",
+    "dark": "Lindíssima a negro.",
+    "widgets": "Widgets impressionantes.",
+    "insights": "Análises mais ricas."
+  },
   "ru": {
-    "hero": { "lines": ["Приватность в основе.", "Без рекламы и оплаты."], "award": "Незаменимые\nфинансовые приложения" },
+    "hero": {
+      "lines": [
+        "Приватность в основе.",
+        "Без рекламы и оплаты."
+      ],
+      "award": "Незаменимые\nфинансовые приложения"
+    },
     "input": "Молниеносный ввод.",
     "charts": "Старые добрые графики.",
     "budgets": "Бюджет. Бюджет. Бюджет.",
@@ -100,7 +224,13 @@
     "insights": "Глубокая аналитика."
   },
   "tr": {
-    "hero": { "lines": ["Tasarımda gizlilik.", "Reklam yok, ücret yok."], "award": "Olmazsa olmaz\nfinans uygulamaları" },
+    "hero": {
+      "lines": [
+        "Tasarımda gizlilik.",
+        "Reklam yok, ücret yok."
+      ],
+      "award": "Olmazsa olmaz\nfinans uygulamaları"
+    },
     "input": "Işık hızında giriş.",
     "charts": "Klasik grafikler.",
     "budgets": "Bütçe. Bütçe. Bütçe.",
@@ -110,7 +240,13 @@
     "insights": "Daha derin analizler."
   },
   "zh-Hans": {
-    "hero": { "lines": ["隐私优先设计。", "无广告，无内购。"], "award": "必备\n理财 App" },
+    "hero": {
+      "lines": [
+        "隐私优先设计。",
+        "无广告，无内购。"
+      ],
+      "award": "必备\n理财 App"
+    },
     "input": "极速记账。",
     "charts": "经典图表。",
     "budgets": "预算，预算，预算。",
@@ -120,7 +256,13 @@
     "insights": "更深入的分析。"
   },
   "zh-Hant": {
-    "hero": { "lines": ["隱私優先設計。", "無廣告，無內購。"], "award": "必備\n理財 App" },
+    "hero": {
+      "lines": [
+        "隱私優先設計。",
+        "無廣告，無內購。"
+      ],
+      "award": "必備\n理財 App"
+    },
     "input": "極速記帳。",
     "charts": "經典圖表。",
     "budgets": "預算，預算，預算。",
@@ -130,7 +272,13 @@
     "insights": "更深入的分析。"
   },
   "uk": {
-    "hero": { "lines": ["Приватність в основі.", "Без реклами та оплати."], "award": "Потрібні\nфінансові застосунки" },
+    "hero": {
+      "lines": [
+        "Приватність в основі.",
+        "Без реклами та оплати."
+      ],
+      "award": "Потрібні\nфінансові застосунки"
+    },
     "input": "Блискавичне введення.",
     "charts": "Звичні графіки.",
     "budgets": "Бюджет. Бюджет. Бюджет.",
@@ -140,7 +288,13 @@
     "insights": "Глибша аналітика."
   },
   "bn-BD": {
-    "hero": { "lines": ["নকশায় গোপনীয়তা।", "বিজ্ঞাপন নেই, ফি নেই।"], "award": "দরকারি\nফাইন্যান্স অ্যাপ" },
+    "hero": {
+      "lines": [
+        "নকশায় গোপনীয়তা।",
+        "বিজ্ঞাপন নেই, ফি নেই।"
+      ],
+      "award": "দরকারি\nফাইন্যান্স অ্যাপ"
+    },
     "input": "দ্রুত এন্ট্রি।",
     "charts": "চেনা চার্ট।",
     "budgets": "বাজেট। বাজেট। বাজেট।",
@@ -150,7 +304,13 @@
     "insights": "আরও বিশ্লেষণ।"
   },
   "gu-IN": {
-    "hero": { "lines": ["મૂળથી ખાનગી.", "જાહેરાત નહીં, ફી નહીં."], "award": "જરૂરી\nફાઇનાન્સ ઍપ" },
+    "hero": {
+      "lines": [
+        "મૂળથી ખાનગી.",
+        "જાહેરાત નહીં, ફી નહીં."
+      ],
+      "award": "જરૂરી\nફાઇનાન્સ ઍપ"
+    },
     "input": "ઝડપથી નોંધો.",
     "charts": "જૂના સારા ચાર્ટ.",
     "budgets": "બજેટ. બજેટ. બજેટ.",
@@ -160,7 +320,13 @@
     "insights": "વધુ વિશ્લેષણ."
   },
   "hi": {
-    "hero": { "lines": ["बुनियाद से निजी।", "विज्ञापन नहीं, शुल्क नहीं।"], "award": "ज़रूरी\nवित्त ऐप" },
+    "hero": {
+      "lines": [
+        "बुनियाद से निजी।",
+        "विज्ञापन नहीं, शुल्क नहीं।"
+      ],
+      "award": "ज़रूरी\nवित्त ऐप"
+    },
     "input": "झटपट एंट्री।",
     "charts": "वही पुराने चार्ट।",
     "budgets": "बजट। बजट। बजट।",
@@ -170,7 +336,13 @@
     "insights": "और गहरा विश्लेषण।"
   },
   "id": {
-    "hero": { "lines": ["Privat sejak dirancang.", "Tanpa iklan, tanpa biaya."], "award": "Aplikasi keuangan\nyang penting" },
+    "hero": {
+      "lines": [
+        "Privat sejak dirancang.",
+        "Tanpa iklan, tanpa biaya."
+      ],
+      "award": "Aplikasi keuangan\nyang penting"
+    },
     "input": "Input secepat kilat.",
     "charts": "Grafik yang biasa.",
     "budgets": "Anggaran. Anggaran. Anggaran.",
@@ -180,7 +352,13 @@
     "insights": "Analisis yang lebih kaya."
   },
   "kn-IN": {
-    "hero": { "lines": ["ವಿನ್ಯಾಸದಿಂದಲೇ ಖಾಸಗಿ.", "ಜಾಹೀರಾತು ಇಲ್ಲ, ಶುಲ್ಕ ಇಲ್ಲ."], "award": "ಅಗತ್ಯ\nಹಣಕಾಸು ಆ್ಯಪ್‌ಗಳು" },
+    "hero": {
+      "lines": [
+        "ವಿನ್ಯಾಸದಿಂದಲೇ ಖಾಸಗಿ.",
+        "ಜಾಹೀರಾತು ಇಲ್ಲ, ಶುಲ್ಕ ಇಲ್ಲ."
+      ],
+      "award": "ಅಗತ್ಯ\nಹಣಕಾಸು ಆ್ಯಪ್‌ಗಳು"
+    },
     "input": "ವೇಗವಾಗಿ ನಮೂದಿಸಿ.",
     "charts": "ಪರಿಚಿತ ಚಾರ್ಟ್‌ಗಳು.",
     "budgets": "ಬಜೆಟ್. ಬಜೆಟ್. ಬಜೆಟ್.",
@@ -190,7 +368,13 @@
     "insights": "ಆಳವಾದ ವಿಶ್ಲೇಷಣೆ."
   },
   "ml-IN": {
-    "hero": { "lines": ["സ്വകാര്യത അടിസ്ഥാനം.", "പരസ്യമില്ല, വിലയില്ല."], "award": "ആവശ്യമായ\nഫിനാൻസ് ആപ്പുകൾ" },
+    "hero": {
+      "lines": [
+        "സ്വകാര്യത അടിസ്ഥാനം.",
+        "പരസ്യമില്ല, വിലയില്ല."
+      ],
+      "award": "ആവശ്യമായ\nഫിനാൻസ് ആപ്പുകൾ"
+    },
     "input": "വേഗത്തിൽ ചേർക്കുക.",
     "charts": "പഴയ പരിചിത ചാർട്ടുകൾ.",
     "budgets": "ബജറ്റ്. ബജറ്റ്. ബജറ്റ്.",
@@ -200,7 +384,13 @@
     "insights": "കൂടുതൽ വിശകലനം."
   },
   "mr-IN": {
-    "hero": { "lines": ["मुळापासून खाजगी.", "जाहिरात नाही, शुल्क नाही."], "award": "आवश्यक\nफायनान्स अॅप्स" },
+    "hero": {
+      "lines": [
+        "मुळापासून खाजगी.",
+        "जाहिरात नाही, शुल्क नाही."
+      ],
+      "award": "आवश्यक\nफायनान्स अॅप्स"
+    },
     "input": "झटपट नोंद.",
     "charts": "जुनी चांगली चार्ट.",
     "budgets": "बजेट. बजेट. बजेट.",
@@ -210,7 +400,13 @@
     "insights": "अधिक विश्लेषण."
   },
   "ms": {
-    "hero": { "lines": ["Peribadi sejak direka.", "Tanpa iklan, tanpa bayaran."], "award": "Aplikasi kewangan\nyang perlu" },
+    "hero": {
+      "lines": [
+        "Peribadi sejak direka.",
+        "Tanpa iklan, tanpa bayaran."
+      ],
+      "award": "Aplikasi kewangan\nyang perlu"
+    },
     "input": "Catatan sepantas kilat.",
     "charts": "Carta yang biasa.",
     "budgets": "Bajet. Bajet. Bajet.",
@@ -220,7 +416,13 @@
     "insights": "Analisis yang lebih kaya."
   },
   "or-IN": {
-    "hero": { "lines": ["ଗୋପନୀୟତା ମୂଳରେ।", "ବିଜ୍ଞାପନ ନାହିଁ, ଶୁଳ୍କ ନାହିଁ।"], "award": "ଜରୁରୀ\nଫାଇନାନ୍ସ ଆପ୍" },
+    "hero": {
+      "lines": [
+        "ଗୋପନୀୟତା ମୂଳରେ।",
+        "ବିଜ୍ଞାପନ ନାହିଁ, ଶୁଳ୍କ ନାହିଁ।"
+      ],
+      "award": "ଜରୁରୀ\nଫାଇନାନ୍ସ ଆପ୍"
+    },
     "input": "ଶୀଘ୍ର ଲେଖନ୍ତୁ।",
     "charts": "ପୁରୁଣା ଚାର୍ଟ।",
     "budgets": "ବଜେଟ୍। ବଜେଟ୍। ବଜେଟ୍।",
@@ -230,7 +432,13 @@
     "insights": "ଅଧିକ ବିଶ୍ଳେଷଣ।"
   },
   "pa-IN": {
-    "hero": { "lines": ["ਮੂਲ ਤੋਂ ਨਿੱਜੀ।", "ਇਸ਼ਤਿਹਾਰ ਨਹੀਂ, ਫੀਸ ਨਹੀਂ।"], "award": "ਲਾਜ਼ਮੀ\nਵਿੱਤ ਐਪਾਂ" },
+    "hero": {
+      "lines": [
+        "ਮੂਲ ਤੋਂ ਨਿੱਜੀ।",
+        "ਇਸ਼ਤਿਹਾਰ ਨਹੀਂ, ਫੀਸ ਨਹੀਂ।"
+      ],
+      "award": "ਲਾਜ਼ਮੀ\nਵਿੱਤ ਐਪਾਂ"
+    },
     "input": "ਝੱਟ ਐਂਟਰੀ।",
     "charts": "ਪੁਰਾਣੇ ਚਾਰਟ।",
     "budgets": "ਬਜਟ। ਬਜਟ। ਬਜਟ।",
@@ -240,7 +448,14 @@
     "insights": "ਹੋਰ ਵਿਸ਼ਲੇਸ਼ਣ।"
   },
   "ta-IN": {
-    "hero": { "lines": ["தனியுரிமை அடிப்படை.", "விளம்பரம் இல்லை,", "கட்டணம் இல்லை."], "award": "தேவையான\nநிதி ஆப்ஸ்" },
+    "hero": {
+      "lines": [
+        "தனியுரிமை அடிப்படை.",
+        "விளம்பரம் இல்லை,",
+        "கட்டணம் இல்லை."
+      ],
+      "award": "தேவையான\nநிதி ஆப்ஸ்"
+    },
     "input": "வேகமான பதிவு.",
     "charts": "பழைய வரைபடங்கள்.",
     "budgets": "பட்ஜெட். பட்ஜெட். பட்ஜெட்.",
@@ -250,7 +465,13 @@
     "insights": "ஆழமான பகுப்பாய்வு."
   },
   "te-IN": {
-    "hero": { "lines": ["గోప్యతే పునాది.", "ప్రకటనలు లేవు, రుసుము లేదు."], "award": "అవసరమైన\nఫైనాన్స్ యాప్‌లు" },
+    "hero": {
+      "lines": [
+        "గోప్యతే పునాది.",
+        "ప్రకటనలు లేవు, రుసుము లేదు."
+      ],
+      "award": "అవసరమైన\nఫైనాన్స్ యాప్‌లు"
+    },
     "input": "వేగంగా నమోదు.",
     "charts": "పాత చార్టులు.",
     "budgets": "బడ్జెట్. బడ్జెట్. బడ్జెట్.",
@@ -260,7 +481,13 @@
     "insights": "లోతైన విశ్లేషణ."
   },
   "th": {
-    "hero": { "lines": ["ออกแบบมาให้ส่วนตัว", "ไม่มีโฆษณา ไม่มีค่าธรรมเนียม"], "award": "แอปการเงิน\nที่ควรมี" },
+    "hero": {
+      "lines": [
+        "ออกแบบมาให้ส่วนตัว",
+        "ไม่มีโฆษณา ไม่มีค่าธรรมเนียม"
+      ],
+      "award": "แอปการเงิน\nที่ควรมี"
+    },
     "input": "บันทึกได้รวดเร็ว",
     "charts": "กราฟแบบคุ้นเคย",
     "budgets": "งบประมาณ งบประมาณ งบประมาณ",
@@ -270,7 +497,13 @@
     "insights": "ข้อมูลที่ลึกขึ้น"
   },
   "ur-PK": {
-    "hero": { "lines": ["بنیاد سے نجی۔", "اشتہار نہیں، ادائیگی نہیں۔"], "award": "ضروری\nفنانس ایپس" },
+    "hero": {
+      "lines": [
+        "بنیاد سے نجی۔",
+        "اشتہار نہیں، ادائیگی نہیں۔"
+      ],
+      "award": "ضروری\nفنانس ایپس"
+    },
     "input": "فوری اندراج۔",
     "charts": "پرانے جانے پہچانے چارٹس۔",
     "budgets": "بجٹ۔ بجٹ۔ بجٹ۔",
@@ -280,7 +513,13 @@
     "insights": "گہرا تجزیہ۔"
   },
   "vi": {
-    "hero": { "lines": ["Riêng tư từ thiết kế.", "Không quảng cáo, không phí."], "award": "Ứng dụng tài chính\nđáng có" },
+    "hero": {
+      "lines": [
+        "Riêng tư từ thiết kế.",
+        "Không quảng cáo, không phí."
+      ],
+      "award": "Ứng dụng tài chính\nđáng có"
+    },
     "input": "Nhập nhanh như chớp.",
     "charts": "Biểu đồ quen thuộc.",
     "budgets": "Ngân sách. Ngân sách. Ngân sách.",
@@ -288,5 +527,245 @@
     "dark": "Đẹp trên nền đen.",
     "widgets": "Tiện ích đẹp mắt.",
     "insights": "Phân tích sâu hơn."
+  },
+  "ar-SA": {
+    "hero": {
+      "lines": [
+        "خصوصية بالتصميم.",
+        "بلا إعلانات ولا رسوم."
+      ],
+      "award": "تطبيقات مالية\nلا غنى عنها"
+    },
+    "input": "إدخال بسرعة البرق.",
+    "charts": "رسوم بيانية واضحة.",
+    "budgets": "ميزانية. ميزانية. ميزانية.",
+    "custom": "على ذوقك.",
+    "dark": "جميل بالأسود.",
+    "widgets": "ودجات أنيقة.",
+    "insights": "تحليل أغنى."
+  },
+  "ca": {
+    "hero": {
+      "lines": [
+        "Privada per disseny.",
+        "Sense anuncis ni pagaments."
+      ],
+      "award": "Apps de finances\nimprescindibles"
+    },
+    "input": "Registre rapidíssim.",
+    "charts": "Gràfics de tota la vida.",
+    "budgets": "Pressupost. Pressupost. Pressupost.",
+    "custom": "Fes-la teva.",
+    "dark": "Preciosa en negre.",
+    "widgets": "Ginys espectaculars.",
+    "insights": "Anàlisi més rica."
+  },
+  "cs": {
+    "hero": {
+      "lines": [
+        "Soukromí od základu.",
+        "Žádné reklamy ani poplatky."
+      ],
+      "award": "Nezbytné\nfinanční aplikace"
+    },
+    "input": "Bleskové zadávání.",
+    "charts": "Poctivé grafy.",
+    "budgets": "Rozpočet. Rozpočet. Rozpočet.",
+    "custom": "Podle tebe.",
+    "dark": "Krásná v černé.",
+    "widgets": "Působivé widgety.",
+    "insights": "Bohatší přehledy."
+  },
+  "da": {
+    "hero": {
+      "lines": [
+        "Privat af design.",
+        "Ingen reklamer, ingen betalingsmur."
+      ],
+      "award": "Uundværlige\nfinansapps"
+    },
+    "input": "Lynhurtig indtastning.",
+    "charts": "Gode gamle grafer.",
+    "budgets": "Budget. Budget. Budget.",
+    "custom": "Gør den til din.",
+    "dark": "Smuk i sort.",
+    "widgets": "Flotte widgets.",
+    "insights": "Rigere indsigt."
+  },
+  "el": {
+    "hero": {
+      "lines": [
+        "Ιδιωτικό από σχεδίαση.",
+        "Χωρίς διαφημίσεις, χωρίς πληρωμές."
+      ],
+      "award": "Απαραίτητες\nεφαρμογές οικονομικών"
+    },
+    "input": "Αστραπιαία καταχώριση.",
+    "charts": "Τα καλά παλιά γραφήματα.",
+    "budgets": "Προϋπολογισμός. Ξανά. Και ξανά.",
+    "custom": "Στα μέτρα σου.",
+    "dark": "Υπέροχο στο μαύρο.",
+    "widgets": "Εντυπωσιακά widget.",
+    "insights": "Πλουσιότερη εικόνα."
+  },
+  "fi": {
+    "hero": {
+      "lines": [
+        "Yksityinen suunnittelusta.",
+        "Ei mainoksia, ei maksumuuria."
+      ],
+      "award": "Välttämättömät\ntaloussovellukset"
+    },
+    "input": "Salamannopea kirjaus.",
+    "charts": "Vanhat kunnon kaaviot.",
+    "budgets": "Budjetti. Budjetti. Budjetti.",
+    "custom": "Tee siitä omasi.",
+    "dark": "Upea mustana.",
+    "widgets": "Upeat widgetit.",
+    "insights": "Rikkaampi näkymä."
+  },
+  "he": {
+    "hero": {
+      "lines": [
+        "פרטי מהיסוד.",
+        "בלי פרסומות ובלי חומת תשלום."
+      ],
+      "award": "אפליקציות פיננסים\nשחייבים"
+    },
+    "input": "הזנה מהירה כברק.",
+    "charts": "תרשימים כמו פעם.",
+    "budgets": "תקציב. תקציב. תקציב.",
+    "custom": "עשה אותה שלך.",
+    "dark": "יפה בשחור.",
+    "widgets": "ווידג'טים מרשימים.",
+    "insights": "תובנות עשירות יותר."
+  },
+  "hr": {
+    "hero": {
+      "lines": [
+        "Privatno po dizajnu.",
+        "Bez oglasa i bez naplate."
+      ],
+      "award": "Nezaobilazne\nfinancijske aplikacije"
+    },
+    "input": "Munjevito unošenje.",
+    "charts": "Dobri stari grafikoni.",
+    "budgets": "Proračun. Proračun. Proračun.",
+    "custom": "Neka bude tvoja.",
+    "dark": "Prekrasna u crnom.",
+    "widgets": "Sjajni widgeti.",
+    "insights": "Bogatiji uvid."
+  },
+  "hu": {
+    "hero": {
+      "lines": [
+        "Alapból privát.",
+        "Nincs reklám, nincs fizetős fal."
+      ],
+      "award": "Elengedhetetlen\npénzügyi appok"
+    },
+    "input": "Villámgyors rögzítés.",
+    "charts": "A jó öreg diagramok.",
+    "budgets": "Költségvetés. Újra. És újra.",
+    "custom": "Legyen a tiéd.",
+    "dark": "Gyönyörű feketében.",
+    "widgets": "Pompás widgetek.",
+    "insights": "Gazdagabb kép."
+  },
+  "no": {
+    "hero": {
+      "lines": [
+        "Privat av design.",
+        "Ingen reklame, ingen betalingsmur."
+      ],
+      "award": "Uunnværlige\nøkonomiapper"
+    },
+    "input": "Lynrask registrering.",
+    "charts": "Gode gamle diagrammer.",
+    "budgets": "Budsjett. Budsjett. Budsjett.",
+    "custom": "Gjør den til din.",
+    "dark": "Nydelig i svart.",
+    "widgets": "Flotte widgeter.",
+    "insights": "Rikere innsikt."
+  },
+  "pl": {
+    "hero": {
+      "lines": [
+        "Prywatna z założenia.",
+        "Bez reklam i bez opłat."
+      ],
+      "award": "Niezbędne\naplikacje finansowe"
+    },
+    "input": "Błyskawiczne wpisywanie.",
+    "charts": "Dobre, stare wykresy.",
+    "budgets": "Budżet. Budżet. Budżet.",
+    "custom": "Na twój sposób.",
+    "dark": "Piękna w czerni.",
+    "widgets": "Efektowne widżety.",
+    "insights": "Pełniejszy obraz."
+  },
+  "ro": {
+    "hero": {
+      "lines": [
+        "Privată din proiectare.",
+        "Fără reclame, fără plăți."
+      ],
+      "award": "Aplicații financiare\nde nelipsit"
+    },
+    "input": "Introducere fulgerătoare.",
+    "charts": "Graficele cele bune.",
+    "budgets": "Buget. Buget. Buget.",
+    "custom": "Fă-o a ta.",
+    "dark": "Superbă pe negru.",
+    "widgets": "Widgeturi spectaculoase.",
+    "insights": "O imagine mai bogată."
+  },
+  "sk": {
+    "hero": {
+      "lines": [
+        "Súkromie od základu.",
+        "Žiadne reklamy ani poplatky."
+      ],
+      "award": "Nepostrádateľné\nfinančné aplikácie"
+    },
+    "input": "Bleskové zadávanie.",
+    "charts": "Poctivé grafy.",
+    "budgets": "Rozpočet. Rozpočet. Rozpočet.",
+    "custom": "Podľa teba.",
+    "dark": "Krásna v čiernej.",
+    "widgets": "Pôsobivé widgety.",
+    "insights": "Bohatšie prehľady."
+  },
+  "sl-SI": {
+    "hero": {
+      "lines": [
+        "Zasebna po zasnovi.",
+        "Brez oglasov in brez plačil."
+      ],
+      "award": "Nepogrešljive\nfinančne aplikacije"
+    },
+    "input": "Bliskovit vnos.",
+    "charts": "Dobri stari grafi.",
+    "budgets": "Proračun. Proračun. Proračun.",
+    "custom": "Naj bo tvoja.",
+    "dark": "Krasna v črnem.",
+    "widgets": "Odlični pripomočki.",
+    "insights": "Bogatejši vpogled."
+  },
+  "sv": {
+    "hero": {
+      "lines": [
+        "Privat från start.",
+        "Inga annonser, ingen betalvägg."
+      ],
+      "award": "Oumbärliga\nfinansappar"
+    },
+    "input": "Blixtsnabb inmatning.",
+    "charts": "Gamla hederliga diagram.",
+    "budgets": "Budget. Budget. Budget.",
+    "custom": "Gör den till din.",
+    "dark": "Vacker i svart.",
+    "widgets": "Snygga widgetar.",
+    "insights": "Rikare insikter."
   }
 }

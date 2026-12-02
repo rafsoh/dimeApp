@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Tarvitsemme tämän, jotta voimme avata tietosi.";
+"NSCameraUsageDescription" = "Dime käyttää kameraa kuittien skannaamiseen, ja Apple Intelligence lukee ne iPhonellasi.";
+"NSPhotoLibraryAddUsageDescription" = "Tallenna kuva tapahtumasta jakamista varten.";

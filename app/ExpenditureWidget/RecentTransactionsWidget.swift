@@ -233,7 +233,7 @@ struct ExpenditureWidgetEntryView: View {
     var body: some View {
         switch widgetFamily {
         case .accessoryInline:
-            Text("\(entry.conversion.approximatePrefix)\(totalSign)\(formatter.string(abs(entry.amount))) \(typeText) \(periodText)")
+            Text(String(localized: "\(entry.conversion.approximatePrefix)\(totalSign)\(formatter.string(abs(entry.amount))) \(typeText) \(periodText)"))
 
         case .accessoryRectangular:
             accessoryRectangle

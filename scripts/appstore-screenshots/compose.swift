@@ -452,6 +452,8 @@ struct HeroTextLayout {
 /// Urdu (and any other Arabic-script headline) stays right-to-left. Alignment is always right.
 func heroIsRightToLeft(_ locale: String, _ lines: [String]) -> Bool {
     if locale == "ur" || locale == "ur-PK" || locale.hasPrefix("ur-") { return true }
+    if locale == "ar" || locale == "ar-SA" || locale.hasPrefix("ar-") { return true }
+    if locale == "he" || locale == "he-IL" || locale.hasPrefix("he-") { return true }
     for scalar in lines.joined().unicodeScalars {
         switch scalar.value {
         case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF:

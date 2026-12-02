@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld days left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>فارغ</string>
+			<key>one</key>
+			<string>يوم واحد متبقٍ</string>
+			<key>two</key>
+			<string>يومان متبقيان</string>
+			<key>few</key>
+			<string>%lld أيام متبقية</string>
+			<key>many</key>
+			<string>%lld يومًا متبقيًا</string>
+			<key>other</key>
+			<string>%lld يوم متبقٍ</string>
+		</dict>
+	</dict>
+	<key>%lld hours left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>فارغ</string>
+			<key>one</key>
+			<string>ساعة واحدة متبقية</string>
+			<key>two</key>
+			<string>ساعتان متبقيتان</string>
+			<key>few</key>
+			<string>%lld ساعات متبقية</string>
+			<key>many</key>
+			<string>%lld ساعةً متبقيةً</string>
+			<key>other</key>
+			<string>%lld ساعة متبقية</string>
+		</dict>
+	</dict>
+	<key>%lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>أيام</string>
+			<key>one</key>
+			<string>يوم</string>
+			<key>two</key>
+			<string>يومان</string>
+			<key>few</key>
+			<string>أيام</string>
+			<key>many</key>
+			<string>يومًا</string>
+			<key>other</key>
+			<string>يوم</string>
+		</dict>
+	</dict>
+	<key>%lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>أسابيع</string>
+			<key>one</key>
+			<string>أسبوع</string>
+			<key>two</key>
+			<string>أسبوعان</string>
+			<key>few</key>
+			<string>أسابيع</string>
+			<key>many</key>
+			<string>أسبوعًا</string>
+			<key>other</key>
+			<string>أسبوع</string>
+		</dict>
+	</dict>
+	<key>%lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>أشهر</string>
+			<key>one</key>
+			<string>شهر</string>
+			<key>two</key>
+			<string>شهران</string>
+			<key>few</key>
+			<string>أشهر</string>
+			<key>many</key>
+			<string>شهرًا</string>
+			<key>other</key>
+			<string>شهر</string>
+		</dict>
+	</dict>
+	<key>%lld weeks ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>قبل 0 أسابيع</string>
+			<key>one</key>
+			<string>قبل %lld أسبوع</string>
+			<key>two</key>
+			<string>قبل أسبوعين</string>
+			<key>few</key>
+			<string>قبل %lld أسابيع</string>
+			<key>many</key>
+			<string>قبل %lld أسبوعًا</string>
+			<key>other</key>
+			<string>قبل %lld أسبوع</string>
+		</dict>
+	</dict>
+	<key>%lld months ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>قبل 0 أشهر</string>
+			<key>one</key>
+			<string>قبل %lld شهر</string>
+			<key>two</key>
+			<string>قبل شهرين</string>
+			<key>few</key>
+			<string>قبل %lld أشهر</string>
+			<key>many</key>
+			<string>قبل %lld شهرًا</string>
+			<key>other</key>
+			<string>قبل %lld شهر</string>
+		</dict>
+	</dict>
+	<key>%lld years ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>قبل 0 سنوات</string>
+			<key>one</key>
+			<string>قبل %lld سنة</string>
+			<key>two</key>
+			<string>قبل سنتين</string>
+			<key>few</key>
+			<string>قبل %lld سنوات</string>
+			<key>many</key>
+			<string>قبل %lld سنةً</string>
+			<key>other</key>
+			<string>قبل %lld سنة</string>
+		</dict>
+	</dict>
+	<key>%lld transactions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا عمليات</string>
+			<key>one</key>
+			<string>%lld عملية</string>
+			<key>two</key>
+			<string>عمليتان</string>
+			<key>few</key>
+			<string>%lld عمليات</string>
+			<key>many</key>
+			<string>%lld عمليةً</string>
+			<key>other</key>
+			<string>%lld عملية</string>
+		</dict>
+	</dict>
+	<key>%lld excluded</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا مستثنيات</string>
+			<key>one</key>
+			<string>%lld مستثناة</string>
+			<key>two</key>
+			<string>مستثناتان</string>
+			<key>few</key>
+			<string>%lld مستثنيات</string>
+			<key>many</key>
+			<string>%lld مستثناة</string>
+			<key>other</key>
+			<string>%lld مستثناة</string>
+		</dict>
+	</dict>
+	<key>%lld transactions have no exchange rate yet and are left out</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا عمليات بلا سعر صرف، ولم تُحتسب</string>
+			<key>one</key>
+			<string>%lld عملية بلا سعر صرف بعد، ولم تُحتسب</string>
+			<key>two</key>
+			<string>عمليتان بلا سعر صرف بعد، ولم تُحتسبا</string>
+			<key>few</key>
+			<string>%lld عمليات بلا سعر صرف بعد، ولم تُحتسب</string>
+			<key>many</key>
+			<string>%lld عمليةً بلا سعر صرف بعد، ولم تُحتسب</string>
+			<key>other</key>
+			<string>%lld عملية بلا سعر صرف بعد، ولم تُحتسب</string>
+		</dict>
+	</dict>
+	<key>This account has %lld transactions. What should happen to them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا عمليات في هذا الحساب.</string>
+			<key>one</key>
+			<string>في هذا الحساب %lld عملية. ماذا نفعل بها؟</string>
+			<key>two</key>
+			<string>في هذا الحساب عمليتان. ماذا نفعل بهما؟</string>
+			<key>few</key>
+			<string>في هذا الحساب %lld عمليات. ماذا نفعل بها؟</string>
+			<key>many</key>
+			<string>في هذا الحساب %lld عمليةً. ماذا نفعل بها؟</string>
+			<key>other</key>
+			<string>في هذا الحساب %lld عملية. ماذا نفعل بها؟</string>
+		</dict>
+	</dict>
+	<key>Import %lld Transactions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا شيء للاستيراد</string>
+			<key>one</key>
+			<string>استيراد %lld عملية</string>
+			<key>two</key>
+			<string>استيراد عمليتين</string>
+			<key>few</key>
+			<string>استيراد %lld عمليات</string>
+			<key>many</key>
+			<string>استيراد %lld عمليةً</string>
+			<key>other</key>
+			<string>استيراد %lld عملية</string>
+		</dict>
+	</dict>
+	<key>%lld transactions are already in Dime</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا عمليات موجودة في Dime</string>
+			<key>one</key>
+			<string>%lld عملية موجودة أصلًا في Dime</string>
+			<key>two</key>
+			<string>عمليتان موجودتان أصلًا في Dime</string>
+			<key>few</key>
+			<string>%lld عمليات موجودة أصلًا في Dime</string>
+			<key>many</key>
+			<string>%lld عمليةً موجودة أصلًا في Dime</string>
+			<key>other</key>
+			<string>%lld عملية موجودة أصلًا في Dime</string>
+		</dict>
+	</dict>
+	<key>%lld rows %@ will be skipped.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا صفوف ستُتخطى</string>
+			<key>one</key>
+			<string>سيُتخطى %lld صف %@.</string>
+			<key>two</key>
+			<string>سيُتخطى %lld صفان %@.</string>
+			<key>few</key>
+			<string>ستُتخطى %lld صفوف %@.</string>
+			<key>many</key>
+			<string>سيُتخطى %lld صفًا %@.</string>
+			<key>other</key>
+			<string>سيُتخطى %lld صف %@.</string>
+		</dict>
+	</dict>
+	<key>%lld transactions were added to Dime.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لم تُضف أي عملية إلى Dime.</string>
+			<key>one</key>
+			<string>أُضيفت %lld عملية إلى Dime.</string>
+			<key>two</key>
+			<string>أُضيفت عمليتان إلى Dime.</string>
+			<key>few</key>
+			<string>أُضيفت %lld عمليات إلى Dime.</string>
+			<key>many</key>
+			<string>أُضيفت %lld عمليةً إلى Dime.</string>
+			<key>other</key>
+			<string>أُضيفت %lld عملية إلى Dime.</string>
+		</dict>
+	</dict>
+	<key>Every %lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>كل %lld يوم</string>
+			<key>one</key>
+			<string>كل %lld يوم</string>
+			<key>two</key>
+			<string>كل يومين</string>
+			<key>few</key>
+			<string>كل %lld أيام</string>
+			<key>many</key>
+			<string>كل %lld يومًا</string>
+			<key>other</key>
+			<string>كل %lld يوم</string>
+		</dict>
+	</dict>
+	<key>Every %lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>كل %lld أسبوع</string>
+			<key>one</key>
+			<string>كل %lld أسبوع</string>
+			<key>two</key>
+			<string>كل أسبوعين</string>
+			<key>few</key>
+			<string>كل %lld أسابيع</string>
+			<key>many</key>
+			<string>كل %lld أسبوعًا</string>
+			<key>other</key>
+			<string>كل %lld أسبوع</string>
+		</dict>
+	</dict>
+	<key>Every %lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>كل %lld شهر</string>
+			<key>one</key>
+			<string>كل %lld شهر</string>
+			<key>two</key>
+			<string>كل شهرين</string>
+			<key>few</key>
+			<string>كل %lld أشهر</string>
+			<key>many</key>
+			<string>كل %lld شهرًا</string>
+			<key>other</key>
+			<string>كل %lld شهر</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

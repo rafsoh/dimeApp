@@ -424,31 +424,29 @@ struct InsightsPeriod: Equatable {
 
     var title: String {
         let calendar = Calendar.current
-        let formatter = DateFormatter()
 
         if type == 1 {
             let last = calendar.date(byAdding: .day, value: 6, to: start) ?? start
-            formatter.dateFormat = "d MMM"
+            let endText = CachedFormatter.date(template: "dMMM").string(from: last)
 
             if calendar.isDate(start, equalTo: last, toGranularity: .month) {
-                let dayFormatter = DateFormatter()
-                dayFormatter.dateFormat = "d"
-                return dayFormatter.string(from: start) + " – " + formatter.string(from: last)
+                let day = CachedFormatter.date(template: "d").string(from: start)
+                return String(localized: "\(day) – \(endText)")
             } else {
-                return formatter.string(from: start) + " – " + formatter.string(from: last)
+                let startText = CachedFormatter.date(template: "dMMM").string(from: start)
+                return String(localized: "\(startText) – \(endText)")
             }
         } else if type == 2 {
             if calendar.component(.day, from: start) == 1 {
-                formatter.dateFormat = "MMMM yyyy"
-                return formatter.string(from: start)
+                return CachedFormatter.date(template: "MMMMyyyy").string(from: start)
             } else {
                 let last = calendar.date(byAdding: .day, value: -1, to: end) ?? start
-                formatter.dateFormat = "d MMM"
-                return formatter.string(from: start) + " – " + formatter.string(from: last)
+                let startText = CachedFormatter.date(template: "dMMM").string(from: start)
+                let endText = CachedFormatter.date(template: "dMMM").string(from: last)
+                return String(localized: "\(startText) – \(endText)")
             }
         } else {
-            formatter.dateFormat = "yyyy"
-            return formatter.string(from: start)
+            return CachedFormatter.date(template: "yyyy").string(from: start)
         }
     }
 
@@ -484,22 +482,17 @@ struct InsightsPeriod: Equatable {
 
     // A month that starts late in the calendar month is named after the month most of it falls in.
     var shortLabel: String {
-        let formatter = DateFormatter()
-
         if type == 1 {
-            formatter.dateFormat = "d MMM"
-            return formatter.string(from: start)
+            return CachedFormatter.date(template: "dMMM").string(from: start)
         } else if type == 2 {
-            formatter.dateFormat = "MMM"
-            return formatter.string(from: Calendar.current.date(byAdding: .day, value: 15, to: start) ?? start)
+            return CachedFormatter.date(template: "MMM").string(from: Calendar.current.date(byAdding: .day, value: 15, to: start) ?? start)
         } else {
-            formatter.dateFormat = "yyyy"
-            return formatter.string(from: start)
+            return CachedFormatter.date(template: "yyyy").string(from: start)
         }
     }
 
     var bucketDateFormat: String {
-        type == 3 ? "MMMM yyyy" : "EEE d MMM"
+        type == 3 ? "MMMMyyyy" : "EEEdMMM"
     }
 
     func bucketEnd(for date: Date) -> Date {
@@ -527,7 +520,11 @@ struct InsightsBucket: Identifiable {
         labelFormatter.dateFormat = type == 1 ? "EEEEE" : (type == 2 ? "d" : "MMMMM")
 
         let accessibilityFormatter = DateFormatter()
-        accessibilityFormatter.dateFormat = type == 3 ? "MMMM" : "EEEE d MMMM"
+        if type == 3 {
+            accessibilityFormatter.dateFormat = "MMMM"
+        } else {
+            accessibilityFormatter.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        }
 
         return dates.enumerated().map { index, date in
             let showsLabel = type != 2 || index % 7 == 0
@@ -811,22 +808,19 @@ struct InsightsCashFlow {
     }
 
     static func names(start: Date, end: Date, component: Calendar.Component) -> (String, String) {
-        let formatter = DateFormatter()
-
         if component == .day {
-            formatter.dateFormat = "EEE"
-            let label = formatter.string(from: start)
-            formatter.dateFormat = "EEE d MMM"
-            return (label, formatter.string(from: start))
+            let label = CachedFormatter.date(template: "EEE").string(from: start)
+            let title = CachedFormatter.date(template: "EEEdMMM").string(from: start)
+            return (label, title)
         } else if component == .weekOfYear {
             let last = Calendar.current.date(byAdding: .day, value: -1, to: end) ?? start
-            formatter.dateFormat = "d MMM"
-            return (formatter.string(from: start), formatter.string(from: start) + " – " + formatter.string(from: last))
+            let startText = CachedFormatter.date(template: "dMMM").string(from: start)
+            let endText = CachedFormatter.date(template: "dMMM").string(from: last)
+            return (startText, String(localized: "\(startText) – \(endText)"))
         } else {
-            formatter.dateFormat = "MMM"
-            let label = formatter.string(from: start)
-            formatter.dateFormat = "MMMM yyyy"
-            return (label, formatter.string(from: start))
+            let label = CachedFormatter.date(template: "MMM").string(from: start)
+            let title = CachedFormatter.date(template: "MMMMyyyy").string(from: start)
+            return (label, title)
         }
     }
 }
@@ -877,9 +871,7 @@ struct InsightsRecurringCharge: Identifiable {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date.now), to: calendar.startOfDay(for: next)).day ?? 0
 
         if days > 30 {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "d MMM"
-            return formatter.string(from: next)
+            return CachedFormatter.date(template: "dMMM").string(from: next)
         }
 
         let formatter = RelativeDateTimeFormatter()
@@ -889,7 +881,7 @@ struct InsightsRecurringCharge: Identifiable {
     }
 
     var subtitle: String {
-        due + " · " + cadence
+        String(localized: "\(due) · \(cadence)")
     }
 
     // Charges not logged yet; logged ones are already in the period's transactions.
@@ -1251,7 +1243,7 @@ struct InsightsDashboard: View {
                     .padding(.bottom, 10)
 
                 ForEach(largest, id: \.objectID) { transaction in
-                    InsightsLogRow(transaction: transaction, dateFormat: "d MMM")
+                    InsightsLogRow(transaction: transaction, dateFormat: "dMMM")
                 }
                 .padding(.horizontal, 6)
             }
@@ -1442,9 +1434,15 @@ enum InsightsSavingsText {
         let percent = Int((abs(kept) * 100).rounded())
 
         if kept >= 0 {
-            return Text("You kept \(Text("\(percent)%").foregroundColor(Color.IncomeGreen).fontWeight(.semibold)) of income")
+            var highlight = AttributedString(localized: "\(percent)%")
+            highlight.foregroundColor = Color.IncomeGreen
+            highlight.font = .app(.body, weight: .semibold)
+            return Text(AttributedString(localized: "You kept \(highlight) of income"))
         } else {
-            return Text("You spent \(Text("\(percent)% more").foregroundColor(Color.AlertRed).fontWeight(.semibold)) than you earned")
+            var highlight = AttributedString(localized: "\(percent)% more")
+            highlight.foregroundColor = Color.AlertRed
+            highlight.font = .app(.body, weight: .semibold)
+            return Text(AttributedString(localized: "You spent \(highlight) than you earned"))
         }
     }
 }
@@ -1828,11 +1826,7 @@ extension InsightsLogRow {
     init(transaction: Transaction, dateFormat: String) {
         let dateFormatter = DateFormatter()
         // "j" only exists in templates: the locale's hour, 12- or 24-hour.
-        if dateFormat.contains("j") {
-            dateFormatter.setLocalizedDateFormatFromTemplate(dateFormat)
-        } else {
-            dateFormatter.dateFormat = dateFormat
-        }
+        dateFormatter.setLocalizedDateFormatFromTemplate(dateFormat)
         self.init(transaction: transaction, subtitle: dateFormatter.string(from: transaction.wrappedDate).uppercased())
     }
 }
@@ -1842,7 +1836,7 @@ struct InsightsTallyList: View {
     let items: [Transaction]
     let formatter: InsightsFormatter
     var sign = ""
-    var dateFormat = "d MMM"
+    var dateFormat = "dMMM"
     var emptyTitle: LocalizedStringKey = "No transactions"
 
     var totalText: String {
@@ -2234,7 +2228,7 @@ struct InsightsDetailSheet: View {
         switch route {
         case let .bucket(date), let .categoryBucket(_, date):
             let dateFormatter = DateFormatter()
-            dateFormatter.dateFormat = period.bucketDateFormat
+            dateFormatter.setLocalizedDateFormatFromTemplate(period.bucketDateFormat)
             return Text(dateFormatter.string(from: date))
         case let .category(slice):
             return Text(slice.name)
@@ -2277,6 +2271,15 @@ struct InsightsDetailSheet: View {
         }
     }
 
+    func ratioCaption(_ ratio: Double, monthly: Bool) -> Text? {
+        guard ratio > 0 else { return nil }
+        let times = ratio.formatted(.number.precision(.fractionLength(1)))
+        if monthly {
+            return Text("\(times)× your monthly average")
+        }
+        return Text("\(times)× your daily average")
+    }
+
     func bucketContent(_ date: Date, slice: CategorySlice? = nil) -> some View {
         let end = period.bucketEnd(for: date)
         let income = slice?.income ?? false
@@ -2288,12 +2291,12 @@ struct InsightsDetailSheet: View {
         let average = spent / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
         let ratio = average > 0 ? total / average : 0
         let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = period.bucketDateFormat
+        dateFormatter.setLocalizedDateFormatFromTemplate(period.bucketDateFormat)
 
         return VStack(spacing: 20) {
-            InsightsSheetSummary(amount: total, formatter: formatter, caption: ratio > 0 ? Text(String(format: "%.1f×", ratio)) + Text(" ") + Text(period.type == 3 ? "your monthly average" : "your daily average") : nil)
+            InsightsSheetSummary(amount: total, formatter: formatter, caption: ratioCaption(ratio, monthly: period.type == 3))
 
-            InsightsTallyList(title: dateFormatter.string(from: date), items: items, formatter: formatter, dateFormat: period.type == 3 ? "d MMM" : "jmm")
+            InsightsTallyList(title: dateFormatter.string(from: date), items: items, formatter: formatter, dateFormat: period.type == 3 ? "dMMM" : "jmm")
         }
     }
 
@@ -2450,7 +2453,7 @@ struct InsightsDetailSheet: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(items, id: \.objectID) { transaction in
-                    InsightsLogRow(transaction: transaction, dateFormat: "d MMM")
+                    InsightsLogRow(transaction: transaction, dateFormat: "dMMM")
                 }
             }
             .padding(.horizontal, 10)

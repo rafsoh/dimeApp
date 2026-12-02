@@ -3948,7 +3948,7 @@ struct LineGraphDataPoint: Equatable {
     let amount: Double
 
     var dateString: String {
-        CachedFormatter.date(format: "d MMM").string(from: date)
+        CachedFormatter.date(template: "dMMM").string(from: date)
     }
 
     var monthString: String {

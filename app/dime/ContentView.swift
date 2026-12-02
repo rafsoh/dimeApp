@@ -458,7 +458,7 @@ private struct ReviewInvitation: View {
                         guard scene.activationState == .foregroundActive, root.presentedViewController == nil else { return }
                         let feedback = UIAlertController(title: NSLocalizedString("Would you like to tell us what we could improve?", comment: ""), message: nil, preferredStyle: .alert)
                         feedback.addAction(UIAlertAction(title: NSLocalizedString("Send feedback", comment: ""), style: .default) { _ in
-                            SupportEmail(toAddress: "rafasohhh@gmail.com", subject: "Dime feedback").send(openURL: openURL)
+                            SupportEmail(toAddress: "rafasohhh@gmail.com", subject: String(localized: "Dime feedback")).send(openURL: openURL)
                         })
                         feedback.addAction(UIAlertAction(title: NSLocalizedString("Done", comment: ""), style: .cancel))
                         root.present(feedback, animated: true)

@@ -1,0 +1,1 @@
+despeses,pressupost,diners,estalvi,ingressos,cartera,transacció,subscripció,compte,finances

@@ -1251,7 +1251,7 @@ struct ListView: View {
                 let dateText = dateConverter(date: day.id ?? Date.now).uppercased()
 
                 VStack(spacing: 0) {
-                    dayHeading(dateText, total: filtered.string, accessibilityLabel: Text("\(currencySymbol)\(String(format: "%.2f", filtered.string)) was spent \(dateConverterAccessibilityLabel(date: day.id ?? Date.now))"))
+                    dayHeading(dateText, total: filtered.string, accessibilityLabel: Text(String(localized: "\(filtered.string) was spent \(dateConverterAccessibilityLabel(date: day.id ?? Date.now))")))
 
                     if !scans.isEmpty, todayID != nil, day.id == todayID {
                         receiptScanRows(scans)
@@ -1705,7 +1705,7 @@ struct SingleTransactionView: View {
             }
             .offset(x: offset)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(transaction.displayTitle), \(accessibilityAmount), Transaction Category: \(transaction.wrappedCategoryName), Transaction made at \(timeConverterAccessibilityLabel(date: transaction.wrappedDate))")
+            .accessibilityLabel(Text("\(transaction.displayTitle), \(accessibilityAmount), Transaction Category: \(transaction.wrappedCategoryName), Transaction made at \(timeConverterAccessibilityLabel(date: transaction.wrappedDate))"))
             .accessibilityValue(isCategorising ? Text("Choosing a category") : Text(verbatim: ""))
         }
         .background {
@@ -1862,7 +1862,7 @@ struct SingleTransactionView: View {
 }
 
 func dateFormatter(date: Date) -> String {
-    CachedFormatter.date(format: "d MMM").string(from: date).uppercased()
+    CachedFormatter.date(template: "dMMM").string(from: date).uppercased()
 }
 
 struct EmojiLogView: View {
@@ -2360,7 +2360,7 @@ struct DateStepperView: View {
     let currentDate = Calendar.current.date(bySettingHour: 0, minute: 0, second: 0, of: Date.now) ?? Date.now
 
     func dateString(_ date: Date) -> String {
-        CachedFormatter.date(format: "d MMM yyyy").string(from: date)
+        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
     }
 
     func shifted(by days: Int) -> Date? {
@@ -2371,7 +2371,7 @@ struct DateStepperView: View {
 
     var body: some View {
         GlassStepperCapsule(
-            accessibilityTitle: "showing transactions on \(dateString(date))",
+            accessibilityTitle: String(localized: "showing transactions on \(dateString(date))"),
             previousLabel: "Previous day",
             nextLabel: "Next day"
         ) { offset in
@@ -2416,12 +2416,12 @@ struct WeekStepperView: View {
     @State var startDate = Date.now
 
     func dateString(_ weekStart: Date) -> String {
-        let dateFormatter = CachedFormatter.date(format: "d MMM")
+        let dateFormatter = CachedFormatter.date(template: "dMMM")
 
         let endComponents = DateComponents(day: 7, second: -1)
         let endWeekDate = Calendar.current.date(byAdding: endComponents, to: weekStart) ?? Date.now
 
-        return dateFormatter.string(from: weekStart) + " - " + dateFormatter.string(from: endWeekDate)
+        return String(localized: "\(dateFormatter.string(from: weekStart)) – \(dateFormatter.string(from: endWeekDate))")
     }
 
     func shifted(by weeks: Int) -> Date? {
@@ -2431,12 +2431,12 @@ struct WeekStepperView: View {
     }
 
     var accessibilityDateString: String {
-        let dateFormatter = CachedFormatter.date(format: "d MMM")
+        let dateFormatter = CachedFormatter.date(template: "dMMM")
 
         let endComponents = DateComponents(day: 7, second: -1)
         let endWeekDate = Calendar.current.date(byAdding: endComponents, to: showingDate) ?? Date.now
 
-        return "showing transactions from " + dateFormatter.string(from: showingDate) + " to " + dateFormatter.string(from: endWeekDate)
+        return String(localized: "showing transactions from \(dateFormatter.string(from: showingDate)) to \(dateFormatter.string(from: endWeekDate))")
     }
 
     var body: some View {
@@ -2496,7 +2496,7 @@ struct MonthStepperView: View {
     @State var startDate = Date.now
 
     func dateString(_ month: Date) -> String {
-        CachedFormatter.date(format: "MMM yyyy").string(from: month)
+        CachedFormatter.date(template: "MMMyyyy").string(from: month)
     }
 
     func shifted(by months: Int) -> Date? {
@@ -2507,7 +2507,7 @@ struct MonthStepperView: View {
 
     var body: some View {
         GlassStepperCapsule(
-            accessibilityTitle: "showing transactions in \(dateString(showingDate))",
+            accessibilityTitle: String(localized: "showing transactions in \(dateString(showingDate))"),
             previousLabel: "Previous month",
             nextLabel: "Next month"
         ) { offset in
@@ -2544,12 +2544,12 @@ func dateConverter(date: Date) -> String {
     } else if calendar.isDateInYesterday(date) {
         return String(localized: "yesterday")
     } else if startOfCurrentYear > date {
-        var string = CachedFormatter.date(format: "EEE, d MMM yy").string(from: date)
+        var string = CachedFormatter.date(template: "EEEdMMMyy").string(from: date)
         string.insert("'", at: string.index(string.endIndex, offsetBy: -2))
 
         return string
     } else {
-        return CachedFormatter.date(format: "EEE, d MMM").string(from: date)
+        return CachedFormatter.date(template: "EEEdMMM").string(from: date)
     }
 }
 
@@ -2557,11 +2557,11 @@ func dateConverterAccessibilityLabel(date: Date) -> String {
     let calendar = Calendar.current
 
     if calendar.isDateInToday(date) {
-        return "today"
+        return String(localized: "today")
     } else if calendar.isDateInYesterday(date) {
-        return "yesterday"
+        return String(localized: "yesterday")
     } else {
-        return "on " + CachedFormatter.date(format: "EEE, d MMM yyyy").string(from: date)
+        return String(localized: "on \(CachedFormatter.date(template: "EEEdMMMyyyy").string(from: date))")
     }
 }
 
