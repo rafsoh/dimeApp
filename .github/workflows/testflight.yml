@@ -145,6 +145,73 @@ jobs:
             echo "Sentry token is present."
           fi
 
+      - name: Install the development certificate
+        env:
+          DEV_CERT_P12_BASE64: ${{ secrets.DEV_CERT_P12_BASE64 }}
+          DEV_CERT_PASSWORD: ${{ secrets.DEV_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Both secrets are optional. Without them, automatic signing keeps
+          # today's behavior and may create "Apple Development: Created via API".
+          # Never echo the .p12, its base64, or either password.
+          if [ -z "${DEV_CERT_P12_BASE64//[[:space:]]/}" ] || [ -z "${DEV_CERT_PASSWORD//[[:space:]]/}" ]; then
+            echo "::warning::DEV_CERT_P12_BASE64 and DEV_CERT_PASSWORD are not both set. Automatic signing will keep the current behavior, and Xcode may create a new Apple Development certificate (Created via API) for team 5UNNTHMF44. Export the existing certificate in Keychain Access > My Certificates > Apple Development: Rafael Soh > Export, base64-encode the .p12, and add both secrets. See the TestFlight section of README.md."
+            exit 0
+          fi
+
+          keychain="${RUNNER_TEMP}/dime-dev.keychain-db"
+          p12="${RUNNER_TEMP}/dime-dev-cert.p12"
+          previous_list="${RUNNER_TEMP}/dime-dev-keychain-search-list"
+          umask 077
+          security list-keychains -d user > "$previous_list"
+
+          keychain_password=$(openssl rand -base64 32 | tr -d '\n')
+          rm -f "$keychain"
+          security create-keychain -p "$keychain_password" "$keychain"
+          # The archive can run longer than the default keychain lock timeout.
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          # Only this keychain. A locked login keychain earlier in the search
+          # list can make codesign wait for a password prompt.
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -s "$keychain"
+
+          if ! printf '%s' "$DEV_CERT_P12_BASE64" | tr -d '[:space:]' | base64 -D > "$p12"; then
+            rm -f "$p12"
+            echo "::error::DEV_CERT_P12_BASE64 is not valid base64. See the TestFlight section of README.md."
+            exit 1
+          fi
+          if [ ! -s "$p12" ]; then
+            rm -f "$p12"
+            echo "::error::DEV_CERT_P12_BASE64 decoded to an empty file. See the TestFlight section of README.md."
+            exit 1
+          fi
+          chmod 600 "$p12" "$keychain"
+          if security import "$p12" -k "$keychain" -f pkcs12 -P "$DEV_CERT_PASSWORD" -T /usr/bin/codesign; then
+            imported=1
+          else
+            imported=0
+          fi
+          rm -f "$p12"
+          unset DEV_CERT_P12_BASE64 DEV_CERT_PASSWORD
+          if [ "$imported" -ne 1 ]; then
+            echo "::error::Could not import the development certificate into the temporary keychain. Check DEV_CERT_PASSWORD, and export from Keychain Access > My Certificates so the .p12 includes the private key. The .p12 and the password were not printed."
+            exit 1
+          fi
+          if ! security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain"; then
+            echo "::error::Could not allow codesign to use the imported development key. See the TestFlight section of README.md."
+            exit 1
+          fi
+          unset keychain_password
+
+          identities=$(security find-identity -v -p codesigning "$keychain" || true)
+          if ! printf '%s\n' "$identities" | grep -q "Apple Development"; then
+            echo "::error::The temporary keychain has no Apple Development identity. Export from Keychain Access > My Certificates so the .p12 includes the private key. See the TestFlight section of README.md."
+            exit 1
+          fi
+          echo "Imported an Apple Development identity into the temporary keychain. Xcode automatic signing can reuse it."
+          printf '%s\n' "$identities" | grep "Apple Development" || true
+
       - name: Archive and upload
         env:
           # ASC_KEY_P8 is the .p8 PEM text. SENTRY_AUTH_TOKEN is the org:ci token.
@@ -233,6 +300,33 @@ jobs:
       - name: Remove the API key file
         if: always()
         run: rm -rf "${RUNNER_TEMP}/asc-private-keys"
+
+      - name: Delete the temporary keychain
+        if: always()
+        run: |
+          set -euo pipefail
+          keychain="${RUNNER_TEMP}/dime-dev.keychain-db"
+          previous_list="${RUNNER_TEMP}/dime-dev-keychain-search-list"
+          if [ -f "$keychain" ]; then
+            security delete-keychain "$keychain" || rm -f "$keychain" || true
+          fi
+          rm -f "${RUNNER_TEMP}/dime-dev-cert.p12"
+          if [ -f "$previous_list" ]; then
+            search_list=()
+            while IFS= read -r line; do
+              path="${line#"${line%%[![:space:]]*}"}"
+              path="${path%"${path##*[![:space:]]}"}"
+              path="${path#\"}"
+              path="${path%\"}"
+              [ -n "$path" ] || continue
+              search_list+=("$path")
+            done < "$previous_list"
+            if [ "${#search_list[@]}" -gt 0 ]; then
+              security list-keychains -d user -s "${search_list[@]}" || true
+              security default-keychain -s "${search_list[0]}" || true
+            fi
+            rm -f "$previous_list"
+          fi
 
       - name: Upload logs
         if: failure()

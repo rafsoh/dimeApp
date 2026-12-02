@@ -74,11 +74,11 @@ Merges to `main` are archived and sent to TestFlight by GitHub Actions. The secr
 
 One upload runs at a time. An upload that has started is left to finish.
 
-The lane is `fastlane ios testflight`. On a Mac it reads the same API key as the metadata lanes (`~/.appstoreconnect/testflight.env` and `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`). On CI it reads the repository secrets below. `ASC_KEY_P8` is written to a private temp file for `xcodebuild` and is never printed.
+The lane is `fastlane ios testflight`. On a Mac it reads the same API key as the metadata lanes (`~/.appstoreconnect/testflight.env` and `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`). On CI it reads the repository secrets below. `ASC_KEY_P8` is written to a private temp file for `xcodebuild` and is never printed. When `DEV_CERT_P12_BASE64` and `DEV_CERT_PASSWORD` are set, the `.p12` is decoded into a temporary keychain for that job and is never printed. The job deletes that keychain afterward, including when the archive fails.
 
 ### Repository secrets
 
-These secrets are already set on `rafsoh/dimeApp`. The workflow uses these names:
+The App Store Connect and Sentry secrets are already set on `rafsoh/dimeApp`. Add `DEV_CERT_P12_BASE64` and `DEV_CERT_PASSWORD` as well, so CI can reuse the existing development certificate. The workflow uses these names:
 
 | Secret | Value |
 | --- | --- |
@@ -86,6 +86,8 @@ These secrets are already set on `rafsoh/dimeApp`. The workflow uses these names
 | `ASC_ISSUER_ID` | Issuer ID from the API keys page |
 | `ASC_KEY_P8` | The `.p8` file as PEM text, including the `-----BEGIN PRIVATE KEY-----` line |
 | `SENTRY_AUTH_TOKEN` | Sentry org:ci token for `dime-1x` / `dime-ios`. See [SENTRY.md](SENTRY.md). |
+| `DEV_CERT_P12_BASE64` | Base64 of the Apple Development `.p12`. Optional. Set it together with `DEV_CERT_PASSWORD` so CI reuses that certificate. |
+| `DEV_CERT_PASSWORD` | Password for that `.p12`. Optional, and required when `DEV_CERT_P12_BASE64` is set. |
 
 They live under Settings → Secrets and variables → Actions. To replace one:
 
@@ -94,9 +96,30 @@ printf '%s' 'YOUR_KEY_ID' | gh secret set ASC_KEY_ID --repo rafsoh/dimeApp
 printf '%s' 'YOUR_ISSUER_ID' | gh secret set ASC_ISSUER_ID --repo rafsoh/dimeApp
 gh secret set ASC_KEY_P8 --repo rafsoh/dimeApp < AuthKey_YOUR_KEY_ID.p8
 printf '%s' 'YOUR_SENTRY_TOKEN' | gh secret set SENTRY_AUTH_TOKEN --repo rafsoh/dimeApp
+base64 -i AppleDevelopment.p12 | gh secret set DEV_CERT_P12_BASE64 --repo rafsoh/dimeApp
+printf '%s' 'YOUR_P12_PASSWORD' | gh secret set DEV_CERT_PASSWORD --repo rafsoh/dimeApp
 ```
 
 `ASC_KEY_P8` is the PEM file itself. `SENTRY_AUTH_TOKEN` is passed through to the Release archive for dSYM upload. The archive still succeeds when that token is missing; crash reports from that build stay unsymbolicated. The three App Store Connect secrets are required, and the job stops before archiving when one of them is absent.
+
+`DEV_CERT_P12_BASE64` and `DEV_CERT_PASSWORD` are optional, and they are used only as a pair. When either one is missing, the job keeps automatic signing as it is today and prints a warning. The `.p12` and its password are never printed.
+
+### Development certificate
+
+The archive uses Automatic signing on a fresh runner. With an empty keychain, Xcode creates an `Apple Development: Created via API` certificate for team `5UNNTHMF44` on every run. Apple caps how many certificates the team can hold. Export the development certificate that already exists and store it once, so each run reuses that identity.
+
+On the Mac that already has the certificate:
+
+1. Open Keychain Access.
+2. Select My Certificates.
+3. Select `Apple Development: Rafael Soh`. Exporting from My Certificates includes the private key.
+4. Export a `.p12` and choose a password.
+
+Then set the two secrets (the `base64` and `gh secret set` commands above). The workflow creates a temporary keychain, unlocks it, makes it the default keychain and the user search list, imports the `.p12` with `/usr/bin/codesign` allowed to use the key, and sets the key partition list so `codesign` can sign without a prompt. An `always()` step deletes that keychain and any decoded `.p12`, including when a later step fails.
+
+When Apple reports that the team has reached the maximum number of certificates, revoke every `Apple Development: Created via API` certificate for team `5UNNTHMF44` in the Apple Developer portal (Certificates). Leave `Apple Development: Rafael Soh` in place, add the two secrets, and run the workflow again. The lane prints those steps when it sees that error.
+
+Export is unchanged: it still uses Apple cloud-managed distribution signing.
 
 ### One-time Apple setup
 
@@ -106,7 +129,7 @@ printf '%s' 'YOUR_SENTRY_TOKEN' | gh secret set SENTRY_AUTH_TOKEN --repo rafsoh/
 4. The app's bundle IDs already exist for team `5UNNTHMF44`, with the capabilities the entitlements use: `com.rafaelsoh.dime`, `com.rafaelsoh.dime.ExpenditureWidget`, `com.rafaelsoh.dime.BudgetIntent`, and `com.rafaelsoh.dime.BudgetIntentUI`.
 5. Accept any pending Apple Developer Program agreements. An unsigned agreement fails the upload.
 
-Signing on the runner: both the archive and the export pass `-allowProvisioningUpdates` and the API key. The archive has to sign, because with signing turned off Xcode ad-hoc signs the prebuilt `Sentry.framework` while thinning it, and App Store Connect rejects that signature. Export uses an options plist of method `app-store-connect`, destination `upload`, team `5UNNTHMF44`, automatic signing, `manageAppVersionAndBuildNumber` false, and `uploadSymbols` true. Xcode cloud-signs the app, the extensions, and the embedded framework, and reuses the team's cloud-managed distribution certificate, so the job does not create a new certificate on every run and does not replace the certificate `scripts/testflight.sh` uses on a Mac.
+Signing on the runner: both the archive and the export pass `-allowProvisioningUpdates` and the API key. The archive has to sign, because with signing turned off Xcode ad-hoc signs the prebuilt `Sentry.framework` while thinning it, and App Store Connect rejects that signature. The archive keeps `CODE_SIGN_STYLE=Automatic` and leaves `CODE_SIGN_IDENTITY` unset. With `DEV_CERT_P12_BASE64` installed in the temporary keychain, Xcode finds the existing Apple Development identity and does not create another one. Export uses an options plist of method `app-store-connect`, destination `upload`, team `5UNNTHMF44`, automatic signing, `manageAppVersionAndBuildNumber` false, and `uploadSymbols` true. Xcode cloud-signs the app, the extensions, and the embedded framework, and reuses the team's cloud-managed distribution certificate, so export does not replace the distribution certificate `scripts/testflight.sh` uses on a Mac.
 
 ### Build numbers
 

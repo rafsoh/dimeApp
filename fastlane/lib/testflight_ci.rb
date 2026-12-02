@@ -132,10 +132,31 @@ module TestflightCI
     log.to_s.match?(/Cloud signing permission error|cloud-managed distribution certificates/i)
   end
 
+  # Xcode automatic signing on an empty CI keychain creates
+  # "Apple Development: Created via API" until the team hits Apple's cap.
+  def certificate_limit_reached?(log)
+    log.to_s.match?(/maximum number of certificates/i)
+  end
+
+  # Printed by the TestFlight lane when certificate_limit_reached? is true.
+  # Names the fix only. Never include key material, a .p12, or a password.
+  def certificate_limit_message
+    <<~TEXT.chomp
+      Apple refused a new certificate because team #{TEAM_ID} has reached the maximum number of certificates.
+      TestFlight CI creates an "Apple Development: Created via API" certificate when the runner keychain has no Development identity.
+
+      Revoke those CI certificates, then add the existing development certificate as repository secrets:
+      1. In the Apple Developer portal, open Certificates for team #{TEAM_ID} and revoke every certificate named "Apple Development: Created via API". Leave "Apple Development: Rafael Soh" in place.
+      2. On the Mac that holds that certificate: Keychain Access > My Certificates > Apple Development: Rafael Soh > Export, as a .p12.
+      3. Base64-encode the .p12 and set DEV_CERT_P12_BASE64 and DEV_CERT_PASSWORD. The commands are in the TestFlight section of README.md.
+      4. Run the TestFlight workflow again. It imports the .p12 into a temporary keychain so Xcode reuses that identity.
+    TEXT
+  end
+
   def failure_summary(log)
     lines = log.to_s.lines
     picked = lines.select do |line|
-      line.match?(/error:|EXPORT FAILED|ARCHIVE FAILED|closed for new build|previously approved version|Redundant Binary|already been used|Cloud signing/i)
+      line.match?(/error:|EXPORT FAILED|ARCHIVE FAILED|closed for new build|previously approved version|Redundant Binary|already been used|Cloud signing|maximum number of certificates/i)
     end
     picked = lines.last(30) if picked.empty?
     picked.last(40).join
@@ -336,7 +357,39 @@ if File.expand_path($PROGRAM_NAME) == File.expand_path(__FILE__)
   )
   assert_eq(TestflightCI.failure_kind("Redundant Binary Upload"), :build_taken, "redundant")
   assert_eq(TestflightCI.failure_kind("error: Signing failed"), :other, "other failure")
+  assert_eq(
+    TestflightCI.failure_kind("The maximum number of certificates has been reached"),
+    :other,
+    "certificate cap is not retried"
+  )
   assert_eq(TestflightCI.cloud_signing_denied?("error: exportArchive Cloud signing permission error"), true, "cloud signing")
+  assert_eq(
+    TestflightCI.certificate_limit_reached?("error: You have reached the maximum number of certificates allowed."),
+    true,
+    "certificate cap"
+  )
+  assert_eq(
+    TestflightCI.certificate_limit_reached?("Maximum number of certificates generated"),
+    true,
+    "certificate cap generated"
+  )
+  assert_eq(TestflightCI.certificate_limit_reached?("error: Signing failed"), false, "other signing failure")
+  certificate_help = TestflightCI.certificate_limit_message
+  [
+    "5UNNTHMF44",
+    "Apple Development: Created via API",
+    "revoke",
+    "Apple Development: Rafael Soh",
+    "Keychain Access > My Certificates > Apple Development: Rafael Soh > Export",
+    "DEV_CERT_P12_BASE64",
+    "DEV_CERT_PASSWORD",
+    "README.md"
+  ].each do |needle|
+    raise "certificate help missing #{needle}" unless certificate_help.include?(needle)
+  end
+  raise "certificate help includes key material" if certificate_help.match?(/BEGIN |PRIVATE KEY/i)
+  cap_summary = TestflightCI.failure_summary("note\nThe maximum number of certificates has been reached\n")
+  raise "summary dropped the certificate cap" unless cap_summary.downcase.include?("maximum number of certificates")
 
   pem = "-----BEGIN PRIVATE KEY-----\ndGVzdGtleW1hdGVyaWFsMTIz\n-----END PRIVATE KEY-----\n"
   assert_eq(TestflightCI.decode_asc_p8(pem), pem, "raw pem")
