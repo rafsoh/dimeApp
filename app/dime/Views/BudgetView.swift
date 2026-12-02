@@ -769,7 +769,7 @@ struct BudgetDetailContent: View {
         }
 
         let elapsed = max(1, starts.filter { $0 <= Date.now }.count)
-        let insightsFormatter = InsightsFormatter(currencySymbol: formatter.currencySymbol, showCents: formatter.showCents)
+        let insightsFormatter = InsightsFormatter(layout: formatter.layout, showCents: formatter.showCents)
         let buckets = InsightsBucket.make(dates: starts, values: values, type: period.type - 1)
         let colour = categoryBudget?.category?.tokenColour ?? Color.PrimaryText
         let forecast = period.isCurrent && snapshot.projected > snapshot.spent ? snapshot.projected : nil
@@ -796,7 +796,7 @@ struct BudgetDetailContent: View {
     }
 
     func breakdown(_ transactions: [Transaction]) -> some View {
-        let insightsFormatter = InsightsFormatter(currencySymbol: formatter.currencySymbol, showCents: formatter.showCents)
+        let insightsFormatter = InsightsFormatter(layout: formatter.layout, showCents: formatter.showCents)
 
         return VStack(spacing: 0) {
             ForEach(InsightsCategoryTotal.make(from: transactions)) { total in

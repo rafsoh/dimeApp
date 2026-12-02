@@ -65,7 +65,7 @@ struct InsightsView: View {
     }
 
     var formatter: InsightsFormatter {
-        InsightsFormatter(currencySymbol: Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? "$", showCents: showCents)
+        InsightsFormatter(layout: CurrencyLayout.of(currency), showCents: showCents)
     }
 
     var currentStart: Date {
@@ -1818,7 +1818,7 @@ struct InsightsLogRow: View {
     @AppStorage("showExpenseOrIncomeSign", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showExpenseOrIncomeSign: Bool = true
 
     var body: some View {
-        SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? "$", currency: currency, swapTimeLabel: false, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign, subtitle: subtitle)
+        SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: false, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign, subtitle: subtitle)
     }
 }
 

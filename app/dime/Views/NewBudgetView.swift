@@ -100,10 +100,6 @@ struct BrandNewBudgetView: View {
         toEditMainBudget == nil
     }
 
-    var currencySymbol: String {
-        Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? "$"
-    }
-
     var oneYearAgo: Date {
         Calendar.current.date(byAdding: .year, value: -1, to: Date.now)!
     }
@@ -601,7 +597,7 @@ struct BrandNewBudgetView: View {
 
     var amountText: String {
         if activeEditor == .amount || price == 0 {
-            return currencySymbol + typedAmount
+            return CurrencyLayout.of(currency).string(typedAmount)
         }
 
         let formatter = NumberFormatter()
@@ -610,7 +606,7 @@ struct BrandNewBudgetView: View {
         let fractionDigits = price.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
         formatter.minimumFractionDigits = fractionDigits
         formatter.maximumFractionDigits = fractionDigits
-        return formatter.string(from: NSNumber(value: price)) ?? currencySymbol + typedAmount
+        return formatter.string(from: NSNumber(value: price)) ?? CurrencyLayout.of(currency).string(typedAmount)
     }
 
     /// Digits as the user is typing them, with the locale's decimal separator and no grouping.

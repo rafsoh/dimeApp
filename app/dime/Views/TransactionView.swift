@@ -103,9 +103,6 @@ struct TransactionView: View {
     }
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
 
     @State var showingDatePicker = false
 
@@ -489,7 +486,7 @@ struct TransactionView: View {
                                                 .padding(.vertical, 3.5)
                                                 .padding(.horizontal, 7)
 
-                                            Text("\(symbol(for: transaction))\(Int(round(transaction.wrappedAmount)))")
+                                            Text(verbatim: CurrencyLayout.of(transaction.currencyCode ?? currency).string(String(Int(round(transaction.wrappedAmount)))))
                                                 .lineLimit(1)
                                                 .foregroundStyle(Color(hex: transaction.wrappedColour))
                                                 .padding(.vertical, 3.5)
@@ -839,14 +836,6 @@ struct TransactionView: View {
         toastTitle = failure.title
         showToast = true
         UINotificationFeedbackGenerator().notificationOccurred(.error)
-    }
-
-    func symbol(for transaction: Transaction) -> String {
-        guard let code = transaction.currencyCode else {
-            return currencySymbol
-        }
-
-        return Locale.current.localizedCurrencySymbol(forCurrencyCode: code) ?? code
     }
 
     func selectCurrency(_ code: String) {

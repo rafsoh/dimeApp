@@ -27,6 +27,69 @@ enum MoneyFormatter {
     }
 }
 
+/// Where a currency's symbol goes around a number, as the user's locale writes it: "$12" in English, "12 €" in
+/// German and French, "€ 12" in Dutch, "CHF 12" in Swiss German. Placement belongs to the locale, not the
+/// currency: euros read "€12" to someone in Ireland and "12 €" to someone in France.
+///
+/// Anything that builds an amount from pieces (a grey symbol beside a black number, a sign, a number typed so far)
+/// goes through this rather than putting the symbol first. Whole amounts can just use `MoneyFormatter`.
+struct CurrencyLayout: Equatable {
+    /// What goes before the number: the symbol and any space after it, or "".
+    let prefix: String
+    /// What goes after the number: any space and the symbol, or "".
+    let suffix: String
+
+    /// True when the symbol is written before the number, as in "$12".
+    var symbolLeads: Bool {
+        !Self.visible(prefix).isEmpty || Self.visible(suffix).isEmpty
+    }
+
+    /// The symbol on its own, without spacing or direction marks.
+    var symbol: String {
+        Self.visible(symbolLeads ? prefix : suffix)
+    }
+
+    /// Text without spaces or invisible direction marks, which right-to-left locales put around the number.
+    private static func visible(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter { !$0.properties.isWhitespace && $0.properties.generalCategory != .format }))
+    }
+
+    /// The number with the symbol in place. A sign goes in front of everything, as in "-$12" and "-12 €".
+    func string(_ number: String, sign: String = "") -> String {
+        sign + prefix + number + suffix
+    }
+
+    /// For the user's current locale.
+    static func of(_ currencyCode: String) -> CurrencyLayout {
+        let code = currencyCode.uppercased()
+        let currency = CachedFormatter.currency(code, fractionDigits: 0)
+        let decimal = CachedFormatter.decimal(fractionDigits: 0)
+        return parse(sample: currency.string(from: NSNumber(value: 1)), number: decimal.string(from: NSNumber(value: 1)), symbol: currency.currencySymbol ?? code)
+    }
+
+    /// For a given locale, such as in tests.
+    static func of(_ currencyCode: String, locale: Locale) -> CurrencyLayout {
+        let currency = NumberFormatter()
+        currency.locale = locale
+        currency.numberStyle = .currency
+        currency.currencyCode = currencyCode.uppercased()
+        currency.maximumFractionDigits = 0
+        let decimal = NumberFormatter()
+        decimal.locale = locale
+        decimal.numberStyle = .decimal
+        return parse(sample: currency.string(from: NSNumber(value: 1)), number: decimal.string(from: NSNumber(value: 1)), symbol: currency.currencySymbol ?? currencyCode.uppercased())
+    }
+
+    /// Splits a formatted 1, such as "1 €", around its number. Falls back to the symbol in front.
+    static func parse(sample: String?, number: String?, symbol: String) -> CurrencyLayout {
+        guard let sample, let number, !number.isEmpty, let range = sample.range(of: number) else {
+            return CurrencyLayout(prefix: symbol, suffix: "")
+        }
+
+        return CurrencyLayout(prefix: String(sample[..<range.lowerBound]), suffix: String(sample[range.upperBound...]))
+    }
+}
+
 /// Formatters are slow to create. Transaction lists made several for every row, and building a long list
 /// held the main thread for seconds. These are kept per configuration and dropped when the locale or time
 /// zone changes. Formatting with a shared formatter is thread-safe as long as nobody changes it afterwards.
@@ -60,6 +123,17 @@ enum CachedFormatter {
             formatter.numberStyle = .currency
             formatter.currencyCode = currencyCode
             formatter.maximumFractionDigits = maximumFractionDigits
+            return formatter
+        }
+    }
+
+    /// A plain number formatter showing exactly `fractionDigits` digits, with the locale's separators.
+    static func decimal(fractionDigits: Int) -> NumberFormatter {
+        formatter(for: "decimal.exact.\(fractionDigits)") {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .decimal
+            formatter.minimumFractionDigits = fractionDigits
+            formatter.maximumFractionDigits = fractionDigits
             return formatter
         }
     }

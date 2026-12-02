@@ -148,14 +148,15 @@ internal fun CardTitle(title: String, modifier: Modifier = Modifier) = Text(
     modifier = modifier.semantics { heading() },
 )
 
-/** iOS `InsightsAmountText`: the sign and currency symbol in grey before the number, shrinking to fit. */
+/** iOS `InsightsAmountText`: the number with its sign and currency symbol in grey, placed as the locale writes it. */
 @Composable
 internal fun InsightsAmountText(amount: BigDecimal, formatter: InsightsFormatter, size: Int, weight: FontWeight, modifier: Modifier = Modifier, sign: String = "") {
     val colors = Dime.colors
     BasicText(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = colors.subtitleText)) { append(sign + formatter.symbol) }
+            withStyle(SpanStyle(color = colors.subtitleText)) { append(sign + formatter.layout.prefix) }
             withStyle(SpanStyle(color = colors.primaryText)) { append(formatter.number(amount)) }
+            withStyle(SpanStyle(color = colors.subtitleText)) { append(formatter.layout.suffix) }
         },
         style = appFont(size, weight),
         maxLines = 1,

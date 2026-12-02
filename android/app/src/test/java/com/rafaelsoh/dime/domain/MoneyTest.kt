@@ -1,6 +1,8 @@
 package com.rafaelsoh.dime.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 import java.util.Locale
@@ -24,5 +26,35 @@ class MoneyTest {
         assertEquals("$", Money.symbol("usd", us))
         assertEquals("XYZ", Money.symbol("XYZ", us))
         assertEquals(2, Money.fractionDigits("XYZ"))
+    }
+
+    @Test fun symbolPlacementFollowsTheLocaleNotTheCurrency() {
+        assertEquals("€12", Money.layout("EUR", us).string("12"))
+        assertEquals("$12", Money.layout("USD", us).string("12"))
+
+        val germany = Money.layout("EUR", Locale.GERMANY)
+        assertFalse(germany.symbolLeads)
+        assertEquals("€", germany.symbol)
+        assertTrue(germany.string("12").startsWith("12"))
+        assertTrue(germany.string("12").endsWith("€"))
+
+        assertFalse(Money.layout("EUR", Locale.FRANCE).symbolLeads)
+        assertTrue(Money.layout("EUR", Locale.forLanguageTag("nl-NL")).symbolLeads)
+    }
+
+    @Test fun signGoesInFrontOfEverything() {
+        assertEquals("-$12", CurrencyLayout("$", "").string("12", sign = "-"))
+        assertEquals("+12\u00A0€", CurrencyLayout("", "\u00A0€").string("12", sign = "+"))
+    }
+
+    @Test fun parsingASample() {
+        assertEquals(CurrencyLayout("", "\u00A0€"), CurrencyLayout.parse("1\u00A0€", "1", "€"))
+        // Right-to-left locales put invisible direction marks before the number, which aren't a leading symbol.
+        val rtl = CurrencyLayout.parse("\u200F1\u00A0₪", "1", "₪")
+        assertFalse(rtl.symbolLeads)
+        assertEquals("₪", rtl.symbol)
+        // Anything unexpected keeps the old symbol-first layout.
+        assertEquals(CurrencyLayout("$", ""), CurrencyLayout.parse(null, "1", "$"))
+        assertEquals(CurrencyLayout("$", ""), CurrencyLayout.parse("¤x", "1", "$"))
     }
 }

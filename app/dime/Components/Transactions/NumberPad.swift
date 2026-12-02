@@ -391,12 +391,9 @@ struct NumberPadTextView: View {
     // The shared instance: a new UserDefaults on every init was part of the settings work in DIME-IOS-1D.
     // Only Settings' preview leaves `currencyCode` nil and reads this.
     @AppStorage("currency", store: CurrencyConverter.appGroupDefaults) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        guard let currencyCode else {
-            return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-        }
-
-        return Locale.current.localizedCurrencySymbol(forCurrencyCode: currencyCode) ?? currencyCode
+    /// Where the symbol sits for this currency in the user's locale: "$12" or "12 €".
+    var currencyLayout: CurrencyLayout {
+        CurrencyLayout.of(currencyCode ?? currency)
     }
 //
 //    var displayNumbers: [String] {
@@ -434,30 +431,15 @@ struct NumberPadTextView: View {
     }
 
     var body: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 0) {
-            if let onCurrencyTap {
-                Button {
-                    FeatureTip.currencySymbol.markUsed()
-                    onCurrencyTap()
-                } label: {
-                    symbolText
-                }
-                .buttonStyle(.plain)
-                .featureTip(.currencySymbol)
-                .accessibilityLabel(Text("Currency, \(currencyCode ?? currency)"))
-                .accessibilityHint(Text("Changes the currency of this transaction"))
-            } else {
-                symbolText
-            }
+        let layout = currencyLayout
 
-            if let expression {
-                expressionText(expression.wrappedValue)
-                    .font(.app(size: largerFontSize, weight: .regular))
-                    .accessibilityLabel(Text(verbatim: expression.wrappedValue.isEmpty ? "0" : expression.wrappedValue.text(decimalSeparator: decimalSeparator)))
+        HStack(alignment: .lastTextBaseline, spacing: 0) {
+            if layout.symbolLeads {
+                currencySymbolView(layout.prefix)
+                amountView
             } else {
-                Text(amount)
-                    .font(.app(size: largerFontSize, weight: .regular))
-                    .foregroundColor(Color.PrimaryText)
+                amountView
+                currencySymbolView(layout.suffix)
             }
         }
         // A sum runs longer than an amount, so it may shrink further before it's cut off.
@@ -522,8 +504,40 @@ struct NumberPadTextView: View {
         .accessibilityAddTraits(button.isShowingOperators ? .isSelected : [])
     }
 
-    var symbolText: some View {
-        Text(currencySymbol)
+    /// The symbol with its spacing, which is the button for changing the currency when there is one.
+    @ViewBuilder
+    func currencySymbolView(_ text: String) -> some View {
+        if let onCurrencyTap {
+            Button {
+                FeatureTip.currencySymbol.markUsed()
+                onCurrencyTap()
+            } label: {
+                symbolText(text)
+            }
+            .buttonStyle(.plain)
+            .featureTip(.currencySymbol)
+            .accessibilityLabel(Text("Currency, \(currencyCode ?? currency)"))
+            .accessibilityHint(Text("Changes the currency of this transaction"))
+        } else {
+            symbolText(text)
+        }
+    }
+
+    @ViewBuilder
+    var amountView: some View {
+        if let expression {
+            expressionText(expression.wrappedValue)
+                .font(.app(size: largerFontSize, weight: .regular))
+                .accessibilityLabel(Text(verbatim: expression.wrappedValue.isEmpty ? "0" : expression.wrappedValue.text(decimalSeparator: decimalSeparator)))
+        } else {
+            Text(amount)
+                .font(.app(size: largerFontSize, weight: .regular))
+                .foregroundColor(Color.PrimaryText)
+        }
+    }
+
+    func symbolText(_ text: String) -> some View {
+        Text(verbatim: text)
             .font(.app(size: largerFontSize, weight: .regular))
             .foregroundColor(Color.SubtitleText)
     }

@@ -499,7 +499,7 @@ class Insights(
  * Cents follow the currency's own digits.
  */
 class InsightsFormatter(currency: String, private val showCents: Boolean, private val locale: Locale = Locale.getDefault()) {
-    val symbol = Money.symbol(currency, locale)
+    val layout = Money.layout(currency, locale)
     private val digits = Money.fractionDigits(currency)
 
     fun number(amount: BigDecimal): String {
@@ -510,17 +510,17 @@ class InsightsFormatter(currency: String, private val showCents: Boolean, privat
         }.format(amount)
     }
 
-    fun string(amount: BigDecimal) = symbol + number(amount)
+    fun string(amount: BigDecimal) = layout.string(number(amount))
 
-    fun rounded(amount: BigDecimal): String = symbol + NumberFormat.getNumberInstance(locale).format(amount.setScale(0, RoundingMode.HALF_UP))
+    fun rounded(amount: BigDecimal): String = layout.string(NumberFormat.getNumberInstance(locale).format(amount.setScale(0, RoundingMode.HALF_UP)))
 
     /** Short enough for a chart label: "$42" or "$1.2k". */
     fun compact(amount: BigDecimal): String {
         if (amount >= BigDecimal(1000)) {
             val thousands = amount.toDouble() / 1000
-            return symbol + String.format(locale, if (thousands >= 10) "%.0fk" else "%.1fk", thousands)
+            return layout.string(String.format(locale, if (thousands >= 10) "%.0fk" else "%.1fk", thousands))
         }
-        return symbol + amount.setScale(0, RoundingMode.HALF_UP).toPlainString()
+        return layout.string(amount.setScale(0, RoundingMode.HALF_UP).toPlainString())
     }
 
     private companion object {

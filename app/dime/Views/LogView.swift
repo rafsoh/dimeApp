@@ -25,9 +25,6 @@ struct LogView: View {
     var topEdge: CGFloat
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
 
     @State var addTransaction = false
 
@@ -88,7 +85,7 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, entryKind: entryKind, showCents: showCents, currencySymbol: currencySymbol, dataVersion: dataVersion)
+                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
@@ -392,8 +389,13 @@ struct NumberView: AnimatableModifier {
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
+    var layout: CurrencyLayout {
+        CurrencyLayout.of(currency)
+    }
+
+    var sign: String {
+        guard netTotal else { return "" }
+        return positive ? (showsPlusSign ? "+" : "") : "-"
     }
 
     var fontSize: CGFloat {
@@ -424,11 +426,14 @@ struct NumberView: AnimatableModifier {
     func body(content _: Content) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 2) {
             Group {
-                Text(netTotal ? (positive ? (showsPlusSign ? "+" : "") + currencySymbol : "-\(currencySymbol)") : currencySymbol)
+                Text(verbatim: sign + layout.prefix)
                     .foregroundColor(Color.SubtitleText) +
 
                 Text("\(number, specifier: showCents && hasCents ? "%.2f" : "%.0f")")
-                    .foregroundColor(Color.PrimaryText)
+                    .foregroundColor(Color.PrimaryText) +
+
+                Text(verbatim: layout.suffix)
+                    .foregroundColor(Color.SubtitleText)
             }
             .font(.app(size: fontSize, weight: .regular))
         }
@@ -450,7 +455,6 @@ struct LogListContent: View, Equatable {
     let month: Date
     let entryKind: EntryKind
     let showCents: Bool
-    let currencySymbol: String
     /// Insights and upcoming rows fetch in their bodies, so bump this on every store
     /// change to rebuild them.
     let dataVersion: Int
@@ -458,7 +462,7 @@ struct LogListContent: View, Equatable {
     var body: some View {
         VStack {
             if filter == .all {
-                LogInsightsView(showCents: showCents, currencySymbol: currencySymbol, dataVersion: dataVersion)
+                LogInsightsView(showCents: showCents, dataVersion: dataVersion)
             }
 
             TransactionsList(filter: filter, category: category, account: account, date: date, week: week, month: month, entryKind: entryKind)
@@ -473,7 +477,6 @@ struct LogInsightsView: View {
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     let showCents: Bool
-    let currencySymbol: String
     /// Bumped by the log on every change to the view context.
     var dataVersion = 0
 
@@ -1163,9 +1166,6 @@ struct ListView: View {
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
     
     @AppStorage("showExpenseOrIncomeSign", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
     var showExpenseOrIncomeSign: Bool = true
@@ -1212,14 +1212,14 @@ struct ListView: View {
                     }
 
                     ForEach(filtered.transactions, id: \.id) { transaction in
-                        SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
+                        SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
                     }
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 10))
                 .contextMenu {
                     if #available(iOS 16.0, *) {
                         Button {
-                            guard let image = ImageRenderer(content: SingleDayPhotoView(amountText: filtered.string, dateText: dateText, transactions: filtered.transactions, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false)).uiImage else {
+                            guard let image = ImageRenderer(content: SingleDayPhotoView(amountText: filtered.string, dateText: dateText, transactions: filtered.transactions, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: false)).uiImage else {
                                 return
                             }
 
@@ -1340,9 +1340,6 @@ struct FutureListView: View {
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
     
     @AppStorage("showExpenseOrIncomeSign", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
     var showExpenseOrIncomeSign: Bool = true
@@ -1391,7 +1388,7 @@ struct FutureListView: View {
                 .padding(.horizontal, 10)
 
                 ForEach(transactions) { transaction in
-                    SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: true, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
+                    SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: true, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
                 }
             }
             .padding(.bottom, 18)
@@ -1419,7 +1416,6 @@ struct FutureListView: View {
 struct SingleTransactionView: View {
     let transaction: Transaction
     let showCents: Bool
-    let currencySymbol: String
     let currency: String
     let swapTimeLabel: Bool
     let future: Bool
@@ -1514,7 +1510,7 @@ struct SingleTransactionView: View {
 
     var accessibilityAmount: String {
         guard let converted = transaction.convertedAmountText(showCents: showCents) else {
-            return "\(currencySymbol)\(String(format: "%.2f", transaction.wrappedAmount))"
+            return MoneyFormatter.string(transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? currency)
         }
 
         return "\(transactionAmountString), \(converted)"
@@ -2161,9 +2157,6 @@ struct FilteredDateView: View {
     var date: Date
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
 
     @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
 
@@ -2184,7 +2177,7 @@ struct FilteredDateView: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(shown) { transaction in
-                    SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
+                    SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
                 }
             }
         }

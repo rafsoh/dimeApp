@@ -166,11 +166,11 @@ data class BudgetSnapshot(
 }
 
 /**
- * Budget amounts (iOS `BudgetFormatter`): the symbol, then the amount without a sign. Amounts under 100 keep their
+ * Budget amounts (iOS `BudgetFormatter`): the amount without a sign, the symbol placed as the locale writes it. Amounts under 100 keep their
  * cents when [showCents]; [whole] drops a trailing ".00".
  */
 class BudgetMoney(currency: String, private val showCents: Boolean, private val locale: Locale = Locale.getDefault()) {
-    val symbol = Money.symbol(currency, locale)
+    val layout = Money.layout(currency, locale)
     private val digits = Money.fractionDigits(currency)
 
     fun number(value: BigDecimal, trimWhole: Boolean = false): String {
@@ -182,8 +182,8 @@ class BudgetMoney(currency: String, private val showCents: Boolean, private val 
         }.format(amount)
     }
 
-    fun money(value: BigDecimal) = symbol + number(value)
-    fun whole(value: BigDecimal) = symbol + number(value, trimWhole = true)
+    fun money(value: BigDecimal) = layout.string(number(value))
+    fun whole(value: BigDecimal) = layout.string(number(value, trimWhole = true))
 
     private companion object {
         val HUNDRED = BigDecimal(100)

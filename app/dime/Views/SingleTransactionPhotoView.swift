@@ -13,7 +13,6 @@ struct SingleDayPhotoView: View {
     let dateText: String
     let transactions: [Transaction]
     let showCents: Bool
-    let currencySymbol: String
     let currency: String
     let swapTimeLabel: Bool
     let future: Bool
@@ -44,7 +43,7 @@ struct SingleDayPhotoView: View {
                 }
 
                 ForEach(transactions, id: \.id) { transaction in
-                    SingleTransactionPhotoView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: future)
+                    SingleTransactionPhotoView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: future)
                 }
             }
             .padding(30)
@@ -64,7 +63,6 @@ struct SingleDayPhotoView: View {
 struct SingleTransactionPhotoView: View {
     let transaction: Transaction
     let showCents: Bool
-    let currencySymbol: String
     let currency: String
     let swapTimeLabel: Bool
     let future: Bool

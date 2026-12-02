@@ -223,14 +223,14 @@ struct BudgetSnapshot {
 
 /// Amounts under 100 keep their cents (when the user shows cents); budgets and rates drop a trailing ".00".
 struct BudgetFormatter {
-    let currencySymbol: String
+    let layout: CurrencyLayout
     let showCents: Bool
 
     static var current: BudgetFormatter {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let code = defaults?.string(forKey: "currency") ?? Locale.current.currencyCode ?? "USD"
         let showCents = defaults?.object(forKey: "showCents") as? Bool ?? true
-        return BudgetFormatter(currencySymbol: Locale.current.localizedCurrencySymbol(forCurrencyCode: code) ?? "$", showCents: showCents)
+        return BudgetFormatter(layout: CurrencyLayout.of(code), showCents: showCents)
     }
 
     func number(_ value: Double, trimWhole: Bool = false) -> String {
@@ -244,7 +244,7 @@ struct BudgetFormatter {
     }
 
     func money(_ value: Double, trimWhole: Bool = false) -> String {
-        currencySymbol + number(value, trimWhole: trimWhole)
+        layout.string(number(value, trimWhole: trimWhole))
     }
 
     func whole(_ value: Double) -> String {
@@ -405,10 +405,7 @@ struct BudgetAmountText: View {
     var prefix = ""
 
     var body: some View {
-        (Text(prefix + formatter.currencySymbol)
-            .foregroundColor(Color.SubtitleText)
-            + Text(formatter.number(amount))
-            .foregroundColor(Color.PrimaryText))
+        formatter.layout.text(formatter.number(amount), sign: prefix)
             .font(font)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
