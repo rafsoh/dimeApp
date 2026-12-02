@@ -5670,7 +5670,7 @@ extension DataController {
 
         func spent(_ category: Category?, since start: Date) -> Double {
             let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-            var predicates = [NSPredicate(format: "date >= %@ AND date <= %@ AND income = NO", start as CVarArg, now as CVarArg)]
+            var predicates = [NSPredicate(format: "date >= %@ AND date <= %@ AND income = NO AND transferID == nil", start as CVarArg, now as CVarArg)]
             if let category {
                 predicates.append(NSPredicate(format: "category == %@", category))
             }
