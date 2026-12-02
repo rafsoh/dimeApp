@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld days left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>залишилося 0 днів</string>
+			<key>one</key>
+			<string>залишився %lld день</string>
+			<key>few</key>
+			<string>залишилося %lld дні</string>
+			<key>many</key>
+			<string>залишилося %lld днів</string>
+			<key>other</key>
+			<string>залишилося %lld дня</string>
+		</dict>
+	</dict>
+	<key>%lld hours left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>залишилося 0 годин</string>
+			<key>one</key>
+			<string>залишилася %lld година</string>
+			<key>few</key>
+			<string>залишилося %lld години</string>
+			<key>many</key>
+			<string>залишилося %lld годин</string>
+			<key>other</key>
+			<string>залишилося %lld години</string>
+		</dict>
+	</dict>
+	<key>%lld days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>днів</string>
+			<key>one</key>
+			<string>день</string>
+			<key>few</key>
+			<string>дні</string>
+			<key>many</key>
+			<string>днів</string>
+			<key>other</key>
+			<string>дня</string>
+		</dict>
+	</dict>
+	<key>%lld weeks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>тижнів</string>
+			<key>one</key>
+			<string>тиждень</string>
+			<key>few</key>
+			<string>тижні</string>
+			<key>many</key>
+			<string>тижнів</string>
+			<key>other</key>
+			<string>тижня</string>
+		</dict>
+	</dict>
+	<key>%lld months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>місяців</string>
+			<key>one</key>
+			<string>місяць</string>
+			<key>few</key>
+			<string>місяці</string>
+			<key>many</key>
+			<string>місяців</string>
+			<key>other</key>
+			<string>місяця</string>
+		</dict>
+	</dict>
+	<key>%lld weeks ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>0 тижнів тому</string>
+			<key>one</key>
+			<string>%lld тиждень тому</string>
+			<key>few</key>
+			<string>%lld тижні тому</string>
+			<key>many</key>
+			<string>%lld тижнів тому</string>
+			<key>other</key>
+			<string>%lld тижня тому</string>
+		</dict>
+	</dict>
+	<key>%lld months ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>0 місяців тому</string>
+			<key>one</key>
+			<string>%lld місяць тому</string>
+			<key>few</key>
+			<string>%lld місяці тому</string>
+			<key>many</key>
+			<string>%lld місяців тому</string>
+			<key>other</key>
+			<string>%lld місяця тому</string>
+		</dict>
+	</dict>
+	<key>%lld years ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>0 років тому</string>
+			<key>one</key>
+			<string>%lld рік тому</string>
+			<key>few</key>
+			<string>%lld роки тому</string>
+			<key>many</key>
+			<string>%lld років тому</string>
+			<key>other</key>
+			<string>%lld року тому</string>
+		</dict>
+	</dict>
+	<key>%lld transactions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld транзакція</string>
+			<key>few</key>
+			<string>%lld транзакції</string>
+			<key>many</key>
+			<string>%lld транзакцій</string>
+			<key>other</key>
+			<string>%lld транзакції</string>
+		</dict>
+	</dict>
+	<key>%lld excluded</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld не врахована</string>
+			<key>few</key>
+			<string>%lld не враховані</string>
+			<key>many</key>
+			<string>%lld не враховано</string>
+			<key>other</key>
+			<string>%lld не враховано</string>
+		</dict>
+	</dict>
+	<key>%lld transactions have no exchange rate yet and are left out</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld транзакція ще без курсу, тож її не враховано</string>
+			<key>few</key>
+			<string>%lld транзакції ще без курсу, тож їх не враховано</string>
+			<key>many</key>
+			<string>%lld транзакцій ще без курсу, тож їх не враховано</string>
+			<key>other</key>
+			<string>%lld транзакції ще без курсу, тож їх не враховано</string>
+		</dict>
+	</dict>
+</dict>
+</plist>
