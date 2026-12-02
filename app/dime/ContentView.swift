@@ -450,28 +450,22 @@ enum ReviewEngagement {
     }
 
     static let scoreKey = "reviewEngagementScore"
-    static let firstActionKey = "reviewFirstAction"
     static let lastInvitationKey = "reviewLastInvitation"
     static let invitationsKey = "reviewInvitations"
 
-    static func record(_ action: Action, defaults: UserDefaults = .standard, now: Date = Date()) {
-        guard defaults.integer(forKey: invitationsKey) < 2 else { return }
-        if defaults.object(forKey: firstActionKey) == nil {
-            defaults.set(now, forKey: firstActionKey)
-        }
+    /// Points needed since the previous invitation, for each invitation in turn.
+    static let thresholds = [6, 20, 50, 100, 200]
+
+    static func record(_ action: Action, defaults: UserDefaults = .standard) {
+        guard defaults.integer(forKey: invitationsKey) < thresholds.count else { return }
         let points = action == .expense ? 1 : 2
         defaults.set(defaults.integer(forKey: scoreKey) + points, forKey: scoreKey)
     }
 
-    static func isEligible(defaults: UserDefaults = .standard, now: Date = Date()) -> Bool {
+    static func isEligible(defaults: UserDefaults = .standard) -> Bool {
         let count = defaults.integer(forKey: invitationsKey)
-        let score = defaults.integer(forKey: scoreKey)
-        if count == 0 {
-            guard let first = defaults.object(forKey: firstActionKey) as? Date else { return false }
-            return score >= 6 && !Calendar.current.isDate(first, inSameDayAs: now) && now > first
-        }
-        guard count == 1, score >= 12, let last = defaults.object(forKey: lastInvitationKey) as? Date else { return false }
-        return now.timeIntervalSince(last) >= 180 * 86400
+        guard count < thresholds.count else { return false }
+        return defaults.integer(forKey: scoreKey) >= thresholds[count]
     }
 
     static func markShown(defaults: UserDefaults = .standard, now: Date = Date()) {
