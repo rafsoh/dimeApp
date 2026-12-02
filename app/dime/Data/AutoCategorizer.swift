@@ -171,6 +171,11 @@ final class AutoCategorizer: ObservableObject {
             return
         }
 
+        // The app opens the store in the background; this runs again when iCloud or the app says data is current.
+        guard DataController.shared.isStoreLoaded else {
+            return
+        }
+
         queue.removeExpired()
 
         let entries = queue.entries

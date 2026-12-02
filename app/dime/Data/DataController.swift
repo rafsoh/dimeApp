@@ -8,6 +8,7 @@
 import CloudKit
 import Combine
 import CoreData
+import CryptoKit
 import Foundation
 import Network
 import os
@@ -30,6 +31,28 @@ enum CustomError: Swift.Error, CustomLocalizedStringResourceConvertible {
         case .coreDataSave: return "Dime couldn't save your changes"
         case .storeUnavailable: return "Dime couldn't open your data. Open Dime and try again."
         }
+    }
+}
+
+/// A value one thread writes and another reads, such as an answer that may arrive after its waiter gave up.
+final class LockedValue<Value> {
+    private let lock = NSLock()
+    private var value: Value
+
+    init(_ value: Value) {
+        self.value = value
+    }
+
+    func get() -> Value {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func set(_ newValue: Value) {
+        lock.lock()
+        value = newValue
+        lock.unlock()
     }
 }
 
@@ -141,8 +164,9 @@ final class CloudSyncStatus: ObservableObject {
 
     /// The person wants sync. It can still be paused for this launch, see `isMirroring`.
     let isEnabled: Bool
-    /// Whether the store is mirrored to CloudKit this launch. Off while iCloud last reported no usable account.
-    let isMirroring: Bool
+    /// Whether the store is mirrored to CloudKit this launch. Off while iCloud reports no usable account, or a
+    /// different account from the last launch.
+    private(set) var isMirroring: Bool
 
     @Published private(set) var lastSynced: Date?
     @Published private var accountStatus: CKAccountStatus?
@@ -211,9 +235,9 @@ final class CloudSyncStatus: ObservableObject {
             return .problem(accountProblem)
         }
 
-        // The account became usable after launch; mirroring starts the next time Dime opens.
+        // The account became usable after launch, or changed; mirroring starts the next time Dime opens.
         guard isMirroring else {
-            return .waiting
+            return pauseProblem.map(Summary.problem) ?? .waiting
         }
 
         // Export failures come first: they mean changes made on this device exist nowhere else.
@@ -252,6 +276,20 @@ final class CloudSyncStatus: ObservableObject {
             message: String(localized: "Changes made since \(date) haven't reached iCloud yet, so they're only on this device. Dime will keep trying."),
             detail: uploadBacklog.lastFailure
         )
+    }
+
+    /// Why mirroring was paused at launch, when Settings should say more than "waiting".
+    private var pauseProblem: Problem?
+
+    /// The store was opened without iCloud for this launch after all. Main thread.
+    func pauseMirroring(because problem: Problem? = nil) {
+        guard isMirroring else {
+            return
+        }
+
+        isMirroring = false
+        pauseProblem = problem
+        objectWillChange.send()
     }
 
     // MARK: Upload backlog
@@ -567,8 +605,65 @@ class DataController: ObservableObject {
 
     var container = NSPersistentCloudKitContainer(name: "MainModel")
 
-    let isCloudKitSyncEnabled: Bool
+    /// Whether the store is mirrored to CloudKit this launch. Turned off before the store opens when iCloud has no
+    /// usable account, or a different one from the last launch.
+    private(set) var isCloudKitSyncEnabled: Bool
     let syncStatus: CloudSyncStatus
+
+    /// What opening the store is doing, for the status at the top of the window. Main thread.
+    enum StoreActivity: Equatable {
+        /// Opening the store. Nothing can be shown until it's open.
+        case opening
+        /// Migrating the store to this version's model after an update.
+        case updating
+        case ready
+    }
+
+    /// The app opens the store on a background queue, so the window can say what's happening and a long
+    /// migration can't be ended by the launch watchdog. Extensions and tests open it before init returns.
+    @Published private(set) var storeActivity: StoreActivity = .ready
+    /// Waiting for iCloud to bring this device up to date, after launch and after returning to the foreground.
+    @Published private(set) var isWaitingForICloud = false
+    /// The network, as last seen while mirroring. Always true when nothing is mirrored.
+    @Published private(set) var isOnline = true
+    /// When a CloudKit setup, import or export last failed for a reason other than the network.
+    @Published private(set) var lastSyncFailure: Date?
+    /// Why iCloud sync was paused for this launch although the person wants it, shown once as an alert.
+    @Published var syncPausedNotice: SyncPausedNotice?
+    /// The newest unexplained drop in transactions this launch. Backups offer a restore when they can, and the
+    /// person is told when nothing on this device can bring the entries back.
+    @Published private(set) var detectedLoss: DetectedLoss?
+
+    struct SyncPausedNotice: Identifiable, Equatable {
+        enum Reason: String {
+            /// iCloud reports no account, or a restricted one.
+            case noAccount
+            /// Signed in to a different iCloud account from the last launch.
+            case accountChanged
+        }
+
+        let reason: Reason
+        var id: String { reason.rawValue }
+    }
+
+    struct DetectedLoss: Identifiable, Equatable {
+        let id = UUID()
+        /// Transactions before the drop.
+        let before: Int
+        /// Transactions after it.
+        let after: Int
+        /// A short token for Sentry and the support email: migration, emptied, cloudKit or local.
+        let source: String
+    }
+
+    /// The iCloud account (hashed) seen at the previous launch that mirrored, so a change of account is caught
+    /// before CloudKit removes the records it mirrored for the old one.
+    static let iCloudIdentityKey = "integrity.iCloudIdentity"
+    private static let noAccountNoticeShownKey = "integrity.noAccountNoticeShown"
+    /// The current account's hash, waiting for the person to choose to sync with it.
+    private var pendingICloudIdentity: String?
+    /// Run once the store has finished opening, loaded or not. Main thread.
+    private var storeOpenWaiters: [() -> Void] = []
 
     /// Why the store couldn't be opened, shown instead of the app until a retry succeeds. Nil once it's loaded.
     @Published private(set) var storeLoadFailure: StoreLoadFailure?
@@ -608,7 +703,14 @@ class DataController: ObservableObject {
     var autoCategoryQueue = AutoCategoryQueue()
 
     // Main thread only.
-    private var recurringGate: RecurringGenerationGate
+    private var recurringGate: RecurringGenerationGate {
+        didSet {
+            let waiting = !recurringGate.isOpen
+            if waiting != isWaitingForICloud {
+                isWaitingForICloud = waiting
+            }
+        }
+    }
     private var transactionCountAtCloudKitEventStart: [UUID: Int] = [:]
     private var cloudKitEventsInProgress: Set<UUID> = []
     private var recurringFallback: DispatchWorkItem?
@@ -680,46 +782,34 @@ class DataController: ObservableObject {
         let migrationNeeded = !usesDemoData && !isAppExtension && storeURL.map {
             StoreSnapshot.needsMigration(storeAt: $0, to: container.managedObjectModel)
         } ?? false
-        var countsBeforeMigration: [String: Int]?
-
-        if migrationNeeded, let storeURL {
-            // The earlier model versions and their coordinators are released before any view runs.
-            autoreleasepool {
-                countsBeforeMigration = prepareForMigration(storeAt: storeURL)
-            }
-        }
 
         reportsIntegrity = !usesDemoData
         migrationNeededAtLaunch = migrationNeeded
-        self.countsBeforeMigration = countsBeforeMigration
-
-        var firstError = loadStore()
-
-        if firstError != nil, !isAppExtension {
-            // Another process holding the file, or finishing what it was doing with it, often lets go within
-            // a moment. One more attempt is cheaper than a launch that shows nothing.
-            Thread.sleep(forTimeInterval: 1)
-
-            if let secondError = loadStore() {
-                firstError = secondError
-            } else if let recovered = firstError {
-                DataIntegrityLog.capture(
-                    recovered,
-                    message: "Persistent store loaded on the second attempt",
-                    flags: ["migrationNeeded": migrationNeeded, "cloudKit": isCloudKitSyncEnabled]
-                )
-                firstError = nil
-            }
-        }
-
-        if let firstError {
-            storeFailedToLoad(firstError)
-        }
+        isWaitingForICloud = !recurringGate.isOpen
 
         container.viewContext.automaticallyMergesChangesFromParent = true
         // CloudKit imports and other processes write to the same rows this context holds. With the default
         // NSErrorMergePolicy the first overlapping change makes this and every later save fail.
         container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+
+        if !isAppExtension && !usesDemoData {
+            // The app shows the window, with what's happening, while the store opens. Opening on the main thread
+            // left people on the launch screen through a migration, which the watchdog could end, and gave no
+            // time to ask iCloud about the account before CloudKit was attached to the store.
+            storeActivity = migrationNeeded ? .updating : .opening
+            openStoreInBackground(storeURL: storeURL, migrationNeeded: migrationNeeded)
+        } else {
+            if migrationNeeded, let storeURL {
+                // The earlier model versions and their coordinators are released before any view runs.
+                countsBeforeMigration = autoreleasepool {
+                    prepareForMigration(storeAt: storeURL)
+                }
+            }
+
+            if let error = loadStoreRetryingOnce() {
+                storeFailedToLoad(error)
+            }
+        }
 
         observeExtensionWrites(isAppExtension: isAppExtension)
 
@@ -851,6 +941,260 @@ class DataController: ObservableObject {
         return loadError
     }
 
+    /// Loads the store, and in the app once more a second later if that fails. Returns the error when it still can't.
+    private func loadStoreRetryingOnce() -> NSError? {
+        guard let firstError = loadStore() else {
+            return nil
+        }
+
+        guard !isAppExtension else {
+            return firstError
+        }
+
+        // Another process holding the file, or finishing what it was doing with it, often lets go within
+        // a moment. One more attempt is cheaper than a launch that shows nothing.
+        Thread.sleep(forTimeInterval: 1)
+
+        if let secondError = loadStore() {
+            return secondError
+        }
+
+        DataIntegrityLog.capture(
+            firstError,
+            message: "Persistent store loaded on the second attempt",
+            flags: ["migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled]
+        )
+        return nil
+    }
+
+    /// Asks iCloud about the account, then migrates and loads the store, off the main thread. The window shows
+    /// `storeActivity` meanwhile, and nothing reads the store until `finishOpeningStore` marks it ready.
+    private func openStoreInBackground(storeURL: URL?, migrationNeeded: Bool) {
+        let startedAt = Date()
+        let wantsMirroring = isCloudKitSyncEnabled
+
+        DataIntegrityLog.breadcrumb("opening the store", flags: ["migrationNeeded": migrationNeeded, "cloudKit": wantsMirroring])
+
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            // Decided before CloudKit is attached: at setup it removes the records it mirrored when it finds no
+            // account or a different one, and the first launch after an update had no earlier answer to go on.
+            if wantsMirroring, let pause = mirroringPauseBeforeOpening() {
+                container.persistentStoreDescriptions.first?.cloudKitContainerOptions = nil
+
+                // Queued before the store loads, so the load's own report already says nothing is mirrored.
+                DispatchQueue.main.async {
+                    self.applyMirroringPause(pause)
+                }
+            }
+
+            if migrationNeeded, let storeURL {
+                // Read by loadStore below, then on the main thread once it's done.
+                countsBeforeMigration = autoreleasepool {
+                    prepareForMigration(storeAt: storeURL)
+                }
+            }
+
+            let error = loadStoreRetryingOnce()
+
+            DispatchQueue.main.async {
+                self.finishOpeningStore(error: error, startedAt: startedAt)
+            }
+        }
+    }
+
+    /// Main thread. The store is open, or it failed to open and `storeLoadFailure` says why.
+    private func finishOpeningStore(error: NSError?, startedAt: Date) {
+        let milliseconds = Int(Date().timeIntervalSince(startedAt) * 1000)
+
+        if let error {
+            storeFailedToLoad(error)
+        } else {
+            extensionHistoryToken = container.persistentStoreCoordinator.currentPersistentHistoryToken(fromStores: nil)
+        }
+
+        let slow = milliseconds >= 10000
+        let flags = ["loaded": error == nil, "migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled]
+        DataIntegrityLog.breadcrumb("store opened", numbers: ["ms": milliseconds], flags: flags, persist: slow)
+
+        if slow {
+            // Long enough that people close the app, or delete it, believing their data is gone.
+            DataIntegrityLog.captureOnce(
+                key: "slow-store-open",
+                message: "Opening the store took over 10 seconds",
+                numbers: ["ms": milliseconds],
+                flags: flags
+            )
+        }
+
+        storeActivity = .ready
+
+        let waiters = storeOpenWaiters
+        storeOpenWaiters = []
+        waiters.forEach { $0() }
+
+        if error == nil {
+            if !isCloudKitSyncEnabled {
+                // Nothing else watches a store that isn't mirrored; a drop shortly after opening is caught here.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                    self?.checkForUnexpectedDrop(trigger: "afterOpen")
+                }
+            }
+
+            updateRecurringTransactionsIfReady()
+        }
+    }
+
+    /// Runs `action` on the main thread once the store has finished opening, whether or not it loaded. Main thread.
+    func whenStoreOpened(_ action: @escaping () -> Void) {
+        if storeActivity == .ready {
+            action()
+        } else {
+            storeOpenWaiters.append(action)
+        }
+    }
+
+    /// Returns once the store has finished opening, loaded or not. At once in extensions, which open it in init.
+    func waitForStoreOpen() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async {
+                self.whenStoreOpened {
+                    continuation.resume()
+                }
+            }
+        }
+    }
+
+    // MARK: iCloud account before mirroring
+
+    private struct MirroringPause {
+        /// A short token for Sentry: noAccount, restricted, accountChanged, accountUnknown…
+        let reason: String
+        /// What to tell the person, if anything.
+        let notice: SyncPausedNotice.Reason?
+        /// The new account's hash, when it changed.
+        let identity: String?
+    }
+
+    /// Whether this launch should open the store without CloudKit, from iCloud's answer about the account.
+    /// Blocks while it asks, for a few seconds at most. Off the main thread only.
+    private func mirroringPauseBeforeOpening() -> MirroringPause? {
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        let account = Self.askICloudAccount(timeout: 3)
+
+        guard let status = account.status else {
+            // No answer. Mirroring with an unknown account is how the store read as empty on the first launch after
+            // an update (DIME-IOS-E): with no earlier answer either, this launch stays on the device.
+            guard defaults?.object(forKey: Self.lastICloudAccountStatusKey) == nil else {
+                return nil
+            }
+
+            DataIntegrityLog.breadcrumb("iCloud sync paused: iCloud didn't say whether there's an account", persist: true)
+            return MirroringPause(reason: "accountUnknown", notice: nil, identity: nil)
+        }
+
+        defaults?.set(status.rawValue, forKey: Self.lastICloudAccountStatusKey)
+
+        guard status == .available else {
+            let reason = Self.accountStatusToken(status)
+            let isSignedOut = status == .noAccount || status == .restricted
+            let toldBefore = defaults?.bool(forKey: Self.noAccountNoticeShownKey) ?? false
+
+            if isSignedOut, !toldBefore {
+                defaults?.set(true, forKey: Self.noAccountNoticeShownKey)
+            }
+
+            DataIntegrityLog.breadcrumb("iCloud sync paused before opening the store", tokens: ["reason": reason], persist: true)
+            return MirroringPause(reason: reason, notice: isSignedOut && !toldBefore ? .noAccount : nil, identity: nil)
+        }
+
+        // Signed in again since: a later "no account" is worth telling about once more.
+        defaults?.removeObject(forKey: Self.noAccountNoticeShownKey)
+
+        guard let identity = account.identity else {
+            // Couldn't tell who's signed in in time; mirror as before.
+            return nil
+        }
+
+        guard let previous = defaults?.string(forKey: Self.iCloudIdentityKey), previous != identity else {
+            defaults?.set(identity, forKey: Self.iCloudIdentityKey)
+            return nil
+        }
+
+        DataIntegrityLog.captureOnce(
+            key: "icloud-account-changed",
+            message: "iCloud account changed since the last launch; sync paused to keep this device's data",
+            flags: ["migrationNeeded": migrationNeededAtLaunch]
+        )
+        return MirroringPause(reason: "accountChanged", notice: .accountChanged, identity: identity)
+    }
+
+    /// Main thread.
+    private func applyMirroringPause(_ pause: MirroringPause) {
+        isCloudKitSyncEnabled = false
+        syncStatus.pauseMirroring(because: pause.notice == .accountChanged
+            ? CloudSyncStatus.Problem(message: String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this iPhone is removed."), detail: nil)
+            : nil)
+        recurringGate.accountBecameUnavailable()
+        pendingICloudIdentity = pause.identity
+
+        if let notice = pause.notice {
+            syncPausedNotice = SyncPausedNotice(reason: notice)
+        }
+
+        DataIntegrityLog.breadcrumb("store opening without iCloud", tokens: ["reason": pause.reason], persist: true)
+    }
+
+    /// The person chose to sync with the iCloud account they're signed in to now. Mirroring starts at the next
+    /// launch; CloudKit then removes what it had mirrored for the old account, and a backup written now brings it back.
+    func useCurrentICloudAccount() {
+        guard let identity = pendingICloudIdentity else {
+            return
+        }
+
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(identity, forKey: Self.iCloudIdentityKey)
+        pendingICloudIdentity = nil
+        DataIntegrityLog.breadcrumb("new iCloud account accepted", persist: true)
+    }
+
+    /// The account status and a hash of the signed-in user's record name, each nil when iCloud didn't answer
+    /// within `timeout`. Off the main thread only.
+    private static func askICloudAccount(timeout: TimeInterval) -> (status: CKAccountStatus?, identity: String?) {
+        let container = CKContainer(identifier: cloudKitContainerIdentifier)
+        let status = LockedValue<CKAccountStatus?>(nil)
+        let statusAnswered = DispatchSemaphore(value: 0)
+
+        container.accountStatus { answer, error in
+            if error == nil {
+                status.set(answer)
+            }
+            statusAnswered.signal()
+        }
+
+        guard statusAnswered.wait(timeout: .now() + timeout) == .success, let answered = status.get() else {
+            return (nil, nil)
+        }
+
+        guard answered == .available else {
+            return (answered, nil)
+        }
+
+        let identity = LockedValue<String?>(nil)
+        let identityAnswered = DispatchSemaphore(value: 0)
+
+        container.fetchUserRecordID { recordID, _ in
+            // Only a hash is kept, and only on this device; it's never sent anywhere.
+            identity.set(recordID.map { Self.hashedIdentity($0.recordName) })
+            identityAnswered.signal()
+        }
+
+        _ = identityAnswered.wait(timeout: .now() + timeout)
+        return (answered, identity.get())
+    }
+
+    private static func hashedIdentity(_ recordName: String) -> String {
+        SHA256.hash(data: Data("dime.\(recordName)".utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+    }
+
     private func storeFailedToLoad(_ error: NSError) {
         logger.error("Loading the persistent store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
         storeLoadFailure = StoreLoadFailure(domain: error.domain, code: error.code, isOutOfSpace: DataIntegrityLog.isOutOfSpace(error))
@@ -893,6 +1237,9 @@ class DataController: ObservableObject {
     @available(iOS 16, *)
     @MainActor
     func requireLoadedStore() async throws {
+        // A shortcut can start the app while it's still opening the store in the background.
+        await waitForStoreOpen()
+
         // The coordinator may be busy with an import when a shortcut starts (DIME-IOS-1X).
         let coordinator = container.persistentStoreCoordinator
         let loaded = await withCheckedContinuation { continuation in
@@ -913,6 +1260,11 @@ class DataController: ObservableObject {
 
     /// Tries again to open a store that failed to load. Main thread only.
     func retryLoadingStore() {
+        // The background open is still running; adding the store a second time would fail.
+        guard storeActivity == .ready else {
+            return
+        }
+
         guard !isStoreLoaded else {
             storeLoadFailure = nil
             return
@@ -984,7 +1336,16 @@ class DataController: ObservableObject {
         let pathMonitor = NWPathMonitor()
         pathMonitor.pathUpdateHandler = { [weak self] path in
             DispatchQueue.main.async {
-                guard let self, self.recurringGate.connectivityChanged(isOnline: path.status == .satisfied) else {
+                guard let self else {
+                    return
+                }
+
+                let online = path.status == .satisfied
+                if self.isOnline != online {
+                    self.isOnline = online
+                }
+
+                guard self.recurringGate.connectivityChanged(isOnline: online) else {
                     return
                 }
 
@@ -1097,6 +1458,7 @@ class DataController: ObservableObject {
             DataIntegrityLog.breadcrumb("CloudKit event failed", numbers: numbers, flags: flags, tokens: tokens)
 
             if !networkError, !expected {
+                lastSyncFailure = Date()
                 DataIntegrityLog.captureOnce(
                     key: "ck.sync-failed",
                     message: "CloudKit sync failed",
@@ -1184,7 +1546,7 @@ class DataController: ObservableObject {
 
                 // Offer the newest backup now, rather than at the next launch: the drop can come mid-session,
                 // after an iCloud account change.
-                NotificationCenter.default.post(name: Self.transactionsDroppedNotification, object: self)
+                self.reportLoss(before: transactionsBefore, after: transactionsAfter, source: "cloudKit")
             }
         }
     }
@@ -1279,7 +1641,10 @@ class DataController: ObservableObject {
             return
         }
 
-        extensionHistoryToken = container.persistentStoreCoordinator.currentPersistentHistoryToken(fromStores: nil)
+        // Opening in the background sets it when the store is open.
+        if storeActivity == .ready {
+            extensionHistoryToken = container.persistentStoreCoordinator.currentPersistentHistoryToken(fromStores: nil)
+        }
 
         NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: container.persistentStoreCoordinator, queue: .main) { [weak self] _ in
             self?.mergeExtensionWrites()
@@ -1378,6 +1743,10 @@ class DataController: ObservableObject {
     }
 
     func applicationWillEnterForeground() {
+        guard storeActivity == .ready, isStoreLoaded else {
+            return
+        }
+
         // Changes a failed save left in the context, say before storage was freed up, get another try.
         isSaveFailureAcknowledged = false
         if container.viewContext.hasChanges {
@@ -1391,6 +1760,8 @@ class DataController: ObservableObject {
         if isCloudKitSyncEnabled {
             recurringGate.needsFreshImport()
             scheduleRecurringFallback()
+        } else {
+            checkForUnexpectedDrop(trigger: "foreground")
         }
 
         updateRecurringTransactionsIfReady()
@@ -1401,8 +1772,21 @@ class DataController: ObservableObject {
         recurringFallback?.cancel()
 
         let fallback = DispatchWorkItem { [weak self] in
-            self?.recurringGate.fallbackElapsed()
-            self?.updateRecurringTransactionsIfReady()
+            guard let self else {
+                return
+            }
+
+            if !self.recurringGate.isOpen, self.isOnline, self.isCloudKitSyncEnabled {
+                // People see the sync status for this long, and what's on screen may not be everything yet.
+                DataIntegrityLog.captureOnce(
+                    key: "import-slow",
+                    message: "No iCloud import finished within a minute while online",
+                    flags: ["storeLoaded": self.isStoreLoaded]
+                )
+            }
+
+            self.recurringGate.fallbackElapsed()
+            self.updateRecurringTransactionsIfReady()
         }
 
         recurringFallback = fallback
@@ -1690,7 +2074,8 @@ class DataController: ObservableObject {
     }
 
     func updateRecurringTransactionsIfReady() {
-        guard recurringGate.isOpen else {
+        // The account check can open the gate before the store has finished opening.
+        guard recurringGate.isOpen, storeActivity == .ready, isStoreLoaded else {
             return
         }
 
@@ -3811,11 +4196,15 @@ class DataController: ObservableObject {
         // now there are none. A new install's empty store (about 112 KB with CloudKit's tables) used to trip a
         // file-size check instead (DIME-IOS-1).
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
-        let transactionsAtLastLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int
+        // 2.1.3 kept no count, so the first launch after updating from it compares with the count read from the
+        // old file before it was migrated.
+        let storedTransactionsAtLastLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int
+        let transactionsAtLastLoad = storedTransactionsAtLastLoad ?? countsBeforeMigration?["transactions"]
         let deletedSinceLastLoad = defaults?.integer(forKey: Self.deletedSinceLastLoadKey) ?? 0
         let emptyWithoutErase = counts["transactions"] == 0 && (transactionsAtLastLoad ?? 0) - deletedSinceLastLoad > 0
         numbers["transactionsAtLastLoad"] = transactionsAtLastLoad
         numbers["deletedSinceLastLoad"] = deletedSinceLastLoad
+        let firstLoadWithCount = storedTransactionsAtLastLoad == nil
 
         if let transactions = counts["transactions"] {
             defaults?.set(transactions, forKey: Self.transactionsAtLastLoadKey)
@@ -3831,9 +4220,10 @@ class DataController: ObservableObject {
                 "fileExists": facts.exists,
                 "syncPreferred": Self.isICloudSyncPreferred,
                 "erasedAll": erasedAll,
-                "countsReadable": counts["transactions"] != nil
+                "countsReadable": counts["transactions"] != nil,
+                "firstLoadWithCount": firstLoadWithCount
             ],
-            persist: migrationDropped || emptyWithoutErase
+            persist: migrationDropped || emptyWithoutErase || firstLoadWithCount
         )
 
         if migrationDropped {
@@ -3849,8 +4239,68 @@ class DataController: ObservableObject {
                 key: "emptied-store",
                 message: "Store emptied unexpectedly",
                 numbers: numbers,
-                flags: ["cloudKit": isCloudKitSyncEnabled, "migrationNeeded": migrationNeeded, "erasedAll": erasedAll]
+                flags: ["cloudKit": isCloudKitSyncEnabled, "migrationNeeded": migrationNeeded, "erasedAll": erasedAll, "firstLoadWithCount": firstLoadWithCount]
             )
+        }
+
+        if let now = counts["transactions"], let before = transactionsAtLastLoad, migrationDropped || emptyWithoutErase {
+            reportLoss(before: before, after: now, source: emptyWithoutErase ? "emptied" : "migration")
+        }
+    }
+
+    /// Records a drop in transactions that nothing done on this device explains, and asks the backups to offer
+    /// what they have. Main thread.
+    private func reportLoss(before: Int, after: Int, source: String) {
+        detectedLoss = DetectedLoss(before: before, after: after, source: source)
+        NotificationCenter.default.post(name: Self.transactionsDroppedNotification, object: self)
+    }
+
+    /// The person has seen what was found missing.
+    func acknowledgeDetectedLoss() {
+        detectedLoss = nil
+    }
+
+    // Main thread only.
+    private var isCheckingForDrop = false
+    /// A category's transactions are deleted by its cascade rule, which the delete count at save can miss, so any
+    /// bulk delete since launch rules a drop out.
+    private let launchedAt = Date()
+
+    /// A store that isn't mirrored has nothing else watching it after it opens. Compares the transactions now with the
+    /// count at this launch's load, less what the person deleted since; half gone, with at least 10 before, is a loss.
+    private func checkForUnexpectedDrop(trigger: String) {
+        guard reportsIntegrity, !isAppExtension, !isCloudKitSyncEnabled, !isCheckingForDrop, detectedLoss == nil, isStoreLoaded else {
+            return
+        }
+
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        guard let atLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int, atLoad >= 10 else {
+            return
+        }
+
+        isCheckingForDrop = true
+
+        countTransactionsInBackground { [weak self] count in
+            guard let self else {
+                return
+            }
+
+            self.isCheckingForDrop = false
+
+            // Read after the count, so a delete made meanwhile is included.
+            let deleted = defaults?.integer(forKey: Self.deletedSinceLastLoadKey) ?? 0
+
+            guard let count, (count + deleted) * 2 < atLoad, !Self.bulkDeletionOccurred(from: self.launchedAt, to: nil) else {
+                return
+            }
+
+            DataIntegrityLog.capture(
+                "Transactions dropped in a store that isn't synced",
+                numbers: ["transactionsAtLoad": atLoad, "transactions": count, "deletedSinceLoad": deleted],
+                flags: ["erasedAll": defaults?.bool(forKey: Self.didEraseAllDataKey) ?? false],
+                tokens: ["trigger": trigger]
+            )
+            self.reportLoss(before: atLoad, after: count, source: "local")
         }
     }
 

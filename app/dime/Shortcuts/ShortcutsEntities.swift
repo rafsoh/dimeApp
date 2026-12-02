@@ -580,6 +580,8 @@ extension DataController {
 
     /// Runs `body` on a new background context's queue and returns what it returns.
     func readInBackground<T>(_ body: @escaping (NSManagedObjectContext) -> T) async -> T {
+        // Shortcuts can start the app while it's still opening the store.
+        await waitForStoreOpen()
         let context = container.newBackgroundContext()
 
         return await withCheckedContinuation { continuation in

@@ -13,6 +13,9 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
     private weak var windowScene: UIWindowScene?
     private weak var previousKeyWindow: UIWindow?
     private var appLockWindow: UIWindow?
+    /// Shows `DataStatusToast` above everything but the app lock, sheets included. A band below the status bar
+    /// rather than the whole screen: a window over the status bar would decide its style.
+    private var statusWindow: UIWindow?
     private var appLockSubscription: AnyCancellable?
     private var sceneIsActive = false
 
@@ -25,6 +28,7 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
     ) {
         if let windowScene = scene as? UIWindowScene {
             self.windowScene = windowScene
+            showStatusWindow(in: windowScene)
             appLockSubscription = appLockVM.$isAppLockEnabled
                 .combineLatest(appLockVM.$isAppUnLocked)
                 .sink { [weak self] enabled, unlocked in
@@ -64,6 +68,8 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
+        statusWindow?.isHidden = true
+        statusWindow = nil
         appLockSubscription = nil
         appLockWindow?.isHidden = true
         appLockWindow = nil
@@ -74,6 +80,41 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
 
     private func updateAppLockWindow() {
         updateAppLockWindow(enabled: appLockVM.isAppLockEnabled, unlocked: appLockVM.isAppUnLocked)
+    }
+
+    private func showStatusWindow(in windowScene: UIWindowScene) {
+        let window = UIWindow(windowScene: windowScene)
+        // Under the app lock, over the app and its sheets.
+        window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.alert.rawValue - 1)
+        window.backgroundColor = .clear
+        // Touches go to the app beneath; the status is never a control.
+        window.isUserInteractionEnabled = false
+        window.accessibilityViewIsModal = false
+
+        let host = UIHostingController(rootView: DataStatusToast(presenter: DataStatusPresenter.shared))
+        host.view.backgroundColor = .clear
+        window.rootViewController = host
+
+        statusWindow = window
+        layoutStatusWindow()
+        window.isHidden = false
+    }
+
+    private func layoutStatusWindow() {
+        guard let windowScene, let statusWindow else { return }
+
+        let bounds = windowScene.coordinateSpace.bounds
+        let top = windowScene.statusBarManager?.statusBarFrame.height ?? 0
+        statusWindow.frame = CGRect(x: bounds.minX, y: bounds.minY + top, width: bounds.width, height: 64)
+    }
+
+    func windowScene(
+        _: UIWindowScene,
+        didUpdate _: UICoordinateSpace,
+        interfaceOrientation _: UIInterfaceOrientation,
+        traitCollection _: UITraitCollection
+    ) {
+        layoutStatusWindow()
     }
 
     private func updateAppLockWindow(enabled: Bool, unlocked: Bool) {

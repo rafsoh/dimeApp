@@ -51,12 +51,21 @@ These are the captured messages, in addition to ordinary crashes:
 | The store failed to open, then opened on the second attempt a second later | Persistent store loaded on the second attempt |
 | A fetch, count, or history read fails, and the screen or widget would have shown nothing | Reading data failed in `<Type.function>` (see below) |
 | Changes made on this device haven't reached iCloud: iCloud is full, exports have failed for a day for a reason other than the network, or nothing has been exported for three days | iCloud uploads stalled (`reason` is `quota`, `failing` or `silent`; see "Uploads that don't reach iCloud") |
+| A store that isn't mirrored has under half the transactions it had at this launch's load (at least 10 before), less what the person deleted, with no bulk delete since launch. Checked 5 seconds after opening and on every return to the foreground. | Transactions dropped in a store that isn't synced (`trigger` is `afterOpen` or `foreground`) |
+| Transactions went missing (any of the drops above), the newest backup doesn't cover them, and an older backup has clearly more | Transactions went missing; offering the fullest backup (`source` is `migration`, `emptied`, `cloudKit` or `local`) |
+| Transactions went missing and no backup on the device has them. The person is told and asked to contact support rather than delete the app. | Transactions went missing and no backup on this device has them |
+| The iCloud account signed in now is not the one the last mirrored launch saw. The store opens without CloudKit, so CloudKit can't remove what it mirrored for the old account. | iCloud account changed since the last launch; sync paused to keep this device's data |
+| Opening the store (account check, pre-migration copy, migration, load) took 10 seconds or more | Opening the store took over 10 seconds |
+| Online with mirroring on, and no import finished within a minute of launch or of returning to the foreground | No iCloud import finished within a minute while online |
+| A pre-migration copy couldn't be turned into a backup (tried again next launch) | Reading a pre-migration copy failed |
 
 Captured events carry these values in the `data_integrity` context. A CloudKit event's kind (setup, import or export) is `eventType` there, because Sentry treats a context's `type` key as the kind of context and showed it as `default`; breadcrumbs keep `type`. Only the first eligible CloudKit sync failure on each device and build becomes an event. Later failures remain breadcrumbs. The event carries the top-level domain and code in the `sync.error` tag and the phase in `sync.operation`. Its fingerprint includes the phase, domain and code, so these events group separately from native crashes. It includes `chain`, the domain and code of each error under it.
 
 Breadcrumbs (not their own issues) also cover: migration start and the pre-migration snapshot from the store copy kept before migrating (including `pre-migration snapshot made by SQLite after Core Data refused`, when Core Data's copy failed and SQLite's online backup made it instead), store load counts, iCloud sync preference changes, the legacy iCloud setting being carried over, CloudKit event start and finish, CSV import counts, backup written or skipped, restore started and finished, erase-all, and a bulk delete (a category, or 10 or more transactions). The pre-migration count is an integer read from the old store with migration disabled.
 
 An out-of-space backup failure leaves a breadcrumb and a message in Settings › Backups. Automatic attempts can retry after an hour, and Back Up Now can retry immediately.
+
+On the first launch after updating from 2.1.3, which kept no count, `Store emptied unexpectedly` compares with the count read from the old file before migrating it. The `store loaded` breadcrumb carries `firstLoadWithCount` then.
 
 The empty-store and below-backup issues are sent once per app version so a launch loop cannot drain the quota. Counts that can't be read are left out of these checks rather than read as 0; a failed read used to look like every row was gone.
 
@@ -96,6 +105,26 @@ Each event is named after its call site, for example `Reading data failed in Dat
 The `data_integrity` context adds `operation` (fetch, count, history, list, decode), `occurrence`, `outOfSpace`, `process` (the app or an extension), and the domain and code chain.
 
 A store that can't be read fails on every screen many times a second, so the reporting is throttled per launch. The first failure at each site is captured, up to 5 events in a launch. After that, and for repeats, a breadcrumb is left on the 2nd, 10th, 100th… occurrence. Extensions queue their events in the app group like the other integrity records, and the app forwards them.
+
+## Opening the store
+
+The app opens the store on a background queue. Until it's open, the window shows the app's background and a glass status at the top ("Opening your data…", or "Updating your data…" when a migration is needed), and nothing reads the store: `ContentView` isn't built, recurring transactions, auto-categorizing and foreground work wait, Shortcuts wait in `requireLoadedStore` and `readInBackground`, and a link from a widget or quick action is held until the home screen appears. Opening used to run on the main thread at launch, so a migration of years of entries sat on the launch screen and could be ended by the watchdog. The widget and intents extensions, unit tests and demo data still open the store before `DataController.init` returns. Breadcrumbs: `opening the store`, `store opened` (with `ms`).
+
+The status lives in its own window, a band below the status bar above every sheet (under the app lock), and never takes touches. It appears only when a state lasts 0.6 seconds. After launch and after returning to the foreground with mirroring on, it says "Syncing with iCloud…" until an import finishes (for at most 45 seconds), then "Up to date". Offline it says so for 3 seconds. A CloudKit failure other than the network or an expected code shows "iCloud sync hit a problem" for 4 seconds, once per launch. Each status shown leaves a `status shown` breadcrumb.
+
+## The iCloud account before mirroring
+
+Before CloudKit is attached, the background open asks iCloud for the account status and, when there's an account, a hash of the user record ID (3 seconds at most each; the hash stays in the app group and is never sent). CloudKit removes what it mirrored when it finds no account or a different one at setup, and on the first launch after an update the app had no earlier answer to go on: that is DIME-IOS-E, and the likeliest way the 3.0 update emptied stores. So this launch opens the store without CloudKit when:
+
+- iCloud says there's no account or a restricted one, or isn't available. The first time, the person is told sync is paused and their entries are only on this iPhone.
+- iCloud doesn't answer and no earlier launch recorded an answer.
+- the account differs from the one the last mirrored launch saw. The person is asked whether to sync with the new account. If they agree, a backup is written first and mirroring starts at the next launch; if CloudKit then removes what it held for the old account, the drop check offers that backup.
+
+The preference isn't changed, and Settings › iCloud Sync says why sync is paused.
+
+## Pre-migration copies as backups
+
+Dime started writing backups in 3.0, so someone updating from 2.1.3 has none, and the copy of the store kept before migrating it is the only one. When backups start, each copy in `PreMigrationSnapshots` not yet read is opened (through a scratch copy, with the model it was written by) and written as an ordinary backup dated when the copy was made. Copies with no transactions write nothing. The restore offer and Settings › Backups then treat it like any backup. Breadcrumb: `pre-migration copies read`.
 
 ## iCloud with no account
 

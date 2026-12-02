@@ -37,6 +37,7 @@ struct ContentView: View {
     private var canPresentStartupIntro: Bool {
         preparedStartup && !showIntro && scenePhase == .active &&
             backupManager.suggestedRestore == nil && dataController.saveFailure == nil &&
+            dataController.syncPausedNotice == nil && backupManager.unrecoverableLoss == nil &&
             (!appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked)
     }
 
@@ -160,6 +161,7 @@ struct ContentView: View {
             )
         }
         .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
+        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
@@ -359,6 +361,57 @@ struct ContentView: View {
             startupIntro = intro
         }
         checkedStartupIntros = true
+    }
+}
+
+/// Tells the person when iCloud sync was paused to protect what's on this device, and when entries went missing
+/// that no backup here can bring back. The restore offer, when there is one, goes first.
+private struct DataSafetyAlerts: ViewModifier {
+    @ObservedObject var dataController: DataController
+    @ObservedObject var backupManager: BackupManager
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
+                    switch notice.reason {
+                    case .noAccount:
+                        return Alert(
+                            title: Text("iCloud Sync is paused"),
+                            message: Text("You're not signed in to iCloud, so your entries are kept only on this iPhone. Sign in to iCloud in the Settings app to sync them. Please don't delete Dime: that would remove them."),
+                            dismissButton: .default(Text("OK"))
+                        )
+                    case .accountChanged:
+                        return Alert(
+                            title: Text("A different iCloud account is signed in"),
+                            message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this iPhone as it was. To sync with this account, Dime backs up this iPhone first and starts syncing the next time you open it. If anything goes missing then, Dime offers to restore it."),
+                            primaryButton: .default(Text("Sync With This Account")) {
+                                backupManager.backUpNow { succeeded in
+                                    // Without a fresh backup, switching could lose what only this iPhone has.
+                                    if succeeded {
+                                        dataController.useCurrentICloudAccount()
+                                    }
+                                }
+                            },
+                            secondaryButton: .cancel(Text("Not Now"))
+                        )
+                    }
+                }
+            )
+            .background(
+                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil && dataController.syncPausedNotice == nil ? backupManager.unrecoverableLoss : nil }, set: { if $0 == nil { backupManager.acknowledgeUnrecoverableLoss() } })) { loss in
+                    Alert(
+                        title: Text("Some of your entries are missing"),
+                        message: Text("Dime found \(loss.after) transactions, down from \(loss.before), and no backup on this iPhone has the rest. Please don't delete Dime or erase your data. Contact support, and we'll help get them back."),
+                        primaryButton: .default(Text("Contact Support")) {
+                            backupManager.acknowledgeUnrecoverableLoss()
+                            SupportEmail(toAddress: "rafasohhh@gmail.com", subject: "Dime is missing entries (\(loss.source) \(loss.before)→\(loss.after))").send(openURL: openURL)
+                        },
+                        secondaryButton: .cancel(Text("OK"))
+                    )
+                }
+            )
     }
 }
 
