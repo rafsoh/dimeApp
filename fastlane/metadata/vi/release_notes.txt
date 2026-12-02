@@ -2,4 +2,4 @@ Mới trong Dime 3.1.2
 
 • Tiếng Ukraina, với bản dịch trong ứng dụng và widget.
 • Nhật ký có thể lọc theo chuyển khoản và hiện mọi mục sắp tới.
-• Sửa lỗi ổn định.
+• Cải thiện độ ổn định.
