@@ -449,7 +449,7 @@ struct HeroTextLayout {
     let rightToLeft: Bool
 }
 
-/// Urdu (and any other Arabic-script headline) is right-aligned. Everything else is left-aligned.
+/// Urdu (and any other Arabic-script headline) stays right-to-left. Alignment is always right.
 func heroIsRightToLeft(_ locale: String, _ lines: [String]) -> Bool {
     if locale == "ur" || locale == "ur-PK" || locale.hasPrefix("ur-") { return true }
     for scalar in lines.joined().unicodeScalars {
@@ -468,7 +468,7 @@ func heroIsRightToLeft(_ locale: String, _ lines: [String]) -> Bool {
 func heroAttributes(font: NSFont, rightToLeft: Bool, charWrap: Bool) -> [NSAttributedString.Key: Any] {
     let size = font.pointSize
     let paragraph = NSMutableParagraphStyle()
-    paragraph.alignment = rightToLeft ? .right : .left
+    paragraph.alignment = .right
     paragraph.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight
     paragraph.lineBreakMode = charWrap ? .byCharWrapping : .byWordWrapping
     paragraph.hyphenationFactor = 0
@@ -555,16 +555,17 @@ func layoutHeroText(_ source: [String], maxWidth: CGFloat, rightToLeft: Bool) ->
     }
 }
 
-/// Headline under the laurel. The block is top-anchored at `top` and left-anchored at `left`
-/// (right-anchored for Urdu), in the same column the laurel is centered on.
+/// Headline under the laurel. The block is top-anchored at `top` and right-anchored
+/// at `left + maxWidth` for every locale, in the same column the laurel is centered on.
 func drawHeroCopy(left: CGFloat, top: CGFloat, maxWidth: CGFloat, laurelCenter: CGPoint, laurelScale: CGFloat) {
     let copy = captions.hero
     let rightToLeft = heroIsRightToLeft(locale, copy.lines)
     let layout = layoutHeroText(copy.lines, maxWidth: maxWidth, rightToLeft: rightToLeft)
     let right = left + maxWidth
+    FileHandle.standardError.write("\(locale): \(Int(layout.font.pointSize))pt, \(layout.lines.count) line(s)\n".data(using: .utf8)!)
     for (index, line) in layout.lines.enumerated() {
         let width = heroLineWidth(line)
-        let x = rightToLeft ? right - width : left
+        let x = right - width
         let y = top + CGFloat(index) * layout.lineHeight
         line.draw(at: CGPoint(x: x, y: y))
     }
@@ -608,13 +609,18 @@ func renderHero() -> (CGImage, CGImage) {
     let scene = drawImage(width: Int(size.width), height: Int(size.height), opaque: true) { ctx in
         ctx.setFillColor(NSColor.white.cgColor)
         ctx.fill(CGRect(origin: .zero, size: size))
-        // Column centered on the laurel, with about 45px of margin inside the right screenshot.
+        // Column centered on the laurel. The right screenshot is 1290pt wide; the old
+        // 1200pt column left 44pt on the left and 46pt on the right (~45pt). Both side
+        // insets are 20% larger (53pt and 55pt), so the column is 1182pt and headlines
+        // re-fit to that width. The laurel stays where it is.
         // `top` is the ascender line of a 124pt headline whose baseline is y=620, so the block
         // stays where the English hero used to sit and grows downward instead of floating.
-        let columnWidth: CGFloat = 1200
+        let sideInsetLeft: CGFloat = 53
+        let sideInsetRight: CGFloat = 55
+        let columnWidth = canvasW - sideInsetLeft - sideInsetRight
         let laurelCenter = CGPoint(x: tileW + gap + 644, y: 290)
         let reference = NSFont.systemFont(ofSize: heroTargetSize, weight: .semibold)
-        drawHeroCopy(left: laurelCenter.x - columnWidth / 2, top: 620 - reference.ascender, maxWidth: columnWidth, laurelCenter: laurelCenter, laurelScale: 1.05)
+        drawHeroCopy(left: tileW + gap + sideInsetLeft, top: 620 - reference.ascender, maxWidth: columnWidth, laurelCenter: laurelCenter, laurelScale: 1.05)
         for layer in layers {
             ctx.saveGState()
             ctx.translateBy(x: 0, y: size.height)
