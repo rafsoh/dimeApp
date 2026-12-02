@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount} ${income} ଲେଖନ୍ତୁ";
 "under" = "କମ୍";
 "≈ %@ a day" = "ଦିନକୁ ≈ %@";
+"Net worth" = "ନିଟ୍ ସମ୍ପତ୍ତି";
+"Balances" = "ବାଲାନ୍ସ";

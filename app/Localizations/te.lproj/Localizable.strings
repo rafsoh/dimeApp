@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount} ${income} నమోదు చేయండి";
 "under" = "తక్కువ";
 "≈ %@ a day" = "రోజుకు ≈ %@";
+"Net worth" = "నికర విలువ";
+"Balances" = "బ్యాలెన్స్‌లు";

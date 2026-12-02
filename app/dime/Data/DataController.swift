@@ -2739,6 +2739,45 @@ class DataController: ObservableObject {
         }
     }
 
+    /// Every account's balance, and how much each changed in the log's time frame `type`, for the log header's
+    /// Balances mode.
+    ///
+    /// A balance is everything logged in the account up to now, transfers included: a transfer moves money from
+    /// one balance to another, and its two legs cancel out in the total. Upcoming transactions aren't counted.
+    func accountBalancesSummary(type: Int, in context: NSManagedObjectContext) -> AccountBalancesSummary {
+        let converter = currencyConverter
+        var summary = AccountBalancesSummary()
+
+        let everything: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        everything.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
+        let transactions = results(for: everything, in: context)
+
+        summary.total = transactions.total(using: converter, signed: true)
+        let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
+        for (key, inAccount) in byAccount {
+            summary.balances[key] = inAccount.total(using: converter, signed: true)
+        }
+
+        let recent = results(for: fetchRequestForLogViewIncludingTransfers(type: type, optionalIncome: nil), in: context)
+
+        summary.totalChange = recent.total(using: converter, signed: true)
+        let recentByAccount = Dictionary(grouping: recent) { AccountBalancesSummary.key(for: $0) }
+        for (key, inAccount) in recentByAccount {
+            summary.changes[key] = inAccount.total(using: converter, signed: true)
+        }
+
+        return summary
+    }
+
+    /// `accountBalancesSummary` worked out on a background context, like `loadLogInsightsSummary`.
+    func loadAccountBalancesSummary(type: Int) async -> AccountBalancesSummary {
+        await withCheckedContinuation { continuation in
+            container.performBackgroundTask { context in
+                continuation.resume(returning: self.accountBalancesSummary(type: type, in: context))
+            }
+        }
+    }
+
     func getLineGraphDataNet(type: Int) -> [LineGraphDataPoint] {
         lineGraphNet(type: type).points
     }
@@ -3877,6 +3916,31 @@ struct LogInsightsSummary: Equatable {
     var spent = MoneyTotal()
     var income = MoneyTotal()
     var lineGraph: [LineGraphDataPoint] = []
+}
+
+/// What the log header shows in Balances mode. Accounts are keyed by `AccountChoice.key`; an account with
+/// nothing logged has no entry, and its balance is zero.
+struct AccountBalancesSummary: Equatable {
+    /// Every account together: the net worth.
+    var total = MoneyTotal()
+    /// How much `total` changed in the time frame.
+    var totalChange = MoneyTotal()
+    var balances: [String: MoneyTotal] = [:]
+    var changes: [String: MoneyTotal] = [:]
+
+    func balance(of choice: AccountChoice) -> MoneyTotal {
+        balances[choice.key] ?? MoneyTotal()
+    }
+
+    func change(of choice: AccountChoice) -> MoneyTotal {
+        changes[choice.key] ?? MoneyTotal()
+    }
+
+    /// The account a transaction counts towards. A transaction with no account, including one whose account
+    /// was deleted, is in Main.
+    static func key(for transaction: Transaction) -> String {
+        AccountChoice(transaction.account).key
+    }
 }
 
 struct LineGraphDataPoint: Equatable {

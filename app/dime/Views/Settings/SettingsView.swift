@@ -267,10 +267,12 @@ struct SettingsView: View {
                   incomeTracking.toggle()
 
                   if !incomeTracking {
-                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(
-                      false, forKey: "insightsViewIncomeFiltering")
-                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(
-                      3, forKey: "logInsightsType")
+                    let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!
+                    defaults.set(false, forKey: "insightsViewIncomeFiltering")
+                    // Balances don't need income tracking, so the log header stays on them.
+                    if defaults.integer(forKey: "logInsightsType") != LogInsightsView.balancesType {
+                      defaults.set(3, forKey: "logInsightsType")
+                    }
                   }
                 })
 

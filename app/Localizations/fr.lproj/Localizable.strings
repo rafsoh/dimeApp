@@ -765,3 +765,5 @@
 "Log an ${income} of ${amount}" = "Enregistrer ${income} de ${amount}";
 "under" = "en moins";
 "≈ %@ a day" = "≈ %@ par jour";
+"Net worth" = "Valeur nette";
+"Balances" = "Soldes";

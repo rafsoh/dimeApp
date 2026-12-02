@@ -762,3 +762,5 @@
 "Log an ${income} of ${amount}" = "${amount}નું ${income} નોંધો";
 "under" = "ઓછું";
 "≈ %@ a day" = "દિવસે ≈ %@";
+"Net worth" = "ચોખ્ખી સંપત્તિ";
+"Balances" = "બેલેન્સ";

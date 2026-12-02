@@ -669,4 +669,45 @@ final class AccountsTests: XCTestCase {
         let everything = dataController.shortcutInsightsTotal(type: 3, timeframe: 5, optionalIncome: false, categories: []).value
         XCTAssertEqual(everything - everythingBefore, 15, accuracy: 0.001)
     }
+
+    // MARK: - Balances
+
+    func testBalancesCountEachAccountAndTransfersOnlyMoveMoney() throws {
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+        let beforeThisYear = dataController.accountBalancesSummary(type: 4, in: context)
+
+        let savings = makeAccount("Balances savings")
+        let card = makeAccount("Balances card")
+
+        add(100, income: true)
+        add(40, account: card)
+        // Logged more than a year ago: in the balance, but not in this year's change.
+        add(10, account: card, minutesAgo: 60 * 24 * 800)
+        transfer(30, from: .main, to: .account(savings))
+        // Upcoming: not in any balance yet.
+        add(500, income: true, account: savings, minutesAgo: -60 * 24)
+        try context.save()
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+
+        XCTAssertEqual(after.total.value - before.total.value, 50, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .main).value - before.balance(of: .main).value, 70, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(savings)).value, 30, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(card)).value, -50, accuracy: 0.001)
+
+        let thisYear = dataController.accountBalancesSummary(type: 4, in: context)
+
+        XCTAssertEqual(thisYear.totalChange.value - beforeThisYear.totalChange.value, 60, accuracy: 0.001)
+        XCTAssertEqual(thisYear.change(of: .account(savings)).value, 30, accuracy: 0.001)
+        XCTAssertEqual(thisYear.change(of: .account(card)).value, -40, accuracy: 0.001)
+        XCTAssertEqual(thisYear.balance(of: .account(card)).value, -50, accuracy: 0.001)
+    }
+
+    func testAnAccountWithNothingLoggedHasAZeroBalance() {
+        let empty = makeAccount("Balances empty")
+        let summary = dataController.accountBalancesSummary(type: 5, in: context)
+
+        XCTAssertEqual(summary.balance(of: .account(empty)).value, 0)
+        XCTAssertEqual(summary.change(of: .account(empty)).value, 0)
+    }
 }
