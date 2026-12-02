@@ -22,7 +22,6 @@ let outDir = arguments[3]
 
 struct HeroCopy: Decodable {
     let lines: [String]
-    let underline: String
     let award: String
 }
 
@@ -433,8 +432,8 @@ func renderPhone(_ phone: Phone, canvas: CGSize) -> CGImage {
     return ciContext.createCGImage(acc, from: extent)!
 }
 
-/// Right-aligned headline with a hand-drawn underline beneath one word, and the award laurel above it.
-func drawHeroCopy(_ ctx: CGContext, right: CGFloat, maxWidth: CGFloat, firstBaseline: CGFloat, fontSize: CGFloat, laurelCenter: CGPoint, laurelScale: CGFloat) {
+/// Right-aligned headline, with the award laurel above it.
+func drawHeroCopy(right: CGFloat, maxWidth: CGFloat, firstBaseline: CGFloat, fontSize: CGFloat, laurelCenter: CGPoint, laurelScale: CGFloat) {
     let copy = captions.hero
     let font = fittedFont(copy.lines, size: fontSize, weight: .semibold, kern: { -$0 * 0.012 }, maxWidth: maxWidth)
     let size = font.pointSize
@@ -448,22 +447,6 @@ func drawHeroCopy(_ ctx: CGContext, right: CGFloat, maxWidth: CGFloat, firstBase
         let text = NSAttributedString(string: line, attributes: attrs)
         let x0 = right - text.size().width
         text.draw(at: CGPoint(x: x0, y: baseline - font.ascender))
-
-        guard let range = line.range(of: copy.underline) else { continue }
-        let prefixW = NSAttributedString(string: String(line[..<range.lowerBound]), attributes: attrs).size().width
-        let wordW = NSAttributedString(string: copy.underline, attributes: attrs).size().width
-        let ux0 = x0 + prefixW - size * 0.02, ux1 = x0 + prefixW + wordW + size * 0.04
-        let uy = baseline + size * 0.2
-        let stroke = CGMutablePath()
-        stroke.move(to: CGPoint(x: ux0, y: uy + size * 0.02))
-        stroke.addCurve(to: CGPoint(x: ux1, y: uy + size * 0.035),
-                        control1: CGPoint(x: ux0 + (ux1 - ux0) * 0.3, y: uy - size * 0.07),
-                        control2: CGPoint(x: ux0 + (ux1 - ux0) * 0.7, y: uy - size * 0.06))
-        ctx.addPath(stroke)
-        ctx.setStrokeColor(hex("#F2486B").cgColor)
-        ctx.setLineWidth(size * 0.115)
-        ctx.setLineCap(.round)
-        ctx.strokePath()
     }
 
     let s = laurelScale
@@ -505,7 +488,7 @@ func renderHero() -> (CGImage, CGImage) {
     let scene = drawImage(width: Int(size.width), height: Int(size.height), opaque: true) { ctx in
         ctx.setFillColor(NSColor.white.cgColor)
         ctx.fill(CGRect(origin: .zero, size: size))
-        drawHeroCopy(ctx, right: tileW + gap + 1130, maxWidth: 1000, firstBaseline: 620, fontSize: 124, laurelCenter: CGPoint(x: tileW + gap + 644, y: 290), laurelScale: 1.05)
+        drawHeroCopy(right: tileW + gap + 1130, maxWidth: 1000, firstBaseline: 620, fontSize: 124, laurelCenter: CGPoint(x: tileW + gap + 644, y: 290), laurelScale: 1.05)
         for layer in layers {
             ctx.saveGState()
             ctx.translateBy(x: 0, y: size.height)

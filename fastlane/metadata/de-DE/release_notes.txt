@@ -1,13 +1,5 @@
-Neu in Dime 3.1
+Neu in Dime 3.1.2
 
-• Konten und Umbuchungen. Halte Bargeld, Karten und Erspartes getrennt. Lege Konten in den Einstellungen an, wähle beim Erfassen eines Eintrags ein Konto aus und filtere Verlauf und Auswertung nach Konto. Mit einer Umbuchung verschiebst du Geld zwischen Konten; Umbuchungen zählen nie als Ausgabe oder Einnahme. Alles, was du bereits erfasst hast, bleibt im Hauptkonto.
-• Lege fest, welche Konten ein Budget umfasst, und weise Konten Vorlagen für „Schnell hinzufügen“ und Kurzbefehlen zu.
-• Ein optionaler Rechner für den Ziffernblock: Aktiviere ihn in den Einstellungen unter „Allgemein“, tippe auf ± und gib eine Rechnung wie 86,40 ÷ 3 ein.
-• Die Authentifizierung hat jetzt eine eigene Seite in den Einstellungen – mit einer Kulanzzeit, damit Dime nicht bei jedem Zurückwechseln nach Face ID fragt.
-• „Automatisch kategorisieren“: Auf Geräten mit Apple Intelligence kann Dime für Einträge, die du mit Notiz, aber ohne Kategorie sicherst, eine Kategorie auswählen. Standardmäßig ausgeschaltet.
-
-Fehlerbehebungen
-• Hänger auf dem Eingabebildschirm beim Wechseln der Währung wurden behoben.
-• Hänger beim Sichern aus Kurzbefehlen wurden behoben.
-• Die Balken in der Auswertung gleiten beim Öffnen nicht mehr von außerhalb des Bildschirms herein.
-• Ein Tippen außerhalb eines Popovers schließt es jetzt nur noch.
+• Ukrainisch, mit Übersetzungen in der App und in den Widgets.
+• Der Verlauf lässt sich nach Umbuchungen filtern und zeigt alle anstehenden Einträge.
+• Stabilitätsverbesserungen.
