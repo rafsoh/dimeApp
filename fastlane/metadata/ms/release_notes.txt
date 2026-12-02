@@ -1,5 +1,5 @@
-Baharu dalam Dime 3.1.2
+Baharu dalam Dime 3.1.3
 
-• Bahasa Ukraine, dengan terjemahan pada aplikasi dan widget.
-• Log boleh ditapis mengikut pindahan dan menunjukkan semua entri yang akan datang.
+• Aplikasi, widget dan pintasan mengikuti bahasa anda, termasuk tarikh dan jumlah.
+• Arab, Ibrani dan 14 bahasa lagi.
 • Pembetulan kestabilan.

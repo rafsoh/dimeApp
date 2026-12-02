@@ -1,5 +1,5 @@
-Baru di Dime 3.1.2
+Baru di Dime 3.1.3
 
-• Bahasa Ukraina, dengan terjemahan di aplikasi dan widget.
-• Catatan bisa difilter menurut transfer, dan semua entri mendatang ditampilkan.
+• Aplikasi, widget, dan pintasan mengikuti bahasa Anda, termasuk tanggal dan jumlah.
+• Arab, Ibrani, dan 14 bahasa lainnya.
 • Perbaikan stabilitas.

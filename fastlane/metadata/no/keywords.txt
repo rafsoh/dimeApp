@@ -1,1 +1,1 @@
-utgifter,budsjett,penger,sparing,inntekt,lommebok,transaksjon,abonnement,konto,økonomi
+sparing,inntekt,lommebok,transaksjon,abonnement,konto,økonomi,regninger,kvitteringer,lønn,overføring

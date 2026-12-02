@@ -1,1 +1,1 @@
-ausgaben,finanzen,geld,sparen,kosten,einnahmen,abo,kassenbuch,ausgabenplaner,tracker,konto
+finanzen,geld,sparen,kosten,einnahmen,abo,kassenbuch,tracker,konto,rechnungen,belege,sparbuch,gehalt

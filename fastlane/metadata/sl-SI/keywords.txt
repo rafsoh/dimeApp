@@ -1,1 +1,1 @@
-stroški,proračun,denar,varčevanje,prihodek,denarnica,transakcija,naročnina,račun,finance
+denar,varčevanje,prihodek,denarnica,transakcija,naročnina,račun,finance,računi,potrdila,plača,prenos

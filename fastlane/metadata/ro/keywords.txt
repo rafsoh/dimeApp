@@ -1,1 +1,1 @@
-cheltuieli,buget,bani,economii,venit,portofel,tranzacție,abonament,cont,finanțe
+economii,venit,portofel,tranzacție,abonament,cont,finanțe,facturi,chitanțe,salariu,transfer,sold

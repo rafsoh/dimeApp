@@ -1,1 +1,1 @@
-menot,budjetti,raha,säästö,tulot,lompakko,tapahtuma,tilaus,tili,talous,kulut
+raha,säästö,tulot,lompakko,tapahtuma,tilaus,tili,talous,laskut,kuitit,palkka,siirto,saldo,käteinen
