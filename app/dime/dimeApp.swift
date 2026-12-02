@@ -137,7 +137,7 @@ final class DataStatusPresenter: ObservableObject {
             switch self {
             case .opening: return "Opening your data…"
             case .updating: return "Updating your data…"
-            case .syncing: return "Syncing with iCloud…"
+            case .syncing: return "Syncing"
             case .synced: return "Up to date"
             case .offline: return "Offline: showing this iPhone's data"
             case .syncProblem: return "iCloud sync hit a problem"
