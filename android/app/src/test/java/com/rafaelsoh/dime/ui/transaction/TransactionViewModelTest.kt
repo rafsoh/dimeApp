@@ -99,15 +99,18 @@ class TransactionViewModelTest {
     @Test fun aNewTransferSavesBothLegsAndNeedsTwoAccounts() = runTest {
         dao.save(savings)
         val viewModel = TransactionViewModel(dao, settings, editingId = null)
-        val state = viewModel.loaded()
+        // The first snapshot can arrive before Room has published the new account.
+        val state = viewModel.state.filterNotNull().first { it.accounts.any { account -> account.id == savings.id } }
         assertEquals(listOf(EntryKind.Expense, EntryKind.Income, EntryKind.Transfer), state.kinds)
 
         viewModel.edit { it.copy(entry = it.entry.type(8)).withKind(EntryKind.Transfer, state.accountIds) }
         // Pointed at the first account that isn't where it comes from.
-        assertEquals(savings.id, viewModel.state.filterNotNull().first().draft.transferTo)
+        val pointed = viewModel.state.filterNotNull().first { it.draft.transfer }
+        assertEquals(savings.id, pointed.draft.transferTo)
         viewModel.edit { it.withTo(Account.MAIN_ID, state.accountIds) }
         // Picking where it comes from as where it goes swaps them, so it still has two accounts.
-        assertEquals(savings.id to Account.MAIN_ID, viewModel.state.filterNotNull().first().draft.let { it.accountId to it.transferTo })
+        val swapped = viewModel.state.filterNotNull().first { it.draft.accountId == savings.id && it.draft.transferTo == Account.MAIN_ID }
+        assertEquals(savings.id to Account.MAIN_ID, swapped.draft.let { it.accountId to it.transferTo })
 
         viewModel.edit { it.copy(transferTo = it.accountId) }
         assertFalse(viewModel.save())

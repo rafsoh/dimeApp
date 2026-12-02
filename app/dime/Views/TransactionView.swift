@@ -1943,12 +1943,14 @@ struct CustomRecurringView: View {
                     increment: { holdingType += 1 }
                 ) {
                     Group {
+                        // The catalog entry is the unit word ("day" / "days"). The count is shown beside it,
+                        // as in the repeat menu. A stringsdict match would otherwise replace this whole label.
                         if holdingType == 1 {
-                            Text("\(holdingCoefficient) days")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) days"))
                         } else if holdingType == 2 {
-                            Text("\(holdingCoefficient) weeks")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) weeks"))
                         } else if holdingType == 3 {
-                            Text("\(holdingCoefficient) months")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) months"))
                         }
                     }
                     .font(.app(.title3, weight: .semibold))

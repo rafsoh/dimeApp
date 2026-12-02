@@ -349,11 +349,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>zero</key>
-			<string>لا صفوف ستُتخطى</string>
+			<string>لا صفوف %2$@ ستُتخطى.</string>
 			<key>one</key>
 			<string>سيُتخطى %lld صف %@.</string>
 			<key>two</key>
-			<string>سيُتخطى %lld صفان %@.</string>
+			<string>سيُتخطى صفان %2$@.</string>
 			<key>few</key>
 			<string>ستُتخطى %lld صفوف %@.</string>
 			<key>many</key>

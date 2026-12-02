@@ -1,1 +1,1 @@
-kiadás,költségvetés,pénz,megtakarítás,bevétel,pénztárca,tranzakció,előfizetés,számla,pénzügy
+kiadás,költségvetés,pénz,megtakarítás,bevétel,pénztárca,tranzakció,előfizetés,számla
