@@ -1,13 +1,5 @@
-Novedades de Dime 3.1
+Novedades de Dime 3.1.2
 
-• Cuentas y transferencias. Mantén separados el efectivo, las tarjetas y los ahorros. Añade cuentas en Ajustes, elige una al registrar un movimiento y filtra el registro y Análisis por cuenta. Mueve dinero entre cuentas con una transferencia; las transferencias nunca cuentan como gasto ni como ingreso. Todo lo que ya has registrado se queda en Principal.
-• Elige qué cuentas incluye un presupuesto y asigna una cuenta a las plantillas de Añadido rápido y en Atajos.
-• Una calculadora opcional para el teclado numérico: actívala en Ajustes, en General, toca ± y escribe una operación como 86,40 ÷ 3.
-• Autenticación tiene ahora su propia página en Ajustes, con un periodo de gracia para que Dime no pida Face ID cada vez que vuelves a la app.
-• Categorizar automáticamente: en dispositivos con Apple Intelligence, Dime puede elegir una categoría para los movimientos que guardas con una nota pero sin categoría. Desactivado por defecto.
-
-Correcciones
-• Se han corregido bloqueos en la pantalla de entrada al cambiar de moneda.
-• Se han corregido bloqueos al guardar desde Atajos.
-• Las barras de Análisis ya no entran deslizándose desde fuera de la pantalla al abrirse.
-• Tocar fuera de una ventana emergente ahora solo la cierra.
+• Ucraniano, con traducciones en la app y en los widgets.
+• El registro puede filtrar por transferencias y muestra todos los movimientos próximos.
+• Correcciones de estabilidad.

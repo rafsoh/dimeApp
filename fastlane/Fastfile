@@ -8,6 +8,8 @@
 # CI has no home-directory key. The same names are repository secrets:
 # ASC_KEY_ID, ASC_ISSUER_ID, and ASC_KEY_P8 (the .p8 PEM text). The key is
 # written to a 0600 file outside the repo and is never printed.
+# When DEV_CERT_P12_BASE64 and DEV_CERT_PASSWORD are set, the workflow imports
+# that development identity into a temporary keychain before this lane runs.
 
 require "fileutils"
 require "json"
@@ -131,6 +133,9 @@ def run_xcodebuild(log_name, args)
   if TestflightCI.cloud_signing_denied?(output)
     message += "\n\nXcode refused cloud signing. The App Store Connect API key has to be a team key with the Admin role. See the TestFlight section of README.md."
   end
+  if TestflightCI.certificate_limit_reached?(output)
+    message += "\n\n#{TestflightCI.certificate_limit_message}"
+  end
   case kind
   when :version_closed
     raise TestflightCI::VersionClosed, message
@@ -143,8 +148,10 @@ end
 
 # Sign during the archive. With signing off, Xcode thins Sentry.xcframework
 # and ad-hoc signs Sentry.framework, and App Store Connect rejects that
-# binary. The API key cloud-signs the app and that framework with the
-# team's distribution certificate. Export still uploads.
+# binary. CODE_SIGN_STYLE stays Automatic. A Development identity already in
+# the keychain (CI imports DEV_CERT_P12_BASE64) is reused, so Xcode does not
+# create "Apple Development: Created via API". Export cloud-signs with the
+# team's distribution certificate.
 def archive_app(version, build)
   archive_path = File.join(repo_root, "build/dime.xcarchive")
   FileUtils.rm_rf(archive_path)

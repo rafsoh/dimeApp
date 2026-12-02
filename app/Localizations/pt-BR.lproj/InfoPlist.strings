@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Precisamos disso para desbloquear seus dados.";
+"NSCameraUsageDescription" = "O Dime usa a câmera para escanear recibos, que a Apple Intelligence lê no seu iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "Salvar uma imagem de uma transação para compartilhar.";

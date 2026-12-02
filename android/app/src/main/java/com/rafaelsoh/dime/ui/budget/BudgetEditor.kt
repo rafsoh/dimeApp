@@ -358,7 +358,7 @@ private fun Sentence(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Clause("Spend at most") {
+        Clause(t("Spend at most")) {
             val typing = active == Editor.Amount
             val text = draft.amountText(options.currency, typing)
             SentenceToken(
@@ -372,12 +372,12 @@ private fun Sentence(
                 onClear = onClear.takeIf { typing && (!draft.entry.isEmpty) },
             )
         }
-        Clause("on") {
+        Clause(t("on")) {
             val colour = category?.takeIf { !draft.overall }?.let { hexColor(it.colour) }
             val text = when {
-                draft.overall -> "everything"
+                draft.overall -> t("everything")
                 category != null -> "${category.emoji} ${category.name}"
-                else -> "a category"
+                else -> t("a category")
             }
             SentenceToken(
                 text,
@@ -391,7 +391,7 @@ private fun Sentence(
                 onClick = { onToken(Editor.Category) },
             )
         }
-        Clause("every") {
+        Clause(t("every")) {
             Box {
                 SentenceToken(draft.periodText, colors.primaryText, description = t("Repeats every") + " " + draft.periodText, onClick = { onMenu(Menu.Period) })
                 if (menu == Menu.Period) {
@@ -404,7 +404,7 @@ private fun Sentence(
             }
         }
         if (draft.period != BudgetPeriod.Day) {
-            Clause("starting") {
+            Clause(t("starting")) {
                 Box {
                     val text = draft.startText()
                     SentenceToken(text, colors.primaryText, focused = active == Editor.Start, description = "Starting $text", onClick = { onToken(Editor.Start) })

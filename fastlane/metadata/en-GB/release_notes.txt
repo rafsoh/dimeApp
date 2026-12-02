@@ -1,13 +1,5 @@
-New in Dime 3.1
+New in Dime 3.1.2
 
-• Accounts and transfers. Keep cash, cards and savings apart. Add accounts in Settings, pick one when you log an entry, and filter the log and Insights by account. Move money between accounts with a transfer; transfers never count as spending or income. Everything you've already logged stays in Main.
-• Choose which accounts a budget covers, and set an account on Quick Add templates and in Shortcuts.
-• An optional calculator for the number pad: turn it on in Settings › General, tap ± and type a sum such as 86.40 ÷ 3.
-• Authentication now has its own page in Settings, with a Grace Period so Dime doesn't ask for Face ID every time you switch back.
-• Auto-Categorise, in Settings › Feature Lab: on devices with Apple Intelligence, Dime can pick a category for entries you save with a note but no category. Off by default.
-
-Fixes
-• Fixed freezes on the entry screen when changing currency.
-• Fixed freezes when saving from Shortcuts.
-• Insights bars no longer slide in from off screen when it opens.
-• Tapping outside a popover now only closes it.
+• Ukrainian, with translations across the app and widgets.
+• The Log can filter by transfers and shows all upcoming entries.
+• Stability fixes.

@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Verilerinizin kilidini açmak için buna ihtiyacımız var.";
+"NSCameraUsageDescription" = "Dime, fişleri taramak için kamerayı kullanır. Apple Intelligence bunları iPhone’unuzda okur.";
+"NSPhotoLibraryAddUsageDescription" = "Paylaşmak için bir işlemin görselini kaydet.";

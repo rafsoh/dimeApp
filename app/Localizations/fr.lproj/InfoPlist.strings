@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Nous en avons besoin pour déverrouiller vos données.";
+"NSCameraUsageDescription" = "Dime utilise l’appareil photo pour numériser des reçus, qu’Apple Intelligence lit sur votre iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "Enregistrer l’image d’une transaction pour la partager.";

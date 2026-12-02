@@ -90,16 +90,16 @@ data class BudgetSpan(val frame: BudgetPeriod, val start: LocalDate, val now: In
 
     /** When the next period starts: "tomorrow", a weekday within a week, else a date. */
     fun resetText(locale: Locale = Locale.getDefault()): String = when {
-        end == today.plusDays(1) -> "tomorrow"
+        end == today.plusDays(1) -> t("tomorrow")
         Duration.between(now, endTime) < Duration.ofDays(7) -> end.format("EEEE", locale)
         else -> end.format("d MMM", locale)
     }
 
     val toGo: String
         get() = when {
-            frame == BudgetPeriod.Day -> if (hoursLeft == 1) "1 hour to go" else "$hoursLeft hours to go"
-            daysLeft == 1 -> "1 day to go"
-            else -> "$daysLeft days to go"
+            frame == BudgetPeriod.Day -> if (hoursLeft == 1) t("1 hour to go") else t("%lld hours to go", hoursLeft)
+            daysLeft == 1 -> t("1 day to go")
+            else -> t("%lld days to go", daysLeft)
         }
 }
 
@@ -196,14 +196,14 @@ data class BudgetLine(val strong: String = "", val text: String = "")
 // How budgets read, worded as on iOS.
 
 private fun BudgetSnapshot.perDayPhrase(f: BudgetMoney) =
-    if (span.daysLeft == 1) "${f.whole(perDay)} left today" else "${f.whole(perDay)} a day for ${span.daysLeft} days"
+    if (span.daysLeft == 1) t("%@ left today", f.whole(perDay)) else t("%@ a day for %lld days", f.whole(perDay), span.daysLeft)
 
 private val BudgetSnapshot.running get() = status != BudgetStatus.Over && status != BudgetStatus.Ended
 
 /** "left", "over" or "under", after a tile's amount. */
 val BudgetSnapshot.resultWord: String
     get() = when {
-        status == BudgetStatus.Ended -> if (isOver) t("over") else "under"
+        status == BudgetStatus.Ended -> if (isOver) t("over") else t("under")
         isOver -> t("over")
         else -> t("left")
     }
@@ -215,17 +215,17 @@ val BudgetSnapshot.overallTrailing get() = if (status == BudgetStatus.Ended) "${
 val BudgetSnapshot.tileStatus: BudgetLine
     get() = when (status) {
         BudgetStatus.OnTrack, BudgetStatus.AbovePace -> BudgetLine(text = span.toGo)
-        BudgetStatus.NearLimit -> BudgetLine(strong = "Close to limit")
-        BudgetStatus.Over -> BudgetLine(text = "Resets ${span.resetText()}")
+        BudgetStatus.NearLimit -> BudgetLine(strong = t("Close to limit"))
+        BudgetStatus.Over -> BudgetLine(text = t("Resets %@", span.resetText()))
         BudgetStatus.Ended -> BudgetLine(text = span.name())
-        BudgetStatus.Fresh -> BudgetLine(text = "Nothing spent yet")
+        BudgetStatus.Fresh -> BudgetLine(text = t("Nothing spent yet"))
     }
 
 fun BudgetSnapshot.overallLine(f: BudgetMoney): BudgetLine {
     val day = span.frame == BudgetPeriod.Day
     return when (status) {
         BudgetStatus.OnTrack, BudgetStatus.AbovePace, BudgetStatus.Fresh -> BudgetLine(text = if (day) span.toGo else perDayPhrase(f))
-        BudgetStatus.NearLimit -> BudgetLine("Close to limit", if (day) "" else " · ${f.whole(perDay)} a day")
+        BudgetStatus.NearLimit -> BudgetLine(t("Close to limit"), if (day) "" else " · " + t("%@ a day", f.whole(perDay)))
         BudgetStatus.Ended -> BudgetLine(text = "Spent ${f.money(spent)} of ${f.whole(amount)} in ${span.name()}")
         BudgetStatus.Over -> BudgetLine(text = "Spent ${f.money(spent)} of ${f.whole(amount)} · resets ${span.resetText()}")
     }

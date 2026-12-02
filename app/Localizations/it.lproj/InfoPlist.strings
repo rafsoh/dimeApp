@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Ci serve per sbloccare i tuoi dati.";
+"NSCameraUsageDescription" = "Dime usa la fotocamera per scansionare scontrini, che Apple Intelligence legge sul tuo iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "Salva un’immagine di una transazione per condividerla.";

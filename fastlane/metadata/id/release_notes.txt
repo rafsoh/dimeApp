@@ -1,0 +1,5 @@
+Baru di Dime 3.1.2
+
+• Bahasa Ukraina, dengan terjemahan di aplikasi dan widget.
+• Catatan bisa difilter menurut transfer, dan semua entri mendatang ditampilkan.
+• Perbaikan stabilitas.

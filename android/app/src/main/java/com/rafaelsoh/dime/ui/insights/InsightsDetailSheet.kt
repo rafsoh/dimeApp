@@ -328,7 +328,7 @@ private fun CategoryDetail(slice: CategorySlice, period: InsightsPeriod, state: 
             CategoryIcon(category, slice.income, huge = true)
             SheetSummary(detail.total.value, state) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Caption("${detail.percent}% " + if (slice.income) "of income" else "of spending")
+                    Caption("${detail.percent}% " + t(if (slice.income) "of income" else "of spending"))
                     detail.change?.let {
                         Caption(" · ")
                         ChangeLabel(it, increaseIsGood = slice.income)

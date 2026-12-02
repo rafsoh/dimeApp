@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Kami memerlukannya untuk membuka kunci data anda.";
+"NSCameraUsageDescription" = "Dime menggunakan kamera untuk mengimbas resit, yang dibaca Apple Intelligence pada iPhone anda.";
+"NSPhotoLibraryAddUsageDescription" = "Simpan imej transaksi untuk dikongsi.";
