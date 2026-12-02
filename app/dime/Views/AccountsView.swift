@@ -1012,22 +1012,32 @@ struct AccountPickerSheet: View {
     let title: LocalizedStringKey
     @Binding private var selection: AccountChoice?
     /// Adds an All Accounts row, which picks nil.
-    private var allowsAll = false
+    private let allowsAll: Bool
+    private let showsBalances: Bool
 
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dismiss) private var dismiss
 
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
+    @FetchRequest private var balanceTransactions: FetchedResults<Transaction>
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainSymbol = ""
+    @AppStorage("showCents", store: CurrencyConverter.appGroupDefaults) private var showCents = true
 
     @State private var showEditAccounts = false
 
     /// Picks one account; with `allowsAll`, nil stands for every account.
-    init(title: LocalizedStringKey, selection: Binding<AccountChoice?>, allowsAll: Bool = false) {
+    init(title: LocalizedStringKey, selection: Binding<AccountChoice?>, allowsAll: Bool = false, showsBalances: Bool = false) {
         self.title = title
         _selection = selection
         self.allowsAll = allowsAll
+        self.showsBalances = showsBalances
+        _balanceTransactions = FetchRequest(
+            sortDescriptors: [SortDescriptor(\.date)],
+            predicate: showsBalances
+                ? NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
+                : NSPredicate(value: false)
+        )
     }
 
     var choices: [AccountChoice] {
@@ -1056,7 +1066,9 @@ struct AccountPickerSheet: View {
     }
 
     private var content: some View {
-        ScrollView(showsIndicators: false) {
+        let balances = balancesByAccount
+
+        return ScrollView(showsIndicators: false) {
             VStack(spacing: 8) {
                 if allowsAll {
                     row(Text("All Accounts"), symbol: "rectangle.stack", isSelected: isAllSelected) {
@@ -1065,7 +1077,7 @@ struct AccountPickerSheet: View {
                 }
 
                 ForEach(choices) { choice in
-                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice)) {
+                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice), balance: balances[choice]) {
                         select(choice)
                     }
                 }
@@ -1115,7 +1127,19 @@ struct AccountPickerSheet: View {
         }
     }
 
-    private func row(_ name: Text, symbol: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+    private var balancesByAccount: [AccountChoice: String] {
+        guard showsBalances else { return [:] }
+
+        let converter = dataController.currencyConverter
+        let transactionsByAccount = Dictionary(grouping: balanceTransactions) { AccountChoice($0.account) }
+        return Dictionary(uniqueKeysWithValues: choices.map { choice in
+            let total = (transactionsByAccount[choice] ?? []).total(using: converter, signed: true)
+            let amount = MoneyFormatter.string(total.value, currencyCode: converter.mainCurrency, showCents: showCents)
+            return (choice, total.report.marking(amount))
+        })
+    }
+
+    private func row(_ name: Text, symbol: String, isSelected: Bool, balance: String? = nil, action: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
         return Button(action: action) {
@@ -1137,6 +1161,17 @@ struct AccountPickerSheet: View {
                         .font(.app(.body, weight: .bold))
                         .foregroundColor(Color.PrimaryText)
                         .transition(.scale.combined(with: .opacity))
+                        .accessibilityHidden(true)
+                }
+
+                if let balance {
+                    Text(balance)
+                        .font(.app(.subheadline, weight: .semibold))
+                        .foregroundColor(Color.SubtitleText)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .layoutPriority(1)
                 }
             }
             .padding(.horizontal, 18)

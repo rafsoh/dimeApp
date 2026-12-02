@@ -1009,7 +1009,7 @@ struct TransactionView: View {
     func accountPickerSheet(for target: AccountPickerTarget) -> some View {
         switch target {
         case .account:
-            AccountPickerSheet(title: "Account", selection: Binding(get: { account }, set: { account = $0 ?? .main }))
+            AccountPickerSheet(title: "Account", selection: Binding(get: { account }, set: { account = $0 ?? .main }), showsBalances: true)
         case .from:
             // Picking where the transfer goes as where it comes from swaps the two, rather than being refused.
             AccountPickerSheet(title: "From", selection: Binding(get: { account }, set: { picked in
@@ -1018,14 +1018,14 @@ struct TransactionView: View {
                     transferTo = account
                 }
                 account = from
-            }))
+            }), showsBalances: true)
         case .to:
             AccountPickerSheet(title: "To", selection: Binding(get: { transferTo }, set: { picked in
                 if let picked, picked == account {
                     account = transferTo ?? firstAccount(otherThan: picked) ?? .main
                 }
                 transferTo = picked
-            }))
+            }), showsBalances: true)
         }
     }
 
