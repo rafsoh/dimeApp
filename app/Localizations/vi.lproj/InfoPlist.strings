@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Chúng tôi cần quyền này để mở khóa dữ liệu của bạn.";
+"NSCameraUsageDescription" = "Dime dùng camera để quét hóa đơn, và Apple Intelligence đọc nội dung trên iPhone của bạn.";
+"NSPhotoLibraryAddUsageDescription" = "Lưu ảnh một giao dịch để chia sẻ.";

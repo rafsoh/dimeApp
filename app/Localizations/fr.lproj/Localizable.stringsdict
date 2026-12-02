@@ -105,7 +105,7 @@
             <key>zero</key>
             <string>semaines</string>
             <key>one</key>
-            <string>il y a 1 semaine</string>
+            <string>il y a %lld semaine</string>
             <key>other</key>
             <string>il y a %lld semaines</string>
         </dict>
@@ -123,7 +123,7 @@
             <key>zero</key>
             <string>mois</string>
             <key>one</key>
-            <string>il y a 1 mois</string>
+            <string>il y a %lld mois</string>
             <key>other</key>
             <string>il y a %lld mois</string>
         </dict>
@@ -141,7 +141,7 @@
             <key>zero</key>
             <string>ans</string>
             <key>one</key>
-            <string>il y a 1 an</string>
+            <string>il y a %lld an</string>
             <key>other</key>
             <string>il y a %lld ans</string>
         </dict>

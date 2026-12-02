@@ -1,102 +1,52 @@
-"0S0EUc" = "Year";
-
-"1RQFcH-DGV4UF" = "Just to confirm, you wanted ‘Year’?";
-
-"1RQFcH-P3jTfV" = "Just to confirm, you wanted ‘Day’?";
-
-"1RQFcH-czRaIN" = "Just to confirm, you wanted ‘Month’?";
-
-"1RQFcH-kmTpVR" = "Just to confirm, you wanted ‘Week’?";
-
-"1hyBus" = "Budget Widget Configuration";
-
-"6cmEVw" = "Net Total";
-
-"7qqVwM" = "Recent Widget Configuration";
-
-"AUFESp" = "Insights Widget Configuration";
-
-"Bhhyri" = "Week";
-
-"DGV4UF" = "Year";
-
-"Eh1Ri6-DGV4UF" = "There are ${count} options matching ‘Year’.";
-
-"Eh1Ri6-P3jTfV" = "There are ${count} options matching ‘Day’.";
-
-"Eh1Ri6-czRaIN" = "There are ${count} options matching ‘Month’.";
-
-"Eh1Ri6-kmTpVR" = "There are ${count} options matching ‘Week’.";
-
-"H5x4UP-6cmEVw" = "There are ${count} options matching ‘Net Total’.";
-
-"H5x4UP-YcEMd2" = "There are ${count} options matching ‘Total Expenditure’.";
-
-"H5x4UP-mM5dSQ" = "There are ${count} options matching ‘Total Income’.";
-
-"Ho0bYB" = "Insights Time Period";
-
-"JAwE5i-ZNKfLE" = "There are ${count} options matching ‘Expenses’.";
-
-"JAwE5i-qZQiJe" = "There are ${count} options matching ‘Income’.";
-
-"OIASDL-ZNKfLE" = "Just to confirm, you wanted ‘Expenses’?";
-
-"OIASDL-qZQiJe" = "Just to confirm, you wanted ‘Income’?";
-
-"P3jTfV" = "Day";
-
-"QBbDzN" = "Income";
-
-"QEV7yi" = "WidgetBudget";
-
-"XTKaD2" = "Month";
-
-"XlOqjc" = "Time Period";
-
-"YQ1Wnb" = "Time Period";
-
-"YcEMd2" = "Total Expenditure";
-
-"ZNKfLE" = "Expenses";
-
-"Za14jD" = "Budget";
-
-"czRaIN" = "Month";
-
-"e1simm-DGV4UF" = "There are ${count} options matching ‘Year’.";
-
-"e1simm-P3jTfV" = "There are ${count} options matching ‘Day’.";
-
-"e1simm-czRaIN" = "There are ${count} options matching ‘Month’.";
-
-"e1simm-kmTpVR" = "There are ${count} options matching ‘Week’.";
-
-"eeVlqE" = "Insights Type";
-
-"gBvLZr" = "Time Period";
-
-"iDgY1G-DGV4UF" = "Just to confirm, you wanted ‘Year’?";
-
-"iDgY1G-P3jTfV" = "Just to confirm, you wanted ‘Day’?";
-
-"iDgY1G-czRaIN" = "Just to confirm, you wanted ‘Month’?";
-
-"iDgY1G-kmTpVR" = "Just to confirm, you wanted ‘Week’?";
-
-"kmTpVR" = "Week";
-
-"mM5dSQ" = "Total Income";
-
-"ocCluD-6cmEVw" = "Just to confirm, you wanted ‘Net Total’?";
-
-"ocCluD-YcEMd2" = "Just to confirm, you wanted ‘Total Expenditure’?";
-
-"ocCluD-mM5dSQ" = "Just to confirm, you wanted ‘Total Income’?";
-
-"qZQiJe" = "Income";
-
-"wfQ8VF" = "Insights Type";
-
-"zlEWQ3" = "Insights Type";
-
+/* Widget configuration. */
+"0S0EUc" = "Год";
+"1RQFcH-DGV4UF" = "Подтвердите: вы имели в виду «Год»?";
+"1RQFcH-P3jTfV" = "Подтвердите: вы имели в виду «День»?";
+"1RQFcH-czRaIN" = "Подтвердите: вы имели в виду «Месяц»?";
+"1RQFcH-kmTpVR" = "Подтвердите: вы имели в виду «Неделя»?";
+"1hyBus" = "Настройка виджета бюджета";
+"6cmEVw" = "Сальдо";
+"7qqVwM" = "Настройка виджета недавних";
+"AUFESp" = "Настройка виджета отчёта";
+"Bhhyri" = "Неделя";
+"DGV4UF" = "Год";
+"Eh1Ri6-DGV4UF" = "Вариантов для «Год»: ${count}.";
+"Eh1Ri6-P3jTfV" = "Вариантов для «День»: ${count}.";
+"Eh1Ri6-czRaIN" = "Вариантов для «Месяц»: ${count}.";
+"Eh1Ri6-kmTpVR" = "Вариантов для «Неделя»: ${count}.";
+"H5x4UP-6cmEVw" = "Вариантов для «Сальдо»: ${count}.";
+"H5x4UP-YcEMd2" = "Вариантов для «Всего расходов»: ${count}.";
+"H5x4UP-mM5dSQ" = "Вариантов для «Общая прибыль»: ${count}.";
+"Ho0bYB" = "Период отчёта";
+"JAwE5i-ZNKfLE" = "Вариантов для «Расходы»: ${count}.";
+"JAwE5i-qZQiJe" = "Вариантов для «Доходы»: ${count}.";
+"OIASDL-ZNKfLE" = "Подтвердите: вы имели в виду «Расходы»?";
+"OIASDL-qZQiJe" = "Подтвердите: вы имели в виду «Доходы»?";
+"P3jTfV" = "День";
+"QBbDzN" = "Доходы";
+"QEV7yi" = "Бюджет виджета";
+"XTKaD2" = "Месяц";
+"XlOqjc" = "Период";
+"YQ1Wnb" = "Период";
+"YcEMd2" = "Всего расходов";
+"ZNKfLE" = "Расходы";
+"Za14jD" = "Бюджет";
+"czRaIN" = "Месяц";
+"e1simm-DGV4UF" = "Вариантов для «Год»: ${count}.";
+"e1simm-P3jTfV" = "Вариантов для «День»: ${count}.";
+"e1simm-czRaIN" = "Вариантов для «Месяц»: ${count}.";
+"e1simm-kmTpVR" = "Вариантов для «Неделя»: ${count}.";
+"eeVlqE" = "Тип отчёта";
+"gBvLZr" = "Период";
+"iDgY1G-DGV4UF" = "Подтвердите: вы имели в виду «Год»?";
+"iDgY1G-P3jTfV" = "Подтвердите: вы имели в виду «День»?";
+"iDgY1G-czRaIN" = "Подтвердите: вы имели в виду «Месяц»?";
+"iDgY1G-kmTpVR" = "Подтвердите: вы имели в виду «Неделя»?";
+"kmTpVR" = "Неделя";
+"mM5dSQ" = "Общая прибыль";
+"ocCluD-6cmEVw" = "Подтвердите: вы имели в виду «Сальдо»?";
+"ocCluD-YcEMd2" = "Подтвердите: вы имели в виду «Всего расходов»?";
+"ocCluD-mM5dSQ" = "Подтвердите: вы имели в виду «Общая прибыль»?";
+"qZQiJe" = "Доходы";
+"wfQ8VF" = "Тип отчёта";
+"zlEWQ3" = "Тип отчёта";

@@ -228,7 +228,7 @@ private fun OverallCard(card: BudgetCard, money: BudgetMoney) {
     val snapshot = card.snapshot
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Overall", style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, modifier = Modifier.semantics { heading() })
+            Text(t("Overall"), style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, modifier = Modifier.semantics { heading() })
             if (card.budget.rolloverEnabled) RolloverIcon()
             Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
             Text(snapshot.overallTrailing, style = appFont(15, FontWeight.Medium), color = colors.subtitleText, maxLines = 1)
