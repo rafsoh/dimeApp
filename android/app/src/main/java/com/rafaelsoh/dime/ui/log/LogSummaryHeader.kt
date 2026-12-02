@@ -111,10 +111,11 @@ internal fun LogSummaryHeader(state: LogState, onTimeFrame: (LogTimeFrame) -> Un
 
                 BasicText(
                     buildAnnotatedString {
-                        val symbol = Money.symbol(options.currency)
+                        val layout = Money.layout(options.currency)
                         val sign = if (shown != LogTotal.Net) "" else if (total.value.signum() >= 0) "+" else "-"
-                        withStyle(SpanStyle(color = colors.subtitleText)) { append(sign + symbol) }
+                        withStyle(SpanStyle(color = colors.subtitleText)) { append(sign + layout.prefix) }
                         withStyle(SpanStyle(color = colors.primaryText)) { append(plainNumber(total.value.abs(), options.showCents && hasCents(total.value))) }
+                        withStyle(SpanStyle(color = colors.subtitleText)) { append(layout.suffix) }
                     },
                     style = appFont(65),
                     maxLines = 1,

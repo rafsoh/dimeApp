@@ -123,6 +123,17 @@ saved. When no transaction needs changing, the currency switches straight away, 
 - CSV import accepts an optional column of ISO codes. Empty cells use the main currency; codes Dime doesn't
   know are skipped and reported, never read as the main currency.
 
+## Showing amounts
+
+Where the symbol goes is the locale's decision, not the currency's: euros are "€12" in English and Irish, "12 €"
+in German, French and Spanish, and "€ 12" in Dutch. Never build an amount as `symbol + number`.
+
+- A whole amount: `MoneyFormatter.string` (Android: `Money.format`).
+- An amount built from pieces, such as a grey symbol beside the number, a sign, or a number still being typed:
+  `CurrencyLayout.of(code)` (Android: `Money.layout`). Its `prefix` and `suffix` hold the symbol and its spacing,
+  and one of them is empty. `string(number, sign:)` puts a sign in front of everything ("-$12", "-12 €"), and
+  `text(...)` on iOS gives the usual grey-symbol `Text`. `BudgetFormatter` and `InsightsFormatter` carry one.
+
 ## Future work to keep in mind
 
 - **Accounts** will each have a default currency, used only as the default for new transactions (see

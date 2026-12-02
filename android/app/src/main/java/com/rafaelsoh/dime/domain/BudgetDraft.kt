@@ -92,7 +92,7 @@ data class BudgetDraft(
 
     /** The sentence's amount: as typed while [typing] or while it's zero, else "$460" or "$12.50". */
     fun amountText(currency: String, typing: Boolean, locale: Locale = Locale.getDefault()): String {
-        if (typing || missingAmount) return Money.symbol(currency, locale) + entry.text.replace('.', java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator)
+        if (typing || missingAmount) return Money.layout(currency, locale).string(entry.text.replace('.', java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator))
         val cents = entry.amount.stripTrailingZeros().scale() > 0
         return NumberFormat.getCurrencyInstance(locale).apply {
             runCatching { this.currency = Currency.getInstance(currency) }

@@ -119,7 +119,7 @@ internal fun NumberPad(
 private fun KeyText(text: String) = Text(text, style = appFont(34), color = Dime.colors.primaryText)
 
 /**
- * iOS `NumberPadTextView`: the currency symbol in grey, then the amount, shrinking to fit. Decimal-point entry
+ * iOS `NumberPadTextView`: the amount with the currency symbol in grey, placed as the locale writes it, shrinking to fit. Decimal-point entry
  * has its delete button beside it.
  */
 @Composable
@@ -129,8 +129,10 @@ internal fun AmountDisplay(entry: AmountEntry, currency: String, onEntryChange: 
     Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxWidth()) {
         BasicText(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = colors.subtitleText)) { append(Money.symbol(currency)) }
+                val layout = Money.layout(currency)
+                withStyle(SpanStyle(color = colors.subtitleText)) { append(layout.prefix) }
                 append(entry.text.replace('.', decimalSeparator))
+                withStyle(SpanStyle(color = colors.subtitleText)) { append(layout.suffix) }
             },
             style = appFont(50).copy(color = colors.primaryText, textAlign = TextAlign.Center),
             maxLines = 1,

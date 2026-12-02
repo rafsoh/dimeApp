@@ -286,14 +286,15 @@ private fun OverIcon() = Image(
     modifier = Modifier.size(18.dp),
 )
 
-/** iOS `BudgetAmountText`: the symbol in grey, then the amount, shrinking to fit. */
+/** iOS `BudgetAmountText`: the amount with its symbol in grey, placed as the locale writes it, shrinking to fit. */
 @Composable
 internal fun BudgetAmountText(amount: BigDecimal, money: BudgetMoney, size: Int, modifier: Modifier = Modifier) {
     val colors = Dime.colors
     BasicText(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = colors.subtitleText)) { append(money.symbol) }
+            withStyle(SpanStyle(color = colors.subtitleText)) { append(money.layout.prefix) }
             append(money.number(amount))
+            withStyle(SpanStyle(color = colors.subtitleText)) { append(money.layout.suffix) }
         },
         style = appFont(size, FontWeight.SemiBold).copy(color = colors.primaryText),
         maxLines = 1,
