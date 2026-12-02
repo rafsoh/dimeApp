@@ -505,9 +505,6 @@ struct LogInsightsView: View {
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountSymbol = ""
     @State private var balances = AccountBalancesSummary()
-    /// The account whose card is picked, or nil for every account together.
-    @State private var pickedAccountKey: String?
-
     /// `insightsType` for Balances mode, after Net Total (1), Total Income (2) and Total Spent (3).
     static let balancesType = 4
 
@@ -524,13 +521,8 @@ struct LogInsightsView: View {
         showsBalances && !accounts.isEmpty
     }
 
-    var pickedAccount: AccountChoice? {
-        guard showsAccountCards, let pickedAccountKey else { return nil }
-        return accountChoices.first { $0.key == pickedAccountKey }
-    }
-
     var shownBalance: MoneyTotal {
-        pickedAccount.map { balances.balance(of: $0) } ?? balances.total
+        balances.total
     }
 
     var netTotal: (value: Double, positive: Bool) {
@@ -643,14 +635,11 @@ struct LogInsightsView: View {
         VStack(spacing: -3) {
             VStack(spacing: 4) {
                 if showsBalances {
-                    // An account's name as it was given, or "Net worth" for every account together.
-                    Text(pickedAccount?.name ?? String(localized: "Net worth"))
+                    Text("Net worth")
                         .font(.app(.title3, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                         .lineLimit(1)
                         .frame(minHeight: 36)
-                        .id(pickedAccount?.key)
-                        .transition(.opacity)
                 } else {
                     HStack(spacing: 8) {
                         Text(LocalizedStringKey(headingText))
@@ -701,7 +690,7 @@ struct LogInsightsView: View {
             }
 
             if showsAccountCards {
-                AccountBalanceCards(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents, pickedKey: $pickedAccountKey)
+                AccountBalanceCards(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
                     .opacity(loadedKey?.balances == true ? 1 : 0)
                     .padding(.top, 14)
                     // Edge to edge, so the cards scroll from under the screen's edges.
@@ -766,7 +755,6 @@ struct LogInsightsView: View {
         .padding([.bottom, .horizontal], 20)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(height: widgetHeight)
-        .animation(.easeInOut(duration: 0.2), value: pickedAccountKey)
         .task(id: summaryKey) {
             await loadSummary()
         }
@@ -820,9 +808,6 @@ struct LogInsightsView: View {
     @ViewBuilder
     func menuOption(_ title: LocalizedStringKey, systemImage: String, type: Int) -> some View {
         Button {
-            if type == Self.balancesType && !showsBalances {
-                pickedAccountKey = nil
-            }
             insightsType = type
         } label: {
             if displayType == type {
@@ -842,15 +827,14 @@ struct LogInsightsView: View {
     }
 }
 
-/// The log header's account cards in Balances mode, one for each account. Picking one shows its balance in the
-/// header; picking it again goes back to every account together. The cards sit centred when they all fit, and
+/// The log header's account cards in Balances mode, one for each account, showing its balance.
+/// The cards sit centred when they all fit, and
 /// scroll when they don't.
 private struct AccountBalanceCards: View {
     let choices: [AccountChoice]
     let balances: AccountBalancesSummary
     let currencyCode: String
     let showCents: Bool
-    @Binding var pickedKey: String?
 
     /// The same for every card, whatever its amount, so the row stays even.
     @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 132
@@ -887,43 +871,34 @@ private struct AccountBalanceCards: View {
     }
 
     private func card(for choice: AccountChoice) -> some View {
-        let isPicked = pickedKey == choice.key
         let balance = balances.balance(of: choice).value
         let isNegative = balance <= -0.005
         let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(balance), currencyCode: currencyCode, showCents: showCents)
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
-        return Button {
-            UISelectionFeedbackGenerator().selectionChanged()
-            pickedKey = isPicked ? nil : choice.key
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    AccountIconView(symbol: choice.symbol)
-                        .font(.app(.caption, weight: .semibold))
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                AccountIconView(symbol: choice.symbol)
+                    .font(.app(.caption, weight: .semibold))
 
-                    Text(choice.name)
-                        .font(.app(.footnote, weight: .semibold))
-                        .lineLimit(1)
-                }
-                .foregroundColor(isPicked ? Color.PrimaryBackground.opacity(0.7) : Color.SubtitleText)
-
-                Text(amount)
-                    .font(.app(.title3, weight: .semibold))
-                    .foregroundColor(isNegative ? Color.AlertRed : isPicked ? Color.PrimaryBackground : Color.PrimaryText)
+                Text(choice.name)
+                    .font(.app(.footnote, weight: .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(width: cardWidth, alignment: .leading)
-            .background(shape.fill(isPicked ? Color.PrimaryText : Color.SecondaryBackground))
-            .contentShape(shape)
+            .foregroundColor(Color.SubtitleText)
+
+            Text(amount)
+                .font(.app(.title3, weight: .semibold))
+                .foregroundColor(isNegative ? Color.AlertRed : Color.PrimaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(width: cardWidth, alignment: .leading)
+        .background(shape.fill(Color.SecondaryBackground))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(choice.name), \(amount)"))
-        .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
     }
 }
 
