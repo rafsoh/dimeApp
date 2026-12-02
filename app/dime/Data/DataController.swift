@@ -806,7 +806,7 @@ class DataController: ObservableObject {
                 }
             }
 
-            if let error = loadStoreRetryingOnce() {
+            if let error = loadStoreRetrying(after: [1]) {
                 storeFailedToLoad(error)
             }
         }
@@ -947,8 +947,9 @@ class DataController: ObservableObject {
         return loadError
     }
 
-    /// Loads the store, and in the app once more a second later if that fails. Returns the error when it still can't.
-    private func loadStoreRetryingOnce() -> NSError? {
+    /// Loads the store, and in the app tries again after each of `delays` while it fails. Returns the error when
+    /// it still can't.
+    private func loadStoreRetrying(after delays: [TimeInterval]) -> NSError? {
         guard let firstError = loadStore() else {
             return nil
         }
@@ -957,20 +958,33 @@ class DataController: ObservableObject {
             return firstError
         }
 
-        // Another process holding the file, or finishing what it was doing with it, often lets go within
-        // a moment. One more attempt is cheaper than a launch that shows nothing.
-        Thread.sleep(forTimeInterval: 1)
+        var lastError = firstError
 
-        if let secondError = loadStore() {
-            return secondError
+        // Another process holding the file, or finishing what it was doing with it, usually lets go within moments
+        // (DIME-IOS-2S: 256 at launch, open on the retry a second later on one iPhone, three failed taps of Try
+        // Again on another). Off the main thread these attempts cost nothing but the wait.
+        for (index, delay) in delays.enumerated() {
+            // A full device stays full until the person frees space.
+            guard !DataIntegrityLog.isOutOfSpace(lastError) else {
+                break
+            }
+
+            Thread.sleep(forTimeInterval: delay)
+
+            guard let error = loadStore() else {
+                DataIntegrityLog.capture(
+                    firstError,
+                    message: "Persistent store loaded on the second attempt",
+                    numbers: ["attempt": index + 2],
+                    flags: ["migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled]
+                )
+                return nil
+            }
+
+            lastError = error
         }
 
-        DataIntegrityLog.capture(
-            firstError,
-            message: "Persistent store loaded on the second attempt",
-            flags: ["migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled]
-        )
-        return nil
+        return lastError
     }
 
     /// Asks iCloud about the account, then migrates and loads the store, off the main thread. The window shows
@@ -1000,7 +1014,7 @@ class DataController: ObservableObject {
                 }
             }
 
-            let error = loadStoreRetryingOnce()
+            let error = loadStoreRetrying(after: [0.5, 1, 2, 4])
 
             DispatchQueue.main.async {
                 self.finishOpeningStore(error: error, startedAt: startedAt)
@@ -1201,6 +1215,23 @@ class DataController: ObservableObject {
         SHA256.hash(data: Data("dime.\(recordName)".utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Whether files protected until first unlock can be read. Set by the app (UIApplication isn't available to
+    /// extensions); nil means unknown. Main thread.
+    static var isProtectedDataAvailable: (() -> Bool)?
+    /// Domain and code of load failures already sent this launch: Try Again and the automatic retries repeat them.
+    private var reportedLoadFailures: Set<String> = []
+
+    /// Tries again after a failed open, when something that can stop one may have changed: the device was unlocked,
+    /// or Dime came back to the foreground. Main thread.
+    func retryLoadingStoreIfItFailed(trigger: String) {
+        guard storeLoadFailure != nil, storeActivity == .ready else {
+            return
+        }
+
+        DataIntegrityLog.breadcrumb("retrying a store that failed to open", tokens: ["trigger": trigger], persist: true)
+        retryLoadingStore()
+    }
+
     private func storeFailedToLoad(_ error: NSError) {
         logger.error("Loading the persistent store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
         storeLoadFailure = StoreLoadFailure(domain: error.domain, code: error.code, isOutOfSpace: DataIntegrityLog.isOutOfSpace(error))
@@ -1225,16 +1256,27 @@ class DataController: ObservableObject {
         numbers["fileBytes"] = facts.bytes
         numbers["walBytes"] = facts.walBytes
         numbers["snapshotCount"] = facts.snapshotCount
+        var flags = [
+            "migrationNeeded": migrationNeededAtLaunch,
+            "cloudKit": isCloudKitSyncEnabled,
+            "fileExists": facts.exists,
+            "outOfSpace": DataIntegrityLog.isOutOfSpace(error)
+        ]
+        // Before the first unlock after a restart the file can't be read; DIME-IOS-2S didn't say either way.
+        if Thread.isMainThread, let isProtectedDataAvailable = Self.isProtectedDataAvailable {
+            flags["protectedData"] = isProtectedDataAvailable()
+        }
+
+        guard reportedLoadFailures.insert("\(error.domain).\(error.code)").inserted else {
+            DataIntegrityLog.breadcrumb("persistent store failed to load again", numbers: ["code": error.code], flags: flags, tokens: ["domain": error.domain])
+            return
+        }
+
         DataIntegrityLog.capture(
             error,
             message: "Persistent store failed to load",
             numbers: numbers,
-            flags: [
-                "migrationNeeded": migrationNeededAtLaunch,
-                "cloudKit": isCloudKitSyncEnabled,
-                "fileExists": facts.exists,
-                "outOfSpace": DataIntegrityLog.isOutOfSpace(error)
-            ]
+            flags: flags
         )
     }
 

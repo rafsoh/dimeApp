@@ -44,6 +44,9 @@ struct dimeApp: App {
         // Before the store opens, so a migration failure is reported with the crash that follows it.
         SentryBootstrap.start()
 
+        // Read when the store fails to open, so the report says whether the device was still locked.
+        DataController.isProtectedDataAvailable = { UIApplication.shared.isProtectedDataAvailable }
+
         let dataController = DataController.shared
 //        let dataController = DataController()
         let unlockManager = UnlockManager(dataController: dataController)
@@ -78,6 +81,15 @@ struct dimeApp: App {
         // link the widgets use, so app lock and the add sheet behave the same way.
         NewExpenseLauncher.open = {
             UIApplication.shared.open(NewExpenseLauncher.url)
+        }
+
+        // A store that failed to open gets another try once the device is unlocked or Dime comes back, so the
+        // person isn't left on the error screen when what stopped it has passed (DIME-IOS-2S).
+        NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { _ in
+            DataController.shared.retryLoadingStoreIfItFailed(trigger: "unlocked")
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            DataController.shared.retryLoadingStoreIfItFailed(trigger: "foreground")
         }
     }
 }
