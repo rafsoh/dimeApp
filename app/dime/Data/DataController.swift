@@ -2068,7 +2068,10 @@ class DataController: ObservableObject {
     private func insertOccurrence(of transaction: Transaction, on date: Date, carriesRecurrence: Bool) -> Transaction {
         let occurrence = Transaction(context: container.viewContext)
         occurrence.note = transaction.wrappedNote
-        occurrence.category = transaction.category
+        // Each leg of a recurring transfer logs its own occurrence; the two pair up under an id worked out
+        // from the transfer and the date, so neither leg has to wait for the other to sync.
+        occurrence.transferID = transaction.transferID.map { Self.occurrenceTransferID(of: $0, on: date) }
+        occurrence.category = transaction.isTransfer ? nil : transaction.category
         occurrence.account = transaction.account
         occurrence.amount = transaction.wrappedAmount
         // A missing currency would follow later changes of the main currency, so new rows always name one.
@@ -2094,9 +2097,38 @@ class DataController: ObservableObject {
         }
 
         // Queued for a category once it's saved, unless the user left the recurring one without a category.
-        autoCategoryQueue.addOccurrence(occurrence, of: transaction)
+        if !occurrence.isTransfer {
+            autoCategoryQueue.addOccurrence(occurrence, of: transaction)
+        }
 
         return occurrence
+    }
+
+    /// The transfer id both legs of a recurring transfer's occurrence on `date` share. The same on every
+    /// device, so legs logged separately, even on different devices, still make one transfer.
+    static func occurrenceTransferID(of transferID: UUID, on date: Date) -> UUID {
+        let seed = "\(transferID.uuidString)|\(Int64(date.timeIntervalSinceReferenceDate.rounded()))"
+        var bytes = Array(SHA256.hash(data: Data(seed.utf8)).prefix(16))
+        // Marked as a name-based UUID (version 5 layout, RFC 4122 variant).
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+
+    /// Stops a transaction recurring, and both legs of a recurring transfer, so neither keeps logging its side.
+    func stopRecurring(_ transaction: Transaction) {
+        guard !transaction.isGone else {
+            return
+        }
+
+        transaction.recurringType = 0
+
+        if let counterpart = transaction.transferCounterpart, !counterpart.isGone {
+            counterpart.recurringType = 0
+        }
+
+        save()
     }
 
     func updateRecurringTransactions() {
@@ -2108,7 +2140,7 @@ class DataController: ObservableObject {
 
         var loggedIDs = Set<UUID>()
 
-        for transaction in results(for: fetchRequestForRecurringTransactions()) {
+        for transaction in results(for: fetchRequestForRecurringTransactions(includingTransfers: true)) {
             // Sync could duplicate a recurring transaction under the same id. Once one copy has logged an
             // occurrence, retire the other copies instead of letting each of them log it again.
             if let id = transaction.id, loggedIDs.contains(id) {
@@ -2516,8 +2548,11 @@ class DataController: ObservableObject {
     /// With `editing`, that transaction becomes one of the legs: a transfer keeps its id, an ordinary transaction
     /// becomes the outgoing leg of a new transfer. A missing other leg is recreated, so a transfer that lost
     /// its other half ends up whole again.
+    ///
+    /// A recurring transfer repeats on both legs, and occurrences already due are logged straight away, each
+    /// as a transfer of its own and told to `inserted`.
     @discardableResult
-    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String) -> (outgoing: Transaction, incoming: Transaction) {
+    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
         let context = container.viewContext
         let transferID = leg?.transferID ?? UUID()
         let counterpart = leg?.transferCounterpart
@@ -2557,10 +2592,15 @@ class DataController: ObservableObject {
             transaction.currencyCode = currencyCode
             setDate(date, on: transaction)
 
-            // Transfers don't repeat: the legs would each log their own occurrences.
-            transaction.recurringType = 0
-            transaction.recurringCoefficient = 1
-            transaction.onceRecurring = false
+            // Both legs carry the recurrence, and each logs its own side of every occurrence.
+            transaction.recurringType = Int16(repeatType)
+            transaction.recurringCoefficient = Int16(max(1, repeatCoefficient))
+            transaction.onceRecurring = repeatType > 0
+        }
+
+        if repeatType > 0 {
+            updateRecurringTransaction(transaction: outgoing, inserted: inserted)
+            updateRecurringTransaction(transaction: incoming, inserted: inserted)
         }
 
         save()
@@ -2588,10 +2628,12 @@ class DataController: ObservableObject {
 
     // fetching
 
-    // Transfers never repeat, but a leg could reach here from an older backup or a bad sync; it must not log copies.
-    func fetchRequestForRecurringTransactions() -> NSFetchRequest<Transaction> {
+    /// Transactions that still repeat. Recurring transfers are only logged, never counted as charges, so they're
+    /// left out unless `includingTransfers`.
+    func fetchRequestForRecurringTransactions(includingTransfers: Bool = false) -> NSFetchRequest<Transaction> {
         let itemRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        itemRequest.predicate = TransferPredicate.excluding(NSPredicate(format: "%K > %i", #keyPath(Transaction.recurringType), 0))
+        let recurring = NSPredicate(format: "%K > %i", #keyPath(Transaction.recurringType), 0)
+        itemRequest.predicate = includingTransfers ? recurring : TransferPredicate.excluding(recurring)
         return itemRequest
     }
 
