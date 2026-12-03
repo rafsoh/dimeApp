@@ -1259,11 +1259,7 @@ struct TransactionView: View {
 
             editedTransaction.account = account.account
 
-            if note.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
-                editedTransaction.note = category?.wrappedName ?? ""
-            } else {
-                editedTransaction.note = note.trimmingCharacters(in: .whitespaces)
-            }
+            editedTransaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
             // Only a category changed on this page is saved, so one Apple Intelligence filed while the page
             // was open stays. Assigned even when nil, so an edit can remove the category.
@@ -1333,11 +1329,7 @@ struct TransactionView: View {
 
         let transaction = Transaction(context: moc)
 
-        if note.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
-            transaction.note = category?.wrappedName ?? ""
-        } else {
-            transaction.note = note.trimmingCharacters(in: .whitespaces)
-        }
+        transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
         transaction.income = income
 
