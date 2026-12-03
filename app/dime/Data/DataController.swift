@@ -172,6 +172,16 @@ final class CloudSyncStatus: ObservableObject {
     @Published private var accountStatus: CKAccountStatus?
     @Published private var problems: [NSPersistentCloudKitContainer.EventType: Problem] = [:]
     @Published private var eventsInProgress: [UUID: NSPersistentCloudKitContainer.EventType] = [:]
+    /// Whether the last import that finished failed, so the window's status doesn't say "Up to date" after it.
+    private(set) var lastImportFailed = false
+
+    /// Whether CloudKit is importing changes from iCloud right now: what the window's "Syncing" status shows.
+    var isImporting: AnyPublisher<Bool, Never> {
+        $eventsInProgress
+            .map { $0.values.contains(.import) }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
     @Published private(set) var uploadBacklog: UploadBacklog
     @Published var uploadAlert: UploadAlert?
 
@@ -390,7 +400,12 @@ final class CloudSyncStatus: ObservableObject {
             return
         }
 
-        eventsInProgress[event.identifier] = nil
+        if event.type == .import {
+            lastImportFailed = !event.succeeded
+        }
+
+        // Last, so whoever watches progress already sees how the import ended.
+        defer { eventsInProgress[event.identifier] = nil }
 
         if event.succeeded {
             problems[event.type] = nil
