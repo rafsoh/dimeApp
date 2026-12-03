@@ -604,7 +604,9 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(transaction.amount, 12.5)
         XCTAssertEqual(transaction.currencyCode, mainCurrency)
         XCTAssertEqual(transaction.category, category)
-        XCTAssertEqual(transaction.note, "Shortcut test")
+        // An empty note stays empty; the title shows the category's name, so it follows a rename.
+        XCTAssertEqual(transaction.note, "")
+        XCTAssertEqual(transaction.displayTitle, "Shortcut test")
         XCTAssertNil(transaction.account)
         XCTAssertEqual(transaction.recurringType, 2)
         XCTAssertTrue(transaction.onceRecurring)
