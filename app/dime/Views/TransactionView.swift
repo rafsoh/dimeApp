@@ -536,7 +536,10 @@ struct TransactionView: View {
                     recordPageHeight(height)
                 }
                 .onTapGesture {
-                    self.hideKeyboard()
+                    // Only when the note has the keyboard: resigning waits for the keyboard's pending work (DIME-IOS-33).
+                    if textFieldFocused {
+                        self.hideKeyboard()
+                    }
                 }
                 .confirmationSheet(
                     isPresented: $deleteMode,
@@ -1620,6 +1623,9 @@ struct NoteView: View {
                     TextField("Note", text: $note, prompt: Text("Note").foregroundColor(Color.SubtitleText.opacity(0.6)))
                         .onReceive(Just(note)) { _ in limitText(characterLimit) }
                         .focused($textFocused)
+                        // Dime suggests notes of its own above the field. The system's autocorrection made the
+                        // keyboard wait for its candidates when closing, freezing the page for seconds (DIME-IOS-33).
+                        .autocorrectionDisabled()
                         .submitLabel(.done)
                         .onSubmit {
                             textFocused = false

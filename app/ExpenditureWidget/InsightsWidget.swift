@@ -41,11 +41,12 @@ struct InsightsProvider: IntentTimelineProvider {
     }
 
     func getTimeline(for configuration: InsightsWidgetConfigurationIntent, in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+        DataController.shared.refreshRecordsForWidget()
         let loaded = loadData(type: configuration.duration, income: configuration.income == .income)
 
         let entry = InsightsWidgetEntry(date: Date(), amount: loaded.amount, duration: configuration.duration, maximum: loaded.maximum, dates: loaded.dates, dictionary: loaded.dateDictionary, numberOfDays: loaded.numberOfDays, average: loaded.average, categories: loaded.categories, income: configuration.income == .income, conversion: loaded.report)
 
-        let timeline = Timeline(entries: [entry], policy: .atEnd)
+        let timeline = Timeline(entries: [entry], policy: .after(DataController.nextWidgetRefresh()))
 
         completion(timeline)
     }

@@ -40,7 +40,8 @@ struct BudgetWidgetProvider: IntentTimelineProvider {
     }
 
     func getTimeline(for configuration: BudgetWidgetConfigurationIntent, in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        completion(Timeline(entries: [entry(for: configuration)], policy: .atEnd))
+        DataController.shared.refreshRecordsForWidget()
+        completion(Timeline(entries: [entry(for: configuration)], policy: .after(DataController.nextWidgetRefresh())))
     }
 
     private func entry(for configuration: BudgetWidgetConfigurationIntent) -> BudgetWidgetEntry {
