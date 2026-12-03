@@ -116,6 +116,9 @@ struct AccountIconKeyboard: UIViewRepresentable {
         /// time the icons show.
         private static var systemPadding: CGFloat?
         private var observer: NSObjectProtocol?
+        /// Whether the icons' height was already corrected while they show. Reloading the input views posts
+        /// another frame change, and correcting on each one fed back into itself and hung the app (DIME-IOS-2M).
+        private var correctedWhileShowing = false
 
         init(isActive: Binding<Bool>) {
             self.isActive = isActive
@@ -132,6 +135,7 @@ struct AccountIconKeyboard: UIViewRepresentable {
         }
 
         func focusChanged(_ focused: Bool) {
+            correctedWhileShowing = false
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.isActive.wrappedValue != focused else { return }
                 self.isActive.wrappedValue = focused
@@ -165,9 +169,15 @@ struct AccountIconKeyboard: UIViewRepresentable {
                 return
             }
 
-            // The icons are showing: learn what the system added below them, and if the guess was off, correct it once.
-            Self.systemPadding = height - keyboard.frame.height
-            let corrected = iconsHeight(padding: height - keyboard.frame.height)
+            // The icons are showing: learn what the system added below them, and if the guess was off, correct it
+            // once. Only once: the reload below posts another frame change.
+            guard !correctedWhileShowing else { return }
+            correctedWhileShowing = true
+
+            let padding = height - keyboard.frame.height
+            guard padding >= 0, padding < 200 else { return }
+            Self.systemPadding = padding
+            let corrected = iconsHeight(padding: padding)
 
             if abs(corrected - keyboard.frame.height) > 1 {
                 keyboard.frame.size.height = corrected
@@ -830,6 +840,8 @@ struct AccountEditorSheet: View {
     /// The icon picked here. Until one is, a new account's icon follows its name.
     @State private var pickedSymbol: String?
     @State private var showingIcons = false
+    /// Raised after an icon is picked, so the name's keyboard comes back in place of the icons.
+    @State private var nameFocusRequest = 0
     @State private var toastTitle = ""
     @State private var showToast = false
 
@@ -896,7 +908,7 @@ struct AccountEditorSheet: View {
             Spacer(minLength: 16)
 
             HStack(spacing: 10) {
-                NormalTextField(text: $name, placeholder: String(localized: "Account Name"), autofocus: true, action: save)
+                NormalTextField(text: $name, placeholder: String(localized: "Account Name"), autofocus: true, focusRequest: nameFocusRequest, action: save)
                     .foregroundColor(Color.PrimaryText)
                     .padding(.horizontal, 18)
                     .frame(height: 50)
@@ -964,6 +976,13 @@ struct AccountEditorSheet: View {
             AccountIconKeyboard(isActive: $showingIcons, selection: symbol) { picked in
                 withAnimation(.easeOut(duration: 0.15)) {
                     pickedSymbol = picked
+                }
+                // There's one icon to pick, so once the choice has shown the icons give way to the name's
+                // keyboard. People expected the icons to close after a pick.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    if showingIcons {
+                        nameFocusRequest += 1
+                    }
                 }
             }
             .frame(width: 0, height: 0)

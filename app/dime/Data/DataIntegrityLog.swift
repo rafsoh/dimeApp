@@ -214,6 +214,15 @@ enum DataIntegrityLog {
         logger.notice("\(record.message, privacy: .public) \(numbers, privacy: .public) \(flags, privacy: .public) \(tokens, privacy: .public) \(record.failureChain ?? "", privacy: .public)")
     }
 
+    /// One Sentry issue per message, and per error under it, for events that name no fingerprint.
+    static func defaultFingerprint(message: String, domain: String?, code: Int?) -> [String] {
+        var fingerprint = ["data-integrity", message]
+        if let domain, let code {
+            fingerprint += [domain, String(code)]
+        }
+        return fingerprint
+    }
+
     #if canImport(Sentry)
     private static func send(_ record: PendingRecord) {
         if record.capture {
@@ -222,9 +231,10 @@ enum DataIntegrityLog {
                 for (key, value) in record.tags ?? [:] {
                     scope.setTag(value: value, key: key)
                 }
-                if let fingerprint = record.fingerprint {
-                    scope.setFingerprint(fingerprint)
-                }
+                // Without a fingerprint Sentry groups these by the thread's stack, which is the same for every
+                // integrity event, so data-loss events sat inside "CloudKit sync failed" (DIME-IOS-2J). Each
+                // message, and each error under it, gets its own issue.
+                scope.setFingerprint(record.fingerprint ?? defaultFingerprint(message: record.message, domain: record.failureDomain, code: record.failureCode))
             }
 
             if let domain = record.failureDomain, let code = record.failureCode {

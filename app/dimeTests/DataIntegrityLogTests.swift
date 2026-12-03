@@ -146,6 +146,27 @@ final class DataIntegrityLogTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(UploadBacklog.self, from: data), backlog)
     }
 
+    // Without its own fingerprint, every integrity event shared one stack-based group (DIME-IOS-2J).
+    func testEventsWithoutAFingerprintAreGroupedByMessage() {
+        let loss = DataIntegrityLog.defaultFingerprint(message: "Store emptied unexpectedly", domain: nil, code: nil)
+        let stall = DataIntegrityLog.defaultFingerprint(message: "iCloud uploads stalled", domain: nil, code: nil)
+        XCTAssertNotEqual(loss, stall)
+        XCTAssertEqual(
+            DataIntegrityLog.defaultFingerprint(message: "Backup failed", domain: "NSCocoaErrorDomain", code: 640),
+            ["data-integrity", "Backup failed", "NSCocoaErrorDomain", "640"]
+        )
+    }
+
+    func testWidgetsRefreshJustAfterTheNextMidnight() {
+        let calendar = Calendar.current
+        let evening = calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 23, minute: 50))!
+        let refresh = DataController.nextWidgetRefresh(after: evening)
+        XCTAssertEqual(calendar.component(.day, from: refresh), 1)
+        XCTAssertEqual(calendar.component(.month, from: refresh), 12)
+        XCTAssertEqual(calendar.component(.hour, from: refresh), 0)
+        XCTAssertLessThan(refresh.timeIntervalSince(evening), 15 * 60)
+    }
+
     func testEventContextDoesNotUseSentrysTypeKey() {
         XCTAssertEqual(DataIntegrityLog.eventContextKey("type"), "eventType")
         XCTAssertEqual(DataIntegrityLog.eventContextKey("domain"), "domain")

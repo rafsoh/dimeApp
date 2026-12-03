@@ -5722,3 +5722,27 @@ extension DataController {
     }
 }
 #endif
+
+// MARK: - Widgets
+
+extension DataController {
+    /// Makes the widget extension read every record fresh. iOS keeps the extension running between timelines,
+    /// and its context kept the values it had read, while the app changed them: a widget's net total stayed
+    /// wrong after entries were added or edited, until the extension happened to be stopped (support, Dec 3).
+    func refreshRecordsForWidget() {
+        let context = container.viewContext
+        context.performAndWait {
+            context.stalenessInterval = 0
+            context.refreshAllObjects()
+        }
+    }
+
+    /// When a widget's figures next change without anything being logged: just after midnight, when a new day,
+    /// week, month or year can start. With only "at the end" of a timeline dated now, a month's total could
+    /// carry over into the next month until iOS chose to refresh.
+    static func nextWidgetRefresh(after date: Date = .now) -> Date {
+        let midnight = Calendar.current.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime)
+            ?? date.addingTimeInterval(24 * 60 * 60)
+        return midnight.addingTimeInterval(60)
+    }
+}
