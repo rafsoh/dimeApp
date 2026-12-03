@@ -1628,8 +1628,7 @@ struct SingleTransactionView: View {
             .contextMenu {
                 if transaction.recurringType > 0 {
                     Button {
-                        transaction.recurringType = 0
-                        dataController.save()
+                        dataController.stopRecurring(transaction)
                     } label: {
                         Label("Stop Recurring", systemImage: "xmark")
                     }
@@ -1742,8 +1741,7 @@ struct SingleTransactionView: View {
             if future, transaction.wrappedDate < Date.now, transaction.recurringType > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                     withAnimation(.easeInOut(duration: 0.5)) {
-                        transaction.recurringType = 0
-                        dataController.save()
+                        dataController.stopRecurring(transaction)
                     }
                 }
             } else {
@@ -1913,8 +1911,7 @@ struct DeleteTransactionAlert: View {
 
                             if stopRecurring {
                                 withAnimation(.easeInOut(duration: 0.5)) {
-                                    unwrappedToDelete.recurringType = 0
-                                    dataController.save()
+                                    dataController.stopRecurring(unwrappedToDelete)
                                 }
                             } else {
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -1963,7 +1960,8 @@ struct FilteredRecurringView: View {
         let recurringPredicate = NSPredicate(format: "%K = %d", #keyPath(Transaction.onceRecurring), true)
         let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
 
-        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate, TransferPredicate.excluded])
+        // Recurring transfers too; the list shows each once.
+        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate])
 
         _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
