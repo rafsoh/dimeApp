@@ -25,11 +25,6 @@ struct CategoryView: View {
 
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order)], predicate: NSPredicate(format: "income = %d", false)) private var expenseCategories: FetchedResults<Category>
 
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
-    @State var positive = false
-
     var body: some View {
         switch mode {
         case .settings:
@@ -46,7 +41,7 @@ struct CategoryView: View {
     }
 
     private var content: some View {
-        CategoryListView(income: $income, mode: mode, showToast: $showToast, toastTitle: $toastTitle, toastImage: $toastImage, positive: $positive)
+        CategoryListView(income: $income, mode: mode)
             .bottomBar {
                 HStack(spacing: 12) {
                     if incomeTracking {
@@ -121,16 +116,6 @@ struct CategoryListView: View {
 
     // edit mode
     @State private var toEdit: Category?
-
-    // toasts
-    @Binding var showToast: Bool
-    @Binding var toastTitle: String
-    @Binding var toastImage: String
-    @Binding var positive: Bool
-
-    var toastColor: Color {
-        positive ? Color.IncomeGreen : Color.AlertRed
-    }
 
     var sectionHeader: LocalizedStringKey {
         if income {
@@ -349,12 +334,6 @@ struct CategoryListView: View {
             }
         }
         .background(Color.PrimaryBackground)
-        .overlay(alignment: .top) {
-            if showToast {
-                GlassToast(title: toastTitle, systemImage: toastImage, color: toastColor)
-                    .padding(.top, 8)
-            }
-        }
         // In Settings the page header shows the title, and the bar only appears on the iPhone Duo for its back button.
         .navigationTitle(mode == .settings ? Text(verbatim: "") : Text("Categories"))
         .navigationBarTitleDisplayMode(.inline)
@@ -372,7 +351,6 @@ struct CategoryListView: View {
         }
         #endif
         .tint(Color.PrimaryText)
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .diagnosedSheet("deleteCategory", item: $toDelete) { category in
             DeleteCategoryAlert(toDelete: category, deleted: .constant(false))
         }
@@ -380,26 +358,16 @@ struct CategoryListView: View {
             toEdit = nil
         }) { category in
             if #available(iOS 16.0, *) {
-                EditCategoryAlert(toEdit: category, showRootToast: $showToast, rootToastTitle: $toastTitle, rootToastImage: $toastImage, positive: $positive, bottomSpacers: false)
+                EditCategoryAlert(toEdit: category, bottomSpacers: false)
                     .presentationDetents([.height(300)])
                     .presentationDragIndicator(.hidden)
             } else {
-                EditCategoryAlert(toEdit: category, showRootToast: $showToast, rootToastTitle: $toastTitle, rootToastImage: $toastImage, positive: $positive, bottomSpacers: true)
-            }
-        }
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
+                EditCategoryAlert(toEdit: category, bottomSpacers: true)
             }
         }
         .onChange(of: showSuggestions) { newValue in
             if !newValue {
-                toastTitle = "Suggestions Hidden"
-                toastImage = "eye.slash"
-                showToast = true
-                positive = true
+                Toasts.shared.show(.done("Suggestions Hidden", systemImage: "eye.slash"))
             }
         }
     }
@@ -437,16 +405,12 @@ struct CategoryListView: View {
         }
     }
 
-    init(income: Binding<Bool>, mode: CategoryViewMode, showToast: Binding<Bool>, toastTitle: Binding<String>, toastImage: Binding<String>, positive: Binding<Bool>) {
+    init(income: Binding<Bool>, mode: CategoryViewMode) {
         _categories = FetchRequest<Category>(sortDescriptors: [
             SortDescriptor(\.order)
         ], predicate: NSPredicate(format: "income = %d", income.wrappedValue))
 
         _income = income
-        _showToast = showToast
-        _toastTitle = toastTitle
-        _toastImage = toastImage
-        _positive = positive
         self.mode = mode
     }
 }
@@ -481,16 +445,7 @@ struct NewCategoryAlert: View {
         case emoji, name
     }
 
-    // toasts
     @State var outcome = CategoryError.none
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
-    @State var positive = false
-
-    var toastColor: Color {
-        positive ? Color.IncomeGreen : Color.AlertRed
-    }
 
     var addButtonDisabled: Bool {
         return newName.trimmingCharacters(in: .whitespacesAndNewlines) == "" || newEmoji == ""
@@ -513,9 +468,7 @@ struct NewCategoryAlert: View {
             }
             .frame(height: 44)
             .overlay {
-                if showToast {
-                    GlassToast(title: toastTitle, systemImage: toastImage, color: toastColor)
-                } else if budgetMode {
+                if budgetMode {
                     CategoryEditorTitle(title: "Expense Category")
                 } else if !incomeTracking {
                     CategoryEditorTitle(title: income ? "Income Category" : "Expense Category")
@@ -599,14 +552,6 @@ struct NewCategoryAlert: View {
         .frame(maxHeight: bottomSpacers ? 350 : .infinity, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .sheetBackground()
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .onChange(of: customSelectedColor) { _ in
             selectedColour = customSelectedColor.toHex() ?? "#FFFFFF"
         }
@@ -642,40 +587,31 @@ struct NewCategoryAlert: View {
 
             switch outcome {
             case .incomplete:
-                toastTitle = "Incomplete Entry"
-                toastImage = "questionmark.app"
+                Toasts.shared.showProblem("Incomplete Entry", systemImage: "questionmark.app")
             case .missingEmoji:
-                toastTitle = "Missing Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Missing Emoji", systemImage: "person.fill")
 
                 focusedField = .emoji
             case .missingName:
-                toastTitle = "Missing Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
 
                 focusedField = .name
             case .duplicate:
-                toastTitle = "Duplicate Found"
-                toastImage = "externaldrive"
+                Toasts.shared.showProblem("Duplicate Found", systemImage: "externaldrive")
             case .duplicateEmoji:
-                toastTitle = "Duplicate Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Duplicate Emoji", systemImage: "person.fill")
 
                 focusedField = .emoji
             case .duplicateName:
-                toastTitle = "Duplicate Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
 
                 focusedField = .name
             default:
                 return
             }
 
-            positive = false
-            showToast = true
-
         } else {
-            toastTitle = "Added \(newName)"
+            let addedName = newName
 
             let generator = UINotificationFeedbackGenerator()
             generator.notificationOccurred(.success)
@@ -728,9 +664,7 @@ struct NewCategoryAlert: View {
                 return
             } else {
                 focusedField = .emoji
-                toastImage = "checkmark.circle.fill"
-                positive = true
-                showToast = true
+                Toasts.shared.show(.done("Added \(addedName)"))
             }
         }
     }
@@ -788,10 +722,6 @@ struct NewCategoryAlert: View {
 
 struct EditCategoryAlert: View {
     let toEdit: Category
-    @Binding var showRootToast: Bool
-    @Binding var rootToastTitle: String
-    @Binding var rootToastImage: String
-    @Binding var positive: Bool
 
     let bottomSpacers: Bool
 
@@ -818,11 +748,7 @@ struct EditCategoryAlert: View {
         case emoji, name
     }
 
-    // toasts
     @State var outcome = CategoryError.none
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
 
     // delete mode
     @State private var deleteMode = false
@@ -857,11 +783,7 @@ struct EditCategoryAlert: View {
             }
             .frame(height: 44)
             .overlay {
-                if showToast {
-                    GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-                } else {
-                    CategoryEditorTitle(title: toEdit.income ? "Income" : "Expense")
-                }
+                CategoryEditorTitle(title: toEdit.income ? "Income" : "Expense")
             }
 
             Spacer(minLength: 16)
@@ -936,14 +858,6 @@ struct EditCategoryAlert: View {
         .frame(maxHeight: bottomSpacers ? 350 : .infinity, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .sheetBackground()
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .diagnosedSheet("deleteCategories", item: $toDelete, onDismiss: {
             toDelete = nil
         }) { category in
@@ -986,36 +900,29 @@ struct EditCategoryAlert: View {
 
             switch outcome {
             case .incomplete:
-                toastTitle = "Incomplete Entry"
-                toastImage = "questionmark.app"
+                Toasts.shared.showProblem("Incomplete Entry", systemImage: "questionmark.app")
             case .missingEmoji:
-                toastTitle = "Missing Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Missing Emoji", systemImage: "person.fill")
 
                 focusedField = .emoji
             case .missingName:
-                toastTitle = "Missing Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
 
                 focusedField = .name
             case .duplicate:
-                toastTitle = "Duplicate Found"
-                toastImage = "externaldrive"
+                Toasts.shared.showProblem("Duplicate Found", systemImage: "externaldrive")
             case .duplicateEmoji:
-                toastTitle = "Duplicate Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Duplicate Emoji", systemImage: "person.fill")
 
                 focusedField = .emoji
             case .duplicateName:
-                toastTitle = "Duplicate Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
 
                 focusedField = .name
             default:
                 return
             }
 
-            showToast = true
         } else {
             let generator = UINotificationFeedbackGenerator()
             generator.notificationOccurred(.success)
@@ -1033,10 +940,7 @@ struct EditCategoryAlert: View {
                 dataController.save()
             }
 
-            rootToastTitle = "Edited \(newName)"
-            rootToastImage = "checkmark.circle.fill"
-            positive = true
-            showRootToast = true
+            Toasts.shared.show(.done("Edited \(newName)"))
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 dismiss()

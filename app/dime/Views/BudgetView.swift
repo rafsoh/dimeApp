@@ -20,7 +20,6 @@ struct BudgetView: View {
     @Environment(\.managedObjectContext) var moc
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @ObservedObject var dataController = DataController.shared
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
 
     @AppStorage("budgetViewStyle", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var budgetRows: Bool = false
 
@@ -163,7 +162,6 @@ struct BudgetView: View {
         .diagnosedSheet("budgetDetail", item: $detail) { route in
             BudgetDetailSheet(route: route)
                 .environmentObject(dataController)
-                .environmentObject(toastPresenter)
         }
     }
 
@@ -561,7 +559,6 @@ struct BudgetDetailSheet: View {
             .hiddenInSideBar()
         }
         .frame(height: 44)
-        .dataStatusRow()
         .overlay {
             title
                 .font(.app(.title3, weight: .semibold))

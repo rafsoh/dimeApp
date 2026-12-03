@@ -140,7 +140,6 @@ struct LogView: View {
                 headerRow
                     .padding(.horizontal, 25)
                     .frame(height: 44, alignment: .top)
-                    .dataStatusRow()
                     .padding(.top, topEdge + 20)
                 .padding(.bottom, 12)
             }
@@ -1173,7 +1172,6 @@ struct ListView: View {
 
     @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
 
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
 
     /// One day of the list as a plain value. SwiftUI's display-link thread lays out lazy stacks, and reading
     /// SectionedFetchResults there trips its main-actor check (DIME-IOS-7/8/D), so the ForEach is given an
@@ -1226,7 +1224,7 @@ struct ListView: View {
 
                             UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
 
-                            self.toastPresenter.showToast.toggle()
+                            Toasts.shared.show(.done("Image Saved"), for: 3)
                         } label: {
                             Label("Save as Photo", systemImage: "square.and.arrow.up")
                         }
