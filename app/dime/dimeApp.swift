@@ -195,11 +195,15 @@ final class DataStatusPresenter: ObservableObject {
     private var toldSyncProblem = false
     private var cancellables: Set<AnyCancellable> = []
 
+    private let syncStatus: CloudSyncStatus
+
     init(dataController: DataController = .shared) {
-        Publishers.CombineLatest3(dataController.$storeActivity, dataController.$isWaitingForICloud, dataController.$isOnline)
+        syncStatus = dataController.syncStatus
+
+        Publishers.CombineLatest4(dataController.$storeActivity, dataController.$isWaitingForICloud, dataController.$isOnline, dataController.syncStatus.isImporting)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] activity, waiting, online in
-                self?.update(activity: activity, waitingForICloud: waiting, online: online)
+            .sink { [weak self] activity, waiting, online, importing in
+                self?.update(activity: activity, waitingForICloud: waiting, online: online, importing: importing)
             }
             .store(in: &cancellables)
 
@@ -212,7 +216,7 @@ final class DataStatusPresenter: ObservableObject {
             .store(in: &cancellables)
     }
 
-    private func update(activity: DataController.StoreActivity, waitingForICloud: Bool, online: Bool) {
+    private func update(activity: DataController.StoreActivity, waitingForICloud: Bool, online: Bool, importing: Bool) {
         if online {
             toldOffline = false
         }
@@ -224,12 +228,16 @@ final class DataStatusPresenter: ObservableObject {
         case .updating:
             next = .updating
         case .ready:
-            if !waitingForICloud {
-                next = nil
-            } else if !online {
+            // "Syncing" follows an import CloudKit is actually running. It used to follow the recurring gate,
+            // which closes at every launch and return to the foreground and waits for an import that iOS often
+            // never runs when nothing changed elsewhere: the status spun until its limit hid it, with no
+            // "Up to date".
+            if importing {
+                next = .syncing
+            } else if waitingForICloud, !online {
                 next = toldOffline ? nil : .offline
             } else {
-                next = .syncing
+                next = nil
             }
         }
 
@@ -250,8 +258,9 @@ final class DataStatusPresenter: ObservableObject {
         }
 
         guard let next else {
-            // Finished. When the person watched it sync, say so before going.
-            if status == .syncing {
+            // Finished. When the person watched it sync, say so before going, unless the import failed: the
+            // sync problem takes its place.
+            if status == .syncing, !syncStatus.lastImportFailed {
                 show(.synced)
                 hide(after: 1.5)
             } else if status != nil, status != .syncProblem, status != .offline {
