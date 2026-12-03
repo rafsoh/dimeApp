@@ -458,7 +458,7 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
     val keyboard = LocalSoftwareKeyboardController.current
     var choosingIcon by remember { mutableStateOf(startsOnIcons) }
     // The icons take the name's keyboard's place at its height, so the sheet above them stays put (iOS
-    // `PickerKeyboard`): at least 240, or 270 until a keyboard has shown, such as with a hardware keyboard.
+    // `AccountIconKeyboard`): at least 240, or 270 until a keyboard has shown, such as with a hardware keyboard.
     val density = LocalDensity.current
     val imeHeight = with(density) { WindowInsets.ime.exclude(WindowInsets.navigationBars).getBottom(density).toDp() }
     var keyboardHeight by remember { mutableStateOf(0.dp) }
