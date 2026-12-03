@@ -177,11 +177,12 @@ final class ToastWindow: UIWindow {
 
         let bounds = scene.coordinateSpace.bounds
         let appWindow = scene.windows.first { $0.windowLevel == .normal }
-        let safeTop = appWindow?.safeAreaInsets.top ?? scene.statusBarManager?.statusBarFrame.height ?? 0
+        let insets = appWindow?.safeAreaInsets ?? UIEdgeInsets(top: scene.statusBarManager?.statusBarFrame.height ?? 0, left: 0, bottom: 0, right: 0)
+        // Between the side safe areas too, so the toast is centred on the app beside the iPhone Duo's side bar.
         let band = CGRect(
-            x: bounds.minX,
-            y: safeTop + Self.headerRowCentre - Self.bandHeight / 2,
-            width: bounds.width,
+            x: bounds.minX + insets.left,
+            y: insets.top + Self.headerRowCentre - Self.bandHeight / 2,
+            width: bounds.width - insets.left - insets.right,
             height: Self.bandHeight
         )
 
@@ -190,3 +191,32 @@ final class ToastWindow: UIWindow {
         }
     }
 }
+
+#if DEBUG
+extension Toasts {
+    /// `-screenshotToast problem|done|hidden|saved|syncing|synced|offline|syncProblem` holds that toast up for a
+    /// minute, shown 3 seconds after launch so a sheet opened by another launch argument is up first. For screenshots.
+    func showScreenshotToastIfAsked() {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-screenshotToast"), index + 1 < arguments.count else { return }
+
+        let message: ToastMessage?
+        switch arguments[index + 1] {
+        case "problem": message = .problem("Missing Amount", systemImage: "centsign.circle")
+        case "done": message = .done("Added Groceries")
+        case "hidden": message = .done("Suggestions Hidden", systemImage: "eye.slash")
+        case "saved": message = .done("Image Saved")
+        case "syncing": message = DataStatusPresenter.Status.syncing.toast
+        case "synced": message = DataStatusPresenter.Status.synced.toast
+        case "offline": message = DataStatusPresenter.Status.offline.toast
+        case "syncProblem": message = DataStatusPresenter.Status.syncProblem.toast
+        default: message = nil
+        }
+
+        guard let message else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            self.show(message, for: 60)
+        }
+    }
+}
+#endif
