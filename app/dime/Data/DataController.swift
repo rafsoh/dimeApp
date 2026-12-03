@@ -2216,11 +2216,8 @@ class DataController: ObservableObject {
 
     /// A new transaction's values, in whichever context it was inserted. Recurrences are set up but not filled in.
     private static func fill(_ transaction: Transaction, note: String, category: Category?, income: Bool, amount: Double, currencyCode: String, account: Account?, date: Date, repeatType: Int, repeatCoefficient: Int) {
-        if note.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
-            transaction.note = category?.wrappedName ?? ""
-        } else {
-            transaction.note = note.trimmingCharacters(in: .whitespaces)
-        }
+        // Left empty, not filled with the category's name: displayTitle shows that, and follows a rename.
+        transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
         transaction.income = income
         transaction.category = category
