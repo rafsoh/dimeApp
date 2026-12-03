@@ -71,8 +71,7 @@ struct TransactionView: View {
             let becomesTransfer = kind == .transfer
 
             if becomesTransfer && !isTransfer {
-                // Transfers don't repeat, and go somewhere other than where they come from.
-                repeatType = 0
+                // Transfers go somewhere other than where they come from.
                 if transferTo == nil || transferTo == account {
                     transferTo = defaultTransferDestination
                 }
@@ -335,7 +334,7 @@ struct TransactionView: View {
 
                             Spacer()
 
-                            if !isTemplate && !isTransfer {
+                            if !isTemplate {
                                 RecurringMenu(
                                     repeatType: $repeatType, repeatCoefficient: $repeatCoefficient,
                                     showPicker: $showPicker, accessibilityLabel: repeatButtonAccessibility)
@@ -1223,6 +1222,8 @@ struct TransactionView: View {
             let amount = price
             let transferDate = date
             let transferNote = note
+            let transferRepeatType = repeatType
+            let transferRepeatCoefficient = repeatCoefficient
 
             // Edits wait for the sheet to start closing, like other edits, so the list animates the change.
             DispatchQueue.main.asyncAfter(deadline: .now() + (edited == nil ? 0 : 0.3)) {
@@ -1232,7 +1233,7 @@ struct TransactionView: View {
                 }
 
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote)
+                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient)
                 }
             }
 
