@@ -7,7 +7,6 @@
 
 import Combine
 import CoreHaptics
-import Popovers
 import SwiftUI
 import UIKit
 
@@ -472,8 +471,11 @@ struct NewCategoryAlert: View {
     // state
     @State private var newName = ""
     @State private var newEmoji = ""
+    /// Whether the colours show in place of the keyboard.
     @State private var showingColourPicker = false
     @State private var selectedColour: String = "#FFFFFF"
+    /// Raised after a colour is picked, so the name's keyboard comes back in place of the colours.
+    @State private var nameFocusRequest = 0
 
     @FocusState var focusedField: FocusedField?
 
@@ -496,8 +498,10 @@ struct NewCategoryAlert: View {
         return newName.trimmingCharacters(in: .whitespacesAndNewlines) == "" || newEmoji == ""
     }
 
-    @State var showNativePicker: Bool = false
-    @State var customSelectedColor = Color.white
+    /// Colours other expense categories use, which the colours dim.
+    var usedColours: [String] {
+        expenseCategories.map(\.wrappedColour)
+    }
 
 //    @State var isFetching = false
 
@@ -558,32 +562,12 @@ struct NewCategoryAlert: View {
 
             HStack(spacing: 10) {
                     if !income {
-                        Button {
-                            showingColourPicker = true
-                        } label: {
-                            CategoryColourSwatch(colour: selectedColour, isActive: showingColourPicker)
-                        }
-                        .buttonStyle(.plain)
-                        .popover(present: $showingColourPicker, attributes: {
-                            $0.position = .absolute(
-                                originAnchor: .topLeft,
-                                popoverAnchor: .bottomLeft
-                            )
-                            $0.rubberBandingMode = .none
-                            $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
-                            $0.presentation.animation = .easeInOut(duration: 0.2)
-                            $0.dismissal.animation = .easeInOut(duration: 0.3)
-                            $0.dismissesOnTapOutside($showingColourPicker)
-                        }) {
-                            ColourPickerView(selectedColor: $selectedColour, showMenu: $showingColourPicker, showNativePicker: $showNativePicker)
-                                .environment(\.managedObjectContext, self.moc)
-
-                        } background: {
-                            Color.PrimaryBackground.opacity(0.3)
+                        CategoryColourTile(selection: $selectedColour, isActive: $showingColourPicker, used: usedColours) {
+                            nameFocusRequest += 1
                         }
                     }
 
-                    NormalTextField(text: $newName, placeholder: "Category Name", action: verification)
+                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, action: verification)
                         .focused($focusedField, equals: .name)
                         .foregroundColor(Color.PrimaryText)
                         .padding(.horizontal, 18)
@@ -607,10 +591,12 @@ struct NewCategoryAlert: View {
                 }
             }
         }
-        .onChange(of: customSelectedColor) { _ in
-            selectedColour = customSelectedColor.toHex() ?? "#FFFFFF"
+        .onChange(of: income) { newValue in
+            // Income categories have no colour, so the colours give way to the name's keyboard.
+            if newValue, showingColourPicker {
+                nameFocusRequest += 1
+            }
         }
-        .colorPickerSheet(isPresented: $showNativePicker, selection: $customSelectedColor, supportsAlpha: false, title: "")
         .onAppear {
             if !income {
                 expenseCategories.forEach { category in
@@ -809,8 +795,11 @@ struct EditCategoryAlert: View {
     // state
     @State private var newName = ""
     @State private var newEmoji = ""
+    /// Whether the colours show in place of the keyboard.
     @State private var showingColourPicker = false
     @State private var selectedColour: String = "#FFFFFF"
+    /// Raised after a colour is picked, so the name's keyboard comes back in place of the colours.
+    @State private var nameFocusRequest = 0
 
     @FocusState var focusedField: FocusedField?
 
@@ -831,8 +820,14 @@ struct EditCategoryAlert: View {
         "Delete '" + (toDelete?.wrappedName ?? "") + "'?"
     }
 
-    @State var showNativePicker: Bool = false
-    @State var customSelectedColor = Color.white
+    /// Colours other expense categories use, which the colours dim.
+    var usedColours: [String] {
+        var colours = expenseCategories.map(\.wrappedColour)
+        if let own = colours.firstIndex(of: toEdit.wrappedColour) {
+            colours.remove(at: own)
+        }
+        return colours
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -895,32 +890,12 @@ struct EditCategoryAlert: View {
 
             HStack(spacing: 10) {
                     if !toEdit.income {
-                        Button {
-                            showingColourPicker = true
-                        } label: {
-                            CategoryColourSwatch(colour: selectedColour, isActive: showingColourPicker)
-                        }
-                        .buttonStyle(.plain)
-                        .popover(present: $showingColourPicker, attributes: {
-                            $0.position = .absolute(
-                                originAnchor: .topLeft,
-                                popoverAnchor: .bottomLeft
-                            )
-                            $0.rubberBandingMode = .none
-                            $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
-                            $0.presentation.animation = .easeInOut(duration: 0.2)
-                            $0.dismissal.animation = .easeInOut(duration: 0.3)
-                            $0.dismissesOnTapOutside($showingColourPicker)
-                        }) {
-                            ColourPickerView(selectedColor: $selectedColour, showMenu: $showingColourPicker, showNativePicker: $showNativePicker, toEdit: toEdit)
-                                .environment(\.managedObjectContext, self.moc)
-
-                        } background: {
-                            Color.PrimaryBackground.opacity(0.3)
+                        CategoryColourTile(selection: $selectedColour, isActive: $showingColourPicker, used: usedColours) {
+                            nameFocusRequest += 1
                         }
                     }
 
-                    NormalTextField(text: $newName, placeholder: "Category Name", action: verification)
+                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, action: verification)
                         .focused($focusedField, equals: .name)
                         .foregroundColor(Color.PrimaryText)
                         .padding(.horizontal, 18)
@@ -949,11 +924,6 @@ struct EditCategoryAlert: View {
         }) { category in
             DeleteCategoryAlert(toDelete: category, deleted: $deleteMode)
         }
-        .onChange(of: customSelectedColor) { _ in
-            print("changed")
-            selectedColour = customSelectedColor.toHex() ?? "#FFFFFF"
-        }
-        .colorPickerSheet(isPresented: $showNativePicker, selection: $customSelectedColor, supportsAlpha: false, title: "")
         .onChange(of: deleteMode) { _ in
             dismiss()
         }
@@ -1651,126 +1621,82 @@ struct NormalTextField: UIViewRepresentable {
     }
 }
 
-struct ColourPickerView: View {
-    var selectedColours: [String]
+/// The category's colour, beside its name. Tapping it swaps the keyboard for every colour, the way the account
+/// editor's icon tile brings up the icons.
+struct CategoryColourTile: View {
+    @Binding var selection: String
+    @Binding var isActive: Bool
+    /// Colours other expense categories use.
+    let used: [String]
+    /// Called a moment after a colour is picked, to bring the name's keyboard back.
+    let onPicked: () -> Void
 
-    @Binding var showMenu: Bool
-    @Binding var selectedColour: String
-
-    @Binding var showNativePicker: Bool
-
-    @State var customMode: Bool = false
-    @State var customSelectedColor = Color.white
-
-    @State var testing = false
-    let columns = [
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40))
-    ]
-
-    @AppStorage("colourScheme", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var colourScheme: Int = 0
-
-    @Environment(\.colorScheme) var systemColorScheme
-
-    var darkMode: Bool {
-        (colourScheme == 0 && systemColorScheme == .dark) || colourScheme == 2
+    var body: some View {
+        Button {
+            isActive = true
+        } label: {
+            CategoryColourSwatch(colour: selection, isActive: isActive)
+                .animation(.easeOut(duration: 0.15), value: selection)
+        }
+        .buttonStyle(.plain)
+        .background {
+            // Takes focus from the emoji or the name, which swaps their keyboard for the colours.
+            PickerKeyboard(isActive: $isActive, selection: selection, onPick: { picked in
+                selection = picked
+                // There's one colour to pick, so once the choice has shown the colours give way to the name's
+                // keyboard, as the account editor's icons do.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    if isActive {
+                        onPicked()
+                    }
+                }
+            }) { selection, pick in
+                CategoryColourGrid(selection: selection, used: used, onPick: pick)
+            }
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+        }
     }
+}
 
-    var canReuseColours: Bool {
-        Set(Color.colorArray).isSubset(of: Set(selectedColours))
+/// Every category colour, to pick one. Colours other categories use are dimmed and can't be picked, until
+/// every colour is in use.
+struct CategoryColourGrid: View {
+    let selection: String
+    let used: [String]
+    let onPick: (String) -> Void
+
+    private var canReuseColours: Bool {
+        Set(Color.colorArray).isSubset(of: Set(used))
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 6) {
-            ForEach(Color.colorArray, id: \.self) { suggestedColor in
-                if suggestedColor == "#" {
-                    ZStack {
-                        Circle()
-                            .fill(AngularGradient(gradient: Gradient(colors: [.red, .yellow, .green, .blue, .purple, .pink]), center: .center))
+        PickerKeyGrid(items: Color.colorArray) { colour in
+            let isSelected = colour == selection
+            let isAvailable = canReuseColours || isSelected || !used.contains(colour)
 
-                        Circle()
-                            .fill(darkMode ? Color("AlwaysDarkBackground") : Color("AlwaysLightBackground"))
-                            .padding(4)
-
-                        Circle()
-                            .fill(customSelectedColor)
-                            .padding(8)
-
-                        if customMode {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundColor(customSelectedColor.luminance() > 0.5 ? Color.black : Color.white)
-                        } else {
-                            Image(systemName: "plus")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(Color.black)
-                        }
-                    }
-                    .frame(width: 40, height: 40, alignment: .center)
-                    .onTapGesture {
-                        showMenu = false
-                        showNativePicker = true
-                    }
-                } else {
+            Button {
+                onPick(colour)
+            } label: {
+                ZStack {
                     Circle()
-                        .fill(Color(hex: suggestedColor))
-                        .frame(height: 40)
-                        .opacity(canReuseColours || !selectedColours.contains(suggestedColor) ? 1 : 0.2)
-                        .onTapGesture {
-                            if canReuseColours || !selectedColours.contains(suggestedColor) {
-                                withAnimation {
-                                    selectedColour = suggestedColor
-                                    customMode = false
-                                    showMenu = false
-                                }
-                            }
-                        }
-                        .overlay {
-                            if selectedColour == suggestedColor && !customMode {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundColor(Color.black)
-                            }
-                        }
+                        .fill(Color(hex: colour))
+
+                    if isSelected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundColor(Color(hex: colour).luminance() > 0.6 ? Color.black : Color.white)
+                    }
                 }
+                .frame(width: 46, height: 46)
+                .opacity(isAvailable ? 1 : 0.2)
+                .contentShape(Circle())
             }
+            .buttonStyle(PickerKeyButtonStyle())
+            .disabled(!isAvailable)
+            .accessibilityLabel(Text("Colour"))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         }
-        .padding(10)
-        .frame(width: 290)
-        .glassPopoverBackground(cornerRadius: 26)
-    }
-
-    init(selectedColor: Binding<String>, showMenu: Binding<Bool>, showNativePicker: Binding<Bool>, toEdit: Category? = nil) {
-        _selectedColour = selectedColor
-        _showMenu = showMenu
-        _showNativePicker = showNativePicker
-
-        if !Color.colorArray.contains(selectedColor.wrappedValue) {
-            _customMode = State(initialValue: true)
-            _customSelectedColor = State(initialValue: Color(hex: selectedColor.wrappedValue))
-        }
-
-        var selectedColours = [String]()
-
-        let dataController = DataController.shared
-
-        let categories = dataController.getAllCategories(income: false)
-
-        categories.forEach { category in
-            selectedColours.append(category.wrappedColour)
-        }
-
-        if let editted = toEdit {
-            if !selectedColours.isEmpty {
-                selectedColours.remove(at: selectedColours.firstIndex(of: editted.wrappedColour) ?? 0)
-            }
-        }
-
-        self.selectedColours = selectedColours
     }
 }
 
