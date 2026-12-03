@@ -166,9 +166,8 @@ struct SettingsView: View {
   @EnvironmentObject var tabBarManager: TabBarManager
 
   #if DEBUG
-  // `-settingsPage authentication|applePay` opens that page, for screenshots.
+  // `-settingsPage authentication` opens that page, for screenshots.
   @State private var debugAuthenticationPage = false
-  @State private var debugApplePayPage = false
   #endif
 
   var body: some View {
@@ -183,30 +182,20 @@ struct SettingsView: View {
   private var debugRoot: some View {
     #if DEBUG
     root.background(
-      ZStack {
-        NavigationLink(isActive: $debugAuthenticationPage) {
-          SettingsAuthenticationView()
-        } label: {
-          EmptyView()
-        }
-
-        if #available(iOS 17.0, *) {
-          NavigationLink(isActive: $debugApplePayPage) {
-            SettingsApplePayView()
-          } label: {
-            EmptyView()
-          }
-        }
+      NavigationLink(isActive: $debugAuthenticationPage) {
+        SettingsAuthenticationView()
+      } label: {
+        EmptyView()
       }
       .hidden()
     )
     .onAppear {
       let arguments = ProcessInfo.processInfo.arguments
-      if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count {
-        let page = arguments[index + 1]
+      if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count,
+        arguments[index + 1] == "authentication"
+      {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-          debugAuthenticationPage = page == "authentication"
-          debugApplePayPage = page == "applePay"
+          debugAuthenticationPage = true
         }
       }
     }
@@ -418,13 +407,6 @@ struct SettingsView: View {
 
               NavigationLink(destination: SettingsQuickAddView()) {
                 SettingsRowView(systemImage: "bolt.fill", title: "Quick Add", colour: 115)
-              }
-
-              // The Wallet transaction automation it teaches arrived in iOS 17.
-              if #available(iOS 17.0, *) {
-                NavigationLink(destination: SettingsApplePayView()) {
-                  SettingsRowView(systemImage: "wave.3.right", title: "Apple Pay", colour: 128)
-                }
               }
 
               NavigationLink(destination: SettingsCloudView()) {
