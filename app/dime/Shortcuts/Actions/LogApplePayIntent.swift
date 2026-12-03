@@ -95,6 +95,7 @@ struct LogApplePayIntent: AppIntent {
     }
 }
 
+@available(iOS 16.4, *)
 enum LogApplePayError: Swift.Error, CustomLocalizedStringResourceConvertible {
     case unreadableAmount(String)
 
