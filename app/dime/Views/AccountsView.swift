@@ -68,60 +68,89 @@ struct AccountIconGrid: View {
     let selection: String
     let onPick: (String) -> Void
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
+    var body: some View {
+        PickerKeyGrid(items: AccountIcons.all) { symbol in
+            let isSelected = symbol == selection
+
+            Button {
+                onPick(symbol)
+            } label: {
+                Image(systemName: AccountIcons.displayable(symbol))
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
+                    .frame(width: 46, height: 46)
+                    .background(Circle().fill(isSelected ? Color.DarkBackground : Color.PrimaryText.opacity(0.06)))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PickerKeyButtonStyle())
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        }
+    }
+}
+
+/// Six keys to a row. Laid out eagerly rather than lazily: a lazy grid recycled its keys as the selection
+/// changed, which showed as flicker.
+struct PickerKeyGrid<Item: Hashable, Key: View>: View {
+    let items: [Item]
+    var columns = 6
+    @ViewBuilder let key: (Item) -> Key
+
+    private var rows: [[Item]] {
+        stride(from: 0, to: items.count, by: columns).map { Array(items[$0 ..< min($0 + columns, items.count)]) }
+    }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(AccountIcons.all, id: \.self) { symbol in
-                let isSelected = symbol == selection
-
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    onPick(symbol)
-                } label: {
-                    Image(systemName: AccountIcons.displayable(symbol))
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
-                        .frame(width: 46, height: 46)
-                        .background(Circle().fill(isSelected ? Color.DarkBackground : Color.PrimaryText.opacity(0.06)))
-                        .contentShape(Circle())
+        VStack(spacing: 10) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 10) {
+                    ForEach(row, id: \.self) { item in
+                        key(item)
+                            .frame(maxWidth: .infinity)
+                    }
+                    // A short last row keeps its keys under the ones above.
+                    ForEach(row.count ..< columns, id: \.self) { _ in
+                        Color.clear
+                            .frame(maxWidth: .infinity, maxHeight: 1)
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
     }
 }
 
-/// The icons as a keyboard. The account editor's icon tile takes focus with it, the way the category editor's
-/// emoji tile brings up the emoji keyboard: moving between the tile and the name swaps one keyboard for the
-/// other in place, so the sheet above them never moves.
-struct AccountIconKeyboard: UIViewRepresentable {
+/// A grid of choices shown in place of the keyboard, the way the category editor's emoji tile brings up the
+/// emoji keyboard: a tile takes focus with it, and moving between the tile and a text field swaps one keyboard
+/// for the other in place, so the sheet above them never moves. The account editor picks icons with it, and
+/// the category editor colours.
+struct PickerKeyboard<Value: Hashable, Grid: View>: UIViewRepresentable {
     @Binding var isActive: Bool
-    let selection: String
-    let onPick: (String) -> Void
+    let selection: Value
+    let onPick: (Value) -> Void
+    /// The grid, given what's selected and what to call when something is picked.
+    let grid: (_ selection: Value, _ pick: @escaping (Value) -> Void) -> Grid
 
-    /// Used until the name's keyboard has been seen, such as with a hardware keyboard.
-    static let fallbackHeight: CGFloat = 270
-    /// Four rows of icons.
-    static let minimumHeight: CGFloat = 240
+    init(isActive: Binding<Bool>, selection: Value, onPick: @escaping (Value) -> Void, @ViewBuilder grid: @escaping (_ selection: Value, _ pick: @escaping (Value) -> Void) -> Grid) {
+        _isActive = isActive
+        self.selection = selection
+        self.onPick = onPick
+        self.grid = grid
+    }
 
     final class Coordinator {
         var isActive: Binding<Bool>
-        var hosting: UIHostingController<AccountIconKeyboardContent>?
-        weak var host: AccountIconKeyboardHost?
-        /// How tall the name's keyboard is, so the icons can be as tall and the sheet above them stays put.
+        let model: PickerKeyboardModel<Value, Grid>
+        var hosting: UIHostingController<PickerKeyboardContent<Value, Grid>>?
+        weak var host: PickerKeyboardHost?
+        /// How tall the text field's keyboard is, so the grid can be as tall and the sheet above it stays put.
         private var textKeyboardHeight: CGFloat?
-        /// What the system adds below a custom keyboard, such as room for the home indicator. Measured the first
-        /// time the icons show.
-        private static var systemPadding: CGFloat?
         private var observer: NSObjectProtocol?
-        /// Whether the icons' height was already corrected while they show. Reloading the input views posts
+        /// Whether the grid's height was already corrected while it shows. Reloading the input views posts
         /// another frame change, and correcting on each one fed back into itself and hung the app (DIME-IOS-2M).
         private var correctedWhileShowing = false
 
-        init(isActive: Binding<Bool>) {
+        init(isActive: Binding<Bool>, model: PickerKeyboardModel<Value, Grid>) {
             self.isActive = isActive
+            self.model = model
             observer = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak self] notification in
                 guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
                 self?.keyboardWillChange(to: frame.height)
@@ -142,42 +171,42 @@ struct AccountIconKeyboard: UIViewRepresentable {
             }
         }
 
-        /// Makes the icons as tall as the name's keyboard, before they show.
-        func sizeIcons() {
-            guard let host, let keyboard = host.iconKeyboard else { return }
-            let padding = Self.systemPadding ?? host.window?.safeAreaInsets.bottom ?? 0
-            let height = iconsHeight(padding: padding)
+        /// Makes the grid as tall as the text field's keyboard, before it shows.
+        func sizeGrid() {
+            guard let host, let keyboard = host.gridKeyboard else { return }
+            let padding = PickerKeyboardMetrics.systemPadding ?? host.window?.safeAreaInsets.bottom ?? 0
+            let height = gridHeight(padding: padding)
 
             if keyboard.frame.height != height {
                 keyboard.frame.size.height = height
             }
         }
 
-        private func iconsHeight(padding: CGFloat) -> CGFloat {
-            // A hardware keyboard leaves only a short bar, which the icons can't fit in.
+        private func gridHeight(padding: CGFloat) -> CGFloat {
+            // A hardware keyboard leaves only a short bar, which the grid can't fit in.
             guard let textKeyboardHeight, textKeyboardHeight >= 200 else {
-                return AccountIconKeyboard.fallbackHeight
+                return PickerKeyboardMetrics.fallbackHeight
             }
-            return max(AccountIconKeyboard.minimumHeight, (textKeyboardHeight - padding).rounded())
+            return max(PickerKeyboardMetrics.minimumHeight, (textKeyboardHeight - padding).rounded())
         }
 
         private func keyboardWillChange(to height: CGFloat) {
-            guard height > 0, let host, let keyboard = host.iconKeyboard else { return }
+            guard height > 0, let host, let keyboard = host.gridKeyboard else { return }
 
             guard host.isFirstResponder else {
                 textKeyboardHeight = height
                 return
             }
 
-            // The icons are showing: learn what the system added below them, and if the guess was off, correct it
+            // The grid is showing: learn what the system added below it, and if the guess was off, correct it
             // once. Only once: the reload below posts another frame change.
             guard !correctedWhileShowing else { return }
             correctedWhileShowing = true
 
             let padding = height - keyboard.frame.height
             guard padding >= 0, padding < 200 else { return }
-            Self.systemPadding = padding
-            let corrected = iconsHeight(padding: padding)
+            PickerKeyboardMetrics.systemPadding = padding
+            let corrected = gridHeight(padding: padding)
 
             if abs(corrected - keyboard.frame.height) > 1 {
                 keyboard.frame.size.height = corrected
@@ -187,18 +216,29 @@ struct AccountIconKeyboard: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(isActive: $isActive)
+        let model = PickerKeyboardModel(selection: selection, colorScheme: .light, onPick: onPick, grid: grid)
+        return Coordinator(isActive: $isActive, model: model)
     }
 
-    func makeUIView(context: Context) -> AccountIconKeyboardHost {
-        let host = AccountIconKeyboardHost()
-        let hosting = UIHostingController(rootView: AccountIconKeyboardContent(selection: selection, colorScheme: context.environment.colorScheme, onPick: onPick))
+    func makeUIView(context: Context) -> PickerKeyboardHost {
+        let host = PickerKeyboardHost()
+        let model = context.coordinator.model
+        model.colorScheme = context.environment.colorScheme
+
+        // The hosting controller's view is made once and redraws itself from the model. Handing it a new root
+        // view on every update of the sheet redrew the whole grid each time, so it flickered and lagged behind
+        // what was picked.
+        let hosting = UIHostingController(rootView: PickerKeyboardContent(model: model))
         hosting.view.backgroundColor = .clear
         hosting.view.translatesAutoresizingMaskIntoConstraints = false
+        if #available(iOS 16.4, *) {
+            // The keyboard's window has its own safe area, which moved the grid as the keyboard slid in.
+            hosting.safeAreaRegions = []
+        }
 
         // Drawn on the keyboard's own background, like the emoji keyboard.
-        // The system sets the width; the height is the name's keyboard's, once that's known (see Coordinator).
-        let keyboard = UIInputView(frame: CGRect(x: 0, y: 0, width: 320, height: Self.fallbackHeight), inputViewStyle: .keyboard)
+        // The system sets the width; the height is the text field's keyboard's, once that's known (see Coordinator).
+        let keyboard = UIInputView(frame: CGRect(x: 0, y: 0, width: 320, height: PickerKeyboardMetrics.fallbackHeight), inputViewStyle: .keyboard)
         keyboard.allowsSelfSizing = false
         keyboard.addSubview(hosting.view)
         NSLayoutConstraint.activate([
@@ -208,7 +248,7 @@ struct AccountIconKeyboard: UIViewRepresentable {
             hosting.view.bottomAnchor.constraint(equalTo: keyboard.bottomAnchor)
         ])
 
-        host.iconKeyboard = keyboard
+        host.gridKeyboard = keyboard
         host.onFocusChange = { [weak coordinator = context.coordinator] focused in
             coordinator?.focusChanged(focused)
         }
@@ -217,23 +257,32 @@ struct AccountIconKeyboard: UIViewRepresentable {
         return host
     }
 
-    func updateUIView(_ host: AccountIconKeyboardHost, context: Context) {
+    func updateUIView(_ host: PickerKeyboardHost, context: Context) {
         let coordinator = context.coordinator
         coordinator.isActive = $isActive
-        coordinator.hosting?.rootView = AccountIconKeyboardContent(selection: selection, colorScheme: context.environment.colorScheme, onPick: onPick)
+
+        // Only what changed reaches the grid, and after this update, since the grid is drawn apart from the sheet.
+        let model = coordinator.model
+        model.onPick = onPick
+        model.grid = grid
+        let selection = selection
+        let colorScheme = context.environment.colorScheme
+        DispatchQueue.main.async {
+            model.update(selection: selection, colorScheme: colorScheme)
+        }
 
         // The keyboard has its own window, which doesn't follow the app's appearance setting.
-        let style: UIUserInterfaceStyle = context.environment.colorScheme == .dark ? .dark : .light
-        if host.iconKeyboard?.overrideUserInterfaceStyle != style {
-            host.iconKeyboard?.overrideUserInterfaceStyle = style
+        let style: UIUserInterfaceStyle = colorScheme == .dark ? .dark : .light
+        if host.gridKeyboard?.overrideUserInterfaceStyle != style {
+            host.gridKeyboard?.overrideUserInterfaceStyle = style
         }
 
         if isActive, !host.isFirstResponder {
             DispatchQueue.main.async { [weak coordinator] in
                 guard !host.isFirstResponder else { return }
-                coordinator?.sizeIcons()
+                coordinator?.sizeGrid()
 
-                // If the icons can't take focus, the tile goes back to unfocused, so tapping it tries again.
+                // If the grid can't take focus, the tile goes back to unfocused, so tapping it tries again.
                 if !host.becomeFirstResponder() {
                     coordinator?.focusChanged(false)
                 }
@@ -246,14 +295,80 @@ struct AccountIconKeyboard: UIViewRepresentable {
     }
 }
 
-/// A text field whose keyboard is the icons. It has no size, draws nothing and takes no text.
+/// Sizes shared by every picker keyboard.
+enum PickerKeyboardMetrics {
+    /// Used until a text field's keyboard has been seen, such as with a hardware keyboard.
+    static let fallbackHeight: CGFloat = 270
+    /// Four rows of choices.
+    static let minimumHeight: CGFloat = 240
+    /// What the system adds below a custom keyboard, such as room for the home indicator. Measured the first
+    /// time a grid shows.
+    static var systemPadding: CGFloat?
+}
+
+/// What a picker keyboard shows. A pick is shown here at once, without waiting for the sheet to pass it back.
+final class PickerKeyboardModel<Value: Hashable, Grid: View>: ObservableObject {
+    @Published private(set) var selection: Value
+    @Published var colorScheme: ColorScheme
+    var onPick: (Value) -> Void
+    var grid: (Value, @escaping (Value) -> Void) -> Grid
+    private let feedback = UISelectionFeedbackGenerator()
+
+    init(selection: Value, colorScheme: ColorScheme, onPick: @escaping (Value) -> Void, grid: @escaping (Value, @escaping (Value) -> Void) -> Grid) {
+        self.selection = selection
+        self.colorScheme = colorScheme
+        self.onPick = onPick
+        self.grid = grid
+    }
+
+    func update(selection: Value, colorScheme: ColorScheme) {
+        if self.selection != selection {
+            self.selection = selection
+        }
+        if self.colorScheme != colorScheme {
+            self.colorScheme = colorScheme
+        }
+    }
+
+    func pick(_ value: Value) {
+        feedback.selectionChanged()
+        if selection != value {
+            selection = value
+        }
+        onPick(value)
+    }
+}
+
+struct PickerKeyboardContent<Value: Hashable, Grid: View>: View {
+    @ObservedObject var model: PickerKeyboardModel<Value, Grid>
+
+    var body: some View {
+        model.grid(model.selection, model.pick)
+            .padding(.horizontal, 16)
+            .padding(.top, 18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .environment(\.colorScheme, model.colorScheme)
+    }
+}
+
+/// A key in a picker keyboard. It shrinks a little while pressed rather than fading, so the selection drawn on it
+/// never flickers.
+struct PickerKeyButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// A text field whose keyboard is a picker's grid. It has no size, draws nothing and takes no text.
 ///
 /// It's a text field rather than a plain view with an input view: the sheet only rises above the keyboard of
-/// a text field, and with a plain view the icons covered the sheet.
-final class AccountIconKeyboardHost: UITextField, UITextFieldDelegate {
-    var iconKeyboard: UIView? {
+/// a text field, and with a plain view the grid covered the sheet.
+final class PickerKeyboardHost: UITextField, UITextFieldDelegate {
+    var gridKeyboard: UIView? {
         didSet {
-            inputView = iconKeyboard
+            inputView = gridKeyboard
         }
     }
 
@@ -269,7 +384,7 @@ final class AccountIconKeyboardHost: UITextField, UITextFieldDelegate {
         autocorrectionType = .no
         spellCheckingType = .no
         autocapitalizationType = .none
-        // No undo, redo and paste bar above the icons on iPad.
+        // No undo, redo and paste bar above the grid on iPad.
         inputAssistantItem.leadingBarButtonGroups = []
         inputAssistantItem.trailingBarButtonGroups = []
         isAccessibilityElement = false
@@ -315,20 +430,6 @@ final class AccountIconKeyboardHost: UITextField, UITextFieldDelegate {
             onFocusChange?(false)
         }
         return resigned
-    }
-}
-
-struct AccountIconKeyboardContent: View {
-    let selection: String
-    let colorScheme: ColorScheme
-    let onPick: (String) -> Void
-
-    var body: some View {
-        AccountIconGrid(selection: selection, onPick: onPick)
-            .padding(.horizontal, 16)
-            .padding(.top, 18)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .environment(\.colorScheme, colorScheme)
     }
 }
 
@@ -966,6 +1067,7 @@ struct AccountEditorSheet: View {
                 .font(.system(size: 38, weight: .medium))
                 .foregroundColor(Color.PrimaryText)
                 .frame(width: 96, height: 96)
+                .animation(.easeOut(duration: 0.15), value: symbol)
                 .glassField(in: shape, isFocused: showingIcons)
                 .contentShape(shape)
         }
@@ -973,10 +1075,8 @@ struct AccountEditorSheet: View {
         .accessibilityLabel(Text("Icon"))
         .background {
             // Takes focus from the name, which swaps the keyboard for the icons; tapping the name swaps back.
-            AccountIconKeyboard(isActive: $showingIcons, selection: symbol) { picked in
-                withAnimation(.easeOut(duration: 0.15)) {
-                    pickedSymbol = picked
-                }
+            PickerKeyboard(isActive: $showingIcons, selection: symbol, onPick: { picked in
+                pickedSymbol = picked
                 // There's one icon to pick, so once the choice has shown the icons give way to the name's
                 // keyboard. People expected the icons to close after a pick.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
@@ -984,6 +1084,8 @@ struct AccountEditorSheet: View {
                         nameFocusRequest += 1
                     }
                 }
+            }) { selection, pick in
+                AccountIconGrid(selection: selection, onPick: pick)
             }
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)

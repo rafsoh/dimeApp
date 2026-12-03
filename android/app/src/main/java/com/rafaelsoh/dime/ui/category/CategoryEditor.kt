@@ -331,7 +331,7 @@ internal fun Modifier.glassField(shape: Shape, focused: Boolean): Modifier {
 }
 
 /**
- * iOS `ColourPickerView`: the palette, six to a row, over the swatch. Colours other expense categories have are faded
+ * The palette (iOS used to show it as `ColourPickerView`, a popover; it now shows `CategoryColourGrid` in place of the keyboard), six to a row, over the swatch. Colours other expense categories have are faded
  * and can't be picked, until every colour is taken.
  */
 @Composable
