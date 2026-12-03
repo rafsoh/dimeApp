@@ -1567,6 +1567,8 @@ struct NormalTextField: UIViewRepresentable {
     var placeholder: String = ""
     /// Brings up the keyboard as soon as the field appears.
     var autofocus = false
+    /// Each change brings the keyboard back to this field, such as after an account icon is picked.
+    var focusRequest = 0
     var action: () -> Void
 
     func makeUIView(context: Context) -> UITextField {
@@ -1595,6 +1597,15 @@ struct NormalTextField: UIViewRepresentable {
     func updateUIView(_ uiView: UITextField, context: Context) {
         context.coordinator.parent = self
 
+        if context.coordinator.focusRequest != focusRequest {
+            context.coordinator.focusRequest = focusRequest
+            if !uiView.isFirstResponder {
+                DispatchQueue.main.async {
+                    uiView.becomeFirstResponder()
+                }
+            }
+        }
+
         guard uiView.markedTextRange == nil, uiView.text != text else {
             return
         }
@@ -1608,9 +1619,11 @@ struct NormalTextField: UIViewRepresentable {
 
     class Coordinator: NSObject, UITextFieldDelegate {
         var parent: NormalTextField
+        var focusRequest: Int
 
         init(parent: NormalTextField) {
             self.parent = parent
+            focusRequest = parent.focusRequest
         }
 
         @objc func textChanged(_ textField: UITextField) {

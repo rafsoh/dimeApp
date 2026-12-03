@@ -822,11 +822,12 @@ struct LogInsightsView: View {
         }
     }
 
+    /// In the person's own number format: Spain writes 767,31, where "%.2f" always wrote 767.31 (support, Dec 3).
     func formatNumber(showCents: Bool, number: Double) -> String {
         if showCents {
-            return String(format: "%.2f", number)
+            return number.formatted(.number.precision(.fractionLength(2)))
         } else {
-            return String(format: "%d", Int(floor(number)))
+            return floor(number).formatted(.number.precision(.fractionLength(0)))
         }
     }
 }
