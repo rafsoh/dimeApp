@@ -13,7 +13,7 @@ Each line is `name: launch arguments`. The app is relaunched with those argument
 
 Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
-doesn't affect other devices.
+doesn't affect other devices. A line `@iphone-only` takes them on the regular iPhone alone, under their own names.
 
 The list lives only in the description, so it goes away with the pull request: nothing has to be
 reverted after testing, and later runs never take another feature's screenshots. Launch arguments
@@ -36,8 +36,21 @@ LAUNCH_WAIT = 8  # seconds for the app to settle before a screenshot
 LINK_WAIT = 4
 
 
-def simctl(*args, check=True):
-    return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, check=check)
+def simctl(*args, check=True, timeout=120):
+    """A simctl command, given up on after `timeout` seconds so one stuck simulator can't hang the job."""
+    try:
+        return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, check=check, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print(f"simctl {' '.join(args[:2])} timed out after {timeout}s", flush=True)
+        if check:
+            raise
+        return subprocess.CompletedProcess(args, 1, "", "timed out")
+
+
+def boot(device):
+    """Boots a simulator and waits for it, or returns False when it doesn't come up in time."""
+    simctl("boot", device, check=False, timeout=300)
+    return simctl("bootstatus", device, "-b", check=False, timeout=600).returncode == 0
 
 
 def snap(udid, path):
@@ -88,7 +101,19 @@ def main():
     os.makedirs(out, exist_ok=True)
     devices = [(udid, "")]
     body = os.environ.get("PR_BODY", "")
-    if re.search(r"^[ \t]*@also-iphone[ \t]*\r?$", body, re.M):
+    if re.search(r"^[ \t]*@iphone-only[ \t]*\r?$", body, re.M):
+        other = os.environ.get("SIM_OTHER_UDID")
+        if other:
+            # The tests leave the first simulator running: shut it down so the runner only has one to start.
+            simctl("shutdown", udid, check=False)
+            if boot(other):
+                devices = [(other, "")]
+            else:
+                print("The regular iPhone simulator didn't start; taking the shots on the first one instead.", flush=True)
+                boot(udid)
+        else:
+            print("No regular iPhone simulator; taking the shots on the first one instead.")
+    elif re.search(r"^[ \t]*@also-iphone[ \t]*\r?$", body, re.M):
         other = os.environ.get("SIM_OTHER_UDID")
         if other:
             devices.append((other, "-iphone"))
@@ -96,22 +121,24 @@ def main():
             print("No regular iPhone simulator to take the -iphone shots on.")
 
     for device, suffix in devices:
-        simctl("bootstatus", device, "-b")
-        simctl("install", device, app)
+        if not boot(device):
+            print(f"Simulator {device} didn't start; skipping its shots.", flush=True)
+            continue
+        simctl("install", device, app, timeout=300)
 
         for name, args in shots:
             simctl("terminate", device, bundle, check=False)
 
             if args[:1] == ["open"] and len(args) > 1:
-                simctl("launch", device, bundle)
+                simctl("launch", device, bundle, check=False)
                 time.sleep(LINK_WAIT)
                 simctl("openurl", device, args[1], check=False)
             else:
-                simctl("launch", device, bundle, *args)
+                simctl("launch", device, bundle, *args, check=False)
 
             time.sleep(LAUNCH_WAIT)
             snap(device, os.path.join(out, f"{name}{suffix}.png"))
-            print(f"Took {name}{suffix}")
+            print(f"Took {name}{suffix}", flush=True)
 
         if device != udid:
             simctl("shutdown", device, check=False)

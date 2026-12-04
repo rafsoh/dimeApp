@@ -2016,6 +2016,11 @@ class DataController: ObservableObject {
             container.viewContext.delete(counterpart)
         }
 
+        // A payment towards a debt takes the interest logged with it.
+        if !transaction.isGone, transaction.isTransfer {
+            deleteInterestCharges(forTransfer: transaction.transferID)
+        }
+
         delete(transaction)
     }
 
@@ -2049,12 +2054,30 @@ class DataController: ObservableObject {
             return false
         }
 
+        // A repeating transfer into a goal stops once the goal is reached, and one into a debt once it's paid off.
+        // Each leg logs its own side, so both work it out the same way: from the balance before the first
+        // occurrence due, plus what each occurrence moves, whichever leg runs first.
+        let destination = transaction.isTransfer ? transferDestination(of: transaction) : nil
+        let balanceBefore = destination?.balance(using: currencyConverter, asOf: occurrenceDate.addingTimeInterval(-0.001)).value ?? 0
+        var moved = 0.0
+
         while occurrenceDate < startOfTomorrow {
             guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else {
                 break
             }
 
-            inserted(insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow))
+            if let destination, Self.isDone(destination, atBalance: balanceBefore + moved) {
+                break
+            }
+
+            let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow)
+            inserted(occurrence)
+
+            if occurrence.isTransfer, occurrence.income {
+                logInterest(forPayment: occurrence)
+            }
+
+            moved += currencyConverter.convert(transaction.wrappedAmount, from: transaction.currencyCode, on: occurrenceDate) ?? transaction.wrappedAmount
             occurrenceDate = followingDate
         }
 
@@ -2063,6 +2086,28 @@ class DataController: ObservableObject {
         save()
 
         return true
+    }
+
+    /// The goal or debt a transfer leg's money goes into: the incoming leg's own account, or the other leg's for
+    /// the outgoing one. Nil for an everyday account, or when the other leg isn't here.
+    private func transferDestination(of leg: Transaction) -> Account? {
+        let account = leg.income ? leg.account : leg.transferCounterpart?.account
+        guard let account, !account.isGone, account.isGoal || account.isDebt else {
+            return nil
+        }
+        return account
+    }
+
+    /// Whether a goal is reached, or a debt paid off, at this balance, so repeating transfers into it stop.
+    /// A monthly goal never is: it starts again each month.
+    static func isDone(_ account: Account, atBalance balance: Double) -> Bool {
+        if account.isGoal {
+            return !account.repeatsMonthly && account.targetAmount > 0 && balance >= account.targetAmount - 0.005
+        }
+        if account.isDebt {
+            return -balance < 0.005
+        }
+        return false
     }
 
     private func insertOccurrence(of transaction: Transaction, on date: Date, carriesRecurrence: Bool) -> Transaction {
@@ -2510,6 +2555,8 @@ class DataController: ObservableObject {
         // Collect both legs before deleting either. Save the account and its contents together.
         let transactionsToDelete = Set(legsToDelete + legsToDelete.compactMap { $0.transferCounterpart })
         for transaction in transactionsToDelete where !transaction.isGone {
+            // A debt's payments that go take the interest logged with them.
+            deleteInterestCharges(forTransfer: transaction.transferID)
             context.delete(transaction)
         }
 
@@ -2614,6 +2661,7 @@ class DataController: ObservableObject {
             container.viewContext.delete(counterpart)
         }
 
+        deleteInterestCharges(forTransfer: leg.transferID)
         leg.transferID = nil
     }
 
@@ -3632,7 +3680,7 @@ class DataController: ObservableObject {
         let endPredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
         let incomePredicate = NSPredicate(format: "income = %d", false)
 
-        let predicates = [startPredicate, endPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate].compactMap { $0 }
+        let predicates = [startPredicate, endPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate]
 
         itemRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
 
@@ -3647,7 +3695,7 @@ class DataController: ObservableObject {
         let categoryPredicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.category), budget.category!)
         let incomePredicate = NSPredicate(format: "income = %d", false)
 
-        let predicates = [startPredicate, endPredicate, categoryPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate].compactMap { $0 }
+        let predicates = [startPredicate, endPredicate, categoryPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate]
 
         itemRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
 
@@ -5620,6 +5668,7 @@ extension DataController {
             // `-demoAccounts none` leaves everything in Main, as for someone updating from before accounts.
             if !ProcessInfo.processInfo.arguments.contains("-demoAccounts") {
                 seedDemoAccounts(groceries: groceries, shopping: shopping, coffee: coffee, firstOfMonth: firstOfMonth)
+                seedDemoGoals(firstOfMonth: firstOfMonth)
             }
             seedDemoBudgets(food: food, groceries: groceries, coffee: coffee, shopping: shopping, health: health)
 
@@ -5701,6 +5750,92 @@ extension DataController {
             let key = [card, cash, savings, checking, emergency, travel, investments].first { $0.wrappedName == arguments[index + 1] }?.key ?? ""
             UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(key, forKey: "insightsAccount")
         }
+    }
+
+    /// Goals and debts in every state the Budget tab shows: a trip on track for its deadline and saved into every
+    /// month by a repeating transfer, an emergency fund without a deadline, a monthly investing goal halfway through
+    /// this month, a reached laptop goal and one marked done; a car loan with a rate and monthly payments, a card
+    /// owing a balance, and one paid off. Savings stays an everyday account, to convert. `-demoGoals none` leaves
+    /// them all out.
+    private func seedDemoGoals(firstOfMonth: Date) {
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-demoGoals"), index + 1 < arguments.count, arguments[index + 1] == "none" {
+            return
+        }
+
+        let calendar = Calendar.current
+        let now = Date.now
+        let currencyCode = currencyConverter.mainCurrency
+
+        func date(monthsAgo: Int, day: Int, hour: Int = 9) -> Date? {
+            guard let month = calendar.date(byAdding: .month, value: -monthsAgo, to: firstOfMonth),
+                  let dayOfMonth = calendar.date(byAdding: .day, value: day - 1, to: month),
+                  let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: dayOfMonth),
+                  date < now
+            else { return nil }
+            return date
+        }
+
+        /// A transfer from Main on `day` of each month, the latest repeating monthly when `repeats`.
+        @discardableResult
+        func monthly(_ amount: Double, into account: Account, months: [Int], day: Int, repeats: Bool = false) -> [(outgoing: Transaction, incoming: Transaction)] {
+            var legs: [(outgoing: Transaction, incoming: Transaction)] = []
+            for monthsAgo in months.sorted(by: >) {
+                guard let date = date(monthsAgo: monthsAgo, day: day) else { continue }
+                let transfer = saveTransfer(from: .main, to: .account(account), amount: DemoLocale.amount(amount), currencyCode: currencyCode, date: date, note: "")
+                legs.append(transfer)
+            }
+            // Both legs of the latest carry the repeat on, as a repeating transfer's do.
+            if repeats, let latest = legs.last {
+                for leg in [latest.outgoing, latest.incoming] {
+                    leg.recurringType = 3
+                    leg.recurringCoefficient = 1
+                    leg.onceRecurring = true
+                }
+            }
+            return legs
+        }
+
+        let deadline = calendar.date(byAdding: .month, value: 7, to: firstOfMonth) ?? now
+
+        let trip = addGoal(named: "Japan trip", symbol: "airplane", target: DemoLocale.amount(3_000), repeatsMonthly: false, deadline: deadline, alreadySaved: DemoLocale.amount(600))
+        monthly(300, into: trip, months: [0, 1, 2, 3], day: 2, repeats: true)
+        if let flights = date(monthsAgo: 0, day: 1, hour: 18) ?? date(monthsAgo: 1, day: 20, hour: 18) {
+            _ = insertTransaction(note: "Flights to Tokyo", category: nil, income: false, amount: DemoLocale.amount(420), currencyCode: currencyCode, account: trip, date: flights)
+        }
+        SavingsReminders.set(2, for: trip)
+
+        let emergency = addGoal(named: "Emergency fund", symbol: "umbrella", target: DemoLocale.amount(6_000), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(2_500))
+        monthly(250, into: emergency, months: [0, 1, 2, 3], day: 2)
+
+        let investing = addGoal(named: "Investing", symbol: "chart.line.uptrend.xyaxis", target: DemoLocale.amount(300), repeatsMonthly: true, deadline: nil, alreadySaved: DemoLocale.amount(2_100))
+        monthly(300, into: investing, months: [1, 2, 3], day: 1)
+        if let thisMonth = date(monthsAgo: 0, day: 1, hour: 10) {
+            saveTransfer(from: .main, to: .account(investing), amount: DemoLocale.amount(150), currencyCode: currencyCode, date: thisMonth, note: "")
+        }
+
+        addGoal(named: "New laptop", symbol: "star", target: DemoLocale.amount(1_200), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(1_200))
+
+        let concert = addGoal(named: "Concert tickets", symbol: "gift", target: DemoLocale.amount(250), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(250))
+        concert.closedAt = now
+
+        let car = addDebt(named: "Car loan", symbol: "car", owed: DemoLocale.amount(7_480), yearlyRate: 6.9, payment: DemoLocale.amount(310))
+        car.targetAmount = DemoLocale.amount(12_000)
+        for legs in monthly(310, into: car, months: [0, 1, 2], day: 15, repeats: true) {
+            logInterest(forPayment: legs.incoming)
+        }
+        SavingsReminders.set(15, for: car)
+
+        let visa = addDebt(named: "Visa", symbol: "creditcard", owed: DemoLocale.amount(1_340), yearlyRate: 0, payment: 0)
+        if let hotel = date(monthsAgo: 0, day: 1, hour: 21) ?? date(monthsAgo: 1, day: 25, hour: 21) {
+            _ = insertTransaction(note: "Hotel", category: nil, income: false, amount: DemoLocale.amount(180), currencyCode: currencyCode, account: visa, date: hotel)
+        }
+
+        let phone = addDebt(named: "Phone", symbol: "iphone", owed: 0, yearlyRate: 0, payment: 0)
+        phone.targetAmount = DemoLocale.amount(900)
+        phone.closedAt = now
+
+        save()
     }
 
     /// Budgets sized from the seeded spending so each lands in a known state: overall and Food on track,
