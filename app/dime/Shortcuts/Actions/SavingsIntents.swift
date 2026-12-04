@@ -48,7 +48,7 @@ struct AddToGoalIntent: AppIntent {
     @MainActor
     func perform() async throws -> some ReturnsValue<Double> & ProvidesDialog {
         let dataController = DataController.shared
-        try dataController.requireLoadedStore()
+        try await dataController.requireLoadedStore()
 
         guard let account = dataController.savingsAccount(withID: goal.id) else { throw SavingsIntentError.notFound }
         guard account.isGoal else { throw SavingsIntentError.notAGoal }
@@ -81,7 +81,7 @@ struct PayDebtIntent: AppIntent {
     @MainActor
     func perform() async throws -> some ReturnsValue<Double> & ProvidesDialog {
         let dataController = DataController.shared
-        try dataController.requireLoadedStore()
+        try await dataController.requireLoadedStore()
 
         guard let account = dataController.savingsAccount(withID: debt.id) else { throw SavingsIntentError.notFound }
         guard account.isDebt else { throw SavingsIntentError.notADebt }
@@ -112,7 +112,7 @@ struct GetSavingsIntent: AppIntent {
     @MainActor
     func perform() async throws -> some ReturnsValue<Double> & ProvidesDialog {
         let dataController = DataController.shared
-        try dataController.requireLoadedStore()
+        try await dataController.requireLoadedStore()
 
         guard let saved = dataController.savingsAccount(withID: account.id) else { throw SavingsIntentError.notFound }
 
