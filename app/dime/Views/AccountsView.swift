@@ -1171,7 +1171,8 @@ struct AccountPickerSheet: View {
 
     /// Every account that hasn't been put away: everyday ones, then goals and debts under their own headings.
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: Account.openPredicate) private var accounts: FetchedResults<Account>
-    @FetchRequest private var balanceTransactions: FetchedResults<Transaction>
+    /// Each account's balance, worked out off the main thread. Nil until the first load.
+    @State private var loadedBalances: [String: MoneyTotal]?
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainSymbol = ""
     @AppStorage("showCents", store: CurrencyConverter.appGroupDefaults) private var showCents = true
@@ -1184,12 +1185,6 @@ struct AccountPickerSheet: View {
         _selection = selection
         self.allowsAll = allowsAll
         self.showsBalances = showsBalances
-        _balanceTransactions = FetchRequest(
-            sortDescriptors: [SortDescriptor(\.date)],
-            predicate: showsBalances
-                ? NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
-                : NSPredicate(value: false)
-        )
     }
 
     var choices: [AccountChoice] {
@@ -1211,12 +1206,20 @@ struct AccountPickerSheet: View {
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            content
+            loadingContent
                 .presentationDetents(detents)
                 .presentationDragIndicator(.hidden)
         } else {
-            content
+            loadingContent
         }
+    }
+
+    private var loadingContent: some View {
+        content
+            .task {
+                guard showsBalances else { return }
+                loadedBalances = await dataController.loadAccountBalances()
+            }
     }
 
     @available(iOS 16.0, *)
@@ -1320,13 +1323,14 @@ struct AccountPickerSheet: View {
             .accessibilityAddTraits(.isHeader)
     }
 
+    /// Fetching and grouping every transaction here, on each redraw of the sheet, held the main thread for over
+    /// 13 seconds with a large book (DIME-IOS-3A). The totals now come from a background context.
     private var balancesByAccount: [AccountChoice: String] {
-        guard showsBalances else { return [:] }
+        guard showsBalances, let loadedBalances else { return [:] }
 
         let converter = dataController.currencyConverter
-        let transactionsByAccount = Dictionary(grouping: balanceTransactions) { AccountChoice($0.account) }
         return Dictionary(uniqueKeysWithValues: choices.map { choice in
-            let total = (transactionsByAccount[choice] ?? []).total(using: converter, signed: true)
+            let total = loadedBalances[choice.key] ?? MoneyTotal()
             let amount = MoneyFormatter.string(total.value, currencyCode: converter.mainCurrency, showCents: showCents)
             return (choice, total.report.marking(amount))
         })

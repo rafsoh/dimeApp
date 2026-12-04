@@ -931,7 +931,7 @@ struct FilteredSearchView: View {
         }
     }
 
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     var searchQuery: String
 
@@ -945,7 +945,7 @@ struct FilteredSearchView: View {
     }
 
     init(query: Query) {
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: query.predicate)
@@ -1118,11 +1118,11 @@ struct TransactionsList: View {
 
     @ObservedObject var dataController = DataController.shared
 
-    @SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+    @FetchRequest<Transaction>(sortDescriptors: [
         SortDescriptor(\.day, order: .reverse),
         SortDescriptor(\.date, order: .reverse),
         SortDescriptor(\.note)
-    ], predicate: NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactions: SectionedFetchResults<Date?, Transaction>
+    ], predicate: NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactions: FetchedResults<Transaction>
 
     var body: some View {
         VStack {
@@ -1156,7 +1156,7 @@ struct TransactionsList: View {
 }
 
 struct ListView: View {
-    @SectionedFetchRequest<Date?, Transaction> var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> var transactions: FetchedResults<Transaction>
     /// An account's own list counts its transfers in each day's total: money did leave or reach it.
     /// Everywhere else a transfer is neither spending nor income.
     var countsTransfers = false
@@ -1176,16 +1176,46 @@ struct ListView: View {
 
 
     /// One day of the list as a plain value. SwiftUI's display-link thread lays out lazy stacks, and reading
-    /// SectionedFetchResults there trips its main-actor check (DIME-IOS-7/8/D), so the ForEach is given an
+    /// fetch results there trips their main-actor check (DIME-IOS-7/8/D), so the ForEach is given an
     /// array built here on the main thread instead.
     private struct DaySection: Identifiable {
         let id: Date?
         let transactions: [Transaction]
     }
 
+    /// The transactions split into days. Every list sorts by `day` first, so a day's transactions are next to
+    /// each other.
+    ///
+    /// This used to be a SectionedFetchRequest. Its sections could fall out of step with its objects while
+    /// CloudKit merged changes, and reading them then threw an NSRangeException from
+    /// `-[NSArray subarrayWithRange:]` (DIME-IOS-2B). Grouping here can't run past the end of the array.
+    private static func days(of transactions: FetchedResults<Transaction>) -> [DaySection] {
+        var days: [DaySection] = []
+        var current: [Transaction] = []
+        var currentDay: Date?
+
+        for transaction in transactions {
+            let day = transaction.day
+
+            if !current.isEmpty, day != currentDay {
+                days.append(DaySection(id: currentDay, transactions: current))
+                current = []
+            }
+
+            currentDay = day
+            current.append(transaction)
+        }
+
+        if !current.isEmpty {
+            days.append(DaySection(id: currentDay, transactions: current))
+        }
+
+        return days
+    }
+
     var body: some View {
         // Collects object references only; the dedupe and totals stay per visible day.
-        let days = transactions.map { DaySection(id: $0.id, transactions: Array($0)) }
+        let days = Self.days(of: transactions)
         let scans = showsReceiptScans ? receiptScanner.jobs : []
         let todayID = days.first.flatMap { day in day.id.flatMap { Calendar.current.isDateInToday($0) ? day.id : nil } }
 
@@ -1945,7 +1975,7 @@ struct BackgroundBlurView: UIViewRepresentable {
 }
 
 struct FilteredRecurringView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     var body: some View {
         if transactions.isEmpty {
@@ -1963,7 +1993,7 @@ struct FilteredRecurringView: View {
         // Recurring transfers too; the list shows each once.
         let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate])
 
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse),
             SortDescriptor(\.note, order: .reverse)
@@ -1972,7 +2002,7 @@ struct FilteredRecurringView: View {
 }
 
 struct FilteredTypeView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     let entryKind: EntryKind
 
@@ -1994,7 +2024,7 @@ struct FilteredTypeView: View {
     }
 
     init(entryKind: EntryKind) {
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: Self.predicate(for: entryKind, through: .now))
@@ -2015,7 +2045,7 @@ struct FilteredTypeView: View {
 }
 
 struct FilteredCategoryView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     var category: CategorySlice?
 
@@ -2035,12 +2065,12 @@ struct FilteredCategoryView: View {
 
             let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [categoryPredicate, datePredicate])
 
-            _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+            _transactions = FetchRequest<Transaction>(sortDescriptors: [
                 SortDescriptor(\.day, order: .reverse),
                 SortDescriptor(\.date, order: .reverse)
             ], predicate: andPredicate)
         } else {
-            _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+            _transactions = FetchRequest<Transaction>(sortDescriptors: [
                 SortDescriptor(\.day, order: .reverse),
                 SortDescriptor(\.date, order: .reverse)
             ])
@@ -2051,7 +2081,7 @@ struct FilteredCategoryView: View {
 }
 
 struct FilteredAccountView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     let account: AccountChoice
 
@@ -2069,7 +2099,7 @@ struct FilteredAccountView: View {
     init(account: AccountChoice) {
         let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
 
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [account.predicate, datePredicate]))

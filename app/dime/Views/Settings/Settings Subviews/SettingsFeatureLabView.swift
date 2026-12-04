@@ -96,7 +96,7 @@ struct SettingsGoofyView: View {
       //                .padding(.bottom, 30)
     }
     .modifier(SettingsSubviewModifier(title: "Feature Lab"))
-    .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+    .onReceive(NotificationCenter.default.publisher(for: AutoCategorizer.availabilityDidChange)) { _ in
       withAnimation {
         appleIntelligenceAvailability = AutoCategorizer.availability
       }

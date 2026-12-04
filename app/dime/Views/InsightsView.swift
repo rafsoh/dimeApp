@@ -2719,7 +2719,7 @@ struct InsightsCashFlowDetail: View {
 // MARK: - Shared
 
 struct FilteredInsightsView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
     let type: Int
 
     var body: some View {
@@ -2778,7 +2778,7 @@ struct FilteredInsightsView: View {
             andPredicate = NSCompoundPredicate(type: .and, subpredicates: [startPredicate, endPredicate])
         }
 
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: andPredicate)

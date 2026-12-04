@@ -92,7 +92,7 @@ struct AutoCategoriseIntroSheet: View {
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: AutoCategorizer.availabilityDidChange)) { _ in
             availability = AutoCategorizer.availability
         }
     }
