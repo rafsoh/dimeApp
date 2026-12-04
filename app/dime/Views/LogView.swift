@@ -840,8 +840,9 @@ private struct AccountBalanceCards: View {
     let currencyCode: String
     let showCents: Bool
 
-    /// The same for every card, whatever its amount, so the row stays even.
+    /// Keep card dimensions independent of the account icon and the fitted amount text.
     @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 132
+    @ScaledMetric(relativeTo: .title3) private var cardContentHeight: CGFloat = 44
     private let spacing: CGFloat = 8
     private let margin: CGFloat = 16
 
@@ -909,6 +910,7 @@ private struct AccountBalanceCards: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
+        .frame(height: cardContentHeight)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(width: cardWidth, alignment: .leading)
