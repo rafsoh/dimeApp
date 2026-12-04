@@ -71,14 +71,23 @@ struct CurrencyConverter {
         self.rates = rates
     }
 
+    /// One instance for the app group. Making a new one for every read was part of what views did on each body.
+    static let appGroupDefaults = UserDefaults(suiteName: appGroup)
+
     // Matches the default of every @AppStorage("currency").
     static func mainCurrency(in defaults: UserDefaults?) -> String {
         defaults?.string(forKey: "currency") ?? Locale.current.currencyCode ?? pivotCurrency
     }
 
+    /// The main currency alone, without touching the exchange rate file. Choosing a new transaction's currency
+    /// only needs this, and doing it through `current()` checked the rate file on every view body (DIME-IOS-14).
+    static func currentMainCurrency() -> String {
+        mainCurrency(in: appGroupDefaults)
+    }
+
     static func current() -> CurrencyConverter {
         ExchangeRateStore.shared.reloadIfChanged()
-        return CurrencyConverter(mainCurrency: mainCurrency(in: UserDefaults(suiteName: appGroup)), rates: ExchangeRateStore.shared)
+        return CurrencyConverter(mainCurrency: currentMainCurrency(), rates: ExchangeRateStore.shared)
     }
 
     func isMainCurrency(_ currencyCode: String?) -> Bool {

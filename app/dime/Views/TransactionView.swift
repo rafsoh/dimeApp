@@ -58,10 +58,6 @@ struct TransactionView: View {
         var id: String { rawValue }
     }
 
-    enum EntryKind: Hashable {
-        case expense, income, transfer
-    }
-
     /// Every entry shows its account, Main included, so accounts are there to find before there's a second one.
     /// A transfer needs two, so Transfer only shows once there's an account besides Main, or when editing one.
     var allowsTransfer: Bool {
@@ -107,16 +103,9 @@ struct TransactionView: View {
     }
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
 
     @State var showingDatePicker = false
 
-    // toasts
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
 
     // shaking category error
 
@@ -187,7 +176,7 @@ struct TransactionView: View {
     }
 
     var dateString: String {
-        CachedFormatter.date(format: "d MMM yyyy").string(from: date)
+        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
     }
 
     @State var showPicker = false
@@ -210,8 +199,9 @@ struct TransactionView: View {
     }
 
     var showingNotePicker: Bool {
-        return note != "" && !isEditing && !suggestedTransactions.isEmpty && textFieldFocused
-        && showRecommendations
+        // The fetch goes last: recommendations are off by default, and body reads this more than once.
+        return note != "" && !isEditing && textFieldFocused && showRecommendations
+        && !suggestedTransactions.isEmpty
     }
 
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -253,6 +243,14 @@ struct TransactionView: View {
 
     @State private var selectedCurrency: String?
     @State private var showCurrencyPicker = false
+    /// A new entry's starting currency, chosen once for the page. Choosing it reads the app group's settings, and
+    /// the body asks for the currency many times; doing that on each one hung the main thread (DIME-IOS-13, 14).
+    /// A state object is made once however often the page's parent re-creates it, and an edit never reads it.
+    @StateObject private var newEntryCurrency = NewEntryCurrency()
+
+    private final class NewEntryCurrency: ObservableObject {
+        lazy var code: String = DataController.shared.currencyForNewEntry()
+    }
 
     var transactionCurrency: String {
         if let selectedCurrency {
@@ -267,7 +265,7 @@ struct TransactionView: View {
             return (editedTemplate.currencyCode ?? currency).uppercased()
         }
 
-        return dataController.currencyForNewEntry()
+        return newEntryCurrency.code
     }
 
     var usesMainCurrency: Bool {
@@ -343,9 +341,7 @@ struct TransactionView: View {
                     .frame(height: 44)
                     .frame(maxWidth: .infinity)
                     .overlay {
-                        if showToast {
-                            GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-                        } else if kindOptions.count > 1 && usesVerticalBar {
+                        if kindOptions.count > 1 && usesVerticalBar {
                             // The Duo's sheet has room for every choice side by side.
                             GlassSegmentedPicker(selection: kindSelection, options: kindOptions, segmentPadding: kindOptions.count > 2 ? 12 : 16)
                         } else if kindOptions.count > 1 {
@@ -436,7 +432,8 @@ struct TransactionView: View {
                                 isEditingDecimal: $isEditingDecimal,
                                 decimalValuesAssigned: $decimalValuesAssigned,
                                 fractionDigits: fractionDigits,
-                                currencyCode: usesMainCurrency ? nil : transactionCurrency,
+                                // Always named, so the number pad doesn't read the main currency from settings on each body (DIME-IOS-1D).
+                                currencyCode: transactionCurrency,
                                 expression: isCalculating ? $expression : nil,
                                 calculatorButton: showCalculator ? NumberPadTextView.CalculatorButton(isShowingOperators: calculatorShown, action: toggleCalculator) : nil,
                                 onCurrencyTap: {
@@ -482,7 +479,7 @@ struct TransactionView: View {
                                                 .padding(.vertical, 3.5)
                                                 .padding(.horizontal, 7)
 
-                                            Text("\(symbol(for: transaction))\(Int(round(transaction.wrappedAmount)))")
+                                            Text(verbatim: CurrencyLayout.of(transaction.currencyCode ?? currency).string(String(Int(round(transaction.wrappedAmount)))))
                                                 .lineLimit(1)
                                                 .foregroundStyle(Color(hex: transaction.wrappedColour))
                                                 .padding(.vertical, 3.5)
@@ -532,7 +529,10 @@ struct TransactionView: View {
                     recordPageHeight(height)
                 }
                 .onTapGesture {
-                    self.hideKeyboard()
+                    // Only when the note has the keyboard: resigning waits for the keyboard's pending work (DIME-IOS-33).
+                    if textFieldFocused {
+                        self.hideKeyboard()
+                    }
                 }
                 .confirmationSheet(
                     isPresented: $deleteMode,
@@ -555,7 +555,6 @@ struct TransactionView: View {
         }
         .readsVerticalBar($usesVerticalBar)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .ignoresSafeArea(.keyboard, edges: .all)
         .frame(maxHeight: .infinity)
         .background(Color.PrimaryBackground)
@@ -563,13 +562,6 @@ struct TransactionView: View {
         .modifier(SwipeDownToDismiss(isLocked: hasUnsavedInput, isDragging: $isDismissDragging))
         .interactiveDismissDisabled(hasUnsavedInput)
         .modifier(TransactionSheetPresentation())
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .onChange(of: income) { newValue in
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             category = nil
@@ -595,10 +587,8 @@ struct TransactionView: View {
 
             DispatchQueue.main.async {
                 if let transaction = toEdit {
-                    // A transfer repeats on its outgoing leg, whichever leg was opened.
-                    let recurring = transaction.isTransfer && transaction.income ? (transaction.transferCounterpart ?? transaction) : transaction
-                    repeatType = Int(recurring.recurringType)
-                    repeatCoefficient = Int(recurring.recurringCoefficient)
+                    repeatType = Int(transaction.recurringType)
+                    repeatCoefficient = Int(transaction.recurringCoefficient)
                     price = transaction.wrappedAmount
 
                     if transaction.wrappedAmount.truncatingRemainder(dividingBy: 1) > 0 && numberEntryType == 2 && fractionDigits > 0 {
@@ -661,14 +651,14 @@ struct TransactionView: View {
                 #endif
             }
         }
-        .sheet(isPresented: $showCategorySheet) {
+        .diagnosedSheet("transactionCategory", isPresented: $showCategorySheet) {
             CategoryPickerSheet(category: $category, income: income, allowsNone: true)
         }
-        .sheet(item: $accountPicker) { target in
+        .diagnosedSheet("transactionAccount", item: $accountPicker) { target in
             accountPickerSheet(for: target)
                 .environmentObject(dataController)
         }
-        .sheet(isPresented: $showPicker) {
+        .diagnosedSheet("transactionPhoto", isPresented: $showPicker) {
             if #available(iOS 16.0, *) {
                 CustomRecurringView(
                     repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, showPicker: $showPicker
@@ -680,10 +670,10 @@ struct TransactionView: View {
                     repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, showPicker: $showPicker)
             }
         }
-        .sheet(isPresented: $showingDatePicker) {
+        .diagnosedSheet("transactionDate", isPresented: $showingDatePicker) {
             DateTimePickerSheet(date: $date)
         }
-        .sheet(isPresented: $showCurrencyPicker) {
+        .diagnosedSheet("transactionCurrency", isPresented: $showCurrencyPicker) {
             CurrencyPickerSheet(currencyCode: Binding(get: { transactionCurrency }, set: { selectCurrency($0) }), mainCurrency: currency)
         }
         .onChange(of: dateString) { _ in
@@ -836,18 +826,8 @@ struct TransactionView: View {
     }
 
     func showCalculatorError(_ failure: CalculatorExpression.Failure) {
-        toastImage = failure.systemImage
-        toastTitle = failure.title
-        showToast = true
+        Toasts.shared.showProblem(failure.title, systemImage: failure.systemImage)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
-    }
-
-    func symbol(for transaction: Transaction) -> String {
-        guard let code = transaction.currencyCode else {
-            return currencySymbol
-        }
-
-        return Locale.current.localizedCurrencySymbol(forCurrencyCode: code) ?? code
     }
 
     func selectCurrency(_ code: String) {
@@ -951,39 +931,67 @@ struct TransactionView: View {
     /// "Main → Savings", each side tappable.
     var transferTokens: some View {
         HStack(spacing: 2) {
-            AccountToken(name: account.name, symbol: account.symbol, isError: account == transferTo) {
-                UIApplication.shared.endEditing()
-                accountPicker = .from
+            // Keyed by account, so turning the transfer around slides each token, icon and name together,
+            // to the other side, rather than changing what each side shows: names crossfade, icons don't.
+            ForEach(transferTokenItems) { item in
+                if let side = item.side {
+                    transferToken(side)
+                } else {
+                    swapTransferButton
+                }
             }
-            .accessibilityLabel(Text("From") + Text(", ") + Text(account.name))
-
-            // Turns the transfer around, so money can go either way with only two accounts.
-            Button {
-                swapTransferSides()
-            } label: {
-                Image(systemName: "arrow.right")
-                    .font(.app(.subheadline, weight: .bold))
-                    .foregroundColor(Color.SubtitleText.opacity(0.6))
-                    .frame(width: 28, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(transferTo == nil)
-            .accessibilityLabel(Text("Swap Accounts"))
-
-            AccountToken(name: transferTo?.name ?? String(localized: "Account"), symbol: transferTo?.symbol, isError: account == transferTo) {
-                UIApplication.shared.endEditing()
-                accountPicker = .to
-            }
-            .accessibilityLabel(Text("To") + Text(", ") + Text(transferTo?.name ?? ""))
         }
+    }
+
+    private struct TransferTokenItem: Identifiable {
+        let id: String
+        /// Nil for the swap button between the two sides.
+        let side: AccountPickerTarget?
+    }
+
+    private var transferTokenItems: [TransferTokenItem] {
+        // Both sides the same account, or no destination yet: keyed by side, since the keys can't both be the account's.
+        let keysByAccount = transferTo.map { $0 != account } ?? false
+
+        return [
+            TransferTokenItem(id: keysByAccount ? "account:" + account.key : "from", side: .from),
+            TransferTokenItem(id: "swap", side: nil),
+            TransferTokenItem(id: keysByAccount ? "account:" + (transferTo?.key ?? "") : "to", side: .to)
+        ]
+    }
+
+    private func transferToken(_ side: AccountPickerTarget) -> some View {
+        let choice = side == .from ? account : transferTo
+        let name = choice?.name ?? String(localized: "Account")
+
+        return AccountToken(name: name, symbol: choice?.symbol, isError: account == transferTo) {
+            UIApplication.shared.endEditing()
+            accountPicker = side
+        }
+        .accessibilityLabel(Text(side == .from ? LocalizedStringKey("From") : LocalizedStringKey("To")) + Text(", ") + Text(choice?.name ?? ""))
+    }
+
+    /// Turns the transfer around, so money can go either way with only two accounts.
+    private var swapTransferButton: some View {
+        Button {
+            swapTransferSides()
+        } label: {
+            Image(systemName: "arrow.right")
+                .font(.app(.subheadline, weight: .bold))
+                .foregroundColor(Color.SubtitleText.opacity(0.6))
+                .frame(width: 28, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(transferTo == nil)
+        .accessibilityLabel(Text("Swap Accounts"))
     }
 
     @ViewBuilder
     func accountPickerSheet(for target: AccountPickerTarget) -> some View {
         switch target {
         case .account:
-            AccountPickerSheet(title: "Account", selection: Binding(get: { account }, set: { account = $0 ?? .main }))
+            AccountPickerSheet(title: "Account", selection: Binding(get: { account }, set: { account = $0 ?? .main }), showsBalances: true)
         case .from:
             // Picking where the transfer goes as where it comes from swaps the two, rather than being refused.
             AccountPickerSheet(title: "From", selection: Binding(get: { account }, set: { picked in
@@ -992,14 +1000,14 @@ struct TransactionView: View {
                     transferTo = account
                 }
                 account = from
-            }))
+            }), showsBalances: true)
         case .to:
             AccountPickerSheet(title: "To", selection: Binding(get: { transferTo }, set: { picked in
                 if let picked, picked == account {
                     account = transferTo ?? firstAccount(otherThan: picked) ?? .main
                 }
                 transferTo = picked
-            }))
+            }), showsBalances: true)
         }
     }
 
@@ -1008,7 +1016,7 @@ struct TransactionView: View {
         guard let destination = transferTo else { return }
 
         UISelectionFeedbackGenerator().selectionChanged()
-        withAnimation(.easeInOut(duration: 0.2)) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
             transferTo = account
             account = destination
         }
@@ -1102,11 +1110,11 @@ struct TransactionView: View {
         let formatter = DateFormatter()
 
         if isDateToday(date: date) {
-            formatter.dateFormat = "d MMM"
+            formatter.setLocalizedDateFormatFromTemplate("dMMM")
 
             return formatter.string(from: date)
         } else {
-            formatter.dateFormat = "E, d MMM"
+            formatter.setLocalizedDateFormatFromTemplate("EdMMM")
 
             return formatter.string(from: date)
         }
@@ -1132,9 +1140,7 @@ struct TransactionView: View {
         }
 
         if price == 0 {
-            toastImage = "centsign.circle"
-            toastTitle = "Missing Amount"
-            showToast = true
+            Toasts.shared.showProblem("Missing Amount", systemImage: "centsign.circle")
             generator.notificationOccurred(.error)
             return
         }
@@ -1151,9 +1157,7 @@ struct TransactionView: View {
         }
 
         guard let saveContext = targetContext else {
-            toastImage = "trash"
-            toastTitle = isTemplate ? "Template Was Deleted" : "Expense Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem(isTemplate ? "Template Was Deleted" : "Expense Was Deleted", systemImage: "trash")
             generator.notificationOccurred(.error)
             return
         }
@@ -1170,18 +1174,14 @@ struct TransactionView: View {
                 transferTo = nil
             }
 
-            toastImage = AccountSymbol.outline
-            toastTitle = "Account Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem("Account Was Deleted", systemImage: AccountSymbol.outline)
             generator.notificationOccurred(.error)
             return
         }
 
         if !isTransfer, let chosen = category, chosen.isDeleted || chosen.managedObjectContext !== saveContext {
             category = nil
-            toastImage = "tray"
-            toastTitle = "Category Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem("Category Was Deleted", systemImage: "tray")
             generator.notificationOccurred(.error)
             return
         }
@@ -1190,9 +1190,7 @@ struct TransactionView: View {
 
         if isTransfer {
             guard let destination = transferTo, destination != account else {
-                toastImage = "arrow.left.arrow.right"
-                toastTitle = "Pick Two Accounts"
-                showToast = true
+                Toasts.shared.showProblem("Pick Two Accounts", systemImage: "arrow.left.arrow.right")
                 generator.notificationOccurred(.error)
                 return
             }
@@ -1204,7 +1202,8 @@ struct TransactionView: View {
             let amount = price
             let transferDate = date
             let transferNote = note
-            let transferRepeat = (type: repeatType, coefficient: repeatCoefficient)
+            let transferRepeatType = repeatType
+            let transferRepeatCoefficient = repeatCoefficient
 
             // Edits wait for the sheet to start closing, like other edits, so the list animates the change.
             DispatchQueue.main.asyncAfter(deadline: .now() + (edited == nil ? 0 : 0.3)) {
@@ -1214,7 +1213,7 @@ struct TransactionView: View {
                 }
 
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    let legs = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeat.type, repeatCoefficient: transferRepeat.coefficient)
+                    let legs = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient)
 
                     // A new payment towards a debt with a rate pays that month's interest first.
                     if edited == nil {
@@ -1249,11 +1248,7 @@ struct TransactionView: View {
 
             editedTransaction.account = account.account
 
-            if note.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
-                editedTransaction.note = category?.wrappedName ?? ""
-            } else {
-                editedTransaction.note = note.trimmingCharacters(in: .whitespaces)
-            }
+            editedTransaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
             // Only a category changed on this page is saved, so one Apple Intelligence filed while the page
             // was open stays. Assigned even when nil, so an edit can remove the category.
@@ -1323,11 +1318,7 @@ struct TransactionView: View {
 
         let transaction = Transaction(context: moc)
 
-        if note.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
-            transaction.note = category?.wrappedName ?? ""
-        } else {
-            transaction.note = note.trimmingCharacters(in: .whitespaces)
-        }
+        transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
         transaction.income = income
 
@@ -1370,7 +1361,9 @@ struct TransactionView: View {
 
         dataController.save()
 
-        // Feature Lab: a note without a category gets one from Apple Intelligence, while its row glimmers.
+        if !income && !transaction.isInserted { ReviewEngagement.record(.expense) }
+
+        // A note without a category gets one from Apple Intelligence, while its row glimmers.
         AutoCategorizer.shared.categoriseIfNeeded([transaction] + occurrences)
 
         if !CurrencyPreferences.isSameCurrency(chosenCurrency, as: nil, mainCurrency: currency) {
@@ -1410,6 +1403,7 @@ struct TransactionView: View {
 
         CurrencyPreferences.record(currencyCode, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
         dataController.save()
+        if case .new = target, !saved.isInserted { ReviewEngagement.record(.template) }
     }
 
     init(toEdit: Transaction? = nil) {
@@ -1635,6 +1629,9 @@ struct NoteView: View {
                     TextField("Note", text: $note, prompt: Text("Note").foregroundColor(Color.SubtitleText.opacity(0.6)))
                         .onReceive(Just(note)) { _ in limitText(characterLimit) }
                         .focused($textFocused)
+                        // Dime suggests notes of its own above the field. The system's autocorrection made the
+                        // keyboard wait for its candidates when closing, freezing the page for seconds (DIME-IOS-33).
+                        .autocorrectionDisabled()
                         .submitLabel(.done)
                         .onSubmit {
                             textFocused = false
@@ -1717,10 +1714,12 @@ private struct RecurringToolbarMenu: View {
     }
 }
 
-/// Expense, Income or Transfer as a menu, like the repeat menu, so the top bar stays uncluttered.
-private struct EntryKindMenu: View {
-    @Binding var selection: TransactionView.EntryKind
-    let options: [(value: TransactionView.EntryKind, title: LocalizedStringKey)]
+/// A compact transaction type selector for the editor and the Log.
+struct EntryKindMenu: View {
+    @Binding var selection: EntryKind
+    let options: [(value: EntryKind, title: LocalizedStringKey)]
+
+    var opensUp = false
 
     @State private var showMenu = false
 
@@ -1735,13 +1734,14 @@ private struct EntryKindMenu: View {
         .accessibilityLabel(Text("Type") + Text(", ") + Text(selectedTitle))
         .popover(present: $showMenu, attributes: {
             $0.position = .absolute(
-                originAnchor: .bottom,
-                popoverAnchor: .top
+                originAnchor: opensUp ? .top : .bottom,
+                popoverAnchor: opensUp ? .bottom : .top
             )
             $0.rubberBandingMode = .none
-            $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
+            $0.sourceFrameInset = UIEdgeInsets(top: opensUp ? -10 : 0, left: 0, bottom: opensUp ? 0 : -10, right: 0)
             $0.presentation.animation = .easeInOut(duration: 0.2)
             $0.dismissal.animation = .easeInOut(duration: 0.3)
+            $0.dismissesOnTapOutside($showMenu)
         }) {
             GlassPopoverMenu {
                 ForEach(options.indices, id: \.self) { index in
@@ -1823,6 +1823,7 @@ struct RecurringMenu: View {
             $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
             $0.presentation.animation = .easeInOut(duration: 0.2)
             $0.dismissal.animation = .easeInOut(duration: 0.3)
+            $0.dismissesOnTapOutside($showRecurring)
         }) {
             GlassPopoverMenu {
                 ForEach(presetKeys.indices, id: \.self) { index in
@@ -1926,22 +1927,24 @@ struct CustomRecurringView: View {
                 }
 
                 CustomRecurringStepper(
-                    decrementImage: "chevron.left",
+                    decrementImage: "chevron.backward",
                     decrementLabel: "Previous unit",
                     canDecrement: holdingType > 1,
-                    incrementImage: "chevron.right",
+                    incrementImage: "chevron.forward",
                     incrementLabel: "Next unit",
                     canIncrement: holdingType < 3,
                     decrement: { holdingType -= 1 },
                     increment: { holdingType += 1 }
                 ) {
                     Group {
+                        // The catalog entry is the unit word ("day" / "days"). The count is shown beside it,
+                        // as in the repeat menu. A stringsdict match would otherwise replace this whole label.
                         if holdingType == 1 {
-                            Text("\(holdingCoefficient) days")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) days"))
                         } else if holdingType == 2 {
-                            Text("\(holdingCoefficient) weeks")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) weeks"))
                         } else if holdingType == 3 {
-                            Text("\(holdingCoefficient) months")
+                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) months"))
                         }
                     }
                     .font(.app(.title3, weight: .semibold))

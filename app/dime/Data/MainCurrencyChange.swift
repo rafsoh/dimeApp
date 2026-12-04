@@ -130,7 +130,17 @@ final class MainCurrencyChangeManager: ObservableObject {
 
     /// A change that was interrupted. It's finished before the main currency moves on.
     var pendingPlan: MainCurrencyChangePlan? {
-        defaults?.data(forKey: Self.pendingPlanKey).flatMap { try? JSONDecoder().decode(MainCurrencyChangePlan.self, from: $0) }
+        guard let data = defaults?.data(forKey: Self.pendingPlanKey) else {
+            return nil
+        }
+
+        do {
+            return try JSONDecoder().decode(MainCurrencyChangePlan.self, from: data)
+        } catch {
+            // An interrupted change that can't be read is never finished, so some amounts stay in the old currency.
+            DataIntegrityLog.readFailed(error, entity: "MainCurrencyChangePlan", operation: "decode")
+            return nil
+        }
     }
 
     func change(to newCurrency: String, kind: MainCurrencyChangePlan.Kind, completion: @escaping (Result<Int, ChangeError>) -> Void) {
@@ -152,7 +162,13 @@ final class MainCurrencyChangeManager: ObservableObject {
             return
         }
 
-        let affected = (try? MainCurrencyChanger.count(plan, in: dataController.container.viewContext)) ?? -1
+        let affected: Int
+        do {
+            affected = try MainCurrencyChanger.count(plan, in: dataController.container.viewContext)
+        } catch {
+            DataIntegrityLog.readFailed(error, entity: "Transaction", operation: "count")
+            affected = -1
+        }
         logger.notice("Changing the main currency from \(plan.oldCurrency, privacy: .public) to \(plan.newCurrency, privacy: .public) (\(plan.kind.rawValue, privacy: .public)): \(affected) transactions to change")
 
         guard affected != 0 else {

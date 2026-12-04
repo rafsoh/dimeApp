@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "clock.arrow.circlepath". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="20dp"
+    android:viewportWidth="22" android:viewportHeight="20">
+    <path android:pathData="M4,10A8,8 0,1 1,6.3 15.6"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.8" />
+    <path android:pathData="M1.6,7.8L4,10.4L6.4,7.8"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.8" />
+    <path android:pathData="M12,5.8V10.2L14.8,12"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.7" />
+</vector>

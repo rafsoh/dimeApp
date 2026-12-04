@@ -40,7 +40,8 @@ struct BudgetWidgetProvider: IntentTimelineProvider {
     }
 
     func getTimeline(for configuration: BudgetWidgetConfigurationIntent, in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        completion(Timeline(entries: [entry(for: configuration)], policy: .atEnd))
+        DataController.shared.refreshRecordsForWidget()
+        completion(Timeline(entries: [entry(for: configuration)], policy: .after(DataController.nextWidgetRefresh())))
     }
 
     private func entry(for configuration: BudgetWidgetConfigurationIntent) -> BudgetWidgetEntry {
@@ -239,7 +240,7 @@ struct BudgetAccessoryRectangleView: View {
                 .font(.app(size: 15, weight: .semibold))
                 .lineLimit(1)
 
-            Text("\(budget.conversion.approximatePrefix)\(formatter.money(snapshot.difference)) \(budget.amountWord)")
+            Text(String(localized: "\(budget.conversion.approximatePrefix)\(formatter.money(snapshot.difference)) \(budget.amountWord)"))
                 .font(.app(size: 14, weight: .regular))
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)

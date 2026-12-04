@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Potrebujeme odomknúť tvoje údaje.";
+"NSCameraUsageDescription" = "Dime používa fotoaparát na skenovanie účteniek, ktoré Apple Intelligence prečíta na tvojom iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "Uloží obrázok transakcie na zdieľanie.";

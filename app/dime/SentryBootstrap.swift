@@ -7,6 +7,7 @@
 
 import Foundation
 import Sentry
+import SwiftUI
 
 enum SentryBootstrap {
     /// Public client DSN. An auth token is not part of this value and must not be committed.
@@ -17,6 +18,8 @@ enum SentryBootstrap {
         "device.event",
         "ui.lifecycle"
     ]
+
+    private static let keptScreenKeys: Set<String> = ["screen"]
 
     static func start() {
         // Hosted tests launch the app. Leave the SDK uninitialized so swizzling stays out of the suite.
@@ -89,6 +92,20 @@ enum SentryBootstrap {
         DataIntegrityLog.flushPending()
     }
 
+    @MainActor private static var lastSheet: (name: String, uptime: TimeInterval)?
+
+    @MainActor fileprivate static func recordSheetPresentation(_ name: StaticString) {
+        let route = String(describing: name)
+        let uptime = ProcessInfo.processInfo.systemUptime
+        // SwiftUI can ask for the same content more than once during a transition.
+        if let lastSheet, lastSheet.name == route, uptime - lastSheet.uptime < 1 {
+            return
+        }
+
+        lastSheet = (route, uptime)
+        DataIntegrityLog.breadcrumb("presenting sheet", tokens: ["sheet": route])
+    }
+
     static func scrub(event: Event) -> Event {
         event.user = nil
         event.request = nil
@@ -131,8 +148,15 @@ enum SentryBootstrap {
             return nil
         }
 
-        if let keys = crumb.data?.keys {
-            for key in Array(keys) {
+        if let data = crumb.data {
+            for (key, value) in data {
+                // A view controller's class name says which screen was open, which is what the 3.1 (8)
+                // SwiftUI renderer crash (DIME-IOS-22) and the hangs without app frames need. It's kept when
+                // it reads as a class name; everything else is removed.
+                if Self.keptScreenKeys.contains(key), let name = value as? String, isSafeAutomaticMessage(name) {
+                    continue
+                }
+
                 crumb.setData(value: nil, key: key)
             }
         }
@@ -147,5 +171,33 @@ enum SentryBootstrap {
         }
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._ <>:-")
         return message.unicodeScalars.allSatisfy { allowed.contains($0) }
+    }
+}
+
+extension View {
+    @MainActor
+    func diagnosedSheet<Sheet: View>(
+        _ name: StaticString,
+        isPresented: Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping @MainActor () -> Sheet
+    ) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) {
+            let _ = SentryBootstrap.recordSheetPresentation(name)
+            content()
+        }
+    }
+
+    @MainActor
+    func diagnosedSheet<Item: Identifiable, Sheet: View>(
+        _ name: StaticString,
+        item: Binding<Item?>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping @MainActor (Item) -> Sheet
+    ) -> some View {
+        sheet(item: item, onDismiss: onDismiss) { selection in
+            let _ = SentryBootstrap.recordSheetPresentation(name)
+            content(selection)
+        }
     }
 }

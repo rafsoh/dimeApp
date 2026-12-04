@@ -3,7 +3,7 @@
 # iPhone 17 Pro Max (iOS 26.4) and an iPhone Duo (iOS 27.1) simulator. Runs a Debug build
 # against the seeded `-demoData varied` store, in the locale's language, region and currency.
 #
-# Usage: scripts/appstore-screenshots/capture.sh [--skip-build] [--only iphone|duo] [locale ...]
+# Usage: scripts/appstore-screenshots/capture.sh [--skip-build] [--only iphone|duo] [--screens name,name] [locale ...]
 # Writes out/raw/<locale>/{iphone,duo}/<screen>.png. Defaults to every locale in locales.sh.
 #
 # Uses two dedicated simulators, "Dime Screenshots iPhone" and "Dime Screenshots Duo", created
@@ -20,11 +20,13 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-27.1.app/Contents/Dev
 
 BUILD=1
 ONLY=""
+SCREENS=""
 LOCALES=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) BUILD=0 ;;
     --only) ONLY="$2"; shift ;;
+    --screens) SCREENS=",$2,"; shift ;;
     -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) LOCALES+=("$1") ;;
   esac
@@ -38,6 +40,7 @@ IPHONE_SCREENS=(
   "insights|light|-screenshotTab Insights -insightsTimeFrame 1 -insightsOffset -1"
   "add|light|-screenshotAdd"
   "budgets|light|-screenshotTab Budget"
+  "accounts|light|-demoBalances"
   "settings|light|-screenshotTab Settings"
   "dark_log|dark|"
   "categories|light|-screenshotTab Insights -insightsTimeFrame 2 -insightsSheet categories"
@@ -46,6 +49,7 @@ DUO_SCREENS=(
   "add|light|-screenshotAdd"
   "insights|light|-screenshotTab Insights -insightsTimeFrame 1 -insightsOffset -1"
   "budgets|light|-screenshotTab Budget"
+  "accounts|light|-demoBalances"
   "settings|light|-screenshotTab Settings"
   "dark_log|dark|"
   "categories|light|-screenshotTab Insights -insightsTimeFrame 2 -insightsSheet categories"
@@ -101,6 +105,8 @@ capture() {
   mkdir -p "$out"
   for entry in "$@"; do
     IFS='|' read -r name appearance args <<< "$entry"
+    # With --screens, only those screens, such as `--screens accounts`.
+    if [ -n "$SCREENS" ] && [[ "$SCREENS" != *",$name,"* ]]; then continue; fi
     xcrun simctl ui "$udid" appearance "$appearance"
     # shellcheck disable=SC2086
     xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE_ID" \

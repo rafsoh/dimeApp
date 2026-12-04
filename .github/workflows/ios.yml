@@ -7,6 +7,9 @@ on:
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - 'LICENSE'
+      # The Android app is separate; it has its own workflow (android.yml).
+      - 'android/**'
+      - '.github/workflows/android.yml'
   push:
     branches: [main]
     paths-ignore:
@@ -14,6 +17,9 @@ on:
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - 'LICENSE'
+      # The Android app is separate; it has its own workflow (android.yml).
+      - 'android/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
       screenshots:
@@ -45,6 +51,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check localizations
+        run: python3 tools/check_localizations.py
 
       - name: Select newest Xcode
         # Use the newest stable Xcode on the image.

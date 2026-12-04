@@ -1,1 +1,1 @@
-control,dinero,cuentas,ingresos,suscripción,billetera,gestor,economía,tracker,contabilidad
+control,cuentas,ingresos,suscripción,billetera,gestor,economía,tracker,contabilidad,facturas,recibos

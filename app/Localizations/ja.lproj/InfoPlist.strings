@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "データをロック解除するために必要です。";
+"NSCameraUsageDescription" = "Dimeはレシートの読み取りにカメラを使います。Apple IntelligenceがiPhone上で内容を読み取ります。";
+"NSPhotoLibraryAddUsageDescription" = "共有するために取引の画像を保存します。";

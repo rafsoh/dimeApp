@@ -9,10 +9,6 @@ import ConfettiSwiftUI
 import Foundation
 import SwiftUI
 
-class OverallToastPresenter: ObservableObject {
-    @Published var showToast: Bool = false
-}
-
 enum DeletionType {
     case instant
     case prompt
@@ -28,7 +24,6 @@ class OverallTransactionManager: ObservableObject {
 struct HomeView: View {
     @EnvironmentObject var appLockVM: AppLockViewModel
 
-    @StateObject var toastPresenter = OverallToastPresenter()
     @StateObject var transactionManager = OverallTransactionManager()
     @ObservedObject var dataController = DataController.shared
 
@@ -65,14 +60,8 @@ struct HomeView: View {
     var topEdge: CGFloat
     var bottomEdge: CGFloat
 
-    @State var fromURL1: Bool = false
-    @State var fromURL2: Bool = false
-    @State var fromURL3: Bool = false
-    @State var fromURL4: Bool = false
-    @State var fromURL5: Bool = false
-
-    @State var launchAdd: Bool = false
-    @State var launchSearch: Bool = false
+    @State private var pendingURL: URL?
+    @State private var launchSearch = false
 
     @State var counter = 0
 
@@ -82,6 +71,13 @@ struct HomeView: View {
 
     @State private var addTransaction = false
     @State private var usesVerticalBar = false
+
+    // Feature Lab: the receipt camera, which grows out of the + button.
+    @State private var addButtonFrame: CGRect = .zero
+    @State private var showsReceiptCamera = false
+    /// Where the camera grows out of and shrinks back into, and that button's colour, kept while it's open.
+    @State private var receiptCameraSource: CGRect = .zero
+    @State private var receiptCameraSourceColor = Color.DarkBackground
 
     private static let addTab = "Add"
 
@@ -96,6 +92,7 @@ struct HomeView: View {
             }
         }
     }
+
 
     // Hiding Native TabBar...
     init(topEdge: CGFloat, bottomEdge: CGFloat) {
@@ -120,7 +117,7 @@ struct HomeView: View {
     }
 
     private var logTab: some View {
-        LogView(topEdge: topEdge, launchSearch: launchSearch)
+        LogView(topEdge: topEdge, launchSearch: $launchSearch)
             .id(timeFrameID)
             .ignoresSafeArea(.all, edges: .vertical)
     }
@@ -167,6 +164,45 @@ struct HomeView: View {
         }
     }
 
+    /// From CustomTabBar's + button.
+    private func scanReceipt() {
+        scanReceipt(from: addButtonFrame, color: Color.DarkBackground)
+    }
+
+    private func scanReceipt(from source: CGRect, color: Color) {
+        ReceiptCameraAccess.prepare { granted in
+            guard granted, ReceiptScanner.shared.canScan, !showsReceiptCamera, source != .zero else {
+                return
+            }
+
+            receiptCameraSource = source
+            receiptCameraSourceColor = color
+            showsReceiptCamera = true
+        }
+    }
+
+    private func open(_ url: URL) {
+        switch url.host {
+        case "newExpense":
+            addTransaction = true
+        case "search":
+            currentTab = "Log"
+            launchSearch = true
+        case "insights":
+            currentTab = "Insights"
+        case "budget":
+            currentTab = "Budget"
+        case "goals", "debts":
+            // The goal and debt widgets open their page of the Budget tab.
+            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(url.host == "goals" ? PlanSection.goals.rawValue : PlanSection.debts.rawValue, forKey: "planSection")
+            currentTab = "Budget"
+        case "quickAdd":
+            currentTab = "Settings"
+        default:
+            break
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             // Views read the font when they draw, so rebuild everything below the tab selection when it changes.
@@ -175,14 +211,13 @@ struct HomeView: View {
                 .background {
                     DeleteTransactionAlert()
                 }
-                .environmentObject(toastPresenter)
                 .environmentObject(transactionManager)
                 .environment(\.tabBarTop, usesVerticalBar || tabBarManager.hideTab ? nil : tabBarTop)
                 .environment(\.usesVerticalBar, usesVerticalBar)
-                .addTransactionSheet(isPresented: $addTransaction, counter: $counter, launchAdd: launchAdd)
+                .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
 
             if !usesVerticalBar {
-                CustomTabBar(currentTab: $currentTab, topEdge: topEdge, bottomEdge: bottomEdge, addTransaction: $addTransaction)
+                CustomTabBar(currentTab: $currentTab, topEdge: topEdge, bottomEdge: bottomEdge, addTransaction: $addTransaction, addButtonFrame: $addButtonFrame, hidesAddButton: showsReceiptCamera, scanReceipt: scanReceipt)
                     .id(appFont)
                     .background {
                         GeometryReader { proxy in
@@ -194,80 +229,58 @@ struct HomeView: View {
                     }
                     .offset(y: tabBarManager.hideTab ? (70 + bottomEdge) : 0)
             }
+        }
+        .overlay {
+            if showsReceiptCamera {
+                ReceiptCameraView(
+                    source: receiptCameraSource,
+                    sourceColor: receiptCameraSourceColor,
+                    topEdge: topEdge,
+                    bottomEdge: bottomEdge,
+                    onUse: { photo in
+                        var transaction = SwiftUI.Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) {
+                            currentTab = "Log"
+                        }
 
-            if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
-                AppLockView()
-                    .ignoresSafeArea(.all)
-                    .onOpenURL { url in
-
-                        if url.host == "newExpense" {
-                            fromURL1 = true
-                        } else if url.host == "search" {
-                            fromURL2 = true
-                        } else if url.host == "insights" {
-                            fromURL3 = true
-                        } else if url.host == "budget" {
-                            fromURL4 = true
-                        } else if url.host == "quickAdd" {
-                            fromURL5 = true
+                        ReceiptScanner.shared.scan(photo)
+                    },
+                    onFinish: {
+                        // The camera has shrunk back into the button's colour; the button itself takes over.
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            showsReceiptCamera = false
                         }
                     }
+                )
+                .transition(.opacity)
             }
         }
-        .toast(isPresenting: $toastPresenter.showToast, duration: 4, tapToDismiss: true, offsetY: 12, alert: {
-            AlertToast(displayMode: .hud, type: .systemImage("checkmark.circle.fill", Color.IncomeGreen), title: "Image Saved", subTitle: "Check it out in Photos")
-        })
-        .sheet(item: $transactionManager.toEdit, onDismiss: {
+        .diagnosedSheet("editTransaction", item: $transactionManager.toEdit, onDismiss: {
             transactionManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
         }
         .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
-        .onAppear {
-            if appLockVM.isAppLockEnabled && fromURL1 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    launchAdd.toggle()
-                }
-
-                fromURL1 = false
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL2 {
-                currentTab = "Log"
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    launchSearch.toggle()
-                }
-
-                fromURL2 = false
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL3 {
-                currentTab = "Insights"
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL4 {
-                currentTab = "Budget"
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL5 {
-                currentTab = "Settings"
-                fromURL5 = false
-            }
+        .onChange(of: appLockVM.isAppUnLocked) { unlocked in
+            guard unlocked, let pendingURL else { return }
+            self.pendingURL = nil
+            open(pendingURL)
         }
         .onOpenURL { url in
-            if url.host == "search" {
-                currentTab = "Log"
-            } else if url.host == "insights" {
-                currentTab = "Insights"
-            } else if url.host == "budget" {
-                currentTab = "Budget"
-            } else if url.host == "goals" || url.host == "debts" {
-                // The goal and debt widgets open their page of the Budget tab.
-                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(url.host == "goals" ? PlanSection.goals.rawValue : PlanSection.debts.rawValue, forKey: "planSection")
-                currentTab = "Budget"
-            } else if url.host == "quickAdd" {
-                currentTab = "Settings"
+            if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
+                pendingURL = url
+            } else {
+                open(url)
+            }
+        }
+        .onAppear {
+            // A widget or quick action that launched the app while the store was still opening.
+            guard let url = PendingLaunchURL.take() else { return }
+            if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
+                pendingURL = url
+            } else {
+                open(url)
             }
         }
         #if DEBUG
@@ -352,6 +365,6 @@ struct AppLockView: View {
         }
         .padding(.horizontal, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.PrimaryBackground)
+        .background(Color.PrimaryBackground.ignoresSafeArea())
     }
 }

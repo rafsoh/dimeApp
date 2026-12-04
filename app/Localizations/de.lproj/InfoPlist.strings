@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Wir brauchen das, um deine Daten zu entsperren.";
+"NSCameraUsageDescription" = "Dime nutzt die Kamera, um Belege zu scannen, die Apple Intelligence auf deinem iPhone liest.";
+"NSPhotoLibraryAddUsageDescription" = "Ein Bild einer Buchung zum Teilen sichern.";

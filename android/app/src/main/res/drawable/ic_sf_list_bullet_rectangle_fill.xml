@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "list.bullet.rectangle.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="20dp"
+    android:viewportWidth="24" android:viewportHeight="20">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M4,1H20A3.5,3.5 0,0 1,23.5 4.5V15.5A3.5,3.5 0,0 1,20 19H4A3.5,3.5 0,0 1,0.5 15.5V4.5A3.5,3.5 0,0 1,4 1ZM6,5.4A1.1,1.1 0,1 0,6 7.6A1.1,1.1 0,1 0,6 5.4ZM6,8.9A1.1,1.1 0,1 0,6 11.1A1.1,1.1 0,1 0,6 8.9ZM6,12.4A1.1,1.1 0,1 0,6 14.6A1.1,1.1 0,1 0,6 12.4ZM9.3,5.7H18.2A0.8,0.8 0,0 1,18.2 7.3H9.3A0.8,0.8 0,0 1,9.3 5.7ZM9.3,9.2H18.2A0.8,0.8 0,0 1,18.2 10.8H9.3A0.8,0.8 0,0 1,9.3 9.2ZM9.3,12.7H18.2A0.8,0.8 0,0 1,18.2 14.3H9.3A0.8,0.8 0,0 1,9.3 12.7Z" />
+</vector>

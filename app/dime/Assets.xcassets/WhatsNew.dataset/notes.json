@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Fewer Freezes and Crashes",
+    "subtitle": "Fixed two crashes and several long freezes, including ones while iCloud syncs your changes.",
+    "id": "4fc977f5debd4fb236537c2a07528ed2b3b0f838",
+    "version": "3.1.1"
+  },
+  {
+    "title": "A Heads-Up When iCloud Stops Syncing",
+    "subtitle": "If iCloud is full or your changes stop reaching it, Dime now tells you. It also backs up on this device more often, so recent changes are kept.",
+    "id": "92ee0d53ffc2ce99feab8b72f1f27274f1dae709",
+    "version": "3.1.1"
+  },
+  {
+    "title": "Scan Receipts in Feature Lab",
+    "subtitle": "Turn it on in Settings › Feature Lab, then touch and hold + to log expenses from a receipt photo or a statement screenshot. Needs Apple Intelligence.",
+    "id": "8be987c3dc23a9d23684b949c314042b54348dd8",
+    "version": "3.1.1"
+  },
+  {
+    "title": "Auto-Categorise, Now in Settings",
+    "subtitle": "Log something with a note and no category, and Apple Intelligence picks one of your categories, right on your iPhone. Turn it on in Settings › General.",
+    "id": "ac3952733c97735ed13431adb93e49b354ff9689",
+    "version": "3.1.1"
+  }
+]

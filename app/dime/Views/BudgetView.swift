@@ -20,7 +20,6 @@ struct BudgetView: View {
     @Environment(\.managedObjectContext) var moc
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @ObservedObject var dataController = DataController.shared
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
 
     @AppStorage("budgetViewStyle", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var budgetRows: Bool = false
 
@@ -208,29 +207,28 @@ struct BudgetView: View {
         .onReceive(didSave) { _ in
             refreshID = UUID()
         }
-        .sheet(isPresented: $newBudget) {
+        .diagnosedSheet("newBudget", isPresented: $newBudget) {
             BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty)
         }
-        .sheet(item: $toEdit) { budget in
+        .diagnosedSheet("editCategoryBudget", item: $toEdit) { budget in
             BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
         }
-        .sheet(item: $toEditMain) { budget in
+        .diagnosedSheet("editMainBudget", item: $toEditMain) { budget in
             BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
         }
-        .sheet(item: $toDelete) { budget in
+        .diagnosedSheet("deleteCategoryBudget", item: $toDelete) { budget in
             DeleteBudgetAlert(title: "Delete the '\(budget.wrappedName)' budget?") {
                 delete(budget)
             }
         }
-        .sheet(item: $toDeleteMain) { budget in
+        .diagnosedSheet("deleteMainBudget", item: $toDeleteMain) { budget in
             DeleteBudgetAlert(title: "Delete your overall budget?") {
                 delete(budget)
             }
         }
-        .sheet(item: $detail) { route in
+        .diagnosedSheet("budgetDetail", item: $detail) { route in
             BudgetDetailSheet(route: route)
                 .environmentObject(dataController)
-                .environmentObject(toastPresenter)
         }
     }
 
@@ -379,13 +377,15 @@ struct BudgetCategoryTile: View {
                     }
 
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        // The word keeps its width and the amount scales down to fit, so a long word in
+                        // another language isn't cut short beside a big amount.
                         BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter)
-                            .layoutPriority(1)
 
                         Text(snapshot.resultWord)
                             .font(.app(.body, weight: .medium))
                             .foregroundColor(Color.SubtitleText)
                             .lineLimit(1)
+                            .layoutPriority(1)
                     }
                     .padding(.top, 10)
 
@@ -569,12 +569,12 @@ struct BudgetDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .sheet(item: $sheetManager.toEdit, onDismiss: {
+        .diagnosedSheet("budgetEditTransaction", item: $sheetManager.toEdit, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
         }
-        .sheet(isPresented: $showEdit) {
+        .diagnosedSheet("budgetDetailEdit", isPresented: $showEdit) {
             switch route {
             case let .overall(budget):
                 BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
@@ -582,7 +582,7 @@ struct BudgetDetailSheet: View {
                 BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
             }
         }
-        .sheet(isPresented: $showDelete, onDismiss: deleteIfConfirmed) {
+        .diagnosedSheet("budgetDetailDelete", isPresented: $showDelete, onDismiss: deleteIfConfirmed) {
             DeleteBudgetAlert(title: deleteTitle) {
                 confirmedDelete = true
             }
@@ -835,7 +835,7 @@ struct BudgetDetailContent: View {
         }
 
         let elapsed = max(1, starts.filter { $0 <= Date.now }.count)
-        let insightsFormatter = InsightsFormatter(currencySymbol: formatter.currencySymbol, showCents: formatter.showCents)
+        let insightsFormatter = InsightsFormatter(layout: formatter.layout, showCents: formatter.showCents)
         let buckets = InsightsBucket.make(dates: starts, values: values, type: period.type - 1)
         let colour = categoryBudget?.category?.tokenColour ?? Color.PrimaryText
         let forecast = period.isCurrent && snapshot.projected > snapshot.spent ? snapshot.projected : nil
@@ -862,7 +862,7 @@ struct BudgetDetailContent: View {
     }
 
     func breakdown(_ transactions: [Transaction]) -> some View {
-        let insightsFormatter = InsightsFormatter(currencySymbol: formatter.currencySymbol, showCents: formatter.showCents)
+        let insightsFormatter = InsightsFormatter(layout: formatter.layout, showCents: formatter.showCents)
 
         return VStack(spacing: 0) {
             ForEach(InsightsCategoryTotal.make(from: transactions)) { total in

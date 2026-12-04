@@ -41,11 +41,12 @@ struct InsightsProvider: IntentTimelineProvider {
     }
 
     func getTimeline(for configuration: InsightsWidgetConfigurationIntent, in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+        DataController.shared.refreshRecordsForWidget()
         let loaded = loadData(type: configuration.duration, income: configuration.income == .income)
 
         let entry = InsightsWidgetEntry(date: Date(), amount: loaded.amount, duration: configuration.duration, maximum: loaded.maximum, dates: loaded.dates, dictionary: loaded.dateDictionary, numberOfDays: loaded.numberOfDays, average: loaded.average, categories: loaded.categories, income: configuration.income == .income, conversion: loaded.report)
 
-        let timeline = Timeline(entries: [entry], policy: .atEnd)
+        let timeline = Timeline(entries: [entry], policy: .after(DataController.nextWidgetRefresh()))
 
         completion(timeline)
     }
@@ -302,16 +303,23 @@ struct InsightsWidgetEntryView: View {
     let formatter = InsightsFormatter.current
 
     var title: String {
-        let verb = entry.income ? String(localized: "Earned") : String(localized: "Spent")
-        switch entry.duration {
-        case .unknown:
-            return verb
-        case .week:
-            return "\(verb) \(String(localized: "this week"))"
-        case .month:
-            return "\(verb) \(String(localized: "this month"))"
-        case .year:
-            return "\(verb) \(String(localized: "this year"))"
+        switch (entry.income, entry.duration) {
+        case (true, .week):
+            return String(localized: "Earned this week")
+        case (false, .week):
+            return String(localized: "Spent this week")
+        case (true, .month):
+            return String(localized: "Earned this month")
+        case (false, .month):
+            return String(localized: "Spent this month")
+        case (true, .year):
+            return String(localized: "Earned this year")
+        case (false, .year):
+            return String(localized: "Spent this year")
+        case (true, _):
+            return String(localized: "Earned")
+        case (false, _):
+            return String(localized: "Spent")
         }
     }
 

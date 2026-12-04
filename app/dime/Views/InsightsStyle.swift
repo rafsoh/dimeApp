@@ -7,12 +7,12 @@ import Foundation
 import SwiftUI
 
 struct InsightsFormatter {
-    let currencySymbol: String
+    let layout: CurrencyLayout
     let showCents: Bool
 
     static var current: InsightsFormatter {
         let formatter = BudgetFormatter.current
-        return InsightsFormatter(currencySymbol: formatter.currencySymbol, showCents: formatter.showCents)
+        return InsightsFormatter(layout: formatter.layout, showCents: formatter.showCents)
     }
 
     func number(_ amount: Double) -> String {
@@ -25,23 +25,33 @@ struct InsightsFormatter {
     }
 
     func string(_ amount: Double) -> String {
-        currencySymbol + number(amount)
+        layout.string(number(amount))
     }
 
     func rounded(_ amount: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
-        return currencySymbol + (formatter.string(from: NSNumber(value: amount.rounded())) ?? "0")
+        return layout.string(formatter.string(from: NSNumber(value: amount.rounded())) ?? "0")
     }
 
-    /// Short enough for a chart label, e.g. "$42" or "$1.2k".
+    /// Short enough for a chart label. Compact notation and the currency-symbol position follow the locale.
     func compact(_ amount: Double) -> String {
-        if amount >= 1000 {
-            let thousands = amount / 1000
-            return currencySymbol + String(format: thousands >= 10 ? "%.0fk" : "%.1fk", thousands)
-        }
-        return currencySymbol + String(Int(amount.rounded()))
+        let magnitude = abs(amount)
+        // Compact notation has no "plain" case, so smaller amounts skip it.
+        let number = magnitude >= 1000
+            ? magnitude.formatted(.number.notation(.compactName).precision(.fractionLength(magnitude < 10_000 ? 1 : 0)))
+            : magnitude.formatted(.number.precision(.fractionLength(0)))
+        return layout.string(number, sign: amount < 0 ? "-" : "")
+    }
+}
+
+extension CurrencyLayout {
+    /// An amount as one Text, with the sign and symbol in a quieter colour than the number: "$12", "12 €".
+    func text(_ number: String, sign: String = "", symbolColour: Color = Color.SubtitleText, numberColour: Color = Color.PrimaryText) -> Text {
+        Text(verbatim: sign + prefix).foregroundColor(symbolColour)
+            + Text(verbatim: number).foregroundColor(numberColour)
+            + Text(verbatim: suffix).foregroundColor(symbolColour)
     }
 }
 
@@ -72,7 +82,7 @@ struct InsightsAmountText: View {
     let font: Font
 
     var body: some View {
-        (Text(sign + formatter.currencySymbol).foregroundColor(Color.SubtitleText) + Text(formatter.number(amount)).foregroundColor(Color.PrimaryText))
+        formatter.layout.text(formatter.number(amount), sign: sign)
             .font(font)
             .lineLimit(1)
             .minimumScaleFactor(0.6)

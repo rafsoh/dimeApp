@@ -1,0 +1,17 @@
+Why You’ll Love Dime:
+
+• 100% free forever, with no paywall or ads.
+• A clean, focused design, with simplicity at its core.
+• Log an expense in seconds with a fast number pad.
+• Insightful breakdowns of your spending over weeks, months and years.
+• Create budgets for your categories, or one for everything, and stick to them.
+• Carry unspent budget over to the next period with rollover.
+• Create recurring expenses with custom time frames.
+• Choose a main currency. New expenses use it, and amounts in another currency are converted at the rate on their date.
+• Automatic backups on your phone, included in your Android backup.
+• A gorgeous night theme for dark mode fanatics.
+• Available in 28 languages.
+
+Dime is open source: https://github.com/rafsoh/dimeApp
+
+Start monitoring your expenditure and take ownership over your finances with Dime.

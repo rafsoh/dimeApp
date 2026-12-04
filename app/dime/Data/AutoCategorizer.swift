@@ -2,7 +2,7 @@
 //  AutoCategorizer.swift
 //  dime
 //
-//  Feature Lab: files a transaction logged with a note but no category under one of the user's
+//  Files a transaction logged with a note but no category under one of the user's
 //  categories, using the on-device Apple Intelligence model.
 //
 
@@ -80,6 +80,7 @@ final class AutoCategorizer: ObservableObject {
     // MARK: Availability
 
     static var availability: AutoCategoryAvailability {
+
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             let model = SystemLanguageModel.default
@@ -170,6 +171,11 @@ final class AutoCategorizer: ObservableObject {
             return
         }
 
+        // The app opens the store in the background; this runs again when iCloud or the app says data is current.
+        guard DataController.shared.isStoreLoaded else {
+            return
+        }
+
         queue.removeExpired()
 
         let entries = queue.entries
@@ -184,7 +190,7 @@ final class AutoCategorizer: ObservableObject {
         request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
 
         // One that isn't found yet may still be on its way from a widget or iCloud, so it stays queued.
-        let found = (try? context.fetch(request)) ?? []
+        let found = context.fetchReportingFailure(request)
         var settled: [UUID] = []
         var groups: [String: [Transaction]] = [:]
 
@@ -393,7 +399,7 @@ final class AutoCategorizer: ObservableObject {
         let categoryRequest: NSFetchRequest<Category> = Category.fetchRequest()
         categoryRequest.sortDescriptors = [NSSortDescriptor(key: "order", ascending: true)]
         categoryRequest.predicate = NSPredicate(format: "income = %d", income)
-        let categories = ((try? context.fetch(categoryRequest)) ?? []).filter { !$0.isGone }
+        let categories = context.fetchReportingFailure(categoryRequest).filter { !$0.isGone }
 
         guard !categories.isEmpty else {
             return []
@@ -403,7 +409,7 @@ final class AutoCategorizer: ObservableObject {
         recentRequest.predicate = NSPredicate(format: "category != nil AND income = %d", income)
         recentRequest.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
         recentRequest.fetchLimit = 500
-        let recent = (try? context.fetch(recentRequest)) ?? []
+        let recent = context.fetchReportingFailure(recentRequest)
 
         // The model's context is small, so the more categories there are, the fewer examples each gets.
         let examplesPerCategory = categories.count > 25 ? 1 : 3

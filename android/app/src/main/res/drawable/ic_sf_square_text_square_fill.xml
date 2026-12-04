@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "square.text.square.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:fillType="evenOdd" android:fillColor="#FF000000"
+        android:pathData="M5,1H15A4,4 0,0 1,19 5V15A4,4 0,0 1,15 19H5A4,4 0,0 1,1 15V5A4,4 0,0 1,5 1ZM5.6,5.4V8.6H8.8V5.4ZM10.4,5.6V7H14.6V5.6ZM10.4,7.8V9.2H14.6V7.8ZM5.4,11.6V13H14.6V11.6ZM5.4,13.9V15.3H12.4V13.9Z" />
+</vector>

@@ -81,7 +81,7 @@ struct NewTransactionIntent: AppIntent {
         let dataController = DataController.shared
 
         // Without a store the save below would fail after the dialog had already said it was logged.
-        try dataController.requireLoadedStore()
+        try await dataController.requireLoadedStore()
 
         let repeatType: Int
         var currency: String?

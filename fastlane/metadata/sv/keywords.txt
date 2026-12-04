@@ -1,0 +1,1 @@
+pengar,sparande,inkomst,plånbok,transaktion,abonnemang,konto,räkningar,kvitton,lön,överföring,saldo

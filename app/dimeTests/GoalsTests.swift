@@ -260,10 +260,11 @@ final class GoalsTests: XCTestCase {
         let outgoing = legs.compactMap(\.transferCounterpart)
         XCTAssertEqual(outgoing.count, 3)
         XCTAssertTrue(outgoing.allSatisfy { $0.account == nil && !$0.income })
-        // Only the latest carries the repeat on, and never an incoming leg.
+        // Both legs repeat, and each logs its own side: only the latest occurrence's legs carry the repeat on.
         XCTAssertEqual(outgoing.filter { $0.recurringType > 0 }.count, 1)
+        XCTAssertEqual(legs.filter { $0.recurringType > 0 }.count, 1)
         XCTAssertEqual(outgoing.last?.recurringType, 1)
-        XCTAssertTrue(legs.allSatisfy { $0.recurringType == 0 })
+        XCTAssertEqual(legs.last?.recurringType, 1)
     }
 
     func testARepeatingTransferStopsOnceTheGoalIsReached() throws {
@@ -275,7 +276,23 @@ final class GoalsTests: XCTestCase {
 
         XCTAssertEqual(legs.count, 2)
         XCTAssertEqual(trip.balance(using: converter).value, 200, accuracy: 0.0001)
-        XCTAssertTrue(legs.compactMap(\.transferCounterpart).allSatisfy { $0.recurringType == 0 })
+        // Both legs stopped on the same occurrence, so nothing was left with only one side.
+        let outgoing = legs.compactMap(\.transferCounterpart)
+        XCTAssertEqual(outgoing.count, 2)
+        XCTAssertTrue((legs + outgoing).allSatisfy { $0.recurringType == 0 })
+    }
+
+    func testARepeatingPaymentStopsOnceTheDebtIsPaidOff() throws {
+        let loan = debt(owed: 150)
+        let start = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -20, to: Date.now))
+        dataController.saveTransfer(from: .main, to: .account(loan), amount: 100, currencyCode: mainCurrency, date: start, note: "", repeatType: 1, repeatCoefficient: 7)
+
+        let legs = adoptTransactions(in: loan)
+
+        // 150 owed: the first payment and one more pay it off, and the third isn't logged.
+        XCTAssertEqual(legs.count, 2)
+        XCTAssertTrue(loan.debtStatus(using: converter).isPaidOff)
+        XCTAssertTrue((legs + legs.compactMap(\.transferCounterpart)).allSatisfy { $0.recurringType == 0 })
     }
 
     func testRepeatingTransfersAreNotCharges() throws {
@@ -285,7 +302,7 @@ final class GoalsTests: XCTestCase {
         legs.outgoing.recurringCoefficient = 1
         try context.save()
 
-        XCTAssertTrue(dataController.results(for: dataController.fetchRequestForRecurringTransactions()).contains(legs.outgoing))
+        XCTAssertTrue(dataController.results(for: dataController.fetchRequestForRecurringTransactions(includingTransfers: true)).contains(legs.outgoing))
         XCTAssertFalse(InsightsRecurringCharge.make(dataController).contains { $0.transaction == legs.outgoing })
     }
 

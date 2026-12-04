@@ -231,6 +231,11 @@ enum GoalPredicate {
     }
 }
 
+enum DeleteAccountFate {
+    case move(to: AccountChoice)
+    case delete
+}
+
 // MARK: - Choosing an account
 
 /// An account a transaction can be in: Main, or one of the user's accounts.
@@ -400,7 +405,7 @@ struct AccountScope: Equatable, Hashable {
 
     static func accountKeys(in context: NSManagedObjectContext) -> Set<String> {
         let request: NSFetchRequest<Account> = Account.fetchRequest()
-        return Set(((try? context.fetch(request)) ?? []).map(\.key))
+        return Set(context.fetchReportingFailure(request).map(\.key))
     }
 }
 
@@ -464,7 +469,7 @@ extension Transaction {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSPredicate(format: "%K == %@ AND self != %@", #keyPath(Transaction.transferID), transferID as CVarArg, self)
         request.fetchLimit = 1
-        return (try? context.fetch(request))?.first
+        return context.fetchReportingFailure(request).first
     }
 
     /// Where a transfer's money comes from and goes to. Nil when this isn't a transfer.

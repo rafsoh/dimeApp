@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "We need to unlock your data.";
+"NSCameraUsageDescription" = "Dime uses the camera to scan receipts, which Apple Intelligence reads on your iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "Save an image of a transaction for sharing.";

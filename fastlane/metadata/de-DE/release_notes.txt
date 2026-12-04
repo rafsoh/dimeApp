@@ -1,12 +1,5 @@
-Neu in Dime 3.0.3
+Neu in Dime 3.1.3
 
-• Dime gibt es jetzt in 15 weiteren Sprachen: Hindi, Bengalisch, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Panjabi, Oriya, Urdu, Indonesisch, Malaiisch, Vietnamesisch und Thailändisch.
-• Auf dem iPhone Duo befinden sich die Tasten in Fenstern jetzt in der Seitenleiste.
-
-Fehlerbehebungen
-• Abstürze beim ersten Start nach einem Update wurden behoben.
-• Wenn Dime deine Daten nicht öffnen kann, erklärt es jetzt, was passiert ist, und lässt dich es erneut versuchen, statt abzustürzen. Deine Einträge bleiben sicher.
-• Dime sagt dir jetzt, wenn eine Änderung nicht gespeichert werden kann, zum Beispiel wenn der Speicher deines iPhone voll ist, und versucht es später erneut.
-• Deine Einträge wirken nicht mehr verschwunden, wenn du von iCloud abgemeldet bist und die Synchronisierung aktiviert ist.
-• Ein Absturz beim Löschen einer Kategorie während der Bearbeitung einer Transaktion wurde behoben.
-• Abstürze und Hänger in Budgets, Auswertung, im Verlauf und in der Emoji-Tastatur wurden behoben.
+• App, Widgets und Kurzbefehle folgen deiner Sprache, einschließlich Datum und Betrag.
+• Arabisch, Hebräisch und 14 weitere Sprachen.
+• Stabilitätsverbesserungen.

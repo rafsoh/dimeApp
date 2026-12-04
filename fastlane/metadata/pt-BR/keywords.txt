@@ -1,1 +1,1 @@
-dinheiro,economia,despesas,receitas,assinatura,carteira,planilha,contas,poupar,financeiro
+economia,despesas,receitas,assinatura,carteira,poupar,financeiro,faturas,recibos,salário,saldo,pix

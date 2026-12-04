@@ -142,7 +142,7 @@ struct SideBarCloseItem: ToolbarContent {
             if isShown {
                 Button(action: action) {
                     if isBack {
-                        Label("Back", systemImage: "chevron.left")
+                        Label("Back", systemImage: "chevron.backward")
                     } else {
                         Label("Close", systemImage: "xmark")
                     }

@@ -32,7 +32,7 @@ struct BudgetIntent: AppIntent {
 
         let dataController = DataController.shared
         // Without a store every total would read as zero.
-        try dataController.requireLoadedStore()
+        try await dataController.requireLoadedStore()
 
         var amount: Double = 0
         var report = ConversionReport()
@@ -120,7 +120,7 @@ struct ShortcutBudgetView: View {
         case 4:
             return String(localized: "this year")
         default:
-            return "this week"
+            return String(localized: "this week")
         }
     }
 

@@ -1,1 +1,1 @@
-soldi,entrate,uscite,abbonamenti,conti,portafoglio,tracker,economia,bilancio,contabilità
+entrate,uscite,abbonamenti,conti,portafoglio,tracker,economia,bilancio,contabilità,bollette,bonifico

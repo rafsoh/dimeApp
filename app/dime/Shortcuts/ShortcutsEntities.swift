@@ -167,54 +167,35 @@ struct IncomeCategoryEntity: AppEntity, Identifiable {
 struct IncomeCategoryQuery: EntityStringQuery {
     @MainActor
     func entities(matching query: String) async throws -> [IncomeCategoryEntity] {
-        let dataController = DataController.shared
-
-        let categories = dataController.getAllCategories(income: true).filter {
-            $0.wrappedName.localizedCaseInsensitiveContains(query) || $0.wrappedEmoji.localizedCaseInsensitiveContains(query)
+        let categories = await DataController.shared.shortcutCategories(income: true).filter {
+            $0.name.localizedCaseInsensitiveContains(query) || $0.emoji.localizedCaseInsensitiveContains(query)
         }
 
-        let matches = categories.compactMap { category in
-            if let id = category.id {
-                return IncomeCategoryEntity(id: id, name: category.wrappedName, emoji: category.wrappedEmoji, income: category.income)
-            } else {
-                return nil
-            }
-        }
+        let matches = categories.map { IncomeCategoryEntity(id: $0.id, name: $0.name, emoji: $0.emoji, income: $0.income) }
 
         return matches + (CategoryEntityOptions.matchesNoCategory(query) ? [IncomeCategoryEntity.noCategory] : [])
     }
 
     @MainActor
     func entities(for identifiers: [IncomeCategoryEntity.ID]) async throws -> [IncomeCategoryEntity] {
+        let stored = identifiers.filter { $0 != CategoryEntityOptions.noCategoryID }
+        let found = await DataController.shared.shortcutCategories(withIDs: stored)
+
         return identifiers.compactMap { identifier in
             if identifier == CategoryEntityOptions.noCategoryID {
                 return IncomeCategoryEntity.noCategory
             }
 
-            let dataController = DataController.shared
-
-            if let match = try? dataController.findCategory(withId: identifier) {
-                if let id = match.id {
-                    return IncomeCategoryEntity(id: id, name: match.wrappedName, emoji: match.wrappedEmoji, income: match.income)
-                } else {
-                    return nil
-                }
-            } else {
-                return nil
+            return found.first { $0.id == identifier }.map {
+                IncomeCategoryEntity(id: $0.id, name: $0.name, emoji: $0.emoji, income: $0.income)
             }
         }
     }
 
     @MainActor
     func suggestedEntities() async throws -> [IncomeCategoryEntity] {
-        let dataController = DataController.shared
-
-        let categories = dataController.getAllCategories(income: true).compactMap { category in
-            if let id = category.id {
-                return IncomeCategoryEntity(id: id, name: category.wrappedName, emoji: category.wrappedEmoji, income: category.income)
-            } else {
-                return nil
-            }
+        let categories = await DataController.shared.shortcutCategories(income: true).map {
+            IncomeCategoryEntity(id: $0.id, name: $0.name, emoji: $0.emoji, income: $0.income)
         }
 
         return categories + [IncomeCategoryEntity.noCategory]
@@ -256,53 +237,35 @@ struct ExpenseCategoryEntity: AppEntity, Identifiable {
 struct ExpenseCategoryQuery: EntityStringQuery {
     @MainActor
     func entities(matching query: String) async throws -> [ExpenseCategoryEntity] {
-        let dataController = DataController.shared
-
-        let categories = dataController.getAllCategories(income: false).filter {
-            $0.wrappedName.localizedCaseInsensitiveContains(query) || $0.wrappedEmoji.localizedCaseInsensitiveContains(query)
+        let categories = await DataController.shared.shortcutCategories(income: false).filter {
+            $0.name.localizedCaseInsensitiveContains(query) || $0.emoji.localizedCaseInsensitiveContains(query)
         }
 
-        let matches = categories.compactMap { category in
-            if let id = category.id {
-                return ExpenseCategoryEntity(id: id, name: category.wrappedName, emoji: category.wrappedEmoji, income: category.income)
-            } else {
-                return nil
-            }
-        }
+        let matches = categories.map { ExpenseCategoryEntity(id: $0.id, name: $0.name, emoji: $0.emoji, income: $0.income) }
 
         return matches + (CategoryEntityOptions.matchesNoCategory(query) ? [ExpenseCategoryEntity.noCategory] : [])
     }
 
     @MainActor
     func entities(for identifiers: [ExpenseCategoryEntity.ID]) async throws -> [ExpenseCategoryEntity] {
+        let stored = identifiers.filter { $0 != CategoryEntityOptions.noCategoryID }
+        let found = await DataController.shared.shortcutCategories(withIDs: stored)
+
         return identifiers.compactMap { identifier in
             if identifier == CategoryEntityOptions.noCategoryID {
                 return ExpenseCategoryEntity.noCategory
             }
 
-            let dataController = DataController.shared
-            if let match = try? dataController.findCategory(withId: identifier) {
-                if let id = match.id {
-                    return ExpenseCategoryEntity(id: id, name: match.wrappedName, emoji: match.wrappedEmoji, income: match.income)
-                } else {
-                    return nil
-                }
-            } else {
-                return nil
+            return found.first { $0.id == identifier }.map {
+                ExpenseCategoryEntity(id: $0.id, name: $0.name, emoji: $0.emoji, income: $0.income)
             }
         }
     }
 
     @MainActor
     func suggestedEntities() async throws -> [ExpenseCategoryEntity] {
-        let dataController = DataController.shared
-
-        let categories = dataController.getAllCategories(income: false).compactMap { category in
-            if let id = category.id {
-                return ExpenseCategoryEntity(id: id, name: category.wrappedName, emoji: category.wrappedEmoji, income: category.income)
-            } else {
-                return nil
-            }
+        let categories = await DataController.shared.shortcutCategories(income: false).map {
+            ExpenseCategoryEntity(id: $0.id, name: $0.name, emoji: $0.emoji, income: $0.income)
         }
 
         return categories + [ExpenseCategoryEntity.noCategory]
@@ -338,49 +301,23 @@ struct BudgetEntity: AppEntity, Identifiable {
 struct BudgetQuery: EntityStringQuery {
     @MainActor
     func entities(matching query: String) async throws -> [BudgetEntity] {
-        let dataController = DataController.shared
-
-        let budgets = dataController.getAllBudgets().filter {
-            $0.wrappedName.localizedCaseInsensitiveContains(query) || $0.wrappedEmoji.localizedCaseInsensitiveContains(query)
-        }
-
-        return budgets.compactMap { budget in
-            if let id = budget.id {
-                return BudgetEntity(id: id, name: budget.wrappedName, emoji: budget.wrappedEmoji)
-            } else {
-                return nil
-            }
-        }
+        await DataController.shared.shortcutBudgets()
+            .filter { $0.name.localizedCaseInsensitiveContains(query) || $0.emoji.localizedCaseInsensitiveContains(query) }
+            .map { BudgetEntity(id: $0.id, name: $0.name, emoji: $0.emoji) }
     }
 
     @MainActor
     func entities(for identifiers: [BudgetEntity.ID]) async throws -> [BudgetEntity] {
-        return identifiers.compactMap { identifier in
-            let dataController = DataController.shared
+        let found = await DataController.shared.shortcutBudgets(withIDs: identifiers)
 
-            if let match = try? dataController.findBudget(withId: identifier) {
-                if let id = match.id {
-                    return BudgetEntity(id: id, name: match.wrappedName, emoji: match.wrappedEmoji)
-                } else {
-                    return nil
-                }
-            } else {
-                return nil
-            }
+        return identifiers.compactMap { identifier in
+            found.first { $0.id == identifier }.map { BudgetEntity(id: $0.id, name: $0.name, emoji: $0.emoji) }
         }
     }
 
     @MainActor
     func suggestedEntities() async throws -> [BudgetEntity] {
-        let dataController = DataController.shared
-
-        return dataController.getAllBudgets().compactMap { budget in
-            if let id = budget.id {
-                return BudgetEntity(id: id, name: budget.wrappedName, emoji: budget.wrappedEmoji)
-            } else {
-                return nil
-            }
-        }
+        await DataController.shared.shortcutBudgets().map { BudgetEntity(id: $0.id, name: $0.name, emoji: $0.emoji) }
     }
 }
 
@@ -582,5 +519,75 @@ struct AccountQuery: EntityStringQuery {
     @MainActor
     func suggestedEntities() async throws -> [AccountEntity] {
         DataController.shared.accountChoices().map(AccountEntity.init)
+    }
+}
+
+/// Shortcuts ask for categories and budgets on the main actor. A fetch in the view context there waits for the
+/// store while CloudKit is writing to it, and one such wait ended the app (DIME-IOS-10). These read on a
+/// background context, and only values leave it.
+extension DataController {
+    struct ShortcutRecord {
+        let id: UUID
+        let name: String
+        let emoji: String
+        var income = false
+    }
+
+    /// Categories in their order. `ids` limits the result to those categories, of either kind.
+    func shortcutCategories(income: Bool? = nil, withIDs ids: [UUID]? = nil) async -> [ShortcutRecord] {
+        if let ids, ids.isEmpty {
+            return []
+        }
+
+        return await readInBackground { context in
+            let request: NSFetchRequest<Category> = Category.fetchRequest()
+            request.sortDescriptors = [NSSortDescriptor(key: "order", ascending: true)]
+
+            var predicates: [NSPredicate] = []
+            if let income {
+                predicates.append(NSPredicate(format: "income = %d", income))
+            }
+            if let ids {
+                predicates.append(NSPredicate(format: "id IN %@", ids))
+            }
+            request.predicate = predicates.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+
+            return context.fetchReportingFailure(request).compactMap { category in
+                category.id.map { ShortcutRecord(id: $0, name: category.wrappedName, emoji: category.wrappedEmoji, income: category.income) }
+            }
+        }
+    }
+
+    /// Budgets in the order they were made. `ids` limits the result to those budgets.
+    func shortcutBudgets(withIDs ids: [UUID]? = nil) async -> [ShortcutRecord] {
+        if let ids, ids.isEmpty {
+            return []
+        }
+
+        return await readInBackground { context in
+            let request: NSFetchRequest<Budget> = Budget.fetchRequest()
+            request.sortDescriptors = [NSSortDescriptor(key: "dateCreated", ascending: true)]
+
+            if let ids {
+                request.predicate = NSPredicate(format: "id IN %@", ids)
+            }
+
+            return context.fetchReportingFailure(request).compactMap { budget in
+                budget.id.map { ShortcutRecord(id: $0, name: budget.wrappedName, emoji: budget.wrappedEmoji) }
+            }
+        }
+    }
+
+    /// Runs `body` on a new background context's queue and returns what it returns.
+    func readInBackground<T>(_ body: @escaping (NSManagedObjectContext) -> T) async -> T {
+        // Shortcuts can start the app while it's still opening the store.
+        await waitForStoreOpen()
+        let context = container.newBackgroundContext()
+
+        return await withCheckedContinuation { continuation in
+            context.perform {
+                continuation.resume(returning: body(context))
+            }
+        }
     }
 }

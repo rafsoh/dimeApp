@@ -85,20 +85,18 @@ struct BudgetPeriod: Equatable {
         return ends
     }
 
-    func format(_ date: Date, _ format: String) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = format
-        return formatter.string(from: date)
+    func format(_ date: Date, _ template: String) -> String {
+        CachedFormatter.date(template: template).string(from: date)
     }
 
     var rangeTitle: String {
         switch type {
         case 1:
-            return format(start, "d MMM yyyy")
+            return format(start, "dMMMyyyy")
         case 4:
-            return format(start, "d MMM yy") + " – " + format(lastDay, "d MMM yy")
+            return String(localized: "\(format(start, "dMMMyy")) – \(format(lastDay, "dMMMyy"))")
         default:
-            return format(start, "d MMM") + " – " + format(lastDay, "d MMM")
+            return String(localized: "\(format(start, "dMMM")) – \(format(lastDay, "dMMM"))")
         }
     }
 
@@ -108,9 +106,9 @@ struct BudgetPeriod: Equatable {
         let sameYear = calendar.isDate(start, equalTo: Date.now, toGranularity: .year)
         switch type {
         case 1:
-            return format(start, "d MMM")
+            return format(start, "dMMM")
         case 3 where calendar.component(.day, from: start) == 1:
-            return format(start, sameYear ? "MMMM" : "MMMM yyyy")
+            return format(start, sameYear ? "MMMM" : "MMMMyyyy")
         case 4 where calendar.component(.day, from: start) == 1 && calendar.component(.month, from: start) == 1:
             return format(start, "yyyy")
         default:
@@ -140,7 +138,7 @@ struct BudgetPeriod: Equatable {
         if end.timeIntervalSince(Date.now) < 7 * 86400 {
             return format(end, "EEEE")
         }
-        return format(end, "d\u{00A0}MMM")
+        return format(end, "dMMM")
     }
 
     var toGo: String {
@@ -225,14 +223,14 @@ struct BudgetSnapshot {
 
 /// Amounts under 100 keep their cents (when the user shows cents); budgets and rates drop a trailing ".00".
 struct BudgetFormatter {
-    let currencySymbol: String
+    let layout: CurrencyLayout
     let showCents: Bool
 
     static var current: BudgetFormatter {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let code = defaults?.string(forKey: "currency") ?? Locale.current.currencyCode ?? "USD"
         let showCents = defaults?.object(forKey: "showCents") as? Bool ?? true
-        return BudgetFormatter(currencySymbol: Locale.current.localizedCurrencySymbol(forCurrencyCode: code) ?? "$", showCents: showCents)
+        return BudgetFormatter(layout: CurrencyLayout.of(code), showCents: showCents)
     }
 
     func number(_ value: Double, trimWhole: Bool = false) -> String {
@@ -246,7 +244,7 @@ struct BudgetFormatter {
     }
 
     func money(_ value: Double, trimWhole: Bool = false) -> String {
-        currencySymbol + number(value, trimWhole: trimWhole)
+        layout.string(number(value, trimWhole: trimWhole))
     }
 
     func whole(_ value: Double) -> String {
@@ -407,10 +405,7 @@ struct BudgetAmountText: View {
     var prefix = ""
 
     var body: some View {
-        (Text(prefix + formatter.currencySymbol)
-            .foregroundColor(Color.SubtitleText)
-            + Text(formatter.number(amount))
-            .foregroundColor(Color.PrimaryText))
+        formatter.layout.text(formatter.number(amount), sign: prefix)
             .font(font)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -494,7 +489,7 @@ func budgetAccountsSummary(_ budget: RolloverBudget) -> String? {
     guard let context = budget.managedObjectContext else { return nil }
 
     let request: NSFetchRequest<Account> = Account.fetchRequest()
-    let accounts = ((try? context.fetch(request)) ?? []).sorted { ($0.order, $0.key) < ($1.order, $1.key) }
+    let accounts = context.fetchReportingFailure(request).sorted { ($0.order, $0.key) < ($1.order, $1.key) }
     let scope = budget.countedAccounts.resolved(existingAccountKeys: Set(accounts.map(\.key)))
 
     guard let keys = scope.keys else { return nil }

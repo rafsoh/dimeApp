@@ -1,0 +1,1 @@
+finance,savings,bills,income,cost,wallet,saver,transaction,subscription,accounts,receipts,cash,log

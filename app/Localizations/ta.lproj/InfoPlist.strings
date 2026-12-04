@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "உங்கள் தரவைத் திறக்க இது தேவை.";
+"NSCameraUsageDescription" = "Dime ரசீதுகளை ஸ்கேன் செய்ய கேமராவைப் பயன்படுத்துகிறது. Apple Intelligence அவற்றை உங்கள் iPhone-இல் படிக்கும்.";
+"NSPhotoLibraryAddUsageDescription" = "பகிர ஒரு பரிவர்த்தனையின் படத்தைச் சேமிக்கவும்.";

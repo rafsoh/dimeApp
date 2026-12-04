@@ -5,6 +5,7 @@
 //
 
 import Foundation
+import StoreKit
 import SwiftUI
 import WidgetKit
 
@@ -29,10 +30,45 @@ struct ContentView: View {
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
 
     @State var showIntro: Bool = false
-    @State var showWhatsNew: Bool = false
-    @State var whatsNewPending: Bool = false
-    @State var whatsNewReleases: [WhatsNewRelease] = []
-    @State var showAccountsIntro: Bool = false
+    @State private var preparedStartup = false
+    @State private var checkedStartupIntros = false
+    @State private var startupIntro: StartupIntro?
+
+    private var canPresentStartupIntro: Bool {
+        preparedStartup && !showIntro && scenePhase == .active &&
+            backupManager.suggestedRestore == nil && dataController.saveFailure == nil &&
+            dataController.syncPausedNotice == nil && backupManager.unrecoverableLoss == nil &&
+            (!appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked)
+    }
+
+    private var forcedStartupIntro: StartupIntro? {
+        #if DEBUG
+        if autoCategoriseScreenshot != nil {
+            return .autoCategorise
+        }
+
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-accountsScreen"),
+           arguments.dropFirst(index + 1).first == "intro" {
+            return .accounts
+        }
+        #endif
+
+        return nil
+    }
+
+    private var autoCategoriseScreenshot: AutoCategorisePreview.Screenshot? {
+        #if DEBUG
+        // Capture the intro on a simulator, with a fixed frame or with the loop playing.
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-autoCategoriseIntro"),
+           let phase = arguments.dropFirst(index + 1).first {
+            return AutoCategorisePreview.Screenshot(argument: phase)
+        }
+        #endif
+
+        return nil
+    }
 
     var center = UNUserNotificationCenter.current()
 
@@ -82,12 +118,13 @@ struct ContentView: View {
                 .fullScreenCover(isPresented: $showIntro) {
                     WelcomeSheetView()
                 }
-                .sheet(isPresented: $showWhatsNew) {
-                    WhatsNewSheet(releases: whatsNewReleases)
-                }
-                .sheet(isPresented: $showAccountsIntro) {
-                    AccountsIntroSheet()
-                        .environmentObject(dataController)
+                .sheet(item: $startupIntro) { intro in
+                    startupSheet(intro)
+                        .onAppear {
+                            if forcedStartupIntro == nil {
+                                intro.markSeen()
+                            }
+                        }
                 }
                 .alert(item: Binding(get: { dataController.saveFailure }, set: { if $0 == nil { dataController.acknowledgeSaveFailure() } })) { failure in
                     // The changes are still in memory and are saved again when Dime comes back to the
@@ -105,6 +142,11 @@ struct ContentView: View {
                     savedBottomEdge = bottomEdge
                 }
         }
+        .background {
+            if canPresentStartupIntro, checkedStartupIntros, !StartupIntroQueue.shared.usedSlot {
+                ReviewInvitation()
+            }
+        }
         .ignoresSafeArea(.keyboard)
         .alert(item: $backupManager.suggestedRestore) { suggestion in
             Alert(
@@ -118,6 +160,8 @@ struct ContentView: View {
                 }
             )
         }
+        .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
+        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
@@ -136,11 +180,14 @@ struct ContentView: View {
             }
 
             if firstLaunch {
-                showIntro = true
-                firstLaunch = false
-                WhatsNew.markSeen()
-                // Onboarding has its own accounts step.
-                AccountsIntro.markSeen()
+                if forcedStartupIntro == nil {
+                    showIntro = true
+                    firstLaunch = false
+                    StartupIntroQueue.shared.skipForOnboarding()
+                    WhatsNew.markSeen()
+                    // Onboarding has its own accounts step.
+                    AccountsIntro.markSeen()
+                }
 
                 // Fresh installs have no legacy data, and running these on categories that are still
                 // arriving from iCloud would overwrite the user's order and colours on every device.
@@ -206,25 +253,15 @@ struct ContentView: View {
                 dataMigration2 = false
             }
 
-            whatsNewReleases = WhatsNew.unseenReleases
-            whatsNewPending = !whatsNewReleases.isEmpty || !AccountsIntro.isSeen
-
             #if DEBUG
-            // Screenshots, removed with the other accounts launch arguments: `-accountsScreen intro` shows the
-            // accounts introduction people updating see, and `-onboarding welcome|categories|accounts` the
-            // onboarding a new install sees, at that page.
-            let arguments = ProcessInfo.processInfo.arguments
-            if let index = arguments.firstIndex(of: "-accountsScreen"), index + 1 < arguments.count, arguments[index + 1] == "intro" {
-                // Someone updating, even when it's the simulator's first launch.
-                showIntro = false
-                showAccountsIntro = true
-            }
-            if arguments.contains("-onboarding") {
+            // Force the welcome flow at the page given by `-onboarding welcome|categories|accounts`.
+            if ProcessInfo.processInfo.arguments.contains("-onboarding") {
                 showIntro = true
+                StartupIntroQueue.shared.skipForOnboarding()
             }
             #endif
 
-            presentWhatsNewIfReady()
+            preparedStartup = true
 
             center.getNotificationSettings { settings in
                 if settings.authorizationStatus == .authorized {
@@ -247,25 +284,16 @@ struct ContentView: View {
                 }
             }
         }
-        .onChange(of: appLockVM.isAppUnLocked) { _ in
-            presentWhatsNewIfReady()
+        .task(id: canPresentStartupIntro) {
+            await presentStartupIntroIfReady()
         }
         .onReceive(NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)) { _ in
             MainCurrencyChangeManager.shared.resumeIfNeeded()
         }
-        .onChange(of: backupManager.suggestedRestore == nil) { _ in
-            presentWhatsNewIfReady()
-        }
         .onChange(of: scenePhase) { newPhase in
-            if newPhase == .background || newPhase == .inactive {
-                if newPhase == .background {
-                    dataController.save()
-                    backupManager.backUpIfNeeded()
-                }
-
-                if appLockVM.isAppLockEnabled {
-                    appLockVM.isAppUnLocked = false
-                }
+            if newPhase == .background {
+                dataController.save()
+                backupManager.backUpIfNeeded()
             } else if newPhase == .active {
                 dataController.refreshExchangeRates()
                 MainCurrencyChangeManager.shared.resumeIfNeeded()
@@ -293,33 +321,207 @@ struct ContentView: View {
         }
     }
 
-    /// Waits for the lock screen and any restore offer, since the sheet would cover the first and block the second.
-    func presentWhatsNewIfReady() {
-        guard whatsNewPending, !showIntro, !showWhatsNew, !showAccountsIntro, backupManager.suggestedRestore == nil, !appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked else {
+    @ViewBuilder
+    private func startupSheet(_ intro: StartupIntro) -> some View {
+        switch intro {
+        case .accounts:
+            AccountsIntroSheet()
+                .environmentObject(dataController)
+        case .autoCategorise:
+            AutoCategoriseIntroSheet(screenshot: autoCategoriseScreenshot)
+        case .whatsNew(let releases):
+            WhatsNewSheet(releases: releases)
+        }
+    }
+
+    /// Start the delay only when the home screen is ready. If it goes away, or a lock or restore
+    /// offer appears, the task is cancelled and can try again without consuming the presentation slot.
+    @MainActor
+    private func presentStartupIntroIfReady() async {
+        guard canPresentStartupIntro else { return }
+
+        do {
+            try await Task.sleep(nanoseconds: 600_000_000)
+        } catch {
             return
         }
 
-        whatsNewPending = false
+        // Restore and save failures can arrive while the task is suspended.
+        guard !Task.isCancelled, canPresentStartupIntro else { return }
 
-        // Lets the home screen settle first; a restore offer can still arrive in the meantime.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            guard backupManager.suggestedRestore == nil, !appLockVM.isAppLockEnabled || appLockVM.isAppUnLocked else {
-                whatsNewPending = true
-                return
+        if let intro = StartupIntroQueue.shared.takeNext(
+            appVersion: UIApplication.appVersion ?? "",
+            accountsSeen: AccountsIntro.isSeen,
+            autoCategoriseSeen: StartupIntro.hasSeenAutoCategorise,
+            supportsAutoCategorise: AutoCategorizer.availability != .unsupported,
+            unseenReleases: WhatsNew.unseenReleases,
+            forcedIntro: forcedStartupIntro
+        ) {
+            DataIntegrityLog.breadcrumb("presenting sheet", tokens: ["sheet": intro.id])
+            startupIntro = intro
+        }
+        checkedStartupIntros = true
+    }
+}
+
+/// Tells the person when iCloud sync was paused to protect what's on this device, and when entries went missing
+/// that no backup here can bring back. The restore offer, when there is one, goes first.
+private struct DataSafetyAlerts: ViewModifier {
+    @ObservedObject var dataController: DataController
+    @ObservedObject var backupManager: BackupManager
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
+                    switch notice.reason {
+                    case .noAccount:
+                        return Alert(
+                            title: Text("iCloud Sync is paused"),
+                            message: Text("You're not signed in to iCloud, so your entries are kept only on this iPhone. Sign in to iCloud in the Settings app to sync them. Please don't delete Dime: that would remove them."),
+                            dismissButton: .default(Text("OK"))
+                        )
+                    case .accountChanged:
+                        return Alert(
+                            title: Text("A different iCloud account is signed in"),
+                            message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this iPhone as it was. To sync with this account, Dime backs up this iPhone first and starts syncing the next time you open it. If anything goes missing then, Dime offers to restore it."),
+                            primaryButton: .default(Text("Sync With This Account")) {
+                                backupManager.backUpNow { succeeded in
+                                    // Without a fresh backup, switching could lose what only this iPhone has.
+                                    if succeeded {
+                                        dataController.useCurrentICloudAccount()
+                                    }
+                                }
+                            },
+                            secondaryButton: .cancel(Text("Not Now"))
+                        )
+                    }
+                }
+            )
+            .background(
+                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil && dataController.syncPausedNotice == nil ? backupManager.unrecoverableLoss : nil }, set: { if $0 == nil { backupManager.acknowledgeUnrecoverableLoss() } })) { loss in
+                    Alert(
+                        title: Text("Some of your entries are missing"),
+                        message: Text("Dime found \(loss.after) transactions, down from \(loss.before), and no backup on this iPhone has the rest. Please don't delete Dime or erase your data. Contact support, and we'll help get them back."),
+                        primaryButton: .default(Text("Contact Support")) {
+                            backupManager.acknowledgeUnrecoverableLoss()
+                            SupportEmail(toAddress: "rafasohhh@gmail.com", subject: "Dime is missing entries (\(loss.source) \(loss.before)→\(loss.after))").send(openURL: openURL)
+                        },
+                        secondaryButton: .cancel(Text("OK"))
+                    )
+                }
+            )
+    }
+}
+
+/// Tells the person when their changes aren't reaching iCloud, so they don't believe iCloud has a copy it doesn't.
+/// Its own modifier, because ContentView observes DataController and not the sync status inside it.
+private struct UploadBacklogAlert: ViewModifier {
+    @ObservedObject var status: CloudSyncStatus
+    /// The missing-data alert goes first; only one alert can show at a time.
+    let isBlocked: Bool
+
+    func body(content: Content) -> some View {
+        content.alert(item: Binding(get: { isBlocked ? nil : status.uploadAlert }, set: { if $0 == nil { status.acknowledgeUploadAlert() } })) { alert in
+            let since = alert.pendingSince.formatted(date: .abbreviated, time: .omitted)
+
+            if alert.isQuotaExceeded {
+                return Alert(
+                    title: Text("Your iCloud storage is full"),
+                    message: Text("Changes since \(since) are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups."),
+                    dismissButton: .default(Text("OK"))
+                )
             }
 
-            // Accounts get their own sheet, ahead of the release notes, which wait for the next launch
-            // rather than following straight after. New installs never see it: onboarding has its own
-            // accounts step, and marks it seen.
-            if !AccountsIntro.isSeen {
-                AccountsIntro.markSeen()
-                showAccountsIntro = true
-                return
-            }
+            return Alert(
+                title: Text("Your changes aren't reaching iCloud"),
+                message: Text("Changes since \(since) haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups."),
+                dismissButton: .default(Text("OK"))
+            )
+        }
+    }
+}
 
-            guard !whatsNewReleases.isEmpty else { return }
-            WhatsNew.markSeen()
-            showWhatsNew = true
+/// Installation-local progress from explicit, successfully saved creations in the app.
+enum ReviewEngagement {
+    enum Action {
+        case expense, budget, template
+    }
+
+    static let scoreKey = "reviewEngagementScore"
+    static let lastInvitationKey = "reviewLastInvitation"
+    static let invitationsKey = "reviewInvitations"
+
+    /// Total points needed for each invitation in turn. The score keeps counting across invitations.
+    static let thresholds = [6, 30, 100]
+
+    static func record(_ action: Action, defaults: UserDefaults = .standard) {
+        guard defaults.integer(forKey: invitationsKey) < thresholds.count else { return }
+        let points = action == .expense ? 1 : 2
+        defaults.set(defaults.integer(forKey: scoreKey) + points, forKey: scoreKey)
+    }
+
+    static func isEligible(defaults: UserDefaults = .standard) -> Bool {
+        let count = defaults.integer(forKey: invitationsKey)
+        guard count < thresholds.count else { return false }
+        return defaults.integer(forKey: scoreKey) >= thresholds[count]
+    }
+
+    static func markShown(defaults: UserDefaults = .standard, now: Date = Date()) {
+        defaults.set(defaults.integer(forKey: invitationsKey) + 1, forKey: invitationsKey)
+        defaults.set(now, forKey: lastInvitationKey)
+    }
+}
+
+private struct ReviewInvitation: View {
+    @Environment(\.openURL) private var openURL
+    @AppStorage(ReviewEngagement.scoreKey) private var score = 0
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .task(id: score) {
+                guard score > 0, ReviewEngagement.isEligible() else { return }
+                // Let the editor finish dismissing before presenting another modal.
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                guard !Task.isCancelled, ReviewEngagement.isEligible(),
+                      let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                          .first(where: { $0.activationState == .foregroundActive && $0.windows.contains(where: \.isKeyWindow) }),
+                      let root = scene.windows.first(where: \.isKeyWindow)?.rootViewController,
+                      root.presentedViewController == nil, root.viewIfLoaded?.window != nil else { return }
+
+                let alert = UIAlertController(title: NSLocalizedString("Are you enjoying using Dime so far?", comment: ""), message: nil, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: NSLocalizedString("Yes", comment: ""), style: .default) { [weak alert] _ in
+                    guard let alert else { return }
+                    afterDismissal(of: alert) {
+                        guard scene.activationState == .foregroundActive else { return }
+                        SKStoreReviewController.requestReview(in: scene)
+                    }
+                })
+                alert.addAction(UIAlertAction(title: NSLocalizedString("No", comment: ""), style: .default) { [weak alert] _ in
+                    guard let alert else { return }
+                    afterDismissal(of: alert) {
+                        guard scene.activationState == .foregroundActive, root.presentedViewController == nil else { return }
+                        let feedback = UIAlertController(title: NSLocalizedString("Would you like to tell us what we could improve?", comment: ""), message: nil, preferredStyle: .alert)
+                        feedback.addAction(UIAlertAction(title: NSLocalizedString("Send feedback", comment: ""), style: .default) { _ in
+                            SupportEmail(toAddress: "rafasohhh@gmail.com", subject: String(localized: "Dime feedback")).send(openURL: openURL)
+                        })
+                        feedback.addAction(UIAlertAction(title: NSLocalizedString("Done", comment: ""), style: .cancel))
+                        root.present(feedback, animated: true)
+                    }
+                })
+                alert.addAction(UIAlertAction(title: NSLocalizedString("Not now", comment: ""), style: .cancel))
+                root.present(alert, animated: true) { ReviewEngagement.markShown() }
+            }
+    }
+
+    private func afterDismissal(of alert: UIAlertController, perform action: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            if let transition = alert.transitionCoordinator {
+                transition.animate(alongsideTransition: nil) { _ in action() }
+            } else {
+                action()
+            }
         }
     }
 }

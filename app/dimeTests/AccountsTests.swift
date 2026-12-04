@@ -2,7 +2,7 @@
 //  AccountsTests.swift
 //  dimeTests
 //
-//  Accounts must never cost a transaction, and transfers must never count as spending or income.
+//  Account changes preserve transactions unless explicitly deleted, and transfers never count as spending or income.
 //
 
 import CoreData
@@ -138,6 +138,29 @@ final class AccountsTests: XCTestCase {
         XCTAssertFalse(shown.contains(legs.incoming))
     }
 
+    func testLogTypeFiltersSeparateTransfersFromExpensesAndIncome() throws {
+        let savings = makeAccount("Savings")
+        let expense = add(25)
+        let income = add(50, income: true)
+        let past = transfer(100, from: .main, to: .account(savings))
+        let future = transfer(200, from: .main, to: .account(savings), minutesAgo: -60 * 24 * 30)
+        let now = Date.now
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        let fixtures = Set([expense, income, past.outgoing, past.incoming, future.outgoing, future.incoming])
+
+        request.predicate = FilteredTypeView.predicate(for: .expense, through: now)
+        XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [expense])
+
+        request.predicate = FilteredTypeView.predicate(for: .income, through: now)
+        XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [income])
+
+        request.predicate = FilteredTypeView.predicate(for: .transfer, through: now)
+        let transfers = try context.fetch(request).filter { fixtures.contains($0) }
+        XCTAssertEqual(Set(transfers), [past.outgoing, past.incoming])
+        XCTAssertEqual(transfers.oneLegPerTransfer(), [past.outgoing])
+    }
+
     // An incoming leg whose outgoing one is gone, such as deleted on a device from before transfers, still shows.
     func testATransferMissingItsOutgoingLegStillShows() throws {
         let savings = makeAccount("Savings")
@@ -211,18 +234,57 @@ final class AccountsTests: XCTestCase {
         XCTAssertFalse(legs.outgoing.isDeleted)
     }
 
-    /// A repeating transfer repeats on its outgoing leg. An incoming leg that carries a repeat, such as from a bad
-    /// sync, is left out, so no occurrence is logged twice.
-    func testRecurringGenerationSkipsIncomingTransferLegs() throws {
+    func testRecurringChargesLeaveTransfersOut() throws {
         let savings = makeAccount("Savings")
-        let legs = transfer(10, from: .main, to: .account(savings), minutesAgo: 60 * 24 * 5)
-        legs.incoming.recurringType = 1
-        legs.incoming.recurringCoefficient = 1
+        let legs = transfer(10, from: .main, to: .account(savings))
+        legs.outgoing.recurringType = 1
+        legs.outgoing.recurringCoefficient = 1
         try context.save()
 
-        let request = dataController.fetchRequestForRecurringTransactions()
-        XCTAssertFalse(dataController.results(for: request).contains(legs.incoming))
-        XCTAssertFalse(dataController.results(for: request).contains(legs.outgoing))
+        XCTAssertFalse(dataController.results(for: dataController.fetchRequestForRecurringTransactions()).contains(legs.outgoing))
+        XCTAssertTrue(dataController.results(for: dataController.fetchRequestForRecurringTransactions(includingTransfers: true)).contains(legs.outgoing))
+    }
+
+    func testRecurringTransfersLogWholeTransfersBetweenTheSameAccounts() throws {
+        let savings = makeAccount("Savings")
+        let start = Calendar.current.date(byAdding: .day, value: -3, to: Date.now)!
+        var occurrences: [Transaction] = []
+        let legs = dataController.saveTransfer(from: .main, to: .account(savings), amount: 25, currencyCode: mainCurrency, date: start, note: "Savings (recurring transfer test)", repeatType: 1, repeatCoefficient: 1) { occurrences.append($0) }
+        inserted += [legs.outgoing, legs.incoming] + occurrences
+
+        // Three days back, daily: the next three days are logged, each as a transfer with both legs.
+        XCTAssertEqual(occurrences.count, 6)
+        let byTransfer = Dictionary(grouping: occurrences) { $0.transferID }
+        XCTAssertEqual(byTransfer.count, 3)
+        for pair in byTransfer.values {
+            XCTAssertEqual(pair.count, 2)
+            XCTAssertEqual(pair.first { !$0.income }?.accountChoice, .main)
+            XCTAssertEqual(pair.first { $0.income }?.accountChoice, .account(savings))
+            XCTAssertNil(pair.first?.category)
+        }
+
+        // Only the latest occurrence's legs keep repeating.
+        XCTAssertEqual(occurrences.filter { $0.recurringType > 0 }.count, 2)
+        XCTAssertEqual(legs.outgoing.recurringType, 0)
+        XCTAssertEqual(legs.incoming.recurringType, 0)
+
+        // Nothing more is due, so a later pass logs nothing twice.
+        dataController.updateRecurringTransactions()
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSPredicate(format: "note == %@", "Savings (recurring transfer test)")
+        XCTAssertEqual(try context.count(for: request), 8)
+    }
+
+    func testStoppingARecurringTransferStopsBothLegs() throws {
+        let savings = makeAccount("Savings")
+        let legs = dataController.saveTransfer(from: .main, to: .account(savings), amount: 5, currencyCode: mainCurrency, date: Date.now.addingTimeInterval(-60), note: "", repeatType: 3, repeatCoefficient: 1)
+        inserted += [legs.outgoing, legs.incoming]
+        XCTAssertEqual(legs.incoming.recurringType, 3)
+
+        dataController.stopRecurring(legs.outgoing)
+
+        XCTAssertEqual(legs.outgoing.recurringType, 0)
+        XCTAssertEqual(legs.incoming.recurringType, 0)
     }
 
     // MARK: - Accounts
@@ -257,7 +319,7 @@ final class AccountsTests: XCTestCase {
         let withCard = transfer(40, from: .account(savings), to: .account(card))
         let spend = add(12, account: savings)
 
-        XCTAssertEqual(dataController.transfersWithMain(of: savings), [withMain.incoming])
+        XCTAssertEqual(dataController.transfersCollapsing(from: savings, to: .main), [withMain.incoming])
 
         dataController.deleteAccount(savings)
 
@@ -268,6 +330,45 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(withCard.outgoing.transferID, withCard.incoming.transferID)
         XCTAssertNil(spend.account)
         XCTAssertNotNil(spend.managedObjectContext)
+    }
+
+    func testMovingADeletedAccountsContentsToAnotherAccount() throws {
+        let source = makeAccount("Source")
+        let destination = makeAccount("Destination")
+        let spend = add(12, account: source)
+        let template = try XCTUnwrap(dataController.addQuickAddTemplate(from: spend))
+        inserted.append(template)
+        let collapsing = transfer(30, from: .account(source), to: .account(destination))
+        let remaining = transfer(40, from: .main, to: .account(source))
+
+        dataController.deleteAccount(source, fate: .move(to: .account(destination)))
+
+        XCTAssertTrue(source.isGone)
+        XCTAssertEqual(spend.account, destination)
+        XCTAssertEqual(template.account, destination)
+        XCTAssertTrue(collapsing.outgoing.isGone)
+        XCTAssertTrue(collapsing.incoming.isGone)
+        XCTAssertFalse(remaining.outgoing.isGone)
+        XCTAssertEqual(remaining.incoming.account, destination)
+    }
+
+    func testDeletingAnAccountsContentsRemovesBothTransferLegs() throws {
+        let source = makeAccount("Source")
+        let other = makeAccount("Other")
+        let spend = add(12, account: source)
+        let unrelated = add(15, account: other)
+        let template = try XCTUnwrap(dataController.addQuickAddTemplate(from: spend))
+        inserted.append(template)
+        let legs = transfer(30, from: .account(other), to: .account(source))
+
+        dataController.deleteAccount(source, fate: .delete)
+
+        XCTAssertTrue(source.isGone)
+        XCTAssertTrue(spend.isGone)
+        XCTAssertTrue(template.isGone)
+        XCTAssertTrue(legs.outgoing.isGone)
+        XCTAssertTrue(legs.incoming.isGone)
+        XCTAssertEqual(unrelated.account, other)
     }
 
     func testDeletingAnAccountNeverCountsAsABulkDeletion() throws {
@@ -545,7 +646,9 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(transaction.amount, 12.5)
         XCTAssertEqual(transaction.currencyCode, mainCurrency)
         XCTAssertEqual(transaction.category, category)
-        XCTAssertEqual(transaction.note, "Shortcut test")
+        // An empty note stays empty; the title shows the category's name, so it follows a rename.
+        XCTAssertEqual(transaction.note, "")
+        XCTAssertEqual(transaction.displayTitle, "Shortcut test")
         XCTAssertNil(transaction.account)
         XCTAssertEqual(transaction.recurringType, 2)
         XCTAssertTrue(transaction.onceRecurring)
@@ -609,5 +712,46 @@ final class AccountsTests: XCTestCase {
 
         let everything = dataController.shortcutInsightsTotal(type: 3, timeframe: 5, optionalIncome: false, categories: []).value
         XCTAssertEqual(everything - everythingBefore, 15, accuracy: 0.001)
+    }
+
+    // MARK: - Balances
+
+    func testBalancesCountEachAccountAndTransfersOnlyMoveMoney() throws {
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+        let beforeThisYear = dataController.accountBalancesSummary(type: 4, in: context)
+
+        let savings = makeAccount("Balances savings")
+        let card = makeAccount("Balances card")
+
+        add(100, income: true)
+        add(40, account: card)
+        // Logged more than a year ago: in the balance, but not in this year's change.
+        add(10, account: card, minutesAgo: 60 * 24 * 800)
+        transfer(30, from: .main, to: .account(savings))
+        // Upcoming: not in any balance yet.
+        add(500, income: true, account: savings, minutesAgo: -60 * 24)
+        try context.save()
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+
+        XCTAssertEqual(after.total.value - before.total.value, 50, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .main).value - before.balance(of: .main).value, 70, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(savings)).value, 30, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(card)).value, -50, accuracy: 0.001)
+
+        let thisYear = dataController.accountBalancesSummary(type: 4, in: context)
+
+        XCTAssertEqual(thisYear.totalChange.value - beforeThisYear.totalChange.value, 60, accuracy: 0.001)
+        XCTAssertEqual(thisYear.change(of: .account(savings)).value, 30, accuracy: 0.001)
+        XCTAssertEqual(thisYear.change(of: .account(card)).value, -40, accuracy: 0.001)
+        XCTAssertEqual(thisYear.balance(of: .account(card)).value, -50, accuracy: 0.001)
+    }
+
+    func testAnAccountWithNothingLoggedHasAZeroBalance() {
+        let empty = makeAccount("Balances empty")
+        let summary = dataController.accountBalancesSummary(type: 5, in: context)
+
+        XCTAssertEqual(summary.balance(of: .account(empty)).value, 0)
+        XCTAssertEqual(summary.change(of: .account(empty)).value, 0)
     }
 }

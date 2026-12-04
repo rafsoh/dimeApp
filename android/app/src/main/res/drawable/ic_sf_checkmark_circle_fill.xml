@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "checkmark.circle.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="18dp"
+    android:viewportWidth="18" android:viewportHeight="18">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M9,0A9,9 0,1 1,9 18A9,9 0,1 1,9 0ZM4.6,9.5L7.6,12.6L13.4,5.6L12.3,4.7L7.5,10.5L5.6,8.5Z" />
+</vector>

@@ -1,0 +1,1 @@
+kiadás,megtakarítás,bevétel,tranzakció,előfizetés,számla,számlák,nyugta,fizetés,átutalás,egyenleg

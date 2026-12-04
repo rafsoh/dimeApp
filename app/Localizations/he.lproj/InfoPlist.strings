@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "כדי לפתוח את הנתונים שלך.";
+"NSCameraUsageDescription" = "Dime משתמש במצלמה כדי לסרוק קבלות, ו-Apple Intelligence קורא אותן ב-iPhone שלך.";
+"NSPhotoLibraryAddUsageDescription" = "שמירת תמונה של עסקה לשיתוף.";

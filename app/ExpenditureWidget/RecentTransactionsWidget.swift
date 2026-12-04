@@ -55,9 +55,10 @@ struct Provider: IntentTimelineProvider {
     }
 
     func getTimeline(for configuration: RecentWidgetConfigurationIntent, in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+        DataController.shared.refreshRecordsForWidget()
         let entry = RecentWidgetEntry(date: Date(), amount: loadAmount(type: configuration.duration, insightsType: configuration.insightsType), transactions: loadTransactions(type: configuration.duration, count: 9), duration: configuration.duration, type: configuration.insightsType, conversion: loadReport(type: configuration.duration, insightsType: configuration.insightsType))
 
-        let timeline = Timeline(entries: [entry], policy: .atEnd)
+        let timeline = Timeline(entries: [entry], policy: .after(DataController.nextWidgetRefresh()))
 
         completion(timeline)
     }
@@ -233,7 +234,7 @@ struct ExpenditureWidgetEntryView: View {
     var body: some View {
         switch widgetFamily {
         case .accessoryInline:
-            Text("\(entry.conversion.approximatePrefix)\(totalSign)\(formatter.string(abs(entry.amount))) \(typeText) \(periodText)")
+            Text(String(localized: "\(entry.conversion.approximatePrefix)\(totalSign)\(formatter.string(abs(entry.amount))) \(typeText) \(periodText)"))
 
         case .accessoryRectangular:
             accessoryRectangle

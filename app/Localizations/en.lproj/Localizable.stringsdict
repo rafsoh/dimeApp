@@ -194,5 +194,134 @@
             <string>%lld transactions have no exchange rate yet and are left out</string>
         </dict>
     </dict>
+
+    <key>This account has %lld transactions. What should happen to them?</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>This account has %lld transaction. What should happen to it?</string>
+            <key>other</key>
+            <string>This account has %lld transactions. What should happen to them?</string>
+        </dict>
+    </dict>
+    <key>Import %lld Transactions</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Import %lld Transaction</string>
+            <key>other</key>
+            <string>Import %lld Transactions</string>
+        </dict>
+    </dict>
+    <key>%lld transactions are already in Dime</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld transaction is already in Dime</string>
+            <key>other</key>
+            <string>%lld transactions are already in Dime</string>
+        </dict>
+    </dict>
+    <key>%lld rows %@ will be skipped.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld row %@ will be skipped.</string>
+            <key>other</key>
+            <string>%lld rows %@ will be skipped.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions were added to Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld transaction was added to Dime.</string>
+            <key>other</key>
+            <string>%lld transactions were added to Dime.</string>
+        </dict>
+    </dict>
+    <key>Every %lld days</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Every %lld day</string>
+            <key>other</key>
+            <string>Every %lld days</string>
+        </dict>
+    </dict>
+    <key>Every %lld weeks</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Every %lld week</string>
+            <key>other</key>
+            <string>Every %lld weeks</string>
+        </dict>
+    </dict>
+    <key>Every %lld months</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@VARIABLE@</string>
+        <key>VARIABLE</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Every %lld month</string>
+            <key>other</key>
+            <string>Every %lld months</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

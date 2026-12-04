@@ -1,0 +1,5 @@
+Nytt i Dime 3.1.3
+
+• Appen, widgetene og snarveiene følger språket ditt, også datoer og beløp.
+• Arabisk, hebraisk og 14 andre språk.
+• Feilrettinger for stabilitet.

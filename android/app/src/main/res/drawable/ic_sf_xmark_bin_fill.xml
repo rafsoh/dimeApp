@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "xmark.bin.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="20dp"
+    android:viewportWidth="22" android:viewportHeight="20">
+    <path android:pathData="M2.5,1H19.5A1.5,1.5 0,0 1,21 2.5V4.5A1.5,1.5 0,0 1,19.5 6H2.5A1.5,1.5 0,0 1,1 4.5V2.5A1.5,1.5 0,0 1,2.5 1Z"
+        android:fillColor="#FF000000" />
+    <path android:pathData="M2.9,7.8V17A1.5,1.5 0,0 0,4.4 18.5H17.6A1.5,1.5 0,0 0,19.1 17V7.8"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.8" />
+    <path android:pathData="M8.6,10.3L13.4,15.1M13.4,10.3L8.6,15.1"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.7" />
+</vector>

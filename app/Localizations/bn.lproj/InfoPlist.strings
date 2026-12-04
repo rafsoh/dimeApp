@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "আপনার ডেটা আনলক করতে এটি দরকার।";
+"NSCameraUsageDescription" = "Dime রসিদ স্ক্যান করতে ক্যামেরা ব্যবহার করে, Apple Intelligence সেটি আপনার iPhone-এ পড়ে।";
+"NSPhotoLibraryAddUsageDescription" = "শেয়ার করতে একটি লেনদেনের ছবি সংরক্ষণ করুন।";

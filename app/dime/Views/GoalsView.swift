@@ -705,9 +705,6 @@ struct SavingsEditorView: View {
     @State private var showingIcons = false
     @State private var activeField: Field?
     @State private var showTimingMenu = false
-    @State private var showToast = false
-    @State private var toastTitle = ""
-    @State private var toastImage = ""
     @State private var errorFields: Set<Field> = []
     @State private var shake = false
 
@@ -828,16 +825,8 @@ struct SavingsEditorView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(Color.PrimaryBackground)
         .modifier(TransactionSheetPresentation())
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .animation(editorAnimation, value: activeField)
         .animation(.easeInOut(duration: 0.2), value: timing)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         #if DEBUG
         .onAppear(perform: applyScreenshotArguments)
         #endif
@@ -867,11 +856,7 @@ struct SavingsEditorView: View {
             }
             .frame(height: 44)
             .overlay {
-                if showToast {
-                    GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-                } else {
-                    CategoryEditorTitle(title: title)
-                }
+                CategoryEditorTitle(title: title)
             }
 
             Spacer(minLength: 16)
@@ -932,10 +917,10 @@ struct SavingsEditorView: View {
     func next() {
         switch dataController.accountNameCheck(name, editing: editing.map(AccountChoice.account)) {
         case .missingName:
-            flagError(title: String(localized: "Missing Name"), image: "character.cursor.ibeam", fields: [])
+            flagError(title: "Missing Name", image: "character.cursor.ibeam", fields: [])
             return
         case .duplicateName:
-            flagError(title: String(localized: "Duplicate Name"), image: "character.cursor.ibeam", fields: [])
+            flagError(title: "Duplicate Name", image: "character.cursor.ibeam", fields: [])
             return
         case .none:
             break
@@ -955,7 +940,6 @@ struct SavingsEditorView: View {
     private func goToDetails() {
         UIApplication.shared.endEditing()
         showingIcons = false
-        showToast = false
         withAnimation(editorAnimation) {
             step = .details
         }
@@ -963,7 +947,6 @@ struct SavingsEditorView: View {
 
     private func goToName() {
         UIApplication.shared.endEditing()
-        showToast = false
         withAnimation(editorAnimation) {
             activeField = nil
             step = .name
@@ -1086,26 +1069,22 @@ struct SavingsEditorView: View {
         }
         .frame(height: 44)
         .overlay {
-            if showToast {
-                GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-            } else {
-                Button {
-                    goToName()
-                } label: {
-                    HStack(spacing: 8) {
-                        AccountIconView(symbol: symbol)
-                        Text(name)
-                            .lineLimit(1)
-                    }
-                    .font(.app(.title3, weight: .semibold))
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundColor(Color.PrimaryText)
-                    .padding(.horizontal, 56)
-                    .contentShape(Rectangle())
+            Button {
+                goToName()
+            } label: {
+                HStack(spacing: 8) {
+                    AccountIconView(symbol: symbol)
+                    Text(name)
+                        .lineLimit(1)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Changes the name and icon"))
+                .font(.app(.title3, weight: .semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundColor(Color.PrimaryText)
+                .padding(.horizontal, 56)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Changes the name and icon"))
         }
     }
 
@@ -1557,9 +1536,7 @@ struct SavingsEditorView: View {
 
     private func flagError(title: String, image: String, fields: Set<Field>) {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
-        toastTitle = title
-        toastImage = image
-        showToast = true
+        Toasts.shared.showProblem(title, systemImage: image)
 
         withAnimation(.easeOut(duration: 0.2)) {
             errorFields = fields
@@ -1579,23 +1556,23 @@ struct SavingsEditorView: View {
 
     func submit() {
         if editing?.isGone == true {
-            flagError(title: isDebt ? String(localized: "Debt Was Deleted") : String(localized: "Goal Was Deleted"), image: "trash", fields: [])
+            flagError(title: isDebt ? "Debt Was Deleted" : "Goal Was Deleted", image: "trash", fields: [])
             return
         }
 
         switch dataController.accountNameCheck(name, editing: editing.map(AccountChoice.account)) {
         case .missingName:
-            flagError(title: String(localized: "Missing Name"), image: "character.cursor.ibeam", fields: [])
+            flagError(title: "Missing Name", image: "character.cursor.ibeam", fields: [])
             return
         case .duplicateName:
-            flagError(title: String(localized: "Duplicate Name"), image: "character.cursor.ibeam", fields: [])
+            flagError(title: "Duplicate Name", image: "character.cursor.ibeam", fields: [])
             return
         case .none:
             break
         }
 
         if amount.value == 0 {
-            flagError(title: String(localized: "Missing Amount"), image: "centsign.circle", fields: [.amount])
+            flagError(title: "Missing Amount", image: "centsign.circle", fields: [.amount])
             withAnimation(editorAnimation) {
                 activeField = .amount
             }

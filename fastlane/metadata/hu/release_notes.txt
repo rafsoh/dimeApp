@@ -1,0 +1,5 @@
+Újdonságok a Dime 3.1.3-ban
+
+• Az app, a widgetek és a parancsok követik a nyelvedet, a dátumokkal és az összegekkel együtt.
+• Arab, héber és még 14 nyelv.
+• Stabilitási javítások.

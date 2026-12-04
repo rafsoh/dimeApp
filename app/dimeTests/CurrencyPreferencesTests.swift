@@ -345,4 +345,48 @@ final class CalculatorExpressionTests: XCTestCase {
         XCTAssertTrue(CalculatorExpression(amount: 0, fractionDigits: 2).isEmpty)
         XCTAssertEqual(typed("8.6/3").text(decimalSeparator: ","), "8,6 ÷ 3")
     }
+
+    // MARK: - Symbol placement
+
+    func testSymbolPlacementFollowsTheLocaleNotTheCurrency() {
+        let us = CurrencyLayout.of("EUR", locale: Locale(identifier: "en_US"))
+        XCTAssertTrue(us.symbolLeads)
+        XCTAssertEqual(us.string("12"), "€12")
+
+        let germany = CurrencyLayout.of("EUR", locale: Locale(identifier: "de_DE"))
+        XCTAssertFalse(germany.symbolLeads)
+        XCTAssertEqual(germany.symbol, "€")
+        XCTAssertTrue(germany.string("12").hasPrefix("12"))
+        XCTAssertTrue(germany.string("12").hasSuffix("€"))
+
+        let france = CurrencyLayout.of("EUR", locale: Locale(identifier: "fr_FR"))
+        XCTAssertFalse(france.symbolLeads)
+
+        XCTAssertEqual(CurrencyLayout.of("USD", locale: Locale(identifier: "en_US")).string("12"), "$12")
+        XCTAssertEqual(CurrencyLayout.of("gbp", locale: Locale(identifier: "en_GB")).string("12"), "£12")
+    }
+
+    func testSignGoesInFrontOfEverything() {
+        XCTAssertEqual(CurrencyLayout(prefix: "$", suffix: "").string("12", sign: "-"), "-$12")
+        XCTAssertEqual(CurrencyLayout(prefix: "", suffix: "\u{00A0}€").string("12", sign: "+"), "+12\u{00A0}€")
+    }
+
+    func testParsingASample() {
+        let trailing = CurrencyLayout.parse(sample: "1\u{00A0}€", number: "1", symbol: "€")
+        XCTAssertEqual(trailing, CurrencyLayout(prefix: "", suffix: "\u{00A0}€"))
+        XCTAssertFalse(trailing.symbolLeads)
+
+        let spaced = CurrencyLayout.parse(sample: "CHF\u{00A0}1", number: "1", symbol: "CHF")
+        XCTAssertTrue(spaced.symbolLeads)
+        XCTAssertEqual(spaced.symbol, "CHF")
+
+        // Right-to-left locales put invisible direction marks before the number, which aren't a leading symbol.
+        let rtl = CurrencyLayout.parse(sample: "\u{200F}1\u{00A0}₪", number: "1", symbol: "₪")
+        XCTAssertFalse(rtl.symbolLeads)
+        XCTAssertEqual(rtl.symbol, "₪")
+
+        // Anything unexpected keeps the old symbol-first layout.
+        XCTAssertEqual(CurrencyLayout.parse(sample: nil, number: "1", symbol: "$"), CurrencyLayout(prefix: "$", suffix: ""))
+        XCTAssertEqual(CurrencyLayout.parse(sample: "$x", number: "1", symbol: "$"), CurrencyLayout(prefix: "$", suffix: ""))
+    }
 }

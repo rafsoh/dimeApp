@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "circle.righthalf.filled". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:pathData="M1.7,10a8.3,8.3 0,1 0,16.6,0a8.3,8.3 0,1 0,-16.6,0Z"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.8" />
+    <path android:pathData="M10,1.7A8.3,8.3 0,0 1,10 18.3Z"
+        android:fillColor="#FF000000" />
+</vector>

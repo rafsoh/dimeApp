@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "square.and.arrow.up". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="22dp"
+    android:viewportWidth="18" android:viewportHeight="22">
+    <path android:pathData="M5.5,8.5H3.5A1.5,1.5 0,0 0,2 10V19A1.5,1.5 0,0 0,3.5 20.5H14.5A1.5,1.5 0,0 0,16 19V10A1.5,1.5 0,0 0,14.5 8.5H12.5"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.8" />
+    <path android:pathData="M9,13.5V1.8M5.5,5.2L9,1.6L12.5,5.2"
+        android:strokeColor="#FF000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.8" />
+</vector>

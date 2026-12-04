@@ -525,7 +525,7 @@ final class NotificationScheduler {
   private func add(_ charge: UpcomingCharge, leadDays: Int, calendar: Calendar) {
     let transaction = charge.transaction
     let name = transaction.displayTitle
-    let currencyCode = transaction.currencyCode ?? CurrencyConverter.current().mainCurrency
+    let currencyCode = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
     let showCents = defaults.object(forKey: "showCents") == nil ? true : defaults.bool(forKey: "showCents")
     let amount = MoneyFormatter.string(transaction.amount, currencyCode: currencyCode, showCents: showCents)
 

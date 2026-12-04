@@ -35,7 +35,7 @@ struct GetInsightsIntent: AppIntent {
     func perform() async throws -> some ReturnsValue<Double> & ShowsSnippetView & ProvidesDialog {
         let dataController = DataController.shared
         // Without a store every total would read as zero.
-        try dataController.requireLoadedStore()
+        try await dataController.requireLoadedStore()
 //        let dataController = DataController()
 
         let categories: [Category]
@@ -174,26 +174,26 @@ struct ShortcutInsightsView: View {
     var leftText: String {
         switch type {
         case .net:
-            return "Net total"
+            return String(localized: "Net total")
         case .income:
-            return "Earned"
+            return String(localized: "Earned")
         case .spent:
-            return "Spent"
+            return String(localized: "Spent")
         }
     }
 
     var rightText: String {
         switch timeframe {
         case .day:
-            return "today"
+            return String(localized: "today")
         case .week:
-            return "this week"
+            return String(localized: "this week")
         case .month:
-            return "this month"
+            return String(localized: "this month")
         case .year:
-            return "this year"
+            return String(localized: "this year")
         case .all:
-            return "all time"
+            return String(localized: "all time")
         }
     }
 

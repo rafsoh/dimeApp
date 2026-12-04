@@ -16,6 +16,8 @@ struct LogView: View {
     @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
 
     @ObservedObject var dataController = DataController.shared
+    /// A receipt being read has a row of its own, even before anything's been logged.
+    @ObservedObject private var receiptScanner = ReceiptScanner.shared
     @Environment(\.managedObjectContext) var moc
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
@@ -23,9 +25,6 @@ struct LogView: View {
     var topEdge: CGFloat
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
 
     @State var addTransaction = false
 
@@ -47,8 +46,8 @@ struct LogView: View {
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
 
     func resetIncomeFilterIfNeeded() {
-        if !incomeTracking && filter == .type {
-            filter = .all
+        if !incomeTracking && entryKind == .income {
+            entryKind = .expense
         }
     }
 
@@ -69,15 +68,15 @@ struct LogView: View {
     @State var dateFilter = Date.now
     @State var weekFilter = Date.now
     @State var monthFilter = Date.now
-    @State var income = false
+    @State private var entryKind: EntryKind = .expense
 
-    var launchSearch: Bool
+    @Binding var launchSearch: Bool
 
     // Held in @State rather than @StateObject so pull updates only redraw the search button.
     @State private var pullToSearch = PullToSearchModel()
 
     var body: some View {
-        if transactions.isEmpty {
+        if transactions.isEmpty && receiptScanner.jobs.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No logs yet")
                 .padding(.top, topEdge)
                 .tabBarClearance()
@@ -86,7 +85,7 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, income: income, showCents: showCents, currencySymbol: currencySymbol, dataVersion: dataVersion)
+                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
@@ -151,10 +150,15 @@ struct LogView: View {
             .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: moc)) { _ in
                 dataVersion &+= 1
             }
-            .onChange(of: launchSearch) { _ in
-                startSearch()
+            .onChange(of: launchSearch) { requested in
+                if requested {
+                    openRequestedSearch()
+                }
             }
             .onAppear {
+                if launchSearch {
+                    openRequestedSearch()
+                }
                 dataController.updateRecurringTransactionsIfReady()
                 resetIncomeFilterIfNeeded()
 
@@ -171,18 +175,12 @@ struct LogView: View {
             .onChange(of: incomeTracking) { _ in
                 resetIncomeFilterIfNeeded()
             }
-            .onChange(of: accounts.isEmpty) { isEmpty in
-                if isEmpty && filter == .account {
-                    filter = .all
-                }
-            }
-            .onOpenURL { url in
-                guard url.host == "search" else {
-                    return
-                }
-                startSearch()
-            }
         }
+    }
+
+    private func openRequestedSearch() {
+        launchSearch = false
+        startSearch()
     }
 
     var headerRow: some View {
@@ -240,6 +238,7 @@ struct LogView: View {
                 $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
                 $0.presentation.animation = .easeInOut(duration: 0.2)
                 $0.dismissal.animation = .easeInOut(duration: 0.3)
+                $0.dismissesOnTapOutside($showFilter)
             }) {
                 FilterPickerView(filterType: $filter, showMenu: $showFilter)
             }
@@ -326,7 +325,7 @@ struct LogView: View {
         case .month:
             MonthStepperView(showingDate: $monthFilter)
         case .type:
-            GlassSegmentedPicker(selection: $income, options: [(false, "Expense"), (true, "filter-picker-income")])
+            LogEntryKindPicker(selection: $entryKind, showsIncome: incomeTracking)
         case .all, .recurring, .upcoming:
             EmptyView()
         }
@@ -383,12 +382,19 @@ struct NumberView: AnimatableModifier {
     let netTotal: Bool
     let positive: Bool
     let hasCents: Bool
+    /// Off for a balance, which shows a minus sign when it's negative but no plus sign.
+    var showsPlusSign = true
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
+    var layout: CurrencyLayout {
+        CurrencyLayout.of(currency)
+    }
+
+    var sign: String {
+        guard netTotal else { return "" }
+        return positive ? (showsPlusSign ? "+" : "") : "-"
     }
 
     var fontSize: CGFloat {
@@ -419,11 +425,14 @@ struct NumberView: AnimatableModifier {
     func body(content _: Content) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 2) {
             Group {
-                Text(netTotal ? (positive ? "+\(currencySymbol)" : "-\(currencySymbol)") : currencySymbol)
+                Text(verbatim: sign + layout.prefix)
                     .foregroundColor(Color.SubtitleText) +
 
                 Text("\(number, specifier: showCents && hasCents ? "%.2f" : "%.0f")")
-                    .foregroundColor(Color.PrimaryText)
+                    .foregroundColor(Color.PrimaryText) +
+
+                Text(verbatim: layout.suffix)
+                    .foregroundColor(Color.SubtitleText)
             }
             .font(.app(size: fontSize, weight: .regular))
         }
@@ -443,9 +452,8 @@ struct LogListContent: View, Equatable {
     let date: Date
     let week: Date
     let month: Date
-    let income: Bool
+    let entryKind: EntryKind
     let showCents: Bool
-    let currencySymbol: String
     /// Insights and upcoming rows fetch in their bodies, so bump this on every store
     /// change to rebuild them.
     let dataVersion: Int
@@ -453,10 +461,10 @@ struct LogListContent: View, Equatable {
     var body: some View {
         VStack {
             if filter == .all {
-                LogInsightsView(showCents: showCents, currencySymbol: currencySymbol, dataVersion: dataVersion)
+                LogInsightsView(showCents: showCents, dataVersion: dataVersion)
             }
 
-            TransactionsList(filter: filter, category: category, account: account, date: date, week: week, month: month, income: income)
+            TransactionsList(filter: filter, category: category, account: account, date: date, week: week, month: month, entryKind: entryKind)
                 .zIndex(0)
                 .padding(.horizontal, 20)
         }
@@ -468,7 +476,6 @@ struct LogInsightsView: View {
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     let showCents: Bool
-    let currencySymbol: String
     /// Bumped by the log on every change to the view context.
     var dataVersion = 0
 
@@ -488,10 +495,38 @@ struct LogInsightsView: View {
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
 
     var displayType: Int {
-        incomeTracking ? insightsType : 3
+        if showsBalances {
+            return Self.balancesType
+        }
+        return incomeTracking ? insightsType : 3
     }
 
     @AppStorage("logViewLineGraph", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var lineGraph: Bool = false
+
+    // Balances mode
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
+    @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
+    @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountSymbol = ""
+    @State private var balances = AccountBalancesSummary()
+    /// `insightsType` for Balances mode, after Net Total (1), Total Income (2) and Total Spent (3).
+    static let balancesType = 4
+
+    var showsBalances: Bool {
+        insightsType == Self.balancesType
+    }
+
+    var accountChoices: [AccountChoice] {
+        [.main] + accounts.map(AccountChoice.account)
+    }
+
+    /// Cards for each account show only when there's more than Main.
+    var showsAccountCards: Bool {
+        showsBalances && !accounts.isEmpty
+    }
+
+    var shownBalance: MoneyTotal {
+        balances.total
+    }
 
     var netTotal: (value: Double, positive: Bool) {
         let total = summary.net.value
@@ -499,6 +534,7 @@ struct LogInsightsView: View {
     }
 
     struct SummaryKey: Equatable {
+        let balances: Bool
         let timeframe: Int
         let lineGraph: Int?
         let dataVersion: Int
@@ -509,7 +545,7 @@ struct LogInsightsView: View {
     }
 
     var summaryKey: SummaryKey {
-        SummaryKey(timeframe: timeframe, lineGraph: lineGraph ? displayType : nil, dataVersion: dataVersion, refreshCount: refreshCount, currency: currency, firstWeekday: firstWeekday, firstDayOfMonth: firstDayOfMonth)
+        SummaryKey(balances: showsBalances, timeframe: timeframe, lineGraph: lineGraph && !showsBalances ? displayType : nil, dataVersion: dataVersion, refreshCount: refreshCount, currency: currency, firstWeekday: firstWeekday, firstDayOfMonth: firstDayOfMonth)
     }
 
     var range: Int {
@@ -565,7 +601,9 @@ struct LogInsightsView: View {
     }
 
     var amount: Double {
-        if displayType == 1 {
+        if showsBalances {
+            return abs(shownBalance.value)
+        } else if displayType == 1 {
             return netTotal.value
         } else if displayType == 2 {
             return totalIncome
@@ -575,7 +613,9 @@ struct LogInsightsView: View {
     }
 
     var displayedReport: ConversionReport {
-        if displayType == 1 {
+        if showsBalances {
+            return shownBalance.report
+        } else if displayType == 1 {
             return summary.net.report
         } else if displayType == 2 {
             return summary.income.report
@@ -597,64 +637,67 @@ struct LogInsightsView: View {
     var body: some View {
         VStack(spacing: -3) {
             VStack(spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(LocalizedStringKey(headingText))
+                if showsBalances {
+                    Text("Net worth")
                         .font(.app(.title3, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                         .lineLimit(1)
+                        .frame(minHeight: 36)
+                } else {
+                    HStack(spacing: 8) {
+                        Text(LocalizedStringKey(headingText))
+                            .font(.app(.title3, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
 
-                    GlassCapsuleButton(LocalizedStringKey(subtitleText[timeframe - 1]), trailingSystemImage: "chevron.up.chevron.down", font: .app(.title3, weight: .medium)) {
-                        showMenu1 = true
-                    }
-                    .popover(present: $showMenu1, attributes: {
-                        $0.position = .absolute(
-                            originAnchor: .bottom,
-                            popoverAnchor: .top
-                        )
-                        $0.rubberBandingMode = .none
-                        $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
-                        $0.presentation.animation = .easeInOut(duration: 0.2)
-                        $0.dismissal.animation = .easeInOut(duration: 0.3)
-                    }) {
-                        TimePickerView(showMenu: $showMenu1, timeframe: $timeframe)
+                        GlassCapsuleButton(LocalizedStringKey(subtitleText[timeframe - 1]), trailingSystemImage: "chevron.up.chevron.down", font: .app(.title3, weight: .medium)) {
+                            showMenu1 = true
+                        }
+                        .popover(present: $showMenu1, attributes: {
+                            $0.position = .absolute(
+                                originAnchor: .bottom,
+                                popoverAnchor: .top
+                            )
+                            $0.rubberBandingMode = .none
+                            $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
+                            $0.presentation.animation = .easeInOut(duration: 0.2)
+                            $0.dismissal.animation = .easeInOut(duration: 0.3)
+                            $0.dismissesOnTapOutside($showMenu1)
+                        }) {
+                            TimePickerView(showMenu: $showMenu1, timeframe: $timeframe)
+                        }
                     }
                 }
 
                 EmptyView()
-                    .modifier(NumberView(number: amount, dynamicTypeSize: _dynamicTypeSize.wrappedValue, netTotal: displayType == 1, positive: netTotal.positive, hasCents: Int((abs(amount) * 100).rounded()) % 100 != 0))
-                    // Hidden rather than showing zero until the first totals arrive.
-                    .opacity(loadedKey == nil ? 0 : 1)
+                    .modifier(NumberView(number: amount, dynamicTypeSize: _dynamicTypeSize.wrappedValue, netTotal: displayType == 1 || showsBalances, positive: showsBalances ? shownBalance.value > -0.005 : netTotal.positive, hasCents: Int((abs(amount) * 100).rounded()) % 100 != 0, showsPlusSign: !showsBalances))
+                    // Hidden rather than showing zero until the first totals arrive, and until a new mode's do.
+                    .opacity(loadedKey?.balances == showsBalances ? 1 : 0)
 
                 ConversionNote(report: displayedReport)
             }
             .padding(7)
             .contentShape(Rectangle())
             .contextMenu {
+                // Every option, with a checkmark on the one showing.
+                menuOption("Total Spent", systemImage: "minus", type: 3)
+
                 if incomeTracking {
-                    if insightsType != 3 {
-                        Button {
-                            insightsType = 3
-                        } label: {
-                            Label("Total Spent", systemImage: "minus")
-                        }
-                    }
-
-                    if insightsType != 2 {
-                        Button {
-                            insightsType = 2
-                        } label: {
-                            Label("Total Income", systemImage: "plus")
-                        }
-                    }
-
-                    if insightsType != 1 {
-                        Button {
-                            insightsType = 1
-                        } label: {
-                            Label("Net Total", systemImage: "alternatingcurrent")
-                        }
-                    }
+                    menuOption("Total Income", systemImage: "plus", type: 2)
+                    menuOption("Net Total", systemImage: "alternatingcurrent", type: 1)
                 }
+
+                Divider()
+
+                menuOption("Balances", systemImage: "rectangle.stack", type: Self.balancesType)
+            }
+
+            if showsAccountCards {
+                AccountBalanceCards(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
+                    .opacity(loadedKey?.balances == true ? 1 : 0)
+                    .padding(.top, 14)
+                    // Edge to edge, so the cards scroll from under the screen's edges.
+                    .padding(.horizontal, -20)
             }
 
             if totalSpent != 0 && totalIncome != 0 && displayType == 1 {
@@ -705,7 +748,7 @@ struct LogInsightsView: View {
                 .padding(.bottom, 13)
             }
 
-            if lineGraph {
+            if lineGraph && !showsBalances {
                 LineGraph(data: lineGraphData, green: lineGraphGreen, type: timeframe, range: range)
                     .frame(height: 25)
                     .padding(.horizontal, 60)
@@ -714,7 +757,7 @@ struct LogInsightsView: View {
         }
         .padding([.bottom, .horizontal], 20)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .frame(height: lineGraph ? 295 : 225)
+        .frame(height: widgetHeight)
         .task(id: summaryKey) {
             await loadSummary()
         }
@@ -734,26 +777,144 @@ struct LogInsightsView: View {
         // A CloudKit import changes the view context many times a second. Waiting a moment lets a burst of
         // changes cancel this load and be counted once. The first load, and a time frame or graph someone
         // just picked, don't wait.
-        if let loadedKey, loadedKey.timeframe == key.timeframe, loadedKey.lineGraph == key.lineGraph {
+        if let loadedKey, loadedKey.balances == key.balances, loadedKey.timeframe == key.timeframe, loadedKey.lineGraph == key.lineGraph {
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
 
         guard !Task.isCancelled else { return }
 
-        let loaded = await dataController.loadLogInsightsSummary(type: key.timeframe, lineGraph: key.lineGraph)
+        if key.balances {
+            let loaded = await dataController.loadAccountBalancesSummary(type: key.timeframe)
 
-        guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return }
 
-        summary = loaded
+            balances = loaded
+        } else {
+            let loaded = await dataController.loadLogInsightsSummary(type: key.timeframe, lineGraph: key.lineGraph)
+
+            guard !Task.isCancelled else { return }
+
+            summary = loaded
+        }
+
         loadedKey = key
     }
 
+    var widgetHeight: CGFloat {
+        if showsBalances {
+            return showsAccountCards ? 290 : 225
+        }
+        return lineGraph ? 295 : 225
+    }
+
+    /// A widget menu option, checked when it's the one showing.
+    @ViewBuilder
+    func menuOption(_ title: LocalizedStringKey, systemImage: String, type: Int) -> some View {
+        Button {
+            insightsType = type
+        } label: {
+            if displayType == type {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Label(title, systemImage: systemImage)
+            }
+        }
+    }
+
+    /// In the person's own number format: Spain writes 767,31, where "%.2f" always wrote 767.31 (support, Dec 3).
     func formatNumber(showCents: Bool, number: Double) -> String {
         if showCents {
-            return String(format: "%.2f", number)
+            return number.formatted(.number.precision(.fractionLength(2)))
         } else {
-            return String(format: "%d", Int(floor(number)))
+            return floor(number).formatted(.number.precision(.fractionLength(0)))
         }
+    }
+}
+
+/// The log header's account cards in Balances mode, one for each account, showing its balance.
+/// The cards sit centred when they all fit, and
+/// scroll when they don't.
+private struct AccountBalanceCards: View {
+    let choices: [AccountChoice]
+    let balances: AccountBalancesSummary
+    let currencyCode: String
+    let showCents: Bool
+
+    /// The same for every card, whatever its amount, so the row stays even.
+    @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 132
+    private let spacing: CGFloat = 8
+    private let margin: CGFloat = 16
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            // The first that fits: all the cards side by side, centred, or else a row to scroll.
+            ViewThatFits(in: .horizontal) {
+                cards
+                    .padding(.horizontal, margin)
+
+                scrollingCards
+            }
+        } else {
+            scrollingCards
+        }
+    }
+
+    private var cards: some View {
+        HStack(spacing: spacing) {
+            ForEach(choices) { choice in
+                card(for: choice)
+            }
+        }
+    }
+
+    private var scrollingCards: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                cards
+                    .padding(.horizontal, margin)
+            }
+            #if DEBUG
+            .onAppear {
+                // `-demoBalances` leaves the row scrolled part way, for screenshots.
+                if ProcessInfo.processInfo.arguments.contains("-demoBalances"), choices.count > 4 {
+                    DispatchQueue.main.async {
+                        proxy.scrollTo(choices[4].id, anchor: .center)
+                    }
+                }
+            }
+            #endif
+        }
+    }
+
+    private func card(for choice: AccountChoice) -> some View {
+        let balance = balances.balance(of: choice).value
+        let isNegative = balance <= -0.005
+        let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(balance), currencyCode: currencyCode, showCents: showCents)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                AccountIconView(symbol: choice.symbol)
+                    .font(.app(.caption, weight: .semibold))
+
+                Text(choice.name)
+                    .font(.app(.footnote, weight: .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundColor(Color.SubtitleText)
+
+            Text(amount)
+                .font(.app(.title3, weight: .semibold))
+                .foregroundColor(isNegative ? Color.AlertRed : Color.PrimaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(width: cardWidth, alignment: .leading)
+        .background(shape.fill(Color.SecondaryBackground))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(choice.name), \(amount)"))
     }
 }
 
@@ -867,18 +1028,9 @@ struct FilterPickerView: View {
     @Binding var filterType: FilterType
     @Binding var showMenu: Bool
 
-    @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
-    @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
-
-    var filters: [FilterType] {
-        FilterType.allCases.filter { filter in
-            (incomeTracking || filter != .type) && (!accounts.isEmpty || filter != .account)
-        }
-    }
-
     var body: some View {
         GlassPopoverMenu {
-            ForEach(filters, id: \.self) { filter in
+            ForEach(FilterType.allCases, id: \.self) { filter in
                 GlassPopoverRow(LocalizedStringKey(filter.rawValue), systemImage: FilterType.imageDictionary[filter], isSelected: filterType == filter) {
                     if filterType == filter {
                         showMenu = false
@@ -897,6 +1049,59 @@ struct FilterPickerView: View {
     }
 }
 
+private struct LogEntryKindPicker: View {
+    @Binding var selection: EntryKind
+    let showsIncome: Bool
+
+    @Environment(\.floatingBarWidth) private var floatingBarWidth
+    @State private var segmentedWidth: CGFloat?
+
+    private var options: [(value: EntryKind, title: LocalizedStringKey)] {
+        showsIncome
+            ? [(.expense, "Expense"), (.income, "filter-picker-income"), (.transfer, "Transfer")]
+            : [(.expense, "Expense"), (.transfer, "Transfer")]
+    }
+
+    private var segmentedPicker: some View {
+        GlassSegmentedPicker(selection: $selection, options: options, segmentPadding: 12)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: .horizontal) {
+                segmentedPicker
+                menuButton
+            }
+        } else {
+            let availableWidth = (floatingBarWidth ?? UIScreen.main.bounds.width) - 32
+            Group {
+                if let segmentedWidth, segmentedWidth <= availableWidth {
+                    segmentedPicker
+                } else {
+                    menuButton
+                }
+            }
+            .background {
+                segmentedPicker
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { segmentedWidth = proxy.size.width }
+                                .onChange(of: proxy.size.width) { segmentedWidth = $0 }
+                        }
+                    }
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var menuButton: some View {
+        EntryKindMenu(selection: $selection, options: options, opensUp: true)
+    }
+}
+
 struct TransactionsList: View {
     var filter: FilterType
     var category: CategorySlice?
@@ -904,7 +1109,7 @@ struct TransactionsList: View {
     var date: Date
     var week: Date
     var month: Date
-    var income: Bool
+    var entryKind: EntryKind
 
     @AppStorage("showUpcomingTransactions", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showUpcoming: Bool = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showSoon: Bool = false
@@ -920,13 +1125,13 @@ struct TransactionsList: View {
     var body: some View {
         VStack {
             if (filter == .all && showUpcoming) || filter == .upcoming {
-                FutureListView(dataController: dataController, filterMode: filter == .upcoming, limitedMode: showSoon)
+                FutureListView(dataController: dataController, filterMode: filter == .upcoming, limitedMode: filter == .all && showSoon)
                     .padding(.top, 10)
             }
 
             switch filter {
             case .all:
-                ListView(transactions: _transactions)
+                ListView(transactions: _transactions, showsReceiptScans: true)
             case .category:
                 FilteredCategoryView(category: category)
             case .account:
@@ -940,7 +1145,7 @@ struct TransactionsList: View {
             case .recurring:
                 FilteredRecurringView()
             case .type:
-                FilteredTypeView(income: income)
+                FilteredTypeView(entryKind: entryKind)
             case .upcoming:
                 EmptyView()
             }
@@ -953,20 +1158,20 @@ struct ListView: View {
     /// An account's own list counts its transfers in each day's total: money did leave or reach it.
     /// Everywhere else a transfer is neither spending nor income.
     var countsTransfers = false
+    /// Feature Lab: the main log shows receipts being read at the top of today.
+    var showsReceiptScans = false
+
+    @ObservedObject private var receiptScanner = ReceiptScanner.shared
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
     
     @AppStorage("showExpenseOrIncomeSign", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
     var showExpenseOrIncomeSign: Bool = true
 
     @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
 
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
 
     /// One day of the list as a plain value. SwiftUI's display-link thread lays out lazy stacks, and reading
     /// SectionedFetchResults there trips its main-actor check (DIME-IOS-7/8/D), so the ForEach is given an
@@ -979,49 +1184,47 @@ struct ListView: View {
     var body: some View {
         // Collects object references only; the dedupe and totals stay per visible day.
         let days = transactions.map { DaySection(id: $0.id, transactions: Array($0)) }
+        let scans = showsReceiptScans ? receiptScanner.jobs : []
+        let todayID = days.first.flatMap { day in day.id.flatMap { Calendar.current.isDateInToday($0) ? day.id : nil } }
 
         LazyVStack(spacing: 0) {
+            // Nothing logged today yet: the receipts being read get today's heading to themselves.
+            if !scans.isEmpty, todayID == nil {
+                VStack(spacing: 0) {
+                    dayHeading(dateConverter(date: Date.now).uppercased(), total: "", accessibilityLabel: Text(verbatim: dateConverter(date: Date.now)))
+
+                    receiptScanRows(scans)
+                }
+                .padding(.bottom, 18)
+                .transition(.opacity)
+            }
+
             ForEach(days) { day in
                 let filtered = filterOutDupes(day.transactions)
                 let dateText = dateConverter(date: day.id ?? Date.now).uppercased()
 
                 VStack(spacing: 0) {
-                    VStack(spacing: 4) {
-                        HStack {
-                            Text(dateText)
-                            Spacer()
+                    dayHeading(dateText, total: filtered.string, accessibilityLabel: Text(String(localized: "\(filtered.string) was spent \(dateConverterAccessibilityLabel(date: day.id ?? Date.now))")))
 
-                            Text(filtered.string)
-                                .layoutPriority(1)
-                        }
-                        .font(.app(.callout, weight: .semibold))
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-//                        .font(.app(size: 14, weight: .semibold))
-                        .foregroundColor(Color.SubtitleText)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(currencySymbol)\(String(format: "%.2f", filtered.string)) was spent \(dateConverterAccessibilityLabel(date: day.id ?? Date.now))")
-
-                        Line()
-                            .stroke(Color.Outline, style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                    if !scans.isEmpty, todayID != nil, day.id == todayID {
+                        receiptScanRows(scans)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.top, 10)
 
                     ForEach(filtered.transactions, id: \.id) { transaction in
-                        SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
+                        SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
                     }
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 10))
                 .contextMenu {
                     if #available(iOS 16.0, *) {
                         Button {
-                            guard let image = ImageRenderer(content: SingleDayPhotoView(amountText: filtered.string, dateText: dateText, transactions: filtered.transactions, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false)).uiImage else {
+                            guard let image = ImageRenderer(content: SingleDayPhotoView(amountText: filtered.string, dateText: dateText, transactions: filtered.transactions, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: false)).uiImage else {
                                 return
                             }
 
                             UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
 
-                            self.toastPresenter.showToast.toggle()
+                            Toasts.shared.show(.done("Image Saved"), for: 3)
                         } label: {
                             Label("Save as Photo", systemImage: "square.and.arrow.up")
                         }
@@ -1029,6 +1232,34 @@ struct ListView: View {
                 }
                 .padding(.bottom, 18)
             }
+        }
+    }
+
+    private func dayHeading(_ dateText: String, total: String, accessibilityLabel: Text) -> some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text(dateText)
+                Spacer()
+
+                Text(total)
+                    .layoutPriority(1)
+            }
+            .font(.app(.callout, weight: .semibold))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .foregroundColor(Color.SubtitleText)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel)
+
+            Line()
+                .stroke(Color.Outline, style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 10)
+    }
+
+    private func receiptScanRows(_ scans: [ReceiptScanner.Job]) -> some View {
+        ForEach(scans) { job in
+            ReceiptScanRow(job: job)
         }
     }
 
@@ -1108,9 +1339,6 @@ struct FutureListView: View {
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
     
     @AppStorage("showExpenseOrIncomeSign", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
     var showExpenseOrIncomeSign: Bool = true
@@ -1159,7 +1387,7 @@ struct FutureListView: View {
                 .padding(.horizontal, 10)
 
                 ForEach(transactions) { transaction in
-                    SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: true, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
+                    SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: true, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
                 }
             }
             .padding(.bottom, 18)
@@ -1187,7 +1415,6 @@ struct FutureListView: View {
 struct SingleTransactionView: View {
     let transaction: Transaction
     let showCents: Bool
-    let currencySymbol: String
     let currency: String
     let swapTimeLabel: Bool
     let future: Bool
@@ -1198,14 +1425,20 @@ struct SingleTransactionView: View {
 
     @ObservedObject var dataController = DataController.shared
     @ObservedObject var autoCategorizer = AutoCategorizer.shared
+    @ObservedObject var receiptScanner = ReceiptScanner.shared
     @EnvironmentObject var transactionManager: OverallTransactionManager
 
     @Environment(\.logAccount) private var logAccount
     @Environment(\.showsAccountNames) private var showsAccountNames
 
-    /// Apple Intelligence is picking a category for it (Feature Lab).
+    /// Apple Intelligence is picking a category for it.
     var isCategorising: Bool {
         autoCategorizer.pending.contains(transaction.objectID)
+    }
+
+    /// Just logged from a receipt, and still glimmering from the receipt's row (Feature Lab).
+    var isArrivingFromReceipt: Bool {
+        receiptScanner.revealing.contains(transaction.objectID)
     }
 
     /// The category tile, with sparkles and a turning ring while Apple Intelligence picks the category.
@@ -1218,7 +1451,7 @@ struct SingleTransactionView: View {
 
         return tile
             .overlay {
-                if isCategorising {
+                if isCategorising || isArrivingFromReceipt {
                     AutoCategoryTileRing()
                         .transition(.opacity)
                 }
@@ -1276,7 +1509,7 @@ struct SingleTransactionView: View {
 
     var accessibilityAmount: String {
         guard let converted = transaction.convertedAmountText(showCents: showCents) else {
-            return "\(currencySymbol)\(String(format: "%.2f", transaction.wrappedAmount))"
+            return MoneyFormatter.string(transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? currency)
         }
 
         return "\(transactionAmountString), \(converted)"
@@ -1379,7 +1612,7 @@ struct SingleTransactionView: View {
                     .fill(Color.SettingsBackground)
                     .opacity(isPressed ? 1 : 0)
             }
-            .autoCategoryGlimmer(isCategorising)
+            .autoCategoryGlimmer(isCategorising || isArrivingFromReceipt)
             .scaleEffect(isPressed ? 0.98 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 10))
             .onTapGesture {
@@ -1393,8 +1626,7 @@ struct SingleTransactionView: View {
             .contextMenu {
                 if transaction.recurringType > 0 {
                     Button {
-                        transaction.recurringType = 0
-                        dataController.save()
+                        dataController.stopRecurring(transaction)
                     } label: {
                         Label("Stop Recurring", systemImage: "xmark")
                     }
@@ -1421,7 +1653,7 @@ struct SingleTransactionView: View {
             }
             .offset(x: offset)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(transaction.displayTitle), \(accessibilityAmount), Transaction Category: \(transaction.wrappedCategoryName), Transaction made at \(timeConverterAccessibilityLabel(date: transaction.wrappedDate))")
+            .accessibilityLabel(Text("\(transaction.displayTitle), \(accessibilityAmount), Transaction Category: \(transaction.wrappedCategoryName), Transaction made at \(timeConverterAccessibilityLabel(date: transaction.wrappedDate))"))
             .accessibilityValue(isCategorising ? Text("Choosing a category") : Text(verbatim: ""))
         }
         .background {
@@ -1507,8 +1739,7 @@ struct SingleTransactionView: View {
             if future, transaction.wrappedDate < Date.now, transaction.recurringType > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                     withAnimation(.easeInOut(duration: 0.5)) {
-                        transaction.recurringType = 0
-                        dataController.save()
+                        dataController.stopRecurring(transaction)
                     }
                 }
             } else {
@@ -1578,7 +1809,7 @@ struct SingleTransactionView: View {
 }
 
 func dateFormatter(date: Date) -> String {
-    CachedFormatter.date(format: "d MMM").string(from: date).uppercased()
+    CachedFormatter.date(template: "dMMM").string(from: date).uppercased()
 }
 
 struct EmojiLogView: View {
@@ -1667,7 +1898,7 @@ struct DeleteTransactionAlert: View {
         Color.clear
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
-            .sheet(isPresented: $transactionManager.showPopup) {
+            .diagnosedSheet("logTransactionActions", isPresented: $transactionManager.showPopup) {
                 if let unwrappedToDelete = transactionManager.toDelete, unwrappedToDelete.managedObjectContext != nil {
                     ConfirmationSheet(
                         title: stopRecurring ? "Stop Recurring?" : "Delete '\(unwrappedToDelete.displayTitle)'?",
@@ -1678,8 +1909,7 @@ struct DeleteTransactionAlert: View {
 
                             if stopRecurring {
                                 withAnimation(.easeInOut(duration: 0.5)) {
-                                    unwrappedToDelete.recurringType = 0
-                                    dataController.save()
+                                    dataController.stopRecurring(unwrappedToDelete)
                                 }
                             } else {
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -1728,7 +1958,8 @@ struct FilteredRecurringView: View {
         let recurringPredicate = NSPredicate(format: "%K = %d", #keyPath(Transaction.onceRecurring), true)
         let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
 
-        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate, TransferPredicate.excluded])
+        // Recurring transfers too; the list shows each once.
+        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate])
 
         _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
@@ -1741,30 +1972,43 @@ struct FilteredRecurringView: View {
 struct FilteredTypeView: View {
     @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
 
-    var income: Bool
+    let entryKind: EntryKind
+
+    private var emptyTitle: LocalizedStringKey {
+        switch entryKind {
+        case .expense: return "No expense logs"
+        case .income: return "No income logs"
+        case .transfer: return "No transfer logs"
+        }
+    }
 
     var body: some View {
         if transactions.isEmpty {
-            EmptyStateView(systemImage: "tray", title: income ? "No income logs" : "No expense logs")
+            EmptyStateView(systemImage: "tray", title: emptyTitle)
                 .fillsScrollViewport()
         } else {
             ListView(transactions: _transactions)
         }
     }
 
-    init(income: Bool) {
-        let incomePredicate = NSPredicate(format: "income = %d", income)
-        let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
-
-        // Transfers are neither expenses nor income.
-        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [incomePredicate, datePredicate, TransferPredicate.excluded])
-
+    init(entryKind: EntryKind) {
         _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
-        ], predicate: andPredicate)
+        ], predicate: Self.predicate(for: entryKind, through: .now))
 
-        self.income = income
+        self.entryKind = entryKind
+    }
+
+    static func predicate(for entryKind: EntryKind, through now: Date) -> NSPredicate {
+        let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as NSDate)
+        if entryKind == .transfer {
+            let transferPredicate = NSPredicate(format: "%K != nil", #keyPath(Transaction.transferID))
+            return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, transferPredicate])
+        }
+
+        let incomePredicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.income), NSNumber(value: entryKind == .income))
+        return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, incomePredicate, TransferPredicate.excluded])
     }
 }
 
@@ -1869,7 +2113,7 @@ struct AccountFilterView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Account filter") + Text(", ") + Text(account.name))
         .accessibilityAddTraits(.isButton)
-        .sheet(isPresented: $showPicker) {
+        .diagnosedSheet("logDayPicker", isPresented: $showPicker) {
             AccountPickerSheet(title: "Account", selection: Binding(get: { account }, set: { account = $0 ?? .main }))
                 .environmentObject(dataController)
         }
@@ -1910,9 +2154,6 @@ struct FilteredDateView: View {
     var date: Date
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-    var currencySymbol: String {
-        return (Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? currency)
-    }
 
     @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
 
@@ -1933,7 +2174,7 @@ struct FilteredDateView: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(shown) { transaction in
-                    SingleTransactionView(transaction: transaction, showCents: showCents, currencySymbol: currencySymbol, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
+                    SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
                 }
             }
         }
@@ -2029,7 +2270,7 @@ struct CategoryStepperView: View {
             .accessibilityAddTraits(.isButton)
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .sheet(isPresented: $showPicker) {
+        .diagnosedSheet("logMonthPicker", isPresented: $showPicker) {
             CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true)
         }
         .onAppear {
@@ -2063,7 +2304,7 @@ struct DateStepperView: View {
     let currentDate = Calendar.current.date(bySettingHour: 0, minute: 0, second: 0, of: Date.now) ?? Date.now
 
     func dateString(_ date: Date) -> String {
-        CachedFormatter.date(format: "d MMM yyyy").string(from: date)
+        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
     }
 
     func shifted(by days: Int) -> Date? {
@@ -2074,7 +2315,7 @@ struct DateStepperView: View {
 
     var body: some View {
         GlassStepperCapsule(
-            accessibilityTitle: "showing transactions on \(dateString(date))",
+            accessibilityTitle: String(localized: "showing transactions on \(dateString(date))"),
             previousLabel: "Previous day",
             nextLabel: "Next day"
         ) { offset in
@@ -2119,12 +2360,12 @@ struct WeekStepperView: View {
     @State var startDate = Date.now
 
     func dateString(_ weekStart: Date) -> String {
-        let dateFormatter = CachedFormatter.date(format: "d MMM")
+        let dateFormatter = CachedFormatter.date(template: "dMMM")
 
         let endComponents = DateComponents(day: 7, second: -1)
         let endWeekDate = Calendar.current.date(byAdding: endComponents, to: weekStart) ?? Date.now
 
-        return dateFormatter.string(from: weekStart) + " - " + dateFormatter.string(from: endWeekDate)
+        return String(localized: "\(dateFormatter.string(from: weekStart)) – \(dateFormatter.string(from: endWeekDate))")
     }
 
     func shifted(by weeks: Int) -> Date? {
@@ -2134,12 +2375,12 @@ struct WeekStepperView: View {
     }
 
     var accessibilityDateString: String {
-        let dateFormatter = CachedFormatter.date(format: "d MMM")
+        let dateFormatter = CachedFormatter.date(template: "dMMM")
 
         let endComponents = DateComponents(day: 7, second: -1)
         let endWeekDate = Calendar.current.date(byAdding: endComponents, to: showingDate) ?? Date.now
 
-        return "showing transactions from " + dateFormatter.string(from: showingDate) + " to " + dateFormatter.string(from: endWeekDate)
+        return String(localized: "showing transactions from \(dateFormatter.string(from: showingDate)) to \(dateFormatter.string(from: endWeekDate))")
     }
 
     var body: some View {
@@ -2199,7 +2440,7 @@ struct MonthStepperView: View {
     @State var startDate = Date.now
 
     func dateString(_ month: Date) -> String {
-        CachedFormatter.date(format: "MMM yyyy").string(from: month)
+        CachedFormatter.date(template: "MMMyyyy").string(from: month)
     }
 
     func shifted(by months: Int) -> Date? {
@@ -2210,7 +2451,7 @@ struct MonthStepperView: View {
 
     var body: some View {
         GlassStepperCapsule(
-            accessibilityTitle: "showing transactions in \(dateString(showingDate))",
+            accessibilityTitle: String(localized: "showing transactions in \(dateString(showingDate))"),
             previousLabel: "Previous month",
             nextLabel: "Next month"
         ) { offset in
@@ -2247,12 +2488,12 @@ func dateConverter(date: Date) -> String {
     } else if calendar.isDateInYesterday(date) {
         return String(localized: "yesterday")
     } else if startOfCurrentYear > date {
-        var string = CachedFormatter.date(format: "EEE, d MMM yy").string(from: date)
+        var string = CachedFormatter.date(template: "EEEdMMMyy").string(from: date)
         string.insert("'", at: string.index(string.endIndex, offsetBy: -2))
 
         return string
     } else {
-        return CachedFormatter.date(format: "EEE, d MMM").string(from: date)
+        return CachedFormatter.date(template: "EEEdMMM").string(from: date)
     }
 }
 
@@ -2260,11 +2501,11 @@ func dateConverterAccessibilityLabel(date: Date) -> String {
     let calendar = Calendar.current
 
     if calendar.isDateInToday(date) {
-        return "today"
+        return String(localized: "today")
     } else if calendar.isDateInYesterday(date) {
-        return "yesterday"
+        return String(localized: "yesterday")
     } else {
-        return "on " + CachedFormatter.date(format: "EEE, d MMM yyyy").string(from: date)
+        return String(localized: "on \(CachedFormatter.date(template: "EEEdMMMyyyy").string(from: date))")
     }
 }
 

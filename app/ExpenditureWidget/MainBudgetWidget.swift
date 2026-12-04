@@ -45,8 +45,9 @@ struct MainBudgetWidgetProvider: TimelineProvider {
     }
 
     func getTimeline(in _: Context, completion: @escaping (Timeline<MainBudgetWidgetEntry>) -> Void) {
+        DataController.shared.refreshRecordsForWidget()
         let entry = MainBudgetWidgetEntry(date: Date(), budget: BudgetWidgetData.overall())
-        completion(Timeline(entries: [entry], policy: .atEnd))
+        completion(Timeline(entries: [entry], policy: .after(DataController.nextWidgetRefresh())))
     }
 }
 

@@ -134,7 +134,9 @@ struct SettingsQuickAddView: View {
           ForEach(suggestions) { transaction in
             Button {
               withAnimation {
-                _ = dataController.addQuickAddTemplate(from: transaction)
+                if let template = dataController.addQuickAddTemplate(from: transaction), !template.isInserted {
+                    ReviewEngagement.record(.template)
+                }
               }
               UIImpactFeedbackGenerator(style: .light).impactOccurred()
             } label: {
@@ -153,7 +155,7 @@ struct SettingsQuickAddView: View {
     }
     .animation(.easeInOut(duration: 0.2), value: templates.count)
     .modifier(SettingsSubviewModifier(title: "Quick Add"))
-    .sheet(item: $editing) { item in
+    .diagnosedSheet("quickAddEdit", item: $editing) { item in
       TransactionView(template: item.target)
     }
   }

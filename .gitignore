@@ -16,6 +16,9 @@ fastlane/report.xml
 fastlane/README.md
 scripts/appstore-screenshots/out/
 
+## TestFlight archive output (local lane and CI). The API key is never written here.
+/build/
+
 ## Sentry auth. The public DSN is committed; the upload token is not.
 # Repo-root sentry-cli config ([auth] token=). Also ignores a copy anywhere else in the tree.
 /.sentryclirc

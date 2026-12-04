@@ -8,6 +8,7 @@
 import CloudKit
 import Combine
 import CoreData
+import CryptoKit
 import Foundation
 import Network
 import os
@@ -33,7 +34,121 @@ enum CustomError: Swift.Error, CustomLocalizedStringResourceConvertible {
     }
 }
 
+/// A value one thread writes and another reads, such as an answer that may arrive after its waiter gave up.
+final class LockedValue<Value> {
+    private let lock = NSLock()
+    private var value: Value
+
+    init(_ value: Value) {
+        self.value = value
+    }
+
+    func get() -> Value {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func set(_ newValue: Value) {
+        lock.lock()
+        value = newValue
+        lock.unlock()
+    }
+}
+
+/// Changes made on this device that no successful iCloud export has covered yet. Kept across launches: the case it
+/// exists for, iCloud full for months (support emails from 2.1.3), spans many of them, and until something says so
+/// the person believes iCloud has a copy.
+struct UploadBacklog: Codable, Equatable {
+    /// Failing exports that aren't for want of a network get a day before the person is told.
+    static let failingDelay: TimeInterval = 24 * 60 * 60
+    /// With no export failure at all, mirroring may simply not have run yet, so this waits longer.
+    static let silentDelay: TimeInterval = 72 * 60 * 60
+    /// How often the person is reminded while it lasts. Settings shows it the whole time.
+    static let reminderInterval: TimeInterval = 7 * 24 * 60 * 60
+
+    /// The oldest change made here that no successful export has covered.
+    var pendingSince: Date?
+    /// The newest such change, so an export that started before it doesn't clear it.
+    var latestChange: Date?
+    /// Domain and code of the last failed export, nil once one succeeds.
+    var lastFailure: String?
+    var isQuotaExceeded = false
+    var isNetworkFailure = false
+    var lastAlerted: Date?
+
+    mutating func changeSaved(at date: Date) {
+        if pendingSince == nil {
+            pendingSince = date
+        }
+        latestChange = max(latestChange ?? date, date)
+    }
+
+    mutating func exportSucceeded(startedAt start: Date) {
+        if let latestChange, latestChange > start {
+            // Saved while this export ran, so possibly not in it. What's left is no older than the export's start.
+            pendingSince = start
+        } else {
+            pendingSince = nil
+            latestChange = nil
+            lastAlerted = nil
+        }
+
+        lastFailure = nil
+        isQuotaExceeded = false
+        isNetworkFailure = false
+    }
+
+    mutating func exportFailed(at date: Date, failure: String, quotaExceeded: Bool, network: Bool) {
+        // CloudKit retries what's waiting each launch, so a failure means changes are waiting even if none was seen.
+        if pendingSince == nil {
+            pendingSince = date
+        }
+
+        lastFailure = failure
+        isQuotaExceeded = quotaExceeded
+        isNetworkFailure = network
+    }
+
+    /// iCloud is full, or changes have waited long enough for a reason other than being offline.
+    func needsAttention(now: Date) -> Bool {
+        guard let pendingSince else {
+            return false
+        }
+
+        // A partial failure can name both; a full iCloud won't clear by coming back online.
+        if isQuotaExceeded {
+            return true
+        }
+
+        if isNetworkFailure {
+            return false
+        }
+
+        return now.timeIntervalSince(pendingSince) >= (lastFailure == nil ? Self.silentDelay : Self.failingDelay)
+    }
+
+    func shouldAlert(now: Date) -> Bool {
+        guard needsAttention(now: now) else {
+            return false
+        }
+
+        guard let lastAlerted else {
+            return true
+        }
+
+        return now.timeIntervalSince(lastAlerted) >= Self.reminderInterval
+    }
+}
+
 final class CloudSyncStatus: ObservableObject {
+    /// Shown once per stall, then again every `UploadBacklog.reminderInterval` while it lasts.
+    struct UploadAlert: Identifiable, Equatable {
+        let id = UUID()
+        let pendingSince: Date
+        let isQuotaExceeded: Bool
+    }
+
     struct Problem: Equatable {
         let message: String
         let detail: String?
@@ -49,15 +164,36 @@ final class CloudSyncStatus: ObservableObject {
 
     /// The person wants sync. It can still be paused for this launch, see `isMirroring`.
     let isEnabled: Bool
-    /// Whether the store is mirrored to CloudKit this launch. Off while iCloud last reported no usable account.
-    let isMirroring: Bool
+    /// Whether the store is mirrored to CloudKit this launch. Off while iCloud reports no usable account, or a
+    /// different account from the last launch.
+    private(set) var isMirroring: Bool
 
     @Published private(set) var lastSynced: Date?
     @Published private var accountStatus: CKAccountStatus?
     @Published private var problems: [NSPersistentCloudKitContainer.EventType: Problem] = [:]
     @Published private var eventsInProgress: [UUID: NSPersistentCloudKitContainer.EventType] = [:]
+    /// Whether the last import that finished failed, so the window's status doesn't say "Up to date" after it.
+    private(set) var lastImportFailed = false
+
+    /// Whether CloudKit is importing changes from iCloud right now: what the window's "Syncing" status shows.
+    var isImporting: AnyPublisher<Bool, Never> {
+        $eventsInProgress
+            .map { $0.values.contains(.import) }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+    @Published private(set) var uploadBacklog: UploadBacklog
+    @Published var uploadAlert: UploadAlert?
 
     private static let lastSyncedKey = "lastICloudSync"
+    private static let uploadBacklogKey = "integrity.uploadBacklog"
+    /// At launch the backlog is what earlier launches left. CloudKit usually exports it within seconds, so the
+    /// person isn't told until an upload has been tried this launch, or this long has passed.
+    static let launchGrace: TimeInterval = 120
+    private let launchDate = Date.now
+    private var uploadsAttemptedThisLaunch = false
+    /// Serial, so the last sync date written is the newest one.
+    private static let defaultsQueue = DispatchQueue(label: "com.rafaelsoh.dime.syncStatusDefaults", qos: .utility)
     private let containerIdentifier: String
     private var observers: [NSObjectProtocol] = []
 
@@ -65,9 +201,16 @@ final class CloudSyncStatus: ObservableObject {
         self.isEnabled = isEnabled
         self.isMirroring = isMirroring
         self.containerIdentifier = containerIdentifier
-        lastSynced = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.object(forKey: Self.lastSyncedKey) as? Date
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
+        uploadBacklog = defaults?.data(forKey: Self.uploadBacklogKey).flatMap { try? JSONDecoder().decode(UploadBacklog.self, from: $0) } ?? UploadBacklog()
 
         guard isEnabled else {
+            // With sync off, nothing is expected to reach iCloud.
+            if uploadBacklog != UploadBacklog() {
+                uploadBacklog = UploadBacklog()
+                defaults?.removeObject(forKey: Self.uploadBacklogKey)
+            }
             return
         }
 
@@ -85,6 +228,12 @@ final class CloudSyncStatus: ObservableObject {
         })
 
         refreshAccountStatus()
+
+        if isMirroring {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchGrace) { [weak self] in
+                self?.evaluateUploadBacklog()
+            }
+        }
     }
 
     var summary: Summary {
@@ -96,14 +245,19 @@ final class CloudSyncStatus: ObservableObject {
             return .problem(accountProblem)
         }
 
-        // The account became usable after launch; mirroring starts the next time Dime opens.
+        // The account became usable after launch, or changed; mirroring starts the next time Dime opens.
         guard isMirroring else {
-            return .waiting
+            return pauseProblem.map(Summary.problem) ?? .waiting
         }
 
         // Export failures come first: they mean changes made on this device exist nowhere else.
         if let problem = problems[.export] ?? problems[.import] ?? problems[.setup] {
             return .problem(problem)
+        }
+
+        // Carried over from earlier launches: changes that still haven't reached iCloud.
+        if let uploadProblem {
+            return .problem(uploadProblem)
         }
 
         if eventsInProgress.values.contains(where: { $0 != .setup }) {
@@ -116,6 +270,107 @@ final class CloudSyncStatus: ObservableObject {
         }
 
         return .upToDate
+    }
+
+    private var uploadProblem: Problem? {
+        guard uploadBacklog.needsAttention(now: .now), let since = uploadBacklog.pendingSince else {
+            return nil
+        }
+
+        if uploadBacklog.isQuotaExceeded {
+            return Problem(message: String(localized: "Your iCloud storage is full, so new changes aren't being backed up or synced. Free up space in the Settings app."), detail: nil)
+        }
+
+        let date = since.formatted(date: .abbreviated, time: .omitted)
+        return Problem(
+            message: String(localized: "Changes made since \(date) haven't reached iCloud yet, so they're only on this device. Dime will keep trying."),
+            detail: uploadBacklog.lastFailure
+        )
+    }
+
+    /// Why mirroring was paused at launch, when Settings should say more than "waiting".
+    private var pauseProblem: Problem?
+
+    /// The store was opened without iCloud for this launch after all. Main thread.
+    func pauseMirroring(because problem: Problem? = nil) {
+        guard isMirroring else {
+            return
+        }
+
+        isMirroring = false
+        pauseProblem = problem
+        objectWillChange.send()
+    }
+
+    // MARK: Upload backlog
+
+    /// A change saved on this device, which the next export should take to iCloud. Any thread.
+    func noteLocalChange(at date: Date = .now) {
+        guard isMirroring else {
+            return
+        }
+
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async {
+                self.noteLocalChange(at: date)
+            }
+            return
+        }
+
+        updateUploadBacklog { $0.changeSaved(at: date) }
+    }
+
+    /// The person has seen the alert. It comes back after `UploadBacklog.reminderInterval` if nothing changes.
+    func acknowledgeUploadAlert() {
+        uploadAlert = nil
+        updateUploadBacklog { $0.lastAlerted = .now }
+    }
+
+    /// Reports a stall to Sentry once per app version, and raises the alert when one is due. Main thread.
+    func evaluateUploadBacklog(now: Date = .now) {
+        // Without a usable account, Settings already asks the person to sign in, and nothing is mirrored.
+        guard isMirroring, accountProblem == nil, uploadBacklog.needsAttention(now: now), let since = uploadBacklog.pendingSince else {
+            return
+        }
+
+        guard uploadsAttemptedThisLaunch || now.timeIntervalSince(launchDate) >= Self.launchGrace else {
+            return
+        }
+
+        let reason = uploadBacklog.isQuotaExceeded ? "quota" : (uploadBacklog.lastFailure == nil ? "silent" : "failing")
+        var tokens = ["reason": reason]
+        if let failure = uploadBacklog.lastFailure {
+            tokens["failure"] = failure
+        }
+
+        DataIntegrityLog.captureOnce(
+            key: "upload-stalled.\(reason)",
+            message: "iCloud uploads stalled",
+            numbers: ["hoursPending": Int(now.timeIntervalSince(since) / 3600)],
+            flags: ["quotaExceeded": uploadBacklog.isQuotaExceeded],
+            tokens: tokens
+        )
+
+        if uploadAlert == nil, uploadBacklog.shouldAlert(now: now) {
+            uploadAlert = UploadAlert(pendingSince: since, isQuotaExceeded: uploadBacklog.isQuotaExceeded)
+        }
+    }
+
+    private func updateUploadBacklog(_ change: (inout UploadBacklog) -> Void) {
+        var backlog = uploadBacklog
+        change(&backlog)
+
+        guard backlog != uploadBacklog else {
+            return
+        }
+
+        uploadBacklog = backlog
+        let data = try? JSONEncoder().encode(backlog)
+
+        // App-group writes wait on the preferences daemon (DIME-IOS-1P), and this runs after every save.
+        Self.defaultsQueue.async {
+            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(data, forKey: Self.uploadBacklogKey)
+        }
     }
 
     private var accountProblem: Problem? {
@@ -145,18 +400,51 @@ final class CloudSyncStatus: ObservableObject {
             return
         }
 
-        eventsInProgress[event.identifier] = nil
+        if event.type == .import {
+            lastImportFailed = !event.succeeded
+        }
+
+        // Last, so whoever watches progress already sees how the import ended.
+        defer { eventsInProgress[event.identifier] = nil }
 
         if event.succeeded {
             problems[event.type] = nil
 
             if event.type != .setup {
                 lastSynced = endDate
-                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(endDate, forKey: Self.lastSyncedKey)
+                // An app-group write waits on the preferences daemon, and on the main thread that wait ended
+                // the app (DIME-IOS-1P). Exports follow every save, so this runs often.
+                Self.defaultsQueue.async {
+                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(endDate, forKey: Self.lastSyncedKey)
+                }
             }
         } else if let error = event.error {
             problems[event.type] = Self.problem(for: error)
         }
+
+        trackUploads(after: event, endedAt: endDate)
+    }
+
+    private func trackUploads(after event: NSPersistentCloudKitContainer.Event, endedAt endDate: Date) {
+        if event.type == .export, event.succeeded {
+            uploadsAttemptedThisLaunch = true
+            updateUploadBacklog { $0.exportSucceeded(startedAt: event.startDate) }
+        } else if let error = event.error {
+            let quotaExceeded = Self.cloudKitErrorCodes(in: error).contains(.quotaExceeded)
+
+            // A full iCloud can fail setup before any export runs; other setup and import failures say nothing about uploads.
+            guard event.type == .export || quotaExceeded else {
+                return
+            }
+
+            uploadsAttemptedThisLaunch = true
+            let summary = DataIntegrityLog.failureSummary(for: error)
+            updateUploadBacklog {
+                $0.exportFailed(at: endDate, failure: "\(summary.domain):\(summary.code)", quotaExceeded: quotaExceeded, network: Self.isNetworkError(error))
+            }
+        }
+
+        evaluateUploadBacklog()
     }
 
     private func refreshAccountStatus() {
@@ -288,6 +576,10 @@ class DataController: ObservableObject {
     static let lastBulkDeletionKey = "lastBulkDeletion"
     static let didEraseAllDataKey = "didEraseAllData"
     static let dataIsCurrentNotification = Notification.Name("DimeDataIsCurrentWithICloud")
+    /// Records written by a widget or intent were merged into the app. Saves in this process post NSManagedObjectContextDidSave.
+    static let extensionWritesMergedNotification = Notification.Name("DimeExtensionWritesMerged")
+    /// A CloudKit import or setup removed at least half the transactions, and not by a bulk delete made here.
+    static let transactionsDroppedNotification = Notification.Name("DimeTransactionsDropped")
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
     static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
@@ -328,8 +620,65 @@ class DataController: ObservableObject {
 
     var container = NSPersistentCloudKitContainer(name: "MainModel")
 
-    let isCloudKitSyncEnabled: Bool
+    /// Whether the store is mirrored to CloudKit this launch. Turned off before the store opens when iCloud has no
+    /// usable account, or a different one from the last launch.
+    private(set) var isCloudKitSyncEnabled: Bool
     let syncStatus: CloudSyncStatus
+
+    /// What opening the store is doing, for the status at the top of the window. Main thread.
+    enum StoreActivity: Equatable {
+        /// Opening the store. Nothing can be shown until it's open.
+        case opening
+        /// Migrating the store to this version's model after an update.
+        case updating
+        case ready
+    }
+
+    /// The app opens the store on a background queue, so the window can say what's happening and a long
+    /// migration can't be ended by the launch watchdog. Extensions and tests open it before init returns.
+    @Published private(set) var storeActivity: StoreActivity = .ready
+    /// Waiting for iCloud to bring this device up to date, after launch and after returning to the foreground.
+    @Published private(set) var isWaitingForICloud = false
+    /// The network, as last seen while mirroring. Always true when nothing is mirrored.
+    @Published private(set) var isOnline = true
+    /// When a CloudKit setup, import or export last failed for a reason other than the network.
+    @Published private(set) var lastSyncFailure: Date?
+    /// Why iCloud sync was paused for this launch although the person wants it, shown once as an alert.
+    @Published var syncPausedNotice: SyncPausedNotice?
+    /// The newest unexplained drop in transactions this launch. Backups offer a restore when they can, and the
+    /// person is told when nothing on this device can bring the entries back.
+    @Published private(set) var detectedLoss: DetectedLoss?
+
+    struct SyncPausedNotice: Identifiable, Equatable {
+        enum Reason: String {
+            /// iCloud reports no account, or a restricted one.
+            case noAccount
+            /// Signed in to a different iCloud account from the last launch.
+            case accountChanged
+        }
+
+        let reason: Reason
+        var id: String { reason.rawValue }
+    }
+
+    struct DetectedLoss: Identifiable, Equatable {
+        let id = UUID()
+        /// Transactions before the drop.
+        let before: Int
+        /// Transactions after it.
+        let after: Int
+        /// A short token for Sentry and the support email: migration, emptied, cloudKit or local.
+        let source: String
+    }
+
+    /// The iCloud account (hashed) seen at the previous launch that mirrored, so a change of account is caught
+    /// before CloudKit removes the records it mirrored for the old one.
+    static let iCloudIdentityKey = "integrity.iCloudIdentity"
+    private static let noAccountNoticeShownKey = "integrity.noAccountNoticeShown"
+    /// The current account's hash, waiting for the person to choose to sync with it.
+    private var pendingICloudIdentity: String?
+    /// Run once the store has finished opening, loaded or not. Main thread.
+    private var storeOpenWaiters: [() -> Void] = []
 
     /// Why the store couldn't be opened, shown instead of the app until a retry succeeds. Nil once it's loaded.
     @Published private(set) var storeLoadFailure: StoreLoadFailure?
@@ -365,11 +714,18 @@ class DataController: ObservableObject {
 
     private let logger = Logger(subsystem: "com.rafaelsoh.dime", category: "DataController")
 
-    /// Feature Lab: new transactions without a category wait here for Apple Intelligence to pick one.
+    /// New transactions without a category wait here for Apple Intelligence to pick one.
     var autoCategoryQueue = AutoCategoryQueue()
 
     // Main thread only.
-    private var recurringGate: RecurringGenerationGate
+    private var recurringGate: RecurringGenerationGate {
+        didSet {
+            let waiting = !recurringGate.isOpen
+            if waiting != isWaitingForICloud {
+                isWaitingForICloud = waiting
+            }
+        }
+    }
     private var transactionCountAtCloudKitEventStart: [UUID: Int] = [:]
     private var cloudKitEventsInProgress: Set<UUID> = []
     private var recurringFallback: DispatchWorkItem?
@@ -441,46 +797,34 @@ class DataController: ObservableObject {
         let migrationNeeded = !usesDemoData && !isAppExtension && storeURL.map {
             StoreSnapshot.needsMigration(storeAt: $0, to: container.managedObjectModel)
         } ?? false
-        var countsBeforeMigration: [String: Int]?
-
-        if migrationNeeded, let storeURL {
-            // The earlier model versions and their coordinators are released before any view runs.
-            autoreleasepool {
-                countsBeforeMigration = prepareForMigration(storeAt: storeURL)
-            }
-        }
 
         reportsIntegrity = !usesDemoData
         migrationNeededAtLaunch = migrationNeeded
-        self.countsBeforeMigration = countsBeforeMigration
-
-        var firstError = loadStore()
-
-        if firstError != nil, !isAppExtension {
-            // Another process holding the file, or finishing what it was doing with it, often lets go within
-            // a moment. One more attempt is cheaper than a launch that shows nothing.
-            Thread.sleep(forTimeInterval: 1)
-
-            if let secondError = loadStore() {
-                firstError = secondError
-            } else if let recovered = firstError {
-                DataIntegrityLog.capture(
-                    recovered,
-                    message: "Persistent store loaded on the second attempt",
-                    flags: ["migrationNeeded": migrationNeeded, "cloudKit": isCloudKitSyncEnabled]
-                )
-                firstError = nil
-            }
-        }
-
-        if let firstError {
-            storeFailedToLoad(firstError)
-        }
+        isWaitingForICloud = !recurringGate.isOpen
 
         container.viewContext.automaticallyMergesChangesFromParent = true
         // CloudKit imports and other processes write to the same rows this context holds. With the default
         // NSErrorMergePolicy the first overlapping change makes this and every later save fail.
         container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+
+        if !isAppExtension && !usesDemoData {
+            // The app shows the window, with what's happening, while the store opens. Opening on the main thread
+            // left people on the launch screen through a migration, which the watchdog could end, and gave no
+            // time to ask iCloud about the account before CloudKit was attached to the store.
+            storeActivity = migrationNeeded ? .updating : .opening
+            openStoreInBackground(storeURL: storeURL, migrationNeeded: migrationNeeded)
+        } else {
+            if migrationNeeded, let storeURL {
+                // The earlier model versions and their coordinators are released before any view runs.
+                countsBeforeMigration = autoreleasepool {
+                    prepareForMigration(storeAt: storeURL)
+                }
+            }
+
+            if let error = loadStoreRetrying(after: [1]) {
+                storeFailedToLoad(error)
+            }
+        }
 
         observeExtensionWrites(isAppExtension: isAppExtension)
 
@@ -612,6 +956,291 @@ class DataController: ObservableObject {
         return loadError
     }
 
+    /// Loads the store, and in the app tries again after each of `delays` while it fails. Returns the error when
+    /// it still can't.
+    private func loadStoreRetrying(after delays: [TimeInterval]) -> NSError? {
+        guard let firstError = loadStore() else {
+            return nil
+        }
+
+        guard !isAppExtension else {
+            return firstError
+        }
+
+        var lastError = firstError
+
+        // Another process holding the file, or finishing what it was doing with it, usually lets go within moments
+        // (DIME-IOS-2S: 256 at launch, open on the retry a second later on one iPhone, three failed taps of Try
+        // Again on another). Off the main thread these attempts cost nothing but the wait.
+        for (index, delay) in delays.enumerated() {
+            // A full device stays full until the person frees space.
+            guard !DataIntegrityLog.isOutOfSpace(lastError) else {
+                break
+            }
+
+            Thread.sleep(forTimeInterval: delay)
+
+            guard let error = loadStore() else {
+                DataIntegrityLog.capture(
+                    firstError,
+                    message: "Persistent store loaded on the second attempt",
+                    numbers: ["attempt": index + 2],
+                    flags: ["migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled]
+                )
+                return nil
+            }
+
+            lastError = error
+        }
+
+        return lastError
+    }
+
+    /// Asks iCloud about the account, then migrates and loads the store, off the main thread. The window shows
+    /// `storeActivity` meanwhile, and nothing reads the store until `finishOpeningStore` marks it ready.
+    private func openStoreInBackground(storeURL: URL?, migrationNeeded: Bool) {
+        let startedAt = Date()
+        let wantsMirroring = isCloudKitSyncEnabled
+
+        DataIntegrityLog.breadcrumb("opening the store", flags: ["migrationNeeded": migrationNeeded, "cloudKit": wantsMirroring])
+
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            // Decided before CloudKit is attached: at setup it removes the records it mirrored when it finds no
+            // account or a different one, and the first launch after an update had no earlier answer to go on.
+            if wantsMirroring, let pause = mirroringPauseBeforeOpening() {
+                container.persistentStoreDescriptions.first?.cloudKitContainerOptions = nil
+
+                // Queued before the store loads, so the load's own report already says nothing is mirrored.
+                DispatchQueue.main.async {
+                    self.applyMirroringPause(pause)
+                }
+            }
+
+            if migrationNeeded, let storeURL {
+                // Read by loadStore below, then on the main thread once it's done.
+                countsBeforeMigration = autoreleasepool {
+                    prepareForMigration(storeAt: storeURL)
+                }
+            }
+
+            let error = loadStoreRetrying(after: [0.5, 1, 2, 4])
+
+            DispatchQueue.main.async {
+                self.finishOpeningStore(error: error, startedAt: startedAt)
+            }
+        }
+    }
+
+    /// Main thread. The store is open, or it failed to open and `storeLoadFailure` says why.
+    private func finishOpeningStore(error: NSError?, startedAt: Date) {
+        let milliseconds = Int(Date().timeIntervalSince(startedAt) * 1000)
+
+        if let error {
+            storeFailedToLoad(error)
+        } else {
+            extensionHistoryToken = container.persistentStoreCoordinator.currentPersistentHistoryToken(fromStores: nil)
+        }
+
+        let slow = milliseconds >= 10000
+        let flags = ["loaded": error == nil, "migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled]
+        DataIntegrityLog.breadcrumb("store opened", numbers: ["ms": milliseconds], flags: flags, persist: slow)
+
+        if slow {
+            // Long enough that people close the app, or delete it, believing their data is gone.
+            DataIntegrityLog.captureOnce(
+                key: "slow-store-open",
+                message: "Opening the store took over 10 seconds",
+                numbers: ["ms": milliseconds],
+                flags: flags
+            )
+        }
+
+        storeActivity = .ready
+
+        let waiters = storeOpenWaiters
+        storeOpenWaiters = []
+        waiters.forEach { $0() }
+
+        if error == nil {
+            if !isCloudKitSyncEnabled {
+                // Nothing else watches a store that isn't mirrored; a drop shortly after opening is caught here.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                    self?.checkForUnexpectedDrop(trigger: "afterOpen")
+                }
+            }
+
+            updateRecurringTransactionsIfReady()
+        }
+    }
+
+    /// Runs `action` on the main thread once the store has finished opening, whether or not it loaded. Main thread.
+    func whenStoreOpened(_ action: @escaping () -> Void) {
+        if storeActivity == .ready {
+            action()
+        } else {
+            storeOpenWaiters.append(action)
+        }
+    }
+
+    /// Returns once the store has finished opening, loaded or not. At once in extensions, which open it in init.
+    func waitForStoreOpen() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async {
+                self.whenStoreOpened {
+                    continuation.resume()
+                }
+            }
+        }
+    }
+
+    // MARK: iCloud account before mirroring
+
+    private struct MirroringPause {
+        /// A short token for Sentry: noAccount, restricted, accountChanged, accountUnknown…
+        let reason: String
+        /// What to tell the person, if anything.
+        let notice: SyncPausedNotice.Reason?
+        /// The new account's hash, when it changed.
+        let identity: String?
+    }
+
+    /// Whether this launch should open the store without CloudKit, from iCloud's answer about the account.
+    /// Blocks while it asks, for a few seconds at most. Off the main thread only.
+    private func mirroringPauseBeforeOpening() -> MirroringPause? {
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        let account = Self.askICloudAccount(timeout: 3)
+
+        guard let status = account.status else {
+            // No answer. Mirroring with an unknown account is how the store read as empty on the first launch after
+            // an update (DIME-IOS-E): with no earlier answer either, this launch stays on the device.
+            guard defaults?.object(forKey: Self.lastICloudAccountStatusKey) == nil else {
+                return nil
+            }
+
+            DataIntegrityLog.breadcrumb("iCloud sync paused: iCloud didn't say whether there's an account", persist: true)
+            return MirroringPause(reason: "accountUnknown", notice: nil, identity: nil)
+        }
+
+        defaults?.set(status.rawValue, forKey: Self.lastICloudAccountStatusKey)
+
+        guard status == .available else {
+            let reason = Self.accountStatusToken(status)
+            let isSignedOut = status == .noAccount || status == .restricted
+            let toldBefore = defaults?.bool(forKey: Self.noAccountNoticeShownKey) ?? false
+
+            if isSignedOut, !toldBefore {
+                defaults?.set(true, forKey: Self.noAccountNoticeShownKey)
+            }
+
+            DataIntegrityLog.breadcrumb("iCloud sync paused before opening the store", tokens: ["reason": reason], persist: true)
+            return MirroringPause(reason: reason, notice: isSignedOut && !toldBefore ? .noAccount : nil, identity: nil)
+        }
+
+        // Signed in again since: a later "no account" is worth telling about once more.
+        defaults?.removeObject(forKey: Self.noAccountNoticeShownKey)
+
+        guard let identity = account.identity else {
+            // Couldn't tell who's signed in in time; mirror as before.
+            return nil
+        }
+
+        guard let previous = defaults?.string(forKey: Self.iCloudIdentityKey), previous != identity else {
+            defaults?.set(identity, forKey: Self.iCloudIdentityKey)
+            return nil
+        }
+
+        DataIntegrityLog.captureOnce(
+            key: "icloud-account-changed",
+            message: "iCloud account changed since the last launch; sync paused to keep this device's data",
+            flags: ["migrationNeeded": migrationNeededAtLaunch]
+        )
+        return MirroringPause(reason: "accountChanged", notice: .accountChanged, identity: identity)
+    }
+
+    /// Main thread.
+    private func applyMirroringPause(_ pause: MirroringPause) {
+        isCloudKitSyncEnabled = false
+        syncStatus.pauseMirroring(because: pause.notice == .accountChanged
+            ? CloudSyncStatus.Problem(message: String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this iPhone is removed."), detail: nil)
+            : nil)
+        recurringGate.accountBecameUnavailable()
+        pendingICloudIdentity = pause.identity
+
+        if let notice = pause.notice {
+            syncPausedNotice = SyncPausedNotice(reason: notice)
+        }
+
+        DataIntegrityLog.breadcrumb("store opening without iCloud", tokens: ["reason": pause.reason], persist: true)
+    }
+
+    /// The person chose to sync with the iCloud account they're signed in to now. Mirroring starts at the next
+    /// launch; CloudKit then removes what it had mirrored for the old account, and a backup written now brings it back.
+    func useCurrentICloudAccount() {
+        guard let identity = pendingICloudIdentity else {
+            return
+        }
+
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(identity, forKey: Self.iCloudIdentityKey)
+        pendingICloudIdentity = nil
+        DataIntegrityLog.breadcrumb("new iCloud account accepted", persist: true)
+    }
+
+    /// The account status and a hash of the signed-in user's record name, each nil when iCloud didn't answer
+    /// within `timeout`. Off the main thread only.
+    private static func askICloudAccount(timeout: TimeInterval) -> (status: CKAccountStatus?, identity: String?) {
+        let container = CKContainer(identifier: cloudKitContainerIdentifier)
+        let status = LockedValue<CKAccountStatus?>(nil)
+        let statusAnswered = DispatchSemaphore(value: 0)
+
+        container.accountStatus { answer, error in
+            if error == nil {
+                status.set(answer)
+            }
+            statusAnswered.signal()
+        }
+
+        guard statusAnswered.wait(timeout: .now() + timeout) == .success, let answered = status.get() else {
+            return (nil, nil)
+        }
+
+        guard answered == .available else {
+            return (answered, nil)
+        }
+
+        let identity = LockedValue<String?>(nil)
+        let identityAnswered = DispatchSemaphore(value: 0)
+
+        container.fetchUserRecordID { recordID, _ in
+            // Only a hash is kept, and only on this device; it's never sent anywhere.
+            identity.set(recordID.map { Self.hashedIdentity($0.recordName) })
+            identityAnswered.signal()
+        }
+
+        _ = identityAnswered.wait(timeout: .now() + timeout)
+        return (answered, identity.get())
+    }
+
+    private static func hashedIdentity(_ recordName: String) -> String {
+        SHA256.hash(data: Data("dime.\(recordName)".utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Whether files protected until first unlock can be read. Set by the app (UIApplication isn't available to
+    /// extensions); nil means unknown. Main thread.
+    static var isProtectedDataAvailable: (() -> Bool)?
+    /// Domain and code of load failures already sent this launch: Try Again and the automatic retries repeat them.
+    private var reportedLoadFailures: Set<String> = []
+
+    /// Tries again after a failed open, when something that can stop one may have changed: the device was unlocked,
+    /// or Dime came back to the foreground. Main thread.
+    func retryLoadingStoreIfItFailed(trigger: String) {
+        guard storeLoadFailure != nil, storeActivity == .ready else {
+            return
+        }
+
+        DataIntegrityLog.breadcrumb("retrying a store that failed to open", tokens: ["trigger": trigger], persist: true)
+        retryLoadingStore()
+    }
+
     private func storeFailedToLoad(_ error: NSError) {
         logger.error("Loading the persistent store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
         storeLoadFailure = StoreLoadFailure(domain: error.domain, code: error.code, isOutOfSpace: DataIntegrityLog.isOutOfSpace(error))
@@ -636,26 +1265,50 @@ class DataController: ObservableObject {
         numbers["fileBytes"] = facts.bytes
         numbers["walBytes"] = facts.walBytes
         numbers["snapshotCount"] = facts.snapshotCount
+        var flags = [
+            "migrationNeeded": migrationNeededAtLaunch,
+            "cloudKit": isCloudKitSyncEnabled,
+            "fileExists": facts.exists,
+            "outOfSpace": DataIntegrityLog.isOutOfSpace(error)
+        ]
+        // Before the first unlock after a restart the file can't be read; DIME-IOS-2S didn't say either way.
+        if Thread.isMainThread, let isProtectedDataAvailable = Self.isProtectedDataAvailable {
+            flags["protectedData"] = isProtectedDataAvailable()
+        }
+
+        guard reportedLoadFailures.insert("\(error.domain).\(error.code)").inserted else {
+            DataIntegrityLog.breadcrumb("persistent store failed to load again", numbers: ["code": error.code], flags: flags, tokens: ["domain": error.domain])
+            return
+        }
+
         DataIntegrityLog.capture(
             error,
             message: "Persistent store failed to load",
             numbers: numbers,
-            flags: [
-                "migrationNeeded": migrationNeededAtLaunch,
-                "cloudKit": isCloudKitSyncEnabled,
-                "fileExists": facts.exists,
-                "outOfSpace": DataIntegrityLog.isOutOfSpace(error)
-            ]
+            flags: flags
         )
     }
 
     /// For Shortcuts actions: tries once more to open the store, and throws if it still can't be opened, so an
     /// action doesn't report a total of zero or a transaction logged when nothing was read or saved.
     @available(iOS 16, *)
-    func requireLoadedStore() throws {
-        if !isStoreLoaded {
-            retryLoadingStore()
+    @MainActor
+    func requireLoadedStore() async throws {
+        // A shortcut can start the app while it's still opening the store in the background.
+        await waitForStoreOpen()
+
+        // The coordinator may be busy with an import when a shortcut starts (DIME-IOS-1X).
+        let coordinator = container.persistentStoreCoordinator
+        let loaded = await withCheckedContinuation { continuation in
+            coordinator.perform {
+                continuation.resume(returning: !coordinator.persistentStores.isEmpty)
+            }
         }
+        if loaded {
+            return
+        }
+
+        retryLoadingStore()
 
         guard isStoreLoaded else {
             throw CustomError.storeUnavailable
@@ -664,6 +1317,11 @@ class DataController: ObservableObject {
 
     /// Tries again to open a store that failed to load. Main thread only.
     func retryLoadingStore() {
+        // The background open is still running; adding the store a second time would fail.
+        guard storeActivity == .ready else {
+            return
+        }
+
         guard !isStoreLoaded else {
             storeLoadFailure = nil
             return
@@ -735,7 +1393,16 @@ class DataController: ObservableObject {
         let pathMonitor = NWPathMonitor()
         pathMonitor.pathUpdateHandler = { [weak self] path in
             DispatchQueue.main.async {
-                guard let self, self.recurringGate.connectivityChanged(isOnline: path.status == .satisfied) else {
+                guard let self else {
+                    return
+                }
+
+                let online = path.status == .satisfied
+                if self.isOnline != online {
+                    self.isOnline = online
+                }
+
+                guard self.recurringGate.connectivityChanged(isOnline: online) else {
                     return
                 }
 
@@ -833,7 +1500,6 @@ class DataController: ObservableObject {
         if let error = event.error {
             let nsError = error as NSError
             let networkError = CloudSyncStatus.isNetworkError(error)
-            let summary = DataIntegrityLog.failureSummary(for: error)
             let expected = nsError.domain == NSCocoaErrorDomain && Self.expectedCloudKitErrorCodes.contains(nsError.code)
             logger.error("CloudKit event failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
             numbers["code"] = nsError.code
@@ -849,12 +1515,17 @@ class DataController: ObservableObject {
             DataIntegrityLog.breadcrumb("CloudKit event failed", numbers: numbers, flags: flags, tokens: tokens)
 
             if !networkError, !expected {
+                lastSyncFailure = Date()
                 DataIntegrityLog.captureOnce(
-                    key: "ck.\(type).\(summary.domain).\(summary.code)",
+                    key: "ck.sync-failed",
                     message: "CloudKit sync failed",
+                    tags: ["sync.error": "\(nsError.domain):\(nsError.code)", "sync.operation": type],
+                    fingerprint: ["cloudkit-sync-failed", type, nsError.domain, String(nsError.code)],
                     numbers: numbers,
                     flags: flags,
-                    tokens: tokens
+                    tokens: tokens,
+                    // Most partial failures arrived with no per-record codes, so nothing said what failed (DIME-IOS-15).
+                    chainOf: error
                 )
             }
 
@@ -919,8 +1590,9 @@ class DataController: ObservableObject {
             self.transactionDeletionAuthors(since: start) { authors in
                 var tokens = ["type": type]
                 for (index, author) in authors.enumerated() {
-                    tokens["author\(index + 1)"] = author.name
-                    dropNumbers["author\(index + 1)Deletes"] = author.deletes
+                    // Not "author": Sentry's scrubber hides any key containing "auth", and DIME-IOS-2G arrived as [Filtered].
+                    tokens["deleter\(index + 1)"] = author.name
+                    dropNumbers["deleter\(index + 1)Count"] = author.deletes
                 }
 
                 DataIntegrityLog.capture(
@@ -929,6 +1601,10 @@ class DataController: ObservableObject {
                     flags: ["succeeded": succeeded, "storeLoaded": self.isStoreLoaded],
                     tokens: tokens
                 )
+
+                // Offer the newest backup now, rather than at the next launch: the drop can come mid-session,
+                // after an iCloud account change.
+                self.reportLoss(before: transactionsBefore, after: transactionsAfter, source: "cloudKit")
             }
         }
     }
@@ -962,7 +1638,7 @@ class DataController: ObservableObject {
 
         context.perform {
             let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-            let count = try? context.count(for: request)
+            let count = context.countReportingFailure(for: request)
 
             DispatchQueue.main.async {
                 completion(count)
@@ -978,8 +1654,15 @@ class DataController: ObservableObject {
             var deletesByAuthor: [String: Int] = [:]
             let request = NSPersistentHistoryChangeRequest.fetchHistory(after: date)
 
-            if let result = try? context.execute(request) as? NSPersistentHistoryResult,
-               let transactions = result.result as? [NSPersistentHistoryTransaction] {
+            let result: NSPersistentHistoryResult?
+            do {
+                result = try context.execute(request) as? NSPersistentHistoryResult
+            } catch {
+                DataIntegrityLog.readFailed(error, entity: "PersistentHistory", operation: "history")
+                result = nil
+            }
+
+            if let transactions = result?.result as? [NSPersistentHistoryTransaction] {
                 for transaction in transactions {
                     let deletes = (transaction.changes ?? []).filter {
                         $0.changeType == .delete && $0.changedObjectID.entity.name == "Transaction"
@@ -1016,41 +1699,112 @@ class DataController: ObservableObject {
             return
         }
 
-        extensionHistoryToken = container.persistentStoreCoordinator.currentPersistentHistoryToken(fromStores: nil)
+        // Opening in the background sets it when the store is open.
+        if storeActivity == .ready {
+            extensionHistoryToken = container.persistentStoreCoordinator.currentPersistentHistoryToken(fromStores: nil)
+        }
 
         NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: container.persistentStoreCoordinator, queue: .main) { [weak self] _ in
             self?.mergeExtensionWrites()
         }
     }
 
+    // Main thread only.
+    private var isMergingExtensionWrites = false
+    private var extensionWritesPending = false
+
+    /// Every save to the file posts a remote change, CloudKit's included, and this used to read persistent history
+    /// and merge each extension transaction on the main thread every time. That hung the app for 11 to 61 seconds
+    /// (DIME-IOS-1N). History is now read on a background context, and what changed is merged once. Changes that
+    /// arrive meanwhile are read when that finishes.
     private func mergeExtensionWrites() {
-        guard extensionHistoryToken != nil else {
+        guard let token = extensionHistoryToken else {
             return
         }
 
-        let request = NSPersistentHistoryChangeRequest.fetchHistory(after: extensionHistoryToken)
-
-        if let fetchRequest = NSPersistentHistoryTransaction.fetchRequest {
-            fetchRequest.predicate = NSPredicate(format: "%K == %@", #keyPath(NSPersistentHistoryTransaction.author), Self.extensionAuthor)
-            request.fetchRequest = fetchRequest
+        guard !isMergingExtensionWrites else {
+            extensionWritesPending = true
+            return
         }
 
-        do {
-            let result = try container.viewContext.execute(request) as? NSPersistentHistoryResult
-            let transactions = result?.result as? [NSPersistentHistoryTransaction] ?? []
+        isMergingExtensionWrites = true
+        let context = container.newBackgroundContext()
 
-            for transaction in transactions {
-                container.viewContext.mergeChanges(fromContextDidSave: transaction.objectIDNotification())
-                extensionHistoryToken = transaction.token
+        context.perform { [weak self] in
+            let request = NSPersistentHistoryChangeRequest.fetchHistory(after: token)
+
+            if let fetchRequest = NSPersistentHistoryTransaction.fetchRequest {
+                fetchRequest.predicate = NSPredicate(format: "%K == %@", #keyPath(NSPersistentHistoryTransaction.author), Self.extensionAuthor)
+                request.fetchRequest = fetchRequest
             }
-        } catch {
-            let nsError = error as NSError
-            logger.error("Reading changes from extensions failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
-            DataIntegrityLog.capture(error, message: "Reading changes from extensions failed")
+
+            var inserted: [NSManagedObjectID] = []
+            var updated: [NSManagedObjectID] = []
+            var deleted: [NSManagedObjectID] = []
+            var newestToken: NSPersistentHistoryToken?
+            var failure: Error?
+
+            do {
+                let result = try context.execute(request) as? NSPersistentHistoryResult
+
+                for transaction in result?.result as? [NSPersistentHistoryTransaction] ?? [] {
+                    for change in transaction.changes ?? [] {
+                        switch change.changeType {
+                        case .insert:
+                            inserted.append(change.changedObjectID)
+                        case .update:
+                            updated.append(change.changedObjectID)
+                        case .delete:
+                            deleted.append(change.changedObjectID)
+                        @unknown default:
+                            break
+                        }
+                    }
+
+                    newestToken = transaction.token
+                }
+            } catch {
+                failure = error
+            }
+
+            DispatchQueue.main.async {
+                guard let self else {
+                    return
+                }
+
+                self.isMergingExtensionWrites = false
+
+                if let failure {
+                    let nsError = failure as NSError
+                    self.logger.error("Reading changes from extensions failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+                    DataIntegrityLog.capture(failure, message: "Reading changes from extensions failed")
+                } else if let newestToken {
+                    self.extensionHistoryToken = newestToken
+                    NSManagedObjectContext.mergeChanges(
+                        fromRemoteContextSave: [NSInsertedObjectsKey: inserted, NSUpdatedObjectsKey: updated, NSDeletedObjectsKey: deleted],
+                        into: [self.container.viewContext]
+                    )
+
+                    // A widget's or intent's write, which this process exports and backs up like its own.
+                    if !(inserted.isEmpty && updated.isEmpty && deleted.isEmpty) {
+                        self.syncStatus.noteLocalChange()
+                        NotificationCenter.default.post(name: Self.extensionWritesMergedNotification, object: self)
+                    }
+                }
+
+                if self.extensionWritesPending {
+                    self.extensionWritesPending = false
+                    self.mergeExtensionWrites()
+                }
+            }
         }
     }
 
     func applicationWillEnterForeground() {
+        guard storeActivity == .ready, isStoreLoaded else {
+            return
+        }
+
         // Changes a failed save left in the context, say before storage was freed up, get another try.
         isSaveFailureAcknowledged = false
         if container.viewContext.hasChanges {
@@ -1058,10 +1812,14 @@ class DataController: ObservableObject {
         }
 
         mergeExtensionWrites()
+        // A day can pass with the app in the background; a stall is only noticed when something checks.
+        syncStatus.evaluateUploadBacklog()
 
         if isCloudKitSyncEnabled {
             recurringGate.needsFreshImport()
             scheduleRecurringFallback()
+        } else {
+            checkForUnexpectedDrop(trigger: "foreground")
         }
 
         updateRecurringTransactionsIfReady()
@@ -1072,8 +1830,21 @@ class DataController: ObservableObject {
         recurringFallback?.cancel()
 
         let fallback = DispatchWorkItem { [weak self] in
-            self?.recurringGate.fallbackElapsed()
-            self?.updateRecurringTransactionsIfReady()
+            guard let self else {
+                return
+            }
+
+            if !self.recurringGate.isOpen, self.isOnline, self.isCloudKitSyncEnabled {
+                // People see the sync status for this long, and what's on screen may not be everything yet.
+                DataIntegrityLog.captureOnce(
+                    key: "import-slow",
+                    message: "No iCloud import finished within a minute while online",
+                    flags: ["storeLoaded": self.isStoreLoaded]
+                )
+            }
+
+            self.recurringGate.fallbackElapsed()
+            self.updateRecurringTransactionsIfReady()
         }
 
         recurringFallback = fallback
@@ -1120,7 +1891,7 @@ class DataController: ObservableObject {
 
         for fetchRequest in fetchRequests {
             fetchRequest.includesPropertyValues = false
-            let objects = (try? context.fetch(fetchRequest)) as? [NSManagedObject] ?? []
+            let objects = context.fetchReportingFailure(fetchRequest) as? [NSManagedObject] ?? []
             objects.forEach(context.delete)
         }
 
@@ -1176,6 +1947,7 @@ class DataController: ObservableObject {
         do {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
+            syncStatus.noteLocalChange()
 
             isSaveFailureAcknowledged = false
             if saveFailure != nil {
@@ -1282,22 +2054,30 @@ class DataController: ObservableObject {
             return false
         }
 
+        // A repeating transfer into a goal stops once the goal is reached, and one into a debt once it's paid off.
+        // Each leg logs its own side, so both work it out the same way: from the balance before the first
+        // occurrence due, plus what each occurrence moves, whichever leg runs first.
+        let destination = transaction.isTransfer ? transferDestination(of: transaction) : nil
+        let balanceBefore = destination?.balance(using: currencyConverter, asOf: occurrenceDate.addingTimeInterval(-0.001)).value ?? 0
+        var moved = 0.0
+
         while occurrenceDate < startOfTomorrow {
             guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else {
                 break
             }
 
-            let carriesRecurrence = followingDate >= startOfTomorrow
-
-            if transaction.isTransfer {
-                // Stops once its goal is reached or its debt is paid off, or once the other side is gone.
-                guard let occurrence = insertTransferOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: carriesRecurrence) else {
-                    break
-                }
-                inserted(occurrence)
-            } else {
-                inserted(insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: carriesRecurrence))
+            if let destination, Self.isDone(destination, atBalance: balanceBefore + moved) {
+                break
             }
+
+            let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow)
+            inserted(occurrence)
+
+            if occurrence.isTransfer, occurrence.income {
+                logInterest(forPayment: occurrence)
+            }
+
+            moved += currencyConverter.convert(transaction.wrappedAmount, from: transaction.currencyCode, on: occurrenceDate) ?? transaction.wrappedAmount
             occurrenceDate = followingDate
         }
 
@@ -1308,51 +2088,39 @@ class DataController: ObservableObject {
         return true
     }
 
-    /// Logs the next occurrence of a repeating transfer, both legs of it, from its outgoing leg. Nil, logging
-    /// nothing, when the transfer has nowhere to go any more, or goes into a goal that's reached or a debt that's
-    /// paid off: saving or paying more would overshoot.
-    private func insertTransferOccurrence(of outgoing: Transaction, on date: Date, carriesRecurrence: Bool) -> Transaction? {
-        guard let incoming = outgoing.transferCounterpart, !incoming.isGone else {
+    /// The goal or debt a transfer leg's money goes into: the incoming leg's own account, or the other leg's for
+    /// the outgoing one. Nil for an everyday account, or when the other leg isn't here.
+    private func transferDestination(of leg: Transaction) -> Account? {
+        let account = leg.income ? leg.account : leg.transferCounterpart?.account
+        guard let account, !account.isGone, account.isGoal || account.isDebt else {
             return nil
         }
+        return account
+    }
 
-        if let destination = incoming.account, !destination.isGone {
-            if destination.isGoal, !destination.repeatsMonthly, destination.targetAmount > 0,
-               destination.balance(using: currencyConverter, asOf: date).value >= destination.targetAmount - 0.005 {
-                return nil
-            }
-
-            if destination.isDebt, -destination.balance(using: currencyConverter, asOf: date).value < 0.005 {
-                return nil
-            }
+    /// Whether a goal is reached, or a debt paid off, at this balance, so repeating transfers into it stop.
+    /// A monthly goal never is: it starts again each month.
+    static func isDone(_ account: Account, atBalance balance: Double) -> Bool {
+        if account.isGoal {
+            return !account.repeatsMonthly && account.targetAmount > 0 && balance >= account.targetAmount - 0.005
         }
-
-        let legs = saveTransfer(
-            from: outgoing.accountChoice,
-            to: incoming.accountChoice,
-            amount: outgoing.amount,
-            currencyCode: outgoing.currencyCode ?? currencyConverter.mainCurrency,
-            date: date,
-            note: outgoing.wrappedNote,
-            repeatType: carriesRecurrence ? Int(outgoing.recurringType) : 0,
-            repeatCoefficient: Int(outgoing.recurringCoefficient)
-        )
-
-        // Every occurrence is an occurrence of a repeating transfer, like other repeating transactions.
-        legs.outgoing.onceRecurring = true
-        logInterest(forPayment: legs.incoming)
-
-        return legs.outgoing
+        if account.isDebt {
+            return -balance < 0.005
+        }
+        return false
     }
 
     private func insertOccurrence(of transaction: Transaction, on date: Date, carriesRecurrence: Bool) -> Transaction {
         let occurrence = Transaction(context: container.viewContext)
         occurrence.note = transaction.wrappedNote
-        occurrence.category = transaction.category
+        // Each leg of a recurring transfer logs its own occurrence; the two pair up under an id worked out
+        // from the transfer and the date, so neither leg has to wait for the other to sync.
+        occurrence.transferID = transaction.transferID.map { Self.occurrenceTransferID(of: $0, on: date) }
+        occurrence.category = transaction.isTransfer ? nil : transaction.category
         occurrence.account = transaction.account
         occurrence.amount = transaction.wrappedAmount
         // A missing currency would follow later changes of the main currency, so new rows always name one.
-        occurrence.currencyCode = transaction.currencyCode ?? currencyConverter.mainCurrency
+        occurrence.currencyCode = transaction.currencyCode ?? mainCurrency
         occurrence.date = date
         occurrence.id = UUID()
         occurrence.income = transaction.income
@@ -1374,9 +2142,38 @@ class DataController: ObservableObject {
         }
 
         // Queued for a category once it's saved, unless the user left the recurring one without a category.
-        autoCategoryQueue.addOccurrence(occurrence, of: transaction)
+        if !occurrence.isTransfer {
+            autoCategoryQueue.addOccurrence(occurrence, of: transaction)
+        }
 
         return occurrence
+    }
+
+    /// The transfer id both legs of a recurring transfer's occurrence on `date` share. The same on every
+    /// device, so legs logged separately, even on different devices, still make one transfer.
+    static func occurrenceTransferID(of transferID: UUID, on date: Date) -> UUID {
+        let seed = "\(transferID.uuidString)|\(Int64(date.timeIntervalSinceReferenceDate.rounded()))"
+        var bytes = Array(SHA256.hash(data: Data(seed.utf8)).prefix(16))
+        // Marked as a name-based UUID (version 5 layout, RFC 4122 variant).
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+
+    /// Stops a transaction recurring, and both legs of a recurring transfer, so neither keeps logging its side.
+    func stopRecurring(_ transaction: Transaction) {
+        guard !transaction.isGone else {
+            return
+        }
+
+        transaction.recurringType = 0
+
+        if let counterpart = transaction.transferCounterpart, !counterpart.isGone {
+            counterpart.recurringType = 0
+        }
+
+        save()
     }
 
     func updateRecurringTransactions() {
@@ -1388,7 +2185,7 @@ class DataController: ObservableObject {
 
         var loggedIDs = Set<UUID>()
 
-        for transaction in results(for: fetchRequestForRecurringTransactions()) {
+        for transaction in results(for: fetchRequestForRecurringTransactions(includingTransfers: true)) {
             // Sync could duplicate a recurring transaction under the same id. Once one copy has logged an
             // occurrence, retire the other copies instead of letting each of them log it again.
             if let id = transaction.id, loggedIDs.contains(id) {
@@ -1412,7 +2209,8 @@ class DataController: ObservableObject {
     }
 
     func updateRecurringTransactionsIfReady() {
-        guard recurringGate.isOpen else {
+        // The account check can open the gate before the store has finished opening.
+        guard recurringGate.isOpen, storeActivity == .ready, isStoreLoaded else {
             return
         }
 
@@ -1464,6 +2262,7 @@ class DataController: ObservableObject {
         let mergePolicy = container.viewContext.mergePolicy
         let resolvedCurrency = currencyCode ?? currencyForNewTransaction()
         let categoryQueue = self.autoCategoryQueue
+        let syncStatus = self.syncStatus
 
         let objectID: NSManagedObjectID = try await withCheckedThrowingContinuation { continuation in
             container.performBackgroundTask { context in
@@ -1478,6 +2277,7 @@ class DataController: ObservableObject {
 
                 do {
                     try context.save()
+                    syncStatus.noteLocalChange()
                     // Feature Lab: queued for Apple Intelligence, like any other new transaction.
                     categoryQueue.add([transaction])
                     continuation.resume(returning: transaction.objectID)
@@ -1508,11 +2308,8 @@ class DataController: ObservableObject {
 
     /// A new transaction's values, in whichever context it was inserted. Recurrences are set up but not filled in.
     private static func fill(_ transaction: Transaction, note: String, category: Category?, income: Bool, amount: Double, currencyCode: String, account: Account?, date: Date, repeatType: Int, repeatCoefficient: Int) {
-        if note.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
-            transaction.note = category?.wrappedName ?? ""
-        } else {
-            transaction.note = note.trimmingCharacters(in: .whitespaces)
-        }
+        // Left empty, not filled with the category's name: displayTitle shows that, and follows a rename.
+        transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
         transaction.income = income
         transaction.category = category
@@ -1628,7 +2425,7 @@ class DataController: ObservableObject {
     /// Logs a transaction now with the template's details. It keeps no link to the template.
     @discardableResult
     func logQuickAddTemplate(_ template: TemplateTransaction) -> Transaction {
-        newTransaction(note: template.wrappedNote, category: template.category, income: template.income, amount: template.amount, currencyCode: template.currencyCode ?? currencyConverter.mainCurrency, account: template.account, date: Date.now, repeatType: 0, repeatCoefficient: 1, delay: false)
+        newTransaction(note: template.wrappedNote, category: template.category, income: template.income, amount: template.amount, currencyCode: template.currencyCode ?? mainCurrency, account: template.account, date: Date.now, repeatType: 0, repeatCoefficient: 1, delay: false)
     }
 
     // MARK: Accounts
@@ -1650,7 +2447,7 @@ class DataController: ObservableObject {
 
     func accountCount() -> Int {
         let request: NSFetchRequest<Account> = Account.fetchRequest()
-        return (try? container.viewContext.count(for: request)) ?? 0
+        return container.viewContext.countReportingFailure(for: request) ?? 0
     }
 
     enum AccountNameError {
@@ -1718,48 +2515,56 @@ class DataController: ObservableObject {
         objectWillChange.send()
     }
 
-    /// The transfers between an account and Main, as the legs in the account. Once the account is deleted and
-    /// its side moves to Main, each would move money from Main to Main.
-    func transfersWithMain(of account: Account) -> [Transaction] {
-        let legs = (account.transactions as? Set<Transaction> ?? []).filter { $0.isTransfer && !$0.isDeleted }
-
-        return legs.filter { leg in
-            guard let other = leg.transferCounterpart else { return false }
-            return other.account == nil || other.account == account
+    /// The source legs of transfers that would have both sides in the destination after a move.
+    func transfersCollapsing(from account: Account, to destination: AccountChoice) -> [Transaction] {
+        (account.transactions as? Set<Transaction> ?? []).filter { leg in
+            guard !leg.isGone, let other = leg.transferCounterpart, !other.isGone else { return false }
+            return other.accountChoice == destination || other.account == account
         }
     }
 
-    /// Deletes an account. Its transactions and Quick Add templates move to Main. The only thing deleted with it
-    /// is its transfers with Main, which would be from Main to Main, and the confirmation says so first.
-    ///
-    /// The model's delete rule would also leave the rest in Main, but they're moved here first so that no
-    /// transaction ever depends on a delete rule to survive.
-    func deleteAccount(_ account: Account) {
-        // Sync can delete it while the confirmation is up, and deleting an object with no context throws.
-        guard !account.isDeleted, account.managedObjectContext != nil else { return }
+    func deleteAccount(_ account: Account, fate: DeleteAccountFate = .move(to: .main)) {
+        guard !account.isGone else { return }
 
-        for leg in transfersWithMain(of: account) where !leg.isDeleted {
-            if let other = leg.transferCounterpart {
-                container.viewContext.delete(other)
+        let context = container.viewContext
+        let transactions = account.transactions as? Set<Transaction> ?? []
+        let templates = account.templates as? Set<TemplateTransaction> ?? []
+
+        let legsToDelete: [Transaction]
+        switch fate {
+        case let .move(to: destination):
+            let target = destination.account.flatMap {
+                !$0.isGone && $0 != account && $0.managedObjectContext === context ? $0 : nil
             }
-            // A debt's payments from Main go, so the interest logged with them goes too.
-            deleteInterestCharges(forTransfer: leg.transferID)
-            container.viewContext.delete(leg)
+            legsToDelete = transfersCollapsing(from: account, to: AccountChoice(target))
+
+            for transaction in transactions where !transaction.isGone {
+                transaction.account = target
+            }
+
+            for template in templates where !template.isGone {
+                template.account = target
+            }
+        case .delete:
+            legsToDelete = Array(transactions)
+            for template in templates where !template.isGone {
+                context.delete(template)
+            }
         }
 
-        for transaction in account.transactions as? Set<Transaction> ?? [] where !transaction.isDeleted {
-            transaction.account = nil
-        }
-
-        for template in account.templates as? Set<TemplateTransaction> ?? [] {
-            template.account = nil
+        // Collect both legs before deleting either. Save the account and its contents together.
+        let transactionsToDelete = Set(legsToDelete + legsToDelete.compactMap { $0.transferCounterpart })
+        for transaction in transactionsToDelete where !transaction.isGone {
+            // A debt's payments that go take the interest logged with them.
+            deleteInterestCharges(forTransfer: transaction.transferID)
+            context.delete(transaction)
         }
 
         if AccountPreferences.lastUsed(among: accounts()) == .account(account) {
             AccountPreferences.record(.main)
         }
 
-        container.viewContext.delete(account)
+        context.delete(account)
         save()
     }
 
@@ -1780,7 +2585,7 @@ class DataController: ObservableObject {
     func transactionCount(in choice: AccountChoice) -> Int {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = choice.predicate
-        return (try? container.viewContext.count(for: request)) ?? 0
+        return container.viewContext.countReportingFailure(for: request) ?? 0
     }
 
     // MARK: Transfers
@@ -1790,8 +2595,11 @@ class DataController: ObservableObject {
     /// With `editing`, that transaction becomes one of the legs: a transfer keeps its id, an ordinary transaction
     /// becomes the outgoing leg of a new transfer. A missing other leg is recreated, so a transfer that lost
     /// its other half ends up whole again.
+    ///
+    /// A recurring transfer repeats on both legs, and occurrences already due are logged straight away, each
+    /// as a transfer of its own and told to `inserted`.
     @discardableResult
-    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String, repeatType: Int = 0, repeatCoefficient: Int = 1) -> (outgoing: Transaction, incoming: Transaction) {
+    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
         let context = container.viewContext
         let transferID = leg?.transferID ?? UUID()
         let counterpart = leg?.transferCounterpart
@@ -1831,19 +2639,18 @@ class DataController: ObservableObject {
             transaction.currencyCode = currencyCode
             setDate(date, on: transaction)
 
-            // Only the outgoing leg repeats, so each occurrence is logged once, with both its legs.
-            let repeats = !isIncoming && (1 ... 3).contains(repeatType)
-            transaction.recurringType = repeats ? Int16(repeatType) : 0
-            transaction.recurringCoefficient = repeats ? Int16(max(1, repeatCoefficient)) : 1
-            transaction.onceRecurring = repeats
+            // Both legs carry the recurrence, and each logs its own side of every occurrence.
+            transaction.recurringType = Int16(repeatType)
+            transaction.recurringCoefficient = Int16(max(1, repeatCoefficient))
+            transaction.onceRecurring = repeatType > 0
+        }
+
+        if repeatType > 0 {
+            updateRecurringTransaction(transaction: outgoing, inserted: inserted)
+            updateRecurringTransaction(transaction: incoming, inserted: inserted)
         }
 
         save()
-
-        // A backdated repeating transfer logs the occurrences already due.
-        if outgoing.recurringType > 0 {
-            updateRecurringTransaction(transaction: outgoing)
-        }
 
         return (outgoing, incoming)
     }
@@ -1869,11 +2676,12 @@ class DataController: ObservableObject {
 
     // fetching
 
-    /// Repeating transactions, and repeating transfers by their outgoing leg. An incoming leg never carries the
-    /// repeat; one that does, from a bad sync, is left out so it can't log a second copy of each occurrence.
-    func fetchRequestForRecurringTransactions() -> NSFetchRequest<Transaction> {
+    /// Transactions that still repeat. Recurring transfers are only logged, never counted as charges, so they're
+    /// left out unless `includingTransfers`.
+    func fetchRequestForRecurringTransactions(includingTransfers: Bool = false) -> NSFetchRequest<Transaction> {
         let itemRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        itemRequest.predicate = NSPredicate(format: "%K > %i AND (%K == nil OR %K == NO)", #keyPath(Transaction.recurringType), 0, #keyPath(Transaction.transferID), #keyPath(Transaction.income))
+        let recurring = NSPredicate(format: "%K > %i", #keyPath(Transaction.recurringType), 0)
+        itemRequest.predicate = includingTransfers ? recurring : TransferPredicate.excluding(recurring)
         return itemRequest
     }
 
@@ -2012,24 +2820,30 @@ class DataController: ObservableObject {
             itemRequest.predicate = andPredicate
         }
 
+        // Only a few suggestions fit above the keypad. Comparing every match with every kept note was
+        // quadratic in the matches, and with thousands of transactions typing a note hung (DIME-IOS-12).
+        itemRequest.fetchBatchSize = 50
         let transactions = results(for: itemRequest)
 
-        var seen = [Transaction]()
-        let filtered = transactions.filter { entity -> Bool in
-            if seen.contains(where: { $0.wrappedNote == entity.wrappedNote }) {
-                return false
-            } else {
-                seen.append(entity)
-                return true
+        var seenNotes = Set<String>()
+        var suggestions: [Transaction] = []
+
+        for transaction in transactions {
+            guard seenNotes.insert(transaction.wrappedNote).inserted else {
+                continue
+            }
+
+            suggestions.append(transaction)
+
+            if suggestions.count == Self.suggestedNoteLimit {
+                break
             }
         }
 
-        return filtered
-//
-//        let notes = transactions.map { $0.wrappedNote }
-//
-//        return Array(Set(notes))
+        return suggestions
     }
+
+    static let suggestedNoteLimit = 12
 
     @available(iOS 16, *)
     func findCategory(withId id: UUID) throws -> Category {
@@ -2037,14 +2851,19 @@ class DataController: ObservableObject {
         request.fetchLimit = 1
         request.predicate = NSPredicate(format: "id = %@", id as CVarArg)
 
+        let match: Category?
         do {
-            guard let foundCategory = try container.viewContext.fetch(request).first else {
-                throw CustomError.notFound
-            }
-            return foundCategory
+            match = try container.viewContext.fetch(request).first
         } catch {
+            // Shortcuts show "not found" either way; only a failed read is reported.
+            DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch")
             throw CustomError.notFound
         }
+
+        guard let foundCategory = match else {
+            throw CustomError.notFound
+        }
+        return foundCategory
     }
 
     func getAllBudgets() -> [Budget] {
@@ -2059,14 +2878,19 @@ class DataController: ObservableObject {
         request.fetchLimit = 1
         request.predicate = NSPredicate(format: "id = %@", id as CVarArg)
 
+        let match: Budget?
         do {
-            guard let foundBudget = try container.viewContext.fetch(request).first else {
-                throw CustomError.notFound
-            }
-            return foundBudget
+            match = try container.viewContext.fetch(request).first
         } catch {
+            // Shortcuts show "not found" either way; only a failed read is reported.
+            DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch")
             throw CustomError.notFound
         }
+
+        guard let foundBudget = match else {
+            throw CustomError.notFound
+        }
+        return foundBudget
     }
 
     func categoryCheck(name: String, emoji: String, income: Bool) -> (error: CategoryError, order: Int64) {
@@ -2309,24 +3133,29 @@ class DataController: ObservableObject {
         .current()
     }
 
+    /// The main currency, without the exchange rates `currencyConverter` loads.
+    var mainCurrency: String {
+        CurrencyConverter.currentMainCurrency()
+    }
+
     // In a shared store participants may have different main currencies, so a missing currency would be
     // ambiguous: every new transaction names its currency. Shortcuts, automations and imports nobody watches
     // use the main currency; only the entry screen, where the currency is on show, starts from the last used.
     func currencyForNewTransaction() -> String {
-        currencyConverter.mainCurrency
+        mainCurrency
     }
 
     func currencyForNewEntry() -> String {
         CurrencyPreferences.defaultCurrency(
-            mainCurrency: currencyConverter.mainCurrency,
-            recent: CurrencyPreferences.recentCurrencies(in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+            mainCurrency: mainCurrency,
+            recent: CurrencyPreferences.recentCurrencies(in: CurrencyConverter.appGroupDefaults)
         )
     }
 
     /// Dates of transactions in a currency other than the main one, the only days rates are needed for.
     func foreignCurrencyDates() -> [Date] {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = NSPredicate(format: "%K != nil AND NOT (%K ==[c] %@)", #keyPath(Transaction.currencyCode), #keyPath(Transaction.currencyCode), currencyConverter.mainCurrency)
+        request.predicate = NSPredicate(format: "%K != nil AND NOT (%K ==[c] %@)", #keyPath(Transaction.currencyCode), #keyPath(Transaction.currencyCode), mainCurrency)
         return results(for: request).compactMap(\.date)
     }
 
@@ -2436,6 +3265,45 @@ class DataController: ObservableObject {
         await withCheckedContinuation { continuation in
             container.performBackgroundTask { context in
                 continuation.resume(returning: self.logInsightsSummary(type: type, lineGraph: displayType, in: context))
+            }
+        }
+    }
+
+    /// Every account's balance, and how much each changed in the log's time frame `type`, for the log header's
+    /// Balances mode.
+    ///
+    /// A balance is everything logged in the account up to now, transfers included: a transfer moves money from
+    /// one balance to another, and its two legs cancel out in the total. Upcoming transactions aren't counted.
+    func accountBalancesSummary(type: Int, in context: NSManagedObjectContext) -> AccountBalancesSummary {
+        let converter = currencyConverter
+        var summary = AccountBalancesSummary()
+
+        let everything: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        everything.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
+        let transactions = results(for: everything, in: context)
+
+        summary.total = transactions.total(using: converter, signed: true)
+        let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
+        for (key, inAccount) in byAccount {
+            summary.balances[key] = inAccount.total(using: converter, signed: true)
+        }
+
+        let recent = results(for: fetchRequestForLogViewIncludingTransfers(type: type, optionalIncome: nil), in: context)
+
+        summary.totalChange = recent.total(using: converter, signed: true)
+        let recentByAccount = Dictionary(grouping: recent) { AccountBalancesSummary.key(for: $0) }
+        for (key, inAccount) in recentByAccount {
+            summary.changes[key] = inAccount.total(using: converter, signed: true)
+        }
+
+        return summary
+    }
+
+    /// `accountBalancesSummary` worked out on a background context, like `loadLogInsightsSummary`.
+    func loadAccountBalancesSummary(type: Int) async -> AccountBalancesSummary {
+        await withCheckedContinuation { continuation in
+            container.performBackgroundTask { context in
+                continuation.resume(returning: self.accountBalancesSummary(type: type, in: context))
             }
         }
     }
@@ -3370,14 +4238,7 @@ class DataController: ObservableObject {
         }
 
         let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
-
-        do {
-            return try container.viewContext.count(for: request)
-        } catch {
-            let nsError = error as NSError
-            logger.error("Counting \(entityName, privacy: .public) failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
-            return nil
-        }
+        return container.viewContext.countReportingFailure(for: request)
     }
 
     private struct StoreFileFacts {
@@ -3480,11 +4341,15 @@ class DataController: ObservableObject {
         // now there are none. A new install's empty store (about 112 KB with CloudKit's tables) used to trip a
         // file-size check instead (DIME-IOS-1).
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
-        let transactionsAtLastLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int
+        // 2.1.3 kept no count, so the first launch after updating from it compares with the count read from the
+        // old file before it was migrated.
+        let storedTransactionsAtLastLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int
+        let transactionsAtLastLoad = storedTransactionsAtLastLoad ?? countsBeforeMigration?["transactions"]
         let deletedSinceLastLoad = defaults?.integer(forKey: Self.deletedSinceLastLoadKey) ?? 0
         let emptyWithoutErase = counts["transactions"] == 0 && (transactionsAtLastLoad ?? 0) - deletedSinceLastLoad > 0
         numbers["transactionsAtLastLoad"] = transactionsAtLastLoad
         numbers["deletedSinceLastLoad"] = deletedSinceLastLoad
+        let firstLoadWithCount = storedTransactionsAtLastLoad == nil
 
         if let transactions = counts["transactions"] {
             defaults?.set(transactions, forKey: Self.transactionsAtLastLoadKey)
@@ -3500,9 +4365,10 @@ class DataController: ObservableObject {
                 "fileExists": facts.exists,
                 "syncPreferred": Self.isICloudSyncPreferred,
                 "erasedAll": erasedAll,
-                "countsReadable": counts["transactions"] != nil
+                "countsReadable": counts["transactions"] != nil,
+                "firstLoadWithCount": firstLoadWithCount
             ],
-            persist: migrationDropped || emptyWithoutErase
+            persist: migrationDropped || emptyWithoutErase || firstLoadWithCount
         )
 
         if migrationDropped {
@@ -3518,14 +4384,80 @@ class DataController: ObservableObject {
                 key: "emptied-store",
                 message: "Store emptied unexpectedly",
                 numbers: numbers,
-                flags: ["cloudKit": isCloudKitSyncEnabled, "migrationNeeded": migrationNeeded, "erasedAll": erasedAll]
+                flags: ["cloudKit": isCloudKitSyncEnabled, "migrationNeeded": migrationNeeded, "erasedAll": erasedAll, "firstLoadWithCount": firstLoadWithCount]
             )
+        }
+
+        if let now = counts["transactions"], let before = transactionsAtLastLoad, migrationDropped || emptyWithoutErase {
+            reportLoss(before: before, after: now, source: emptyWithoutErase ? "emptied" : "migration")
         }
     }
 
-    /// Fetches in the view context, or in `context` (on its queue) when given.
-    func results<T: NSManagedObject>(for fetchRequest: NSFetchRequest<T>, in context: NSManagedObjectContext? = nil) -> [T] {
-        return (try? (context ?? container.viewContext).fetch(fetchRequest)) ?? []
+    /// Records a drop in transactions that nothing done on this device explains, and asks the backups to offer
+    /// what they have. Main thread.
+    private func reportLoss(before: Int, after: Int, source: String) {
+        detectedLoss = DetectedLoss(before: before, after: after, source: source)
+        NotificationCenter.default.post(name: Self.transactionsDroppedNotification, object: self)
+    }
+
+    /// The person has seen what was found missing.
+    func acknowledgeDetectedLoss() {
+        detectedLoss = nil
+    }
+
+    // Main thread only.
+    private var isCheckingForDrop = false
+    /// A category's transactions are deleted by its cascade rule, which the delete count at save can miss, so any
+    /// bulk delete since launch rules a drop out.
+    private let launchedAt = Date()
+
+    /// A store that isn't mirrored has nothing else watching it after it opens. Compares the transactions now with the
+    /// count at this launch's load, less what the person deleted since; half gone, with at least 10 before, is a loss.
+    private func checkForUnexpectedDrop(trigger: String) {
+        guard reportsIntegrity, !isAppExtension, !isCloudKitSyncEnabled, !isCheckingForDrop, detectedLoss == nil, isStoreLoaded else {
+            return
+        }
+
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        guard let atLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int, atLoad >= 10 else {
+            return
+        }
+
+        isCheckingForDrop = true
+
+        countTransactionsInBackground { [weak self] count in
+            guard let self else {
+                return
+            }
+
+            self.isCheckingForDrop = false
+
+            // Read after the count, so a delete made meanwhile is included.
+            let deleted = defaults?.integer(forKey: Self.deletedSinceLastLoadKey) ?? 0
+
+            guard let count, (count + deleted) * 2 < atLoad, !Self.bulkDeletionOccurred(from: self.launchedAt, to: nil) else {
+                return
+            }
+
+            DataIntegrityLog.capture(
+                "Transactions dropped in a store that isn't synced",
+                numbers: ["transactionsAtLoad": atLoad, "transactions": count, "deletedSinceLoad": deleted],
+                flags: ["erasedAll": defaults?.bool(forKey: Self.didEraseAllDataKey) ?? false],
+                tokens: ["trigger": trigger]
+            )
+            self.reportLoss(before: atLoad, after: count, source: "local")
+        }
+    }
+
+    /// Fetches in the view context, or in `context` (on its queue) when given. A failure is reported to Sentry under
+    /// the caller's name (`file` and `function`), since the screen it feeds would otherwise just look empty.
+    func results<T: NSManagedObject>(
+        for fetchRequest: NSFetchRequest<T>,
+        in context: NSManagedObjectContext? = nil,
+        file: String = #fileID,
+        function: String = #function
+    ) -> [T] {
+        (context ?? container.viewContext).fetchReportingFailure(fetchRequest, file: file, function: function)
     }
 }
 
@@ -3581,12 +4513,37 @@ struct LogInsightsSummary: Equatable {
     var lineGraph: [LineGraphDataPoint] = []
 }
 
+/// What the log header shows in Balances mode. Accounts are keyed by `AccountChoice.key`; an account with
+/// nothing logged has no entry, and its balance is zero.
+struct AccountBalancesSummary: Equatable {
+    /// Every account together: the net worth.
+    var total = MoneyTotal()
+    /// How much `total` changed in the time frame.
+    var totalChange = MoneyTotal()
+    var balances: [String: MoneyTotal] = [:]
+    var changes: [String: MoneyTotal] = [:]
+
+    func balance(of choice: AccountChoice) -> MoneyTotal {
+        balances[choice.key] ?? MoneyTotal()
+    }
+
+    func change(of choice: AccountChoice) -> MoneyTotal {
+        changes[choice.key] ?? MoneyTotal()
+    }
+
+    /// The account a transaction counts towards. A transaction with no account, including one whose account
+    /// was deleted, is in Main.
+    static func key(for transaction: Transaction) -> String {
+        AccountChoice(transaction.account).key
+    }
+}
+
 struct LineGraphDataPoint: Equatable {
     let date: Date
     let amount: Double
 
     var dateString: String {
-        CachedFormatter.date(format: "d MMM").string(from: date)
+        CachedFormatter.date(template: "dMMM").string(from: date)
     }
 
     var monthString: String {
@@ -3665,6 +4622,26 @@ enum DemoLocale {
         case "RUB": return (90, 1, 1000)
         case "JPY": return (150, 10, 1000)
         case "KRW": return (1400, 100, 10000)
+        case "GBP": return (0.8, 0.05, 10)
+        case "AUD": return (1.5, 0.05, 10)
+        case "CAD": return (1.35, 0.05, 10)
+        case "INR": return (80, 1, 500)
+        case "PKR": return (280, 10, 5000)
+        case "BDT": return (110, 5, 1000)
+        case "IDR": return (15500, 500, 100_000)
+        case "VND": return (25000, 1000, 500_000)
+        case "THB": return (35, 1, 500)
+        case "MYR": return (4.5, 0.1, 50)
+        case "UAH": return (40, 1, 500)
+        case "SAR": return (3.75, 0.5, 50)
+        case "ILS": return (3.7, 0.5, 50)
+        case "CZK": return (23, 1, 500)
+        case "DKK": return (7, 0.5, 100)
+        case "NOK": return (10, 1, 100)
+        case "SEK": return (10, 1, 100)
+        case "PLN": return (4, 0.5, 50)
+        case "HUF": return (360, 10, 5000)
+        case "RON": return (4.5, 0.5, 50)
         default: return (1, 0.01, 10)
         }
     }()
@@ -3678,7 +4655,7 @@ enum DemoLocale {
 
     static func text(_ english: String) -> String {
         guard let language = Bundle.main.preferredLocalizations.first else { return english }
-        return translations[language]?[english] ?? english
+        return translations[language]?[english] ?? moreTranslations[language]?[english] ?? english
     }
 
     // US-only shops become generic names outside English.
@@ -3828,6 +4805,710 @@ enum DemoLocale {
             "Logo design": "Logo 設計", "Ramen": "拉麵", "Bakery": "麵包店",
         ],
     ]
+
+    // Added in 3.1.3: every other app language, and the accounts and transfer notes for the languages above.
+    private static let moreTranslations: [String: [String: String]] = [
+        "ar": [
+            "Food": "طعام", "Groceries": "بقالة", "Transport": "مواصلات",
+            "Coffee": "قهوة", "Shopping": "تسوق", "Entertainment": "ترفيه",
+            "Bills": "فواتير", "Health": "صحة", "Salary": "راتب",
+            "Freelance": "عمل حر", "Blue Bottle": "مقهى", "Flat white": "فلات وايت",
+            "Oat latte": "لاتيه الشوفان", "Cold brew": "كولد برو", "Dinner – Ramen": "عشاء – رامن",
+            "Thai with Mia": "تايلندي مع ميا", "Pizza night": "ليلة بيتزا", "Sushi": "سوشي",
+            "Lunch": "غداء", "Lunch with Sam": "غداء مع سام", "Poke bowl": "بوكي",
+            "Sandwich": "ساندويتش", "Whole Foods": "سوبرماركت", "Trader Joe's": "تسوق الأسبوع",
+            "Costco": "تسوق بالجملة", "Farmers market": "سوق المزارعين", "Metro card": "بطاقة المترو",
+            "Lyft": "تاكسي", "Parking": "موقف سيارات", "New sneakers": "حذاء رياضي جديد",
+            "Desk lamp": "مصباح مكتب", "Cinema": "سينما", "Concert tickets": "تذاكر حفلة",
+            "Bowling": "بولينغ", "Museum": "متحف", "Pharmacy": "صيدلية",
+            "Dentist": "طبيب أسنان", "Vitamins": "فيتامينات", "Electricity": "كهرباء",
+            "Phone plan": "باقة الجوال", "Logo design": "تصميم شعار", "Ramen": "رامن",
+            "Bakery": "مخبز", "Dinner, split 3 ways": "عشاء مقسّم على ٣", "Card": "بطاقة",
+            "Cash": "نقد", "Savings": "مدخرات", "ATM": "صراف آلي",
+            "Checking": "حساب جارٍ", "Emergency Fund": "صندوق الطوارئ", "Travel": "السفر",
+            "Investments": "استثمارات",
+        ],
+        "bn": [
+            "Food": "খাবার", "Groceries": "মুদি", "Transport": "যাতায়াত",
+            "Coffee": "কফি", "Shopping": "কেনাকাটা", "Entertainment": "বিনোদন",
+            "Bills": "বিল", "Health": "স্বাস্থ্য", "Salary": "বেতন",
+            "Freelance": "ফ্রিল্যান্স", "Blue Bottle": "ক্যাফে", "Flat white": "ফ্ল্যাট হোয়াইট",
+            "Oat latte": "ওট ল্যাটে", "Cold brew": "কোল্ড ব্রু", "Dinner – Ramen": "রাতের খাবার – রামেন",
+            "Thai with Mia": "মিয়ার সঙ্গে থাই", "Pizza night": "পিৎজা নাইট", "Sushi": "সুশি",
+            "Lunch": "দুপুরের খাবার", "Lunch with Sam": "স্যামের সঙ্গে লাঞ্চ", "Poke bowl": "পোক বোল",
+            "Sandwich": "স্যান্ডউইচ", "Whole Foods": "সুপারশপ", "Trader Joe's": "সাপ্তাহিক বাজার",
+            "Costco": "পাইকারি বাজার", "Farmers market": "কৃষকের বাজার", "Metro card": "মেট্রো কার্ড",
+            "Lyft": "ট্যাক্সি", "Parking": "পার্কিং", "New sneakers": "নতুন স্নিকার্স",
+            "Desk lamp": "ডেস্ক ল্যাম্প", "Cinema": "সিনেমা", "Concert tickets": "কনসার্টের টিকিট",
+            "Bowling": "বোলিং", "Museum": "জাদুঘর", "Pharmacy": "ফার্মেসি",
+            "Dentist": "দন্তচিকিৎসক", "Vitamins": "ভিটামিন", "Electricity": "বিদ্যুৎ",
+            "Phone plan": "ফোন প্ল্যান", "Logo design": "লোগো ডিজাইন", "Ramen": "রামেন",
+            "Bakery": "বেকারি", "Dinner, split 3 ways": "রাতের খাবার, ৩ ভাগে", "Card": "কার্ড",
+            "Cash": "নগদ", "Savings": "সঞ্চয়", "ATM": "এটিএম",
+            "Checking": "চলতি হিসাব", "Emergency Fund": "জরুরি তহবিল", "Travel": "ভ্রমণ",
+            "Investments": "বিনিয়োগ",
+        ],
+        "ca": [
+            "Food": "Menjar", "Groceries": "Queviures", "Transport": "Transport",
+            "Coffee": "Cafè", "Shopping": "Compres", "Entertainment": "Oci",
+            "Bills": "Factures", "Health": "Salut", "Salary": "Nòmina",
+            "Freelance": "Freelance", "Blue Bottle": "Cafeteria", "Flat white": "Flat white",
+            "Oat latte": "Llatte d'avena", "Cold brew": "Cold brew", "Dinner – Ramen": "Sopar – Ramen",
+            "Thai with Mia": "Tailandès amb la Mia", "Pizza night": "Nit de pizza", "Sushi": "Sushi",
+            "Lunch": "Dinar", "Lunch with Sam": "Dinar amb en Sam", "Poke bowl": "Poke",
+            "Sandwich": "Entrepà", "Whole Foods": "Supermercat", "Trader Joe's": "Compra setmanal",
+            "Costco": "Compra gran", "Farmers market": "Mercat", "Metro card": "Targeta de metro",
+            "Lyft": "Taxi", "Parking": "Aparcament", "New sneakers": "Vambes noves",
+            "Desk lamp": "Llum d'escriptori", "Cinema": "Cinema", "Concert tickets": "Entrades de concert",
+            "Bowling": "Bitlles", "Museum": "Museu", "Pharmacy": "Farmàcia",
+            "Dentist": "Dentista", "Vitamins": "Vitamines", "Electricity": "Electricitat",
+            "Phone plan": "Tarifa mòbil", "Logo design": "Disseny de logotip", "Ramen": "Ramen",
+            "Bakery": "Forn de pa", "Dinner, split 3 ways": "Sopar, dividit entre 3", "Card": "Targeta",
+            "Cash": "Efectiu", "Savings": "Estalvis", "ATM": "Caixer",
+            "Checking": "Compte corrent", "Emergency Fund": "Fons d'emergència", "Travel": "Viatges",
+            "Investments": "Inversions",
+        ],
+        "cs": [
+            "Food": "Jídlo", "Groceries": "Potraviny", "Transport": "Doprava",
+            "Coffee": "Káva", "Shopping": "Nákupy", "Entertainment": "Zábava",
+            "Bills": "Účty", "Health": "Zdraví", "Salary": "Plat",
+            "Freelance": "Freelance", "Blue Bottle": "Kavárna", "Flat white": "Flat white",
+            "Oat latte": "Ovesné latte", "Cold brew": "Cold brew", "Dinner – Ramen": "Večeře – ramen",
+            "Thai with Mia": "Thajské s Mií", "Pizza night": "Pizza večer", "Sushi": "Sushi",
+            "Lunch": "Oběd", "Lunch with Sam": "Oběd se Samem", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sendvič", "Whole Foods": "Supermarket", "Trader Joe's": "Týdenní nákup",
+            "Costco": "Velký nákup", "Farmers market": "Farmářský trh", "Metro card": "Jízdenka na metro",
+            "Lyft": "Taxi", "Parking": "Parkování", "New sneakers": "Nové tenisky",
+            "Desk lamp": "Stolní lampa", "Cinema": "Kino", "Concert tickets": "Lístky na koncert",
+            "Bowling": "Bowling", "Museum": "Muzeum", "Pharmacy": "Lékárna",
+            "Dentist": "Zubař", "Vitamins": "Vitamíny", "Electricity": "Elektřina",
+            "Phone plan": "Mobilní tarif", "Logo design": "Návrh loga", "Ramen": "Ramen",
+            "Bakery": "Pekárna", "Dinner, split 3 ways": "Večeře, rozdělená na 3", "Card": "Karta",
+            "Cash": "Hotovost", "Savings": "Úspory", "ATM": "Bankomat",
+            "Checking": "Běžný účet", "Emergency Fund": "Rezerva", "Travel": "Cestování",
+            "Investments": "Investice",
+        ],
+        "da": [
+            "Food": "Mad", "Groceries": "Dagligvarer", "Transport": "Transport",
+            "Coffee": "Kaffe", "Shopping": "Shopping", "Entertainment": "Fritid",
+            "Bills": "Regninger", "Health": "Sundhed", "Salary": "Løn",
+            "Freelance": "Freelance", "Blue Bottle": "Café", "Flat white": "Flat white",
+            "Oat latte": "Havrelatte", "Cold brew": "Cold brew", "Dinner – Ramen": "Aftensmad – Ramen",
+            "Thai with Mia": "Thai med Mia", "Pizza night": "Pizzaaften", "Sushi": "Sushi",
+            "Lunch": "Frokost", "Lunch with Sam": "Frokost med Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sandwich", "Whole Foods": "Supermarked", "Trader Joe's": "Ugens indkøb",
+            "Costco": "Storindkøb", "Farmers market": "Bondemarked", "Metro card": "Metrokort",
+            "Lyft": "Taxa", "Parking": "Parkering", "New sneakers": "Nye sneakers",
+            "Desk lamp": "Skrivebordslampe", "Cinema": "Biograf", "Concert tickets": "Koncertbilletter",
+            "Bowling": "Bowling", "Museum": "Museum", "Pharmacy": "Apotek",
+            "Dentist": "Tandlæge", "Vitamins": "Vitaminer", "Electricity": "El",
+            "Phone plan": "Mobilabonnement", "Logo design": "Logodesign", "Ramen": "Ramen",
+            "Bakery": "Bager", "Dinner, split 3 ways": "Aftensmad, delt på 3", "Card": "Kort",
+            "Cash": "Kontanter", "Savings": "Opsparing", "ATM": "Hæveautomat",
+            "Checking": "Lønkonto", "Emergency Fund": "Nødfond", "Travel": "Rejser",
+            "Investments": "Investeringer",
+        ],
+        "el": [
+            "Food": "Φαγητό", "Groceries": "Σούπερ μάρκετ", "Transport": "Μεταφορές",
+            "Coffee": "Καφές", "Shopping": "Αγορές", "Entertainment": "Διασκέδαση",
+            "Bills": "Λογαριασμοί", "Health": "Υγεία", "Salary": "Μισθός",
+            "Freelance": "Freelance", "Blue Bottle": "Καφετέρια", "Flat white": "Φλατ γουάιτ",
+            "Oat latte": "Λάτε βρώμης", "Cold brew": "Κολντ μπρου", "Dinner – Ramen": "Δείπνο – Ράμεν",
+            "Thai with Mia": "Ταϊλανδέζικο με τη Μία", "Pizza night": "Βραδιά πίτσας", "Sushi": "Σούσι",
+            "Lunch": "Μεσημεριανό", "Lunch with Sam": "Μεσημεριανό με τον Σαμ", "Poke bowl": "Πόκε",
+            "Sandwich": "Σάντουιτς", "Whole Foods": "Υπεραγορά", "Trader Joe's": "Εβδομαδιαία ψώνια",
+            "Costco": "Μεγάλα ψώνια", "Farmers market": "Λαϊκή αγορά", "Metro card": "Κάρτα μετρό",
+            "Lyft": "Ταξί", "Parking": "Πάρκινγκ", "New sneakers": "Νέα αθλητικά παπούτσια",
+            "Desk lamp": "Φωτιστικό γραφείου", "Cinema": "Σινεμά", "Concert tickets": "Εισιτήρια συναυλίας",
+            "Bowling": "Μπόουλινγκ", "Museum": "Μουσείο", "Pharmacy": "Φαρμακείο",
+            "Dentist": "Οδοντίατρος", "Vitamins": "Βιταμίνες", "Electricity": "Ρεύμα",
+            "Phone plan": "Πρόγραμμα κινητού", "Logo design": "Σχεδιασμός λογοτύπου", "Ramen": "Ράμεν",
+            "Bakery": "Αρτοποιείο", "Dinner, split 3 ways": "Δείπνο, μοιρασμένο στα 3", "Card": "Κάρτα",
+            "Cash": "Μετρητά", "Savings": "Αποταμιεύσεις", "ATM": "ATM",
+            "Checking": "Τρεχούμενος", "Emergency Fund": "Αποθεματικό", "Travel": "Ταξίδια",
+            "Investments": "Επενδύσεις",
+        ],
+        "fi": [
+            "Food": "Ruoka", "Groceries": "Päivittäistavarat", "Transport": "Liikenne",
+            "Coffee": "Kahvi", "Shopping": "Ostokset", "Entertainment": "Viihde",
+            "Bills": "Laskut", "Health": "Terveys", "Salary": "Palkka",
+            "Freelance": "Freelance", "Blue Bottle": "Kahvila", "Flat white": "Flat white",
+            "Oat latte": "Kauralatte", "Cold brew": "Cold brew", "Dinner – Ramen": "Illallinen – ramen",
+            "Thai with Mia": "Thai Mian kanssa", "Pizza night": "Pizzailta", "Sushi": "Sushi",
+            "Lunch": "Lounas", "Lunch with Sam": "Lounas Samin kanssa", "Poke bowl": "Poke bowl",
+            "Sandwich": "Voileipä", "Whole Foods": "Supermarket", "Trader Joe's": "Viikon ruokaostokset",
+            "Costco": "Isot ostokset", "Farmers market": "Kauppatori", "Metro card": "Metrolippu",
+            "Lyft": "Taksi", "Parking": "Pysäköinti", "New sneakers": "Uudet lenkkarit",
+            "Desk lamp": "Työpöytälamppu", "Cinema": "Elokuvat", "Concert tickets": "Konserttiliput",
+            "Bowling": "Keilaus", "Museum": "Museo", "Pharmacy": "Apteekki",
+            "Dentist": "Hammaslääkäri", "Vitamins": "Vitamiinit", "Electricity": "Sähkö",
+            "Phone plan": "Puhelinliittymä", "Logo design": "Logosuunnittelu", "Ramen": "Ramen",
+            "Bakery": "Leipomo", "Dinner, split 3 ways": "Illallinen, jaettu kolmeen", "Card": "Kortti",
+            "Cash": "Käteinen", "Savings": "Säästöt", "ATM": "Pankkiautomaatti",
+            "Checking": "Käyttötili", "Emergency Fund": "Hätärahasto", "Travel": "Matkat",
+            "Investments": "Sijoitukset",
+        ],
+        "gu": [
+            "Food": "ખોરાક", "Groceries": "કરિયાણું", "Transport": "મુસાફરી",
+            "Coffee": "કૉફી", "Shopping": "ખરીદી", "Entertainment": "મનોરંજન",
+            "Bills": "બિલ", "Health": "આરોગ્ય", "Salary": "પગાર",
+            "Freelance": "ફ્રીલાન્સ", "Blue Bottle": "કૅફે", "Flat white": "ફ્લેટ વ્હાઇટ",
+            "Oat latte": "ઓટ લાટે", "Cold brew": "કોલ્ડ બ્રૂ", "Dinner – Ramen": "રાત્રિભોજન – રામેન",
+            "Thai with Mia": "મિયા સાથે થાઈ", "Pizza night": "પિઝા નાઇટ", "Sushi": "સુશી",
+            "Lunch": "બપોરનું ભોજન", "Lunch with Sam": "સેમ સાથે લંચ", "Poke bowl": "પોક બાઉલ",
+            "Sandwich": "સેન્ડવિચ", "Whole Foods": "સુપરમાર્કેટ", "Trader Joe's": "અઠવાડિયાની ખરીદી",
+            "Costco": "જથ્થાબંધ ખરીદી", "Farmers market": "ખેડૂત બજાર", "Metro card": "મેટ્રો કાર્ડ",
+            "Lyft": "ટેક્સી", "Parking": "પાર્કિંગ", "New sneakers": "નવા સ્નીકર્સ",
+            "Desk lamp": "ડેસ્ક લૅમ્પ", "Cinema": "સિનેમા", "Concert tickets": "કૉન્સર્ટ ટિકિટ",
+            "Bowling": "બોલિંગ", "Museum": "સંગ્રહાલય", "Pharmacy": "દવાની દુકાન",
+            "Dentist": "દંતચિકિત્સક", "Vitamins": "વિટામિન", "Electricity": "વીજળી",
+            "Phone plan": "ફોન પ્લાન", "Logo design": "લોગો ડિઝાઇન", "Ramen": "રામેન",
+            "Bakery": "બેકરી", "Dinner, split 3 ways": "રાત્રિભોજન, ૩ ભાગમાં", "Card": "કાર્ડ",
+            "Cash": "રોકડ", "Savings": "બચત", "ATM": "એટીએમ",
+            "Checking": "ચાલુ ખાતું", "Emergency Fund": "કટોકટી ફંડ", "Travel": "પ્રવાસ",
+            "Investments": "રોકાણ",
+        ],
+        "he": [
+            "Food": "אוכל", "Groceries": "מכולת", "Transport": "תחבורה",
+            "Coffee": "קפה", "Shopping": "קניות", "Entertainment": "בילויים",
+            "Bills": "חשבונות", "Health": "בריאות", "Salary": "משכורת",
+            "Freelance": "פרילנס", "Blue Bottle": "בית קפה", "Flat white": "פלאט וייט",
+            "Oat latte": "לאטה שיבולת שועל", "Cold brew": "קולד ברו", "Dinner – Ramen": "ארוחת ערב – ראמן",
+            "Thai with Mia": "תאילנדי עם מיה", "Pizza night": "ערב פיצה", "Sushi": "סושי",
+            "Lunch": "ארוחת צהריים", "Lunch with Sam": "צהריים עם סם", "Poke bowl": "פוקה בול",
+            "Sandwich": "סנדוויץ׳", "Whole Foods": "סופרמרקט", "Trader Joe's": "קניות שבועיות",
+            "Costco": "קנייה גדולה", "Farmers market": "שוק איכרים", "Metro card": "כרטיס נסיעה",
+            "Lyft": "מונית", "Parking": "חניה", "New sneakers": "נעלי ספורט חדשות",
+            "Desk lamp": "מנורת שולחן", "Cinema": "קולנוע", "Concert tickets": "כרטיסים להופעה",
+            "Bowling": "באולינג", "Museum": "מוזיאון", "Pharmacy": "בית מרקחת",
+            "Dentist": "רופא שיניים", "Vitamins": "ויטמינים", "Electricity": "חשמל",
+            "Phone plan": "חבילת סלולר", "Logo design": "עיצוב לוגו", "Ramen": "ראמן",
+            "Bakery": "מאפייה", "Dinner, split 3 ways": "ארוחת ערב, חלוקה ל-3", "Card": "כרטיס",
+            "Cash": "מזומן", "Savings": "חיסכון", "ATM": "כספומט",
+            "Checking": "עו״ש", "Emergency Fund": "קרן חירום", "Travel": "נסיעות",
+            "Investments": "השקעות",
+        ],
+        "hi": [
+            "Food": "खाना", "Groceries": "किराना", "Transport": "यातायात",
+            "Coffee": "कॉफ़ी", "Shopping": "खरीदारी", "Entertainment": "मनोरंजन",
+            "Bills": "बिल", "Health": "स्वास्थ्य", "Salary": "वेतन",
+            "Freelance": "फ़्रीलांस", "Blue Bottle": "कैफ़े", "Flat white": "फ़्लैट व्हाइट",
+            "Oat latte": "ओट लाते", "Cold brew": "कोल्ड ब्रू", "Dinner – Ramen": "रात का खाना – रेमन",
+            "Thai with Mia": "मिया के साथ थाई", "Pizza night": "पिज़्ज़ा नाइट", "Sushi": "सुशी",
+            "Lunch": "दोपहर का खाना", "Lunch with Sam": "सैम के साथ लंच", "Poke bowl": "पोक बाउल",
+            "Sandwich": "सैंडविच", "Whole Foods": "सुपरमार्केट", "Trader Joe's": "हफ़्ते की खरीदारी",
+            "Costco": "थोक खरीदारी", "Farmers market": "किसान बाज़ार", "Metro card": "मेट्रो कार्ड",
+            "Lyft": "टैक्सी", "Parking": "पार्किंग", "New sneakers": "नए स्नीकर्स",
+            "Desk lamp": "डेस्क लैंप", "Cinema": "सिनेमा", "Concert tickets": "कॉन्सर्ट टिकट",
+            "Bowling": "बॉलिंग", "Museum": "संग्रहालय", "Pharmacy": "दवाखाना",
+            "Dentist": "दंत चिकित्सक", "Vitamins": "विटामिन", "Electricity": "बिजली",
+            "Phone plan": "फ़ोन प्लान", "Logo design": "लोगो डिज़ाइन", "Ramen": "रेमन",
+            "Bakery": "बेकरी", "Dinner, split 3 ways": "रात का खाना, 3 में बँटा", "Card": "कार्ड",
+            "Cash": "नकद", "Savings": "बचत", "ATM": "एटीएम",
+            "Checking": "चालू खाता", "Emergency Fund": "आपातकालीन निधि", "Travel": "यात्रा",
+            "Investments": "निवेश",
+        ],
+        "hr": [
+            "Food": "Hrana", "Groceries": "Namirnice", "Transport": "Prijevoz",
+            "Coffee": "Kava", "Shopping": "Kupnja", "Entertainment": "Zabava",
+            "Bills": "Računi", "Health": "Zdravlje", "Salary": "Plaća",
+            "Freelance": "Freelance", "Blue Bottle": "Kafić", "Flat white": "Flat white",
+            "Oat latte": "Latte s zobenim mlijekom", "Cold brew": "Cold brew", "Dinner – Ramen": "Večera – ramen",
+            "Thai with Mia": "Tajlandska hrana s Mijom", "Pizza night": "Večer pizze", "Sushi": "Sushi",
+            "Lunch": "Ručak", "Lunch with Sam": "Ručak sa Samom", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sendvič", "Whole Foods": "Supermarket", "Trader Joe's": "Tjedna kupnja",
+            "Costco": "Velika kupnja", "Farmers market": "Tržnica", "Metro card": "Karta za metro",
+            "Lyft": "Taksi", "Parking": "Parking", "New sneakers": "Nove tenisice",
+            "Desk lamp": "Stolna lampa", "Cinema": "Kino", "Concert tickets": "Ulaznice za koncert",
+            "Bowling": "Kuglanje", "Museum": "Muzej", "Pharmacy": "Ljekarna",
+            "Dentist": "Zubar", "Vitamins": "Vitamini", "Electricity": "Struja",
+            "Phone plan": "Mobilni paket", "Logo design": "Dizajn logotipa", "Ramen": "Ramen",
+            "Bakery": "Pekara", "Dinner, split 3 ways": "Večera, podijeljena na 3", "Card": "Kartica",
+            "Cash": "Gotovina", "Savings": "Štednja", "ATM": "Bankomat",
+            "Checking": "Tekući račun", "Emergency Fund": "Pričuva", "Travel": "Putovanja",
+            "Investments": "Ulaganja",
+        ],
+        "hu": [
+            "Food": "Étel", "Groceries": "Élelmiszer", "Transport": "Közlekedés",
+            "Coffee": "Kávé", "Shopping": "Vásárlás", "Entertainment": "Szórakozás",
+            "Bills": "Számlák", "Health": "Egészség", "Salary": "Fizetés",
+            "Freelance": "Szabadúszás", "Blue Bottle": "Kávézó", "Flat white": "Flat white",
+            "Oat latte": "Zabtejes latte", "Cold brew": "Cold brew", "Dinner – Ramen": "Vacsora – ramen",
+            "Thai with Mia": "Thai Miával", "Pizza night": "Pizzaest", "Sushi": "Sushi",
+            "Lunch": "Ebéd", "Lunch with Sam": "Ebéd Sammel", "Poke bowl": "Poke bowl",
+            "Sandwich": "Szendvics", "Whole Foods": "Szupermarket", "Trader Joe's": "Heti bevásárlás",
+            "Costco": "Nagybevásárlás", "Farmers market": "Piac", "Metro card": "Metrójegy",
+            "Lyft": "Taxi", "Parking": "Parkolás", "New sneakers": "Új sportcipő",
+            "Desk lamp": "Asztali lámpa", "Cinema": "Mozi", "Concert tickets": "Koncertjegyek",
+            "Bowling": "Bowling", "Museum": "Múzeum", "Pharmacy": "Gyógyszertár",
+            "Dentist": "Fogorvos", "Vitamins": "Vitaminok", "Electricity": "Áram",
+            "Phone plan": "Mobilcsomag", "Logo design": "Logótervezés", "Ramen": "Ramen",
+            "Bakery": "Pékség", "Dinner, split 3 ways": "Vacsora, 3 felé osztva", "Card": "Kártya",
+            "Cash": "Készpénz", "Savings": "Megtakarítás", "ATM": "Bankautomata",
+            "Checking": "Folyószámla", "Emergency Fund": "Vésztartalék", "Travel": "Utazás",
+            "Investments": "Befektetések",
+        ],
+        "id": [
+            "Food": "Makanan", "Groceries": "Belanja Harian", "Transport": "Transportasi",
+            "Coffee": "Kopi", "Shopping": "Belanja", "Entertainment": "Hiburan",
+            "Bills": "Tagihan", "Health": "Kesehatan", "Salary": "Gaji",
+            "Freelance": "Freelance", "Blue Bottle": "Kafe", "Flat white": "Flat white",
+            "Oat latte": "Latte oat", "Cold brew": "Cold brew", "Dinner – Ramen": "Makan malam – Ramen",
+            "Thai with Mia": "Masakan Thailand bareng Mia", "Pizza night": "Malam pizza", "Sushi": "Sushi",
+            "Lunch": "Makan siang", "Lunch with Sam": "Makan siang bareng Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sandwich", "Whole Foods": "Supermarket", "Trader Joe's": "Belanja mingguan",
+            "Costco": "Belanja bulanan", "Farmers market": "Pasar tani", "Metro card": "Kartu MRT",
+            "Lyft": "Taksi", "Parking": "Parkir", "New sneakers": "Sepatu baru",
+            "Desk lamp": "Lampu meja", "Cinema": "Bioskop", "Concert tickets": "Tiket konser",
+            "Bowling": "Boling", "Museum": "Museum", "Pharmacy": "Apotek",
+            "Dentist": "Dokter gigi", "Vitamins": "Vitamin", "Electricity": "Listrik",
+            "Phone plan": "Paket data", "Logo design": "Desain logo", "Ramen": "Ramen",
+            "Bakery": "Toko roti", "Dinner, split 3 ways": "Makan malam, patungan 3", "Card": "Kartu",
+            "Cash": "Tunai", "Savings": "Tabungan", "ATM": "ATM",
+            "Checking": "Rekening", "Emergency Fund": "Dana darurat", "Travel": "Liburan",
+            "Investments": "Investasi",
+        ],
+        "kn": [
+            "Food": "ಊಟ", "Groceries": "ದಿನಸಿ", "Transport": "ಸಾರಿಗೆ",
+            "Coffee": "ಕಾಫಿ", "Shopping": "ಖರೀದಿ", "Entertainment": "ಮನರಂಜನೆ",
+            "Bills": "ಬಿಲ್‌ಗಳು", "Health": "ಆರೋಗ್ಯ", "Salary": "ಸಂಬಳ",
+            "Freelance": "ಫ್ರೀಲಾನ್ಸ್", "Blue Bottle": "ಕೆಫೆ", "Flat white": "ಫ್ಲಾಟ್ ವೈಟ್",
+            "Oat latte": "ಓಟ್ ಲ್ಯಾಟೆ", "Cold brew": "ಕೋಲ್ಡ್ ಬ್ರೂ", "Dinner – Ramen": "ರಾತ್ರಿ ಊಟ – ರಾಮೆನ್",
+            "Thai with Mia": "ಮಿಯಾ ಜೊತೆ ಥಾಯ್", "Pizza night": "ಪಿಜ್ಜಾ ನೈಟ್", "Sushi": "ಸುಶಿ",
+            "Lunch": "ಮಧ್ಯಾಹ್ನದ ಊಟ", "Lunch with Sam": "ಸ್ಯಾಮ್ ಜೊತೆ ಲಂಚ್", "Poke bowl": "ಪೋಕ್ ಬೌಲ್",
+            "Sandwich": "ಸ್ಯಾಂಡ್‌ವಿಚ್", "Whole Foods": "ಸೂಪರ್‌ಮಾರ್ಕೆಟ್", "Trader Joe's": "ವಾರದ ದಿನಸಿ",
+            "Costco": "ಸಗಟು ಖರೀದಿ", "Farmers market": "ರೈತರ ಸಂತೆ", "Metro card": "ಮೆಟ್ರೋ ಕಾರ್ಡ್",
+            "Lyft": "ಟ್ಯಾಕ್ಸಿ", "Parking": "ಪಾರ್ಕಿಂಗ್", "New sneakers": "ಹೊಸ ಸ್ನೀಕರ್ಸ್",
+            "Desk lamp": "ಡೆಸ್ಕ್ ಲ್ಯಾಂಪ್", "Cinema": "ಸಿನಿಮಾ", "Concert tickets": "ಸಂಗೀತ ಕಛೇರಿ ಟಿಕೆಟ್",
+            "Bowling": "ಬೌಲಿಂಗ್", "Museum": "ವಸ್ತುಸಂಗ್ರಹಾಲಯ", "Pharmacy": "ಔಷಧಾಲಯ",
+            "Dentist": "ದಂತವೈದ್ಯ", "Vitamins": "ವಿಟಮಿನ್", "Electricity": "ವಿದ್ಯುತ್",
+            "Phone plan": "ಫೋನ್ ಪ್ಲಾನ್", "Logo design": "ಲೋಗೋ ವಿನ್ಯಾಸ", "Ramen": "ರಾಮೆನ್",
+            "Bakery": "ಬೇಕರಿ", "Dinner, split 3 ways": "ರಾತ್ರಿ ಊಟ, ೩ ಭಾಗ", "Card": "ಕಾರ್ಡ್",
+            "Cash": "ನಗದು", "Savings": "ಉಳಿತಾಯ", "ATM": "ಎಟಿಎಂ",
+            "Checking": "ಚಾಲ್ತಿ ಖಾತೆ", "Emergency Fund": "ತುರ್ತು ನಿಧಿ", "Travel": "ಪ್ರಯಾಣ",
+            "Investments": "ಹೂಡಿಕೆಗಳು",
+        ],
+        "ml": [
+            "Food": "ഭക്ഷണം", "Groceries": "പലചരക്ക്", "Transport": "യാത്ര",
+            "Coffee": "കാപ്പി", "Shopping": "ഷോപ്പിംഗ്", "Entertainment": "വിനോദം",
+            "Bills": "ബില്ലുകൾ", "Health": "ആരോഗ്യം", "Salary": "ശമ്പളം",
+            "Freelance": "ഫ്രീലാൻസ്", "Blue Bottle": "കഫേ", "Flat white": "ഫ്ലാറ്റ് വൈറ്റ്",
+            "Oat latte": "ഓട്ട് ലാറ്റെ", "Cold brew": "കോൾഡ് ബ്രൂ", "Dinner – Ramen": "അത്താഴം – റാമെൻ",
+            "Thai with Mia": "മിയയ്‌ക്കൊപ്പം തായ്", "Pizza night": "പിസ്സ നൈറ്റ്", "Sushi": "സുഷി",
+            "Lunch": "ഉച്ചഭക്ഷണം", "Lunch with Sam": "സാമിനൊപ്പം ലഞ്ച്", "Poke bowl": "പോക്ക് ബൗൾ",
+            "Sandwich": "സാൻഡ്‌വിച്ച്", "Whole Foods": "സൂപ്പർമാർക്കറ്റ്", "Trader Joe's": "ആഴ്ചയിലെ പലചരക്ക്",
+            "Costco": "മൊത്ത വാങ്ങൽ", "Farmers market": "കർഷക ചന്ത", "Metro card": "മെട്രോ കാർഡ്",
+            "Lyft": "ടാക്സി", "Parking": "പാർക്കിംഗ്", "New sneakers": "പുതിയ സ്നീക്കറുകൾ",
+            "Desk lamp": "ഡെസ്ക് ലാമ്പ്", "Cinema": "സിനിമ", "Concert tickets": "കച്ചേരി ടിക്കറ്റ്",
+            "Bowling": "ബൗളിംഗ്", "Museum": "മ്യൂസിയം", "Pharmacy": "ഫാർമസി",
+            "Dentist": "ദന്തഡോക്ടർ", "Vitamins": "വിറ്റാമിനുകൾ", "Electricity": "വൈദ്യുതി",
+            "Phone plan": "ഫോൺ പ്ലാൻ", "Logo design": "ലോഗോ ഡിസൈൻ", "Ramen": "റാമെൻ",
+            "Bakery": "ബേക്കറി", "Dinner, split 3 ways": "അത്താഴം, 3 ആയി വിഭജിച്ചത്", "Card": "കാർഡ്",
+            "Cash": "പണം", "Savings": "സമ്പാദ്യം", "ATM": "എടിഎം",
+            "Checking": "കറന്റ് അക്കൗണ്ട്", "Emergency Fund": "അടിയന്തര ഫണ്ട്", "Travel": "യാത്ര",
+            "Investments": "നിക്ഷേപങ്ങൾ",
+        ],
+        "mr": [
+            "Food": "जेवण", "Groceries": "किराणा", "Transport": "प्रवास",
+            "Coffee": "कॉफी", "Shopping": "खरेदी", "Entertainment": "मनोरंजन",
+            "Bills": "बिले", "Health": "आरोग्य", "Salary": "पगार",
+            "Freelance": "फ्रीलान्स", "Blue Bottle": "कॅफे", "Flat white": "फ्लॅट व्हाइट",
+            "Oat latte": "ओट लाते", "Cold brew": "कोल्ड ब्रू", "Dinner – Ramen": "रात्रीचे जेवण – रामेन",
+            "Thai with Mia": "मियासोबत थाई", "Pizza night": "पिझ्झा नाईट", "Sushi": "सुशी",
+            "Lunch": "दुपारचे जेवण", "Lunch with Sam": "सॅमसोबत लंच", "Poke bowl": "पोक बाउल",
+            "Sandwich": "सँडविच", "Whole Foods": "सुपरमार्केट", "Trader Joe's": "आठवड्याची खरेदी",
+            "Costco": "घाऊक खरेदी", "Farmers market": "शेतकरी बाजार", "Metro card": "मेट्रो कार्ड",
+            "Lyft": "टॅक्सी", "Parking": "पार्किंग", "New sneakers": "नवीन स्नीकर्स",
+            "Desk lamp": "डेस्क लॅम्प", "Cinema": "सिनेमा", "Concert tickets": "कॉन्सर्ट तिकिटे",
+            "Bowling": "बॉलिंग", "Museum": "संग्रहालय", "Pharmacy": "औषधालय",
+            "Dentist": "दंतवैद्य", "Vitamins": "जीवनसत्त्वे", "Electricity": "वीज",
+            "Phone plan": "फोन प्लॅन", "Logo design": "लोगो डिझाइन", "Ramen": "रामेन",
+            "Bakery": "बेकरी", "Dinner, split 3 ways": "रात्रीचे जेवण, ३ जणांत विभागले", "Card": "कार्ड",
+            "Cash": "रोख", "Savings": "बचत", "ATM": "एटीएम",
+            "Checking": "चालू खाते", "Emergency Fund": "आपत्कालीन निधी", "Travel": "प्रवास",
+            "Investments": "गुंतवणूक",
+        ],
+        "ms": [
+            "Food": "Makanan", "Groceries": "Barangan Runcit", "Transport": "Pengangkutan",
+            "Coffee": "Kopi", "Shopping": "Membeli-belah", "Entertainment": "Hiburan",
+            "Bills": "Bil", "Health": "Kesihatan", "Salary": "Gaji",
+            "Freelance": "Pekerja bebas", "Blue Bottle": "Kafe", "Flat white": "Flat white",
+            "Oat latte": "Latte oat", "Cold brew": "Cold brew", "Dinner – Ramen": "Makan malam – Ramen",
+            "Thai with Mia": "Masakan Thai dengan Mia", "Pizza night": "Malam pizza", "Sushi": "Sushi",
+            "Lunch": "Makan tengah hari", "Lunch with Sam": "Makan tengah hari dengan Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sandwic", "Whole Foods": "Pasar raya", "Trader Joe's": "Barang runcit mingguan",
+            "Costco": "Beli borong", "Farmers market": "Pasar tani", "Metro card": "Kad transit",
+            "Lyft": "Teksi", "Parking": "Tempat letak kereta", "New sneakers": "Kasut sukan baharu",
+            "Desk lamp": "Lampu meja", "Cinema": "Pawagam", "Concert tickets": "Tiket konsert",
+            "Bowling": "Boling", "Museum": "Muzium", "Pharmacy": "Farmasi",
+            "Dentist": "Doktor gigi", "Vitamins": "Vitamin", "Electricity": "Elektrik",
+            "Phone plan": "Pelan telefon", "Logo design": "Reka bentuk logo", "Ramen": "Ramen",
+            "Bakery": "Kedai roti", "Dinner, split 3 ways": "Makan malam, kongsi 3", "Card": "Kad",
+            "Cash": "Tunai", "Savings": "Simpanan", "ATM": "ATM",
+            "Checking": "Akaun semasa", "Emergency Fund": "Dana kecemasan", "Travel": "Pelancongan",
+            "Investments": "Pelaburan",
+        ],
+        "nb": [
+            "Food": "Mat", "Groceries": "Dagligvarer", "Transport": "Transport",
+            "Coffee": "Kaffe", "Shopping": "Shopping", "Entertainment": "Underholdning",
+            "Bills": "Regninger", "Health": "Helse", "Salary": "Lønn",
+            "Freelance": "Frilans", "Blue Bottle": "Kafé", "Flat white": "Flat white",
+            "Oat latte": "Havrelatte", "Cold brew": "Cold brew", "Dinner – Ramen": "Middag – ramen",
+            "Thai with Mia": "Thai med Mia", "Pizza night": "Pizzakveld", "Sushi": "Sushi",
+            "Lunch": "Lunsj", "Lunch with Sam": "Lunsj med Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sandwich", "Whole Foods": "Supermarked", "Trader Joe's": "Ukens handel",
+            "Costco": "Storhandel", "Farmers market": "Bondens marked", "Metro card": "T-banebillett",
+            "Lyft": "Taxi", "Parking": "Parkering", "New sneakers": "Nye joggesko",
+            "Desk lamp": "Skrivebordslampe", "Cinema": "Kino", "Concert tickets": "Konsertbilletter",
+            "Bowling": "Bowling", "Museum": "Museum", "Pharmacy": "Apotek",
+            "Dentist": "Tannlege", "Vitamins": "Vitaminer", "Electricity": "Strøm",
+            "Phone plan": "Mobilabonnement", "Logo design": "Logodesign", "Ramen": "Ramen",
+            "Bakery": "Bakeri", "Dinner, split 3 ways": "Middag, delt på 3", "Card": "Kort",
+            "Cash": "Kontanter", "Savings": "Sparing", "ATM": "Minibank",
+            "Checking": "Brukskonto", "Emergency Fund": "Nødfond", "Travel": "Reiser",
+            "Investments": "Investeringer",
+        ],
+        "or": [
+            "Food": "ଖାଦ୍ୟ", "Groceries": "ମୁଦିଖାନା", "Transport": "ଯାତାୟାତ",
+            "Coffee": "କଫି", "Shopping": "କିଣାକିଣି", "Entertainment": "ମନୋରଞ୍ଜନ",
+            "Bills": "ବିଲ୍", "Health": "ସ୍ୱାସ୍ଥ୍ୟ", "Salary": "ଦରମା",
+            "Freelance": "ଫ୍ରିଲାନ୍ସ", "Blue Bottle": "କାଫେ", "Flat white": "ଫ୍ଲାଟ ହ୍ୱାଇଟ୍",
+            "Oat latte": "ଓଟ୍ ଲାଟେ", "Cold brew": "କୋଲ୍ଡ ବ୍ରୁ", "Dinner – Ramen": "ରାତ୍ରୀ ଭୋଜନ – ରାମେନ୍",
+            "Thai with Mia": "ମିଆଙ୍କ ସହ ଥାଇ", "Pizza night": "ପିଜ୍ଜା ନାଇଟ୍", "Sushi": "ସୁସି",
+            "Lunch": "ମଧ୍ୟାହ୍ନ ଭୋଜନ", "Lunch with Sam": "ସାମ୍ ସହ ଲଞ୍ଚ", "Poke bowl": "ପୋକ୍ ବାଉଲ୍",
+            "Sandwich": "ସାଣ୍ଡୱିଚ୍", "Whole Foods": "ସୁପରମାର୍କେଟ୍", "Trader Joe's": "ସାପ୍ତାହିକ କିଣାକିଣି",
+            "Costco": "ଥୋକ କିଣାକିଣି", "Farmers market": "ଚାଷୀ ବଜାର", "Metro card": "ମେଟ୍ରୋ କାର୍ଡ",
+            "Lyft": "ଟ୍ୟାକ୍ସି", "Parking": "ପାର୍କିଂ", "New sneakers": "ନୂଆ ସ୍ନିକର୍ସ",
+            "Desk lamp": "ଡେସ୍କ ଲାମ୍ପ", "Cinema": "ସିନେମା", "Concert tickets": "କନସର୍ଟ ଟିକେଟ୍",
+            "Bowling": "ବୋଲିଂ", "Museum": "ସଂଗ୍ରହାଳୟ", "Pharmacy": "ଫାର୍ମାସି",
+            "Dentist": "ଦନ୍ତ ଚିକିତ୍ସକ", "Vitamins": "ଭିଟାମିନ୍", "Electricity": "ବିଦ୍ୟୁତ୍",
+            "Phone plan": "ଫୋନ୍ ପ୍ଲାନ୍", "Logo design": "ଲୋଗୋ ଡିଜାଇନ୍", "Ramen": "ରାମେନ୍",
+            "Bakery": "ବେକେରି", "Dinner, split 3 ways": "ରାତ୍ରୀ ଭୋଜନ, ୩ ଭାଗରେ", "Card": "କାର୍ଡ",
+            "Cash": "ନଗଦ", "Savings": "ସଞ୍ଚୟ", "ATM": "ଏଟିଏମ୍",
+            "Checking": "ଚଳନ୍ତି ଖାତା", "Emergency Fund": "ଜରୁରୀ ପାଣ୍ଠି", "Travel": "ଭ୍ରମଣ",
+            "Investments": "ନିବେଶ",
+        ],
+        "pa": [
+            "Food": "ਖਾਣਾ", "Groceries": "ਕਰਿਆਨਾ", "Transport": "ਆਵਾਜਾਈ",
+            "Coffee": "ਕੌਫ਼ੀ", "Shopping": "ਖਰੀਦਦਾਰੀ", "Entertainment": "ਮਨੋਰੰਜਨ",
+            "Bills": "ਬਿੱਲ", "Health": "ਸਿਹਤ", "Salary": "ਤਨਖਾਹ",
+            "Freelance": "ਫ੍ਰੀਲਾਂਸ", "Blue Bottle": "ਕੈਫੇ", "Flat white": "ਫਲੈਟ ਵਾਈਟ",
+            "Oat latte": "ਓਟ ਲੈਟੇ", "Cold brew": "ਕੋਲਡ ਬਰੂ", "Dinner – Ramen": "ਰਾਤ ਦਾ ਖਾਣਾ – ਰਾਮੇਨ",
+            "Thai with Mia": "ਮੀਆ ਨਾਲ ਥਾਈ", "Pizza night": "ਪੀਜ਼ਾ ਨਾਈਟ", "Sushi": "ਸੁਸ਼ੀ",
+            "Lunch": "ਦੁਪਹਿਰ ਦਾ ਖਾਣਾ", "Lunch with Sam": "ਸੈਮ ਨਾਲ ਲੰਚ", "Poke bowl": "ਪੋਕ ਬਾਊਲ",
+            "Sandwich": "ਸੈਂਡਵਿਚ", "Whole Foods": "ਸੁਪਰਮਾਰਕੀਟ", "Trader Joe's": "ਹਫ਼ਤੇ ਦੀ ਖਰੀਦਦਾਰੀ",
+            "Costco": "ਥੋਕ ਖਰੀਦਦਾਰੀ", "Farmers market": "ਕਿਸਾਨ ਮੰਡੀ", "Metro card": "ਮੈਟਰੋ ਕਾਰਡ",
+            "Lyft": "ਟੈਕਸੀ", "Parking": "ਪਾਰਕਿੰਗ", "New sneakers": "ਨਵੇਂ ਸਨੀਕਰ",
+            "Desk lamp": "ਡੈਸਕ ਲੈਂਪ", "Cinema": "ਸਿਨੇਮਾ", "Concert tickets": "ਕੰਸਰਟ ਟਿਕਟਾਂ",
+            "Bowling": "ਬੌਲਿੰਗ", "Museum": "ਅਜਾਇਬ ਘਰ", "Pharmacy": "ਦਵਾਈਆਂ ਦੀ ਦੁਕਾਨ",
+            "Dentist": "ਦੰਦਾਂ ਦਾ ਡਾਕਟਰ", "Vitamins": "ਵਿਟਾਮਿਨ", "Electricity": "ਬਿਜਲੀ",
+            "Phone plan": "ਫ਼ੋਨ ਪਲਾਨ", "Logo design": "ਲੋਗੋ ਡਿਜ਼ਾਈਨ", "Ramen": "ਰਾਮੇਨ",
+            "Bakery": "ਬੇਕਰੀ", "Dinner, split 3 ways": "ਰਾਤ ਦਾ ਖਾਣਾ, 3 ਹਿੱਸਿਆਂ ਵਿੱਚ", "Card": "ਕਾਰਡ",
+            "Cash": "ਨਕਦ", "Savings": "ਬੱਚਤ", "ATM": "ਏਟੀਐਮ",
+            "Checking": "ਚਾਲੂ ਖਾਤਾ", "Emergency Fund": "ਐਮਰਜੈਂਸੀ ਫੰਡ", "Travel": "ਯਾਤਰਾ",
+            "Investments": "ਨਿਵੇਸ਼",
+        ],
+        "pl": [
+            "Food": "Jedzenie", "Groceries": "Zakupy spożywcze", "Transport": "Transport",
+            "Coffee": "Kawa", "Shopping": "Zakupy", "Entertainment": "Rozrywka",
+            "Bills": "Rachunki", "Health": "Zdrowie", "Salary": "Wypłata",
+            "Freelance": "Freelance", "Blue Bottle": "Kawiarnia", "Flat white": "Flat white",
+            "Oat latte": "Latte owsiane", "Cold brew": "Cold brew", "Dinner – Ramen": "Kolacja – ramen",
+            "Thai with Mia": "Tajskie z Mią", "Pizza night": "Wieczór z pizzą", "Sushi": "Sushi",
+            "Lunch": "Obiad", "Lunch with Sam": "Obiad z Samem", "Poke bowl": "Poke bowl",
+            "Sandwich": "Kanapka", "Whole Foods": "Supermarket", "Trader Joe's": "Zakupy na tydzień",
+            "Costco": "Duże zakupy", "Farmers market": "Targ", "Metro card": "Bilet na metro",
+            "Lyft": "Taxi", "Parking": "Parking", "New sneakers": "Nowe sneakersy",
+            "Desk lamp": "Lampka na biurko", "Cinema": "Kino", "Concert tickets": "Bilety na koncert",
+            "Bowling": "Bowling", "Museum": "Muzeum", "Pharmacy": "Apteka",
+            "Dentist": "Dentysta", "Vitamins": "Witaminy", "Electricity": "Prąd",
+            "Phone plan": "Abonament telefoniczny", "Logo design": "Projekt logo", "Ramen": "Ramen",
+            "Bakery": "Piekarnia", "Dinner, split 3 ways": "Kolacja, podział na 3", "Card": "Karta",
+            "Cash": "Gotówka", "Savings": "Oszczędności", "ATM": "Bankomat",
+            "Checking": "Konto", "Emergency Fund": "Fundusz awaryjny", "Travel": "Podróże",
+            "Investments": "Inwestycje",
+        ],
+        "pt-PT": [
+            "Food": "Comida", "Groceries": "Mercearia", "Transport": "Transportes",
+            "Coffee": "Café", "Shopping": "Compras", "Entertainment": "Lazer",
+            "Bills": "Contas", "Health": "Saúde", "Salary": "Salário",
+            "Freelance": "Freelance", "Blue Bottle": "Cafetaria", "Flat white": "Flat white",
+            "Oat latte": "Latte de aveia", "Cold brew": "Cold brew", "Dinner – Ramen": "Jantar – Ramen",
+            "Thai with Mia": "Tailandês com a Mia", "Pizza night": "Noite de pizza", "Sushi": "Sushi",
+            "Lunch": "Almoço", "Lunch with Sam": "Almoço com o Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sandes", "Whole Foods": "Supermercado", "Trader Joe's": "Compras da semana",
+            "Costco": "Compras grandes", "Farmers market": "Mercado", "Metro card": "Passe de metro",
+            "Lyft": "Táxi", "Parking": "Estacionamento", "New sneakers": "Sapatilhas novas",
+            "Desk lamp": "Candeeiro de secretária", "Cinema": "Cinema", "Concert tickets": "Bilhetes de concerto",
+            "Bowling": "Bowling", "Museum": "Museu", "Pharmacy": "Farmácia",
+            "Dentist": "Dentista", "Vitamins": "Vitaminas", "Electricity": "Eletricidade",
+            "Phone plan": "Tarifário móvel", "Logo design": "Design de logótipo", "Ramen": "Ramen",
+            "Bakery": "Pastelaria", "Dinner, split 3 ways": "Jantar, dividido por 3", "Card": "Cartão",
+            "Cash": "Dinheiro", "Savings": "Poupanças", "ATM": "Multibanco",
+            "Checking": "Conta à ordem", "Emergency Fund": "Fundo de emergência", "Travel": "Viagens",
+            "Investments": "Investimentos",
+        ],
+        "ro": [
+            "Food": "Mâncare", "Groceries": "Alimente", "Transport": "Transport",
+            "Coffee": "Cafea", "Shopping": "Cumpărături", "Entertainment": "Divertisment",
+            "Bills": "Facturi", "Health": "Sănătate", "Salary": "Salariu",
+            "Freelance": "Freelance", "Blue Bottle": "Cafenea", "Flat white": "Flat white",
+            "Oat latte": "Latte cu ovăz", "Cold brew": "Cold brew", "Dinner – Ramen": "Cină – Ramen",
+            "Thai with Mia": "Thailandez cu Mia", "Pizza night": "Seară de pizza", "Sushi": "Sushi",
+            "Lunch": "Prânz", "Lunch with Sam": "Prânz cu Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sandviș", "Whole Foods": "Supermarket", "Trader Joe's": "Cumpărături săptămânale",
+            "Costco": "Cumpărături mari", "Farmers market": "Piață", "Metro card": "Card de metrou",
+            "Lyft": "Taxi", "Parking": "Parcare", "New sneakers": "Adidași noi",
+            "Desk lamp": "Lampă de birou", "Cinema": "Cinema", "Concert tickets": "Bilete la concert",
+            "Bowling": "Bowling", "Museum": "Muzeu", "Pharmacy": "Farmacie",
+            "Dentist": "Stomatolog", "Vitamins": "Vitamine", "Electricity": "Electricitate",
+            "Phone plan": "Abonament de telefon", "Logo design": "Design de logo", "Ramen": "Ramen",
+            "Bakery": "Brutărie", "Dinner, split 3 ways": "Cină, împărțită la 3", "Card": "Card",
+            "Cash": "Numerar", "Savings": "Economii", "ATM": "Bancomat",
+            "Checking": "Cont curent", "Emergency Fund": "Fond de urgență", "Travel": "Călătorii",
+            "Investments": "Investiții",
+        ],
+        "sk": [
+            "Food": "Jedlo", "Groceries": "Potraviny", "Transport": "Doprava",
+            "Coffee": "Káva", "Shopping": "Nákupy", "Entertainment": "Zábava",
+            "Bills": "Účty", "Health": "Zdravie", "Salary": "Plat",
+            "Freelance": "Freelance", "Blue Bottle": "Kaviareň", "Flat white": "Flat white",
+            "Oat latte": "Ovsené latte", "Cold brew": "Cold brew", "Dinner – Ramen": "Večera – ramen",
+            "Thai with Mia": "Thajské s Míou", "Pizza night": "Pizza večer", "Sushi": "Sushi",
+            "Lunch": "Obed", "Lunch with Sam": "Obed so Samom", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sendvič", "Whole Foods": "Supermarket", "Trader Joe's": "Týždenný nákup",
+            "Costco": "Veľký nákup", "Farmers market": "Farmársky trh", "Metro card": "Lístok na metro",
+            "Lyft": "Taxi", "Parking": "Parkovanie", "New sneakers": "Nové tenisky",
+            "Desk lamp": "Stolová lampa", "Cinema": "Kino", "Concert tickets": "Lístky na koncert",
+            "Bowling": "Bowling", "Museum": "Múzeum", "Pharmacy": "Lekáreň",
+            "Dentist": "Zubár", "Vitamins": "Vitamíny", "Electricity": "Elektrina",
+            "Phone plan": "Mobilný paušál", "Logo design": "Dizajn loga", "Ramen": "Ramen",
+            "Bakery": "Pekáreň", "Dinner, split 3 ways": "Večera, rozdelená na 3", "Card": "Karta",
+            "Cash": "Hotovosť", "Savings": "Úspory", "ATM": "Bankomat",
+            "Checking": "Bežný účet", "Emergency Fund": "Rezerva", "Travel": "Cestovanie",
+            "Investments": "Investície",
+        ],
+        "sl": [
+            "Food": "Hrana", "Groceries": "Živila", "Transport": "Prevoz",
+            "Coffee": "Kava", "Shopping": "Nakupi", "Entertainment": "Zabava",
+            "Bills": "Računi", "Health": "Zdravje", "Salary": "Plača",
+            "Freelance": "Freelance", "Blue Bottle": "Kavarna", "Flat white": "Flat white",
+            "Oat latte": "Latte z ovsenim mlekom", "Cold brew": "Cold brew", "Dinner – Ramen": "Večerja – ramen",
+            "Thai with Mia": "Tajsko z Mio", "Pizza night": "Pizza večer", "Sushi": "Suši",
+            "Lunch": "Kosilo", "Lunch with Sam": "Kosilo s Samom", "Poke bowl": "Poke bowl",
+            "Sandwich": "Sendvič", "Whole Foods": "Supermarket", "Trader Joe's": "Tedenski nakup",
+            "Costco": "Veliki nakup", "Farmers market": "Tržnica", "Metro card": "Vozovnica za metro",
+            "Lyft": "Taksi", "Parking": "Parkiranje", "New sneakers": "Nove superge",
+            "Desk lamp": "Namizna svetilka", "Cinema": "Kino", "Concert tickets": "Vstopnice za koncert",
+            "Bowling": "Bowling", "Museum": "Muzej", "Pharmacy": "Lekarna",
+            "Dentist": "Zobozdravnik", "Vitamins": "Vitamini", "Electricity": "Elektrika",
+            "Phone plan": "Mobilni paket", "Logo design": "Oblikovanje logotipa", "Ramen": "Ramen",
+            "Bakery": "Pekarna", "Dinner, split 3 ways": "Večerja, razdeljena na 3", "Card": "Kartica",
+            "Cash": "Gotovina", "Savings": "Prihranki", "ATM": "Bankomat",
+            "Checking": "Tekoči račun", "Emergency Fund": "Rezerva", "Travel": "Potovanja",
+            "Investments": "Naložbe",
+        ],
+        "sv": [
+            "Food": "Mat", "Groceries": "Matvaror", "Transport": "Transport",
+            "Coffee": "Kaffe", "Shopping": "Shopping", "Entertainment": "Nöje",
+            "Bills": "Räkningar", "Health": "Hälsa", "Salary": "Lön",
+            "Freelance": "Frilans", "Blue Bottle": "Kafé", "Flat white": "Flat white",
+            "Oat latte": "Havrelatte", "Cold brew": "Cold brew", "Dinner – Ramen": "Middag – ramen",
+            "Thai with Mia": "Thai med Mia", "Pizza night": "Pizzakväll", "Sushi": "Sushi",
+            "Lunch": "Lunch", "Lunch with Sam": "Lunch med Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Smörgås", "Whole Foods": "Mataffär", "Trader Joe's": "Veckohandling",
+            "Costco": "Storhandling", "Farmers market": "Bondens marknad", "Metro card": "Tunnelbanebiljett",
+            "Lyft": "Taxi", "Parking": "Parkering", "New sneakers": "Nya sneakers",
+            "Desk lamp": "Skrivbordslampa", "Cinema": "Bio", "Concert tickets": "Konsertbiljetter",
+            "Bowling": "Bowling", "Museum": "Museum", "Pharmacy": "Apotek",
+            "Dentist": "Tandläkare", "Vitamins": "Vitaminer", "Electricity": "El",
+            "Phone plan": "Mobilabonnemang", "Logo design": "Logotypdesign", "Ramen": "Ramen",
+            "Bakery": "Bageri", "Dinner, split 3 ways": "Middag, delad på 3", "Card": "Kort",
+            "Cash": "Kontanter", "Savings": "Sparande", "ATM": "Bankomat",
+            "Checking": "Lönekonto", "Emergency Fund": "Buffert", "Travel": "Resor",
+            "Investments": "Investeringar",
+        ],
+        "ta": [
+            "Food": "உணவு", "Groceries": "மளிகை", "Transport": "போக்குவரத்து",
+            "Coffee": "காபி", "Shopping": "ஷாப்பிங்", "Entertainment": "பொழுதுபோக்கு",
+            "Bills": "கட்டணங்கள்", "Health": "ஆரோக்கியம்", "Salary": "சம்பளம்",
+            "Freelance": "ஃப்ரீலான்ஸ்", "Blue Bottle": "கஃபே", "Flat white": "ஃபிளாட் வைட்",
+            "Oat latte": "ஓட் லாட்டே", "Cold brew": "கோல்டு புரூ", "Dinner – Ramen": "இரவு உணவு – ராமென்",
+            "Thai with Mia": "மியாவுடன் தாய்", "Pizza night": "பீட்சா இரவு", "Sushi": "சுஷி",
+            "Lunch": "மதிய உணவு", "Lunch with Sam": "சாமுடன் மதிய உணவு", "Poke bowl": "போக் பவுல்",
+            "Sandwich": "சாண்ட்விச்", "Whole Foods": "சூப்பர் மார்க்கெட்", "Trader Joe's": "வார மளிகை",
+            "Costco": "மொத்த கொள்முதல்", "Farmers market": "உழவர் சந்தை", "Metro card": "மெட்ரோ கார்டு",
+            "Lyft": "டாக்ஸி", "Parking": "வாகன நிறுத்தம்", "New sneakers": "புதிய ஸ்னீக்கர்ஸ்",
+            "Desk lamp": "மேசை விளக்கு", "Cinema": "திரையரங்கம்", "Concert tickets": "இசை நிகழ்ச்சி டிக்கெட்",
+            "Bowling": "பௌலிங்", "Museum": "அருங்காட்சியகம்", "Pharmacy": "மருந்தகம்",
+            "Dentist": "பல் மருத்துவர்", "Vitamins": "வைட்டமின்கள்", "Electricity": "மின்சாரம்",
+            "Phone plan": "போன் பிளான்", "Logo design": "லோகோ வடிவமைப்பு", "Ramen": "ராமென்",
+            "Bakery": "பேக்கரி", "Dinner, split 3 ways": "இரவு உணவு, 3 பேருக்குப் பிரிப்பு", "Card": "கார்டு",
+            "Cash": "ரொக்கம்", "Savings": "சேமிப்பு", "ATM": "ஏடிஎம்",
+            "Checking": "நடப்புக் கணக்கு", "Emergency Fund": "அவசர நிதி", "Travel": "பயணம்",
+            "Investments": "முதலீடுகள்",
+        ],
+        "te": [
+            "Food": "ఆహారం", "Groceries": "కిరాణా", "Transport": "రవాణా",
+            "Coffee": "కాఫీ", "Shopping": "షాపింగ్", "Entertainment": "వినోదం",
+            "Bills": "బిల్లులు", "Health": "ఆరోగ్యం", "Salary": "జీతం",
+            "Freelance": "ఫ్రీలాన్స్", "Blue Bottle": "కేఫ్", "Flat white": "ఫ్లాట్ వైట్",
+            "Oat latte": "ఓట్ లాటే", "Cold brew": "కోల్డ్ బ్రూ", "Dinner – Ramen": "రాత్రి భోజనం – రామెన్",
+            "Thai with Mia": "మియాతో థాయ్", "Pizza night": "పిజ్జా నైట్", "Sushi": "సుషి",
+            "Lunch": "మధ్యాహ్న భోజనం", "Lunch with Sam": "శామ్‌తో లంచ్", "Poke bowl": "పోక్ బౌల్",
+            "Sandwich": "శాండ్‌విచ్", "Whole Foods": "సూపర్ మార్కెట్", "Trader Joe's": "వారపు కిరాణా",
+            "Costco": "టోకు కొనుగోలు", "Farmers market": "రైతు బజార్", "Metro card": "మెట్రో కార్డ్",
+            "Lyft": "టాక్సీ", "Parking": "పార్కింగ్", "New sneakers": "కొత్త స్నీకర్లు",
+            "Desk lamp": "డెస్క్ లైట్", "Cinema": "సినిమా", "Concert tickets": "కచేరీ టికెట్లు",
+            "Bowling": "బౌలింగ్", "Museum": "మ్యూజియం", "Pharmacy": "ఫార్మసీ",
+            "Dentist": "దంత వైద్యుడు", "Vitamins": "విటమిన్లు", "Electricity": "విద్యుత్",
+            "Phone plan": "ఫోన్ ప్లాన్", "Logo design": "లోగో డిజైన్", "Ramen": "రామెన్",
+            "Bakery": "బేకరీ", "Dinner, split 3 ways": "రాత్రి భోజనం, 3 భాగాలు", "Card": "కార్డ్",
+            "Cash": "నగదు", "Savings": "పొదుపు", "ATM": "ఏటీఎం",
+            "Checking": "కరెంట్ ఖాతా", "Emergency Fund": "అత్యవసర నిధి", "Travel": "ప్రయాణం",
+            "Investments": "పెట్టుబడులు",
+        ],
+        "th": [
+            "Food": "อาหาร", "Groceries": "ของชำ", "Transport": "การเดินทาง",
+            "Coffee": "กาแฟ", "Shopping": "ช้อปปิ้ง", "Entertainment": "บันเทิง",
+            "Bills": "ค่าใช้จ่ายประจำ", "Health": "สุขภาพ", "Salary": "เงินเดือน",
+            "Freelance": "ฟรีแลนซ์", "Blue Bottle": "ร้านกาแฟ", "Flat white": "แฟลตไวท์",
+            "Oat latte": "ลาเต้โอ๊ต", "Cold brew": "โคลด์บรูว์", "Dinner – Ramen": "มื้อเย็น – ราเมน",
+            "Thai with Mia": "มื้อเย็นกับมีอา", "Pizza night": "คืนพิซซ่า", "Sushi": "ซูชิ",
+            "Lunch": "มื้อกลางวัน", "Lunch with Sam": "มื้อกลางวันกับแซม", "Poke bowl": "โปเกะโบวล์",
+            "Sandwich": "แซนด์วิช", "Whole Foods": "ซูเปอร์มาร์เก็ต", "Trader Joe's": "ซื้อของประจำสัปดาห์",
+            "Costco": "ซื้อของตุน", "Farmers market": "ตลาดสด", "Metro card": "ตั๋วรถไฟฟ้า",
+            "Lyft": "แท็กซี่", "Parking": "ค่าจอดรถ", "New sneakers": "รองเท้าผ้าใบคู่ใหม่",
+            "Desk lamp": "โคมไฟตั้งโต๊ะ", "Cinema": "โรงหนัง", "Concert tickets": "บัตรคอนเสิร์ต",
+            "Bowling": "โบว์ลิ่ง", "Museum": "พิพิธภัณฑ์", "Pharmacy": "ร้านขายยา",
+            "Dentist": "ทันตแพทย์", "Vitamins": "วิตามิน", "Electricity": "ค่าไฟ",
+            "Phone plan": "ค่าโทรศัพท์", "Logo design": "ออกแบบโลโก้", "Ramen": "ราเมน",
+            "Bakery": "ร้านเบเกอรี่", "Dinner, split 3 ways": "มื้อเย็น หารสาม", "Card": "บัตร",
+            "Cash": "เงินสด", "Savings": "เงินออม", "ATM": "ตู้ ATM",
+            "Checking": "บัญชีกระแสรายวัน", "Emergency Fund": "เงินสำรองฉุกเฉิน", "Travel": "ท่องเที่ยว",
+            "Investments": "การลงทุน",
+        ],
+        "uk": [
+            "Food": "Їжа", "Groceries": "Продукти", "Transport": "Транспорт",
+            "Coffee": "Кава", "Shopping": "Покупки", "Entertainment": "Розваги",
+            "Bills": "Рахунки", "Health": "Здоров’я", "Salary": "Зарплата",
+            "Freelance": "Фріланс", "Blue Bottle": "Кав’ярня", "Flat white": "Флет вайт",
+            "Oat latte": "Лате на вівсяному", "Cold brew": "Колд брю", "Dinner – Ramen": "Вечеря – рамен",
+            "Thai with Mia": "Тайська кухня з Мією", "Pizza night": "Вечір піци", "Sushi": "Суші",
+            "Lunch": "Обід", "Lunch with Sam": "Обід із Семом", "Poke bowl": "Поке",
+            "Sandwich": "Сендвіч", "Whole Foods": "Супермаркет", "Trader Joe's": "Продукти на тиждень",
+            "Costco": "Закупівля впрок", "Farmers market": "Ринок", "Metro card": "Квиток на метро",
+            "Lyft": "Таксі", "Parking": "Парковка", "New sneakers": "Нові кросівки",
+            "Desk lamp": "Настільна лампа", "Cinema": "Кіно", "Concert tickets": "Квитки на концерт",
+            "Bowling": "Боулінг", "Museum": "Музей", "Pharmacy": "Аптека",
+            "Dentist": "Стоматолог", "Vitamins": "Вітаміни", "Electricity": "Електрика",
+            "Phone plan": "Мобільний зв’язок", "Logo design": "Дизайн логотипа", "Ramen": "Рамен",
+            "Bakery": "Пекарня", "Dinner, split 3 ways": "Вечеря, ділимо на 3", "Card": "Картка",
+            "Cash": "Готівка", "Savings": "Заощадження", "ATM": "Банкомат",
+            "Checking": "Поточний", "Emergency Fund": "Резерв", "Travel": "Подорожі",
+            "Investments": "Інвестиції",
+        ],
+        "ur": [
+            "Food": "کھانا", "Groceries": "گروسری", "Transport": "ٹرانسپورٹ",
+            "Coffee": "کافی", "Shopping": "خریداری", "Entertainment": "تفریح",
+            "Bills": "بل", "Health": "صحت", "Salary": "تنخواہ",
+            "Freelance": "فری لانس", "Blue Bottle": "کیفے", "Flat white": "فلیٹ وائٹ",
+            "Oat latte": "اوٹ لاتے", "Cold brew": "کولڈ برو", "Dinner – Ramen": "رات کا کھانا – رامین",
+            "Thai with Mia": "میا کے ساتھ تھائی", "Pizza night": "پیزا نائٹ", "Sushi": "سوشی",
+            "Lunch": "دوپہر کا کھانا", "Lunch with Sam": "سیم کے ساتھ لنچ", "Poke bowl": "پوک باؤل",
+            "Sandwich": "سینڈوچ", "Whole Foods": "سپر مارکیٹ", "Trader Joe's": "ہفتہ وار خریداری",
+            "Costco": "تھوک خریداری", "Farmers market": "کسان بازار", "Metro card": "میٹرو کارڈ",
+            "Lyft": "ٹیکسی", "Parking": "پارکنگ", "New sneakers": "نئے اسنیکرز",
+            "Desk lamp": "ڈیسک لیمپ", "Cinema": "سنیما", "Concert tickets": "کنسرٹ ٹکٹ",
+            "Bowling": "باؤلنگ", "Museum": "عجائب گھر", "Pharmacy": "میڈیکل اسٹور",
+            "Dentist": "دانتوں کا ڈاکٹر", "Vitamins": "وٹامنز", "Electricity": "بجلی",
+            "Phone plan": "فون پلان", "Logo design": "لوگو ڈیزائن", "Ramen": "رامین",
+            "Bakery": "بیکری", "Dinner, split 3 ways": "رات کا کھانا، 3 میں تقسیم", "Card": "کارڈ",
+            "Cash": "نقد", "Savings": "بچت", "ATM": "اے ٹی ایم",
+            "Checking": "کرنٹ اکاؤنٹ", "Emergency Fund": "ایمرجنسی فنڈ", "Travel": "سفر",
+            "Investments": "سرمایہ کاری",
+        ],
+        "vi": [
+            "Food": "Ăn uống", "Groceries": "Đi chợ", "Transport": "Di chuyển",
+            "Coffee": "Cà phê", "Shopping": "Mua sắm", "Entertainment": "Giải trí",
+            "Bills": "Hóa đơn", "Health": "Sức khỏe", "Salary": "Lương",
+            "Freelance": "Làm tự do", "Blue Bottle": "Quán cà phê", "Flat white": "Flat white",
+            "Oat latte": "Latte sữa yến mạch", "Cold brew": "Cold brew", "Dinner – Ramen": "Bữa tối – Ramen",
+            "Thai with Mia": "Món Thái với Mia", "Pizza night": "Tối pizza", "Sushi": "Sushi",
+            "Lunch": "Bữa trưa", "Lunch with Sam": "Ăn trưa với Sam", "Poke bowl": "Poke bowl",
+            "Sandwich": "Bánh mì kẹp", "Whole Foods": "Siêu thị", "Trader Joe's": "Đi chợ tuần",
+            "Costco": "Mua sỉ", "Farmers market": "Chợ nông sản", "Metro card": "Vé tàu điện",
+            "Lyft": "Taxi", "Parking": "Gửi xe", "New sneakers": "Giày thể thao mới",
+            "Desk lamp": "Đèn bàn", "Cinema": "Rạp phim", "Concert tickets": "Vé hòa nhạc",
+            "Bowling": "Bowling", "Museum": "Bảo tàng", "Pharmacy": "Hiệu thuốc",
+            "Dentist": "Nha sĩ", "Vitamins": "Vitamin", "Electricity": "Tiền điện",
+            "Phone plan": "Gói cước điện thoại", "Logo design": "Thiết kế logo", "Ramen": "Ramen",
+            "Bakery": "Tiệm bánh", "Dinner, split 3 ways": "Bữa tối, chia 3", "Card": "Thẻ",
+            "Cash": "Tiền mặt", "Savings": "Tiết kiệm", "ATM": "ATM",
+            "Checking": "Tài khoản chính", "Emergency Fund": "Quỹ khẩn cấp", "Travel": "Du lịch",
+            "Investments": "Đầu tư",
+        ],
+        "de": [
+            "Dinner, split 3 ways": "Abendessen, geteilt durch 3", "Card": "Karte", "Cash": "Bargeld",
+            "Savings": "Sparen", "ATM": "Geldautomat", "Checking": "Girokonto",
+            "Emergency Fund": "Notgroschen", "Travel": "Reisen", "Investments": "Geldanlage",
+        ],
+        "es": [
+            "Dinner, split 3 ways": "Cena, entre 3", "Card": "Tarjeta", "Cash": "Efectivo",
+            "Savings": "Ahorros", "ATM": "Cajero", "Checking": "Cuenta corriente",
+            "Emergency Fund": "Fondo de emergencia", "Travel": "Viajes", "Investments": "Inversiones",
+        ],
+        "fr": [
+            "Dinner, split 3 ways": "Dîner, divisé en 3", "Card": "Carte", "Cash": "Espèces",
+            "Savings": "Épargne", "ATM": "Distributeur", "Checking": "Compte courant",
+            "Emergency Fund": "Fonds d'urgence", "Travel": "Voyages", "Investments": "Placements",
+        ],
+        "it": [
+            "Dinner, split 3 ways": "Cena, divisa in 3", "Card": "Carta", "Cash": "Contanti",
+            "Savings": "Risparmi", "ATM": "Bancomat", "Checking": "Conto corrente",
+            "Emergency Fund": "Fondo emergenze", "Travel": "Viaggi", "Investments": "Investimenti",
+        ],
+        "ja": [
+            "Dinner, split 3 ways": "夕食、3人で割り勘", "Card": "カード", "Cash": "現金",
+            "Savings": "貯金", "ATM": "ATM", "Checking": "普通口座",
+            "Emergency Fund": "緊急資金", "Travel": "旅行", "Investments": "投資",
+        ],
+        "ko": [
+            "Dinner, split 3 ways": "저녁, 3명이 나눔", "Card": "카드", "Cash": "현금",
+            "Savings": "저축", "ATM": "ATM", "Checking": "입출금",
+            "Emergency Fund": "비상금", "Travel": "여행", "Investments": "투자",
+        ],
+        "nl": [
+            "Dinner, split 3 ways": "Diner, gedeeld door 3", "Card": "Pinpas", "Cash": "Contant",
+            "Savings": "Spaargeld", "ATM": "Pinautomaat", "Checking": "Betaalrekening",
+            "Emergency Fund": "Noodfonds", "Travel": "Reizen", "Investments": "Beleggen",
+        ],
+        "pt-BR": [
+            "Dinner, split 3 ways": "Jantar, dividido por 3", "Card": "Cartão", "Cash": "Dinheiro",
+            "Savings": "Poupança", "ATM": "Caixa eletrônico", "Checking": "Conta corrente",
+            "Emergency Fund": "Reserva de emergência", "Travel": "Viagem", "Investments": "Investimentos",
+        ],
+        "ru": [
+            "Dinner, split 3 ways": "Ужин, делим на 3", "Card": "Карта", "Cash": "Наличные",
+            "Savings": "Накопления", "ATM": "Банкомат", "Checking": "Текущий счёт",
+            "Emergency Fund": "Резерв", "Travel": "Путешествия", "Investments": "Инвестиции",
+        ],
+        "tr": [
+            "Dinner, split 3 ways": "Akşam yemeği, 3’e bölündü", "Card": "Kart", "Cash": "Nakit",
+            "Savings": "Birikim", "ATM": "ATM", "Checking": "Vadesiz",
+            "Emergency Fund": "Acil durum", "Travel": "Seyahat", "Investments": "Yatırım",
+        ],
+        "zh-Hans": [
+            "Dinner, split 3 ways": "晚餐，三人分摊", "Card": "银行卡", "Cash": "现金",
+            "Savings": "储蓄", "ATM": "ATM", "Checking": "活期",
+            "Emergency Fund": "应急金", "Travel": "旅行", "Investments": "投资",
+        ],
+        "zh-Hant": [
+            "Dinner, split 3 ways": "晚餐，三人分攤", "Card": "信用卡", "Cash": "現金",
+            "Savings": "儲蓄", "ATM": "ATM", "Checking": "活期帳戶",
+            "Emergency Fund": "緊急預備金", "Travel": "旅遊", "Investments": "投資",
+        ],
+    ]
 }
 
 private struct DemoRandom {
@@ -3857,6 +5538,13 @@ extension DataController {
         let calendar = Calendar.current
         let now = Date.now
         var order: Int64 = 0
+
+        // `-demoColourScheme 1|2` shows the demo in light or dark, for screenshots. Without it, the system's.
+        let demoArguments = ProcessInfo.processInfo.arguments
+        let scheme = demoArguments.firstIndex(of: "-demoColourScheme").flatMap { $0 + 1 < demoArguments.count ? Int(demoArguments[$0 + 1]) : nil } ?? 0
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(scheme, forKey: "colourScheme")
+        // `-demoBalances` opens the log header in Balances mode (4), with a card for each account. Without it, Net Total (1).
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(demoArguments.contains("-demoBalances") ? 4 : 1, forKey: "logInsightsType")
 
         if let currencyCode = DemoLocale.currencyCode {
             UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(currencyCode, forKey: "currency")
@@ -3986,7 +5674,7 @@ extension DataController {
 
             // Groceries all go on the card, so limiting its budget to the card shows the account line
             // without changing what it has spent.
-            if let budget = groceries.budget, let card = accounts().first(where: { $0.wrappedName == "Card" }) {
+            if let budget = groceries.budget, let card = accounts().first(where: { $0.wrappedName == DemoLocale.text("Card") }) {
                 budget.countedAccounts = AccountScope([.account(card)])
             }
         }
@@ -4012,9 +5700,14 @@ extension DataController {
             return account
         }
 
-        let card = account("Card", symbol: "creditcard", order: 0)
-        let cash = account("Cash", symbol: "banknote", order: 1)
-        let savings = account("Savings", symbol: "building.columns", order: 2)
+        let card = account(DemoLocale.text("Card"), symbol: "creditcard", order: 5)
+        let cash = account(DemoLocale.text("Cash"), symbol: "banknote", order: 6)
+        let savings = account(DemoLocale.text("Savings"), symbol: "building.columns", order: 0)
+        // More than fit across the screen, so Balances shows its cards scrolling. The ones in credit come first, then the card and cash.
+        let checking = account(DemoLocale.text("Checking"), symbol: "building.2", order: 1)
+        let emergency = account(DemoLocale.text("Emergency Fund"), symbol: "umbrella", order: 2)
+        let travel = account(DemoLocale.text("Travel"), symbol: "airplane", order: 3)
+        let investments = account(DemoLocale.text("Investments"), symbol: "chart.line.uptrend.xyaxis", order: 4)
 
         // Earlier seeding saved along the way, so the transactions are fetched rather than taken from the inserted objects.
         for transaction in results(for: Transaction.fetchRequest() as NSFetchRequest<Transaction>) {
@@ -4025,7 +5718,7 @@ extension DataController {
             }
         }
 
-        let currencyCode = currencyConverter.mainCurrency
+        let currencyCode = mainCurrency
 
         for monthsAgo in 0 ... 3 {
             let month = calendar.date(byAdding: .month, value: -monthsAgo, to: firstOfMonth) ?? firstOfMonth
@@ -4034,17 +5727,27 @@ extension DataController {
                   date < now
             else { continue }
 
-            saveTransfer(from: .main, to: .account(savings), amount: 500, currencyCode: currencyCode, date: date, note: "")
+            saveTransfer(from: .main, to: .account(savings), amount: DemoLocale.amount(500), currencyCode: currencyCode, date: date, note: "")
+        }
+
+        for (target, amount, monthsAgo) in [(checking, 1200.0, 1), (emergency, 1500.0, 2), (emergency, 750.0, 0), (travel, 900.0, 1), (investments, 2500.0, 3), (investments, 1000.0, 0), (card, 800.0, 1), (card, 800.0, 2), (card, 800.0, 3), (cash, 300.0, 3)] {
+            let month = calendar.date(byAdding: .month, value: -monthsAgo, to: firstOfMonth) ?? firstOfMonth
+            guard let day = calendar.date(byAdding: .day, value: 4, to: month),
+                  let date = calendar.date(bySettingHour: 10, minute: 15, second: 0, of: day),
+                  date < now
+            else { continue }
+
+            saveTransfer(from: .main, to: .account(target), amount: DemoLocale.amount(amount), currencyCode: currencyCode, date: date, note: "")
         }
 
         let morning = min(calendar.date(bySettingHour: 8, minute: 5, second: 0, of: now) ?? now, now.addingTimeInterval(-300))
-        saveTransfer(from: .main, to: .account(cash), amount: 100, currencyCode: currencyCode, date: morning, note: "ATM")
+        saveTransfer(from: .main, to: .account(cash), amount: DemoLocale.amount(100), currencyCode: currencyCode, date: morning, note: DemoLocale.text("ATM"))
 
         // `-insightsAccount <name>` starts Insights on one account and `-insightsAccount all` on every account.
         // Set here, before any view reads it.
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-insightsAccount"), index + 1 < arguments.count {
-            let key = [card, cash, savings].first { $0.wrappedName == arguments[index + 1] }?.key ?? ""
+            let key = [card, cash, savings, checking, emergency, travel, investments].first { $0.wrappedName == arguments[index + 1] }?.key ?? ""
             UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(key, forKey: "insightsAccount")
         }
     }
@@ -4082,10 +5785,13 @@ extension DataController {
                 let transfer = saveTransfer(from: .main, to: .account(account), amount: DemoLocale.amount(amount), currencyCode: currencyCode, date: date, note: "")
                 legs.append(transfer)
             }
-            if repeats, let latest = legs.last?.outgoing {
-                latest.recurringType = 3
-                latest.recurringCoefficient = 1
-                latest.onceRecurring = true
+            // Both legs of the latest carry the repeat on, as a repeating transfer's do.
+            if repeats, let latest = legs.last {
+                for leg in [latest.outgoing, latest.incoming] {
+                    leg.recurringType = 3
+                    leg.recurringCoefficient = 1
+                    leg.onceRecurring = true
+                }
             }
             return legs
         }
@@ -4153,7 +5859,7 @@ extension DataController {
 
         func spent(_ category: Category?, since start: Date) -> Double {
             let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-            var predicates = [NSPredicate(format: "date >= %@ AND date <= %@ AND income = NO", start as CVarArg, now as CVarArg)]
+            var predicates = [NSPredicate(format: "date >= %@ AND date <= %@ AND income = NO AND transferID == nil", start as CVarArg, now as CVarArg)]
             if let category {
                 predicates.append(NSPredicate(format: "category == %@", category))
             }
@@ -4208,3 +5914,27 @@ extension DataController {
     }
 }
 #endif
+
+// MARK: - Widgets
+
+extension DataController {
+    /// Makes the widget extension read every record fresh. iOS keeps the extension running between timelines,
+    /// and its context kept the values it had read, while the app changed them: a widget's net total stayed
+    /// wrong after entries were added or edited, until the extension happened to be stopped (support, Dec 3).
+    func refreshRecordsForWidget() {
+        let context = container.viewContext
+        context.performAndWait {
+            context.stalenessInterval = 0
+            context.refreshAllObjects()
+        }
+    }
+
+    /// When a widget's figures next change without anything being logged: just after midnight, when a new day,
+    /// week, month or year can start. With only "at the end" of a timeline dated now, a month's total could
+    /// carry over into the next month until iOS chose to refresh.
+    static func nextWidgetRefresh(after date: Date = .now) -> Date {
+        let midnight = Calendar.current.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime)
+            ?? date.addingTimeInterval(24 * 60 * 60)
+        return midnight.addingTimeInterval(60)
+    }
+}

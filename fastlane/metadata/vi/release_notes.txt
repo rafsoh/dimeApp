@@ -1,0 +1,5 @@
+Mới trong Dime 3.1.3
+
+• Ứng dụng, widget và phím tắt theo ngôn ngữ của bạn, gồm cả ngày tháng và số tiền.
+• Tiếng Ả Rập, tiếng Do Thái và 14 ngôn ngữ khác.
+• Cải thiện độ ổn định.

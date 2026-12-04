@@ -1,0 +1,4 @@
+/* Permission descriptions. */
+"NSFaceIDUsageDescription" = "Potrebujemo ga, da odklenemo tvoje podatke.";
+"NSCameraUsageDescription" = "Dime uporablja kamero za skeniranje računov, ki jih Apple Intelligence prebere na tvojem iPhonu.";
+"NSPhotoLibraryAddUsageDescription" = "Shrani sliko transakcije za deljenje.";

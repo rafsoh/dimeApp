@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "ellipsis", body semibold. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="5dp"
+    android:viewportWidth="20" android:viewportHeight="5">
+    <path android:fillColor="#FF000000"
+        android:pathData="M2.5,0.5A2,2 0,1 1,2.5 4.5A2,2 0,1 1,2.5 0.5ZM10,0.5A2,2 0,1 1,10 4.5A2,2 0,1 1,10 0.5ZM17.5,0.5A2,2 0,1 1,17.5 4.5A2,2 0,1 1,17.5 0.5Z" />
+</vector>

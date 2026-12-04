@@ -1,12 +1,5 @@
-Dime 3.0.3'teki yenilikler
+Dime 3.1.3'teki yenilikler
 
-• Dime artık 15 dilde daha kullanılabilir: Hintçe, Bengalce, Marathi, Telugu, Tamilce, Guceratça, Kannada, Malayalam, Pencapça, Oriya, Urduca, Endonezce, Malayca, Vietnamca ve Tayca.
-• iPhone Duo'da sayfalardaki düğmeler artık kenar çubuğunda.
-
-Düzeltmeler
-• Güncellemeden sonraki ilk açılışta yaşanan çökmeler düzeltildi.
-• Dime verilerinizi açamazsa artık çökmek yerine ne olduğunu açıklıyor ve yeniden denemenize izin veriyor. Kayıtlarınız güvende.
-• Dime artık bir değişiklik kaydedilemediğinde, örneğin iPhone'unuzda yer kalmadığında, size haber veriyor ve daha sonra yeniden deniyor.
-• Eşzamanlama açıkken iCloud oturumunuz kapalı olduğunda kayıtlarınız artık kaybolmuş gibi görünmüyor.
-• Bir işlemi düzenlerken kategori silindiğinde yaşanan çökme düzeltildi.
-• Bütçeler, Analiz, kayıt listesi ve emoji klavyesindeki çökmeler ve donmalar düzeltildi.
+• Uygulama, widget’lar ve kısayollar dilini takip eder, tarihler ve tutarlar dahil.
+• Arapça, İbranice ve 14 dil daha.
+• Kararlılık düzeltmeleri.

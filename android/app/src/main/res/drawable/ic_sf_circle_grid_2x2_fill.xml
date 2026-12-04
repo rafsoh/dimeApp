@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "circle.grid.2x2.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:fillColor="#FF000000" android:pathData="M1.4,5.4a4,4 0,1 0,8 0a4,4 0,1 0,-8 0ZM10.6,5.4a4,4 0,1 0,8 0a4,4 0,1 0,-8 0ZM1.4,14.6a4,4 0,1 0,8 0a4,4 0,1 0,-8 0ZM10.6,14.6a4,4 0,1 0,8 0a4,4 0,1 0,-8 0Z" />
+</vector>

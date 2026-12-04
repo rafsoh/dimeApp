@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Popovers
 import SwiftUI
 
 #if canImport(UIKit)
@@ -374,7 +375,7 @@ struct GlassSheetHeader: View {
     var body: some View {
         HStack {
             if showsButton {
-                GlassIconButton(systemName: showsBack ? "chevron.left" : "xmark", accessibilityLabel: showsBack ? "Back" : "Close", action: action)
+                GlassIconButton(systemName: showsBack ? "chevron.backward" : "xmark", accessibilityLabel: showsBack ? "Back" : "Close", action: action)
                     .hiddenInSideBar()
             }
 
@@ -492,6 +493,19 @@ struct GlassPopoverBackground: ViewModifier {
 extension View {
     func glassPopoverBackground(cornerRadius: CGFloat = 22) -> some View {
         modifier(GlassPopoverBackground(cornerRadius: cornerRadius))
+    }
+}
+
+extension Popover.Attributes {
+    /// A tap outside the popover only closes it, rather than also landing on whatever is underneath.
+    /// `blocksBackgroundTouches` swallows the touch but skips the library's own tap-outside dismissal, so it's done here.
+    mutating func dismissesOnTapOutside(_ isPresented: Binding<Bool>) {
+        blocksBackgroundTouches = true
+        onTapOutside = {
+            if isPresented.wrappedValue {
+                isPresented.wrappedValue = false
+            }
+        }
     }
 }
 
@@ -679,6 +693,7 @@ struct GlassCapsuleTag: View {
 
 struct GlassStepperCapsule: View {
     @Environment(\.floatingBarWidth) private var floatingBarWidth
+    @Environment(\.layoutDirection) private var layoutDirection
     var accessibilityTitle: String?
     /// The width of whatever shares its row, so the two fit between the margins; it then grows leftward while scrubbing, over what sits beside it.
     var reservedWidth: CGFloat = 0
@@ -727,7 +742,7 @@ struct GlassStepperCapsule: View {
         let currentTitle = title(0) ?? ""
 
         HStack(spacing: 8) {
-            chevron("chevron.left", label: previousLabel, enabled: title(-1) != nil) { onStep(-1) }
+            chevron("chevron.backward", label: previousLabel, enabled: title(-1) != nil) { onStep(-1) }
 
             VStack(spacing: 6) {
                 Text(isScrubbing ? title(pending) ?? currentTitle : currentTitle)
@@ -746,7 +761,7 @@ struct GlassStepperCapsule: View {
             }
             .frame(maxWidth: .infinity)
 
-            chevron("chevron.right", label: nextLabel, enabled: title(1) != nil) { onStep(1) }
+            chevron("chevron.forward", label: nextLabel, enabled: title(1) != nil) { onStep(1) }
         }
         .padding(4)
         .frame(width: isScrubbing ? scrubbingWidth : restingWidth, height: isScrubbing ? 66 : 44)
@@ -796,7 +811,7 @@ struct GlassStepperCapsule: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 let now = Date()
-                latestTranslation = value.translation.width
+                latestTranslation = directed(value.translation.width)
 
                 if !isTouching {
                     isTouching = true
@@ -826,9 +841,9 @@ struct GlassStepperCapsule: View {
                     return
                 }
 
-                let delta = value.translation.width - lastTranslation
+                let delta = directed(value.translation.width) - lastTranslation
                 let elapsed = max(now.timeIntervalSince(lastSampleTime), 1 / 120)
-                lastTranslation = value.translation.width
+                lastTranslation = directed(value.translation.width)
                 lastSampleTime = now
 
                 // Flicking speeds up the steps, so long ranges cross in one swipe while slow drags stay precise.
@@ -879,7 +894,12 @@ struct GlassStepperCapsule: View {
         }
     }
 
-    /// Dragging right travels back in time, like pulling earlier dates into view.
+    /// Finger movement in the direction of earlier dates. In a right-to-left layout that direction is to the left.
+    func directed(_ width: CGFloat) -> CGFloat {
+        layoutDirection == .rightToLeft ? -width : width
+    }
+
+    /// Dragging towards earlier dates pulls them into view.
     func scrub(by distance: CGFloat) {
         if distance * CGFloat(pinnedDirection) > 0 {
             pinnedDirection = 0
@@ -987,33 +1007,6 @@ private struct StepperChevronButtonStyle: ButtonStyle {
             .background(Circle().fill(Color.PrimaryText.opacity(configuration.isPressed ? 0.1 : 0)))
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-struct GlassToast: View {
-    let title: String
-    let systemImage: String
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 6.5) {
-            Image(systemName: systemImage)
-                .font(.app(.subheadline, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-
-            Text(LocalizedStringKey(title))
-                .font(.app(.body, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .lineLimit(1)
-        }
-        .foregroundColor(color)
-        .padding(.horizontal, 14)
-        .frame(height: 40)
-        .background(Capsule().fill(color.opacity(0.12)))
-        .glassBackground(in: Capsule(), tint: color.opacity(0.25), interactive: false, fallback: color.opacity(0.23))
-        .overlay(Capsule().strokeBorder(color.opacity(0.3), lineWidth: 1))
-        .frame(maxWidth: 280)
-        .transition(AnyTransition.opacity.combined(with: .move(edge: .top)))
     }
 }
 

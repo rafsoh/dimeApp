@@ -1,0 +1,4 @@
+# xcode-27 is the macOS image this repo already uses in ios.yml.
+self-hosted-runner:
+  labels:
+    - xcode-27

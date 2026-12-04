@@ -1,0 +1,193 @@
+package com.rafaelsoh.dime.domain
+
+import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.data.db.Repeat
+import com.rafaelsoh.dime.data.db.RepeatUnit
+import com.rafaelsoh.dime.data.db.Transaction
+import com.rafaelsoh.dime.domain.currency.CurrencyConverter
+import com.rafaelsoh.dime.domain.currency.ExchangeRates
+import com.rafaelsoh.dime.ui.log.LogFilter
+import com.rafaelsoh.dime.ui.log.LogFilterType
+import com.rafaelsoh.dime.ui.log.LogStep
+import com.rafaelsoh.dime.ui.log.LogOptions
+import com.rafaelsoh.dime.ui.log.logState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.Locale
+
+class LogTest {
+    private val zone = ZoneId.of("Asia/Singapore")
+    private val now = at("2025-02-11T22:00")
+    private val usd = CurrencyConverter("USD", null)
+
+    private fun at(text: String) = LocalDateTime.parse(text).atZone(zone).toInstant()
+    private fun day(text: String) = LocalDate.parse(text)
+
+    private fun tx(
+        id: String,
+        amount: String,
+        date: String,
+        income: Boolean = false,
+        note: String = "",
+        currency: String = "USD",
+        transferId: String? = null,
+        accountId: String = "main",
+        repeat: Repeat? = null,
+    ) = Transaction(id, BigDecimal(amount), currency, income, at(date), note, accountId = accountId, transferId = transferId, repeat = repeat)
+
+    /** A transfer of [amount] from Main to Savings. */
+    private fun transfer(id: String, amount: String, date: String, repeat: Repeat? = null) = listOf(
+        tx("$id-out", amount, date, transferId = id, repeat = repeat),
+        tx("$id-in", amount, date, income = true, transferId = id, accountId = "savings", repeat = repeat),
+    )
+
+    @Test fun eachTransferOnceByItsOutgoingLeg() {
+        val legs = transfer("TR", "50", "2025-02-11T09:00")
+        assertEquals(listOf("TR-out"), legs.oneLegPerTransfer().map { it.id })
+        assertEquals(listOf("TR-out"), legs.reversed().oneLegPerTransfer().map { it.id })
+        // The incoming leg stands in when the outgoing one is missing.
+        assertEquals(listOf("TR-in"), legs.drop(1).oneLegPerTransfer().map { it.id })
+        assertEquals(listOf("A"), listOf(tx("A", "1", "2025-02-11T09:00", income = true)).oneLegPerTransfer().map { it.id })
+    }
+
+    private val accounts = listOf(Account(id = "main", name = "Main"), Account(id = "savings", name = "Savings"))
+
+    @Test fun anAccountsLogShowsItsSideOfATransferAndCountsIt() {
+        val legs = transfer("TR", "50", "2025-02-11T09:00")
+        val state = logState(
+            legs + tx("other", "20", "2025-02-11T10:00", accountId = "savings"),
+            emptyList(), accounts, LogOptions(), null, now, zone,
+            filter = LogFilter(type = LogFilterType.Account, accountId = "savings"),
+        )
+
+        val day = state.days.single()
+        assertEquals(listOf("other", "TR-in"), day.transactions.map { it.id })
+        // 50 in, 20 out.
+        assertEquals(0, BigDecimal("30").compareTo(day.total!!.value))
+    }
+
+    @Test fun searchSpansEveryAccountWhateverTheFilter() {
+        val legs = transfer("TR", "50", "2025-02-11T09:00")
+        val state = logState(
+            legs + tx("other", "20", "2025-02-11T10:00", accountId = "savings"),
+            emptyList(), accounts, LogOptions(), null, now, zone,
+            query = "main",
+            filter = LogFilter(type = LogFilterType.Account, accountId = "savings"),
+        )
+
+        assertEquals(listOf("TR-out"), state.days.single().transactions.map { it.id })
+        assertEquals("Main → Savings", state.transferRoutes.getValue("TR").title(state.accountNames))
+        assertEquals(emptyList<Upcoming>(), state.upcoming)
+    }
+
+    @Test fun typeFilterSeparatesExpensesIncomeAndTransfers() {
+        val rows = transfer("TR", "50", "2025-02-11T09:00") + tx("food", "5", "2025-02-11T10:00") + tx("pay", "9", "2025-02-11T11:00", income = true)
+        fun shown(kind: EntryKind) = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Type, kind = kind))
+            .days.flatMap { day -> day.transactions.map { it.id } }
+
+        assertEquals(listOf("food"), shown(EntryKind.Expense))
+        assertEquals(listOf("pay"), shown(EntryKind.Income))
+        assertEquals(listOf("TR-out"), shown(EntryKind.Transfer))
+    }
+
+    @Test fun dayWeekAndMonthFiltersStartAtTheLatestLoggedAndStepNoFurther() {
+        val rows = listOf(tx("jan", "1", "2025-01-20T10:00"), tx("feb", "2", "2025-02-03T10:00"), tx("later", "3", "2025-03-01T10:00"))
+        val month = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Month))
+        assertEquals(LogStep(day("2025-02-01"), hasPrevious = true, hasNext = false), month.step)
+        assertEquals(listOf("feb"), month.days.flatMap { d -> d.transactions.map { it.id } })
+
+        val january = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Month, month = day("2025-01-01")))
+        assertEquals(LogStep(day("2025-01-01"), hasPrevious = false, hasNext = true), january.step)
+
+        val today = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Day))
+        assertEquals(LogStep(day("2025-02-11"), hasPrevious = true, hasNext = false), today.step)
+        assertEquals(true, today.days.isEmpty())
+    }
+
+    @Test fun daysAreNewestFirstWithSignedTotals() {
+        val days = logDays(
+            listOf(
+                tx("old", "5", "2025-02-09T12:00"),
+                tx("lunch", "7.5", "2025-02-11T12:00", note = "b"),
+                tx("pay", "100", "2025-02-11T12:00", income = true, note = "a"),
+                tx("late", "3", "2025-02-11T23:30"),
+                tx("night", "2", "2025-02-10T23:59"),
+            ) + transfer("TR", "50", "2025-02-11T08:00"),
+            now, zone, usd,
+        )
+
+        assertEquals(listOf(day("2025-02-11"), day("2025-02-10"), day("2025-02-09")), days.map { it.day })
+        // Not "late", which is still to come; same-time transactions by note.
+        assertEquals(listOf("pay", "lunch", "TR-out"), days[0].transactions.map { it.id })
+        // Transfers are neither spending nor income.
+        assertEquals(BigDecimal("92.5"), days[0].total!!.value)
+        assertEquals(BigDecimal("-2"), days[1].total!!.value)
+    }
+
+    @Test fun aDayOfOnlyTransfersHasNoTotal() {
+        val days = logDays(transfer("TR", "50", "2025-02-11T08:00"), now, zone, usd)
+        assertEquals(listOf("TR-out"), days.single().transactions.map { it.id })
+        assertNull(days.single().total)
+    }
+
+    @Test fun totalsLeaveOutAmountsWithoutARate() {
+        val rates = ExchangeRates { currency, _ -> mapOf("EUR" to 0.5)[currency] }
+        val total = logDays(listOf(tx("A", "10", "2025-02-11T09:00"), tx("B", "1", "2025-02-11T09:00", currency = "JPY")), now, zone, CurrencyConverter("USD", rates)).single().total!!
+        assertEquals(BigDecimal("-10"), total.value)
+        assertEquals(1, total.report.excludedCount)
+    }
+
+    @Test fun upcomingShowsRepeatsOnTheirNextDayAndFutureTransactions() {
+        val monthly = Repeat(RepeatUnit.Month, 1)
+        val transactions = listOf(
+            tx("netflix", "15.49", "2025-01-15T09:00", repeat = monthly),
+            tx("trip", "300", "2025-03-20T10:00"),
+            tx("tonight", "9", "2025-02-11T23:00"),
+            tx("past", "4", "2025-02-10T09:00"),
+        ) + transfer("TR", "310", "2025-02-01T00:00", Repeat(RepeatUnit.Week, 2))
+
+        val upcoming = upcoming(transactions, now, zone, soon = false)
+        assertEquals(
+            listOf("trip" to day("2025-03-20"), "TR-out" to day("2025-02-15"), "netflix" to day("2025-02-15"), "tonight" to day("2025-02-11")),
+            upcoming.map { it.transaction.id to it.day },
+        )
+        assertEquals(BigDecimal("-324.49"), signedTotal(upcoming.map { it.transaction }, usd)!!.value)
+
+        // The next two weeks: up to, not including, 25 February.
+        assertEquals(listOf("TR-out", "netflix", "tonight"), upcoming(transactions, now, zone, soon = true).map { it.transaction.id })
+    }
+
+    @Test fun summaryCountsTheTimeFrameUpToNow() {
+        val transactions = listOf(
+            tx("lastWeek", "100", "2025-02-08T12:00"),
+            tx("sunday", "10", "2025-02-09T00:00"),
+            tx("pay", "250", "2025-02-10T09:00", income = true),
+            tx("today", "5.5", "2025-02-11T09:00"),
+            tx("tonight", "1000", "2025-02-11T23:00"),
+        ) + transfer("TR", "50", "2025-02-11T08:00")
+
+        // Weeks start on Sunday by default; 9 February 2025 is one.
+        val week = logSummary(transactions, LogTimeFrame.Week, now, zone, PeriodSettings(), usd)
+        assertEquals(BigDecimal("234.5"), week.net.value)
+        assertEquals(BigDecimal("15.5"), week.spent.value)
+        assertEquals(BigDecimal("250"), week.income.value)
+
+        assertEquals(BigDecimal("-5.5"), logSummary(transactions, LogTimeFrame.Today, now, zone, PeriodSettings(), usd).net.value)
+        assertEquals(BigDecimal("134.5"), logSummary(transactions, LogTimeFrame.AllTime, now, zone, PeriodSettings(), usd).net.value)
+        // Weeks from Monday leave out Sunday.
+        assertEquals(BigDecimal("5.5"), logSummary(transactions, LogTimeFrame.Week, now, zone, PeriodSettings(firstWeekday = 2), usd).spent.value)
+    }
+
+    @Test fun dayLabels() {
+        val today = day("2025-02-11")
+        assertEquals("today", dayLabel(today, today, Locale.UK))
+        assertEquals("yesterday", dayLabel(day("2025-02-10"), today, Locale.UK))
+        assertEquals("Sun, 9 Feb", dayLabel(day("2025-02-09"), today, Locale.UK))
+        assertEquals("Tue, 31 Dec '24", dayLabel(day("2024-12-31"), today, Locale.UK))
+    }
+}

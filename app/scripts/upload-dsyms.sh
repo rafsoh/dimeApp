@@ -11,14 +11,25 @@
 #   token=...
 #
 # Missing sentry-cli, a missing token, or a failed upload prints a warning and
-# exits 0. Debug builds, simulator builds, and forks without a token must still build.
+# exits 0 during an Xcode build. GitHub TestFlight verifies the finished app archive in strict mode.
 
 set -u
+
+strict=0
+if [ "$#" -gt 0 ]; then
+  strict=1
+  archive_path=$1
+fi
 
 warn() {
   # "warning:" is what Xcode shows in the issue navigator. Do not print "error:":
   # Xcode can fail the phase on that prefix even when the script exits 0.
   echo "warning: $*"
+}
+
+upload_failed() {
+  warn "$@"
+  exit "$strict"
 }
 
 configuration=${CONFIGURATION:-unknown}
@@ -34,7 +45,12 @@ if [ "$action" = "install" ]; then
   should_upload=1
 fi
 
-if [ "$should_upload" -ne 1 ]; then
+if [ "$strict" -eq 1 ]; then
+  target_name=dime
+elif [ "$target_name" = "dime" ] && [ "${VERIFY_ARCHIVED_DSYM:-0}" = "1" ]; then
+  echo "Sentry: deferring app dSYM upload until the TestFlight archive is complete"
+  exit 0
+elif [ "$should_upload" -ne 1 ]; then
   echo "Sentry: skipping dSYM upload for ${target_name} (configuration ${configuration}, action ${action})"
   exit 0
 fi
@@ -97,8 +113,7 @@ else
 fi
 
 if [ -z "${SENTRY_AUTH_TOKEN:-}" ]; then
-  warn "Sentry dSYM upload skipped for ${target_name} because no auth token was found. Set SENTRY_AUTH_TOKEN, or add an [auth] token= line to ${repo_root}/.sentryclirc or ~/.sentryclirc. See SENTRY.md."
-  exit 0
+  upload_failed "Sentry dSYM upload skipped for ${target_name} because no auth token was found. Set SENTRY_AUTH_TOKEN, or add an [auth] token= line to ${repo_root}/.sentryclirc or ~/.sentryclirc. See SENTRY.md."
 fi
 export SENTRY_AUTH_TOKEN
 
@@ -142,24 +157,41 @@ find_sentry_cli() {
 }
 
 sentry_cli=$(find_sentry_cli) || {
-  warn "Sentry dSYM upload skipped for ${target_name} because sentry-cli is not installed. Install it with: brew install getsentry/tools/sentry"
-  exit 0
+  upload_failed "Sentry dSYM upload skipped for ${target_name} because sentry-cli is not installed. Install it with: brew install getsentry/tools/sentry-cli"
 }
 
-dsym_dir=${DWARF_DSYM_FOLDER_PATH:-}
-dsym_name=${DWARF_DSYM_FILE_NAME:-}
-if [ -z "$dsym_dir" ] || [ -z "$dsym_name" ]; then
-  warn "Sentry dSYM upload skipped for ${target_name} because DWARF_DSYM_FOLDER_PATH or DWARF_DSYM_FILE_NAME is unset."
-  exit 0
+if [ "$strict" -eq 1 ]; then
+  dsym_path="$archive_path/dSYMs/dime.app.dSYM"
+  binary_path="$archive_path/Products/Applications/dime.app/dime"
+else
+  if [ -z "${DWARF_DSYM_FOLDER_PATH:-}" ] || [ -z "${DWARF_DSYM_FILE_NAME:-}" ]; then
+    upload_failed "Sentry dSYM upload skipped for ${target_name} because the dSYM path is unset."
+  fi
+  dsym_path="$DWARF_DSYM_FOLDER_PATH/$DWARF_DSYM_FILE_NAME"
+  binary_path="${TARGET_BUILD_DIR:-}/${EXECUTABLE_PATH:-}"
 fi
 
-dsym_path="$dsym_dir/$dsym_name"
 if [ ! -d "$dsym_path" ]; then
-  warn "Sentry dSYM upload skipped for ${target_name} because no dSYM bundle was found at ${dsym_path}. Release builds need DEBUG_INFORMATION_FORMAT = dwarf-with-dsym."
-  exit 0
+  upload_failed "Sentry dSYM upload skipped for ${target_name} because no dSYM bundle was found at ${dsym_path}."
 fi
 
-echo "Sentry: uploading dSYM for ${target_name} from ${dsym_path} (token from ${token_source})"
+macho_uuids() {
+  xcrun dwarfdump --uuid "$1" 2>/dev/null | awk '/^UUID:/ { print toupper($2) }' | sort -u
+}
+
+dsym_uuids=$(macho_uuids "$dsym_path")
+binary_uuids=$(macho_uuids "$binary_path")
+if [ -z "$dsym_uuids" ]; then
+  upload_failed "Sentry: no UUIDs found in ${dsym_path}."
+fi
+if [ "$strict" -eq 1 ] && [ -z "$binary_uuids" ]; then
+  upload_failed "Sentry: no UUIDs found in ${binary_path}."
+fi
+if [ -n "$binary_uuids" ] && [ "$binary_uuids" != "$dsym_uuids" ]; then
+  upload_failed "Sentry: dSYM UUIDs for ${target_name} ($dsym_uuids) differ from the app binary ($binary_uuids)."
+fi
+
+echo "Sentry: uploading dSYM for ${target_name} from ${dsym_path} (UUID $(echo $dsym_uuids), token from ${token_source})"
 
 # Do not pass the token as an argument. On sentry-cli 2.x, --force-foreground keeps the
 # result in the build log; 3.x removed the flag and rejects it.
@@ -167,8 +199,14 @@ foreground_flag=""
 if "$sentry_cli" --help 2>/dev/null | grep -q -- "--force-foreground"; then
   foreground_flag="--force-foreground"
 fi
-# shellcheck disable=SC2086
-upload_output=$("$sentry_cli" $foreground_flag debug-files upload --include-sources "$dsym_path" 2>&1) || upload_status=$?
+set -- debug-files upload --include-sources
+if [ "$strict" -eq 1 ]; then
+  set -- "$@" --wait
+fi
+if [ -n "$foreground_flag" ]; then
+  set -- "$foreground_flag" "$@"
+fi
+upload_output=$("$sentry_cli" "$@" "$dsym_path" 2>&1) || upload_status=$?
 upload_status=${upload_status:-0}
 
 if [ -n "$upload_output" ]; then
@@ -181,8 +219,7 @@ if [ -n "$upload_output" ]; then
 fi
 
 if [ "$upload_status" -ne 0 ]; then
-  warn "Sentry dSYM upload failed for ${target_name} (sentry-cli status ${upload_status}). The build will continue. See SENTRY.md."
-  exit 0
+  upload_failed "Sentry dSYM upload failed for ${target_name} (sentry-cli status ${upload_status}). See SENTRY.md."
 fi
 
 echo "Sentry: dSYM upload finished for ${target_name}"

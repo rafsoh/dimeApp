@@ -55,6 +55,10 @@ struct SettingsView: View {
   var showNotifications: Bool = false
   @AppStorage("notificationOption", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   var option: Int = 1
+  var authenticationString: String {
+    appLockVM.isAppLockEnabled ? appLockVM.gracePeriod.title : String(localized: "Off")
+  }
+
   var notificationString: String {
     if showNotifications {
       if option == 1 {
@@ -109,6 +113,11 @@ struct SettingsView: View {
   @AppStorage("showCalculator", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   var showCalculator: Bool = false
 
+  @AppStorage(AutoCategoryQueue.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+  private var autoCategorise = false
+
+  @State private var autoCategoryAvailability = AutoCategorizer.availability
+
   @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated:
     Bool = true
 
@@ -156,12 +165,43 @@ struct SettingsView: View {
 
   @EnvironmentObject var tabBarManager: TabBarManager
 
+  #if DEBUG
+  // `-settingsPage authentication` opens that page, for screenshots.
+  @State private var debugAuthenticationPage = false
+  #endif
+
   var body: some View {
     if #available(iOS 16.0, *) {
-      NavigationStack { root }
+      NavigationStack { debugRoot }
     } else {
-      NavigationView { root }
+      NavigationView { debugRoot }
     }
+  }
+
+  @ViewBuilder
+  private var debugRoot: some View {
+    #if DEBUG
+    root.background(
+      NavigationLink(isActive: $debugAuthenticationPage) {
+        SettingsAuthenticationView()
+      } label: {
+        EmptyView()
+      }
+      .hidden()
+    )
+    .onAppear {
+      let arguments = ProcessInfo.processInfo.arguments
+      if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count,
+        arguments[index + 1] == "authentication"
+      {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+          debugAuthenticationPage = true
+        }
+      }
+    }
+    #else
+    root
+    #endif
   }
 
   private var root: some View {
@@ -215,12 +255,11 @@ struct SettingsView: View {
                   showCalculator.toggle()
                 })
 
-              ToggleRow(
-                icon: "faceid", color: "105", text: "Authentication",
-                bool: appLockVM.isAppLockEnabled,
-                onTap: {
-                  appLockVM.appLockStateChange(appLockState: !appLockVM.isAppLockEnabled)
-                })
+              NavigationLink(destination: SettingsAuthenticationView()) {
+                SettingsRowView(
+                  systemImage: "faceid", title: "Authentication", colour: 105,
+                  optionalText: authenticationString)
+              }
 
               ToggleRow(
                 icon: "banknote.fill", color: "106", text: "Income Tracking", bool: incomeTracking,
@@ -228,23 +267,35 @@ struct SettingsView: View {
                   incomeTracking.toggle()
 
                   if !incomeTracking {
-                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(
-                      false, forKey: "insightsViewIncomeFiltering")
-                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(
-                      3, forKey: "logInsightsType")
+                    let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!
+                    defaults.set(false, forKey: "insightsViewIncomeFiltering")
+                    // Balances don't need income tracking, so the log header stays on them.
+                    if defaults.integer(forKey: "logInsightsType") != LogInsightsView.balancesType {
+                      defaults.set(3, forKey: "logInsightsType")
+                    }
                   }
                 })
 
               NavigationLink(destination: SettingsWeekStartView()) {
                 SettingsRowView(systemImage: "calendar", title: "Time Frames", colour: 109)
               }
-              
+
+              if autoCategoryAvailability != .unsupported {
+                ToggleRow(
+                  icon: "sparkles", color: "130", text: "Auto-Categorise", bool: autoCategorise,
+                  onTap: { autoCategorise.toggle() }
+                )
+                .disabled(autoCategoryAvailability != .available)
+              }
             }
             .settingsSectionRows()
           }
           .padding(.horizontal, .settingsPageInset)
           .padding(.top, 6)
           .padding(.bottom, .settingsHeaderSpacing)
+          .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            autoCategoryAvailability = AutoCategorizer.availability
+          }
           .onChange(of: currency) { _ in
             WidgetCenter.shared.reloadAllTimelines()
           }
@@ -502,7 +553,7 @@ struct SettingsView: View {
       .tabHeader {
         TabHeader("Settings")
       }
-      .sheet(isPresented: $showExportSheet, onDismiss: shareExportIfNeeded) {
+      .diagnosedSheet("export", isPresented: $showExportSheet, onDismiss: shareExportIfNeeded) {
         ExportPeriodSheet { url in
           exportFile = url
         }
@@ -510,13 +561,13 @@ struct SettingsView: View {
     }
     .settingsNavigationBar(hidden: true)
     .background(Color.PrimaryBackground)
-    .sheet(isPresented: $showTipJarMenu) {
+    .diagnosedSheet("tipJar", isPresented: $showTipJarMenu) {
       TipJarSheet()
     }
-    .sheet(isPresented: $showUpdate) {
+    .diagnosedSheet("whatsNew", isPresented: $showUpdate) {
       WhatsNewSheet()
     }
-    .sheet(isPresented: $showImportGuide) {
+    .diagnosedSheet("importGuide", isPresented: $showImportGuide) {
       ImportDataView()
     }
   }

@@ -19,6 +19,56 @@ final class BackupRoundTripTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    // MARK: Retention
+
+    private func backup(daysAgo: Double, transactions: Int = 100, from now: Date) -> BackupSummary {
+        let date = now.addingTimeInterval(-daysAgo * 86_400)
+        return BackupSummary(url: URL(fileURLWithPath: "/backups/\(date.timeIntervalSince1970).json"), createdAt: date, transactionCount: transactions)
+    }
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    func testManyBackupsInADayKeepOlderDaysAndWeeks() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // Twenty from today, a few minutes apart, then one a day for 90 days.
+        let today = (0..<20).map { backup(daysAgo: Double($0) / 1440 * 10, from: now) }
+        let daily = (1...90).map { backup(daysAgo: Double($0), from: now) }
+
+        let kept = BackupStore.retained(today + daily, calendar: utc)
+
+        // The newest five survive, but today's burst doesn't push out the days before it.
+        for recent in today.prefix(BackupStore.recentCount) {
+            XCTAssertTrue(kept.contains(recent.url))
+        }
+        for day in daily.prefix(BackupStore.dailyCount - 1) {
+            XCTAssertTrue(kept.contains(day.url), "Day \(day.createdAt) was pruned")
+        }
+
+        // Something from about two months ago is still there.
+        let oldest = kept.compactMap { url in (today + daily).first { $0.url == url } }.map(\.createdAt).min()!
+        XCTAssertLessThan(oldest, now.addingTimeInterval(-45 * 86_400))
+        XCTAssertLessThanOrEqual(kept.count, BackupStore.recentCount + BackupStore.dailyCount + BackupStore.weeklyCount + 1)
+    }
+
+    func testTheFullestBackupIsKeptAfterASlowLoss() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fullest = backup(daysAgo: 200, transactions: 5_000, from: now)
+        let later = (0..<120).map { backup(daysAgo: Double($0), transactions: 40, from: now) }
+
+        XCTAssertTrue(BackupStore.retained(later + [fullest], calendar: utc).contains(fullest.url))
+    }
+
+    func testFewBackupsAreAllKept() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let backups = (0..<3).map { backup(daysAgo: Double($0), from: now) }
+
+        XCTAssertEqual(BackupStore.retained(backups, calendar: utc), Set(backups.map(\.url)))
+    }
+
     func testRestoringIntoAnEmptyStoreRecreatesEverything() throws {
         let source = try makeContext()
         try populate(source)

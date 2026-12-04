@@ -148,7 +148,7 @@ struct CategoryPickerSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheetBackground()
-        .sheet(isPresented: $showNewCategory) {
+        .diagnosedSheet("transactionNewCategory", isPresented: $showNewCategory) {
             CategoryView(mode: .transaction, income: income)
         }
         .onPreferenceChange(CategorySheetBodyHeightKey.self) { height in
@@ -300,13 +300,15 @@ enum PickerTiles {
     }
 }
 
-/// A picker tile: an icon over a name on a tinted rounded rectangle, filled more and outlined when selected.
+/// A picker tile: an icon over a name on a tinted rounded rectangle, filled more and outlined when selected,
+/// or, with `invertsWhenSelected`, filled dark with light text, like the day grid's chosen day.
 struct PickerTile<Icon: View>: View {
     let name: Text
     let tint: Color
     let fill: Double
     let selectedFill: Double
     let isSelected: Bool
+    let invertsWhenSelected: Bool
     let accessibilityLabel: Text
     let action: () -> Void
     let icon: Icon
@@ -320,6 +322,7 @@ struct PickerTile<Icon: View>: View {
         fill: Double = 0.25,
         selectedFill: Double = 0.45,
         isSelected: Bool,
+        invertsWhenSelected: Bool = false,
         accessibilityLabel: Text? = nil,
         action: @escaping () -> Void,
         @ViewBuilder icon: () -> Icon
@@ -329,6 +332,7 @@ struct PickerTile<Icon: View>: View {
         self.fill = fill
         self.selectedFill = selectedFill
         self.isSelected = isSelected
+        self.invertsWhenSelected = invertsWhenSelected
         self.accessibilityLabel = accessibilityLabel ?? name
         self.action = action
         self.icon = icon()
@@ -347,16 +351,16 @@ struct PickerTile<Icon: View>: View {
 
                 name
                     .font(.app(.subheadline, weight: .semibold))
-                    .foregroundColor(Color.PrimaryText)
+                    .foregroundColor(isInverted ? Color.LightIcon : Color.PrimaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .truncationMode(.tail)
             }
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: PickerTiles.height)
-            .background(shape.fill(tint.opacity(isSelected ? selectedFill : fill)))
+            .background(shape.fill(isInverted ? Color.DarkBackground : tint.opacity(isSelected ? selectedFill : fill)))
             .overlay {
-                if isSelected {
+                if isSelected && !invertsWhenSelected {
                     shape.strokeBorder(tint, lineWidth: 2)
                 }
             }
@@ -366,6 +370,10 @@ struct PickerTile<Icon: View>: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var isInverted: Bool {
+        isSelected && invertsWhenSelected
     }
 }
 

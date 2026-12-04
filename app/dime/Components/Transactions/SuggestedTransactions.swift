@@ -13,7 +13,7 @@ struct SuggestedTransactions: View {
     @Binding var numbers1: [String]
     @Binding var category: Category?
     @Binding var income: Bool
-    var currencySymbol: String
+    var currencyLayout: CurrencyLayout
     var suggestedTransactions: [Transaction]
 
     var body: some View {
@@ -50,7 +50,7 @@ struct SuggestedTransactions: View {
                                 .padding(.vertical, 3.5)
                                 .padding(.horizontal, 7)
 
-                            Text("\(currencySymbol)\(Int(round(transaction.wrappedAmount)))")
+                            Text(verbatim: currencyLayout.string(String(Int(round(transaction.wrappedAmount)))))
                                 .font(.app(size: 17, weight: .semibold))
                                 .lineLimit(1)
                                 .foregroundStyle(Color(hex: transaction.wrappedColour))

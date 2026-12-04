@@ -120,7 +120,7 @@ struct QuickAddProvider: TimelineProvider {
 
     private func loadItems() -> [QuickAddItem] {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
-        let mainCurrency = CurrencyConverter.current().mainCurrency
+        let mainCurrency = CurrencyConverter.currentMainCurrency()
         let showCents = defaults?.object(forKey: "showCents") as? Bool ?? true
 
         return DataController.shared.quickAddTemplates().prefix(TemplateTransaction.quickAddLimit).map { template in

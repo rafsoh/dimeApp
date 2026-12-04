@@ -1,0 +1,1 @@
+opsparing,indtægt,pung,transaktion,abonnement,konto,økonomi,regninger,kvitteringer,løn,overførsel

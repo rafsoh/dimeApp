@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SF Symbol "building.2", drawn as the Material Symbol "apartment" (Rounded, 500; Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FF000000" android:pathData="M180-111.87q-28.35 0-48.24-19.89T111.87-180v-435q0-28.45 19.89-48.41 19.89-19.96 48.24-19.96h96.87V-780q0-28.45 19.89-48.41 19.89-19.96 48.24-19.96h270q28.45 0 48.41 19.96 19.96 19.96 19.96 48.41v261.63H780q28.45 0 48.41 19.96 19.96 19.96 19.96 48.41v270q0 28.35-19.96 48.24T780-111.87H533V-285H427v173.13H180Zm0-68.13h105v-105H180v105Zm0-165h105v-105H180v105Zm0-165h105v-105H180v105Zm165 165h105v-105H345v105Zm0-165h105v-105H345v105Zm0-165h105v-105H345v105Zm165 330h105v-105H510v105Zm0-165h105v-105H510v105Zm0-165h105v-105H510v105Zm165 495h105v-105H675v105Zm0-165h105v-105H675v105Z" />
+    </group>
+</vector>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the SF Symbol "person.fill". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp" android:height="16dp"
+    android:viewportWidth="16" android:viewportHeight="16">
+    <path android:fillColor="#FF000000"
+        android:pathData="M8,0.8A3.7,3.7 0,1 1,8 8.2A3.7,3.7 0,1 1,8 0.8Z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M1.2,15.2C1.2,11.8 4.2,9.6 8,9.6C11.8,9.6 14.8,11.8 14.8,15.2Z" />
+</vector>

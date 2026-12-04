@@ -1,12 +1,5 @@
-Novidades do Dime 3.0.3
+Novidades do Dime 3.1.3
 
-• O Dime agora está disponível em mais 15 idiomas: hindi, bengali, marati, télugo, tâmil, guzerate, canarês, malaiala, punjabi, oriá, urdu, indonésio, malaio, vietnamita e tailandês.
-• No iPhone Duo, os botões das janelas agora ficam na barra lateral.
-
-Correções
-• Corrigidas falhas na primeira abertura após uma atualização.
-• Se o Dime não conseguir abrir seus dados, ele agora explica o que aconteceu e permite tentar de novo, em vez de fechar. Seus registros continuam seguros.
-• O Dime agora avisa quando uma alteração não pode ser salva, por exemplo quando o iPhone está sem espaço, e tenta de novo depois.
-• Seus registros não parecem mais sumidos quando você sai do iCloud com a sincronização ativada.
-• Corrigida uma falha ao apagar uma categoria enquanto você editava uma transação.
-• Corrigidas falhas e travamentos em Orçamentos, Análises, no registro e no teclado de emojis.
+• O app, os widgets e os atalhos seguem o seu idioma, incluindo datas e valores.
+• Árabe, hebraico e mais 14 idiomas.
+• Correções de estabilidade.

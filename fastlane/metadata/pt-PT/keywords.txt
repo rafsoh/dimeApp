@@ -1,0 +1,1 @@
+poupança,rendimento,carteira,transação,subscrição,conta,finanças,faturas,recibos,salário,saldo,iva

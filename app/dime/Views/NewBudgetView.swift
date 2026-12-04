@@ -70,9 +70,6 @@ struct BrandNewBudgetView: View {
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: Account.budgetablePredicate) private var accounts: FetchedResults<Account>
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
 
-    @State private var showToast = false
-    @State private var toastTitle = ""
-    @State private var toastImage = ""
     @State private var errorTokens: Set<BudgetSentenceToken> = []
     @State private var shake = false
 
@@ -98,10 +95,6 @@ struct BrandNewBudgetView: View {
 
     var canChooseCategory: Bool {
         toEditMainBudget == nil
-    }
-
-    var currencySymbol: String {
-        Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? "$"
     }
 
     var oneYearAgo: Date {
@@ -162,17 +155,9 @@ struct BrandNewBudgetView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(Color.PrimaryBackground)
         .modifier(TransactionSheetPresentation())
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .animation(editorAnimation, value: activeEditor)
         .animation(.easeInOut(duration: 0.2), value: timeFrame)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
-        .sheet(isPresented: $showStartDateSheet) {
+        .diagnosedSheet("budgetStartDate", isPresented: $showStartDateSheet) {
             BudgetStartDateSheet(date: $chosenDayYear, range: oneYearAgo ... Date.now)
         }
         #if DEBUG
@@ -224,11 +209,6 @@ struct BrandNewBudgetView: View {
             Spacer()
         }
         .frame(height: 44)
-        .overlay {
-            if showToast {
-                GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-            }
-        }
     }
 
     var primaryButton: some View {
@@ -315,78 +295,97 @@ struct BrandNewBudgetView: View {
 
     // MARK: - Sentence
 
+    /// One sentence, with `{amount}` and the other tokens in the order this language uses.
+    var sentencePattern: String {
+        let hasStart = timeFrame != .day
+        if !accounts.isEmpty && hasStart {
+            return String(localized: "Spend at most {amount} on {category} from {accounts} every {period} starting {start} with {rollover}.")
+        }
+        if !accounts.isEmpty {
+            return String(localized: "Spend at most {amount} on {category} from {accounts} every {period} with {rollover}.")
+        }
+        if hasStart {
+            return String(localized: "Spend at most {amount} on {category} every {period} starting {start} with {rollover}.")
+        }
+        return String(localized: "Spend at most {amount} on {category} every {period} with {rollover}.")
+    }
+
+    var sentencePieces: [(text: String, token: String?)] {
+        let tokens = ["amount", "category", "accounts", "period", "start", "rollover"]
+        var pieces: [(text: String, token: String?)] = []
+        var rest = sentencePattern[...]
+        while let open = rest.range(of: "{") {
+            let word = rest[..<open.lowerBound].trimmingCharacters(in: .whitespaces)
+            if !word.isEmpty {
+                pieces.append((String(word), nil))
+            }
+            rest = rest[open.upperBound...]
+            guard let close = rest.range(of: "}") else { break }
+            let name = String(rest[..<close.lowerBound])
+            if tokens.contains(name) {
+                pieces.append(("", name))
+            }
+            rest = rest[close.upperBound...]
+        }
+        let tail = rest.trimmingCharacters(in: .whitespaces)
+        if !tail.isEmpty {
+            pieces.append((String(tail), nil))
+        }
+        return pieces
+    }
+
+    @ViewBuilder
+    func sentenceToken(_ name: String) -> some View {
+        switch name {
+        case "amount": amountToken
+        case "category": categoryToken
+        case "accounts": accountsToken
+        case "period": periodToken
+        case "start": startToken
+        case "rollover": rolloverToken
+        default: EmptyView()
+        }
+    }
+
     @ViewBuilder var sentence: some View {
         Group {
             if #available(iOS 16.0, *) {
                 SentenceFlowLayout(spacing: 10, lineSpacing: 6) {
-                    lead("Spend at most").layoutValue(key: KeepWithNext.self, value: true)
-                    amountToken
-
-                    lead("on").layoutValue(key: KeepWithNext.self, value: true)
-                    categoryToken
-
-                    if !accounts.isEmpty {
-                        lead("from").layoutValue(key: KeepWithNext.self, value: true)
-                        accountsToken
+                    ForEach(Array(sentencePieces.enumerated()), id: \.offset) { _, piece in
+                        if let token = piece.token {
+                            sentenceToken(token)
+                        } else {
+                            lead(verbatim: piece.text)
+                                .padding(.leading, sentencePunctuation(piece.text) ? -10 : 0)
+                                .layoutValue(key: KeepWithNext.self, value: true)
+                        }
                     }
-
-                    lead("every").layoutValue(key: KeepWithNext.self, value: true)
-                    periodToken
-
-                    if timeFrame != .day {
-                        lead("starting").layoutValue(key: KeepWithNext.self, value: true)
-                        startToken
-                    }
-
-                    lead("with").layoutValue(key: KeepWithNext.self, value: true)
-                    endOfSentence(rolloverToken)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    clause("Spend at most") { amountToken }
-                    clause("on") { categoryToken }
-
-                    if !accounts.isEmpty {
-                        clause("from") { accountsToken }
+                    ForEach(Array(sentencePieces.enumerated()), id: \.offset) { _, piece in
+                        if let token = piece.token {
+                            sentenceToken(token)
+                        } else {
+                            lead(verbatim: piece.text)
+                        }
                     }
-
-                    clause("every") { periodToken }
-
-                    if timeFrame != .day {
-                        clause("starting") { startToken }
-                    }
-
-                    clause("with") { endOfSentence(rolloverToken) }
                 }
             }
         }
         .accessibilityElement(children: .contain)
     }
 
-    func lead(_ text: LocalizedStringKey) -> some View {
-        Text(text)
+    func sentencePunctuation(_ text: String) -> Bool {
+        text.count <= 2 && text.rangeOfCharacter(from: .letters.union(.decimalDigits)) == nil
+    }
+
+    func lead(verbatim text: String) -> some View {
+        Text(verbatim: text)
             .font(sentenceFont)
             .foregroundColor(Color.PrimaryText)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-    }
-
-    func clause<Token: View>(_ text: LocalizedStringKey, @ViewBuilder token: () -> Token) -> some View {
-        HStack(spacing: 10) {
-            lead(text)
-            token()
-        }
-    }
-
-    func endOfSentence<Token: View>(_ token: Token) -> some View {
-        HStack(spacing: 0) {
-            token
-
-            Text(".")
-                .font(sentenceFont)
-                .foregroundColor(Color.PrimaryText)
-                .accessibilityHidden(true)
-        }
     }
 
     var amountToken: some View {
@@ -485,7 +484,7 @@ struct BrandNewBudgetView: View {
                 showPeriodMenu = true
             }
         }
-        .popover(present: $showPeriodMenu, attributes: popoverAttributes) {
+        .popover(present: $showPeriodMenu, attributes: { popoverAttributes(&$0, present: $showPeriodMenu) }) {
             GlassPopoverMenu {
                 ForEach(BudgetTimeFrame.allCases, id: \.self) { frame in
                     GlassPopoverRow(LocalizedStringKey(frame.rawValue), isSelected: frame == timeFrame) {
@@ -505,7 +504,7 @@ struct BrandNewBudgetView: View {
             isFocused: activeEditor == .start,
             isError: false,
             shake: false,
-            accessibilityLabel: Text("Starting") + Text(" ") + Text(startText)
+            accessibilityLabel: Text(String(localized: "Starting \(startText)"))
         ) {
             if timeFrame == .week {
                 closeEditor {
@@ -519,7 +518,7 @@ struct BrandNewBudgetView: View {
                 toggleEditor(.start)
             }
         }
-        .popover(present: $showWeekdayMenu, attributes: weekdayMenuAttributes) {
+        .popover(present: $showWeekdayMenu, attributes: { weekdayMenuAttributes(&$0, present: $showWeekdayMenu) }) {
             GlassPopoverMenu {
                 ForEach(orderedWeekdays, id: \.self) { weekday in
                     GlassPopoverRow(LocalizedStringKey(weekdaySymbol(weekday)), isSelected: weekday == chosenDayWeek) {
@@ -546,7 +545,7 @@ struct BrandNewBudgetView: View {
             }
         }
         .accessibilityHint("Whether what's left, or overspent, carries into the next period")
-        .popover(present: $showRolloverMenu, attributes: popoverAttributes) {
+        .popover(present: $showRolloverMenu, attributes: { popoverAttributes(&$0, present: $showRolloverMenu) }) {
             GlassPopoverMenu {
                 ForEach([false, true], id: \.self) { value in
                     GlassPopoverRow(LocalizedStringKey(rolloverText(value)), isSelected: value == rollover) {
@@ -561,17 +560,18 @@ struct BrandNewBudgetView: View {
         value ? String(localized: "rollover") : String(localized: "no rollover")
     }
 
-    func popoverAttributes(_ attributes: inout Popover.Attributes) {
+    func popoverAttributes(_ attributes: inout Popover.Attributes, present: Binding<Bool>) {
         attributes.position = .absolute(originAnchor: .bottom, popoverAnchor: .top)
         attributes.rubberBandingMode = .none
         attributes.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -8, right: 0)
         attributes.presentation.animation = .easeInOut(duration: 0.2)
         attributes.dismissal.animation = .easeInOut(duration: 0.3)
+        attributes.dismissesOnTapOutside(present)
     }
 
     /// Seven rows don't fit under the last line of the sentence, so the weekday menu opens above its token.
-    func weekdayMenuAttributes(_ attributes: inout Popover.Attributes) {
-        popoverAttributes(&attributes)
+    func weekdayMenuAttributes(_ attributes: inout Popover.Attributes, present: Binding<Bool>) {
+        popoverAttributes(&attributes, present: present)
         attributes.position = .absolute(originAnchor: .top, popoverAnchor: .bottom)
         attributes.sourceFrameInset = UIEdgeInsets(top: -8, left: 0, bottom: 0, right: 0)
     }
@@ -580,7 +580,7 @@ struct BrandNewBudgetView: View {
 
     var amountText: String {
         if activeEditor == .amount || price == 0 {
-            return currencySymbol + typedAmount
+            return CurrencyLayout.of(currency).string(typedAmount)
         }
 
         let formatter = NumberFormatter()
@@ -589,26 +589,37 @@ struct BrandNewBudgetView: View {
         let fractionDigits = price.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
         formatter.minimumFractionDigits = fractionDigits
         formatter.maximumFractionDigits = fractionDigits
-        return formatter.string(from: NSNumber(value: price)) ?? currencySymbol + typedAmount
+        return formatter.string(from: NSNumber(value: price)) ?? CurrencyLayout.of(currency).string(typedAmount)
+    }
+
+    /// Digits as the user is typing them, with the locale's decimal separator and no grouping.
+    func typedNumber(fractionDigits: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = fractionDigits
+        formatter.maximumFractionDigits = fractionDigits
+        return formatter.string(from: NSNumber(value: price)) ?? "0"
     }
 
     var typedAmount: String {
         if numberEntryType == 1 {
-            return String(format: "%.2f", price)
+            return typedNumber(fractionDigits: 2)
         }
+        let separator = Locale.current.decimalSeparator ?? "."
         if isEditingDecimal {
             switch decimalValuesAssigned {
             case .none:
-                return String(format: "%.0f", price) + "."
+                return typedNumber(fractionDigits: 0) + separator
             case .first:
-                return String(format: "%.1f", price)
+                return typedNumber(fractionDigits: 1)
             case .second:
-                return String(format: "%.2f", price)
+                return typedNumber(fractionDigits: 2)
             case .third:
-                return String(format: "%.3f", price)
+                return typedNumber(fractionDigits: 3)
             }
         }
-        return String(format: "%.0f", price)
+        return typedNumber(fractionDigits: 0)
     }
 
     var periodText: String {
@@ -784,9 +795,7 @@ struct BrandNewBudgetView: View {
 
     private func flagError(title: String, image: String, tokens: Set<BudgetSentenceToken>) {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
-        toastTitle = title
-        toastImage = image
-        showToast = true
+        Toasts.shared.showProblem(title, systemImage: image)
 
         withAnimation(.easeOut(duration: 0.2)) {
             errorTokens = tokens
@@ -895,7 +904,14 @@ struct BrandNewBudgetView: View {
     /// Whether the edited budget will count other accounts than it does now.
     var accountsChanged: Bool {
         guard let budget = editedBudget else { return false }
-        return Self.resolvedScope(of: budget) != accountScope
+        return Self.resolvedScope(of: budget) != savedAccountScope
+    }
+
+    /// The scope as picked, except that every account picked is saved as all of them, so accounts added later count too.
+    var savedAccountScope: AccountScope {
+        guard let keys = accountScope.keys else { return .all }
+        let everyKey = Set(([AccountChoice.main] + accounts.map(AccountChoice.account)).map(\.key))
+        return everyKey.isSubset(of: keys) ? .all : accountScope
     }
 
     static func resolvedScope(of budget: RolloverBudget) -> AccountScope {
@@ -1009,19 +1025,20 @@ struct BrandNewBudgetView: View {
         let budgetType = Int16(budgetTypeInteger(timeFrame))
         let startDate = computedStartDate()
         let currentStart = newCurrentStart
+        var created: NSManagedObject?
 
         if let budget = toEditBudget {
             budget.category = selectedCategory
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: carry)
         } else if let budget = toEditMainBudget {
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: carry)
         } else if isOverall {
             guard !overallBudgetCreated else {
@@ -1030,24 +1047,27 @@ struct BrandNewBudgetView: View {
             }
 
             let budget = MainBudget(context: moc)
+            created = budget
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: 0)
         } else if let category = selectedCategory, category.budget == nil {
             let budget = Budget(context: moc)
+            created = budget
             budget.category = category
             budget.startDate = startDate
             budget.amount = price
             budget.dateCreated = Date.now
             budget.type = budgetType
             budget.id = UUID()
-            budget.countedAccounts = accountScope
+            budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: 0)
         }
 
         dataController.save()
+        if let created, !created.isInserted { ReviewEngagement.record(.budget) }
         dismiss()
     }
 
@@ -1365,7 +1385,7 @@ private struct BudgetCategoryGrid: View {
                 }
             }
         }
-        .sheet(isPresented: $showNewCategory) {
+        .diagnosedSheet("budgetNewCategory", isPresented: $showNewCategory) {
             CategoryView(mode: .transaction, income: false)
         }
     }
@@ -1384,6 +1404,7 @@ private struct BudgetCategoryGrid: View {
 /// The accounts editor: All Accounts, then Main and each account, as tiles like the category editor's.
 /// Accounts add to or come out of the budget's scope as they're tapped, so the editor stays open for more;
 /// All Accounts picks everything and moves on, like Everything does for categories.
+/// Picked tiles invert rather than take the category tiles' outline, since they're all one neutral colour.
 private struct BudgetAccountGrid: View {
     @Binding var scope: AccountScope
     let onSelectAll: () -> Void
@@ -1416,7 +1437,7 @@ private struct BudgetAccountGrid: View {
                 }
             }
         }
-        .sheet(isPresented: $showNewAccount) {
+        .diagnosedSheet("budgetNewAccount", isPresented: $showNewAccount) {
             AccountEditorSheet(target: .new) { created in
                 // A scope of every account counts the new one already.
                 if let keys = scope.keys {
@@ -1428,37 +1449,46 @@ private struct BudgetAccountGrid: View {
     }
 
     var allTile: some View {
-        PickerTile(Text("All Accounts"), tint: Color.PrimaryText, fill: 0.08, selectedFill: 0.2, isSelected: scope.isAll) {
-            scope = .all
+        let isSelected = scope.isAll
+
+        return PickerTile(Text("All Accounts"), tint: Color.PrimaryText, fill: 0.08, isSelected: isSelected, invertsWhenSelected: true) {
+            withAnimation(.easeOut(duration: 0.15)) {
+                scope = .all
+            }
             onSelectAll()
         } icon: {
             Image(systemName: "rectangle.stack")
                 .font(.app(.title2))
-                .foregroundColor(Color.PrimaryText)
+                .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
         }
     }
 
     func accountTile(_ choice: AccountChoice) -> some View {
-        PickerTile(Text(choice.name), tint: Color.PrimaryText, fill: 0.08, selectedFill: 0.2, isSelected: !scope.isAll && scope.includes(choice)) {
+        let isSelected = !scope.isAll && scope.includes(choice)
+
+        return PickerTile(Text(choice.name), tint: Color.PrimaryText, fill: 0.08, isSelected: isSelected, invertsWhenSelected: true) {
             toggle(choice)
         } icon: {
             AccountIconView(symbol: choice.symbol)
                 .font(.app(.title2))
-                .foregroundColor(Color.PrimaryText)
+                .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
         }
     }
 
+    /// Picks stay as tapped: picking every account doesn't jump to All Accounts, and the last picked account
+    /// can't be unpicked, since a budget counts at least one. All Accounts is a tap of its own.
     func toggle(_ choice: AccountChoice) {
         var keys = scope.keys ?? []
         if keys.contains(choice.key) {
+            guard keys.count > 1 else { return }
             keys.remove(choice.key)
         } else {
             keys.insert(choice.key)
         }
 
-        // Every account picked, or none, is the same as all of them.
-        let everyKey = Set(choices.map(\.key))
-        scope = keys.isEmpty || everyKey.isSubset(of: keys) ? .all : AccountScope(keys: keys)
+        withAnimation(.easeOut(duration: 0.15)) {
+            scope = AccountScope(keys: keys)
+        }
     }
 }
 
