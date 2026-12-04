@@ -147,6 +147,8 @@ struct PickerKeyboard<Value: Hashable, Grid: View>: UIViewRepresentable {
         /// Whether the grid's height was already corrected while it shows. Reloading the input views posts
         /// another frame change, and correcting on each one fed back into itself and hung the app (DIME-IOS-2M).
         private var correctedWhileShowing = false
+        /// Whether the grid was on at the last update, so it takes focus only when switched on.
+        var wasActive = false
 
         init(isActive: Binding<Bool>, model: PickerKeyboardModel<Value, Grid>) {
             self.isActive = isActive
@@ -165,6 +167,11 @@ struct PickerKeyboard<Value: Hashable, Grid: View>: UIViewRepresentable {
 
         func focusChanged(_ focused: Bool) {
             correctedWhileShowing = false
+            // Losing focus leaves wasActive on until the sheet turns the grid off, so an update in between, which
+            // still reads the grid as on, doesn't take focus back (see updateUIView).
+            if focused {
+                wasActive = true
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.isActive.wrappedValue != focused else { return }
                 self.isActive.wrappedValue = focused
@@ -277,18 +284,27 @@ struct PickerKeyboard<Value: Hashable, Grid: View>: UIViewRepresentable {
             host.gridKeyboard?.overrideUserInterfaceStyle = style
         }
 
-        if isActive, !host.isFirstResponder {
+        // Focus is taken only when the grid is switched on, never because it still reads as on. When a text field
+        // takes focus from the grid, the grid only reads as off once focusChanged has run, and an update of the
+        // sheet before then (such as the field showing that it has focus) took the focus straight back: the
+        // keyboards flickered and the field was left without focus.
+        let switchedOn = isActive && !coordinator.wasActive
+        coordinator.wasActive = isActive
+
+        if switchedOn, !host.isFirstResponder {
             DispatchQueue.main.async { [weak coordinator] in
-                guard !host.isFirstResponder else { return }
-                coordinator?.sizeGrid()
+                // Still wanted: a text field may have been tapped since.
+                guard let coordinator, coordinator.isActive.wrappedValue, !host.isFirstResponder else { return }
+                coordinator.sizeGrid()
 
                 // If the grid can't take focus, the tile goes back to unfocused, so tapping it tries again.
                 if !host.becomeFirstResponder() {
-                    coordinator?.focusChanged(false)
+                    coordinator.focusChanged(false)
                 }
             }
         } else if !isActive, host.isFirstResponder {
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak coordinator] in
+                guard coordinator?.isActive.wrappedValue == false, host.isFirstResponder else { return }
                 _ = host.resignFirstResponder()
             }
         }
