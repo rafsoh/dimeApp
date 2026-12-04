@@ -12,7 +12,6 @@ import SwiftUI
 
 struct InsightsView: View {
     @ObservedObject var dataController = DataController.shared
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
     @EnvironmentObject var transactionManager: OverallTransactionManager
 
     @FetchRequest(sortDescriptors: [
@@ -273,7 +272,6 @@ struct InsightsView: View {
         .diagnosedSheet("insightsDetail", item: $route) { selection in
             InsightsDetailSheet(route: selection, period: period, firstDay: firstDay, formatter: formatter)
                 .environmentObject(dataController)
-                .environmentObject(toastPresenter)
         }
     }
 

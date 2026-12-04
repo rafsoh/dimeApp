@@ -139,7 +139,6 @@ struct CategoryPickerSheet: View {
                 }
             }
             .frame(height: 44)
-            .dataStatusRow()
             .overlay {
                 CategoryEditorTitle(title: title ?? (income ? "Income Category" : "Expense Category"))
             }

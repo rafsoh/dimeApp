@@ -9,10 +9,6 @@ import ConfettiSwiftUI
 import Foundation
 import SwiftUI
 
-class OverallToastPresenter: ObservableObject {
-    @Published var showToast: Bool = false
-}
-
 enum DeletionType {
     case instant
     case prompt
@@ -28,7 +24,6 @@ class OverallTransactionManager: ObservableObject {
 struct HomeView: View {
     @EnvironmentObject var appLockVM: AppLockViewModel
 
-    @StateObject var toastPresenter = OverallToastPresenter()
     @StateObject var transactionManager = OverallTransactionManager()
     @ObservedObject var dataController = DataController.shared
 
@@ -212,7 +207,6 @@ struct HomeView: View {
                 .background {
                     DeleteTransactionAlert()
                 }
-                .environmentObject(toastPresenter)
                 .environmentObject(transactionManager)
                 .environment(\.tabBarTop, usesVerticalBar || tabBarManager.hideTab ? nil : tabBarTop)
                 .environment(\.usesVerticalBar, usesVerticalBar)
@@ -258,9 +252,6 @@ struct HomeView: View {
                 .transition(.opacity)
             }
         }
-        .toast(isPresenting: $toastPresenter.showToast, duration: 4, tapToDismiss: true, offsetY: 12, alert: {
-            AlertToast(displayMode: .hud, type: .systemImage("checkmark.circle.fill", Color.IncomeGreen), title: "Image Saved", subTitle: "Check it out in Photos")
-        })
         .diagnosedSheet("editTransaction", item: $transactionManager.toEdit, onDismiss: {
             transactionManager.toEdit = nil
         }) { transaction in

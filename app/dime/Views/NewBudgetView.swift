@@ -70,9 +70,6 @@ struct BrandNewBudgetView: View {
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
 
-    @State private var showToast = false
-    @State private var toastTitle = ""
-    @State private var toastImage = ""
     @State private var errorTokens: Set<BudgetSentenceToken> = []
     @State private var shake = false
 
@@ -158,16 +155,8 @@ struct BrandNewBudgetView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(Color.PrimaryBackground)
         .modifier(TransactionSheetPresentation())
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .animation(editorAnimation, value: activeEditor)
         .animation(.easeInOut(duration: 0.2), value: timeFrame)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .diagnosedSheet("budgetStartDate", isPresented: $showStartDateSheet) {
             BudgetStartDateSheet(date: $chosenDayYear, range: oneYearAgo ... Date.now)
         }
@@ -220,12 +209,6 @@ struct BrandNewBudgetView: View {
             Spacer()
         }
         .frame(height: 44)
-        .dataStatusRow()
-        .overlay {
-            if showToast {
-                GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-            }
-        }
     }
 
     var primaryButton: some View {
@@ -812,9 +795,7 @@ struct BrandNewBudgetView: View {
 
     private func flagError(title: String, image: String, tokens: Set<BudgetSentenceToken>) {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
-        toastTitle = title
-        toastImage = image
-        showToast = true
+        Toasts.shared.showProblem(title, systemImage: image)
 
         withAnimation(.easeOut(duration: 0.2)) {
             errorTokens = tokens

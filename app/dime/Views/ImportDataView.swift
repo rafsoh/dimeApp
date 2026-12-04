@@ -70,8 +70,6 @@ struct ImportDataView: View {
     @State private var choosingFile = false
     @State private var sharingSample = false
 
-    @State private var showToast = false
-    @State private var toastTitle = ""
 
     @FocusState private var customFormatFocused: Bool
 
@@ -116,14 +114,6 @@ struct ImportDataView: View {
                 ActivityViewController(activityItems: [url])
             }
         }
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .confettiCannon(counter: $confetti, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
         .sideBarSheet {
             SideBarCloseItem(isBack: step != .start && step != .finished, isShown: !isImporting) { goBack() }
@@ -148,12 +138,6 @@ struct ImportDataView: View {
             }
         }
         .frame(height: 44)
-        .dataStatusRow()
-        .overlay {
-            if showToast {
-                GlassToast(title: toastTitle, systemImage: "exclamationmark.triangle.fill", color: Color.AlertRed)
-            }
-        }
     }
 
     @ViewBuilder var bottomButtons: some View {
@@ -831,8 +815,7 @@ struct ImportDataView: View {
     }
 
     func toast(_ title: String) {
-        toastTitle = title
-        showToast = true
+        Toasts.shared.showProblem(title, systemImage: "exclamationmark.triangle.fill")
         UINotificationFeedbackGenerator().notificationOccurred(.error)
     }
 

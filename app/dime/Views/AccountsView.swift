@@ -568,7 +568,6 @@ struct AccountsView: View {
                         .hiddenInSideBar()
                     }
                     .frame(height: 44)
-                    .dataStatusRow()
                     .overlay {
                         CategoryEditorTitle(title: "Accounts")
                     }
@@ -943,8 +942,6 @@ struct AccountEditorSheet: View {
     @State private var showingIcons = false
     /// Raised after an icon is picked, so the name's keyboard comes back in place of the icons.
     @State private var nameFocusRequest = 0
-    @State private var toastTitle = ""
-    @State private var showToast = false
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {
         self.target = target
@@ -993,13 +990,8 @@ struct AccountEditorSheet: View {
                 Spacer()
             }
             .frame(height: 44)
-            .dataStatusRow()
             .overlay {
-                if showToast {
-                    GlassToast(title: toastTitle, systemImage: "character.cursor.ibeam", color: Color.AlertRed)
-                } else {
-                    CategoryEditorTitle(title: editingChoice == nil ? "New Account" : "Edit Account")
-                }
+                CategoryEditorTitle(title: editingChoice == nil ? "New Account" : "Edit Account")
             }
 
             Spacer(minLength: 16)
@@ -1025,14 +1017,6 @@ struct AccountEditorSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheetBackground()
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         #if DEBUG
         .onAppear {
             // `-accountEditor typed` types a name, and `-accountEditor icons` shows the icons (see AccountsView).
@@ -1106,12 +1090,10 @@ struct AccountEditorSheet: View {
 
         switch dataController.accountNameCheck(name, editing: editingChoice) {
         case .missingName:
-            toastTitle = String(localized: "Missing Name")
-            showToast = true
+            Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .duplicateName:
-            toastTitle = String(localized: "Duplicate Name")
-            showToast = true
+            Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .none:
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -1225,7 +1207,6 @@ struct AccountPickerSheet: View {
                 .hiddenInSideBar()
             }
             .frame(height: 44)
-            .dataStatusRow()
             .overlay {
                 CategoryEditorTitle(title: title)
             }

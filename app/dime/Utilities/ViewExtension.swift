@@ -382,7 +382,6 @@ struct GlassSheetHeader: View {
             Spacer()
         }
         .frame(height: 44)
-        .dataStatusRow()
         .overlay {
             title
                 .font(.app(.title3, weight: .semibold))
@@ -419,7 +418,6 @@ struct TabHeader<Trailing: View>: View {
             trailing
         }
         .frame(maxWidth: .infinity, minHeight: 44)
-        .dataStatusRow()
         .padding(.horizontal, 30)
         .padding(.top, 20)
         .padding(.bottom, 12)
@@ -1009,33 +1007,6 @@ private struct StepperChevronButtonStyle: ButtonStyle {
             .background(Circle().fill(Color.PrimaryText.opacity(configuration.isPressed ? 0.1 : 0)))
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-struct GlassToast: View {
-    let title: String
-    let systemImage: String
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 6.5) {
-            Image(systemName: systemImage)
-                .font(.app(.subheadline, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-
-            Text(LocalizedStringKey(title))
-                .font(.app(.body, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .lineLimit(1)
-        }
-        .foregroundColor(color)
-        .padding(.horizontal, 14)
-        .frame(height: 40)
-        .background(Capsule().fill(color.opacity(0.12)))
-        .glassBackground(in: Capsule(), tint: color.opacity(0.25), interactive: false, fallback: color.opacity(0.23))
-        .overlay(Capsule().strokeBorder(color.opacity(0.3), lineWidth: 1))
-        .frame(maxWidth: 280)
-        .transition(AnyTransition.opacity.combined(with: .move(edge: .top)))
     }
 }
 

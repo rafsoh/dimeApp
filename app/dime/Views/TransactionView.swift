@@ -105,10 +105,6 @@ struct TransactionView: View {
 
     @State var showingDatePicker = false
 
-    // toasts
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
 
     // shaking category error
 
@@ -343,11 +339,8 @@ struct TransactionView: View {
                     }
                     .frame(height: 44)
                     .frame(maxWidth: .infinity)
-                    .dataStatusRow()
                     .overlay {
-                        if showToast {
-                            GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-                        } else if kindOptions.count > 1 && usesVerticalBar {
+                        if kindOptions.count > 1 && usesVerticalBar {
                             // The Duo's sheet has room for every choice side by side.
                             GlassSegmentedPicker(selection: kindSelection, options: kindOptions, segmentPadding: kindOptions.count > 2 ? 12 : 16)
                         } else if kindOptions.count > 1 {
@@ -561,7 +554,6 @@ struct TransactionView: View {
         }
         .readsVerticalBar($usesVerticalBar)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .ignoresSafeArea(.keyboard, edges: .all)
         .frame(maxHeight: .infinity)
         .background(Color.PrimaryBackground)
@@ -569,13 +561,6 @@ struct TransactionView: View {
         .modifier(SwipeDownToDismiss(isLocked: hasUnsavedInput, isDragging: $isDismissDragging))
         .interactiveDismissDisabled(hasUnsavedInput)
         .modifier(TransactionSheetPresentation())
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .onChange(of: income) { newValue in
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             category = nil
@@ -834,9 +819,7 @@ struct TransactionView: View {
     }
 
     func showCalculatorError(_ failure: CalculatorExpression.Failure) {
-        toastImage = failure.systemImage
-        toastTitle = failure.title
-        showToast = true
+        Toasts.shared.showProblem(failure.title, systemImage: failure.systemImage)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
     }
 
@@ -1150,9 +1133,7 @@ struct TransactionView: View {
         }
 
         if price == 0 {
-            toastImage = "centsign.circle"
-            toastTitle = "Missing Amount"
-            showToast = true
+            Toasts.shared.showProblem("Missing Amount", systemImage: "centsign.circle")
             generator.notificationOccurred(.error)
             return
         }
@@ -1169,9 +1150,7 @@ struct TransactionView: View {
         }
 
         guard let saveContext = targetContext else {
-            toastImage = "trash"
-            toastTitle = isTemplate ? "Template Was Deleted" : "Expense Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem(isTemplate ? "Template Was Deleted" : "Expense Was Deleted", systemImage: "trash")
             generator.notificationOccurred(.error)
             return
         }
@@ -1188,18 +1167,14 @@ struct TransactionView: View {
                 transferTo = nil
             }
 
-            toastImage = AccountSymbol.outline
-            toastTitle = "Account Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem("Account Was Deleted", systemImage: AccountSymbol.outline)
             generator.notificationOccurred(.error)
             return
         }
 
         if !isTransfer, let chosen = category, chosen.isDeleted || chosen.managedObjectContext !== saveContext {
             category = nil
-            toastImage = "tray"
-            toastTitle = "Category Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem("Category Was Deleted", systemImage: "tray")
             generator.notificationOccurred(.error)
             return
         }
@@ -1208,9 +1183,7 @@ struct TransactionView: View {
 
         if isTransfer {
             guard let destination = transferTo, destination != account else {
-                toastImage = "arrow.left.arrow.right"
-                toastTitle = "Pick Two Accounts"
-                showToast = true
+                Toasts.shared.showProblem("Pick Two Accounts", systemImage: "arrow.left.arrow.right")
                 generator.notificationOccurred(.error)
                 return
             }
