@@ -549,26 +549,6 @@ struct NewCategoryAlert: View {
                 nameFocusRequest += 1
             }
         }
-        #if DEBUG
-        .onAppear {
-            // Screenshots of focus moving away from the colours, removed before merging: `-categoryEditor colours`
-            // shows the colours, and `name` or `emoji` then moves focus to that field, as tapping it does.
-            let arguments = ProcessInfo.processInfo.arguments
-            guard let index = arguments.firstIndex(of: "-categoryEditor"), index + 1 < arguments.count else { return }
-            let step = arguments[index + 1]
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                showingColourPicker = true
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
-                if step == "name" {
-                    nameFocusRequest += 1
-                } else if step == "emoji" {
-                    emojiFocusRequest += 1
-                }
-            }
-        }
-        #endif
         .onAppear {
             if !income {
                 expenseCategories.forEach { category in
