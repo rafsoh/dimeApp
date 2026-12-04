@@ -83,9 +83,15 @@ final class Toasts: ObservableObject {
     }
 }
 
-/// The capsule itself.
+/// The capsule itself. Opaque, with a shadow, since it floats over whatever is under the header row: a title,
+/// a picker, a button.
 struct ToastCapsule: View {
     let message: ToastMessage
+
+    /// A capsule at one line; long text, such as the offline status, wraps to a second.
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 20, style: .continuous)
+    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -103,15 +109,21 @@ struct ToastCapsule: View {
             Text(message.title)
                 .font(.app(.body, weight: .semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundColor(message.color)
         .padding(.horizontal, 14)
-        .frame(height: 40)
-        .background(Capsule().fill(message.color.opacity(0.12)))
-        .glassBackground(in: Capsule(), tint: message.color.opacity(0.25), interactive: false, fallback: Color.SecondaryBackground.opacity(0.95))
-        .overlay(Capsule().strokeBorder(message.color.opacity(0.3), lineWidth: 1))
+        .padding(.vertical, 6)
+        .frame(minHeight: 40)
+        .background(shape.fill(message.color.opacity(0.12)))
+        .glassBackground(in: shape, tint: message.color.opacity(0.25), interactive: false, fallback: Color.SecondaryBackground)
+        // Under the glass, so nothing beneath shows through it.
+        .background(shape.fill(Color.PrimaryBackground))
+        .overlay(shape.strokeBorder(message.color.opacity(0.3), lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.12), radius: 10, x: 0, y: 4)
         .accessibilityElement(children: .combine)
     }
 }
@@ -126,8 +138,8 @@ struct ToastBand: View {
             ZStack {
                 if let message = toasts.current {
                     ToastCapsule(message: message)
-                        // Clear of the 44-point buttons at each end of a header row.
-                        .frame(maxWidth: min(320, max(180, proxy.size.width - 2 * (20 + 44 + 12))))
+                        // Clear of the 44-point buttons at each end of a header row, about 30 points in.
+                        .frame(maxWidth: min(320, max(180, proxy.size.width - 2 * (30 + 44 + 8))))
                         .transition(AnyTransition.opacity.combined(with: .move(edge: .top)))
                         .id(message.id)
                 }
