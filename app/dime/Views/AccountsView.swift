@@ -1260,35 +1260,30 @@ struct AccountPickerSheet: View {
         })
     }
 
+    @ViewBuilder
     private func row(_ name: Text, symbol: String, isSelected: Bool, balance: String? = nil, action: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let primary = isSelected ? Color.PrimaryBackground : Color.PrimaryText
+        let secondary = isSelected ? Color.PrimaryBackground.opacity(0.75) : Color.SubtitleText
 
-        return Button(action: action) {
+        let button = Button(action: action) {
             HStack(spacing: 12) {
                 AccountIconView(symbol: symbol)
                     .font(.app(.body, weight: .semibold))
-                    .foregroundColor(Color.SubtitleText)
+                    .foregroundColor(secondary)
                     .frame(width: 24)
 
                 name
                     .font(.app(.body, weight: .semibold))
                     .lineLimit(1)
-                    .foregroundColor(Color.PrimaryText)
+                    .foregroundColor(primary)
 
                 Spacer(minLength: 8)
-
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.app(.body, weight: .bold))
-                        .foregroundColor(Color.PrimaryText)
-                        .transition(.scale.combined(with: .opacity))
-                        .accessibilityHidden(true)
-                }
 
                 if let balance {
                     Text(balance)
                         .font(.app(.subheadline, weight: .semibold))
-                        .foregroundColor(Color.SubtitleText)
+                        .foregroundColor(secondary)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -1300,8 +1295,13 @@ struct AccountPickerSheet: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .glassBackground(in: shape, tint: isSelected ? Color.PrimaryText.opacity(0.16) : Color.glassTint, fallback: isSelected ? Color.PrimaryText.opacity(0.12) : Color.SecondaryBackground)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+
+        if isSelected {
+            button.background(Color.PrimaryText, in: shape)
+        } else {
+            button.glassBackground(in: shape, tint: Color.glassTint)
+        }
     }
 
     private var isAllSelected: Bool {
