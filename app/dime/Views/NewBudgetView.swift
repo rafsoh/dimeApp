@@ -1559,6 +1559,12 @@ struct BudgetStartDateSheet: View {
     @Environment(\.dismiss) var dismiss
     @State private var contentHeight: CGFloat = 0
 
+    init(date: Binding<Date>, range: ClosedRange<Date>, title: LocalizedStringKey = "Start Date") {
+        _date = date
+        self.range = range
+        self.title = title
+    }
+
     var body: some View {
         if #available(iOS 16.0, *) {
             content
