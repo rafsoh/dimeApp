@@ -438,14 +438,14 @@ struct NewCategoryAlert: View {
     /// Whether the colours show in place of the keyboard.
     @State private var showingColourPicker = false
     @State private var selectedColour: String = "#FFFFFF"
-    /// Raised after a colour is picked, so the name's keyboard comes back in place of the colours.
+    /// Which field has focus: the emoji, the name, or the colours, which show in place of the keyboard.
+    /// Kept by hand rather than with SwiftUI's focus, which doesn't follow these UIKit fields: it fought the
+    /// colours for focus and left no field focused.
+    @State private var focusedField = CategoryEditorField.emoji
+    /// Raised to bring the emoji keyboard back, such as after a missing emoji.
+    @State private var emojiFocusRequest = 0
+    /// Raised to bring the name's keyboard back, such as after a colour is picked.
     @State private var nameFocusRequest = 0
-
-    @FocusState var focusedField: FocusedField?
-
-    enum FocusedField: Hashable {
-        case emoji, name
-    }
 
     @State var outcome = CategoryError.none
 
@@ -487,8 +487,9 @@ struct NewCategoryAlert: View {
             Spacer(minLength: 16)
 
             ZStack {
-                EmojiTextField(text: $newEmoji)
-                    .focused($focusedField, equals: .emoji)
+                EmojiTextField(text: $newEmoji, focusRequest: emojiFocusRequest) {
+                    focusedField = .emoji
+                }
                     .onChange(of: newEmoji) { value in
                         // Only the newest emoji stays. Written only when that changes anything, so the emoji
                         // keyboard isn't handed its own text back while it works.
@@ -509,7 +510,7 @@ struct NewCategoryAlert: View {
                         .allowsHitTesting(false)
                 }
             }
-            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji && !showingColourPicker)
+            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji)
 
             Spacer(minLength: 16)
 
@@ -518,14 +519,20 @@ struct NewCategoryAlert: View {
                         CategoryColourTile(selection: $selectedColour, isActive: $showingColourPicker, used: usedColours) {
                             nameFocusRequest += 1
                         }
+                        .onChange(of: showingColourPicker) { showing in
+                            if showing {
+                                focusedField = .colour
+                            }
+                        }
                     }
 
-                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, action: verification)
-                        .focused($focusedField, equals: .name)
+                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, onFocus: {
+                        focusedField = .name
+                    }, action: verification)
                         .foregroundColor(Color.PrimaryText)
                         .padding(.horizontal, 18)
                         .frame(height: 50)
-                        .glassField(in: Capsule(), isFocused: focusedField == .name && !showingColourPicker)
+                        .glassField(in: Capsule(), isFocused: focusedField == .name)
 
                     CategoryConfirmButton(systemImage: "plus", accessibilityLabel: "Add Category", action: verification)
             }
@@ -577,21 +584,21 @@ struct NewCategoryAlert: View {
             case .missingEmoji:
                 Toasts.shared.showProblem("Missing Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .missingName:
                 Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             case .duplicate:
                 Toasts.shared.showProblem("Duplicate Found", systemImage: "externaldrive")
             case .duplicateEmoji:
                 Toasts.shared.showProblem("Duplicate Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .duplicateName:
                 Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             default:
                 return
             }
@@ -649,7 +656,7 @@ struct NewCategoryAlert: View {
                 dismiss()
                 return
             } else {
-                focusedField = .emoji
+                emojiFocusRequest += 1
                 Toasts.shared.show(.done("Added \(addedName)"))
             }
         }
@@ -728,14 +735,14 @@ struct EditCategoryAlert: View {
     /// Whether the colours show in place of the keyboard.
     @State private var showingColourPicker = false
     @State private var selectedColour: String = "#FFFFFF"
-    /// Raised after a colour is picked, so the name's keyboard comes back in place of the colours.
+    /// Which field has focus: the emoji, the name, or the colours, which show in place of the keyboard.
+    /// Kept by hand rather than with SwiftUI's focus, which doesn't follow these UIKit fields: it fought the
+    /// colours for focus and left no field focused.
+    @State private var focusedField = CategoryEditorField.emoji
+    /// Raised to bring the emoji keyboard back, such as after a missing emoji.
+    @State private var emojiFocusRequest = 0
+    /// Raised to bring the name's keyboard back, such as after a colour is picked.
     @State private var nameFocusRequest = 0
-
-    @FocusState var focusedField: FocusedField?
-
-    enum FocusedField: Hashable {
-        case emoji, name
-    }
 
     @State var outcome = CategoryError.none
 
@@ -784,8 +791,9 @@ struct EditCategoryAlert: View {
             Spacer(minLength: 16)
 
             ZStack {
-                EmojiTextField(text: $newEmoji)
-                    .focused($focusedField, equals: .emoji)
+                EmojiTextField(text: $newEmoji, focusRequest: emojiFocusRequest) {
+                    focusedField = .emoji
+                }
                     .onChange(of: newEmoji) { value in
                         // Only the newest emoji stays. Written only when that changes anything, so the emoji
                         // keyboard isn't handed its own text back while it works.
@@ -806,7 +814,7 @@ struct EditCategoryAlert: View {
                         .allowsHitTesting(false)
                 }
             }
-            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji && !showingColourPicker)
+            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji)
 
             Spacer(minLength: 16)
 
@@ -815,14 +823,20 @@ struct EditCategoryAlert: View {
                         CategoryColourTile(selection: $selectedColour, isActive: $showingColourPicker, used: usedColours) {
                             nameFocusRequest += 1
                         }
+                        .onChange(of: showingColourPicker) { showing in
+                            if showing {
+                                focusedField = .colour
+                            }
+                        }
                     }
 
-                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, action: verification)
-                        .focused($focusedField, equals: .name)
+                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, onFocus: {
+                        focusedField = .name
+                    }, action: verification)
                         .foregroundColor(Color.PrimaryText)
                         .padding(.horizontal, 18)
                         .frame(height: 50)
-                        .glassField(in: Capsule(), isFocused: focusedField == .name && !showingColourPicker)
+                        .glassField(in: Capsule(), isFocused: focusedField == .name)
 
                     CategoryConfirmButton(systemImage: "checkmark", accessibilityLabel: "Save Category", action: verification)
             }
@@ -874,21 +888,21 @@ struct EditCategoryAlert: View {
             case .missingEmoji:
                 Toasts.shared.showProblem("Missing Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .missingName:
                 Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             case .duplicate:
                 Toasts.shared.showProblem("Duplicate Found", systemImage: "externaldrive")
             case .duplicateEmoji:
                 Toasts.shared.showProblem("Duplicate Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .duplicateName:
                 Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             default:
                 return
             }
@@ -1372,6 +1386,10 @@ class UIEmojiTextField: UITextField {
 struct EmojiTextField: UIViewRepresentable {
     @Binding var text: String
     var placeholder: String = ""
+    /// Each change brings the emoji keyboard back to this field, such as after a missing emoji.
+    var focusRequest = 0
+    /// Called when the field takes focus, so the editor can show which field has it.
+    var onFocus: (() -> Void)?
 
     func makeUIView(context: Context) -> UIEmojiTextField {
         let emojiTextField = UIEmojiTextField()
@@ -1384,7 +1402,10 @@ struct EmojiTextField: UIViewRepresentable {
         emojiTextField.endFloatingCursor()
         emojiTextField.keyboardType = .emoji ?? .default
         emojiTextField.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
-        emojiTextField.becomeFirstResponder()
+        // Once the field is in the sheet: before that it can't take focus.
+        DispatchQueue.main.async {
+            emojiTextField.becomeFirstResponder()
+        }
         return emojiTextField
     }
 
@@ -1393,6 +1414,15 @@ struct EmojiTextField: UIViewRepresentable {
     // and never while the keyboard is still composing.
     func updateUIView(_ uiView: UIEmojiTextField, context: Context) {
         context.coordinator.parent = self
+
+        if context.coordinator.focusRequest != focusRequest {
+            context.coordinator.focusRequest = focusRequest
+            if !uiView.isFirstResponder {
+                DispatchQueue.main.async {
+                    uiView.becomeFirstResponder()
+                }
+            }
+        }
 
         guard uiView.markedTextRange == nil, uiView.text != text else {
             return
@@ -1407,9 +1437,15 @@ struct EmojiTextField: UIViewRepresentable {
 
     class Coordinator: NSObject, UITextFieldDelegate {
         var parent: EmojiTextField
+        var focusRequest: Int
 
         init(parent: EmojiTextField) {
             self.parent = parent
+            focusRequest = parent.focusRequest
+        }
+
+        func textFieldDidBeginEditing(_: UITextField) {
+            parent.onFocus?()
         }
 
         // Edits only. Selection changes, which the keyboard makes constantly, used to write the text back too.
@@ -1443,6 +1479,8 @@ struct NormalTextField: UIViewRepresentable {
     var autofocus = false
     /// Each change brings the keyboard back to this field, such as after an account icon is picked.
     var focusRequest = 0
+    /// Called when the field takes focus, so the editor can show which field has it.
+    var onFocus: (() -> Void)?
     var action: () -> Void
 
     func makeUIView(context: Context) -> UITextField {
@@ -1500,6 +1538,10 @@ struct NormalTextField: UIViewRepresentable {
             focusRequest = parent.focusRequest
         }
 
+        func textFieldDidBeginEditing(_: UITextField) {
+            parent.onFocus?()
+        }
+
         @objc func textChanged(_ textField: UITextField) {
             guard textField.markedTextRange == nil else {
                 return
@@ -1523,6 +1565,11 @@ struct NormalTextField: UIViewRepresentable {
             return true
         }
     }
+}
+
+/// The field of a category editor that has focus. The colours count as one: they show in place of the keyboard.
+enum CategoryEditorField {
+    case emoji, name, colour
 }
 
 /// The category's colour, beside its name. Tapping it swaps the keyboard for every colour, the way the account
