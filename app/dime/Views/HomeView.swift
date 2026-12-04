@@ -31,6 +31,9 @@ struct HomeView: View {
 
     #if DEBUG
     @State private var debugAccountsScreen: String?
+    /// `-categoryEditor colours|name|emoji` opens the new category editor (see NewCategoryAlert).
+    @State private var debugCategoryEditor = false
+    @State private var debugIncome = false
 
     private struct DebugScreen: Identifiable {
         let id: String
@@ -296,6 +299,9 @@ struct HomeView: View {
             if let index = arguments.firstIndex(of: "-accountsScreen"), index + 1 < arguments.count, arguments[index + 1] != "intro" {
                 debugAccountsScreen = arguments[index + 1]
             }
+            if arguments.contains("-categoryEditor") {
+                debugCategoryEditor = true
+            }
             // `-budgetTab`, `-budgetSheet` and `-budgetEdit` (see BudgetView) start on the Budget tab,
             // `-screenshotTab Log|Insights|Budget|Settings` on that tab, and `-screenshotAdd` opens a filled-in
             // add screen (see TransactionView), for screenshots.
@@ -311,6 +317,13 @@ struct HomeView: View {
         }
         .sheet(item: Binding(get: { debugAccountsScreen.map(DebugScreen.init) }, set: { debugAccountsScreen = $0?.id })) { screen in
             debugAccountsSheet(screen.id)
+        }
+        .sheet(isPresented: $debugCategoryEditor) {
+            if #available(iOS 16.0, *) {
+                NewCategoryAlert(income: $debugIncome, bottomSpacers: false)
+                    .presentationDetents([.height(300)])
+                    .presentationDragIndicator(.hidden)
+            }
         }
         #endif
     }
