@@ -701,6 +701,7 @@ struct SavingsEditorView: View {
 
     @State private var step: Step
     @State private var showingIcons = false
+    @State private var nameFocusRequest = 0
     @State private var activeField: Field?
     @State private var showTimingMenu = false
     @State private var errorFields: Set<Field> = []
@@ -870,7 +871,7 @@ struct SavingsEditorView: View {
             Spacer(minLength: 16)
 
             HStack(spacing: 10) {
-                NormalTextField(text: $name, placeholder: isDebt ? String(localized: "Debt Name") : String(localized: "Goal Name"), autofocus: true, action: next)
+                NormalTextField(text: $name, placeholder: isDebt ? String(localized: "Debt Name") : String(localized: "Goal Name"), autofocus: true, focusRequest: nameFocusRequest, action: next)
                     .foregroundColor(Color.PrimaryText)
                     .padding(.horizontal, 18)
                     .frame(height: 50)
@@ -901,10 +902,17 @@ struct SavingsEditorView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Icon"))
         .background {
-            AccountIconKeyboard(isActive: $showingIcons, selection: symbol) { picked in
-                withAnimation(.easeOut(duration: 0.15)) {
-                    pickedSymbol = picked
+            // Takes focus from the name, which swaps the keyboard for the icons; tapping the name swaps back.
+            PickerKeyboard(isActive: $showingIcons, selection: symbol, onPick: { picked in
+                pickedSymbol = picked
+                // One icon to pick, so once it shows the icons give way to the name's keyboard.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    if showingIcons {
+                        nameFocusRequest += 1
+                    }
                 }
+            }) { selection, pick in
+                AccountIconGrid(selection: selection, onPick: pick)
             }
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
