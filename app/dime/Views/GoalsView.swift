@@ -120,7 +120,6 @@ struct SavingsList: View {
     let kind: AccountKind
 
     @ObservedObject var dataController = DataController.shared
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @AppStorage("budgetViewStyle", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var budgetRows: Bool = false
 
@@ -207,7 +206,6 @@ struct SavingsList: View {
         .sheet(item: $detail) { account in
             SavingsDetailSheet(account: account)
                 .environmentObject(dataController)
-                .environmentObject(toastPresenter)
         }
     }
 
