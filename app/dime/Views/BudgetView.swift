@@ -702,7 +702,7 @@ struct BudgetDetailContent: View {
 
     @FetchRequest private var periodTransactions: FetchedResults<Transaction>
     @FetchRequest private var rolloverTransactions: FetchedResults<Transaction>
-    @SectionedFetchRequest<Date?, Transaction> private var list: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var list: FetchedResults<Transaction>
 
     let rollover: BudgetRollover?
 
@@ -713,7 +713,7 @@ struct BudgetDetailContent: View {
         let accounts = route.accountPredicate
         _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, category: route.category, accounts: accounts))
         _periodTransactions = FetchRequest(sortDescriptors: [SortDescriptor(\.date)], predicate: budgetPredicate(from: period.start, to: period.end, category: route.category, accounts: accounts))
-        _list = SectionedFetchRequest(sectionIdentifier: \.day, sortDescriptors: [
+        _list = FetchRequest(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: budgetPredicate(from: period.start, to: period.end, category: route.category, accounts: accounts))

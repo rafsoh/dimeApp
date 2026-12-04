@@ -79,7 +79,70 @@ final class AutoCategorizer: ObservableObject {
 
     // MARK: Availability
 
+    /// Posted on the main thread when a background check finds `availability` has changed.
+    static let availabilityDidChange = Notification.Name("AutoCategorizer.availabilityDidChange")
+
+    private static let availabilityLock = NSLock()
+    private static var cachedAvailability: AutoCategoryAvailability?
+    private static var availabilityObserver: NSObjectProtocol?
+
+    /// The last known availability. Asking the model can block for seconds while the system answers, and the
+    /// Settings, Feature Lab and intro screens asked it on the main thread as they were built (DIME-IOS-36,
+    /// DIME-IOS-3G). Only the first read in a launch, before `startCheckingAvailability()` has answered, asks
+    /// directly; later reads use the cached answer, which is checked again in the background on every return
+    /// to the app.
     static var availability: AutoCategoryAvailability {
+        availabilityLock.lock()
+        let cached = cachedAvailability
+        availabilityLock.unlock()
+
+        if let cached {
+            return cached
+        }
+
+        let checked = checkAvailability()
+        storeAvailability(checked)
+        return checked
+    }
+
+    /// Checks availability off the main thread now and whenever the app becomes active. Call once at launch.
+    static func startCheckingAvailability() {
+        refreshAvailabilityInBackground()
+
+        guard availabilityObserver == nil else { return }
+        availabilityObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            refreshAvailabilityInBackground()
+        }
+    }
+
+    private static func refreshAvailabilityInBackground() {
+        DispatchQueue.global(qos: .utility).async {
+            let checked = checkAvailability()
+
+            if storeAvailability(checked) {
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: availabilityDidChange, object: nil)
+                }
+            }
+        }
+    }
+
+    /// Returns whether the value changed.
+    @discardableResult
+    private static func storeAvailability(_ value: AutoCategoryAvailability) -> Bool {
+        availabilityLock.lock()
+        defer { availabilityLock.unlock() }
+
+        let changed = cachedAvailability != nil && cachedAvailability != value
+        cachedAvailability = value
+        return changed
+    }
+
+    private static func checkAvailability() -> AutoCategoryAvailability {
 
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {

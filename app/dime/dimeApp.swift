@@ -54,6 +54,9 @@ struct dimeApp: App {
         _dataController = StateObject(wrappedValue: dataController)
         _unlockManager = StateObject(wrappedValue: unlockManager)
 
+        // Asking Apple Intelligence whether it's available can block, so the answer is ready before a screen needs it.
+        AutoCategorizer.startCheckingAvailability()
+
         UITableView.appearance().backgroundColor = .clear
 
         #if DEBUG

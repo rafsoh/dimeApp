@@ -293,7 +293,7 @@ struct SettingsView: View {
           .padding(.horizontal, .settingsPageInset)
           .padding(.top, 6)
           .padding(.bottom, .settingsHeaderSpacing)
-          .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+          .onReceive(NotificationCenter.default.publisher(for: AutoCategorizer.availabilityDidChange)) { _ in
             autoCategoryAvailability = AutoCategorizer.availability
           }
           .onChange(of: currency) { _ in

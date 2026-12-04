@@ -488,6 +488,19 @@ final class CloudSyncStatus: ObservableObject {
         cloudKitErrorCodes(in: error).contains { $0 == .networkUnavailable || $0 == .networkFailure }
     }
 
+    /// CloudKit codes that are not Dime's to fix: a full iCloud, which "iCloud uploads stalled" already reports
+    /// with `reason` quota, and a busy or rate-limited server, which CloudKit retries by itself.
+    private static let waitingCloudKitErrorCodes: Set<CKError.Code> = [
+        .quotaExceeded, .serviceUnavailable, .requestRateLimited, .zoneBusy, .networkUnavailable, .networkFailure
+    ]
+
+    /// Every CloudKit code in the error, partial failures included, is one of `waitingCloudKitErrorCodes`.
+    /// A partial failure (CKError 2) with no per-record codes says nothing, so it doesn't count.
+    static func isWaitingOnICloud(_ error: Error) -> Bool {
+        let codes = cloudKitErrorCodes(in: error).filter { $0 != .partialFailure }
+        return !codes.isEmpty && codes.allSatisfy(waitingCloudKitErrorCodes.contains)
+    }
+
     // NSPersistentCloudKitContainer wraps CloudKit errors in its own errors and in per-record partial failures.
     private static func cloudKitErrorCodes(in error: Error) -> [CKError.Code] {
         var codes: [CKError.Code] = []
@@ -1501,6 +1514,10 @@ class DataController: ObservableObject {
             let nsError = error as NSError
             let networkError = CloudSyncStatus.isNetworkError(error)
             let expected = nsError.domain == NSCocoaErrorDomain && Self.expectedCloudKitErrorCodes.contains(nsError.code)
+            // A full iCloud (CKError 25 in a partial failure) and a busy server (CKError 6) made up most
+            // "CloudKit sync failed" events (DIME-IOS-2Z, DIME-IOS-15, DIME-IOS-3K, DIME-IOS-3P). They stay
+            // breadcrumbs; a full iCloud is still reported by the upload backlog.
+            let waitingOnICloud = CloudSyncStatus.isWaitingOnICloud(error)
             logger.error("CloudKit event failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
             numbers["code"] = nsError.code
 
@@ -1511,11 +1528,14 @@ class DataController: ObservableObject {
                 tokens["partialCodes"] = partialCodes
             }
 
-            let flags = ["network": networkError, "succeeded": false, "expected": expected, "storeLoaded": isStoreLoaded]
+            let flags = ["network": networkError, "succeeded": false, "expected": expected, "waiting": waitingOnICloud, "storeLoaded": isStoreLoaded]
             DataIntegrityLog.breadcrumb("CloudKit event failed", numbers: numbers, flags: flags, tokens: tokens)
 
             if !networkError, !expected {
                 lastSyncFailure = Date()
+            }
+
+            if !networkError, !expected, !waitingOnICloud {
                 DataIntegrityLog.captureOnce(
                     key: "ck.sync-failed",
                     message: "CloudKit sync failed",
@@ -3297,6 +3317,23 @@ class DataController: ObservableObject {
         }
 
         return summary
+    }
+
+    /// Every account's balance up to now, keyed like `AccountBalancesSummary.balances`, worked out on a
+    /// background context. The account picker shows these beside each account.
+    func loadAccountBalances() async -> [String: MoneyTotal] {
+        await withCheckedContinuation { continuation in
+            container.performBackgroundTask { context in
+                let converter = self.currencyConverter
+                let everything: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+                everything.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
+                everything.relationshipKeyPathsForPrefetching = ["account"]
+                let transactions = self.results(for: everything, in: context)
+
+                let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
+                continuation.resume(returning: byAccount.mapValues { $0.total(using: converter, signed: true) })
+            }
+        }
     }
 
     /// `accountBalancesSummary` worked out on a background context, like `loadLogInsightsSummary`.
