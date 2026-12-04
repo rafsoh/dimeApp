@@ -39,7 +39,6 @@ struct BrandNewBudgetView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
-    @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
     let overallBudgetCreated: Bool
     let toEditBudget: Budget?
@@ -99,10 +98,6 @@ struct BrandNewBudgetView: View {
 
     var oneYearAgo: Date {
         Calendar.current.date(byAdding: .year, value: -1, to: Date.now)!
-    }
-
-    var editorHeight: CGFloat {
-        CGFloat(savedKeyboardHeight)
     }
 
     /// Small phones open the yearly calendar in a sheet instead of inline.
@@ -227,7 +222,7 @@ struct BrandNewBudgetView: View {
 
     // MARK: - Bottom editors
 
-    /// The keypad keeps the keyboard's height; the tiles, the day grid and the calendar size themselves.
+    /// The keypad takes the keyboard's height; the tiles, the day grid and the calendar size themselves.
     private func editor(_ editor: BudgetEditor) -> some View {
         ZStack {
             switch editor {
@@ -240,7 +235,8 @@ struct BrandNewBudgetView: View {
                 ) {
                     commitAmount()
                 }
-                .frame(height: editorHeight)
+                // The pad takes the keyboard's height itself, as on the add page. Framing it again here, to the last
+                // keyboard's height anywhere, left it floating in a taller box wherever the two differ.
                 .padding(.top, bottomBarTopPadding)
                 .transition(.opacity)
             case .category:
@@ -1554,9 +1550,11 @@ struct BudgetDayGrid: View {
     }
 }
 
-private struct BudgetStartDateSheet: View {
+/// A calendar in a sheet, for phones too small to show it under a sentence: a budget's start date, or a goal's deadline.
+struct BudgetStartDateSheet: View {
     @Binding var date: Date
     let range: ClosedRange<Date>
+    var title: LocalizedStringKey = "Start Date"
 
     @Environment(\.dismiss) var dismiss
     @State private var contentHeight: CGFloat = 0
@@ -1605,7 +1603,7 @@ private struct BudgetStartDateSheet: View {
             }
             .frame(height: 44)
             .overlay {
-                CategoryEditorTitle(title: "Start Date")
+                CategoryEditorTitle(title: title)
             }
 
             GlassDatePicker(selection: $date, in: range) {
