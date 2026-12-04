@@ -634,7 +634,6 @@
 "%@ a month doesn't cover the interest, so this debt won't go down." = "%@ a month doesn't cover the interest, so this debt won't go down.";
 "of %@" = "of %@";
 "%@ paid off of %@." = "%@ paid off of %@.";
-"of %@ a month" = "of %@ a month";
 "of %@ this month" = "of %@ this month";
 "Next" = "Next";
 "What are you saving for?" = "What are you saving for?";
