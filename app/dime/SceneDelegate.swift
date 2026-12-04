@@ -98,10 +98,6 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
             .sink { [weak window] _ in
                 window?.layoutBand()
             }
-
-        #if DEBUG
-        Toasts.shared.showScreenshotToastIfAsked()
-        #endif
     }
 
     func windowScene(
