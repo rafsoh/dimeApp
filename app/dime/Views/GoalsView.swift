@@ -2,8 +2,8 @@
 //  GoalsView.swift
 //  dime
 //
-//  The Goals and Debts pages of the Budget tab, laid out like budgets: a card with the total, tiles, and a sheet
-//  for each. Goals and debts are accounts (see Goals.swift); money goes in and comes out with transfers.
+//  The Goals and Debts pages of the Budget tab, laid out like budgets: tiles, and a sheet for
+//  each. Goals and debts are accounts (see Goals.swift); money goes in and comes out with transfers.
 //
 
 import CoreData
@@ -193,7 +193,7 @@ struct PlanHeader: View {
 
 // MARK: - Lists
 
-/// Every goal or every debt: a card with the total, then a tile for each, then those put away.
+/// Every goal or every debt: a tile for each, then those put away.
 struct SavingsList: View {
     let kind: AccountKind
 
@@ -237,14 +237,11 @@ struct SavingsList: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
                         if !open.isEmpty {
-                            SavingsSummaryCard(kind: kind, accounts: open)
-
                             LazyVGrid(columns: columns, spacing: 12) {
                                 ForEach(open, id: \.objectID) { account in
                                     tile(account)
                                 }
                             }
-                            .padding(.top, 12)
                         }
 
                         if !closed.isEmpty {
@@ -293,51 +290,6 @@ struct SavingsList: View {
             SavingsTile(account: account)
         }
         .buttonStyle(InsightsCardButtonStyle())
-    }
-}
-
-/// The total across goals or debts, like the overall budget's card.
-struct SavingsSummaryCard: View {
-    let kind: AccountKind
-    let accounts: [Account]
-    let formatter = BudgetFormatter.current
-
-    var body: some View {
-        let converter = CurrencyConverter.current()
-        let balances = accounts.map { $0.balance(using: converter).value }
-        let thisMonth = accounts.reduce(0) { $0 + $1.netThisMonth(using: converter) }
-        let total = kind == .goal ? balances.reduce(0, +) : -balances.reduce(0, +)
-
-        InsightsCard {
-            VStack(alignment: .leading, spacing: 0) {
-                (kind == .goal ? Text("Saved") : Text("Owed"))
-                    .font(.app(.body, weight: .semibold))
-                    .foregroundColor(Color.PrimaryText)
-                    .accessibilityAddTraits(.isHeader)
-
-                BudgetAmountText(amount: total, font: .app(.largeTitle, weight: .semibold), formatter: formatter)
-                    .padding(.top, 6)
-
-                Text(monthLine(thisMonth))
-                    .font(.app(.subheadline, weight: .medium))
-                    .foregroundColor(Color.SubtitleText)
-                    .padding(.top, 8)
-            }
-            .padding(16)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// What went in this month: put aside towards goals, or paid off debts.
-    func monthLine(_ net: Double) -> String {
-        guard abs(net) >= 0.005 else {
-            return kind == .goal ? String(localized: "Nothing put aside this month") : String(localized: "Nothing paid off this month")
-        }
-
-        if kind == .goal {
-            return net > 0 ? String(localized: "\(formatter.money(net)) put aside this month") : String(localized: "\(formatter.money(net)) taken out this month")
-        }
-        return net > 0 ? String(localized: "\(formatter.money(net)) paid off this month") : String(localized: "\(formatter.money(net)) added this month")
     }
 }
 
