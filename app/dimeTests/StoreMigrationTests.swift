@@ -169,6 +169,34 @@ final class StoreMigrationTests: XCTestCase {
         XCTAssertTrue(backups.list().isEmpty)
     }
 
+    func testAMissingPreMigrationCopySaysSo() {
+        let backups = BackupStore(directory: directory.appendingPathComponent("MissingBackups", isDirectory: true))
+        let snapshot = directory.appendingPathComponent("Main-1700000000.sqlite")
+
+        XCTAssertThrowsError(try backups.writeBackup(fromSnapshotAt: snapshot, createdAt: .now, mainCurrency: nil)) { error in
+            guard case StoreSnapshot.SnapshotError.missingFile = error else {
+                return XCTFail("Expected missingFile, got \(error)")
+            }
+        }
+    }
+
+    func testAnUnreadablePreMigrationCopyReportsWhy() throws {
+        let backups = BackupStore(directory: directory.appendingPathComponent("UnreadableBackups", isDirectory: true))
+        let snapshot = directory.appendingPathComponent("Main-1700000001.sqlite")
+        try Data("not a database".utf8).write(to: snapshot)
+
+        XCTAssertThrowsError(try backups.writeBackup(fromSnapshotAt: snapshot, createdAt: .now, mainCurrency: nil)) { error in
+            XCTAssertFalse(error is StoreSnapshot.SnapshotError, "The read error should come through, not a model mismatch")
+        }
+    }
+
+    func testFailedCopyReadsCountOnlyForTheirBuild() {
+        XCTAssertEqual(BackupManager.failedAttempts(nil, build: "3.1.4+23"), 0)
+        XCTAssertEqual(BackupManager.failedAttempts("3.1.4+23:2", build: "3.1.4+23"), 2)
+        XCTAssertEqual(BackupManager.failedAttempts("3.1.3+32:3", build: "3.1.4+23"), 0)
+        XCTAssertEqual(BackupManager.failedAttempts("garbage", build: "3.1.4+23"), 0)
+    }
+
     // Models 2 onward have MainBudget; model 3 added a currency to transactions, model 4 one to templates,
     // and model 5 rollover to both budget entities.
     private var modelTwo: NSManagedObjectModel? {

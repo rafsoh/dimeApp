@@ -303,11 +303,18 @@ struct LogView: View {
 
     var searchCapsule: some View {
         HStack(spacing: 0) {
-            Image(systemName: "magnifyingglass")
-                .font(.app(.body, weight: .semibold))
-                .foregroundColor(Color.PrimaryText)
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
+            // The icon is the button itself. A clear button laid over the glass capsule went unanswered for
+            // at least one person on iOS 26.3, leaving pull-down as the only way into search.
+            Button(action: startSearch) {
+                Image(systemName: "magnifyingglass")
+                    .font(.app(.body, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Search")
+            .accessibilityHidden(searchMode)
 
             ZStack(alignment: .leading) {
                 if searchQuery.isEmpty {
@@ -327,6 +334,7 @@ struct LogView: View {
                     .accessibilityLabel("Search")
             }
             .disabled(!searchMode)
+            .allowsHitTesting(searchMode)
             .opacity(searchFieldVisible ? 1 : 0)
 
             if searchMode && !searchQuery.isEmpty {
@@ -348,16 +356,6 @@ struct LogView: View {
         .frame(minWidth: 44, maxWidth: searchMode ? .infinity : 44, alignment: .leading)
         .clipShape(Capsule())
         .glassCapsule(interactive: false)
-        .overlay {
-            if !searchMode {
-                Button(action: startSearch) {
-                    Color.clear
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Search")
-            }
-        }
         .pullToSearchScale(pullToSearch)
     }
 

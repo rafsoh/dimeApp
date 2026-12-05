@@ -517,13 +517,9 @@ extension BackupStore {
     /// Settings › Backups can bring back what it holds. People updating from 2.1.3 have no other copy: Dime only
     /// started writing backups in 3.0. Returns nil when the copy has no transactions. Not on the main thread.
     func writeBackup(fromSnapshotAt snapshotURL: URL, createdAt date: Date, mainCurrency: String?) throws -> BackupSummary? {
-        let models = StoreSnapshot.modelVersions()
-        guard let model = StoreSnapshot.sourceModel(forStoreAt: snapshotURL, among: models) else {
-            throw StoreSnapshot.SnapshotError.unknownSourceModel
-        }
-
         // Read from a scratch copy, so the kept copy is never opened for writing, and a write-ahead-log file
-        // doesn't need its shared-memory file to be opened.
+        // doesn't need its shared-memory file to be opened. That includes reading its model: the metadata used
+        // to be read from the kept copy itself, which failed with no error to show for it (DIME-IOS-2J).
         let fileManager = FileManager.default
         let scratch = fileManager.temporaryDirectory.appendingPathComponent("snapshot-\(UUID().uuidString).sqlite")
         let suffixes = ["", "-wal", "-shm"]
@@ -533,11 +529,21 @@ extension BackupStore {
             }
         }
 
+        guard fileManager.fileExists(atPath: snapshotURL.path) else {
+            throw StoreSnapshot.SnapshotError.missingFile
+        }
+
         for suffix in suffixes {
             let source = URL(fileURLWithPath: snapshotURL.path + suffix)
             if fileManager.fileExists(atPath: source.path) {
                 try fileManager.copyItem(at: source, to: URL(fileURLWithPath: scratch.path + suffix))
             }
+        }
+
+        // Thrown as is, so a report says why the copy can't be read rather than only that no model matched.
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(ofType: NSSQLiteStoreType, at: scratch)
+        guard let model = StoreSnapshot.modelVersions().first(where: { $0.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata) }) else {
+            throw StoreSnapshot.SnapshotError.unknownSourceModel
         }
 
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
@@ -683,6 +689,10 @@ final class BackupManager: ObservableObject {
     private static let importedSnapshotsKey = "backups.importedSnapshots"
     /// File names of the backups written from those copies.
     private static let copyBackupsKey = "backups.fromPreMigrationCopies"
+    /// Failed reads of a copy, by file name, as "<build>:<count>". A copy that keeps failing is left alone for the
+    /// rest of that build rather than read again at every launch; the next build tries it afresh.
+    private static let snapshotFailuresKey = "backups.snapshotImportFailures"
+    private static let snapshotAttemptsPerBuild = 3
 
     private let dataController: DataController
     private let store: BackupStore
@@ -880,8 +890,21 @@ final class BackupManager: ObservableObject {
             return
         }
 
+        #if os(iOS)
+        // Launched in the background while the iPhone is locked (a sync push, say), the copies can't be read.
+        // That isn't a failure, so wait for a launch that can.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            return
+        }
+        #endif
+
         let imported = Set(defaults?.stringArray(forKey: Self.importedSnapshotsKey) ?? [])
-        let pending = StoreSnapshot.list(in: StoreSnapshot.directory(forStoreAt: storeURL)).filter { !imported.contains($0.lastPathComponent) }
+        let build = Self.currentBuild
+        let failures = defaults?.dictionary(forKey: Self.snapshotFailuresKey) as? [String: String] ?? [:]
+        let pending = StoreSnapshot.list(in: StoreSnapshot.directory(forStoreAt: storeURL)).filter {
+            !imported.contains($0.lastPathComponent)
+                && Self.failedAttempts(failures[$0.lastPathComponent], build: build) < Self.snapshotAttemptsPerBuild
+        }
 
         guard !pending.isEmpty else {
             return
@@ -891,6 +914,7 @@ final class BackupManager: ObservableObject {
 
         DispatchQueue.global(qos: .utility).async { [store] in
             var done: [String] = []
+            var failed: [String] = []
             var written: [BackupSummary] = []
 
             for snapshot in pending {
@@ -901,10 +925,18 @@ final class BackupManager: ObservableObject {
                         }
                         done.append(snapshot.lastPathComponent)
                     } catch {
-                        // Tried again at the next launch; reported once per version.
+                        failed.append(snapshot.lastPathComponent)
+                        // Tried again at the next launch, a few times per build; reported once per version.
+                        let wal = URL(fileURLWithPath: snapshot.path + "-wal")
                         DataIntegrityLog.captureOnce(
                             key: "snapshot-import-failed",
                             message: "Reading a pre-migration copy failed",
+                            numbers: [
+                                "kilobytes": Self.fileSize(of: snapshot) / 1024,
+                                "walKilobytes": Self.fileSize(of: wal) / 1024,
+                                "copies": pending.count,
+                                "modelVersions": StoreSnapshot.modelVersions().count
+                            ],
                             chainOf: error
                         )
                     }
@@ -912,6 +944,14 @@ final class BackupManager: ObservableObject {
             }
 
             DispatchQueue.main.async {
+                var failures = self.defaults?.dictionary(forKey: Self.snapshotFailuresKey) as? [String: String] ?? [:]
+                for name in failed {
+                    failures[name] = "\(build):\(Self.failedAttempts(failures[name], build: build) + 1)"
+                }
+                for name in done {
+                    failures[name] = nil
+                }
+                self.defaults?.set(failures, forKey: Self.snapshotFailuresKey)
                 self.defaults?.set(Array(imported.union(done)), forKey: Self.importedSnapshotsKey)
                 let copyBackups = Set(self.defaults?.stringArray(forKey: Self.copyBackupsKey) ?? []).union(written.map(\.url.lastPathComponent))
                 self.defaults?.set(Array(copyBackups), forKey: Self.copyBackupsKey)
@@ -927,6 +967,24 @@ final class BackupManager: ObservableObject {
                 }
             }
         }
+    }
+
+    private static var currentBuild: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "?")+\(info?["CFBundleVersion"] as? String ?? "?")"
+    }
+
+    /// Failed reads recorded in `build`, from an entry written as "<build>:<count>". An entry from another build counts as none.
+    static func failedAttempts(_ entry: String?, build: String) -> Int {
+        guard let entry, let separator = entry.lastIndex(of: ":"), entry[..<separator] == build else {
+            return 0
+        }
+
+        return Int(entry[entry.index(after: separator)...]) ?? 0
+    }
+
+    private static func fileSize(of url: URL) -> Int {
+        ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
     }
 
     /// From the copy's name, Main-<seconds>.sqlite, or else the file's creation date.
