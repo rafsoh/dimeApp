@@ -105,7 +105,7 @@ struct CustomTabBar: View {
             .accessibilityLabel("Add New Transaction")
             .modifier(ScanReceiptAccessibilityAction(isAvailable: scanReceipts && ReceiptScanner.shared.canScan, action: scanReceipt))
 
-            TabButton(image: "Budget", zoomed: isZoomed, currentTab: $currentTab)
+            TabButton(image: "Budget", title: "Plan", zoomed: isZoomed, currentTab: $currentTab)
 
             TabButton(image: "Settings", zoomed: isZoomed, currentTab: $currentTab)
         }
@@ -234,6 +234,8 @@ struct StaticButtonStyle: ButtonStyle {
 
 struct TabButton: View {
     var image: String
+    /// What VoiceOver calls the tab, when it isn't the image's name.
+    var title: String? = nil
     var zoomed: Bool
     @Binding var currentTab: String
 
@@ -253,7 +255,7 @@ struct TabButton: View {
                 .foregroundColor(currentTab == image ? Color.DarkIcon : Color.GreyIcon)
         }
         .buttonStyle(StaticButtonStyle())
-        .accessibilityLabel("\(image) tab")
+        .accessibilityLabel("\(title ?? image) tab")
         .accessibilityAddTraits(
             currentTab == image
                 ? [.isButton, .isSelected]
