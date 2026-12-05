@@ -82,7 +82,7 @@ struct BudgetView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(Color.PrimaryBackground)
-        .sheet(item: $newSavings) { target in
+        .diagnosedSheet("savingsEditor", item: $newSavings) { target in
             SavingsEditorView(target: target)
         }
         #if DEBUG
