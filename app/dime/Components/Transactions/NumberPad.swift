@@ -356,19 +356,6 @@ private extension View {
     }
 }
 
-func splitDouble(_ num: Double) -> [String] {
-    let formatter = NumberFormatter()
-    formatter.minimumFractionDigits = 0
-    formatter.maximumFractionDigits = 2
-    var str = formatter.string(from: NSNumber(value: num))!
-
-    if floor(num) == num {
-        str = String(format: "%.0f", num)
-    }
-
-    return str.map { String($0) }.filter { $0 != "." }
-}
-
 struct NumberPadTextView: View {
     @Binding var price: Double
     @Binding var isEditingDecimal: Bool
@@ -395,10 +382,6 @@ struct NumberPadTextView: View {
     var currencyLayout: CurrencyLayout {
         CurrencyLayout.of(currencyCode ?? currency)
     }
-//
-//    var displayNumbers: [String] {
-//        return splitDouble(price)
-//    }
 
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
 

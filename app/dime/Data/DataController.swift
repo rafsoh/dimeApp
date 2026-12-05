@@ -4588,11 +4588,7 @@ struct LineGraphDataPoint: Equatable {
     }
 
     var amountString: String {
-        if abs(amount) < 1000 {
-            return String(format: "%.2f", amount)
-        } else {
-            return String(format: "%.0f", amount)
-        }
+        amount.formatted(.number.precision(.fractionLength(abs(amount) < 1000 ? 2 : 0)))
     }
 }
 
