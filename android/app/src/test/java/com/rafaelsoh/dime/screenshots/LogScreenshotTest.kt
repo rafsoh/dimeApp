@@ -6,6 +6,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelsoh.dime.data.db.Transaction
+import com.rafaelsoh.dime.domain.TimeFrame
 import com.rafaelsoh.dime.ui.home.CustomTabBar
 import com.rafaelsoh.dime.ui.home.Tab
 import com.rafaelsoh.dime.ui.log.LogContent
@@ -40,7 +41,7 @@ class LogScreenshotTest {
         val scheme = mutableStateOf(ColourScheme.Light)
         compose.setContent {
             CompositionLocalProvider(LocalGlassBlurEnabled provides false) {
-                DimeTheme(scheme.value) { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Week)) }
+                DimeTheme(scheme.value) { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Week)) }
             }
         }
         compose.onNodeWithContentDescription("Filter").performClick()
@@ -95,5 +96,5 @@ class LogScreenshotTest {
     fun byAccount() = screenshot("log-filter-account") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Account, accountId = Samples.savings.id)) }
 
     @Test
-    fun byMonth() = screenshot("log-filter-month") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Month)) }
+    fun byMonth() = screenshot("log-filter-month") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Month)) }
 }

@@ -107,6 +107,7 @@
 "Search by note, category, amount or date" = "Cerca per nota, categoria, import o data";
 "all entries" = "tots els apunts";
 "by type" = "per tipus";
+"by date" = "per data";
 "by day" = "per dia";
 "by week" = "per setmana";
 "by month" = "per mes";

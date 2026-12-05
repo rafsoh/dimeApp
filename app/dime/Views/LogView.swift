@@ -13,6 +13,8 @@ import SwiftUI
 struct LogView: View {
     // Only tells whether there are any transactions, so their values aren't loaded.
     @FetchRequest(fetchRequest: Transaction.identifiersOnlyRequest) private var transactions: FetchedResults<Transaction>
+    @FetchRequest(fetchRequest: LogView.dateBoundaryRequest(ascending: true)) private var firstDatedTransaction: FetchedResults<Transaction>
+    @FetchRequest(fetchRequest: LogView.dateBoundaryRequest(ascending: false)) private var lastLoggedTransaction: FetchedResults<Transaction>
     @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
 
     @ObservedObject var dataController = DataController.shared
@@ -65,9 +67,43 @@ struct LogView: View {
     // filters
     @State var categoryFilter: CategorySlice?
     @State var accountFilter: AccountChoice = .main
-    @State var dateFilter = Date.now
-    @State var weekFilter = Date.now
-    @State var monthFilter = Date.now
+    @State private var dateFrame = ChartTimeFrame.day
+    @State private var dateStart: Date?
+    @AppStorage("firstWeekday", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstWeekday = 0
+
+    private static func dateBoundaryRequest(ascending: Bool) -> NSFetchRequest<Transaction> {
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = ascending
+            ? NSPredicate(format: "%K != nil", #keyPath(Transaction.date))
+            : NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: ascending)]
+        request.fetchLimit = 1
+        return request
+    }
+
+    private var dateFrameSelection: Binding<ChartTimeFrame> {
+        Binding {
+            dateFrame
+        } set: { frame in
+            guard frame != dateFrame else { return }
+            dateStart = nil
+            dateFrame = frame
+        }
+    }
+
+    private func datePeriodBounds() -> ClosedRange<Date> {
+        let now = Date.now
+        let latestDate = dateFrame == .day ? now : lastLoggedTransaction.first?.date ?? now
+        let latest = InsightsPeriod.start(containing: latestDate, type: dateFrame.periodType, firstDayOfMonth: 1)
+        guard let first = firstDatedTransaction.first?.date else { return latest...latest }
+        let earliest = InsightsPeriod.start(containing: first, type: dateFrame.periodType, firstDayOfMonth: 1)
+        return min(earliest, latest)...latest
+    }
+
+    private func selectedDatePeriod(in bounds: ClosedRange<Date>) -> InsightsPeriod {
+        let start = dateStart ?? bounds.upperBound
+        return InsightsPeriod(type: dateFrame.periodType, start: min(max(start, bounds.lowerBound), bounds.upperBound))
+    }
     @State private var entryKind: EntryKind = .expense
 
     @Binding var launchSearch: Bool
@@ -85,7 +121,7 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
+                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, datePeriod: filter == .date ? selectedDatePeriod(in: datePeriodBounds()) : nil, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
@@ -198,12 +234,8 @@ struct LogView: View {
                         filterTagView(text: "filter-tag-category")
                     case .account:
                         filterTagView(text: "filter-tag-account")
-                    case .day:
-                        filterTagView(text: "filter-tag-day")
-                    case .week:
-                        filterTagView(text: "filter-tag-week")
-                    case .month:
-                        filterTagView(text: "filter-tag-month")
+                    case .date:
+                        filterTagView(text: "by date")
                     case .recurring:
                         filterTagView(text: "filter-tag-recurring")
                     case .type:
@@ -318,12 +350,18 @@ struct LogView: View {
             CategoryStepperView(categoryFilter: $categoryFilter)
         case .account:
             AccountFilterView(account: $accountFilter)
-        case .day:
-            DateStepperView(date: $dateFilter)
-        case .week:
-            WeekStepperView(showingDate: $weekFilter)
-        case .month:
-            MonthStepperView(showingDate: $monthFilter)
+        case .date:
+            let bounds = datePeriodBounds()
+            DatePeriodBar(
+                selection: dateFrameSelection,
+                options: ChartTimeFrame.allCases,
+                period: selectedDatePeriod(in: bounds),
+                earliestStart: bounds.lowerBound,
+                latestStart: bounds.upperBound,
+                onSelectStart: { dateStart = $0 }
+            )
+            .onChange(of: firstWeekday) { _ in dateStart = nil }
+            .onDisappear { dateStart = nil }
         case .type:
             LogEntryKindPicker(selection: $entryKind, showsIncome: incomeTracking)
         case .all, .recurring, .upcoming:
@@ -449,9 +487,7 @@ struct LogListContent: View, Equatable {
     let filter: FilterType
     let category: CategorySlice?
     let account: AccountChoice
-    let date: Date
-    let week: Date
-    let month: Date
+    let datePeriod: InsightsPeriod?
     let entryKind: EntryKind
     let showCents: Bool
     /// Insights and upcoming rows fetch in their bodies, so bump this on every store
@@ -464,7 +500,7 @@ struct LogListContent: View, Equatable {
                 LogInsightsView(showCents: showCents, dataVersion: dataVersion)
             }
 
-            TransactionsList(filter: filter, category: category, account: account, date: date, week: week, month: month, entryKind: entryKind)
+            TransactionsList(filter: filter, category: category, account: account, datePeriod: datePeriod, entryKind: entryKind)
                 .zIndex(0)
                 .padding(.horizontal, 20)
         }
@@ -1108,9 +1144,7 @@ struct TransactionsList: View {
     var filter: FilterType
     var category: CategorySlice?
     var account: AccountChoice
-    var date: Date
-    var week: Date
-    var month: Date
+    var datePeriod: InsightsPeriod?
     var entryKind: EntryKind
 
     @AppStorage("showUpcomingTransactions", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showUpcoming: Bool = true
@@ -1138,12 +1172,14 @@ struct TransactionsList: View {
                 FilteredCategoryView(category: category)
             case .account:
                 FilteredAccountView(account: account)
-            case .day:
-                FilteredDateView(date: date)
-            case .week:
-                FilteredInsightsView(startDate: week, type: 1)
-            case .month:
-                FilteredInsightsView(startDate: month, type: 2)
+            case .date:
+                if let datePeriod {
+                    if datePeriod.type == ChartTimeFrame.day.periodType {
+                        FilteredDateView(date: datePeriod.start)
+                    } else {
+                        FilteredInsightsView(period: datePeriod)
+                    }
+                }
             case .recurring:
                 FilteredRecurringView()
             case .type:
@@ -2316,195 +2352,6 @@ struct CategoryStepperView: View {
 
     init(categoryFilter: Binding<CategorySlice?>?) {
         _categoryFilter = categoryFilter ?? Binding.constant(nil)
-    }
-}
-
-struct DateStepperView: View {
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day)
-    ]) private var transactions: FetchedResults<Transaction>
-
-    @Binding var date: Date
-    var endDate: Date {
-        if transactions.isEmpty {
-            return Date.now
-        } else {
-            return transactions[0].day ?? Date.now
-        }
-    }
-
-    let currentDate = Calendar.current.date(bySettingHour: 0, minute: 0, second: 0, of: Date.now) ?? Date.now
-
-    func dateString(_ date: Date) -> String {
-        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
-    }
-
-    func shifted(by days: Int) -> Date? {
-        guard let shifted = Calendar.current.date(byAdding: .day, value: days, to: date) else { return nil }
-        guard days == 0 || (shifted >= endDate && shifted <= currentDate) else { return nil }
-        return shifted
-    }
-
-    var body: some View {
-        GlassStepperCapsule(
-            accessibilityTitle: String(localized: "showing transactions on \(dateString(date))"),
-            previousLabel: "Previous day",
-            nextLabel: "Next day"
-        ) { offset in
-            shifted(by: offset).map(dateString)
-        } onStep: { offset in
-            if let shifted = shifted(by: offset) {
-                date = shifted
-            }
-        }
-        .onAppear {
-            date = currentDate
-        }
-    }
-}
-
-struct WeekStepperView: View {
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day)
-    ]) private var transactions: FetchedResults<Transaction>
-
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day, order: .reverse)
-    ], predicate: NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactionsReversed: FetchedResults<Transaction>
-
-    @Binding var showingDate: Date
-    var endDate: Date {
-        if transactions.isEmpty {
-            return Date.now
-        } else {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.firstWeekday = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstWeekday") ?? 0
-            calendar.minimumDaysInFirstWeek = 4
-
-            let date = transactions[0].day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: date)
-
-            return calendar.date(from: dateComponents) ?? Date.now
-        }
-    }
-
-    @State var startDate = Date.now
-
-    func dateString(_ weekStart: Date) -> String {
-        let dateFormatter = CachedFormatter.date(template: "dMMM")
-
-        let endComponents = DateComponents(day: 7, second: -1)
-        let endWeekDate = Calendar.current.date(byAdding: endComponents, to: weekStart) ?? Date.now
-
-        return String(localized: "\(dateFormatter.string(from: weekStart)) – \(dateFormatter.string(from: endWeekDate))")
-    }
-
-    func shifted(by weeks: Int) -> Date? {
-        guard let shifted = Calendar.current.date(byAdding: .day, value: 7 * weeks, to: showingDate) else { return nil }
-        guard weeks == 0 || (shifted >= endDate && shifted <= startDate) else { return nil }
-        return shifted
-    }
-
-    var accessibilityDateString: String {
-        let dateFormatter = CachedFormatter.date(template: "dMMM")
-
-        let endComponents = DateComponents(day: 7, second: -1)
-        let endWeekDate = Calendar.current.date(byAdding: endComponents, to: showingDate) ?? Date.now
-
-        return String(localized: "showing transactions from \(dateFormatter.string(from: showingDate)) to \(dateFormatter.string(from: endWeekDate))")
-    }
-
-    var body: some View {
-        GlassStepperCapsule(
-            accessibilityTitle: accessibilityDateString,
-            previousLabel: "Previous week",
-            nextLabel: "Next week"
-        ) { offset in
-            shifted(by: offset).map(dateString)
-        } onStep: { offset in
-            if let shifted = shifted(by: offset) {
-                showingDate = shifted
-            }
-        }
-        .onAppear {
-            var calendar = Calendar(identifier: .gregorian)
-
-            calendar.firstWeekday = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstWeekday") ?? 0
-            calendar.minimumDaysInFirstWeek = 4
-
-            // Every transaction can be in the future (upcoming or recurring), leaving none before now.
-            let date = transactionsReversed.first?.day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: date)
-
-            startDate = calendar.date(from: dateComponents) ?? Date.now
-
-            showingDate = startDate
-        }
-    }
-}
-
-struct MonthStepperView: View {
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day)
-    ]) private var transactions: FetchedResults<Transaction>
-
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day, order: .reverse)
-    ], predicate: NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactionsReversed: FetchedResults<Transaction>
-
-    @Binding var showingDate: Date
-    var endDate: Date {
-        if transactions.isEmpty {
-            return Date.now
-        } else {
-            let calendar = Calendar(identifier: .gregorian)
-
-            let date = transactions[0].day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.month, .year], from: date)
-
-            return calendar.date(from: dateComponents) ?? Date.now
-        }
-    }
-
-    @State var startDate = Date.now
-
-    func dateString(_ month: Date) -> String {
-        CachedFormatter.date(template: "MMMyyyy").string(from: month)
-    }
-
-    func shifted(by months: Int) -> Date? {
-        guard let shifted = Calendar.current.date(byAdding: .month, value: months, to: showingDate) else { return nil }
-        guard months == 0 || (shifted >= endDate && shifted <= startDate) else { return nil }
-        return shifted
-    }
-
-    var body: some View {
-        GlassStepperCapsule(
-            accessibilityTitle: String(localized: "showing transactions in \(dateString(showingDate))"),
-            previousLabel: "Previous month",
-            nextLabel: "Next month"
-        ) { offset in
-            shifted(by: offset).map(dateString)
-        } onStep: { offset in
-            if let shifted = shifted(by: offset) {
-                showingDate = shifted
-            }
-        }
-        .onAppear {
-            let calendar = Calendar(identifier: .gregorian)
-
-            // Every transaction can be in the future (upcoming or recurring), leaving none before now.
-            let date = transactionsReversed.first?.day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.month, .year], from: date)
-
-            startDate = calendar.date(from: dateComponents) ?? Date.now
-
-            showingDate = startDate
-        }
     }
 }
 

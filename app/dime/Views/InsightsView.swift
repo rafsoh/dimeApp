@@ -18,7 +18,6 @@ struct InsightsView: View {
         SortDescriptor(\.day)
     ]) private var transactions: FetchedResults<Transaction>
 
-    @State private var showTimeMenu = false
     @AppStorage("chartTimeFrame", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var chartType = 1
     @AppStorage("firstDayOfMonth", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var firstDayOfMonth: Int = 1
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
@@ -37,8 +36,6 @@ struct InsightsView: View {
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountSymbol = ""
     @State private var showAccountMenu = false
-    @State private var periodMenuWidth: CGFloat = 0
-    @State private var isScrubbingPeriod = false
 
     var accountChoices: [AccountChoice] {
         [.main] + accounts.map(AccountChoice.account)
@@ -51,15 +48,11 @@ struct InsightsView: View {
 
     private let didSave = NSManagedObjectContext.recordsDidSave
 
-    var chartTypeString: String {
-        if chartType == 1 {
-            return "week"
-        } else if chartType == 2 {
-            return "month"
-        } else if chartType == 3 {
-            return "year"
-        } else {
-            return ""
+    var timeFrame: Binding<ChartTimeFrame> {
+        Binding {
+            ChartTimeFrame.insightsOptions.first { $0.periodType == chartType } ?? .week
+        } set: { frame in
+            chartType = frame.periodType
         }
     }
 
@@ -163,31 +156,14 @@ struct InsightsView: View {
                 }
                 .tabBarClearance()
                 .floatingAboveTabBar {
-                    // When on the left, which period on the right: the time frame sits beside the dates it steps through.
-                    HStack(spacing: 8) {
-                        periodMenu
-                            .background(GeometryReader { proxy in
-                                Color.clear
-                                    .onAppear { periodMenuWidth = proxy.size.width }
-                                    .onChange(of: proxy.size.width) { periodMenuWidth = $0 }
-                            })
-                            .opacity(isScrubbingPeriod ? 0 : 1)
-                            .animation(.easeInOut(duration: 0.2), value: isScrubbingPeriod)
-
-                        GlassStepperCapsule(
-                            reservedWidth: periodMenuWidth + 8,
-                            previousLabel: period.previousLabel,
-                            nextLabel: period.nextLabel
-                        ) { offset in
-                            let shifted = period.shifted(by: offset)
-                            guard offset == 0 || (shifted.start >= earliestStart && shifted.start <= currentStart) else { return nil }
-                            return shifted.title
-                        } onStep: { offset in
-                            step(by: offset)
-                        } onScrubbingChange: { scrubbing in
-                            isScrubbingPeriod = scrubbing
-                        }
-                    }
+                    DatePeriodBar(
+                        selection: timeFrame,
+                        options: ChartTimeFrame.insightsOptions,
+                        period: period,
+                        earliestStart: earliestStart,
+                        latestStart: currentStart,
+                        onSelectStart: { periodStart = $0 }
+                    )
                 }
             }
         }
@@ -307,36 +283,6 @@ struct InsightsView: View {
         .accessibilityLabel(Text("Account") + Text(", ") + Text(verbatim: name))
     }
 
-    /// A calendar button, since the stepper's dates already say whether it's a week, month or year.
-    var periodMenu: some View {
-        GlassIconButton(systemName: "calendar", accessibilityLabel: "Time frame") {
-            showTimeMenu = true
-        }
-        .accessibilityValue(Text(LocalizedStringKey(chartTypeString)))
-        .fixedSize()
-        .popover(present: $showTimeMenu, attributes: {
-            $0.position = .absolute(
-                originAnchor: .topLeft,
-                popoverAnchor: .bottomLeft
-            )
-            $0.rubberBandingMode = .none
-            $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
-            $0.presentation.animation = .easeInOut(duration: 0.2)
-            $0.dismissal.animation = .easeInOut(duration: 0.3)
-            $0.dismissesOnTapOutside($showTimeMenu)
-        }) {
-            ChartTimePickerView(showMenu: $showTimeMenu)
-        }
-    }
-
-    func step(by value: Int) {
-        let next = period.shifted(by: value).start
-        guard next >= earliestStart && next <= currentStart else { return }
-
-        withAnimation(.easeInOut(duration: 0.2)) {
-            periodStart = next
-        }
-    }
 }
 
 // MARK: - Account
@@ -378,7 +324,9 @@ struct InsightsPeriod: Equatable {
     }
 
     static func start(containing date: Date, type: Int, firstDayOfMonth: Int) -> Date {
-        if type == 1 {
+        if type == 0 {
+            return Calendar.current.startOfDay(for: date)
+        } else if type == 1 {
             let calendar = weekCalendar
             return calendar.date(from: calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: date)) ?? date
         } else if type == 2 {
@@ -398,7 +346,9 @@ struct InsightsPeriod: Equatable {
     }
 
     var component: Calendar.Component {
-        if type == 1 {
+        if type == 0 {
+            return .day
+        } else if type == 1 {
             return .weekOfYear
         } else if type == 2 {
             return .month
@@ -426,7 +376,9 @@ struct InsightsPeriod: Equatable {
     var title: String {
         let calendar = Calendar.current
 
-        if type == 1 {
+        if type == 0 {
+            return CachedFormatter.date(template: "dMMMyyyy").string(from: start)
+        } else if type == 1 {
             let last = calendar.date(byAdding: .day, value: 6, to: start) ?? start
             let endText = CachedFormatter.date(template: "dMMM").string(from: last)
 
@@ -452,7 +404,9 @@ struct InsightsPeriod: Equatable {
     }
 
     var previousLabel: LocalizedStringKey {
-        if type == 1 {
+        if type == 0 {
+            return "Previous day"
+        } else if type == 1 {
             return "Previous week"
         } else if type == 2 {
             return "Previous month"
@@ -462,7 +416,9 @@ struct InsightsPeriod: Equatable {
     }
 
     var nextLabel: LocalizedStringKey {
-        if type == 1 {
+        if type == 0 {
+            return "Next day"
+        } else if type == 1 {
             return "Next week"
         } else if type == 2 {
             return "Next month"
@@ -2732,99 +2688,91 @@ struct FilteredInsightsView: View {
         }
     }
 
-    init(startDate: Date, income: Bool? = nil, type: Int) {
-        self.type = type
+    init(period: InsightsPeriod) {
+        type = period.type
 
-        let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), startDate as CVarArg)
-
-        let endPredicate: NSPredicate
-
-        var calendar = Calendar(identifier: .gregorian)
-
-        calendar.firstWeekday = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.integer(forKey: "firstWeekday")
-        calendar.minimumDaysInFirstWeek = 4
-
-        if type == 1 {
-            if calendar.isDate(startDate, equalTo: Date.now, toGranularity: .weekOfYear) {
-                endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)
-            } else {
-                let next = calendar.date(byAdding: .day, value: 7, to: startDate) ?? Date.now
-                endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), next as CVarArg)
-            }
-        } else if type == 2 {
-            if calendar.isDate(startDate, equalTo: Date.now, toGranularity: .month) {
-                endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)
-            } else {
-                let next = calendar.date(byAdding: .month, value: 1, to: startDate) ?? Date.now
-                endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), next as CVarArg)
-            }
-        } else {
-            if calendar.isDate(startDate, equalTo: Date.now, toGranularity: .year) {
-                endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)
-            } else {
-                let next = calendar.date(byAdding: .year, value: 1, to: startDate) ?? Date.now
-                endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), next as CVarArg)
-            }
-        }
-
-        let andPredicate: NSCompoundPredicate
-
-        if let unwrappedIncome = income {
-            let incomePredicate = NSPredicate(format: "income = %d", unwrappedIncome)
-            andPredicate = NSCompoundPredicate(type: .and, subpredicates: [startPredicate, endPredicate, incomePredicate, TransferPredicate.excluded])
-
-        } else {
-            // Both legs of a transfer: ListView shows each transfer once.
-            andPredicate = NSCompoundPredicate(type: .and, subpredicates: [startPredicate, endPredicate])
-        }
+        let predicate = NSPredicate(
+            format: "%K >= %@ AND %K < %@",
+            #keyPath(Transaction.date), period.start as CVarArg,
+            #keyPath(Transaction.date), period.queryEnd as CVarArg
+        )
 
         _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
-        ], predicate: andPredicate)
+        ], predicate: predicate)
     }
 }
 
-struct ChartTimePickerView: View {
-    @State var timeframe = ChartTimeFrame.week
-    @Binding var showMenu: Bool
+struct DatePeriodBar: View {
+    @Binding var selection: ChartTimeFrame
+    let options: [ChartTimeFrame]
+    let period: InsightsPeriod
+    let earliestStart: Date
+    let latestStart: Date
+    let onSelectStart: (Date) -> Void
 
-    @AppStorage("chartTimeFrame", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var chartType = 1
+    @State private var showMenu = false
+    @State private var menuWidth: CGFloat = 0
+    @State private var isScrubbing = false
+
+    private func shifted(by offset: Int) -> InsightsPeriod? {
+        let shifted = period.shifted(by: offset)
+        guard offset == 0 || (shifted.start >= earliestStart && shifted.start <= latestStart) else { return nil }
+        return shifted
+    }
 
     var body: some View {
-        GlassPopoverMenu {
-            ForEach(ChartTimeFrame.allCases, id: \.self) { time in
-                GlassPopoverRow(LocalizedStringKey(time.rawValue), isSelected: time == timeframe) {
-                    if timeframe == time {
-                        showMenu = false
-                    } else {
-                        withAnimation(.easeIn(duration: 0.15)) {
-                            timeframe = time
-                        }
+        HStack(spacing: 8) {
+            periodMenu
+                .background(GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { menuWidth = proxy.size.width }
+                        .onChange(of: proxy.size.width) { menuWidth = $0 }
+                })
+                .opacity(isScrubbing ? 0 : 1)
+                .allowsHitTesting(!isScrubbing)
+                .accessibilityHidden(isScrubbing)
+                .animation(.easeInOut(duration: 0.2), value: isScrubbing)
 
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                            showMenu = false
-                        }
+            GlassStepperCapsule(
+                reservedWidth: menuWidth + 8,
+                previousLabel: period.previousLabel,
+                nextLabel: period.nextLabel
+            ) { offset in
+                shifted(by: offset)?.title
+            } onStep: { offset in
+                guard let shifted = shifted(by: offset) else { return }
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    onSelectStart(shifted.start)
+                }
+            } onScrubbingChange: { scrubbing in
+                isScrubbing = scrubbing
+            }
+        }
+    }
+
+    private var periodMenu: some View {
+        GlassIconButton(systemName: "calendar", accessibilityLabel: "Time frame") {
+            showMenu = true
+        }
+        .accessibilityValue(Text(LocalizedStringKey(selection.rawValue)))
+        .fixedSize()
+        .popover(present: $showMenu, attributes: {
+            $0.position = .absolute(originAnchor: .topLeft, popoverAnchor: .bottomLeft)
+            $0.rubberBandingMode = .none
+            $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
+            $0.presentation.animation = .easeInOut(duration: 0.2)
+            $0.dismissal.animation = .easeInOut(duration: 0.3)
+            $0.dismissesOnTapOutside($showMenu)
+        }) {
+            GlassPopoverMenu {
+                ForEach(options, id: \.self) { frame in
+                    GlassPopoverRow(LocalizedStringKey(frame.rawValue), isSelected: frame == selection) {
+                        selection = frame
+                        showMenu = false
                     }
                 }
-            }
-        }
-        .onChange(of: timeframe) { _ in
-            if timeframe == .week {
-                chartType = 1
-            } else if timeframe == .month {
-                chartType = 2
-            } else if timeframe == .year {
-                chartType = 3
-            }
-        }
-        .onAppear {
-            if chartType == 1 {
-                timeframe = ChartTimeFrame.week
-            } else if chartType == 2 {
-                timeframe = ChartTimeFrame.month
-            } else if chartType == 3 {
-                timeframe = ChartTimeFrame.year
             }
         }
     }

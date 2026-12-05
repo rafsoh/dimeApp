@@ -106,6 +106,7 @@
 "Search by note, category, amount or date" = "Zoek op notitie, categorie, bedrag of datum";
 "all entries" = "alles";
 "by type" = "per soort";
+"by date" = "op datum";
 "by day" = "per dag";
 "by week" = "per week";
 "by month" = "per maand";
