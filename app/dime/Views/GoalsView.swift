@@ -35,9 +35,70 @@ enum PlanScreenshot {
 /// What the Budget tab shows.
 enum PlanSection: String, CaseIterable {
     case budgets, goals, debts
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .budgets:
+            return "Budgets"
+        case .goals:
+            return "Goals"
+        case .debts:
+            return "Debts"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .budgets:
+            return "chart.pie"
+        case .goals:
+            return "target"
+        case .debts:
+            return "creditcard"
+        }
+    }
 }
 
-/// The Budget tab's header: the three pages, and New for the one showing.
+/// The Budget tab's three pages, from the header's capsule. Picks like Insights' account menu: the tick moves, then
+/// the menu closes.
+struct PlanSectionMenu: View {
+    let selected: PlanSection
+    @Binding var showMenu: Bool
+    let onSelect: (PlanSection) -> Void
+
+    @State private var picked: PlanSection?
+
+    var body: some View {
+        GlassPopoverMenu {
+            ForEach(PlanSection.allCases, id: \.self) { section in
+                GlassPopoverRow(section.title, systemImage: section.systemImage, isSelected: (picked ?? selected) == section) {
+                    pick(section)
+                }
+            }
+        }
+    }
+
+    func pick(_ section: PlanSection) {
+        guard section != (picked ?? selected) else {
+            showMenu = false
+            return
+        }
+
+        withAnimation(.easeIn(duration: 0.15)) {
+            picked = section
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            showMenu = false
+            withAnimation(.easeInOut(duration: 0.2)) {
+                onSelect(section)
+            }
+        }
+    }
+}
+
+/// The Budget tab's header: its title like Insights' and Settings', then a capsule that switches between the three
+/// pages, like Insights' account menu, and New for the one showing.
 struct PlanHeader: View {
     @Binding var section: PlanSection
     let onNew: () -> Void
@@ -47,26 +108,43 @@ struct PlanHeader: View {
     /// Everyday accounts, which New offers to make goals or debts.
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: AccountKind.everyday.predicate) private var accounts: FetchedResults<Account>
 
+    @State private var showSectionMenu = false
+
     var body: some View {
-        HStack(spacing: 12) {
-            GlassSegmentedPicker(selection: $section, options: [
-                (value: PlanSection.budgets, title: "Budgets"),
-                (value: PlanSection.goals, title: "Goals"),
-                (value: PlanSection.debts, title: "Debts")
-            ], segmentPadding: 12)
+        TabHeader("Budget") {
+            HStack(spacing: 8) {
+                sectionMenu
 
-            Spacer(minLength: 0)
-
-            if section == .budgets || accounts.isEmpty {
-                GlassIconButton(systemName: "plus", accessibilityLabel: newLabel, action: onNew)
-            } else {
-                newMenu
+                if section == .budgets || accounts.isEmpty {
+                    GlassIconButton(systemName: "plus", accessibilityLabel: newLabel, action: onNew)
+                } else {
+                    newMenu
+                }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .padding(.horizontal, 20)
-        .padding(.top, 20)
-        .padding(.bottom, 12)
+    }
+
+    /// Budgets, Goals or Debts, and a menu of the three.
+    var sectionMenu: some View {
+        GlassCapsuleButton(section.title, trailingSystemImage: "chevron.up.chevron.down") {
+            showSectionMenu = true
+        }
+        .fixedSize()
+        .popover(present: $showSectionMenu, attributes: {
+            $0.position = .absolute(
+                originAnchor: .bottomRight,
+                popoverAnchor: .topRight
+            )
+            $0.rubberBandingMode = .none
+            $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
+            $0.presentation.animation = .easeInOut(duration: 0.2)
+            $0.dismissal.animation = .easeInOut(duration: 0.3)
+            $0.dismissesOnTapOutside($showSectionMenu)
+        }) {
+            PlanSectionMenu(selected: section, showMenu: $showSectionMenu) { picked in
+                section = picked
+            }
+        }
     }
 
     /// New, or an account the user already has, made a goal or debt.
