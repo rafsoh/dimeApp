@@ -119,6 +119,7 @@ struct QuickAddProvider: TimelineProvider {
     }
 
     private func loadItems() -> [QuickAddItem] {
+        DataController.shared.refreshRecordsForWidget()
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let mainCurrency = CurrencyConverter.currentMainCurrency()
         let showCents = defaults?.object(forKey: "showCents") as? Bool ?? true

@@ -82,6 +82,7 @@ struct SavingsWidgetProvider: AppIntentTimelineProvider {
     @MainActor
     private func item(for configuration: SavingsWidgetIntent) -> SavingsWidgetItem? {
         let dataController = DataController.shared
+        dataController.refreshRecordsForWidget()
 
         let account: Account?
         if let chosen = configuration.account {
