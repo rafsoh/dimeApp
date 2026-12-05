@@ -541,6 +541,7 @@
 "Net" = "خالص";
 "Top categories" = "اہم زمرے";
 "Largest expenses" = "سب سے بڑے اخراجات";
+"Largest income" = "سب سے بڑی آمدنی";
 "%lld%% of spending" = "خرچ کا %lld%%";
 "of spending" = "خرچ کا";
 "of income" = "آمدنی کا";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld فیصد کمی";
 "Average" = "اوسط";
 "Largest Expenses" = "سب سے بڑے اخراجات";
+"Largest Income" = "سب سے بڑی آمدنی";
 "Cash flow" = "نقد کا بہاؤ";
 "your monthly average" = "آپ کی ماہانہ اوسط";
 "your daily average" = "آپ کی روزانہ اوسط";

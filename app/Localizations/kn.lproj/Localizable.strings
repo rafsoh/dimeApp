@@ -541,6 +541,7 @@
 "Net" = "ನಿವ್ವಳ";
 "Top categories" = "ಪ್ರಮುಖ ವರ್ಗಗಳು";
 "Largest expenses" = "ಅತಿ ದೊಡ್ಡ ಖರ್ಚುಗಳು";
+"Largest income" = "ಅತಿ ದೊಡ್ಡ ಆದಾಯಗಳು";
 "%lld%% of spending" = "ಖರ್ಚಿನ %lld%%";
 "of spending" = "ಖರ್ಚಿನ";
 "of income" = "ಆದಾಯದ";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld ಶೇಕಡಾ ಇಳಿಕೆ";
 "Average" = "ಸರಾಸರಿ";
 "Largest Expenses" = "ಅತಿ ದೊಡ್ಡ ಖರ್ಚುಗಳು";
+"Largest Income" = "ಅತಿ ದೊಡ್ಡ ಆದಾಯಗಳು";
 "Cash flow" = "ನಗದು ಹರಿವು";
 "your monthly average" = "ನಿಮ್ಮ ಮಾಸಿಕ ಸರಾಸರಿ";
 "your daily average" = "ನಿಮ್ಮ ದೈನಂದಿನ ಸರಾಸರಿ";

@@ -541,6 +541,7 @@
 "Net" = "शुद्ध";
 "Top categories" = "मुख्य श्रेणियाँ";
 "Largest expenses" = "सबसे बड़े ख़र्च";
+"Largest income" = "सबसे बड़ी आय";
 "%lld%% of spending" = "ख़र्च का %lld%%";
 "of spending" = "ख़र्च का";
 "of income" = "आय का";
@@ -858,6 +859,7 @@
 "down %lld percent" = "%lld प्रतिशत नीचे";
 "Average" = "औसत";
 "Largest Expenses" = "सबसे बड़े ख़र्च";
+"Largest Income" = "सबसे बड़ी आय";
 "Cash flow" = "कैश फ़्लो";
 "your monthly average" = "आपका मासिक औसत";
 "your daily average" = "आपका दैनिक औसत";

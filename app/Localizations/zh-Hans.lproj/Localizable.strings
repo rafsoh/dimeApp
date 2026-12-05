@@ -563,6 +563,7 @@
 "Net" = "结余";
 "Top categories" = "主要类别";
 "Largest expenses" = "最大支出";
+"Largest income" = "最大收入";
 "%lld%% of spending" = "占支出 %lld%%";
 "of spending" = "支出占比";
 "of income" = "收入占比";
@@ -857,6 +858,7 @@
 "down %lld percent" = "下降百分之%lld";
 "Average" = "平均";
 "Largest Expenses" = "最大支出";
+"Largest Income" = "最大收入";
 "Cash flow" = "现金流";
 "your monthly average" = "月均";
 "your daily average" = "日均";
