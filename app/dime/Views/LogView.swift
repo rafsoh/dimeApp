@@ -1191,9 +1191,13 @@ private struct LogCustomDatePicker: View {
     let isSearching: Bool
 
     @State private var expanded = false
-    @State private var editingStart = true
+    @State private var firstPick: Date?
     @Environment(\.floatingBarWidth) private var floatingBarWidth
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var visibleWeeks: Int { verticalSizeClass == .compact ? 2 : 4 }
+    private var calendarPadding: CGFloat { 12 }
 
     private var width: CGFloat {
         let available = (floatingBarWidth ?? UIScreen.main.bounds.width) - 32
@@ -1209,18 +1213,25 @@ private struct LogCustomDatePicker: View {
         return min(earliest, fiveYearsAgo, dates.lowerBound)...today
     }
 
-    private var endpoint: Binding<Date> {
+    private var calendarSelection: Binding<Date> {
         Binding {
-            editingStart ? dates.lowerBound : dates.upperBound
+            firstPick ?? dates.upperBound
         } set: { date in
             let day = Calendar.current.startOfDay(for: date)
-            if editingStart {
-                dates = day...max(day, dates.upperBound)
-                editingStart = false
+            if let firstPick {
+                dates = min(firstPick, day)...max(firstPick, day)
+                setExpanded(false)
             } else {
-                dates = min(day, dates.lowerBound)...day
+                firstPick = day
             }
         }
+    }
+
+    private func setExpanded(_ value: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
+            expanded = value
+        }
+        if !value { firstPick = nil }
     }
 
     private var title: String {
@@ -1233,47 +1244,49 @@ private struct LogCustomDatePicker: View {
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: expanded ? 28 : 22)
         VStack(spacing: 0) {
-            if expanded {
-                GlassSegmentedPicker(selection: $editingStart, options: [(true, "From"), (false, "To")])
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-
-                GlassDatePicker(
-                    selection: endpoint,
-                    in: selectableDates,
-                    highlightedRange: dates,
-                    visibleWeeks: verticalSizeClass == .compact ? 2 : 4
-                )
+            // The disappearing calendar fades inside a viewport that shrinks with the glass.
+            ZStack(alignment: .bottom) {
+                if expanded {
+                    GlassDatePicker(
+                        selection: calendarSelection,
+                        in: selectableDates,
+                        highlightedRange: firstPick.map { $0...$0 } ?? dates,
+                        visibleWeeks: visibleWeeks
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 8)
-                    .padding(.bottom, 8)
+                    .padding(.vertical, calendarPadding)
+                    .transition(reduceMotion ? .identity : .opacity.animation(.easeOut(duration: 0.1)))
+                }
             }
+            .frame(height: expanded ? GlassDatePicker.calendarHeight(visibleWeeks: visibleWeeks) + 2 * calendarPadding : 0, alignment: .bottom)
+            .clipped()
+            .allowsHitTesting(expanded)
+            .accessibilityHidden(!expanded)
 
             Button {
-                if !expanded { editingStart = true }
-                withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+                setExpanded(!expanded)
             } label: {
-                HStack(spacing: 8) {
-                    Text(title)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    Image(systemName: expanded ? "chevron.down" : "chevron.up")
-                        .font(.app(.caption, weight: .bold))
-                }
-                .font(.app(.body, weight: .semibold))
-                .foregroundStyle(Color.PrimaryText)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .contentShape(Rectangle())
+                Text(title)
+                    .font(.app(.body, weight: .semibold))
+                    .foregroundStyle(Color.PrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
         .frame(width: width)
-        .glassBackground(in: RoundedRectangle(cornerRadius: expanded ? 28 : 22), tint: .glassTint, interactive: !expanded)
+        .clipShape(shape)
+        .glassBackground(in: shape, tint: .glassTint, interactive: !expanded)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onChange(of: isSearching) { searching in
-            if searching { expanded = false }
+            if searching { setExpanded(false) }
         }
     }
 }

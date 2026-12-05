@@ -52,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -467,8 +466,12 @@ private fun CustomDatePicker(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var editingStart by remember { mutableStateOf(true) }
-    BackHandler(enabled = expanded) { expanded = false }
+    var firstPick by remember { mutableStateOf<LocalDate?>(null) }
+    val close = {
+        expanded = false
+        firstPick = null
+    }
+    BackHandler(enabled = expanded, onBack = close)
     val colors = Dime.colors
     val shape = RoundedCornerShape(if (expanded) 28.dp else 22.dp)
     val fullFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
@@ -484,40 +487,33 @@ private fun CustomDatePicker(
             .glass(shape),
     ) {
         if (expanded) {
-            GlassSegmentedPicker(
-                editingStart,
-                listOf(true to t("From"), false to t("To")),
-                onSelect = { editingStart = it },
-                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-            )
             GlassDatePicker(
-                selection = (if (editingStart) dates.start else dates.endInclusive).atStartOfDay(),
+                selection = (firstPick ?: dates.endInclusive).atStartOfDay(),
                 today = allowedDays.endInclusive,
                 firstWeekday = firstWeekday,
                 onSelect = { selected ->
                     val date = selected.toLocalDate()
-                    if (editingStart) {
-                        onSelect(date..maxOf(date, dates.endInclusive))
-                        editingStart = false
+                    val first = firstPick
+                    if (first == null) {
+                        firstPick = date
                     } else {
-                        onSelect(minOf(date, dates.start)..date)
+                        onSelect(minOf(first, date)..maxOf(first, date))
+                        close()
                     }
                 },
                 onPick = {},
-                modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 8.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                 visibleWeeks = if (LocalConfiguration.current.screenHeightDp < 450) 2 else 4,
                 days = allowedDays,
                 showsTime = false,
-                highlightedRange = dates,
+                highlightedRange = firstPick?.let { it..it } ?: dates,
             )
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxWidth().height(44.dp).clip(shape)
                 .clickable(role = Role.Button) {
-                    if (!expanded) editingStart = true
-                    expanded = !expanded
+                    if (expanded) close() else expanded = true
                 }
                 .padding(horizontal = 12.dp),
         ) {
@@ -527,13 +523,6 @@ private fun CustomDatePicker(
                 color = colors.primaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(
-                painterResource(R.drawable.ic_sf_chevron_down),
-                contentDescription = null,
-                tint = colors.subtitleText,
-                modifier = Modifier.size(12.dp).rotate(if (expanded) 0f else 180f),
             )
         }
     }

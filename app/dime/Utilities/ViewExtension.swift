@@ -1133,7 +1133,13 @@ struct GlassDatePicker: View {
 
     @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 18.5
 
+    private static var weekdayHeaderHeight: CGFloat { 20 }
     static var rowHeight: CGFloat { 46 }
+
+    static func calendarHeight(visibleWeeks: Int) -> CGFloat {
+        weekdayHeaderHeight + labelOverhang + rowHeight * CGFloat(visibleWeeks)
+    }
+
     /// Room above the top row for a month name that sits on that row's top edge.
     static var labelOverhang: CGFloat { 5 }
     /// Lines the time row's text up with the numerals in the calendar's outer columns.
@@ -1208,7 +1214,7 @@ struct GlassDatePicker: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 20)
+        .frame(height: Self.weekdayHeaderHeight)
         .accessibilityHidden(true)
     }
 
