@@ -816,22 +816,22 @@ struct SavingsEditorView: View {
     /// so the bar keeps its glass and the sentence scrolls under it the same way. Only what's inside them changes
     /// between the two steps.
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView(showsIndicators: false) {
-                ZStack(alignment: .top) {
-                    if step == .name {
-                        // The page's own height, so its spacers keep the name just above the keyboard.
-                        namePage
-                            .frame(height: proxy.size.height)
-                            .transition(.asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)).combined(with: .opacity))
-                    } else {
+        ZStack(alignment: .top) {
+            if step == .name {
+                // Not in a scroll view: its spacers keep the name just above the keyboard, which a scroll view's own
+                // keyboard avoidance would fight.
+                namePage
+                    .transition(.asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)).combined(with: .opacity))
+            } else {
+                GeometryReader { proxy in
+                    ScrollView(showsIndicators: false) {
                         detailsPage
                             .frame(minHeight: proxy.size.height, alignment: .top)
-                            .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
                     }
+                    .budgetScrollBounceBasedOnSize()
                 }
+                .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
             }
-            .budgetScrollBounceBasedOnSize()
         }
         .tabHeader {
             header
