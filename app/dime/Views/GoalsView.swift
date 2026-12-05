@@ -914,6 +914,7 @@ struct SavingsEditorView: View {
                             .frame(minHeight: proxy.size.height, alignment: .top)
                     }
                     .budgetScrollBounceBasedOnSize()
+                    .bottomEditorGlass(activeField != nil)
                 }
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
             }
