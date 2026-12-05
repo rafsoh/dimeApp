@@ -55,6 +55,9 @@ jobs:
       - name: Check localizations
         run: python3 tools/check_localizations.py
 
+      - name: Check widget Core Data refresh
+        run: python3 tools/check_widget_refresh.py
+
       - name: Select newest Xcode
         # Use the newest stable Xcode on the image.
         run: |
