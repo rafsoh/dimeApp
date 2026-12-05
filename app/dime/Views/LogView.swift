@@ -388,7 +388,11 @@ struct LogView: View {
                 } else {
                     HStack(alignment: .bottom, spacing: 8) {
                         DatePeriodMenu(selection: dateFrameSelection, showMenu: $showDateMenu, options: ChartTimeFrame.allCases)
-                        LogCustomDatePicker(dates: customDateSelection, firstLoggedDate: firstDatedTransaction.first?.date)
+                        LogCustomDatePicker(
+                            dates: customDateSelection,
+                            firstLoggedDate: firstDatedTransaction.first?.date,
+                            isSearching: searchMode
+                        )
                     }
                 }
             }
@@ -1184,10 +1188,12 @@ enum LogDateFilter: Equatable {
 private struct LogCustomDatePicker: View {
     @Binding var dates: ClosedRange<Date>
     let firstLoggedDate: Date?
+    let isSearching: Bool
 
     @State private var expanded = false
     @State private var editingStart = true
     @Environment(\.floatingBarWidth) private var floatingBarWidth
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private var width: CGFloat {
         let available = (floatingBarWidth ?? UIScreen.main.bounds.width) - 32
@@ -1233,7 +1239,12 @@ private struct LogCustomDatePicker: View {
                     .padding(.top, 12)
                     .padding(.bottom, 8)
 
-                GlassDatePicker(selection: endpoint, in: selectableDates, highlightedRange: dates, visibleWeeks: 4)
+                GlassDatePicker(
+                    selection: endpoint,
+                    in: selectableDates,
+                    highlightedRange: dates,
+                    visibleWeeks: verticalSizeClass == .compact ? 2 : 4
+                )
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
             }
@@ -1261,6 +1272,9 @@ private struct LogCustomDatePicker: View {
         .frame(width: width)
         .glassBackground(in: RoundedRectangle(cornerRadius: expanded ? 28 : 22), tint: .glassTint, interactive: !expanded)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onChange(of: isSearching) { searching in
+            if searching { expanded = false }
+        }
     }
 }
 

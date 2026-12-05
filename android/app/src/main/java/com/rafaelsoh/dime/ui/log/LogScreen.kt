@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -503,7 +504,7 @@ private fun CustomDatePicker(
                 },
                 onPick = {},
                 modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 8.dp),
-                visibleWeeks = 4,
+                visibleWeeks = if (LocalConfiguration.current.screenHeightDp < 450) 2 else 4,
                 days = allowedDays,
                 showsTime = false,
                 highlightedRange = dates,
