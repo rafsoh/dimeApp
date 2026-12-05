@@ -108,10 +108,10 @@ struct HomeView: View {
             .instantTabSwitching()
     }
 
-    private func legacyTab<Content: View>(_ name: String, @ViewBuilder content: () -> Content) -> some View {
+    private func legacyTab<Content: View>(_ name: String, title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         tabContent(content)
             .tabItem {
-                Label(LocalizedStringKey(name), image: name)
+                Label(LocalizedStringKey(title ?? name), image: name)
             }
             .tag(name)
     }
@@ -138,7 +138,8 @@ struct HomeView: View {
             TabView(selection: tabSelection) {
                 Tab("Log", image: "Log", value: "Log") { tabContent { logTab } }
                 Tab("Insights", image: "Insights", value: "Insights") { tabContent { insightsTab } }
-                Tab("Budget", image: "Budget", value: "Budget") { tabContent { budgetTab } }
+                // Budgets, goals and debts: shown as Plan, but still "Budget" inside, for the saved tab and links.
+                Tab("Plan", image: "Budget", value: "Budget") { tabContent { budgetTab } }
                 Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
 
                 // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
@@ -152,7 +153,7 @@ struct HomeView: View {
             TabView(selection: tabSelection) {
                 legacyTab("Log") { logTab }
                 legacyTab("Insights") { insightsTab }
-                legacyTab("Budget") { budgetTab }
+                legacyTab("Budget", title: "Plan") { budgetTab }
                 legacyTab("Settings") { SettingsView() }
             }
         }

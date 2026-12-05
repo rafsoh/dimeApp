@@ -97,7 +97,7 @@ struct PlanSectionMenu: View {
     }
 }
 
-/// The Budget tab's header: its title like Insights' and Settings', then a capsule that switches between the three
+/// The Plan tab's header: its title like Insights' and Settings', then a capsule that switches between the three
 /// pages, like Insights' account menu, and New for the one showing.
 struct PlanHeader: View {
     @Binding var section: PlanSection
@@ -111,7 +111,7 @@ struct PlanHeader: View {
     @State private var showSectionMenu = false
 
     var body: some View {
-        TabHeader("Budget") {
+        TabHeader("Plan") {
             HStack(spacing: 8) {
                 sectionMenu
 
