@@ -113,6 +113,7 @@ struct ContentView: View {
             let bottomEdge = proxy.safeAreaInsets.bottom
 
             HomeView(topEdge: topEdge, bottomEdge: bottomEdge == 0 ? 15 : bottomEdge)
+                .environment(\.windowSafeAreaBottom, proxy.frame(in: .global).maxY)
                 .ignoresSafeArea(.all, edges: .bottom)
                 .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
                 .fullScreenCover(isPresented: $showIntro) {
