@@ -1027,11 +1027,8 @@
 "Make a Payment" = "Πληρωμή";
 "Make an Account a Debt" = "Λογαριασμός σε χρέος";
 "Make an Account a Goal" = "Λογαριασμός σε στόχο";
-"Mark as Done" = "Σήμανση ως επιτευχθέντος";
-"Mark as Paid Off" = "Σήμανση ως εξοφλημένου";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Τα χρήματα που βάλατε επιστρέφουν από εκεί που ήρθαν, και οι δαπάνες από αυτόν μεταφέρονται στο %@. Για να τον κρατήσετε, σημειώστε τον καλύτερα ως επιτευχθέντα.";
 "Monthly payment" = "Μηνιαία πληρωμή";
-"Move Back" = "Επαναφορά";
 "New Debt" = "Νέο χρέος";
 "New Goal" = "Νέος στόχος";
 "Next" = "Επόμενο";

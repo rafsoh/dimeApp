@@ -1025,11 +1025,8 @@
 "Make a Payment" = "Zahlung leisten";
 "Make an Account a Debt" = "Konto zur Schuld machen";
 "Make an Account a Goal" = "Konto zum Ziel machen";
-"Mark as Done" = "Als erreicht markieren";
-"Mark as Paid Off" = "Als abbezahlt markieren";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Eingezahltes Geld geht dorthin zurück, woher es kam, und Ausgaben daraus wandern zu %@. Um es zu behalten, markiere es stattdessen als erreicht.";
 "Monthly payment" = "Monatliche Rate";
-"Move Back" = "Zurückholen";
 "New Debt" = "Neue Schuld";
 "New Goal" = "Neues Ziel";
 "Next" = "Weiter";

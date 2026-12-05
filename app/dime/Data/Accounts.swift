@@ -205,17 +205,6 @@ extension Account {
         accountKind == .debt
     }
 
-    /// A goal that's done with or a debt that's paid off, put away by the user. It keeps its transactions, but
-    /// leaves the lists and pickers.
-    var isClosed: Bool {
-        closedAt != nil
-    }
-
-    /// Matches accounts that haven't been put away.
-    static var openPredicate: NSPredicate {
-        NSPredicate(format: "%K == nil", #keyPath(Account.closedAt))
-    }
-
     /// Matches the accounts a budget can be limited to: everyday accounts and debts, such as a card. Spending from a
     /// goal never counts towards a budget.
     static var budgetablePredicate: NSPredicate {

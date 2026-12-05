@@ -1169,8 +1169,8 @@ struct AccountPickerSheet: View {
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dismiss) private var dismiss
 
-    /// Every account that hasn't been put away: everyday ones, then goals and debts under their own headings.
-    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: Account.openPredicate) private var accounts: FetchedResults<Account>
+    /// Every account: everyday ones, then goals and debts under their own headings.
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
     /// Each account's balance, worked out off the main thread. Nil until the first load.
     @State private var loadedBalances: [String: MoneyTotal]?
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""

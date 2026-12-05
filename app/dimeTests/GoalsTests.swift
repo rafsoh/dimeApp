@@ -206,16 +206,30 @@ final class GoalsTests: XCTestCase {
         XCTAssertTrue(legs.incoming.isGone)
     }
 
-    func testClosedGoalsLeaveTheList() {
-        let trip = goal()
-        XCTAssertTrue(dataController.accounts(of: .goal).contains(trip))
+    func testGoalsAndDebtsAreDoneOnceReachedOrPaidOff() {
+        let trip = goal(target: 300)
+        XCTAssertFalse(trip.isDone(using: converter))
 
-        dataController.setClosed(trip, true)
-        XCTAssertFalse(dataController.accounts(of: .goal).contains(trip))
-        XCTAssertTrue(dataController.accounts(of: .goal, includingClosed: true).contains(trip))
+        transfer(300, from: .main, to: .account(trip))
+        XCTAssertTrue(trip.isDone(using: converter))
 
-        dataController.setClosed(trip, false)
-        XCTAssertTrue(dataController.accounts(of: .goal).contains(trip))
+        // Taking money out moves it back.
+        transfer(50, from: .account(trip), to: .main)
+        XCTAssertFalse(trip.isDone(using: converter))
+
+        let loan = debt(owed: 200)
+        XCTAssertFalse(loan.isDone(using: converter))
+        transfer(200, from: .main, to: .account(loan))
+        XCTAssertTrue(loan.isDone(using: converter))
+    }
+
+    func testMonthlyGoalsAreNeverDone() {
+        let investing = dataController.addGoal(named: "Investing \(UUID().uuidString.prefix(6))", symbol: "chart.line.uptrend.xyaxis", target: 100, repeatsMonthly: true, deadline: nil, alreadySaved: 0)
+        inserted.append(investing)
+        transfer(100, from: .main, to: .account(investing))
+
+        XCTAssertTrue(investing.goalProgress(using: converter).isReached)
+        XCTAssertFalse(investing.isDone(using: converter))
     }
 
     func testGoalsAndDebtsAreNotEverydayAccounts() throws {

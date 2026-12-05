@@ -1026,11 +1026,8 @@
 "Make a Payment" = "भुगतान करें";
 "Make an Account a Debt" = "खाते को कर्ज़ बनाएँ";
 "Make an Account a Goal" = "खाते को लक्ष्य बनाएँ";
-"Mark as Done" = "पूरा हुआ चिह्नित करें";
-"Mark as Paid Off" = "चुकता चिह्नित करें";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "डाला गया पैसा वहीं लौट जाता है जहाँ से आया था, और इससे हुआ खर्च %@ में चला जाता है। इसे रखने के लिए, इसकी जगह पूरा हुआ चिह्नित करें।";
 "Monthly payment" = "मासिक भुगतान";
-"Move Back" = "वापस लाएँ";
 "New Debt" = "नया कर्ज़";
 "New Goal" = "नया लक्ष्य";
 "Next" = "आगे";

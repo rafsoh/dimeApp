@@ -1025,11 +1025,8 @@
 "Make a Payment" = "還款";
 "Make an Account a Debt" = "將帳戶設為債務";
 "Make an Account a Goal" = "將帳戶設為目標";
-"Mark as Done" = "標記為已達成";
-"Mark as Paid Off" = "標記為已還清";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "存入的錢會退回原處，從中支出的款項會移至 %@。如需保留，請改為標記為已達成。";
 "Monthly payment" = "每月還款";
-"Move Back" = "移回";
 "New Debt" = "新債務";
 "New Goal" = "新目標";
 "Next" = "下一步";

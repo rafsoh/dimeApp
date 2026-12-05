@@ -1027,11 +1027,8 @@
 "Make a Payment" = "ชำระเงิน";
 "Make an Account a Debt" = "ทำให้บัญชีเป็นหนี้";
 "Make an Account a Goal" = "ทำให้บัญชีเป็นเป้าหมาย";
-"Mark as Done" = "ทำเครื่องหมายว่าสำเร็จ";
-"Mark as Paid Off" = "ทำเครื่องหมายว่าจ่ายครบ";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "เงินที่ใส่ไว้จะกลับไปที่เดิม และรายจ่ายจากเป้าหมายจะย้ายไปที่ %@ หากต้องการเก็บไว้ ให้ทำเครื่องหมายว่าสำเร็จแทน";
 "Monthly payment" = "ยอดชำระรายเดือน";
-"Move Back" = "ย้ายกลับ";
 "New Debt" = "หนี้ใหม่";
 "New Goal" = "เป้าหมายใหม่";
 "Next" = "ถัดไป";

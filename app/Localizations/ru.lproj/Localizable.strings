@@ -1029,11 +1029,8 @@
 "Make a Payment" = "Внести платёж";
 "Make an Account a Debt" = "Сделать счёт долгом";
 "Make an Account a Goal" = "Сделать счёт целью";
-"Mark as Done" = "Отметить как достигнутую";
-"Mark as Paid Off" = "Отметить как погашенный";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Внесённые деньги вернутся туда, откуда пришли, а траты с неё перейдут на %@. Чтобы сохранить её, лучше отметьте её как достигнутую.";
 "Monthly payment" = "Ежемесячный платёж";
-"Move Back" = "Вернуть";
 "New Debt" = "Новый долг";
 "New Goal" = "Новая цель";
 "Next" = "Далее";

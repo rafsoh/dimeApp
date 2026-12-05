@@ -1025,11 +1025,8 @@
 "Make a Payment" = "支払う";
 "Make an Account a Debt" = "口座を借金にする";
 "Make an Account a Goal" = "口座を目標にする";
-"Mark as Done" = "達成済みにする";
-"Mark as Paid Off" = "完済にする";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "入金したお金は元の口座に戻り、ここからの支出は%@に移ります。残すには、代わりに達成済みにしてください。";
 "Monthly payment" = "毎月の支払額";
-"Move Back" = "元に戻す";
 "New Debt" = "新しい借金";
 "New Goal" = "新しい目標";
 "Next" = "次へ";

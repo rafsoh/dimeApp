@@ -1026,11 +1026,8 @@
 "Make a Payment" = "Fizetés rögzítése";
 "Make an Account a Debt" = "Számla átalakítása tartozássá";
 "Make an Account a Goal" = "Számla átalakítása céllá";
-"Mark as Done" = "Megjelölés elértként";
-"Mark as Paid Off" = "Megjelölés kifizetettként";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "A befizetett pénz visszamegy oda, ahonnan jött, a belőle költött összegek pedig ide kerülnek: %@. A megtartásához inkább jelöld elértként.";
 "Monthly payment" = "Havi törlesztő";
-"Move Back" = "Visszaállítás";
 "New Debt" = "Új tartozás";
 "New Goal" = "Új cél";
 "Next" = "Tovább";

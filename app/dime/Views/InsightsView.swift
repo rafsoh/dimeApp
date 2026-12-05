@@ -1411,7 +1411,7 @@ struct InsightsSetAside {
     let goals: [Goal]
 
     static func make(_ dataController: DataController, from start: Date, to end: Date) -> InsightsSetAside? {
-        guard !dataController.accounts(of: .goal, includingClosed: true).isEmpty else { return nil }
+        guard !dataController.accounts(of: .goal).isEmpty else { return nil }
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [

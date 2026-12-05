@@ -1027,11 +1027,8 @@
 "Make a Payment" = "Gör en betalning";
 "Make an Account a Debt" = "Gör ett konto till en skuld";
 "Make an Account a Goal" = "Gör ett konto till ett mål";
-"Mark as Done" = "Markera som klart";
-"Mark as Paid Off" = "Markera som avbetald";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Pengar du satt in går tillbaka dit de kom ifrån, och utgifter därifrån flyttas till %@. Markera det hellre som klart för att behålla det.";
 "Monthly payment" = "Månadsbetalning";
-"Move Back" = "Flytta tillbaka";
 "New Debt" = "Ny skuld";
 "New Goal" = "Nytt mål";
 "Next" = "Nästa";
