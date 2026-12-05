@@ -487,15 +487,10 @@ struct InsightsBucket: Identifiable {
     var isFuture: Bool { date > Date.now }
 
     static func make(dates: [Date], values: [Date: Double], type: Int) -> [InsightsBucket] {
-        let labelFormatter = DateFormatter()
-        labelFormatter.dateFormat = type == 1 ? "EEEEE" : (type == 2 ? "d" : "MMMMM")
-
-        let accessibilityFormatter = DateFormatter()
-        if type == 3 {
-            accessibilityFormatter.dateFormat = "MMMM"
-        } else {
-            accessibilityFormatter.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
-        }
+        let labelFormatter = CachedFormatter.date(format: type == 1 ? "EEEEE" : (type == 2 ? "d" : "MMMMM"))
+        let accessibilityFormatter = type == 3
+            ? CachedFormatter.date(format: "MMMM")
+            : CachedFormatter.date(template: "EEEEdMMMM")
 
         return dates.enumerated().map { index, date in
             let showsLabel = type != 2 || index % 7 == 0
@@ -1976,10 +1971,9 @@ struct InsightsLogRow: View {
 
 extension InsightsLogRow {
     init(transaction: Transaction, dateFormat: String) {
-        let dateFormatter = DateFormatter()
         // "j" only exists in templates: the locale's hour, 12- or 24-hour.
-        dateFormatter.setLocalizedDateFormatFromTemplate(dateFormat)
-        self.init(transaction: transaction, subtitle: dateFormatter.string(from: transaction.wrappedDate).uppercased())
+        let subtitle = CachedFormatter.date(template: dateFormat).string(from: transaction.wrappedDate).uppercased()
+        self.init(transaction: transaction, subtitle: subtitle)
     }
 }
 
@@ -2379,9 +2373,7 @@ struct InsightsDetailSheet: View {
     var title: Text {
         switch route {
         case let .bucket(date, _), let .categoryBucket(_, date):
-            let dateFormatter = DateFormatter()
-            dateFormatter.setLocalizedDateFormatFromTemplate(period.bucketDateFormat)
-            return Text(dateFormatter.string(from: date))
+            return Text(CachedFormatter.date(template: period.bucketDateFormat).string(from: date))
         case let .category(slice):
             return Text(slice.name)
         case .allCategories:
@@ -2442,13 +2434,12 @@ struct InsightsDetailSheet: View {
         let spent = periodItems.total(using: converter).value
         let average = spent / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
         let ratio = average > 0 ? total / average : 0
-        let dateFormatter = DateFormatter()
-        dateFormatter.setLocalizedDateFormatFromTemplate(period.bucketDateFormat)
+        let title = CachedFormatter.date(template: period.bucketDateFormat).string(from: date)
 
         return VStack(spacing: 20) {
             InsightsSheetSummary(amount: total, formatter: formatter, caption: ratioCaption(ratio, monthly: period.type == 3))
 
-            InsightsTallyList(title: dateFormatter.string(from: date), items: items, formatter: formatter, sign: income ? "+" : "", dateFormat: period.type == 3 ? "dMMM" : "jmm")
+            InsightsTallyList(title: title, items: items, formatter: formatter, sign: income ? "+" : "", dateFormat: period.type == 3 ? "dMMM" : "jmm")
         }
     }
 

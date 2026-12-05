@@ -144,9 +144,6 @@ struct SingleTransactionPhotoView: View {
     }
 
     func dateFormatter(date: Date) -> String {
-        let dateFormatter = DateFormatter()
-
-        dateFormatter.setLocalizedDateFormatFromTemplate("dMMM")
-        return dateFormatter.string(from: date).uppercased()
+        CachedFormatter.date(template: "dMMM").string(from: date).uppercased()
     }
 }

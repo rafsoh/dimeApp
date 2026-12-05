@@ -150,6 +150,80 @@ enum CachedFormatter {
         }
     }
 
+    /// A currency formatter with the currency's own fraction digits.
+    static func currency(_ currencyCode: String) -> NumberFormatter {
+        formatter(for: "currency.\(currencyCode).default") {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .currency
+            formatter.currencyCode = currencyCode
+            return formatter
+        }
+    }
+
+    /// A currency formatter with an explicit minimum and maximum, when the two differ.
+    static func currency(_ currencyCode: String, minimumFractionDigits: Int, maximumFractionDigits: Int) -> NumberFormatter {
+        formatter(for: "currency.\(currencyCode).\(minimumFractionDigits).\(maximumFractionDigits)") {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .currency
+            formatter.currencyCode = currencyCode
+            formatter.minimumFractionDigits = minimumFractionDigits
+            formatter.maximumFractionDigits = maximumFractionDigits
+            return formatter
+        }
+    }
+
+    /// A plain number formatter. `usesGroupingSeparator` is false for a number the user is still typing.
+    static func decimal(minimumFractionDigits: Int, maximumFractionDigits: Int, usesGroupingSeparator: Bool = true) -> NumberFormatter {
+        formatter(for: "decimal.\(minimumFractionDigits).\(maximumFractionDigits).\(usesGroupingSeparator)") {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .decimal
+            formatter.usesGroupingSeparator = usesGroupingSeparator
+            formatter.minimumFractionDigits = minimumFractionDigits
+            formatter.maximumFractionDigits = maximumFractionDigits
+            return formatter
+        }
+    }
+
+    /// "1st", "2nd", as the locale writes an ordinal.
+    static func ordinal() -> NumberFormatter {
+        formatter(for: "ordinal") {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .ordinal
+            return formatter
+        }
+    }
+
+    /// A percent, as the locale writes it.
+    static func percent() -> NumberFormatter {
+        formatter(for: "percent") {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .percent
+            return formatter
+        }
+    }
+
+    /// A fixed date format for a chosen locale and calendar, such as a CSV timestamp.
+    static func date(format: String, locale: Locale, calendar: Calendar) -> DateFormatter {
+        formatter(for: "date.format.\(format).\(locale.identifier).\(calendar.identifier).\(calendar.timeZone.identifier)") {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = calendar
+            formatter.dateFormat = format
+            return formatter
+        }
+    }
+
+    /// A localized date template on a chosen calendar, such as an export month title.
+    static func date(template: String, locale: Locale, calendar: Calendar) -> DateFormatter {
+        formatter(for: "date.template.\(template).\(locale.identifier).\(calendar.identifier).\(calendar.timeZone.identifier)") {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = calendar
+            formatter.setLocalizedDateFormatFromTemplate(template)
+            return formatter
+        }
+    }
+
     private static func formatter<T: Formatter>(for key: String, make: () -> T) -> T {
         lock.lock()
         defer { lock.unlock() }

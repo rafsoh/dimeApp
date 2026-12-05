@@ -325,8 +325,7 @@ struct InsightsWidgetEntryView: View {
 
     var buckets: [WidgetChartBucket] {
         let yearly = entry.duration == .year
-        let labelFormatter = DateFormatter()
-        labelFormatter.dateFormat = yearly ? "MMMMM" : (entry.duration == .month ? "d" : "EEEEE")
+        let labelFormatter = CachedFormatter.date(format: yearly ? "MMMMM" : (entry.duration == .month ? "d" : "EEEEE"))
 
         return entry.dates.enumerated().map { index, date in
             WidgetChartBucket(

@@ -1107,17 +1107,8 @@ struct TransactionView: View {
     }
 
     func getDateString(date: Date) -> String {
-        let formatter = DateFormatter()
-
-        if isDateToday(date: date) {
-            formatter.setLocalizedDateFormatFromTemplate("dMMM")
-
-            return formatter.string(from: date)
-        } else {
-            formatter.setLocalizedDateFormatFromTemplate("EdMMM")
-
-            return formatter.string(from: date)
-        }
+        let template = isDateToday(date: date) ? "dMMM" : "EdMMM"
+        return CachedFormatter.date(template: template).string(from: date)
     }
 
     func getTimeString(date: Date) -> String {

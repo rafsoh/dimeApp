@@ -587,23 +587,15 @@ struct BrandNewBudgetView: View {
             return CurrencyLayout.of(currency).string(typedAmount)
         }
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currency
         let fractionDigits = price.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        formatter.minimumFractionDigits = fractionDigits
-        formatter.maximumFractionDigits = fractionDigits
-        return formatter.string(from: NSNumber(value: price)) ?? CurrencyLayout.of(currency).string(typedAmount)
+        return CachedFormatter.currency(currency, fractionDigits: fractionDigits).string(from: NSNumber(value: price))
+            ?? CurrencyLayout.of(currency).string(typedAmount)
     }
 
     /// Digits as the user is typing them, with the locale's decimal separator and no grouping.
     func typedNumber(fractionDigits: Int) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.usesGroupingSeparator = false
-        formatter.minimumFractionDigits = fractionDigits
-        formatter.maximumFractionDigits = fractionDigits
-        return formatter.string(from: NSNumber(value: price)) ?? "0"
+        CachedFormatter.decimal(minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, usesGroupingSeparator: false)
+            .string(from: NSNumber(value: price)) ?? "0"
     }
 
     var typedAmount: String {
@@ -664,9 +656,7 @@ struct BrandNewBudgetView: View {
     }
 
     func ordinal(_ day: Int) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .ordinal
-        return formatter.string(from: NSNumber(value: day)) ?? "\(day)"
+        CachedFormatter.ordinal().string(from: NSNumber(value: day)) ?? "\(day)"
     }
 
     var perDayHint: String? {
@@ -684,13 +674,8 @@ struct BrandNewBudgetView: View {
             average = price / 365
         }
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currency
-        formatter.maximumFractionDigits = average < 10 ? 2 : 0
-        formatter.minimumFractionDigits = 0
-
-        let value = formatter.string(from: NSNumber(value: average)) ?? ""
+        let value = CachedFormatter.currency(currency, minimumFractionDigits: 0, maximumFractionDigits: average < 10 ? 2 : 0)
+            .string(from: NSNumber(value: average)) ?? ""
         return String(format: NSLocalizedString("≈ %@ a day", comment: "Budget per-day hint"), value)
     }
 

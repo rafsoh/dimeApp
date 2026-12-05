@@ -118,14 +118,7 @@ struct SettingsWeekStartView: View {
   }
 
   func getOrdinal(_ number: Int) -> String {
-    //        if number == 1 {
-    //            return String(localized: "Start")
-    //        }
-    //
-    let formatter = NumberFormatter()
-    formatter.numberStyle = .ordinal
-
-    return formatter.string(from: number as NSNumber)!.replacingOccurrences(of: ".", with: "")
+    return CachedFormatter.ordinal().string(from: number as NSNumber)!.replacingOccurrences(of: ".", with: "")
   }
 }
 

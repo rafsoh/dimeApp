@@ -31,10 +31,7 @@ struct CustomCapsuleProgress: View {
     var bottomStroke: Color
 
     var percentString: String {
-        let numberFormatter = NumberFormatter()
-        numberFormatter.numberStyle = .percent
-
-        return numberFormatter.string(from: NSNumber(value: percent)) ?? "0%"
+        CachedFormatter.percent().string(from: NSNumber(value: percent)) ?? "0%"
     }
 
     var body: some View {

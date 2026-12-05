@@ -198,17 +198,8 @@ struct ShortcutInsightsView: View {
     }
 
     var amountString: String {
-        let numberFormatter = NumberFormatter()
-        numberFormatter.numberStyle = .currency
-        numberFormatter.currencyCode = currency
-
-        if showCents {
-            numberFormatter.maximumFractionDigits = 2
-        } else {
-            numberFormatter.maximumFractionDigits = 0
-        }
-
-        return numberFormatter.string(from: NSNumber(value: amount)) ?? "$0"
+        CachedFormatter.currency(currency, maximumFractionDigits: showCents ? 2 : 0)
+            .string(from: NSNumber(value: amount)) ?? "$0"
     }
 
     var body: some View {
