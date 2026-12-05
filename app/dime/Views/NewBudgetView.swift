@@ -39,6 +39,7 @@ struct BrandNewBudgetView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
+    @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
     let overallBudgetCreated: Bool
     let toEditBudget: Budget?
@@ -100,6 +101,13 @@ struct BrandNewBudgetView: View {
         Calendar.current.date(byAdding: .year, value: -1, to: Date.now)!
     }
 
+    /// The keypad's box: the height the pad gives itself, so it fills the box and sits 20 under the bar's top and 15 over
+    /// its bottom like the other pickers. The last keyboard's height, used before, could be taller than the pad and left
+    /// it floating with extra space above and below.
+    var editorHeight: CGFloat {
+        CGFloat(KeyboardHeightCache.padHeight(fallback: savedKeyboardHeight))
+    }
+
     /// Small phones open the yearly calendar in a sheet instead of inline.
     var yearCalendarFitsInline: Bool {
         UIScreen.main.bounds.height >= 750
@@ -145,7 +153,6 @@ struct BrandNewBudgetView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .bottomEditorBackground(isShown: activeEditor != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -223,7 +230,7 @@ struct BrandNewBudgetView: View {
 
     // MARK: - Bottom editors
 
-    /// The keypad takes the keyboard's height; the tiles, the day grid and the calendar size themselves.
+    /// The keypad keeps the keyboard's height; the tiles, the day grid and the calendar size themselves.
     private func editor(_ editor: BudgetEditor) -> some View {
         ZStack {
             switch editor {
@@ -236,8 +243,7 @@ struct BrandNewBudgetView: View {
                 ) {
                     commitAmount()
                 }
-                // The pad takes the keyboard's height itself, as on the add page. Framing it again here, to the last
-                // keyboard's height anywhere, left it floating in a taller box wherever the two differ.
+                .frame(height: editorHeight)
                 .padding(.top, bottomBarTopPadding)
                 .transition(.opacity)
             case .category:

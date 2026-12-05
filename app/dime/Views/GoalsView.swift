@@ -203,12 +203,15 @@ struct SavingsList: View {
 
     @FetchRequest private var accounts: FetchedResults<Account>
 
-    @State private var detail: Account?
+    /// Shown by the Plan page, which presents its sheets outside its header: one presented from under the header's bar
+    /// takes on the bar's setup, and the sheet's own bottom bar then loses its frosted edge.
+    @Binding var detail: Account?
     @State private var refreshID = UUID()
     private let didSave = NSManagedObjectContext.recordsDidSave
 
-    init(kind: AccountKind) {
+    init(kind: AccountKind, detail: Binding<Account?>) {
         self.kind = kind
+        _detail = detail
         _accounts = FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: kind.predicate)
     }
 
@@ -281,10 +284,6 @@ struct SavingsList: View {
             }
         }
         #endif
-        .sheet(item: $detail) { account in
-            SavingsDetailSheet(account: account)
-                .environmentObject(dataController)
-        }
     }
 
     func tile(_ account: Account) -> some View {
@@ -764,6 +763,7 @@ struct SavingsEditorView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
+    @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
     @State private var name: String
     @State private var pickedSymbol: String?
@@ -875,6 +875,13 @@ struct SavingsEditorView: View {
         .app(size: min(sentenceSize, 33), weight: .semibold)
     }
 
+    /// The keypad's box: the height the pad gives itself, so it fills the box and sits 20 under the bar's top and 15 over
+    /// its bottom like the other pickers. The last keyboard's height, used before, could be taller than the pad and left
+    /// it floating with extra space above and below.
+    var editorHeight: CGFloat {
+        CGFloat(KeyboardHeightCache.padHeight(fallback: savedKeyboardHeight))
+    }
+
     /// Small phones open the deadline's calendar in a sheet instead of inline, like the budget editor's start date.
     var calendarFitsInline: Bool {
         UIScreen.main.bounds.height >= 750
@@ -931,7 +938,6 @@ struct SavingsEditorView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .bottomEditorBackground(isShown: step == .details && activeField != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -1555,8 +1561,7 @@ struct SavingsEditorView: View {
                 ) {
                     commit(field)
                 }
-                // The pad takes the keyboard's height itself, as on the add page. Framing it again here, to the last
-                // keyboard's height anywhere, left it floating in a taller box wherever the two differ.
+                .frame(height: editorHeight)
                 .padding(.top, bottomBarTopPadding)
                 .transition(.opacity)
             }
