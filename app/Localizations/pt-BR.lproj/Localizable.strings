@@ -1087,3 +1087,20 @@
 "starting with" = "começando com";
 "with no deadline" = "sem prazo";
 "≈ %@ a month" = "≈ %@ por mês";
+
+// tile subtitles
+"left for %lld days" = "restante por %lld dias";
+"left for 1 day" = "restante por 1 dia";
+"left for %lld hours" = "restante por %lld horas";
+"left for 1 hour" = "restante por 1 hora";
+"over · resets %@" = "excedido · reinicia %@";
+"over in %@" = "excedido em %@";
+"under in %@" = "abaixo em %@";
+"left till %@" = "restante até %@";
+"left · not going down" = "restante · não diminui";
+"of %@ left" = "de %@ restante";
+"of %@/mo saved" = "de %@/mês guardados";
+"of %@ saved" = "de %@ guardados";
+"%@ to go. It was due %@." = "Faltam %1$@. Vencia em %2$@.";
+"Pay" = "Pagar";
+"Charge" = "Cobrança";

@@ -35,6 +35,7 @@ struct BudgetView: View {
     @AppStorage("planSection", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var section: PlanSection = .budgets
     @State private var newSavings: SavingsEditorView.Target?
     @State private var conversion: AccountConversion?
+    @State private var savingsDetail: Account?
 
     private let didSave = NSManagedObjectContext.recordsDidSave
 
@@ -60,9 +61,9 @@ struct BudgetView: View {
             case .budgets:
                 budgetsPage
             case .goals:
-                SavingsList(kind: .goal)
+                SavingsList(kind: .goal, detail: $savingsDetail)
             case .debts:
-                SavingsList(kind: .debt)
+                SavingsList(kind: .debt, detail: $savingsDetail)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -121,9 +122,38 @@ struct BudgetView: View {
                 }
             }
         }
+        // The sheets go here, outside the header, as the budgets' always did: a sheet presented from under the
+        // header's bar takes on the bar's setup, and the editors' bottom bars lose their frosted edge.
+        .diagnosedSheet("newBudget", isPresented: $newBudget) {
+            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty)
+        }
+        .diagnosedSheet("editCategoryBudget", item: $toEdit) { budget in
+            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
+        }
+        .diagnosedSheet("editMainBudget", item: $toEditMain) { budget in
+            BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
+        }
+        .diagnosedSheet("deleteCategoryBudget", item: $toDelete) { budget in
+            DeleteBudgetAlert(title: "Delete the '\(budget.wrappedName)' budget?") {
+                delete(budget)
+            }
+        }
+        .diagnosedSheet("deleteMainBudget", item: $toDeleteMain) { budget in
+            DeleteBudgetAlert(title: "Delete your overall budget?") {
+                delete(budget)
+            }
+        }
+        .diagnosedSheet("budgetDetail", item: $detail) { route in
+            BudgetDetailSheet(route: route)
+                .environmentObject(dataController)
+        }
+        .sheet(item: $savingsDetail) { account in
+            SavingsDetailSheet(account: account)
+                .environmentObject(dataController)
+        }
     }
 
-    /// The budgets, with their sheets.
+    /// The budgets. Their sheets are on the page, outside its header.
 
     private var budgetsPage: some View {
         Group {
@@ -206,29 +236,6 @@ struct BudgetView: View {
         #endif
         .onReceive(didSave) { _ in
             refreshID = UUID()
-        }
-        .diagnosedSheet("newBudget", isPresented: $newBudget) {
-            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty)
-        }
-        .diagnosedSheet("editCategoryBudget", item: $toEdit) { budget in
-            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
-        }
-        .diagnosedSheet("editMainBudget", item: $toEditMain) { budget in
-            BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
-        }
-        .diagnosedSheet("deleteCategoryBudget", item: $toDelete) { budget in
-            DeleteBudgetAlert(title: "Delete the '\(budget.wrappedName)' budget?") {
-                delete(budget)
-            }
-        }
-        .diagnosedSheet("deleteMainBudget", item: $toDeleteMain) { budget in
-            DeleteBudgetAlert(title: "Delete your overall budget?") {
-                delete(budget)
-            }
-        }
-        .diagnosedSheet("budgetDetail", item: $detail) { route in
-            BudgetDetailSheet(route: route)
-                .environmentObject(dataController)
         }
     }
 
@@ -376,22 +383,12 @@ struct BudgetCategoryTile: View {
                         }
                     }
 
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        // The word keeps its width and the amount scales down to fit, so a long word in
-                        // another language isn't cut short beside a big amount.
-                        BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter)
-
-                        Text(snapshot.resultWord)
-                            .font(.app(.body, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                            .layoutPriority(1)
-                    }
-                    .padding(.top, 10)
+                    BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter)
+                        .padding(.top, 10)
 
                     ConversionNote(report: spending.report)
 
-                    snapshot.tileStatus()
+                    snapshot.tileSubtitle()
                         .font(.app(.subheadline, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                         .lineLimit(1)

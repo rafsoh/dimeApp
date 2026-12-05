@@ -1089,3 +1089,20 @@
 "starting with" = "ప్రారంభం";
 "with no deadline" = "గడువు లేకుండా";
 "≈ %@ a month" = "≈ నెలకు %@";
+
+// tile subtitles
+"left for %lld days" = "%lld రోజులకు మిగిలింది";
+"left for 1 day" = "1 రోజుకు మిగిలింది";
+"left for %lld hours" = "%lld గంటలకు మిగిలింది";
+"left for 1 hour" = "1 గంటకు మిగిలింది";
+"over · resets %@" = "ఎక్కువ · %@ రీసెట్";
+"over in %@" = "%@లో ఎక్కువ";
+"under in %@" = "%@లో తక్కువ";
+"left till %@" = "%@ వరకు మిగిలింది";
+"left · not going down" = "మిగిలింది · తగ్గడం లేదు";
+"of %@ left" = "%@లో మిగిలింది";
+"of %@/mo saved" = "%@/నెలలో పొదుపు";
+"of %@ saved" = "%@లో పొదుపు";
+"%@ to go. It was due %@." = "ఇంకా %1$@. గడువు %2$@.";
+"Pay" = "చెల్లించండి";
+"Charge" = "ఖర్చు";

@@ -1091,3 +1091,20 @@
 "starting with" = "començant amb";
 "with no deadline" = "sense data límit";
 "≈ %@ a month" = "≈ %@ al mes";
+
+// tile subtitles
+"left for %lld days" = "restants per %lld dies";
+"left for 1 day" = "restants per 1 dia";
+"left for %lld hours" = "restants per %lld hores";
+"left for 1 hour" = "restants per 1 hora";
+"over · resets %@" = "de més · es reinicia %@";
+"over in %@" = "de més el %@";
+"under in %@" = "per sota el %@";
+"left till %@" = "restants fins %@";
+"left · not going down" = "restants · no baixa";
+"of %@ left" = "de %@ restants";
+"of %@/mo saved" = "de %@/mes estalviats";
+"of %@ saved" = "de %@ estalviats";
+"%@ to go. It was due %@." = "Falten %1$@. Venç el %2$@.";
+"Pay" = "Paga";
+"Charge" = "Càrrec";

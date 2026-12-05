@@ -1087,3 +1087,20 @@
 "starting with" = "شروع میں";
 "with no deadline" = "آخری تاریخ کے بغیر";
 "≈ %@ a month" = "≈ ماہانہ %@";
+
+// tile subtitles
+"left for %lld days" = "%lld دن کے لیے باقی";
+"left for 1 day" = "1 دن کے لیے باقی";
+"left for %lld hours" = "%lld گھنٹوں کے لیے باقی";
+"left for 1 hour" = "1 گھنٹے کے لیے باقی";
+"over · resets %@" = "زیادہ · %@ ری سیٹ";
+"over in %@" = "%@ میں زیادہ";
+"under in %@" = "%@ میں کم";
+"left till %@" = "%@ تک باقی";
+"left · not going down" = "باقی · کم نہیں ہو رہا";
+"of %@ left" = "%@ میں سے باقی";
+"of %@/mo saved" = "%@/ماہ میں سے بچایا";
+"of %@ saved" = "%@ میں سے بچایا";
+"%@ to go. It was due %@." = "ابھی %1$@ باقی۔ آخری تاریخ %2$@ تھی۔";
+"Pay" = "ادائیگی";
+"Charge" = "خرچ";

@@ -1090,3 +1090,20 @@
 "starting with" = "починаючи з";
 "with no deadline" = "без терміну";
 "≈ %@ a month" = "≈ %@ на місяць";
+
+// tile subtitles
+"left for %lld days" = "залишилось на %lld дн.";
+"left for 1 day" = "залишилось на 1 день";
+"left for %lld hours" = "залишилось на %lld год";
+"left for 1 hour" = "залишилось на 1 годину";
+"over · resets %@" = "понад · скидається %@";
+"over in %@" = "понад у %@";
+"under in %@" = "менше у %@";
+"left till %@" = "залишилось до %@";
+"left · not going down" = "залишилось · не зменшується";
+"of %@ left" = "з %@ залишилось";
+"of %@/mo saved" = "з %@/міс. заощаджено";
+"of %@ saved" = "з %@ заощаджено";
+"%@ to go. It was due %@." = "Ще %1$@. Термін був %2$@.";
+"Pay" = "Сплатити";
+"Charge" = "Витрата";

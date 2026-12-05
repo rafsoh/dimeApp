@@ -1090,3 +1090,20 @@
 "starting with" = "startende med";
 "with no deadline" = "uden frist";
 "≈ %@ a month" = "≈ %@ om måneden";
+
+// tile subtitles
+"left for %lld days" = "tilbage i %lld dage";
+"left for 1 day" = "tilbage i 1 dag";
+"left for %lld hours" = "tilbage i %lld timer";
+"left for 1 hour" = "tilbage i 1 time";
+"over · resets %@" = "over · nulstilles %@";
+"over in %@" = "over i %@";
+"under in %@" = "under i %@";
+"left till %@" = "tilbage til %@";
+"left · not going down" = "tilbage · falder ikke";
+"of %@ left" = "af %@ tilbage";
+"of %@/mo saved" = "af %@/md. sparet";
+"of %@ saved" = "af %@ sparet";
+"%@ to go. It was due %@." = "%1$@ mangler. Fristen var %2$@.";
+"Pay" = "Betal";
+"Charge" = "Udgift";

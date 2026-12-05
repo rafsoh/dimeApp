@@ -1089,3 +1089,20 @@
 "starting with" = "začínám s";
 "with no deadline" = "bez termínu";
 "≈ %@ a month" = "≈ %@ měsíčně";
+
+// tile subtitles
+"left for %lld days" = "zbývá na %lld dní";
+"left for 1 day" = "zbývá na 1 den";
+"left for %lld hours" = "zbývá na %lld hod.";
+"left for 1 hour" = "zbývá na 1 hodinu";
+"over · resets %@" = "navíc · znovu od %@";
+"over in %@" = "navíc v %@";
+"under in %@" = "pod v %@";
+"left till %@" = "zbývá do %@";
+"left · not going down" = "zbývá · neklesá";
+"of %@ left" = "z %@ zbývá";
+"of %@/mo saved" = "z %@/měs. ušetřeno";
+"of %@ saved" = "z %@ ušetřeno";
+"%@ to go. It was due %@." = "Zbývá %1$@. Termín byl %2$@.";
+"Pay" = "Zaplatit";
+"Charge" = "Výdaj";

@@ -1090,3 +1090,20 @@
 "starting with" = "počevši s";
 "with no deadline" = "bez roka";
 "≈ %@ a month" = "≈ %@ mjesečno";
+
+// tile subtitles
+"left for %lld days" = "preostalo za %lld dana";
+"left for 1 day" = "preostalo za 1 dan";
+"left for %lld hours" = "preostalo za %lld sati";
+"left for 1 hour" = "preostalo za 1 sat";
+"over · resets %@" = "preko · obnavlja se %@";
+"over in %@" = "preko u %@";
+"under in %@" = "ispod u %@";
+"left till %@" = "preostalo do %@";
+"left · not going down" = "preostalo · ne smanjuje se";
+"of %@ left" = "od %@ preostalo";
+"of %@/mo saved" = "od %@/mj. ušteđeno";
+"of %@ saved" = "od %@ ušteđeno";
+"%@ to go. It was due %@." = "Još %1$@. Rok je bio %2$@.";
+"Pay" = "Plati";
+"Charge" = "Trošak";

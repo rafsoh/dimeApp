@@ -1090,3 +1090,20 @@
 "starting with" = "med start på";
 "with no deadline" = "utan deadline";
 "≈ %@ a month" = "≈ %@ i månaden";
+
+// tile subtitles
+"left for %lld days" = "kvar i %lld dagar";
+"left for 1 day" = "kvar i 1 dag";
+"left for %lld hours" = "kvar i %lld timmar";
+"left for 1 hour" = "kvar i 1 timme";
+"over · resets %@" = "över · nollställs %@";
+"over in %@" = "över i %@";
+"under in %@" = "under i %@";
+"left till %@" = "kvar till %@";
+"left · not going down" = "kvar · minskar inte";
+"of %@ left" = "av %@ kvar";
+"of %@/mo saved" = "av %@/mån sparat";
+"of %@ saved" = "av %@ sparat";
+"%@ to go. It was due %@." = "%1$@ kvar. Sista dag var %2$@.";
+"Pay" = "Betala";
+"Charge" = "Utgift";

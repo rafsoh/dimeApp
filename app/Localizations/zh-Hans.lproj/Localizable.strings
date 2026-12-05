@@ -1088,3 +1088,20 @@
 "starting with" = "初始";
 "with no deadline" = "无截止日期";
 "≈ %@ a month" = "≈ 每月 %@";
+
+// tile subtitles
+"left for %lld days" = "剩余，还有 %lld 天";
+"left for 1 day" = "剩余，还有 1 天";
+"left for %lld hours" = "剩余，还有 %lld 小时";
+"left for 1 hour" = "剩余，还有 1 小时";
+"over · resets %@" = "超支 · %@重置";
+"over in %@" = "%@超支";
+"under in %@" = "%@未超";
+"left till %@" = "剩余，%@ 还清";
+"left · not going down" = "剩余 · 未在减少";
+"of %@ left" = "剩余（共 %@）";
+"of %@/mo saved" = "已存（每月 %@）";
+"of %@ saved" = "已存（共 %@）";
+"%@ to go. It was due %@." = "还差 %1$@。截止日期为 %2$@。";
+"Pay" = "还款";
+"Charge" = "支出";

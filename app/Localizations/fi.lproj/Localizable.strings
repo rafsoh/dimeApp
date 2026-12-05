@@ -1088,3 +1088,20 @@
 "starting with" = "alkaen summasta";
 "with no deadline" = "ilman määräaikaa";
 "≈ %@ a month" = "≈ %@ kuukaudessa";
+
+// tile subtitles
+"left for %lld days" = "jäljellä %lld päiväksi";
+"left for 1 day" = "jäljellä 1 päiväksi";
+"left for %lld hours" = "jäljellä %lld tunniksi";
+"left for 1 hour" = "jäljellä 1 tunniksi";
+"over · resets %@" = "yli · nollautuu %@";
+"over in %@" = "yli: %@";
+"under in %@" = "alle: %@";
+"left till %@" = "jäljellä %@ asti";
+"left · not going down" = "jäljellä · ei pienene";
+"of %@ left" = "/ %@ jäljellä";
+"of %@/mo saved" = "/ %@/kk säästetty";
+"of %@ saved" = "/ %@ säästetty";
+"%@ to go. It was due %@." = "%1$@ jäljellä. Eräpäivä oli %2$@.";
+"Pay" = "Maksa";
+"Charge" = "Meno";

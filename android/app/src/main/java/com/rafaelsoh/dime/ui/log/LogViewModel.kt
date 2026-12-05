@@ -89,8 +89,9 @@ data class LogFilter(
     /** Null until a category is picked: the kind's first category, or No Category without any. */
     val category: CategorySlice? = null,
     val accountId: String = Account.MAIN_ID,
-    val dateFrame: TimeFrame = TimeFrame.Day,
+    val dateFrame: TimeFrame? = TimeFrame.Day,
     val dateStart: LocalDate? = null,
+    val customDates: ClosedRange<LocalDate>? = null,
 )
 
 /** A stepper's position and whether it can step back or on. */
@@ -116,6 +117,7 @@ data class LogState(
     val filter: LogFilter = LogFilter(),
     /** The date period the filter shows, for its stepper. */
     val step: LogStep? = null,
+    val datePickerDays: ClosedRange<LocalDate>? = null,
     /** The category the category filter shows. */
     val categorySlice: CategorySlice? = null,
     val accounts: List<Account> = emptyList(),
@@ -148,8 +150,18 @@ fun logState(
     // A search spans every transaction, whatever the filter.
     val searching = term.isNotEmpty()
     val type = if (searching) LogFilterType.All else filter.type
-    val step = if (type == LogFilterType.Date) {
-        val frame = filter.dateFrame
+    val dateFrame = filter.dateFrame
+    var datePickerDays: ClosedRange<LocalDate>? = null
+    val step = if (type != LogFilterType.Date) {
+        null
+    } else if (dateFrame == null) {
+        val dates = filter.customDates ?: (today.minusDays(13)..today)
+        val start = minOf(dates.start, today)
+        val end = dates.endInclusive.coerceIn(start, today)
+        val firstLogged = transactions.minOfOrNull { it.date }?.atZone(zone)?.toLocalDate() ?: today
+        datePickerDays = minOf(start, firstLogged, today.minusYears(5))..today
+        LogStep(Period(start, end.plusDays(1)), hasPrevious = false, hasNext = false)
+    } else {
         val settings = options.periods.copy(firstDayOfMonth = 1)
         var firstLogged = today
         var lastLogged: LocalDate? = null
@@ -159,12 +171,12 @@ fun logState(
             firstLogged = minOf(firstLogged, date)
             lastLogged = maxOf(lastLogged ?: date, date)
         }
-        val latestDate = if (frame == TimeFrame.Day) today else lastLogged ?: today
-        val earliest = Periods.containing(firstLogged, frame, settings).start
-        val latest = Periods.containing(latestDate, frame, settings).start
-        val period = Periods.containing((filter.dateStart ?: latest).coerceIn(earliest, latest), frame, settings)
+        val latestDate = if (dateFrame == TimeFrame.Day) today else lastLogged ?: today
+        val earliest = Periods.containing(firstLogged, dateFrame, settings).start
+        val latest = Periods.containing(latestDate, dateFrame, settings).start
+        val period = Periods.containing((filter.dateStart ?: latest).coerceIn(earliest, latest), dateFrame, settings)
         LogStep(period, period.start > earliest, period.start < latest)
-    } else null
+    }
     val categorySlice = if (type != LogFilterType.Category) null else
         filter.category?.takeIf { it.categoryId == null || it.categoryId in categoryById } ?: firstCategory(false)
     val accountId = filter.accountId.takeIf { it in accountNames } ?: Account.MAIN_ID
@@ -213,6 +225,7 @@ fun logState(
         query = query,
         filter = filter,
         step = step,
+        datePickerDays = datePickerDays,
         categorySlice = categorySlice,
         summary = logSummary(transactions, options.timeFrame, now, zone, options.periods, converter),
         upcoming = upcoming,

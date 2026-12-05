@@ -1088,3 +1088,20 @@
 "starting with" = "시작 금액";
 "with no deadline" = "기한 없음";
 "≈ %@ a month" = "≈ 월 %@";
+
+// tile subtitles
+"left for %lld days" = "%lld일 동안 남음";
+"left for 1 day" = "1일 동안 남음";
+"left for %lld hours" = "%lld시간 동안 남음";
+"left for 1 hour" = "1시간 동안 남음";
+"over · resets %@" = "초과 · %@ 초기화";
+"over in %@" = "%@ 초과";
+"under in %@" = "%@ 미만";
+"left till %@" = "%@까지 남음";
+"left · not going down" = "남음 · 줄지 않음";
+"of %@ left" = "남음 (총 %@)";
+"of %@/mo saved" = "모음 (월 %@)";
+"of %@ saved" = "모음 (목표 %@)";
+"%@ to go. It was due %@." = "%1$@ 남음. 기한은 %2$@이었습니다.";
+"Pay" = "납부";
+"Charge" = "지출";

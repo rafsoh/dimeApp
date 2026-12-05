@@ -118,7 +118,6 @@ struct GetSavingsIntent: AppIntent {
 
         let summary = SavingsSummary(account: saved, formatter: .current, converter: dataController.currencyConverter)
         let formatter = BudgetFormatter.current
-        let detail = summary.status.isEmpty ? "" : " (\(summary.status))"
-        return .result(value: summary.amount, dialog: "\(saved.wrappedName): \(formatter.money(summary.amount)) \(summary.word)\(detail).")
+        return .result(value: summary.amount, dialog: "\(saved.wrappedName): \(formatter.money(summary.amount)) \(summary.status).")
     }
 }

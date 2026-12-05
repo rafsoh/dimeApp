@@ -1090,3 +1090,20 @@
 "starting with" = "بدءًا من";
 "with no deadline" = "بلا موعد نهائي";
 "≈ %@ a month" = "≈ %@ شهريًا";
+
+// tile subtitles
+"left for %lld days" = "متبقٍ لـ %lld يوم";
+"left for 1 day" = "متبقٍ ليوم واحد";
+"left for %lld hours" = "متبقٍ لـ %lld ساعة";
+"left for 1 hour" = "متبقٍ لساعة واحدة";
+"over · resets %@" = "تجاوز · تُصفَّر %@";
+"over in %@" = "تجاوز في %@";
+"under in %@" = "أقل في %@";
+"left till %@" = "متبقٍ حتى %@";
+"left · not going down" = "متبقٍ · لا ينخفض";
+"of %@ left" = "متبقٍ من %@";
+"of %@/mo saved" = "من %@/شهر مُدّخر";
+"of %@ saved" = "من %@ مُدّخر";
+"%@ to go. It was due %@." = "متبقٍ %1$@. كان الموعد %2$@.";
+"Pay" = "دفع";
+"Charge" = "مصروف";

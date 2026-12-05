@@ -1088,3 +1088,20 @@
 "starting with" = "開始額";
 "with no deadline" = "期限なし";
 "≈ %@ a month" = "≈ 月%@";
+
+// tile subtitles
+"left for %lld days" = "残り（あと%lld日）";
+"left for 1 day" = "残り（あと1日）";
+"left for %lld hours" = "残り（あと%lld時間）";
+"left for 1 hour" = "残り（あと1時間）";
+"over · resets %@" = "超過・%@にリセット";
+"over in %@" = "%@に超過";
+"under in %@" = "%@は未満";
+"left till %@" = "残り（%@まで）";
+"left · not going down" = "残り・減っていません";
+"of %@ left" = "残り（%@中）";
+"of %@/mo saved" = "貯金済み（月%@中）";
+"of %@ saved" = "貯金済み（%@中）";
+"%@ to go. It was due %@." = "あと%1$@。期限は%2$@でした。";
+"Pay" = "支払う";
+"Charge" = "支出";

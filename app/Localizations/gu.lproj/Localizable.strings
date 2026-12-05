@@ -1087,3 +1087,20 @@
 "starting with" = "શરૂઆત";
 "with no deadline" = "મુદત વિના";
 "≈ %@ a month" = "≈ દર મહિને %@";
+
+// tile subtitles
+"left for %lld days" = "%lld દિવસ માટે બાકી";
+"left for 1 day" = "1 દિવસ માટે બાકી";
+"left for %lld hours" = "%lld કલાક માટે બાકી";
+"left for 1 hour" = "1 કલાક માટે બાકી";
+"over · resets %@" = "વધુ · %@ રીસેટ";
+"over in %@" = "%@માં વધુ";
+"under in %@" = "%@માં ઓછું";
+"left till %@" = "%@ સુધી બાકી";
+"left · not going down" = "બાકી · ઘટતું નથી";
+"of %@ left" = "%@માંથી બાકી";
+"of %@/mo saved" = "%@/મહિનામાંથી બચત";
+"of %@ saved" = "%@માંથી બચત";
+"%@ to go. It was due %@." = "%1$@ બાકી. મુદત %2$@ હતી.";
+"Pay" = "ચૂકવો";
+"Charge" = "ખર્ચ";

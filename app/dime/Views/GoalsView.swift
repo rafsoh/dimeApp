@@ -2,8 +2,8 @@
 //  GoalsView.swift
 //  dime
 //
-//  The Goals and Debts pages of the Budget tab, laid out like budgets: a card with the total, tiles, and a sheet
-//  for each. Goals and debts are accounts (see Goals.swift); money goes in and comes out with transfers.
+//  The Goals and Debts pages of the Budget tab, laid out like budgets: tiles, and a sheet for
+//  each. Goals and debts are accounts (see Goals.swift); money goes in and comes out with transfers.
 //
 
 import CoreData
@@ -193,7 +193,7 @@ struct PlanHeader: View {
 
 // MARK: - Lists
 
-/// Every goal or every debt: a card with the total, then a tile for each, then those put away.
+/// Every goal or every debt: a tile for each, then those put away.
 struct SavingsList: View {
     let kind: AccountKind
 
@@ -203,12 +203,15 @@ struct SavingsList: View {
 
     @FetchRequest private var accounts: FetchedResults<Account>
 
-    @State private var detail: Account?
+    /// Shown by the Plan page, which presents its sheets outside its header: one presented from under the header's bar
+    /// takes on the bar's setup, and the sheet's own bottom bar then loses its frosted edge.
+    @Binding var detail: Account?
     @State private var refreshID = UUID()
     private let didSave = NSManagedObjectContext.recordsDidSave
 
-    init(kind: AccountKind) {
+    init(kind: AccountKind, detail: Binding<Account?>) {
         self.kind = kind
+        _detail = detail
         _accounts = FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: kind.predicate)
     }
 
@@ -234,14 +237,11 @@ struct SavingsList: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
                         if !open.isEmpty {
-                            SavingsSummaryCard(kind: kind, accounts: open)
-
                             LazyVGrid(columns: columns, spacing: 12) {
                                 ForEach(open, id: \.objectID) { account in
                                     tile(account)
                                 }
                             }
-                            .padding(.top, 12)
                         }
 
                         if !closed.isEmpty {
@@ -281,10 +281,6 @@ struct SavingsList: View {
             }
         }
         #endif
-        .sheet(item: $detail) { account in
-            SavingsDetailSheet(account: account)
-                .environmentObject(dataController)
-        }
     }
 
     func tile(_ account: Account) -> some View {
@@ -294,51 +290,6 @@ struct SavingsList: View {
             SavingsTile(account: account)
         }
         .buttonStyle(InsightsCardButtonStyle())
-    }
-}
-
-/// The total across goals or debts, like the overall budget's card.
-struct SavingsSummaryCard: View {
-    let kind: AccountKind
-    let accounts: [Account]
-    let formatter = BudgetFormatter.current
-
-    var body: some View {
-        let converter = CurrencyConverter.current()
-        let balances = accounts.map { $0.balance(using: converter).value }
-        let thisMonth = accounts.reduce(0) { $0 + $1.netThisMonth(using: converter) }
-        let total = kind == .goal ? balances.reduce(0, +) : -balances.reduce(0, +)
-
-        InsightsCard {
-            VStack(alignment: .leading, spacing: 0) {
-                (kind == .goal ? Text("Saved") : Text("Owed"))
-                    .font(.app(.body, weight: .semibold))
-                    .foregroundColor(Color.PrimaryText)
-                    .accessibilityAddTraits(.isHeader)
-
-                BudgetAmountText(amount: total, font: .app(.largeTitle, weight: .semibold), formatter: formatter)
-                    .padding(.top, 6)
-
-                Text(monthLine(thisMonth))
-                    .font(.app(.subheadline, weight: .medium))
-                    .foregroundColor(Color.SubtitleText)
-                    .padding(.top, 8)
-            }
-            .padding(16)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// What went in this month: put aside towards goals, or paid off debts.
-    func monthLine(_ net: Double) -> String {
-        guard abs(net) >= 0.005 else {
-            return kind == .goal ? String(localized: "Nothing put aside this month") : String(localized: "Nothing paid off this month")
-        }
-
-        if kind == .goal {
-            return net > 0 ? String(localized: "\(formatter.money(net)) put aside this month") : String(localized: "\(formatter.money(net)) taken out this month")
-        }
-        return net > 0 ? String(localized: "\(formatter.money(net)) paid off this month") : String(localized: "\(formatter.money(net)) added this month")
     }
 }
 
@@ -374,16 +325,8 @@ struct SavingsTile: View {
                         }
                     }
 
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        BudgetAmountText(amount: summary.amount, font: .app(.title, weight: .semibold), formatter: formatter)
-                            .layoutPriority(1)
-
-                        Text(summary.word)
-                            .font(.app(.body, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                    }
-                    .padding(.top, 10)
+                    BudgetAmountText(amount: summary.amount, font: .app(.title, weight: .semibold), formatter: formatter)
+                        .padding(.top, 10)
 
                     Text(summary.status)
                         .font(.app(.subheadline, weight: .medium))
@@ -529,20 +472,13 @@ struct SavingsDetailSheet: View {
             ArcRing(segments: segments, showsTrack: true) {
                 BudgetAmountText(amount: summary.amount, font: .app(.title, weight: .semibold), formatter: formatter)
 
-                Text(summary.word)
+                Text(summary.status)
                     .font(.app(.subheadline, weight: .medium))
                     .foregroundColor(Color.SubtitleText)
-
-                if !summary.status.isEmpty {
-                    Text(summary.status)
-                        .font(.app(.footnote, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .padding(.top, 6)
-                        .padding(.horizontal, 24)
-                }
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 24)
             }
             .accessibilityElement(children: .combine)
 
@@ -572,10 +508,10 @@ struct SavingsDetailSheet: View {
                     entry = .transfer(from: here, to: everyday)
                 }
             } else {
-                actionButton("Make a Payment", systemImage: "arrow.down", isPrimary: true) {
+                actionButton("Pay", systemImage: "arrow.down", isPrimary: true) {
                     entry = .transfer(from: everyday, to: here)
                 }
-                actionButton("Add a Charge", systemImage: "plus", isPrimary: false) {
+                actionButton("Charge", systemImage: "plus", isPrimary: false) {
                     entry = .expense(here)
                 }
             }
@@ -589,6 +525,7 @@ struct SavingsDetailSheet: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundColor(isPrimary ? Color.LightIcon : Color.PrimaryText)
+                .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
                 .contentShape(Capsule())
@@ -764,6 +701,7 @@ struct SavingsEditorView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
+    @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
     @State private var name: String
     @State private var pickedSymbol: String?
@@ -875,6 +813,13 @@ struct SavingsEditorView: View {
         .app(size: min(sentenceSize, 33), weight: .semibold)
     }
 
+    /// The keypad's box: the height the pad gives itself, so it fills the box and sits 20 under the bar's top and 15 over
+    /// its bottom like the other pickers. The last keyboard's height, used before, could be taller than the pad and left
+    /// it floating with extra space above and below.
+    var editorHeight: CGFloat {
+        CGFloat(KeyboardHeightCache.padHeight(fallback: savedKeyboardHeight))
+    }
+
     /// Small phones open the deadline's calendar in a sheet instead of inline, like the budget editor's start date.
     var calendarFitsInline: Bool {
         UIScreen.main.bounds.height >= 750
@@ -907,6 +852,7 @@ struct SavingsEditorView: View {
                             .frame(minHeight: proxy.size.height, alignment: .top)
                     }
                     .budgetScrollBounceBasedOnSize()
+                    .bottomEditorGlass(activeField != nil)
                 }
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
             }
@@ -931,7 +877,6 @@ struct SavingsEditorView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .bottomEditorBackground(isShown: step == .details && activeField != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -967,7 +912,7 @@ struct SavingsEditorView: View {
     }
 
     /// Back where there's a step to go back to, otherwise close. On the Duo both are in the side bar instead.
-    /// The title is the icon and name on the sentence, and changes them.
+    /// Only the name step has a title; the sentence goes back to it to change the name and icon.
     var header: some View {
         HStack {
             if let backAction {
@@ -986,23 +931,6 @@ struct SavingsEditorView: View {
         .overlay {
             if step == .name {
                 CategoryEditorTitle(title: title)
-            } else {
-                Button {
-                    goToName()
-                } label: {
-                    HStack(spacing: 8) {
-                        AccountIconView(symbol: symbol)
-                        Text(name)
-                            .lineLimit(1)
-                    }
-                    .font(.app(.title3, weight: .semibold))
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundColor(Color.PrimaryText)
-                    .padding(.horizontal, 56)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Changes the name and icon"))
             }
         }
     }
@@ -1114,7 +1042,7 @@ struct SavingsEditorView: View {
 
     // MARK: Details page
 
-    /// The second step: the sentence, under the name and icon picked first.
+    /// The second step: the sentence, after the name and icon picked first.
     var detailsPage: some View {
         VStack(alignment: .leading, spacing: 16) {
             sentence
@@ -1555,8 +1483,7 @@ struct SavingsEditorView: View {
                 ) {
                     commit(field)
                 }
-                // The pad takes the keyboard's height itself, as on the add page. Framing it again here, to the last
-                // keyboard's height anywhere, left it floating in a taller box wherever the two differ.
+                .frame(height: editorHeight)
                 .padding(.top, bottomBarTopPadding)
                 .transition(.opacity)
             }

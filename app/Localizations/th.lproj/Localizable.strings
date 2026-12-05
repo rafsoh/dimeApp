@@ -1090,3 +1090,20 @@
 "starting with" = "เริ่มจาก";
 "with no deadline" = "ไม่มีกำหนดเวลา";
 "≈ %@ a month" = "≈ เดือนละ %@";
+
+// tile subtitles
+"left for %lld days" = "เหลือสำหรับ %lld วัน";
+"left for 1 day" = "เหลือสำหรับ 1 วัน";
+"left for %lld hours" = "เหลือสำหรับ %lld ชั่วโมง";
+"left for 1 hour" = "เหลือสำหรับ 1 ชั่วโมง";
+"over · resets %@" = "เกิน · รีเซ็ต%@";
+"over in %@" = "เกินใน %@";
+"under in %@" = "ต่ำกว่าใน %@";
+"left till %@" = "เหลือถึง %@";
+"left · not going down" = "เหลือ · ไม่ลดลง";
+"of %@ left" = "เหลือจาก %@";
+"of %@/mo saved" = "ออมแล้วจาก %@/เดือน";
+"of %@ saved" = "ออมแล้วจาก %@";
+"%@ to go. It was due %@." = "อีก %1$@ ครบกำหนดเมื่อ %2$@";
+"Pay" = "ชำระ";
+"Charge" = "รายจ่าย";

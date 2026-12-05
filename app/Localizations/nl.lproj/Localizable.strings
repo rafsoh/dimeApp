@@ -1087,3 +1087,20 @@
 "starting with" = "beginnend met";
 "with no deadline" = "zonder deadline";
 "≈ %@ a month" = "≈ %@ per maand";
+
+// tile subtitles
+"left for %lld days" = "over voor %lld dagen";
+"left for 1 day" = "over voor 1 dag";
+"left for %lld hours" = "over voor %lld uur";
+"left for 1 hour" = "over voor 1 uur";
+"over · resets %@" = "te veel · opnieuw vanaf %@";
+"over in %@" = "te veel in %@";
+"under in %@" = "te weinig in %@";
+"left till %@" = "over tot %@";
+"left · not going down" = "over · daalt niet";
+"of %@ left" = "van %@ over";
+"of %@/mo saved" = "van %@/mnd gespaard";
+"of %@ saved" = "van %@ gespaard";
+"%@ to go. It was due %@." = "Nog %1$@. Uiterlijk %2$@.";
+"Pay" = "Betalen";
+"Charge" = "Uitgave";

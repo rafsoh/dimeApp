@@ -70,6 +70,7 @@ struct LogView: View {
     @State private var showDateMenu = false
     @State private var dateFrame = ChartTimeFrame.day
     @State private var dateStart: Date?
+    @State private var customDates: ClosedRange<Date>?
     @AppStorage("firstWeekday", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstWeekday = 0
 
     private static func dateBoundaryRequest(ascending: Bool) -> NSFetchRequest<Transaction> {
@@ -92,19 +93,39 @@ struct LogView: View {
         }
     }
 
-    private func datePeriodBounds() -> ClosedRange<Date> {
+    private func datePeriodBounds(type: Int) -> ClosedRange<Date> {
         let now = Date.now
         let latestDate = dateFrame == .day ? now : lastLoggedTransaction.first?.date ?? now
-        let latest = InsightsPeriod.start(containing: latestDate, type: dateFrame.periodType, firstDayOfMonth: 1)
+        let latest = InsightsPeriod.start(containing: latestDate, type: type, firstDayOfMonth: 1)
         guard let first = firstDatedTransaction.first?.date else { return latest...latest }
-        let earliest = InsightsPeriod.start(containing: first, type: dateFrame.periodType, firstDayOfMonth: 1)
+        let earliest = InsightsPeriod.start(containing: first, type: type, firstDayOfMonth: 1)
         return min(earliest, latest)...latest
     }
 
-    private func selectedDatePeriod(in bounds: ClosedRange<Date>) -> InsightsPeriod {
+    private func selectedDatePeriod(type: Int, in bounds: ClosedRange<Date>) -> InsightsPeriod {
         let start = dateStart ?? bounds.upperBound
-        return InsightsPeriod(type: dateFrame.periodType, start: min(max(start, bounds.lowerBound), bounds.upperBound))
+        return InsightsPeriod(type: type, start: min(max(start, bounds.lowerBound), bounds.upperBound))
     }
+
+    private var customDateSelection: Binding<ClosedRange<Date>> {
+        Binding {
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: .now)
+            if let customDates {
+                return min(customDates.lowerBound, today)...min(customDates.upperBound, today)
+            }
+            let start = calendar.date(byAdding: .day, value: -13, to: today) ?? today
+            return start...today
+        } set: { customDates = $0 }
+    }
+
+    private var dateFilter: LogDateFilter? {
+        guard filter == .date else { return nil }
+        guard let type = dateFrame.periodType else { return .custom(customDateSelection.wrappedValue) }
+        let period = selectedDatePeriod(type: type, in: datePeriodBounds(type: type))
+        return dateFrame == .day ? .day(period.start) : .period(period)
+    }
+
     @State private var entryKind: EntryKind = .expense
 
     @Binding var launchSearch: Bool
@@ -122,7 +143,7 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, datePeriod: filter == .date ? selectedDatePeriod(in: datePeriodBounds()) : nil, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
+                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, dateFilter: dateFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
@@ -352,16 +373,29 @@ struct LogView: View {
         case .account:
             AccountFilterView(account: $accountFilter)
         case .date:
-            let bounds = datePeriodBounds()
-            DatePeriodBar(
-                selection: dateFrameSelection,
-                showMenu: $showDateMenu,
-                options: ChartTimeFrame.allCases,
-                period: selectedDatePeriod(in: bounds),
-                earliestStart: bounds.lowerBound,
-                latestStart: bounds.upperBound,
-                onSelectStart: { dateStart = $0 }
-            )
+            Group {
+                if let type = dateFrame.periodType {
+                    let bounds = datePeriodBounds(type: type)
+                    DatePeriodBar(
+                        selection: dateFrameSelection,
+                        showMenu: $showDateMenu,
+                        options: ChartTimeFrame.allCases,
+                        period: selectedDatePeriod(type: type, in: bounds),
+                        earliestStart: bounds.lowerBound,
+                        latestStart: bounds.upperBound,
+                        onSelectStart: { dateStart = $0 }
+                    )
+                } else {
+                    HStack(alignment: .bottom, spacing: 8) {
+                        DatePeriodMenu(selection: dateFrameSelection, showMenu: $showDateMenu, options: ChartTimeFrame.allCases)
+                        LogCustomDatePicker(
+                            dates: customDateSelection,
+                            firstLoggedDate: firstDatedTransaction.first?.date,
+                            isSearching: searchMode
+                        )
+                    }
+                }
+            }
             .onChange(of: firstWeekday) { _ in dateStart = nil }
             .onDisappear {
                 showDateMenu = false
@@ -492,7 +526,7 @@ struct LogListContent: View, Equatable {
     let filter: FilterType
     let category: CategorySlice?
     let account: AccountChoice
-    let datePeriod: InsightsPeriod?
+    let dateFilter: LogDateFilter?
     let entryKind: EntryKind
     let showCents: Bool
     /// Insights and upcoming rows fetch in their bodies, so bump this on every store
@@ -505,7 +539,7 @@ struct LogListContent: View, Equatable {
                 LogInsightsView(showCents: showCents, dataVersion: dataVersion)
             }
 
-            TransactionsList(filter: filter, category: category, account: account, datePeriod: datePeriod, entryKind: entryKind)
+            TransactionsList(filter: filter, category: category, account: account, dateFilter: dateFilter, entryKind: entryKind)
                 .zIndex(0)
                 .padding(.horizontal, 20)
         }
@@ -1145,11 +1179,123 @@ private struct LogEntryKindPicker: View {
     }
 }
 
+enum LogDateFilter: Equatable {
+    case day(Date)
+    case period(InsightsPeriod)
+    case custom(ClosedRange<Date>)
+}
+
+private struct LogCustomDatePicker: View {
+    @Binding var dates: ClosedRange<Date>
+    let firstLoggedDate: Date?
+    let isSearching: Bool
+
+    @State private var expanded = false
+    @State private var firstPick: Date?
+    @Environment(\.floatingBarWidth) private var floatingBarWidth
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var visibleWeeks: Int { verticalSizeClass == .compact ? 2 : 4 }
+    private var calendarPadding: CGFloat { 12 }
+
+    private var width: CGFloat {
+        let available = (floatingBarWidth ?? UIScreen.main.bounds.width) - 32
+        // Leave room for the calendar menu and the gap beside it.
+        return max(0, min(expanded ? 326 : 288, available - 44 - 8))
+    }
+
+    private var selectableDates: ClosedRange<Date> {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let fiveYearsAgo = calendar.date(byAdding: .year, value: -5, to: today) ?? today
+        let earliest = calendar.startOfDay(for: firstLoggedDate ?? today)
+        return min(earliest, fiveYearsAgo, dates.lowerBound)...today
+    }
+
+    private var calendarSelection: Binding<Date> {
+        Binding {
+            firstPick ?? dates.upperBound
+        } set: { date in
+            let day = Calendar.current.startOfDay(for: date)
+            if let firstPick {
+                dates = min(firstPick, day)...max(firstPick, day)
+                setExpanded(false)
+            } else {
+                firstPick = day
+            }
+        }
+    }
+
+    private func setExpanded(_ value: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
+            expanded = value
+        }
+        if !value { firstPick = nil }
+    }
+
+    private var title: String {
+        let calendar = Calendar.current
+        let end = CachedFormatter.date(template: "dMMMyyyy").string(from: dates.upperBound)
+        guard dates.lowerBound != dates.upperBound else { return end }
+        let template = calendar.isDate(dates.lowerBound, equalTo: dates.upperBound, toGranularity: .year) ? "dMMM" : "dMMMyyyy"
+        let start = CachedFormatter.date(template: template).string(from: dates.lowerBound)
+        return String(localized: "\(start) – \(end)")
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: expanded ? 28 : 22)
+        VStack(spacing: 0) {
+            // The disappearing calendar fades inside a viewport that shrinks with the glass.
+            ZStack(alignment: .bottom) {
+                if expanded {
+                    GlassDatePicker(
+                        selection: calendarSelection,
+                        in: selectableDates,
+                        highlightedRange: firstPick.map { $0...$0 } ?? dates,
+                        visibleWeeks: visibleWeeks
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, calendarPadding)
+                    .transition(reduceMotion ? .identity : .opacity.animation(.easeOut(duration: 0.1)))
+                }
+            }
+            .frame(height: expanded ? GlassDatePicker.calendarHeight(visibleWeeks: visibleWeeks) + 2 * calendarPadding : 0, alignment: .bottom)
+            .clipped()
+            .allowsHitTesting(expanded)
+            .accessibilityHidden(!expanded)
+
+            Button {
+                setExpanded(!expanded)
+            } label: {
+                Text(title)
+                    .font(.app(.body, weight: .semibold))
+                    .foregroundStyle(Color.PrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(width: width)
+        .clipShape(shape)
+        .glassBackground(in: shape, tint: .glassTint, interactive: !expanded)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onChange(of: isSearching) { searching in
+            if searching { setExpanded(false) }
+        }
+    }
+}
+
 struct TransactionsList: View {
     var filter: FilterType
     var category: CategorySlice?
     var account: AccountChoice
-    var datePeriod: InsightsPeriod?
+    var dateFilter: LogDateFilter?
     var entryKind: EntryKind
 
     @AppStorage("showUpcomingTransactions", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showUpcoming: Bool = true
@@ -1178,12 +1324,16 @@ struct TransactionsList: View {
             case .account:
                 FilteredAccountView(account: account)
             case .date:
-                if let datePeriod {
-                    if datePeriod.type == ChartTimeFrame.day.periodType {
-                        FilteredDateView(date: datePeriod.start)
-                    } else {
-                        FilteredInsightsView(period: datePeriod)
-                    }
+                switch dateFilter {
+                case let .day(date):
+                    FilteredDateView(date: date)
+                case let .period(period):
+                    FilteredPeriodView(period: period)
+                case let .custom(dates):
+                    let end = Calendar.current.date(byAdding: .day, value: 1, to: dates.upperBound) ?? .now
+                    FilteredPeriodView(start: dates.lowerBound, end: min(end, .now), emptyTitle: "No logs yet")
+                case nil:
+                    EmptyView()
                 }
             case .recurring:
                 FilteredRecurringView()

@@ -1089,3 +1089,20 @@
 "starting with" = "kezdve ezzel:";
 "with no deadline" = "határidő nélkül";
 "≈ %@ a month" = "≈ havi %@";
+
+// tile subtitles
+"left for %lld days" = "maradt %lld napra";
+"left for 1 day" = "maradt 1 napra";
+"left for %lld hours" = "maradt %lld órára";
+"left for 1 hour" = "maradt 1 órára";
+"over · resets %@" = "túllépve · újraindul: %@";
+"over in %@" = "túllépve: %@";
+"under in %@" = "alatta: %@";
+"left till %@" = "maradt %@-ig";
+"left · not going down" = "maradt · nem csökken";
+"of %@ left" = "/ %@ maradt";
+"of %@/mo saved" = "/ %@/hó megtakarítva";
+"of %@ saved" = "/ %@ megtakarítva";
+"%@ to go. It was due %@." = "Még %1$@. Határidő: %2$@.";
+"Pay" = "Fizetés";
+"Charge" = "Kiadás";

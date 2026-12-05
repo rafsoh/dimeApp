@@ -81,19 +81,14 @@ extension View {
         }
     }
 
-    /// The backing behind an editor open in a `bottomBar`, such as the budget editor's number pad: what scrolls under
-    /// the bar fades out over its top gap and is hidden behind the rest, down past the home indicator. The bar's edge
-    /// effect alone let the sentence show through between the keys.
-    func bottomEditorBackground(isShown: Bool, fade: CGFloat = 20) -> some View {
-        background {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [Color.PrimaryBackground.opacity(0), Color.PrimaryBackground], startPoint: .top, endPoint: .bottom)
-                    .frame(height: fade)
-                Color.PrimaryBackground
-            }
-            .ignoresSafeArea(edges: .bottom)
-            .opacity(isShown ? 1 : 0)
-            .allowsHitTesting(false)
+    /// The frosted glass, with its dividing line, that an editor open in a `bottomBar` sits on, such as the budget
+    /// editor's number pad. Left to `.automatic`, iOS gives the simulator this glass while a picker is open but a device
+    /// the soft fade, under which the sentence shows above the keys. Goes on the scroll view under the bar.
+    @ViewBuilder func bottomEditorGlass(_ isShown: Bool) -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(isShown ? .hard : .automatic, for: .bottom)
+        } else {
+            self
         }
     }
 
@@ -1121,6 +1116,7 @@ struct GlassSegmentedPicker<Value: Hashable>: View {
 struct GlassDatePicker: View {
     @Binding var selection: Date
     let range: ClosedRange<Date>?
+    let highlightedRange: ClosedRange<Date>?
     let showsTime: Bool
     let visibleWeeks: Int
     /// Called after a day is tapped, even when it was already chosen. Time changes don't call it.
@@ -1132,7 +1128,13 @@ struct GlassDatePicker: View {
 
     @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 18.5
 
+    private static var weekdayHeaderHeight: CGFloat { 20 }
     static var rowHeight: CGFloat { 46 }
+
+    static func calendarHeight(visibleWeeks: Int) -> CGFloat {
+        weekdayHeaderHeight + labelOverhang + rowHeight * CGFloat(visibleWeeks)
+    }
+
     /// Room above the top row for a month name that sits on that row's top edge.
     static var labelOverhang: CGFloat { 5 }
     /// Lines the time row's text up with the numerals in the calendar's outer columns.
@@ -1141,12 +1143,14 @@ struct GlassDatePicker: View {
     init(
         selection: Binding<Date>,
         in range: ClosedRange<Date>? = nil,
+        highlightedRange: ClosedRange<Date>? = nil,
         showsTime: Bool = false,
         visibleWeeks: Int = 6,
         onPick: @escaping () -> Void = {}
     ) {
         _selection = selection
         self.range = range
+        self.highlightedRange = highlightedRange
         self.showsTime = showsTime
         self.visibleWeeks = visibleWeeks
         self.onPick = onPick
@@ -1205,7 +1209,7 @@ struct GlassDatePicker: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 20)
+        .frame(height: Self.weekdayHeaderHeight)
         .accessibilityHidden(true)
     }
 
@@ -1224,7 +1228,7 @@ struct GlassDatePicker: View {
             .frame(height: Self.labelOverhang + Self.rowHeight * CGFloat(visibleWeeks))
             .snapsToRows(height: Self.rowHeight)
             .onAppear {
-                reader.scrollTo(Self.startOfWeek(selection, calendar), anchor: .bottom)
+                reader.scrollTo(Self.startOfWeek(highlightedRange?.upperBound ?? selection, calendar), anchor: .bottom)
             }
         }
     }
@@ -1248,7 +1252,10 @@ struct GlassDatePicker: View {
 
     func dayCell(_ day: Date) -> some View {
         let number = calendar.component(.day, from: day)
-        let isSelected = calendar.isDate(day, inSameDayAs: selection)
+        let isStart = highlightedRange.map { calendar.isDate(day, inSameDayAs: $0.lowerBound) } ?? false
+        let isEnd = highlightedRange.map { calendar.isDate(day, inSameDayAs: $0.upperBound) } ?? false
+        let inRange = highlightedRange?.contains(calendar.startOfDay(for: day)) ?? false
+        let isSelected = highlightedRange == nil ? calendar.isDate(day, inSameDayAs: selection) : isStart || isEnd
         let isToday = calendar.isDateInToday(day)
         let enabled = Self.isSelectable(day, range, calendar)
 
@@ -1260,6 +1267,14 @@ struct GlassDatePicker: View {
             .frame(height: Self.rowHeight)
             // Leaves `labelOverhang` clear above and below, where month names sit on the row edges.
             .background {
+                if inRange && !(isStart && isEnd) {
+                    GeometryReader { proxy in
+                        Rectangle()
+                            .fill(Color.PrimaryText.opacity(0.12))
+                            .frame(width: isSelected ? proxy.size.width / 2 : proxy.size.width, height: 36)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isStart ? .trailing : .leading)
+                    }
+                }
                 Circle()
                     .fill(Color.DarkBackground)
                     .frame(width: 36, height: 36)
@@ -1281,7 +1296,8 @@ struct GlassDatePicker: View {
         .disabled(!enabled)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected || inRange ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { pick(day) }
     }
 
     /// The name above the 1st: the short month name, or the year where a new year starts.
@@ -1294,6 +1310,7 @@ struct GlassDatePicker: View {
     }
 
     func pick(_ day: Date) {
+        guard Self.isSelectable(day, range, calendar) else { return }
         let time = calendar.dateComponents([.hour, .minute, .second], from: selection)
         guard var date = calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: time.second ?? 0, of: day) else { return }
         if let range {

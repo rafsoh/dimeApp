@@ -1089,3 +1089,20 @@
 "starting with" = "தொடக்கம்";
 "with no deadline" = "கெடு இல்லாமல்";
 "≈ %@ a month" = "≈ மாதம் %@";
+
+// tile subtitles
+"left for %lld days" = "%lld நாட்களுக்கு மீதம்";
+"left for 1 day" = "1 நாளுக்கு மீதம்";
+"left for %lld hours" = "%lld மணிநேரத்துக்கு மீதம்";
+"left for 1 hour" = "1 மணிநேரத்துக்கு மீதம்";
+"over · resets %@" = "அதிகம் · %@ மீட்டமைப்பு";
+"over in %@" = "%@ இல் அதிகம்";
+"under in %@" = "%@ இல் குறைவு";
+"left till %@" = "%@ வரை மீதம்";
+"left · not going down" = "மீதம் · குறையவில்லை";
+"of %@ left" = "%@ இல் மீதம்";
+"of %@/mo saved" = "%@/மாதம் இல் சேமித்தது";
+"of %@ saved" = "%@ இல் சேமித்தது";
+"%@ to go. It was due %@." = "இன்னும் %1$@. கெடு %2$@.";
+"Pay" = "செலுத்து";
+"Charge" = "செலவு";

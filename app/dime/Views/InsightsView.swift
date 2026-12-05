@@ -55,7 +55,8 @@ struct InsightsView: View {
         Binding {
             ChartTimeFrame.insightsOptions.first { $0.periodType == chartType } ?? .week
         } set: { frame in
-            chartType = frame.periodType
+            guard let type = frame.periodType else { return }
+            chartType = type
         }
     }
 
@@ -2761,13 +2762,13 @@ struct InsightsCashFlowDetail: View {
 
 // MARK: - Shared
 
-struct FilteredInsightsView: View {
+struct FilteredPeriodView: View {
     @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
-    let type: Int
+    let emptyTitle: LocalizedStringKey
 
     var body: some View {
         if transactions.isEmpty {
-            EmptyStateView(systemImage: "calendar", title: type == 1 ? "No logs this week" : (type == 2 ? "No logs this month" : "No logs this year"))
+            EmptyStateView(systemImage: "calendar", title: emptyTitle)
                 .fillsScrollViewport()
         } else {
             ListView(transactions: _transactions)
@@ -2776,12 +2777,19 @@ struct FilteredInsightsView: View {
     }
 
     init(period: InsightsPeriod) {
-        type = period.type
+        self.init(
+            start: period.start,
+            end: period.queryEnd,
+            emptyTitle: period.type == 1 ? "No logs this week" : (period.type == 2 ? "No logs this month" : "No logs this year")
+        )
+    }
 
+    init(start: Date, end: Date, emptyTitle: LocalizedStringKey) {
+        self.emptyTitle = emptyTitle
         let predicate = NSPredicate(
             format: "%K >= %@ AND %K < %@",
-            #keyPath(Transaction.date), period.start as CVarArg,
-            #keyPath(Transaction.date), period.queryEnd as CVarArg
+            #keyPath(Transaction.date), start as CVarArg,
+            #keyPath(Transaction.date), end as CVarArg
         )
 
         _transactions = FetchRequest<Transaction>(sortDescriptors: [
@@ -2811,7 +2819,7 @@ struct DatePeriodBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            periodMenu
+            DatePeriodMenu(selection: $selection, showMenu: $showMenu, options: options)
                 .background(GeometryReader { proxy in
                     Color.clear
                         .onAppear { menuWidth = proxy.size.width }
@@ -2838,8 +2846,14 @@ struct DatePeriodBar: View {
             }
         }
     }
+}
 
-    private var periodMenu: some View {
+struct DatePeriodMenu: View {
+    @Binding var selection: ChartTimeFrame
+    @Binding var showMenu: Bool
+    let options: [ChartTimeFrame]
+
+    var body: some View {
         GlassIconButton(systemName: "calendar", accessibilityLabel: "Time frame") {
             showMenu = true
         }
