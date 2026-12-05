@@ -1081,15 +1081,11 @@ struct InsightsDashboard: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     if let incomeTotal {
-                        // Each side's tile sits 6 points in from the card, so its text lines up with every other
-                        // card's at 16, and its corners follow the card's.
-                        HStack(alignment: .top, spacing: 4) {
+                        HStack(alignment: .top, spacing: 12) {
                             sideFigure(title: "Spent", amount: spent, selected: !showsIncome)
 
                             sideFigure(title: "Income", amount: incomeTotal, selected: showsIncome)
                         }
-                        .padding(.horizontal, -10)
-                        .padding(.top, -10)
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             InsightsCardTitle("Spent")
@@ -1125,22 +1121,21 @@ struct InsightsDashboard: View {
         }
     }
 
-    /// Spent or income, side by side at the top. The one on show sits on a tile; tapping the other shows it everywhere below.
+    /// Spent or income, side by side at the top. The other side's number is in the title grey; tapping it shows that side everywhere below.
     func sideFigure(title: LocalizedStringKey, amount: Double, selected: Bool) -> some View {
         Button {
             if !selected {
                 onSwap()
             }
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 InsightsCardTitle(title)
 
                 InsightsAmountText(amount: amount, formatter: formatter, font: .app(.title, weight: .semibold), colour: selected ? Color.PrimaryText : Color.SubtitleText)
             }
-            .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.PrimaryText.opacity(selected ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(Rectangle())
+            .animation(.easeInOut(duration: 0.2), value: selected)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
