@@ -20,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -52,9 +53,35 @@ class LogScreenshotTest {
         }
     }
 
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun customRangePicker() {
+        val filter = mutableStateOf(LogFilter(LogFilterType.Date))
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassBlurEnabled provides false) {
+                DimeTheme(ColourScheme.Light) {
+                    Log(Samples.transactions, filter = filter.value, onFilter = { filter.value = it(filter.value) })
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Time frame").performClick()
+        compose.onNodeWithText("custom").performClick()
+        compose.onNodeWithText("29 Jan – 11 Feb 2025").performClick()
+        compose.onNodeWithText("From").assertExists()
+        compose.onNodeWithText("To").assertExists()
+        captureScreenRoboImage("build/screenshots/log-custom-range-picker-light.png")
+    }
+
     /** The log under the tab bar, as on the home screen. */
     @Composable
-    private fun Log(transactions: List<Transaction>, options: LogOptions = LogOptions(), filter: LogFilter = LogFilter(), query: String = "", searching: Boolean = false) = Box {
+    private fun Log(
+        transactions: List<Transaction>,
+        options: LogOptions = LogOptions(),
+        filter: LogFilter = LogFilter(),
+        query: String = "",
+        searching: Boolean = false,
+        onFilter: ((LogFilter) -> LogFilter) -> Unit = {},
+    ) = Box {
         LogContent(
             state = logState(transactions, Samples.categories, Samples.accounts, options, rates = null, now = Samples.NOW, zone = Samples.ZONE, query = query, filter = filter),
             startsSearching = searching,
@@ -63,6 +90,7 @@ class LogScreenshotTest {
             onStopRepeating = {},
             onTimeFrame = {},
             onTotal = {},
+            onFilter = onFilter,
         )
         CustomTabBar(Tab.Log, onSelect = {}, onAdd = {}, modifier = Modifier.align(Alignment.BottomCenter))
     }

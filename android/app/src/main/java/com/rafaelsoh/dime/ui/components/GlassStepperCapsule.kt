@@ -105,40 +105,21 @@ private fun Chevron(@DrawableRes icon: Int, description: String, enabled: Boolea
 @Composable
 internal fun DatePeriodBar(
     selection: TimeFrame,
-    options: List<TimeFrame>,
+    options: List<TimeFrame?>,
     title: String,
     hasPrevious: Boolean,
     hasNext: Boolean,
     onStep: (Int) -> Unit,
-    onTimeFrame: (TimeFrame) -> Unit,
+    onTimeFrame: (TimeFrame?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     val unit = selection.name.lowercase(Locale.ROOT)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
-        Box {
-            GlassIconButton(
-                R.drawable.ic_sf_calendar,
-                t("Time frame"),
-                { menuOpen = true },
-                Modifier.background(Dime.colors.primaryBackground, CircleShape)
-                    .semantics { stateDescription = t(unit) },
-            )
-            if (menuOpen) {
-                GlassPopoverMenu(onDismiss = { menuOpen = false }, alignment = Alignment.Start, above = true) {
-                    options.forEach { frame ->
-                        GlassPopoverRow(t(frame.name.lowercase(Locale.ROOT)), selected = frame == selection, onClick = {
-                            menuOpen = false
-                            onTimeFrame(frame)
-                        })
-                    }
-                }
-            }
-        }
+        DatePeriodMenu(selection, options, onTimeFrame)
         GlassStepperCapsule(
             title,
             t("Previous $unit"),
@@ -148,5 +129,35 @@ internal fun DatePeriodBar(
             onStep,
             modifier = Modifier.weight(1f, fill = false),
         )
+    }
+}
+
+/** A null selection is Log's custom range. */
+@Composable
+internal fun DatePeriodMenu(
+    selection: TimeFrame?,
+    options: List<TimeFrame?>,
+    onTimeFrame: (TimeFrame?) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    fun label(frame: TimeFrame?) = t(frame?.name?.lowercase(Locale.ROOT) ?: "custom")
+    Box {
+        GlassIconButton(
+            R.drawable.ic_sf_calendar,
+            t("Time frame"),
+            { menuOpen = true },
+            Modifier.background(Dime.colors.primaryBackground, CircleShape)
+                .semantics { stateDescription = label(selection) },
+        )
+        if (menuOpen) {
+            GlassPopoverMenu(onDismiss = { menuOpen = false }, alignment = Alignment.Start, above = true) {
+                options.forEach { frame ->
+                    GlassPopoverRow(label(frame), selected = frame == selection, onClick = {
+                        menuOpen = false
+                        onTimeFrame(frame)
+                    })
+                }
+            }
+        }
     }
 }

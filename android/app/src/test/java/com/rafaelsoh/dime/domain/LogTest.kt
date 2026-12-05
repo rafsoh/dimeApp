@@ -127,6 +127,28 @@ class LogTest {
         assertEquals(listOf("previous"), previous.days.flatMap { it.transactions.map { tx -> tx.id } })
     }
 
+    @Test fun customDateRangeIncludesBothEndpoints() {
+        val rows = listOf(
+            tx("before", "1", "2025-01-30T23:59"),
+            tx("first", "2", "2025-01-31T00:00"),
+            tx("last", "3", "2025-02-02T23:59"),
+            tx("after", "4", "2025-02-03T00:00"),
+            tx("future", "5", "2025-02-11T23:00"),
+        )
+        val custom = LogFilter(LogFilterType.Date, dateFrame = null)
+        fun state(filter: LogFilter) = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = filter)
+
+        val default = state(custom)
+        assertEquals(Period(day("2025-01-29"), day("2025-02-12")), default.step?.period)
+        assertEquals(listOf("after", "last", "first", "before"), default.days.flatMap { it.transactions.map { tx -> tx.id } })
+
+        val range = state(custom.copy(customDates = day("2025-01-31")..day("2025-02-02")))
+        assertEquals(listOf("last", "first"), range.days.flatMap { it.transactions.map { tx -> tx.id } })
+
+        val single = state(custom.copy(customDates = day("2025-02-02")..day("2025-02-02")))
+        assertEquals(listOf("last"), single.days.flatMap { it.transactions.map { tx -> tx.id } })
+    }
+
     @Test fun daysAreNewestFirstWithSignedTotals() {
         val days = logDays(
             listOf(

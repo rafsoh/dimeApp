@@ -122,6 +122,7 @@ internal fun GlassDatePicker(
     visibleWeeks: Int = VISIBLE_WEEKS,
     days: ClosedRange<LocalDate>? = null,
     showsTime: Boolean = true,
+    highlightedRange: ClosedRange<LocalDate>? = null,
 ) {
     val colors = Dime.colors
     val weekStart = PeriodSettings(firstWeekday = firstWeekday).weekStart
@@ -129,12 +130,15 @@ internal fun GlassDatePicker(
 
     val chosen = selection.toLocalDate()
     // Five years back and two ahead of today and the chosen day, worked out once so picking doesn't move the rows.
-    val weeks = remember {
-        val last = startOfWeek(maxOf(chosen, today).plusYears(2))
-        generateSequence(startOfWeek(minOf(chosen, today).minusYears(5))) { it.plusWeeks(1) }.takeWhile { it <= last }.toList()
+    val scrollBounds = days.takeIf { highlightedRange != null }
+    val weeks = remember(scrollBounds, weekStart) {
+        val last = startOfWeek(scrollBounds?.endInclusive ?: maxOf(chosen, today).plusYears(2))
+        val first = startOfWeek(scrollBounds?.start ?: minOf(chosen, today).minusYears(5))
+        generateSequence(first) { it.plusWeeks(1) }.takeWhile { it <= last }.toList()
     }
     // The chosen day's week opens on the bottom row, with the weeks before it in view.
-    val listState = rememberLazyListState(maxOf(0, weeks.indexOf(startOfWeek(chosen)) - (visibleWeeks - 1)))
+    val initialWeek = startOfWeek(highlightedRange?.endInclusive ?: chosen)
+    val listState = rememberLazyListState(maxOf(0, weeks.indexOf(initialWeek) - (visibleWeeks - 1)))
 
     Column(modifier) {
         Row(Modifier.height(20.dp).clearAndSetSemantics {}) {
@@ -159,7 +163,15 @@ internal fun GlassDatePicker(
                 Row {
                     repeat(7) { column ->
                         val day = week.plusDays(column.toLong())
-                        Day(day, day == chosen, day == today, Modifier.weight(1f), enabled = days == null || day in days) {
+                        val start = day == highlightedRange?.start
+                        val end = day == highlightedRange?.endInclusive
+                        val endpoint = if (highlightedRange == null) day == chosen else start || end
+                        Day(
+                            day, endpoint, day == today, Modifier.weight(1f),
+                            enabled = days == null || day in days,
+                            connectsBefore = highlightedRange != null && day in highlightedRange && !start,
+                            connectsAfter = highlightedRange != null && day in highlightedRange && !end,
+                        ) {
                             onSelect(day.atTime(selection.toLocalTime()))
                             onPick()
                         }
@@ -173,7 +185,16 @@ internal fun GlassDatePicker(
 }
 
 @Composable
-private fun Day(day: LocalDate, selected: Boolean, today: Boolean, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+private fun Day(
+    day: LocalDate,
+    selected: Boolean,
+    today: Boolean,
+    modifier: Modifier,
+    enabled: Boolean,
+    connectsBefore: Boolean,
+    connectsAfter: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = Dime.colors
     Box(
         contentAlignment = Alignment.Center,
@@ -183,9 +204,18 @@ private fun Day(day: LocalDate, selected: Boolean, today: Boolean, modifier: Mod
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
-                this.selected = selected
+                this.selected = selected || connectsBefore || connectsAfter
             },
     ) {
+        if (connectsBefore || connectsAfter) {
+            val side = if (connectsBefore) Alignment.CenterStart else Alignment.CenterEnd
+            Box(
+                Modifier.align(side)
+                    .fillMaxWidth(if (connectsBefore && connectsAfter) 1f else 0.5f)
+                    .height(36.dp)
+                    .background(colors.primaryText.copy(alpha = 0.12f)),
+            )
+        }
         if (selected) Box(Modifier.size(36.dp).background(colors.darkBackground, CircleShape))
         if (today && !selected) Box(Modifier.offset(y = 13.dp).size(4.dp).background(colors.primaryText, CircleShape))
         Text(
