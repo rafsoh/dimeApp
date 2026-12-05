@@ -563,6 +563,7 @@
 "Net" = "収支";
 "Top categories" = "上位カテゴリ";
 "Largest expenses" = "大きな支出";
+"Largest income" = "大きな収入";
 "%lld%% of spending" = "支出の%lld%%";
 "of spending" = "支出比";
 "of income" = "収入比";
@@ -857,6 +858,7 @@
 "down %lld percent" = "%lldパーセント下降";
 "Average" = "平均";
 "Largest Expenses" = "大きな支出";
+"Largest Income" = "大きな収入";
 "Cash flow" = "収支";
 "your monthly average" = "月平均";
 "your daily average" = "日平均";

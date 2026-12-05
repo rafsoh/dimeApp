@@ -746,6 +746,7 @@
 "Display +/- Symbol" = "Visa +/-symbol";
 "Hidden" = "Dold";
 "Largest expenses" = "Största utgifterna";
+"Largest income" = "Största inkomsterna";
 "Net" = "Netto";
 "Nothing spent yet" = "Inget spenderat än";
 "Over budget" = "Över budget";
@@ -857,6 +858,7 @@
 "down %lld percent" = "ner %lld procent";
 "Average" = "Snitt";
 "Largest Expenses" = "Största utgifterna";
+"Largest Income" = "Största inkomsterna";
 "Cash flow" = "Kassaflöde";
 "your monthly average" = "ditt månadssnitt";
 "your daily average" = "ditt dagssnitt";

@@ -541,6 +541,7 @@
 "Net" = "ନିଟ୍";
 "Top categories" = "ମୁଖ୍ୟ ବର୍ଗ";
 "Largest expenses" = "ସବୁଠାରୁ ବଡ ଖର୍ଚ୍ଚ";
+"Largest income" = "ସବୁଠାରୁ ବଡ଼ ଆୟ";
 "%lld%% of spending" = "ଖର୍ଚ୍ଚର %lld%%";
 "of spending" = "ଖର୍ଚ୍ଚର";
 "of income" = "ଆୟର";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld ପ୍ରତିଶତ ହ୍ରାସ";
 "Average" = "ହାରାହାରି";
 "Largest Expenses" = "ସବୁଠାରୁ ବଡ଼ ଖର୍ଚ୍ଚ";
+"Largest Income" = "ସବୁଠାରୁ ବଡ଼ ଆୟ";
 "Cash flow" = "ନଗଦ ପ୍ରବାହ";
 "your monthly average" = "ଆପଣଙ୍କ ମାସିକ ହାରାହାରି";
 "your daily average" = "ଆପଣଙ୍କ ଦୈନିକ ହାରାହାରି";

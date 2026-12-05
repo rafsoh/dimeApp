@@ -563,6 +563,7 @@
 "Net" = "Netto";
 "Top categories" = "Categorie principali";
 "Largest expenses" = "Spese più alte";
+"Largest income" = "Entrate più alte";
 "%lld%% of spending" = "%lld%% delle spese";
 "of spending" = "delle spese";
 "of income" = "delle entrate";
@@ -857,6 +858,7 @@
 "down %lld percent" = "in calo del %lld percento";
 "Average" = "Media";
 "Largest Expenses" = "Spese più alte";
+"Largest Income" = "Entrate più alte";
 "Cash flow" = "Flusso di cassa";
 "your monthly average" = "la tua media mensile";
 "your daily average" = "la tua media giornaliera";

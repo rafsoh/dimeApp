@@ -575,6 +575,7 @@
 "Net" = "Итог";
 "Top categories" = "Топ категорий";
 "Largest expenses" = "Крупнейшие расходы";
+"Largest income" = "Крупнейшие доходы";
 "%lld%% of spending" = "%lld%% расходов";
 "of spending" = "расходов";
 "of income" = "доходов";
@@ -861,6 +862,7 @@
 "down %lld percent" = "меньше на %lld процентов";
 "Average" = "Среднее";
 "Largest Expenses" = "Крупнейшие расходы";
+"Largest Income" = "Крупнейшие доходы";
 "Cash flow" = "Денежный поток";
 "your monthly average" = "ваш средний за месяц";
 "your daily average" = "ваш средний за день";

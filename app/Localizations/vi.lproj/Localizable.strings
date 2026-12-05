@@ -541,6 +541,7 @@
 "Net" = "Ròng";
 "Top categories" = "Danh mục hàng đầu";
 "Largest expenses" = "Khoản chi lớn nhất";
+"Largest income" = "Khoản thu lớn nhất";
 "%lld%% of spending" = "%lld%% chi tiêu";
 "of spending" = "chi tiêu";
 "of income" = "thu nhập";
@@ -859,6 +860,7 @@
 "down %lld percent" = "giảm %lld phần trăm";
 "Average" = "Trung bình";
 "Largest Expenses" = "Khoản chi lớn nhất";
+"Largest Income" = "Khoản thu lớn nhất";
 "Cash flow" = "Dòng tiền";
 "your monthly average" = "mức trung bình tháng của bạn";
 "your daily average" = "mức trung bình ngày của bạn";

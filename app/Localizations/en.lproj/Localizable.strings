@@ -864,6 +864,7 @@
 "Display +/- Symbol" = "Display +/- Symbol";
 "Hidden" = "Hidden";
 "Largest expenses" = "Largest expenses";
+"Largest income" = "Largest income";
 "Net" = "Net";
 "Nothing spent yet" = "Nothing spent yet";
 "Over budget" = "Over budget";
@@ -977,6 +978,7 @@
 "down %lld percent" = "down %lld percent";
 "Average" = "Average";
 "Largest Expenses" = "Largest Expenses";
+"Largest Income" = "Largest Income";
 "Cash flow" = "Cash flow";
 "your monthly average" = "your monthly average";
 "your daily average" = "your daily average";

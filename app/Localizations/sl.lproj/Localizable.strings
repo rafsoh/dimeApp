@@ -745,6 +745,7 @@
 "Display +/- Symbol" = "Prikaži simbol +/−";
 "Hidden" = "Skrito";
 "Largest expenses" = "Največji odhodki";
+"Largest income" = "Največji prihodki";
 "Net" = "Neto";
 "Nothing spent yet" = "Še nič porabljeno";
 "Over budget" = "Čez proračun";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld odstotkov manj";
 "Average" = "Povprečje";
 "Largest Expenses" = "Največji odhodki";
+"Largest Income" = "Največji prihodki";
 "Cash flow" = "Denarni tok";
 "your monthly average" = "tvoje mesečno povprečje";
 "your daily average" = "tvoje dnevno povprečje";
