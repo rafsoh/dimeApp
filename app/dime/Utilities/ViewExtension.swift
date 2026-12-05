@@ -120,6 +120,10 @@ private struct TabBarTopKey: EnvironmentKey {
     static let defaultValue: CGFloat? = nil
 }
 
+private struct WindowSafeAreaBottomKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
 private struct FloatingBarClearanceKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
@@ -128,6 +132,11 @@ extension EnvironmentValues {
     var tabBarTop: CGFloat? {
         get { self[TabBarTopKey.self] }
         set { self[TabBarTopKey.self] = newValue }
+    }
+
+    var windowSafeAreaBottom: CGFloat? {
+        get { self[WindowSafeAreaBottomKey.self] }
+        set { self[WindowSafeAreaBottomKey.self] = newValue }
     }
 
     var floatingBarClearance: CGFloat {
@@ -184,18 +193,27 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
     let bar: Bar
 
     @Environment(\.tabBarTop) private var tabBarTop
+    @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
     @State private var containerBottom: CGFloat?
     @State private var containerWidth: CGFloat?
     @State private var barHeight: CGFloat = 0
 
-    private var bottomPadding: CGFloat {
-        guard let tabBarTop, let containerBottom else { return Self.gap }
-        return max(0, containerBottom - tabBarTop) + Self.gap
+    private var distanceToAnchor: CGFloat {
+        // On the Duo, the tabs can extend into the safe area by different amounts.
+        guard let anchor = tabBarTop ?? windowSafeAreaBottom, let containerBottom else { return 0 }
+        return containerBottom - anchor
+    }
+
+    private var scrollClearance: CGFloat {
+        guard barHeight > 0 else { return 0 }
+        // tabBarClearance already reserves the space below a visible bottom tab bar.
+        let safeAreaClearance = tabBarTop == nil ? max(0, distanceToAnchor) : 0
+        return barHeight + Self.gap + safeAreaClearance
     }
 
     func body(content: Content) -> some View {
         content
-            .environment(\.floatingBarClearance, barHeight > 0 ? barHeight + Self.gap : 0)
+            .environment(\.floatingBarClearance, scrollClearance)
             .overlay(alignment: .bottom) {
                 ZStack(alignment: .bottom) {
                     GeometryReader { proxy in
@@ -220,8 +238,8 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
                                     .onChange(of: proxy.size.height) { barHeight = $0 }
                             }
                         }
-                        .padding(.bottom, bottomPadding)
-                        .animation(.easeOut(duration: 0.25), value: bottomPadding)
+                        .padding(.bottom, distanceToAnchor + Self.gap)
+                        .animation(.easeOut(duration: 0.25), value: distanceToAnchor)
                 }
             }
     }
