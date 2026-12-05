@@ -67,6 +67,7 @@ struct LogView: View {
     // filters
     @State var categoryFilter: CategorySlice?
     @State var accountFilter: AccountChoice = .main
+    @State private var showDateMenu = false
     @State private var dateFrame = ChartTimeFrame.day
     @State private var dateStart: Date?
     @AppStorage("firstWeekday", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstWeekday = 0
@@ -354,6 +355,7 @@ struct LogView: View {
             let bounds = datePeriodBounds()
             DatePeriodBar(
                 selection: dateFrameSelection,
+                showMenu: $showDateMenu,
                 options: ChartTimeFrame.allCases,
                 period: selectedDatePeriod(in: bounds),
                 earliestStart: bounds.lowerBound,
@@ -361,7 +363,10 @@ struct LogView: View {
                 onSelectStart: { dateStart = $0 }
             )
             .onChange(of: firstWeekday) { _ in dateStart = nil }
-            .onDisappear { dateStart = nil }
+            .onDisappear {
+                showDateMenu = false
+                dateStart = nil
+            }
         case .type:
             LogEntryKindPicker(selection: $entryKind, showsIncome: incomeTracking)
         case .all, .recurring, .upcoming:

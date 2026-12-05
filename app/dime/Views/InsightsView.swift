@@ -18,6 +18,7 @@ struct InsightsView: View {
         SortDescriptor(\.day)
     ]) private var transactions: FetchedResults<Transaction>
 
+    @State private var showTimeMenu = false
     @AppStorage("chartTimeFrame", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var chartType = 1
     @AppStorage("firstDayOfMonth", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var firstDayOfMonth: Int = 1
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
@@ -158,6 +159,7 @@ struct InsightsView: View {
                 .floatingAboveTabBar {
                     DatePeriodBar(
                         selection: timeFrame,
+                        showMenu: $showTimeMenu,
                         options: ChartTimeFrame.insightsOptions,
                         period: period,
                         earliestStart: earliestStart,
@@ -2706,13 +2708,13 @@ struct FilteredInsightsView: View {
 
 struct DatePeriodBar: View {
     @Binding var selection: ChartTimeFrame
+    @Binding var showMenu: Bool
     let options: [ChartTimeFrame]
     let period: InsightsPeriod
     let earliestStart: Date
     let latestStart: Date
     let onSelectStart: (Date) -> Void
 
-    @State private var showMenu = false
     @State private var menuWidth: CGFloat = 0
     @State private var isScrubbing = false
 
