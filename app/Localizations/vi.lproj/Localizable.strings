@@ -1088,3 +1088,20 @@
 "starting with" = "bắt đầu với";
 "with no deadline" = "không có hạn chót";
 "≈ %@ a month" = "≈ %@ mỗi tháng";
+
+// tile subtitles
+"left for %lld days" = "còn lại cho %lld ngày";
+"left for 1 day" = "còn lại cho 1 ngày";
+"left for %lld hours" = "còn lại cho %lld giờ";
+"left for 1 hour" = "còn lại cho 1 giờ";
+"over · resets %@" = "vượt · đặt lại %@";
+"over in %@" = "vượt trong %@";
+"under in %@" = "dưới mức trong %@";
+"left till %@" = "còn lại đến %@";
+"left · not going down" = "còn lại · không giảm";
+"of %@ left" = "còn lại trên %@";
+"of %@/mo saved" = "đã tiết kiệm trên %@/tháng";
+"of %@ saved" = "đã tiết kiệm trên %@";
+"%@ to go. It was due %@." = "Còn %1$@. Hạn là %2$@.";
+"Pay" = "Trả";
+"Charge" = "Khoản chi";

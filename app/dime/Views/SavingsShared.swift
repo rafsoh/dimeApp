@@ -13,7 +13,10 @@ import SwiftUI
 /// The words and numbers a goal's or debt's tile and sheet show.
 struct SavingsSummary {
     let amount: Double
+    /// "left" or "saved", for places that show it beside the amount (widgets).
     let word: String
+    /// The line under the amount on a tile or the sheet's ring, starting with or ending in the word: "left till
+    /// Apr 2028", "of $3,000 saved". Never empty.
     let status: String
     /// A sentence for under the sheet's ring.
     let detail: String
@@ -35,20 +38,20 @@ struct SavingsSummary {
                 detail = String(localized: "Nothing left to pay.")
             } else if let projection = debt.projection {
                 let date = projection.payoffDate(from: now).formatted(.dateTime.month(.abbreviated).year())
-                status = String(localized: "Paid off by \(date)")
+                status = String(localized: "left till \(date)")
                 if projection.interest >= 1 {
                     detail = String(localized: "Paying \(formatter.whole(account.paymentAmount)) a month, it's paid off by \(date), with about \(formatter.approx(projection.interest)) in interest.")
                 } else {
                     detail = String(localized: "Paying \(formatter.whole(account.paymentAmount)) a month, it's paid off by \(date).")
                 }
             } else if account.paymentAmount > 0 {
-                status = String(localized: "Payment below interest")
+                status = String(localized: "left · not going down")
                 detail = String(localized: "\(formatter.whole(account.paymentAmount)) a month doesn't cover the interest, so this debt won't go down.")
             } else if debt.borrowed > 0 {
-                status = String(localized: "of \(formatter.whole(debt.borrowed))")
+                status = String(localized: "of \(formatter.whole(debt.borrowed)) left")
                 detail = String(localized: "\(formatter.whole(max(debt.borrowed - debt.owed, 0))) paid off of \(formatter.whole(debt.borrowed)).")
             } else {
-                status = ""
+                status = word
                 detail = ""
             }
         } else {
@@ -59,9 +62,8 @@ struct SavingsSummary {
 
             if goal.repeatsMonthly {
                 amount = max(goal.savedThisMonth, 0)
-                // "saved" fits a two-column tile where "this month" gets cut off; the status says it's this month's.
                 word = String(localized: "saved")
-                status = String(localized: "of \(formatter.whole(goal.target)) this month")
+                status = String(localized: "of \(formatter.whole(goal.target))/mo saved")
                 detail = goal.isReached
                     ? String(localized: "This month's \(formatter.whole(goal.target)) is put aside. \(formatter.whole(goal.saved)) saved in all.")
                     : String(localized: "\(formatter.money(goal.remaining)) to go this month. \(formatter.whole(goal.saved)) saved in all.")
@@ -72,19 +74,19 @@ struct SavingsSummary {
                 let deadline = goal.deadline?.formatted(.dateTime.day().month(.abbreviated).year())
 
                 if !goal.hasTarget {
-                    status = String(localized: "No target")
+                    status = word
                     detail = ""
                 } else if goal.isReached {
-                    status = String(localized: "of \(formatter.whole(goal.target)) · reached")
+                    status = String(localized: "of \(formatter.whole(goal.target)) saved")
                     detail = String(localized: "You've saved all \(formatter.whole(goal.target)).")
                 } else if let perMonth = goal.perMonth, let deadline {
-                    status = String(localized: "of \(formatter.whole(goal.target)) by \(deadline)")
+                    status = String(localized: "of \(formatter.whole(goal.target)) saved")
                     detail = String(localized: "Put aside about \(formatter.approx(perMonth)) a month to reach it by \(deadline).")
                 } else if goal.isOverdue, let deadline {
-                    status = String(localized: "of \(formatter.whole(goal.target)) · was due \(deadline)")
-                    detail = String(localized: "\(formatter.money(goal.remaining)) to go.")
+                    status = String(localized: "of \(formatter.whole(goal.target)) saved")
+                    detail = String(localized: "\(formatter.money(goal.remaining)) to go. It was due \(deadline).")
                 } else {
-                    status = String(localized: "of \(formatter.whole(goal.target))")
+                    status = String(localized: "of \(formatter.whole(goal.target)) saved")
                     detail = String(localized: "\(formatter.money(goal.remaining)) to go.")
                 }
             }

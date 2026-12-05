@@ -1088,3 +1088,20 @@
 "Spend at most {amount} on {category} every {period} starting {start} with {rollover}." = "Spend at most {amount} on {category} every {period} starting {start} with {rollover}.";
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Spend at most {amount} on {category} every {period} with {rollover}.";
 "ADD\nBUDGET" = "ADD\nBUDGET";
+
+// tile subtitles
+"left for %lld days" = "left for %lld days";
+"left for 1 day" = "left for 1 day";
+"left for %lld hours" = "left for %lld hours";
+"left for 1 hour" = "left for 1 hour";
+"over · resets %@" = "over · resets %@";
+"over in %@" = "over in %@";
+"under in %@" = "under in %@";
+"left till %@" = "left till %@";
+"left · not going down" = "left · not going down";
+"of %@ left" = "of %@ left";
+"of %@/mo saved" = "of %@/mo saved";
+"of %@ saved" = "of %@ saved";
+"%@ to go. It was due %@." = "%@ to go. It was due %@.";
+"Pay" = "Pay";
+"Charge" = "Charge";

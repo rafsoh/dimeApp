@@ -1090,3 +1090,20 @@
 "starting with" = "начиная с";
 "with no deadline" = "без срока";
 "≈ %@ a month" = "≈ %@ в месяц";
+
+// tile subtitles
+"left for %lld days" = "осталось на %lld дн.";
+"left for 1 day" = "осталось на 1 день";
+"left for %lld hours" = "осталось на %lld ч";
+"left for 1 hour" = "осталось на 1 час";
+"over · resets %@" = "свыше · сброс %@";
+"over in %@" = "свыше в %@";
+"under in %@" = "меньше в %@";
+"left till %@" = "осталось до %@";
+"left · not going down" = "осталось · не уменьшается";
+"of %@ left" = "из %@ осталось";
+"of %@/mo saved" = "из %@/мес. накоплено";
+"of %@ saved" = "из %@ накоплено";
+"%@ to go. It was due %@." = "Ещё %1$@. Срок был %2$@.";
+"Pay" = "Оплатить";
+"Charge" = "Расход";

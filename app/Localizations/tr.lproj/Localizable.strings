@@ -1086,3 +1086,20 @@
 "starting with" = "başlangıç";
 "with no deadline" = "son tarih yok";
 "≈ %@ a month" = "≈ ayda %@";
+
+// tile subtitles
+"left for %lld days" = "%lld gün için kalan";
+"left for 1 day" = "1 gün için kalan";
+"left for %lld hours" = "%lld saat için kalan";
+"left for 1 hour" = "1 saat için kalan";
+"over · resets %@" = "aşıldı · sıfırlanma %@";
+"over in %@" = "%@ aşıldı";
+"under in %@" = "%@ altında";
+"left till %@" = "%@ tarihine kadar kalan";
+"left · not going down" = "kalan · azalmıyor";
+"of %@ left" = "/ %@ kalan";
+"of %@/mo saved" = "/ %@/ay biriktirildi";
+"of %@ saved" = "/ %@ biriktirildi";
+"%@ to go. It was due %@." = "%1$@ kaldı. Son tarih %2$@ idi.";
+"Pay" = "Öde";
+"Charge" = "Gider";

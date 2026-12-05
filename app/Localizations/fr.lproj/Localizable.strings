@@ -1091,3 +1091,20 @@
 "starting with" = "en partant de";
 "with no deadline" = "sans échéance";
 "≈ %@ a month" = "≈ %@ par mois";
+
+// tile subtitles
+"left for %lld days" = "restant pour %lld jours";
+"left for 1 day" = "restant pour 1 jour";
+"left for %lld hours" = "restant pour %lld heures";
+"left for 1 hour" = "restant pour 1 heure";
+"over · resets %@" = "en plus · remise à zéro %@";
+"over in %@" = "en plus en %@";
+"under in %@" = "en moins en %@";
+"left till %@" = "restant jusqu’en %@";
+"left · not going down" = "restant · ne baisse pas";
+"of %@ left" = "restant sur %@";
+"of %@/mo saved" = "sur %@/mois épargnés";
+"of %@ saved" = "sur %@ épargnés";
+"%@ to go. It was due %@." = "Encore %1$@. Échéance : %2$@.";
+"Pay" = "Payer";
+"Charge" = "Dépense";

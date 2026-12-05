@@ -1088,3 +1088,20 @@
 "starting with" = "mulai dengan";
 "with no deadline" = "tanpa tenggat";
 "≈ %@ a month" = "≈ %@ sebulan";
+
+// tile subtitles
+"left for %lld days" = "sisa untuk %lld hari";
+"left for 1 day" = "sisa untuk 1 hari";
+"left for %lld hours" = "sisa untuk %lld jam";
+"left for 1 hour" = "sisa untuk 1 jam";
+"over · resets %@" = "lebih · diatur ulang %@";
+"over in %@" = "lebih di %@";
+"under in %@" = "di bawah di %@";
+"left till %@" = "sisa hingga %@";
+"left · not going down" = "sisa · tidak berkurang";
+"of %@ left" = "sisa dari %@";
+"of %@/mo saved" = "dari %@/bln ditabung";
+"of %@ saved" = "dari %@ ditabung";
+"%@ to go. It was due %@." = "%1$@ lagi. Jatuh tempo %2$@.";
+"Pay" = "Bayar";
+"Charge" = "Pengeluaran";

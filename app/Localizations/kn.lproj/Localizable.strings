@@ -1085,3 +1085,20 @@
 "starting with" = "ಆರಂಭ";
 "with no deadline" = "ಗಡುವು ಇಲ್ಲದೆ";
 "≈ %@ a month" = "≈ ತಿಂಗಳಿಗೆ %@";
+
+// tile subtitles
+"left for %lld days" = "%lld ದಿನಗಳಿಗೆ ಉಳಿದಿದೆ";
+"left for 1 day" = "1 ದಿನಕ್ಕೆ ಉಳಿದಿದೆ";
+"left for %lld hours" = "%lld ಗಂಟೆಗಳಿಗೆ ಉಳಿದಿದೆ";
+"left for 1 hour" = "1 ಗಂಟೆಗೆ ಉಳಿದಿದೆ";
+"over · resets %@" = "ಹೆಚ್ಚು · %@ ಮರುಹೊಂದಿಕೆ";
+"over in %@" = "%@ ರಲ್ಲಿ ಹೆಚ್ಚು";
+"under in %@" = "%@ ರಲ್ಲಿ ಕಡಿಮೆ";
+"left till %@" = "%@ ರವರೆಗೆ ಉಳಿದಿದೆ";
+"left · not going down" = "ಉಳಿದಿದೆ · ಕಡಿಮೆಯಾಗುತ್ತಿಲ್ಲ";
+"of %@ left" = "%@ ನಲ್ಲಿ ಉಳಿದಿದೆ";
+"of %@/mo saved" = "%@/ತಿಂಗಳಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ";
+"of %@ saved" = "%@ ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ";
+"%@ to go. It was due %@." = "ಇನ್ನೂ %1$@. ಗಡುವು %2$@ ಆಗಿತ್ತು.";
+"Pay" = "ಪಾವತಿಸಿ";
+"Charge" = "ಖರ್ಚು";

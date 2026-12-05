@@ -176,19 +176,11 @@ struct SavingsWidgetView: View {
 
             BudgetAmountText(amount: item.amount, font: .app(.title, weight: .semibold), formatter: formatter)
 
-            Text(item.word)
+            Text(item.status)
                 .font(.app(.subheadline, weight: .medium))
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)
-
-            if !item.status.isEmpty {
-                Text(item.status)
-                    .font(.app(.caption, weight: .medium))
-                    .foregroundColor(Color.SubtitleText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.top, 2)
-            }
+                .minimumScaleFactor(0.8)
 
             BudgetMeter(share: item.share, colour: item.colour, tick: nil, height: 10)
                 .padding(.top, 10)

@@ -1085,3 +1085,20 @@
 "starting with" = "ଆରମ୍ଭ";
 "with no deadline" = "ଶେଷ ତାରିଖ ବିନା";
 "≈ %@ a month" = "≈ ମାସକୁ %@";
+
+// tile subtitles
+"left for %lld days" = "%lld ଦିନ ପାଇଁ ବାକି";
+"left for 1 day" = "1 ଦିନ ପାଇଁ ବାକି";
+"left for %lld hours" = "%lld ଘଣ୍ଟା ପାଇଁ ବାକି";
+"left for 1 hour" = "1 ଘଣ୍ଟା ପାଇଁ ବାକି";
+"over · resets %@" = "ଅଧିକ · %@ ରିସେଟ୍";
+"over in %@" = "%@ ରେ ଅଧିକ";
+"under in %@" = "%@ ରେ କମ୍";
+"left till %@" = "%@ ପର୍ଯ୍ୟନ୍ତ ବାକି";
+"left · not going down" = "ବାକି · କମୁନାହିଁ";
+"of %@ left" = "%@ ମଧ୍ୟରୁ ବାକି";
+"of %@/mo saved" = "%@/ମାସ ମଧ୍ୟରୁ ସଞ୍ଚିତ";
+"of %@ saved" = "%@ ମଧ୍ୟରୁ ସଞ୍ଚିତ";
+"%@ to go. It was due %@." = "ଆଉ %1$@। ସମୟସୀମା %2$@ ଥିଲା।";
+"Pay" = "ପେମେଣ୍ଟ";
+"Charge" = "ଖର୍ଚ୍ଚ";

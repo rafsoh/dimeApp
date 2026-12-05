@@ -1088,3 +1088,20 @@
 "starting with" = "med start på";
 "with no deadline" = "uten frist";
 "≈ %@ a month" = "≈ %@ i måneden";
+
+// tile subtitles
+"left for %lld days" = "igjen i %lld dager";
+"left for 1 day" = "igjen i 1 dag";
+"left for %lld hours" = "igjen i %lld timer";
+"left for 1 hour" = "igjen i 1 time";
+"over · resets %@" = "over · nullstilles %@";
+"over in %@" = "over i %@";
+"under in %@" = "under i %@";
+"left till %@" = "igjen til %@";
+"left · not going down" = "igjen · synker ikke";
+"of %@ left" = "av %@ igjen";
+"of %@/mo saved" = "av %@/md. spart";
+"of %@ saved" = "av %@ spart";
+"%@ to go. It was due %@." = "%1$@ gjenstår. Fristen var %2$@.";
+"Pay" = "Betal";
+"Charge" = "Utgift";
