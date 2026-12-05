@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -50,9 +52,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -95,6 +99,7 @@ import com.rafaelsoh.dime.domain.Periods
 import com.rafaelsoh.dime.domain.TimeFrame
 import com.rafaelsoh.dime.domain.title
 import com.rafaelsoh.dime.ui.components.DatePeriodBar
+import com.rafaelsoh.dime.ui.components.DatePeriodMenu
 import com.rafaelsoh.dime.ui.components.PopoverIcon
 import com.rafaelsoh.dime.ui.components.RowAction
 import com.rafaelsoh.dime.ui.components.TransactionRow
@@ -109,8 +114,10 @@ import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.theme.hexColor
 import com.rafaelsoh.dime.ui.transaction.CategoryPickerSheet
+import com.rafaelsoh.dime.ui.transaction.GlassDatePicker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
@@ -296,6 +303,7 @@ private fun filterEmptyState(state: LogState): Pair<Int, String> = when (state.f
         TimeFrame.Week -> t("No logs this week")
         TimeFrame.Month -> t("No logs this month")
         TimeFrame.Year -> t("No logs this year")
+        null -> t("No logs yet")
     }
     LogFilterType.Category -> R.drawable.ic_sf_square_grid_2x2 to "No logs in this category"
     LogFilterType.Account -> R.drawable.ic_sf_tray to t("No logs in this account")
@@ -448,6 +456,89 @@ private fun FilterMenu(current: LogFilterType, onSelect: (LogFilterType) -> Unit
     }
 }
 
+private val logDateFrames = TimeFrame.entries + listOf(null)
+
+@Composable
+private fun CustomDatePicker(
+    dates: ClosedRange<LocalDate>,
+    allowedDays: ClosedRange<LocalDate>,
+    firstWeekday: Int,
+    onSelect: (ClosedRange<LocalDate>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var editingStart by remember { mutableStateOf(true) }
+    BackHandler(enabled = expanded) { expanded = false }
+    val colors = Dime.colors
+    val shape = RoundedCornerShape(if (expanded) 28.dp else 22.dp)
+    val fullFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+    val end = dates.endInclusive.format(fullFormat)
+    val startFormat = if (dates.start.year == dates.endInclusive.year) DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) else fullFormat
+    val title = if (dates.start == dates.endInclusive) end else t("%@ – %@", dates.start.format(startFormat), end)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .widthIn(max = if (expanded) 326.dp else 288.dp)
+            .background(colors.primaryBackground, shape)
+            .glass(shape),
+    ) {
+        if (expanded) {
+            GlassSegmentedPicker(
+                editingStart,
+                listOf(true to t("From"), false to t("To")),
+                onSelect = { editingStart = it },
+                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+            )
+            GlassDatePicker(
+                selection = (if (editingStart) dates.start else dates.endInclusive).atStartOfDay(),
+                today = allowedDays.endInclusive,
+                firstWeekday = firstWeekday,
+                onSelect = { selected ->
+                    val date = selected.toLocalDate()
+                    if (editingStart) {
+                        onSelect(date..maxOf(date, dates.endInclusive))
+                        editingStart = false
+                    } else {
+                        onSelect(minOf(date, dates.start)..date)
+                    }
+                },
+                onPick = {},
+                modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 8.dp),
+                visibleWeeks = if (LocalConfiguration.current.screenHeightDp < 450) 2 else 4,
+                days = allowedDays,
+                showsTime = false,
+                highlightedRange = dates,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth().height(44.dp).clip(shape)
+                .clickable(role = Role.Button) {
+                    if (!expanded) editingStart = true
+                    expanded = !expanded
+                }
+                .padding(horizontal = 12.dp),
+        ) {
+            Text(
+                title,
+                style = appFont(17, FontWeight.SemiBold),
+                color = colors.primaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                painterResource(R.drawable.ic_sf_chevron_down),
+                contentDescription = null,
+                tint = colors.subtitleText,
+                modifier = Modifier.size(12.dp).rotate(if (expanded) 0f else 180f),
+            )
+        }
+    }
+}
+
 /** The filter's own controls, over the tab bar: iOS's `supplementalFilterRow`. */
 @Composable
 private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> Unit) {
@@ -465,20 +556,41 @@ private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> U
                 segmentPadding = 12.dp,
             )
             LogFilterType.Date -> state.step?.let { step ->
-                DatePeriodBar(
-                    selection = filter.dateFrame,
-                    options = TimeFrame.entries,
-                    title = step.period.title(filter.dateFrame),
-                    hasPrevious = step.hasPrevious,
-                    hasNext = step.hasNext,
-                    onStep = { offset ->
-                        val start = Periods.shifted(step.period, filter.dateFrame, offset.toLong()).start
-                        onFilter { it.copy(dateStart = start) }
-                    },
-                    onTimeFrame = { frame ->
-                        if (frame != filter.dateFrame) onFilter { it.copy(dateFrame = frame, dateStart = null) }
-                    },
-                )
+                val dateFrame = filter.dateFrame
+                val changeFrame: (TimeFrame?) -> Unit = { frame ->
+                    if (frame != dateFrame) onFilter { it.copy(dateFrame = frame, dateStart = null) }
+                }
+                if (dateFrame != null) {
+                    DatePeriodBar(
+                        selection = dateFrame,
+                        options = logDateFrames,
+                        title = step.period.title(dateFrame),
+                        hasPrevious = step.hasPrevious,
+                        hasNext = step.hasNext,
+                        onStep = { offset ->
+                            val start = Periods.shifted(step.period, dateFrame, offset.toLong()).start
+                            onFilter { it.copy(dateStart = start) }
+                        },
+                        onTimeFrame = changeFrame,
+                    )
+                } else {
+                    val dates = step.period.start..step.period.end.minusDays(1)
+                    val allowedDays = requireNotNull(state.datePickerDays)
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    ) {
+                        DatePeriodMenu(null, logDateFrames, changeFrame)
+                        CustomDatePicker(
+                            dates = dates,
+                            allowedDays = allowedDays,
+                            firstWeekday = state.options.periods.firstWeekday,
+                            onSelect = { onFilter { filter -> filter.copy(customDates = it) } },
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                }
             }
             LogFilterType.Category -> {
                 val slice = state.categorySlice ?: CategorySlice(null, false)
