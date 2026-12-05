@@ -2,13 +2,34 @@ package com.rafaelsoh.dime.domain
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 
 enum class TimeFrame { Day, Week, Month, Year }
 
 /** Days from [start] up to, not including, [end]. */
 data class Period(val start: LocalDate, val end: LocalDate) {
     operator fun contains(day: LocalDate) = !day.isBefore(start) && day.isBefore(end)
+}
+
+/** The period stepper's date label. */
+fun Period.title(frame: TimeFrame, locale: Locale = Locale.getDefault()): String = when (frame) {
+    TimeFrame.Day -> DateTimeFormatter.ofPattern("d MMM yyyy", locale).format(start)
+    TimeFrame.Week -> {
+        val format = DateTimeFormatter.ofPattern("d MMM", locale)
+        val last = end.minusDays(1)
+        val first = if (start.month == last.month) start.dayOfMonth.toString() else format.format(start)
+        "$first – ${format.format(last)}"
+    }
+    TimeFrame.Month -> {
+        if (start.dayOfMonth == 1) DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(start)
+        else {
+            val format = DateTimeFormatter.ofPattern("d MMM", locale)
+            "${format.format(start)} – ${format.format(end.minusDays(1))}"
+        }
+    }
+    TimeFrame.Year -> start.year.toString()
 }
 
 /** The user's Settings > Week & Month Start. */

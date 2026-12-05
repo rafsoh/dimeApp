@@ -105,6 +105,7 @@
 "Search by note, category, amount or date" = "Hae muistiinpanolla, kategorialla, summalla tai päivämäärällä";
 "all entries" = "kaikki kirjaukset";
 "by type" = "tyypin mukaan";
+"by date" = "päivämäärän mukaan";
 "by day" = "päivän mukaan";
 "by week" = "viikon mukaan";
 "by month" = "kuukauden mukaan";

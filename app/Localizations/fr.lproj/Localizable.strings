@@ -108,6 +108,7 @@
 "Search by note, category, amount or date" = "Recherchez par note, catégorie, montant ou date";
 "all entries" = "toutes les entrées";
 "by type" = "par type";
+"by date" = "par date";
 "by day" = "par jour";
 "by week" = "par semaines";
 "by month" = "par mois";

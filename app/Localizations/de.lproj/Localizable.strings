@@ -106,6 +106,7 @@
 "Search by note, category, amount or date" = "Nach Notiz, Kategorie, Betrag oder Datum suchen";
 "all entries" = "alle Einträge";
 "by type" = "nach Art";
+"by date" = "nach Datum";
 "by day" = "nach Tag";
 "by week" = "nach Woche";
 "by month" = "nach Monat";

@@ -106,6 +106,7 @@
 "Search by note, category, amount or date" = "Søg på note, kategori, beløb eller dato";
 "all entries" = "alle poster";
 "by type" = "efter type";
+"by date" = "efter dato";
 "by day" = "efter dag";
 "by week" = "efter uge";
 "by month" = "efter måned";

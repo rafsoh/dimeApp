@@ -106,6 +106,7 @@
 "Search by note, category, amount or date" = "Keresés megjegyzésre, kategóriára, összegre vagy dátumra";
 "all entries" = "minden tétel";
 "by type" = "típus szerint";
+"by date" = "dátum szerint";
 "by day" = "nap szerint";
 "by week" = "hét szerint";
 "by month" = "hónap szerint";

@@ -45,19 +45,7 @@ data class InsightsPeriod(val timeFrame: InsightsTimeFrame, val start: LocalDate
     /** A bar's length: a day, or a month in a year. */
     fun bucketEnd(bucket: LocalDate): LocalDate = if (timeFrame == InsightsTimeFrame.Year) bucket.plusMonths(1) else bucket.plusDays(1)
 
-    /** "22 – 28 Nov", "29 Nov – 5 Dec", "November 2025", "15 Nov – 14 Dec" or "2025". */
-    fun title(locale: Locale = Locale.getDefault()): String {
-        val dayMonth = DateTimeFormatter.ofPattern("d MMM", locale)
-        val last = end.minusDays(1)
-        return when (timeFrame) {
-            InsightsTimeFrame.Week ->
-                (if (start.month == last.month) start.dayOfMonth.toString() else dayMonth.format(start)) + " – " + dayMonth.format(last)
-            InsightsTimeFrame.Month ->
-                if (start.dayOfMonth == 1) DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(start)
-                else dayMonth.format(start) + " – " + dayMonth.format(last)
-            InsightsTimeFrame.Year -> start.year.toString()
-        }
-    }
+    fun title(locale: Locale = Locale.getDefault()): String = Period(start, end).title(timeFrame.frame, locale)
 
     /** The cash flow chart's label: "22 Nov", or a late-starting month named after the month most of it is in. */
     fun shortLabel(locale: Locale = Locale.getDefault()): String = when (timeFrame) {

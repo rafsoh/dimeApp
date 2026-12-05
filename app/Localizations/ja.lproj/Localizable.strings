@@ -106,6 +106,7 @@
 "Search by note, category, amount or date" = "メモ、カテゴリ、金額、日付で検索";
 "all entries" = "すべて";
 "by type" = "種類別";
+"by date" = "日付別";
 "by day" = "日別";
 "by week" = "週別";
 "by month" = "月別";

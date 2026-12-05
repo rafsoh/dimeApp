@@ -469,7 +469,7 @@ struct SavingsDetailSheet: View {
                 TransactionView(expenseIn: choice)
             }
         }
-        .sheet(isPresented: $showEdit) {
+        .diagnosedSheet("editSavings", isPresented: $showEdit) {
             SavingsEditorView(target: .edit(account))
         }
         .sheet(item: $conversion) { conversion in
@@ -764,7 +764,6 @@ struct SavingsEditorView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
-    @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
     @State private var name: String
     @State private var pickedSymbol: String?
@@ -782,6 +781,8 @@ struct SavingsEditorView: View {
     @State private var nameFocusRequest = 0
     @State private var activeField: Field?
     @State private var showTimingMenu = false
+    /// Small phones pick the deadline in a sheet, as the budget editor does its start date: the calendar doesn't fit under the sentence.
+    @State private var showDeadlineSheet = false
     @State private var errorFields: Set<Field> = []
     @State private var shake = false
 
@@ -874,8 +875,9 @@ struct SavingsEditorView: View {
         .app(size: min(sentenceSize, 33), weight: .semibold)
     }
 
-    var currencySymbol: String {
-        Locale.current.localizedCurrencySymbol(forCurrencyCode: currency) ?? "$"
+    /// Small phones open the deadline's calendar in a sheet instead of inline, like the budget editor's start date.
+    var calendarFitsInline: Bool {
+        UIScreen.main.bounds.height >= 750
     }
 
     var deadlineRange: ClosedRange<Date> {
@@ -888,15 +890,47 @@ struct SavingsEditorView: View {
 
     // MARK: Body
 
+    /// Laid out like the budget editor, with the header and the bottom bar on the page itself rather than on each step,
+    /// so the bar keeps its glass and the sentence scrolls under it the same way. Only what's inside them changes
+    /// between the two steps.
     var body: some View {
-        ZStack {
+        ZStack(alignment: .top) {
             if step == .name {
+                // Not in a scroll view: its spacers keep the name just above the keyboard, which a scroll view's own
+                // keyboard avoidance would fight.
                 namePage
                     .transition(.asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)).combined(with: .opacity))
             } else {
-                detailsPage
-                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
+                GeometryReader { proxy in
+                    ScrollView(showsIndicators: false) {
+                        detailsPage
+                            .frame(minHeight: proxy.size.height, alignment: .top)
+                    }
+                    .budgetScrollBounceBasedOnSize()
+                }
+                .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
             }
+        }
+        .tabHeader {
+            header
+                .padding(.top, 20)
+                .padding(.horizontal, 20)
+        }
+        .bottomBar {
+            Group {
+                if step == .details {
+                    if let activeField {
+                        editor(activeField)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else {
+                        primaryButton
+                            .padding(.top, bottomBarTopPadding)
+                            .padding(.bottom, 8)
+                            .transition(.opacity)
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -904,38 +938,79 @@ struct SavingsEditorView: View {
         .modifier(TransactionSheetPresentation())
         .animation(editorAnimation, value: activeField)
         .animation(.easeInOut(duration: 0.2), value: timing)
+        .diagnosedSheet("savingsDeadline", isPresented: $showDeadlineSheet) {
+            BudgetStartDateSheet(date: $deadline, range: deadlineRange, title: "Deadline")
+        }
         #if DEBUG
         .onAppear(perform: applyScreenshotArguments)
         #endif
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
+            // Beside close, as the page's own back button is beside the title.
+            SideBarCloseItem(isBack: true, isShown: backAction != nil) {
+                backAction?()
+            }
+        }
+    }
+
+    /// Back from the sentence to the name for a new one, or from the name to the sentence for one being edited.
+    var backAction: (() -> Void)? {
+        switch (step, editing == nil) {
+        case (.details, true):
+            return goToName
+        case (.name, false):
+            return goToDetails
+        default:
+            return nil
+        }
+    }
+
+    /// Back where there's a step to go back to, otherwise close. On the Duo both are in the side bar instead.
+    /// The title is the icon and name on the sentence, and changes them.
+    var header: some View {
+        HStack {
+            if let backAction {
+                GlassIconButton(systemName: "chevron.left", accessibilityLabel: "Back", action: backAction)
+                    .hiddenInSideBar()
+            } else {
+                GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
+                    dismiss()
+                }
+                .hiddenInSideBar()
+            }
+
+            Spacer()
+        }
+        .frame(height: 44)
+        .overlay {
+            if step == .name {
+                CategoryEditorTitle(title: title)
+            } else {
+                Button {
+                    goToName()
+                } label: {
+                    HStack(spacing: 8) {
+                        AccountIconView(symbol: symbol)
+                        Text(name)
+                            .lineLimit(1)
+                    }
+                    .font(.app(.title3, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundColor(Color.PrimaryText)
+                    .padding(.horizontal, 56)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Changes the name and icon"))
+            }
         }
     }
 
     // MARK: Name page
 
-    /// The first page: an icon and a name, laid out like the account editor.
+    /// The first step: an icon and a name, laid out like the account editor.
     var namePage: some View {
         VStack(spacing: 0) {
-            HStack {
-                if editing == nil {
-                    GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
-                        dismiss()
-                    }
-                    .hiddenInSideBar()
-                } else {
-                    GlassIconButton(systemName: "chevron.left", accessibilityLabel: "Back") {
-                        goToDetails()
-                    }
-                }
-
-                Spacer()
-            }
-            .frame(height: 44)
-            .overlay {
-                CategoryEditorTitle(title: title)
-            }
-
             Spacer(minLength: 16)
 
             iconTile
@@ -959,7 +1034,6 @@ struct SavingsEditorView: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 20)
         .padding(.bottom, 16)
     }
 
@@ -1039,48 +1113,22 @@ struct SavingsEditorView: View {
 
     // MARK: Details page
 
-    /// The second page: the sentence, under the name and icon picked first.
+    /// The second step: the sentence, under the name and icon picked first.
     var detailsPage: some View {
-        GeometryReader { proxy in
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
-                    sentence
+        VStack(alignment: .leading, spacing: 16) {
+            sentence
 
-                    if let hint {
-                        Text(hint)
-                            .font(.app(.body, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .transition(.opacity)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 20)
-                .frame(minHeight: proxy.size.height, alignment: .top)
-                .padding(.horizontal, 20)
+            if let hint {
+                Text(hint)
+                    .font(.app(.body, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
             }
-            .budgetScrollBounceBasedOnSize()
         }
-        .tabHeader {
-            header
-                .padding(.top, 20)
-                .padding(.horizontal, 20)
-        }
-        .bottomBar {
-            Group {
-                if let activeField {
-                    editor(activeField)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else {
-                    primaryButton
-                        .padding(.top, bottomBarTopPadding)
-                        .padding(.bottom, 8)
-                        .transition(.opacity)
-                }
-            }
-            .padding(.horizontal, 20)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 20)
+        .padding(.horizontal, 20)
     }
 
     #if DEBUG
@@ -1133,44 +1181,6 @@ struct SavingsEditorView: View {
         }
     }
     #endif
-
-    /// Back to the name page for a new one, or close for one being edited. The title is the icon and name
-    /// picked on the first page, and changes them.
-    var header: some View {
-        HStack {
-            if editing == nil {
-                GlassIconButton(systemName: "chevron.left", accessibilityLabel: "Back") {
-                    goToName()
-                }
-            } else {
-                GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
-                    dismiss()
-                }
-                .hiddenInSideBar()
-            }
-
-            Spacer()
-        }
-        .frame(height: 44)
-        .overlay {
-            Button {
-                goToName()
-            } label: {
-                HStack(spacing: 8) {
-                    AccountIconView(symbol: symbol)
-                    Text(name)
-                        .lineLimit(1)
-                }
-                .font(.app(.title3, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundColor(Color.PrimaryText)
-                .padding(.horizontal, 56)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Changes the name and icon"))
-        }
-    }
 
     var title: LocalizedStringKey {
         switch (kind, editing == nil) {
@@ -1363,7 +1373,7 @@ struct SavingsEditorView: View {
                 showTimingMenu = true
             }
         }
-        .popover(present: $showTimingMenu, attributes: popoverAttributes) {
+        .popover(present: $showTimingMenu, attributes: { popoverAttributes(&$0, present: $showTimingMenu) }) {
             GlassPopoverMenu {
                 GlassPopoverRow("with no deadline", isSelected: timing == .anyTime) {
                     select(.anyTime)
@@ -1389,12 +1399,14 @@ struct SavingsEditorView: View {
         }
     }
 
-    func popoverAttributes(_ attributes: inout Popover.Attributes) {
+    /// The budget editor's menus: under the token, and closed by a tap anywhere else.
+    func popoverAttributes(_ attributes: inout Popover.Attributes, present: Binding<Bool>) {
         attributes.position = .absolute(originAnchor: .bottom, popoverAnchor: .top)
         attributes.rubberBandingMode = .none
         attributes.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -8, right: 0)
         attributes.presentation.animation = .easeInOut(duration: 0.2)
         attributes.dismissal.animation = .easeInOut(duration: 0.3)
+        attributes.dismissesOnTapOutside(present)
     }
 
     private func accessibilityName(_ field: Field) -> LocalizedStringKey {
@@ -1421,11 +1433,11 @@ struct SavingsEditorView: View {
             if activeField != .rate && value.value == 0 {
                 return String(localized: "no interest")
             }
-            return String(localized: "\(typed(value))% a year")
+            return String(localized: "\(typed(value, field: field))% a year")
         }
 
         if activeField == field || value.value == 0 {
-            return currencySymbol + typed(value)
+            return CurrencyLayout.of(currency).string(typed(value, field: field))
         }
 
         let formatter = NumberFormatter()
@@ -1434,27 +1446,37 @@ struct SavingsEditorView: View {
         let digits = value.value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
         formatter.minimumFractionDigits = digits
         formatter.maximumFractionDigits = digits
-        return formatter.string(from: NSNumber(value: value.value)) ?? currencySymbol + typed(value)
+        return formatter.string(from: NSNumber(value: value.value)) ?? CurrencyLayout.of(currency).string(typed(value, field: field))
     }
 
-    /// The number as it's being typed, like the budget editor's amount.
-    private func typed(_ entry: Entry) -> String {
+    /// The number as it's being typed, like the budget editor's amount: the locale's decimal separator, no grouping,
+    /// and the currency symbol where the locale puts it.
+    private func typed(_ entry: Entry, field: Field) -> String {
+        func number(_ fractionDigits: Int) -> String {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .decimal
+            formatter.usesGroupingSeparator = false
+            formatter.minimumFractionDigits = fractionDigits
+            formatter.maximumFractionDigits = fractionDigits
+            return formatter.string(from: NSNumber(value: entry.value)) ?? "0"
+        }
+
         if numberEntryType == 1 {
-            return String(format: "%.2f", entry.value)
+            return number(fractionDigits(field))
         }
         if entry.isEditingDecimal {
             switch entry.decimals {
             case .none:
-                return String(format: "%.0f", entry.value) + "."
+                return number(0) + (Locale.current.decimalSeparator ?? ".")
             case .first:
-                return String(format: "%.1f", entry.value)
+                return number(1)
             case .second:
-                return String(format: "%.2f", entry.value)
+                return number(2)
             case .third:
-                return String(format: "%.3f", entry.value)
+                return number(3)
             }
         }
-        return String(format: "%.0f", entry.value)
+        return number(0)
     }
 
     /// The monthly amount a goal with a deadline needs, or when a debt ends.
@@ -1527,15 +1549,22 @@ struct SavingsEditorView: View {
                     price: binding(field).value,
                     category: .constant(nil),
                     isEditingDecimal: binding(field).isEditingDecimal,
-                    decimalValuesAssigned: binding(field).decimals
+                    decimalValuesAssigned: binding(field).decimals,
+                    fractionDigits: fractionDigits(field)
                 ) {
                     commit(field)
                 }
-                .frame(height: CGFloat(savedKeyboardHeight))
+                // The pad takes the keyboard's height itself, as on the add page. Framing it again here, to the last
+                // keyboard's height anywhere, left it floating in a taller box wherever the two differ.
                 .padding(.top, bottomBarTopPadding)
                 .transition(.opacity)
             }
         }
+    }
+
+    /// Money takes the currency's cents, so yen types whole amounts; a rate always takes two places.
+    private func fractionDigits(_ field: Field) -> Int {
+        field == .rate ? 2 : CurrencyDigits.fractionDigits(for: currency)
     }
 
     private func entry(_ field: Field) -> Entry {
@@ -1595,8 +1624,12 @@ struct SavingsEditorView: View {
 
             if newTiming == .byDate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    withAnimation(editorAnimation) {
-                        activeField = .deadline
+                    if calendarFitsInline {
+                        withAnimation(editorAnimation) {
+                            activeField = .deadline
+                        }
+                    } else {
+                        showDeadlineSheet = true
                     }
                 }
             }

@@ -107,6 +107,7 @@
 "Search by note, category, amount or date" = "Sök på anteckning, kategori, belopp eller datum";
 "all entries" = "alla poster";
 "by type" = "efter typ";
+"by date" = "efter datum";
 "by day" = "per dag";
 "by week" = "per vecka";
 "by month" = "per månad";
