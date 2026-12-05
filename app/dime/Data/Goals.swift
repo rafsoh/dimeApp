@@ -62,6 +62,20 @@ extension Account {
         )
     }
 
+    /// A one-off goal that has reached its target, or a debt that's paid off. Worked out from the balance, so a
+    /// paid-off card that's charged again, or a goal money is taken out of, moves back by itself. A monthly goal is
+    /// never done: it starts over each month.
+    func isDone(using converter: CurrencyConverter, now: Date = .now) -> Bool {
+        switch accountKind {
+        case .goal:
+            return !repeatsMonthly && goalProgress(using: converter, now: now).isReached
+        case .debt:
+            return debtStatus(using: converter, now: now).isPaidOff
+        case .everyday:
+            return false
+        }
+    }
+
     /// Where a debt stands today.
     func debtStatus(using converter: CurrencyConverter, now: Date = .now) -> DebtStatus {
         let owed = -balance(using: converter, asOf: now).value
@@ -213,13 +227,13 @@ struct DebtProjection: Equatable {
 // MARK: - Creating and editing
 
 extension DataController {
-    /// Goals or debts in their order. Closed ones come last when `includingClosed`.
-    func accounts(of kind: AccountKind, includingClosed: Bool = false) -> [Account] {
+    /// Goals or debts in their order.
+    func accounts(of kind: AccountKind) -> [Account] {
         let request: NSFetchRequest<Account> = Account.fetchRequest()
-        request.predicate = includingClosed ? kind.predicate : NSCompoundPredicate(andPredicateWithSubpredicates: [kind.predicate, Account.openPredicate]) as NSPredicate
+        request.predicate = kind.predicate
 
         return results(for: request).sorted {
-            ($0.isClosed ? 1 : 0, $0.order, $0.key) < ($1.isClosed ? 1 : 0, $1.order, $1.key)
+            ($0.order, $0.key) < ($1.order, $1.key)
         }
     }
 
@@ -291,7 +305,6 @@ extension DataController {
 
         let balance = account.balance(using: currencyConverter).value
         account.accountKind = kind
-        account.closedAt = nil
 
         switch kind {
         case .goal:
@@ -313,13 +326,6 @@ extension DataController {
         let transactions = (account.transactions as? Set<Transaction> ?? []).filter { !$0.isGone && !$0.isTransfer }
         let income = transactions.filter(\.income).count
         return (transactions.count - income, income)
-    }
-
-    /// Puts a goal or debt away, or brings it back. Its transactions stay.
-    func setClosed(_ account: Account, _ closed: Bool) {
-        guard !account.isGone else { return }
-        account.closedAt = closed ? Date.now : nil
-        save()
     }
 
     // MARK: Interest on payments

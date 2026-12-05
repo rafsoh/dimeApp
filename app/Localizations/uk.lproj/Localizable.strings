@@ -1029,11 +1029,8 @@
 "Make a Payment" = "Внести платіж";
 "Make an Account a Debt" = "Зробити рахунок боргом";
 "Make an Account a Goal" = "Зробити рахунок ціллю";
-"Mark as Done" = "Позначити як досягнуту";
-"Mark as Paid Off" = "Позначити як погашений";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Внесені гроші повернуться туди, звідки прийшли, а витрати з неї перейдуть на %@. Щоб зберегти її, краще позначте її як досягнуту.";
 "Monthly payment" = "Щомісячний платіж";
-"Move Back" = "Повернути";
 "New Debt" = "Новий борг";
 "New Goal" = "Нова ціль";
 "Next" = "Далі";

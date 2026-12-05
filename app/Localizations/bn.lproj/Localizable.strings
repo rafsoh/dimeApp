@@ -1028,11 +1028,8 @@
 "Make a Payment" = "পরিশোধ করুন";
 "Make an Account a Debt" = "অ্যাকাউন্টকে ঋণ বানান";
 "Make an Account a Goal" = "অ্যাকাউন্টকে লক্ষ্য বানান";
-"Mark as Done" = "পূর্ণ হিসেবে চিহ্নিত করুন";
-"Mark as Paid Off" = "পরিশোধিত হিসেবে চিহ্নিত করুন";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "রাখা টাকা যেখান থেকে এসেছিল সেখানে ফিরে যায়, আর এর খরচ %@-এ চলে যায়। রাখতে চাইলে বরং পূর্ণ হিসেবে চিহ্নিত করুন।";
 "Monthly payment" = "মাসিক পরিশোধ";
-"Move Back" = "ফিরিয়ে আনুন";
 "New Debt" = "নতুন ঋণ";
 "New Goal" = "নতুন লক্ষ্য";
 "Next" = "পরবর্তী";

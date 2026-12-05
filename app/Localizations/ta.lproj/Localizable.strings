@@ -1028,11 +1028,8 @@
 "Make a Payment" = "பணம் செலுத்து";
 "Make an Account a Debt" = "கணக்கைக் கடனாக்கு";
 "Make an Account a Goal" = "கணக்கை இலக்காக்கு";
-"Mark as Done" = "எட்டியதாகக் குறி";
-"Mark as Paid Off" = "அடைத்ததாகக் குறி";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "போட்ட பணம் வந்த இடத்துக்கே திரும்பும், அதிலிருந்து செய்த செலவு %@-க்கு மாறும். இதை வைத்திருக்க, பதிலாக எட்டியதாகக் குறியுங்கள்.";
 "Monthly payment" = "மாதத் தவணை";
-"Move Back" = "திரும்பக் கொண்டு வா";
 "New Debt" = "புதிய கடன்";
 "New Goal" = "புதிய இலக்கு";
 "Next" = "அடுத்து";

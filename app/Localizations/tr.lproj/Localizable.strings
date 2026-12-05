@@ -1027,11 +1027,8 @@
 "Make a Payment" = "Ödeme Yap";
 "Make an Account a Debt" = "Bir Hesabı Borç Yap";
 "Make an Account a Goal" = "Bir Hesabı Hedef Yap";
-"Mark as Done" = "Ulaşıldı Olarak İşaretle";
-"Mark as Paid Off" = "Ödendi Olarak İşaretle";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Koyduğun para geldiği yere döner, ondan yapılan harcamalar %@ hesabına taşınır. Saklamak için onu ulaşıldı olarak işaretle.";
 "Monthly payment" = "Aylık ödeme";
-"Move Back" = "Geri Taşı";
 "New Debt" = "Yeni Borç";
 "New Goal" = "Yeni Hedef";
 "Next" = "İleri";

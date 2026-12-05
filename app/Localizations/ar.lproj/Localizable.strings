@@ -1029,11 +1029,8 @@
 "Make a Payment" = "إجراء دفعة";
 "Make an Account a Debt" = "تحويل حساب إلى دين";
 "Make an Account a Goal" = "تحويل حساب إلى هدف";
-"Mark as Done" = "تحديد كمُحقّق";
-"Mark as Paid Off" = "تحديد كمُسدّد";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "يعود المال الذي وضعته إلى مصدره، وينتقل الإنفاق منه إلى %@. للاحتفاظ به، حدّده كمُحقّق بدلًا من ذلك.";
 "Monthly payment" = "الدفعة الشهرية";
-"Move Back" = "إعادة";
 "New Debt" = "دين جديد";
 "New Goal" = "هدف جديد";
 "Next" = "التالي";

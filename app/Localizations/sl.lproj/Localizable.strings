@@ -1028,11 +1028,8 @@
 "Make a Payment" = "Opravi plačilo";
 "Make an Account a Debt" = "Spremeni račun v dolg";
 "Make an Account a Goal" = "Spremeni račun v cilj";
-"Mark as Done" = "Označi kot dosežen";
-"Mark as Paid Off" = "Označi kot odplačan";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Vloženi denar se vrne, od koder je prišel, poraba z njega pa se premakne na %@. Če ga želiš obdržati, ga raje označi kot dosežen.";
 "Monthly payment" = "Mesečni obrok";
-"Move Back" = "Vrni nazaj";
 "New Debt" = "Nov dolg";
 "New Goal" = "Nov cilj";
 "Next" = "Naprej";

@@ -87,7 +87,10 @@ struct SavingsWidgetProvider: AppIntentTimelineProvider {
         if let chosen = configuration.account {
             account = dataController.savingsAccount(withID: chosen.id)
         } else {
-            account = dataController.accounts(of: .goal).first ?? dataController.accounts(of: .debt).first
+            // One still going before one that's done.
+            let converter = dataController.currencyConverter
+            let all = dataController.accounts(of: .goal) + dataController.accounts(of: .debt)
+            account = all.first { !$0.isDone(using: converter) } ?? all.first
         }
 
         guard let account else { return nil }

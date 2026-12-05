@@ -5851,10 +5851,9 @@ extension DataController {
             saveTransfer(from: .main, to: .account(investing), amount: DemoLocale.amount(150), currencyCode: currencyCode, date: thisMonth, note: "")
         }
 
-        addGoal(named: "New laptop", symbol: "star", target: DemoLocale.amount(1_200), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(1_200))
+        addGoal(named: "New laptop", symbol: "star", target: DemoLocale.amount(1_200), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(950))
 
-        let concert = addGoal(named: "Concert tickets", symbol: "gift", target: DemoLocale.amount(250), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(250))
-        concert.closedAt = now
+        addGoal(named: "Concert tickets", symbol: "gift", target: DemoLocale.amount(250), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(250))
 
         let car = addDebt(named: "Car loan", symbol: "car", owed: DemoLocale.amount(7_480), yearlyRate: 6.9, payment: DemoLocale.amount(310))
         car.targetAmount = DemoLocale.amount(12_000)
@@ -5870,7 +5869,6 @@ extension DataController {
 
         let phone = addDebt(named: "Phone", symbol: "iphone", owed: 0, yearlyRate: 0, payment: 0)
         phone.targetAmount = DemoLocale.amount(900)
-        phone.closedAt = now
 
         save()
     }

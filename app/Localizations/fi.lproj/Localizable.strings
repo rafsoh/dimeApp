@@ -1027,11 +1027,8 @@
 "Make a Payment" = "Maksa erä";
 "Make an Account a Debt" = "Tee tilistä velka";
 "Make an Account a Goal" = "Tee tilistä tavoite";
-"Mark as Done" = "Merkitse saavutetuksi";
-"Mark as Paid Off" = "Merkitse maksetuksi";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Siihen siirretty raha palaa sinne, mistä se tuli, ja siitä käytetty siirtyy tilille %@. Säilytä se merkitsemällä se mieluummin saavutetuksi.";
 "Monthly payment" = "Kuukausierä";
-"Move Back" = "Palauta";
 "New Debt" = "Uusi velka";
 "New Goal" = "Uusi tavoite";
 "Next" = "Seuraava";

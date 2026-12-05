@@ -1027,11 +1027,8 @@
 "Make a Payment" = "납부하기";
 "Make an Account a Debt" = "계좌를 빚으로 만들기";
 "Make an Account a Goal" = "계좌를 목표로 만들기";
-"Mark as Done" = "달성으로 표시";
-"Mark as Paid Off" = "상환 완료로 표시";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "넣은 돈은 원래 계좌로 돌아가고, 여기서 쓴 지출은 %@(으)로 옮겨집니다. 남겨 두려면 대신 달성으로 표시하세요.";
 "Monthly payment" = "월 납부액";
-"Move Back" = "되돌리기";
 "New Debt" = "새 빚";
 "New Goal" = "새 목표";
 "Next" = "다음";

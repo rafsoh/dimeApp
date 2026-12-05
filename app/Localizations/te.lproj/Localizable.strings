@@ -1028,11 +1028,8 @@
 "Make a Payment" = "చెల్లింపు చేయండి";
 "Make an Account a Debt" = "ఖాతాను అప్పుగా మార్చండి";
 "Make an Account a Goal" = "ఖాతాను లక్ష్యంగా మార్చండి";
-"Mark as Done" = "చేరుకున్నట్లు గుర్తించండి";
-"Mark as Paid Off" = "తీర్చినట్లు గుర్తించండి";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "వేసిన డబ్బు వచ్చిన చోటికే తిరిగి వెళ్తుంది, దాని నుండి చేసిన ఖర్చు %@ కి మారుతుంది. దీన్ని ఉంచడానికి, బదులుగా చేరుకున్నట్లు గుర్తించండి.";
 "Monthly payment" = "నెలవారీ చెల్లింపు";
-"Move Back" = "తిరిగి తీసుకురండి";
 "New Debt" = "కొత్త అప్పు";
 "New Goal" = "కొత్త లక్ష్యం";
 "Next" = "తదుపరి";

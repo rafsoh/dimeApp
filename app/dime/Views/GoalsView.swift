@@ -220,12 +220,12 @@ struct SavingsList: View {
         return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
     }
 
-    var open: [Account] {
-        accounts.filter { !$0.isClosed && !$0.isGone }
-    }
-
-    var closed: [Account] {
-        accounts.filter { $0.isClosed && !$0.isGone }
+    /// Goals still saving up and debts still owed; once one is reached or paid off it moves under Done or Paid Off
+    /// by itself, and back if money comes out of it or it's charged again.
+    var split: (open: [Account], done: [Account]) {
+        let converter = CurrencyConverter.current()
+        let shown = accounts.filter { !$0.isGone }
+        return (shown.filter { !$0.isDone(using: converter) }, shown.filter { $0.isDone(using: converter) })
     }
 
     var body: some View {
@@ -234,30 +234,31 @@ struct SavingsList: View {
                 EmptyStateView(systemImage: kind == .goal ? PlanSection.goals.systemImage : PlanSection.debts.systemImage, title: kind == .goal ? "No goals yet" : "No debts yet")
                     .tabBarClearance()
             } else {
+                let lists = split
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
-                        if !open.isEmpty {
+                        if !lists.open.isEmpty {
                             LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(open, id: \.objectID) { account in
+                                ForEach(lists.open, id: \.objectID) { account in
                                     tile(account)
                                 }
                             }
                         }
 
-                        if !closed.isEmpty {
+                        if !lists.done.isEmpty {
                             (kind == .goal ? Text("goals-done-section") : Text("debts-paid-off-section"))
                                 .font(.app(.subheadline, weight: .semibold))
                                 .foregroundColor(Color.SubtitleText)
                                 .textCase(.uppercase)
-                                .padding(.horizontal, 6)
-                                .padding(.top, open.isEmpty ? 4 : 28)
+                                // In line with the page's title, which sits 30 from the edge.
+                                .padding(.horizontal, 14)
+                                .padding(.top, lists.open.isEmpty ? 4 : 28)
                                 .padding(.bottom, 10)
                                 .accessibilityAddTraits(.isHeader)
 
                             LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(closed, id: \.objectID) { account in
+                                ForEach(lists.done, id: \.objectID) { account in
                                     tile(account)
-                                        .opacity(0.6)
                                 }
                             }
                         }
@@ -581,20 +582,6 @@ struct SavingsDetailSheet: View {
                 Label("Edit Goal", systemImage: "pencil")
             } else {
                 Label("Edit Debt", systemImage: "pencil")
-            }
-        }
-
-        Button {
-            withAnimation {
-                dataController.setClosed(account, !account.isClosed)
-            }
-        } label: {
-            if account.isClosed {
-                Label("Move Back", systemImage: "arrow.uturn.backward")
-            } else if account.isGoal {
-                Label("Mark as Done", systemImage: "checkmark.circle")
-            } else {
-                Label("Mark as Paid Off", systemImage: "checkmark.circle")
             }
         }
 

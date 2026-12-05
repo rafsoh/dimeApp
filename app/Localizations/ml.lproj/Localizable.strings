@@ -1026,11 +1026,8 @@
 "Make a Payment" = "പണം അടയ്ക്കുക";
 "Make an Account a Debt" = "അക്കൗണ്ട് കടമാക്കുക";
 "Make an Account a Goal" = "അക്കൗണ്ട് ലക്ഷ്യമാക്കുക";
-"Mark as Done" = "പൂർത്തിയായതായി അടയാളപ്പെടുത്തുക";
-"Mark as Paid Off" = "അടച്ചുതീർത്തതായി അടയാളപ്പെടുത്തുക";
 "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "ഇട്ട പണം വന്നിടത്തേക്ക് മടങ്ങും, അതിൽ നിന്നുള്ള ചെലവ് %@-ലേക്ക് മാറും. ഇത് നിലനിർത്താൻ, പകരം പൂർത്തിയായതായി അടയാളപ്പെടുത്തുക.";
 "Monthly payment" = "പ്രതിമാസ അടവ്";
-"Move Back" = "തിരികെ കൊണ്ടുവരിക";
 "New Debt" = "പുതിയ കടം";
 "New Goal" = "പുതിയ ലക്ഷ്യം";
 "Next" = "അടുത്തത്";
