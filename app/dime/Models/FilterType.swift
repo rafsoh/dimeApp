@@ -10,9 +10,7 @@ import Foundation
 enum FilterType: String, CaseIterable {
     case all = "all entries"
     case type = "by type"
-    case day = "by day"
-    case week = "by week"
-    case month = "by month"
+    case date = "by date"
     case category = "by category"
     case account = "by account"
     case recurring
@@ -21,9 +19,7 @@ enum FilterType: String, CaseIterable {
     static var imageDictionary: [FilterType: String] = [
         .all: "square.text.square.fill",
         .type: "centsign.circle.fill",
-        .day: "d.square.fill",
-        .week: "w.square.fill",
-        .month: "m.square.fill",
+        .date: "calendar",
         .category: "circle.grid.2x2.fill",
         .account: AccountSymbol.filled,
         .recurring: "repeat.circle.fill",
