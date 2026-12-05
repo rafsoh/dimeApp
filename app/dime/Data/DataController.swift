@@ -5899,7 +5899,7 @@ extension DataController {
                 predicates.append(NSPredicate(format: "category == %@", category))
             }
             request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
-            return ((try? context.fetch(request)) ?? []).total(using: currencyConverter).value
+            return context.fetchReportingFailure(request).total(using: currencyConverter).value
         }
 
         func elapsed(since start: Date, component: Calendar.Component, value: Int) -> Double {

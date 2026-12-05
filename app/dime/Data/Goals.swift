@@ -26,7 +26,7 @@ extension Account {
             NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), date as CVarArg)
         ])
 
-        var total = ((try? context.fetch(request)) ?? []).total(using: converter, signed: true)
+        var total = context.fetchReportingFailure(request).total(using: converter, signed: true)
         total.value += startingBalance
         return total
     }
@@ -47,7 +47,7 @@ extension Account {
             NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as CVarArg)
         ])
 
-        return ((try? context.fetch(request)) ?? []).total(using: converter, signed: true).value
+        return context.fetchReportingFailure(request).total(using: converter, signed: true).value
     }
 
     /// Where a goal stands today.
