@@ -85,7 +85,6 @@ struct InsightsView: View {
     struct DashboardKey: Equatable {
         let period: InsightsPeriod
         let incomeTracking: Bool
-        let showsIncome: Bool
         let firstDay: Date?
         let breaksDownByAccount: Bool
         let account: String
@@ -95,7 +94,7 @@ struct InsightsView: View {
 
         /// Whether only the data moved on, not what's being looked at.
         func isSameView(as other: DashboardKey) -> Bool {
-            period == other.period && incomeTracking == other.incomeTracking && showsIncome == other.showsIncome && breaksDownByAccount == other.breaksDownByAccount
+            period == other.period && incomeTracking == other.incomeTracking && breaksDownByAccount == other.breaksDownByAccount
                 && account == other.account && currency == other.currency && firstWeekday == other.firstWeekday
         }
     }
@@ -106,7 +105,7 @@ struct InsightsView: View {
     }
 
     var dashboardKey: DashboardKey {
-        DashboardKey(period: period, incomeTracking: incomeTracking, showsIncome: incomeTracking && showsIncome, firstDay: firstDay, breaksDownByAccount: !accounts.isEmpty && selectedAccount == nil, account: insightsAccount, currency: currency, firstWeekday: firstWeekday, refreshID: refreshID)
+        DashboardKey(period: period, incomeTracking: incomeTracking, firstDay: firstDay, breaksDownByAccount: !accounts.isEmpty && selectedAccount == nil, account: insightsAccount, currency: currency, firstWeekday: firstWeekday, refreshID: refreshID)
     }
 
     // Saves arrive in bursts while CloudKit imports, each one changing the key. Waiting a moment lets the
@@ -120,7 +119,7 @@ struct InsightsView: View {
 
         guard !Task.isCancelled else { return }
 
-        dashboard = LoadedDashboard(key: key, data: InsightsDashboardData(period: key.period, dataController: dataController, incomeTracking: key.incomeTracking, showsIncome: key.showsIncome, firstDay: key.firstDay, breaksDownByAccount: key.breaksDownByAccount))
+        dashboard = LoadedDashboard(key: key, data: InsightsDashboardData(period: key.period, dataController: dataController, incomeTracking: key.incomeTracking, firstDay: key.firstDay, breaksDownByAccount: key.breaksDownByAccount))
     }
 
     var body: some View {
@@ -133,8 +132,8 @@ struct InsightsView: View {
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 12) {
                             if let dashboard {
-                                InsightsDashboard(data: dashboard.data, incomeTracking: dashboard.key.incomeTracking, formatter: formatter, onSwap: {
-                                    showsIncome.toggle()
+                                InsightsDashboard(data: dashboard.data, showsIncome: showsIncome, incomeTracking: dashboard.key.incomeTracking, formatter: formatter, onSwap: { income in
+                                    showsIncome = income
                                 }) { selection in
                                     route = selection
                                 }
@@ -990,7 +989,8 @@ struct InsightsDashboard: View {
     let period: InsightsPeriod
     let incomeTracking: Bool
     let formatter: InsightsFormatter
-    let onSwap: () -> Void
+    /// Shows income (true) or spending (false) everywhere below the top card.
+    let onSwap: (Bool) -> Void
     let onSelect: (InsightsRoute) -> Void
     let showsIncome: Bool
     let buckets: [InsightsBucket]
@@ -1063,29 +1063,41 @@ struct InsightsDashboard: View {
         }
     }
 
-    var summary: LocalizedStringKey? {
+    // Income has no forecast, so its average sits where spending's forecast does.
+    var summary: Text? {
         if showsIncome {
-            return amount == 0 ? "No income this period" : nil
+            return amount == 0 ? Text("No income this period") : Text("avg ") + Text(verbatim: formatter.rounded(average))
         }
-        return projection.map { "~\(formatter.rounded($0.amount)) forecasted" } ?? (amount == 0 ? "No spending in this period" : nil)
+        if let projection {
+            return Text("~\(formatter.rounded(projection.amount)) forecasted")
+        }
+        return amount == 0 ? Text("No spending in this period") : nil
     }
 
-    // Pace and comparison share a footer row; either one alone sits beside the title instead. With Spent and
-    // Income side by side, there's no room beside a title, so they always go in the footer.
+    // Pace and comparison share a footer row; either one alone sits beside the title instead. With income
+    // tracking, Net takes the top, so they always go in the footer, which keeps its height on both sides
+    // so the cards below don't shift when switching.
     var topCard: some View {
         let summary = summary
         let labelCount = (summary == nil ? 0 : 1) + (changePercent == nil ? 0 : 1)
-        let hasFooter = incomeTotal == nil ? labelCount == 2 : labelCount > 0
+        let hasFooter = incomeTotal == nil ? labelCount == 2 : true
 
         return InsightsCard {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     if let incomeTotal {
-                        HStack(alignment: .top, spacing: 12) {
-                            sideFigure(title: "Spent", amount: spent, selected: !showsIncome)
+                        InsightsCardTitle("Net")
 
-                            sideFigure(title: "Income", amount: incomeTotal, selected: showsIncome)
+                        InsightsAmountText(amount: abs(net), sign: net < 0 ? "−" : "+", formatter: formatter, font: .app(.largeTitle, weight: .semibold))
+
+                        HStack(spacing: 10) {
+                            summaryTile(income: true, amount: incomeTotal)
+
+                            summaryTile(income: false, amount: spent)
                         }
+                        // A long amount shrinks to fit; both tiles keep the taller one's height.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             InsightsCardTitle("Spent")
@@ -1112,6 +1124,13 @@ struct InsightsDashboard: View {
 
                 if hasFooter {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if labelCount == 0 {
+                            // Holds the row's height.
+                            Text(verbatim: " ")
+                                .font(.app(.subheadline, weight: .medium))
+                                .accessibilityHidden(true)
+                        }
+
                         topLabels(summary: summary)
                     }
                     .padding(.top, 14)
@@ -1121,21 +1140,43 @@ struct InsightsDashboard: View {
         }
     }
 
-    /// Spent or income, side by side at the top. The other side's number is in the title grey; tapping it shows that side everywhere below.
-    func sideFigure(title: LocalizedStringKey, amount: Double, selected: Bool) -> some View {
-        Button {
+    /// Income or expenses, side by side under Net, as in Dime 2. The outlined one is what the chart and the cards below
+    /// show; tapping the other shows that instead.
+    func summaryTile(income: Bool, amount: Double) -> some View {
+        let selected = income == showsIncome
+        let tint = income ? Color.IncomeGreen : Color.AlertRed
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+        return Button {
             if !selected {
-                onSwap()
+                onSwap(income)
             }
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                InsightsCardTitle(title)
+            HStack(spacing: 8) {
+                Image(systemName: income ? "arrow.up.right" : "arrow.down.right")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(tint)
+                    .frame(width: 30, height: 30)
+                    .background(tint.opacity(0.23), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityHidden(true)
 
-                InsightsAmountText(amount: amount, formatter: formatter, font: .app(.title, weight: .semibold), colour: selected ? Color.PrimaryText : Color.SubtitleText)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(income ? LocalizedStringKey("Income") : LocalizedStringKey("Expenses"))
+                        .font(.app(.caption, weight: .semibold))
+                        .foregroundColor(Color.SubtitleText)
+                        .lineLimit(1)
+
+                    InsightsAmountText(amount: amount, formatter: formatter, font: .app(.title3, weight: .semibold))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .animation(.easeInOut(duration: 0.2), value: selected)
+            .padding(8)
+            .frame(maxHeight: .infinity)
+            .background(Color.PrimaryText.opacity(0.05), in: shape)
+            .overlay {
+                shape.strokeBorder(Color.SubtitleText.opacity(selected ? 0.7 : 0), lineWidth: 1.3)
+            }
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -1143,9 +1184,9 @@ struct InsightsDashboard: View {
     }
 
     @ViewBuilder
-    func topLabels(summary: LocalizedStringKey?) -> some View {
+    func topLabels(summary: Text?) -> some View {
         if let summary {
-            Text(summary)
+            summary
                 .font(.app(.subheadline, weight: .medium))
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)
@@ -1169,8 +1210,8 @@ struct InsightsDashboard: View {
         } label: {
             InsightsCard {
                 VStack(alignment: .leading, spacing: 0) {
-                    // Income is at the top, beside Spent.
-                    cashFlowFigure(title: "Net", amount: abs(net), sign: net < 0 ? "−" : "+")
+                    // Net and income are in the top card.
+                    InsightsCardTitle("Cash flow")
 
                     if let cashFlow {
                         InsightsCashFlowChart(points: cashFlow.points, selected: cashFlow.usesPeriods ? cashFlow.points.count - 1 : nil, formatter: formatter)
@@ -1182,7 +1223,7 @@ struct InsightsDashboard: View {
         }
         .buttonStyle(InsightsCardButtonStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Net") + Text(" \(net < 0 ? "−" : "+")\(formatter.string(abs(net)))"))
+        .accessibilityLabel(Text("Cash flow"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -1241,15 +1282,6 @@ struct InsightsDashboard: View {
             }
             .padding(16)
         }
-    }
-
-    func cashFlowFigure(title: LocalizedStringKey, amount: Double, sign: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            InsightsCardTitle(title)
-
-            InsightsAmountText(amount: amount, sign: sign, formatter: formatter, font: .app(.title2, weight: .semibold))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     var categoriesCard: some View {
@@ -1367,30 +1399,31 @@ struct InsightsDashboard: View {
         }
     }
 
-    init(data: InsightsDashboardData, incomeTracking: Bool, formatter: InsightsFormatter, onSwap: @escaping () -> Void, onSelect: @escaping (InsightsRoute) -> Void) {
+    init(data: InsightsDashboardData, showsIncome: Bool, incomeTracking: Bool, formatter: InsightsFormatter, onSwap: @escaping (Bool) -> Void, onSelect: @escaping (InsightsRoute) -> Void) {
+        let side = showsIncome ? data.incomeSide ?? data.spentSide : data.spentSide
         period = data.period
         self.incomeTracking = incomeTracking
         self.formatter = formatter
         self.onSwap = onSwap
         self.onSelect = onSelect
-        showsIncome = data.showsIncome
-        buckets = data.buckets
-        amount = data.amount
-        amountReport = data.amountReport
-        incomeTotal = data.incomeTotal
+        self.showsIncome = showsIncome && data.incomeSide != nil
+        buckets = side.buckets
+        amount = side.amount
+        amountReport = side.amountReport
+        incomeTotal = data.incomeSide?.amount
         spent = data.spent
-        average = data.average
+        average = side.average
         income = data.income
         net = data.net
-        change = data.change
-        projection = data.projection
+        change = side.change
+        projection = side.projection
         cashFlow = data.cashFlow
         // The data can trail a save by a moment, so a record deleted in it, or synced away, is left out until
         // the totals catch up rather than drawn from a deleted object.
-        categories = data.categories.filter { $0.slice.category?.isGone != true }
-        largest = data.largest.filter { !$0.isGone }
-        recurring = data.recurring.filter { !$0.transaction.isGone }
-        accountTotals = data.accountTotals.filter { total in
+        categories = side.categories.filter { $0.slice.category?.isGone != true }
+        largest = side.largest.filter { !$0.isGone }
+        recurring = side.recurring.filter { !$0.transaction.isGone }
+        accountTotals = side.accountTotals.filter { total in
             if case let .account(account) = total.account { return !account.isGone }
             return true
         }
@@ -1403,67 +1436,82 @@ struct InsightsDashboard: View {
 /// What the dashboard shows. Each card fetches, so this is worked out when what it depends on changes, not
 /// on every redraw of Insights: a menu opening or the stepper's width settling used to redo all of it.
 struct InsightsDashboardData {
+    /// What the top card's chart, categories and largest show for one side: spending or income.
+    struct Side {
+        let buckets: [InsightsBucket]
+        let amount: Double
+        let amountReport: ConversionReport
+        let average: Double
+        let change: Double?
+        let projection: InsightsProjection?
+        let categories: [InsightsCategoryTotal]
+        let largest: [Transaction]
+        let recurring: [InsightsRecurringCharge]
+        let accountTotals: [InsightsAccountTotal]
+    }
+
     let period: InsightsPeriod
-    /// Whether the top card, categories and largest show income rather than spending.
-    let showsIncome: Bool
-    let buckets: [InsightsBucket]
-    /// The top card's total: income or spending, as shown.
-    let amount: Double
-    let amountReport: ConversionReport
-    /// Income in the period, beside Spent at the top. Nil without income tracking.
-    let incomeTotal: Double?
+    /// Both sides are worked out up front, so switching between them redraws without fetching.
+    let spentSide: Side
+    /// Nil without income tracking.
+    let incomeSide: Side?
     let spent: Double
-    let average: Double
     let income: Double
     let net: Double
-    let change: Double?
-    let projection: InsightsProjection?
-    let categories: [InsightsCategoryTotal]
-    let largest: [Transaction]
     let cashFlow: InsightsCashFlow?
-    let recurring: [InsightsRecurringCharge]
-    let accountTotals: [InsightsAccountTotal]
     let setAside: InsightsSetAside?
 
-    init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, showsIncome: Bool = false, firstDay: Date?, breaksDownByAccount: Bool = false) {
+    init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, firstDay: Date?, breaksDownByAccount: Bool = false) {
         self.period = period
-        self.showsIncome = showsIncome
         let accounts = InsightsAccountFilter.predicate(in: dataController)
-        let spentInsights = dataController.getInsights(type: period.type, date: period.start, income: false, accounts: accounts)
-        let incomeInsights = incomeTracking ? dataController.getInsights(type: period.type, date: period.start, income: true, accounts: accounts) : nil
-        let shown = showsIncome ? incomeInsights ?? spentInsights : spentInsights
-        buckets = InsightsBucket.make(dates: shown.dates, values: shown.dateDictionary, type: period.type)
-        amount = shown.amount
-        amountReport = shown.report
-        incomeTotal = incomeInsights?.amount
-        spent = spentInsights.amount
-        average = shown.amount / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
+        let span = Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
 
+        let spentInsights = dataController.getInsights(type: period.type, date: period.start, income: false, accounts: accounts)
         let previous = dataController.getInsights(type: period.type, date: period.shifted(by: -1).start, income: false, accounts: accounts).amount
-        if showsIncome {
+        let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
+        let recurring = period.isCurrent ? InsightsRecurringCharge.make(dataController) : []
+        spentSide = Side(
+            buckets: InsightsBucket.make(dates: spentInsights.dates, values: spentInsights.dateDictionary, type: period.type),
+            amount: spentInsights.amount,
+            amountReport: spentInsights.report,
+            average: spentInsights.amount / span,
+            change: previous > 0 && spentInsights.amount > 0 ? (spentInsights.amount - previous) / previous : nil,
+            projection: InsightsProjection.make(period: period, expenses: expenses, previous: previous, firstDay: firstDay, recurring: recurring),
+            categories: InsightsCategoryTotal.make(from: expenses),
+            largest: insightsLargestFirst(expenses, limit: 3),
+            recurring: recurring,
+            accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : []
+        )
+
+        if incomeTracking {
+            let incomeInsights = dataController.getInsights(type: period.type, date: period.start, income: true, accounts: accounts)
             // Income has no forecast, so a period in progress compares with the last one up to the same point:
             // a salary not paid yet isn't a drop.
             let last = period.shifted(by: -1)
             let cutoff = period.isCurrent ? last.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
             let base = insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: .current()).value
-            change = base > 0 && shown.amount > 0 ? (shown.amount - base) / base : nil
+            let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true)
+            // Spending by account and recurring charges are about spending, so the income side leaves them out.
+            incomeSide = Side(
+                buckets: InsightsBucket.make(dates: incomeInsights.dates, values: incomeInsights.dateDictionary, type: period.type),
+                amount: incomeInsights.amount,
+                amountReport: incomeInsights.report,
+                average: incomeInsights.amount / span,
+                change: base > 0 && incomeInsights.amount > 0 ? (incomeInsights.amount - base) / base : nil,
+                projection: nil,
+                categories: InsightsCategoryTotal.make(from: items),
+                largest: insightsLargestFirst(items, limit: 3),
+                recurring: [],
+                accountTotals: []
+            )
         } else {
-            change = previous > 0 && shown.amount > 0 ? (shown.amount - previous) / previous : nil
+            incomeSide = nil
         }
 
-        let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-        let items = showsIncome ? insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true) : expenses
-        categories = InsightsCategoryTotal.make(from: items)
-        // Spending by account and recurring charges are about spending, so the income side leaves them out.
-        accountTotals = breaksDownByAccount && !showsIncome ? InsightsAccountTotal.make(from: expenses) : []
-        largest = insightsLargestFirst(items, limit: 3)
-
+        spent = spentInsights.amount
         cashFlow = incomeTracking ? InsightsCashFlow.make(dataController, period: period, count: 6, firstDay: firstDay) : nil
         income = cashFlow?.income ?? 0
         net = income - spentInsights.amount
-
-        recurring = period.isCurrent && !showsIncome ? InsightsRecurringCharge.make(dataController) : []
-        projection = showsIncome ? nil : InsightsProjection.make(period: period, expenses: expenses, previous: previous, firstDay: firstDay, recurring: recurring)
         // Across every account only: what moved into goals isn't one account's.
         setAside = InsightsAccountFilter.selection.isEmpty ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
     }
