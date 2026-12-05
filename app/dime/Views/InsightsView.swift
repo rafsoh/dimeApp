@@ -996,7 +996,7 @@ struct InsightsDashboard: View {
     let buckets: [InsightsBucket]
     let amount: Double
     let amountReport: ConversionReport
-    let otherAmount: Double?
+    let incomeTotal: Double?
     let spent: Double
     let average: Double
     let income: Double
@@ -1070,30 +1070,36 @@ struct InsightsDashboard: View {
         return projection.map { "~\(formatter.rounded($0.amount)) forecasted" } ?? (amount == 0 ? "No spending in this period" : nil)
     }
 
-    // Pace and comparison share a footer row; either one alone sits beside the title instead, unless the swap
-    // button is there.
+    // Pace and comparison share a footer row; either one alone sits beside the title instead. With Spent and
+    // Income side by side, there's no room beside a title, so they always go in the footer.
     var topCard: some View {
         let summary = summary
         let labelCount = (summary == nil ? 0 : 1) + (changePercent == nil ? 0 : 1)
-        let hasFooter = otherAmount == nil ? labelCount == 2 : labelCount > 0
+        let hasFooter = incomeTotal == nil ? labelCount == 2 : labelCount > 0
 
         return InsightsCard {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        InsightsCardTitle(showsIncome ? "Income" : "Spent")
-                            .layoutPriority(1)
+                    if let incomeTotal {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            sideFigure(title: "Spent", amount: spent, colour: Color.PrimaryText, selected: !showsIncome)
 
-                        Spacer(minLength: 0)
-
-                        if let otherAmount {
-                            swapButton(otherAmount)
-                        } else if !hasFooter {
-                            topLabels(summary: summary)
+                            sideFigure(title: "Income", amount: incomeTotal, colour: Color.IncomeGreen, selected: showsIncome)
                         }
-                    }
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            InsightsCardTitle("Spent")
+                                .layoutPriority(1)
 
-                    InsightsAmountText(amount: amount, formatter: formatter, font: .app(.largeTitle, weight: .semibold))
+                            Spacer(minLength: 0)
+
+                            if !hasFooter {
+                                topLabels(summary: summary)
+                            }
+                        }
+
+                        InsightsAmountText(amount: amount, formatter: formatter, font: .app(.largeTitle, weight: .semibold))
+                    }
 
                     ConversionNote(report: amountReport)
                 }
@@ -1115,39 +1121,31 @@ struct InsightsDashboard: View {
         }
     }
 
-    /// The other side's total. Tapping it swaps the dashboard between spending and income.
-    func swapButton(_ other: Double) -> some View {
-        let title: LocalizedStringKey = showsIncome ? "Spent" : "Income"
-
-        return Button(action: onSwap) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(showsIncome ? Color.PrimaryText : Color.IncomeGreen)
-                    .frame(width: 7, height: 7)
-
-                (Text(title).foregroundColor(Color.SubtitleText) + Text(verbatim: " ") + formatter.layout.text(formatter.number(other)))
-                    .font(.app(.subheadline, weight: .semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-
-                Image(systemName: "arrow.left.arrow.right")
-                    .font(.app(.caption, weight: .bold))
-                    .foregroundColor(Color.SubtitleText)
+    /// Spent or income, side by side at the top. The one not shown is dimmed; tapping it shows it everywhere below.
+    func sideFigure(title: LocalizedStringKey, amount: Double, colour: Color, selected: Bool) -> some View {
+        Button {
+            if !selected {
+                onSwap()
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(Color.PrimaryText.opacity(0.08)))
-            .contentShape(Capsule())
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(colour)
+                        .frame(width: 8, height: 8)
+
+                    InsightsCardTitle(title)
+                }
+
+                InsightsAmountText(amount: amount, formatter: formatter, font: .app(.title, weight: .semibold))
+            }
+            .opacity(selected ? 1 : 0.35)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(BouncyButton(duration: 0.15, scale: 0.95))
-        // Drawn past the title row, so the title sits where it does on every other card and the capsule
-        // keeps an even 12-point inset from the card's top and trailing edges.
-        .padding(.vertical, -4)
-        .padding(.trailing, -4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(title) + Text(verbatim: " \(formatter.string(other))"))
-        .accessibilityAddTraits(.isButton)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
     @ViewBuilder
@@ -1177,11 +1175,8 @@ struct InsightsDashboard: View {
         } label: {
             InsightsCard {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        cashFlowFigure(title: "Income", amount: income, sign: "")
-
-                        cashFlowFigure(title: "Net", amount: abs(net), sign: net < 0 ? "−" : "+")
-                    }
+                    // Income is at the top, beside Spent.
+                    cashFlowFigure(title: "Net", amount: abs(net), sign: net < 0 ? "−" : "+")
 
                     if let cashFlow {
                         InsightsCashFlowChart(points: cashFlow.points, selected: cashFlow.usesPeriods ? cashFlow.points.count - 1 : nil, formatter: formatter)
@@ -1193,7 +1188,7 @@ struct InsightsDashboard: View {
         }
         .buttonStyle(InsightsCardButtonStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Income") + Text(" \(formatter.string(income)), ") + Text("Net") + Text(" \(net < 0 ? "−" : "+")\(formatter.string(abs(net)))"))
+        .accessibilityLabel(Text("Net") + Text(" \(net < 0 ? "−" : "+")\(formatter.string(abs(net)))"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -1388,7 +1383,7 @@ struct InsightsDashboard: View {
         buckets = data.buckets
         amount = data.amount
         amountReport = data.amountReport
-        otherAmount = data.otherAmount
+        incomeTotal = data.incomeTotal
         spent = data.spent
         average = data.average
         income = data.income
@@ -1421,8 +1416,8 @@ struct InsightsDashboardData {
     /// The top card's total: income or spending, as shown.
     let amount: Double
     let amountReport: ConversionReport
-    /// The other side's total, on the button that swaps to it. Nil without income tracking.
-    let otherAmount: Double?
+    /// Income in the period, beside Spent at the top. Nil without income tracking.
+    let incomeTotal: Double?
     let spent: Double
     let average: Double
     let income: Double
@@ -1446,7 +1441,7 @@ struct InsightsDashboardData {
         buckets = InsightsBucket.make(dates: shown.dates, values: shown.dateDictionary, type: period.type)
         amount = shown.amount
         amountReport = shown.report
-        otherAmount = incomeInsights.map { showsIncome ? spentInsights.amount : $0.amount }
+        incomeTotal = incomeInsights?.amount
         spent = spentInsights.amount
         average = shown.amount / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
 
