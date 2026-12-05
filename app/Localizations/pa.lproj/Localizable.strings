@@ -1085,3 +1085,20 @@
 "starting with" = "ਸ਼ੁਰੂਆਤ";
 "with no deadline" = "ਬਿਨਾਂ ਆਖਰੀ ਤਾਰੀਖ";
 "≈ %@ a month" = "≈ ਮਹੀਨੇ ਦੇ %@";
+
+// tile subtitles
+"left for %lld days" = "%lld ਦਿਨਾਂ ਲਈ ਬਾਕੀ";
+"left for 1 day" = "1 ਦਿਨ ਲਈ ਬਾਕੀ";
+"left for %lld hours" = "%lld ਘੰਟਿਆਂ ਲਈ ਬਾਕੀ";
+"left for 1 hour" = "1 ਘੰਟੇ ਲਈ ਬਾਕੀ";
+"over · resets %@" = "ਵੱਧ · %@ ਰੀਸੈੱਟ";
+"over in %@" = "%@ ਵਿੱਚ ਵੱਧ";
+"under in %@" = "%@ ਵਿੱਚ ਘੱਟ";
+"left till %@" = "%@ ਤੱਕ ਬਾਕੀ";
+"left · not going down" = "ਬਾਕੀ · ਘੱਟ ਨਹੀਂ ਰਿਹਾ";
+"of %@ left" = "%@ ਵਿੱਚੋਂ ਬਾਕੀ";
+"of %@/mo saved" = "%@/ਮਹੀਨਾ ਵਿੱਚੋਂ ਬਚਾਏ";
+"of %@ saved" = "%@ ਵਿੱਚੋਂ ਬਚਾਏ";
+"%@ to go. It was due %@." = "%1$@ ਬਾਕੀ। ਮਿਆਦ %2$@ ਸੀ।";
+"Pay" = "ਭੁਗਤਾਨ";
+"Charge" = "ਖਰਚਾ";

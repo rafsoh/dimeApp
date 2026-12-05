@@ -1087,3 +1087,20 @@
 "starting with" = "শুরুতে";
 "with no deadline" = "শেষ সময় ছাড়া";
 "≈ %@ a month" = "≈ মাসে %@";
+
+// tile subtitles
+"left for %lld days" = "%lld দিনের জন্য বাকি";
+"left for 1 day" = "১ দিনের জন্য বাকি";
+"left for %lld hours" = "%lld ঘণ্টার জন্য বাকি";
+"left for 1 hour" = "১ ঘণ্টার জন্য বাকি";
+"over · resets %@" = "বেশি · %@ রিসেট";
+"over in %@" = "%@-এ বেশি";
+"under in %@" = "%@-এ কম";
+"left till %@" = "%@ পর্যন্ত বাকি";
+"left · not going down" = "বাকি · কমছে না";
+"of %@ left" = "%@-এর মধ্যে বাকি";
+"of %@/mo saved" = "%@/মাস-এর মধ্যে সঞ্চিত";
+"of %@ saved" = "%@-এর মধ্যে সঞ্চিত";
+"%@ to go. It was due %@." = "আরও %1$@ বাকি। নির্ধারিত ছিল %2$@।";
+"Pay" = "পরিশোধ";
+"Charge" = "খরচ";

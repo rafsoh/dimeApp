@@ -325,16 +325,8 @@ struct SavingsTile: View {
                         }
                     }
 
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        BudgetAmountText(amount: summary.amount, font: .app(.title, weight: .semibold), formatter: formatter)
-                            .layoutPriority(1)
-
-                        Text(summary.word)
-                            .font(.app(.body, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                    }
-                    .padding(.top, 10)
+                    BudgetAmountText(amount: summary.amount, font: .app(.title, weight: .semibold), formatter: formatter)
+                        .padding(.top, 10)
 
                     Text(summary.status)
                         .font(.app(.subheadline, weight: .medium))
@@ -480,20 +472,13 @@ struct SavingsDetailSheet: View {
             ArcRing(segments: segments, showsTrack: true) {
                 BudgetAmountText(amount: summary.amount, font: .app(.title, weight: .semibold), formatter: formatter)
 
-                Text(summary.word)
+                Text(summary.status)
                     .font(.app(.subheadline, weight: .medium))
                     .foregroundColor(Color.SubtitleText)
-
-                if !summary.status.isEmpty {
-                    Text(summary.status)
-                        .font(.app(.footnote, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .padding(.top, 6)
-                        .padding(.horizontal, 24)
-                }
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 24)
             }
             .accessibilityElement(children: .combine)
 
@@ -523,10 +508,10 @@ struct SavingsDetailSheet: View {
                     entry = .transfer(from: here, to: everyday)
                 }
             } else {
-                actionButton("Make a Payment", systemImage: "arrow.down", isPrimary: true) {
+                actionButton("Pay", systemImage: "arrow.down", isPrimary: true) {
                     entry = .transfer(from: everyday, to: here)
                 }
-                actionButton("Add a Charge", systemImage: "plus", isPrimary: false) {
+                actionButton("Charge", systemImage: "plus", isPrimary: false) {
                     entry = .expense(here)
                 }
             }
@@ -540,6 +525,7 @@ struct SavingsDetailSheet: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundColor(isPrimary ? Color.LightIcon : Color.PrimaryText)
+                .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
                 .contentShape(Capsule())

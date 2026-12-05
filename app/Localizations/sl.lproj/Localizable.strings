@@ -1087,3 +1087,20 @@
 "starting with" = "začnem z";
 "with no deadline" = "brez roka";
 "≈ %@ a month" = "≈ %@ na mesec";
+
+// tile subtitles
+"left for %lld days" = "ostane za %lld dni";
+"left for 1 day" = "ostane za 1 dan";
+"left for %lld hours" = "ostane za %lld ur";
+"left for 1 hour" = "ostane za 1 uro";
+"over · resets %@" = "čez · ponastavi se %@";
+"over in %@" = "čez v %@";
+"under in %@" = "pod v %@";
+"left till %@" = "ostane do %@";
+"left · not going down" = "ostane · se ne zmanjšuje";
+"of %@ left" = "od %@ ostane";
+"of %@/mo saved" = "od %@/mes. prihranjeno";
+"of %@ saved" = "od %@ prihranjeno";
+"%@ to go. It was due %@." = "Še %1$@. Rok je bil %2$@.";
+"Pay" = "Plačaj";
+"Charge" = "Strošek";

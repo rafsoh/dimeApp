@@ -1087,3 +1087,20 @@
 "starting with" = "सुरुवात";
 "with no deadline" = "मुदतीशिवाय";
 "≈ %@ a month" = "≈ दरमहा %@";
+
+// tile subtitles
+"left for %lld days" = "%lld दिवसांसाठी शिल्लक";
+"left for 1 day" = "1 दिवसासाठी शिल्लक";
+"left for %lld hours" = "%lld तासांसाठी शिल्लक";
+"left for 1 hour" = "1 तासासाठी शिल्लक";
+"over · resets %@" = "जास्त · %@ रीसेट";
+"over in %@" = "%@ मध्ये जास्त";
+"under in %@" = "%@ मध्ये कमी";
+"left till %@" = "%@ पर्यंत शिल्लक";
+"left · not going down" = "शिल्लक · कमी होत नाही";
+"of %@ left" = "%@ पैकी शिल्लक";
+"of %@/mo saved" = "%@/महिना पैकी बचत";
+"of %@ saved" = "%@ पैकी बचत";
+"%@ to go. It was due %@." = "अजून %1$@. मुदत %2$@ होती.";
+"Pay" = "भरा";
+"Charge" = "खर्च";

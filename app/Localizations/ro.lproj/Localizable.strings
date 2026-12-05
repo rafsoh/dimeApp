@@ -1088,3 +1088,20 @@
 "starting with" = "pornind de la";
 "with no deadline" = "fără termen";
 "≈ %@ a month" = "≈ %@ pe lună";
+
+// tile subtitles
+"left for %lld days" = "rămași pentru %lld zile";
+"left for 1 day" = "rămași pentru 1 zi";
+"left for %lld hours" = "rămași pentru %lld ore";
+"left for 1 hour" = "rămași pentru 1 oră";
+"over · resets %@" = "peste · se resetează %@";
+"over in %@" = "peste în %@";
+"under in %@" = "sub în %@";
+"left till %@" = "rămași până în %@";
+"left · not going down" = "rămași · nu scade";
+"of %@ left" = "din %@ rămași";
+"of %@/mo saved" = "din %@/lună economisit";
+"of %@ saved" = "din %@ economisit";
+"%@ to go. It was due %@." = "Mai sunt %1$@. Termenul era %2$@.";
+"Pay" = "Plătește";
+"Charge" = "Cheltuială";

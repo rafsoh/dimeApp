@@ -1087,3 +1087,20 @@
 "starting with" = "החל מ-";
 "with no deadline" = "ללא מועד יעד";
 "≈ %@ a month" = "≈ %@ בחודש";
+
+// tile subtitles
+"left for %lld days" = "נותר ל-%lld ימים";
+"left for 1 day" = "נותר ליום אחד";
+"left for %lld hours" = "נותר ל-%lld שעות";
+"left for 1 hour" = "נותר לשעה אחת";
+"over · resets %@" = "חריגה · מתאפס %@";
+"over in %@" = "חריגה ב%@";
+"under in %@" = "מתחת ב%@";
+"left till %@" = "נותר עד %@";
+"left · not going down" = "נותר · לא יורד";
+"of %@ left" = "מתוך %@ נותר";
+"of %@/mo saved" = "מתוך %@ לחודש נחסך";
+"of %@ saved" = "מתוך %@ נחסך";
+"%@ to go. It was due %@." = "נותרו %1$@. היעד היה %2$@.";
+"Pay" = "תשלום";
+"Charge" = "חיוב";
