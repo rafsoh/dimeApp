@@ -544,17 +544,46 @@ extension Popover.Attributes {
 struct GlassPopoverMenu<Content: View>: View {
     let content: Content
 
+    /// The rows' natural size, measured while they're laid out without a scroll view.
+    @State private var naturalSize: CGSize?
+
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
+    /// A long list (many accounts or categories) would run off the screen with no way to reach its lower rows,
+    /// so past this height the rows scroll. Half the screen leaves room wherever the menu is anchored.
+    static var maximumHeight: CGFloat {
+        UIScreen.main.bounds.height * 0.5
+    }
+
     var body: some View {
+        Group {
+            if let naturalSize, naturalSize.height > Self.maximumHeight {
+                ScrollView(.vertical, showsIndicators: true) {
+                    rows
+                }
+                .frame(width: naturalSize.width, height: Self.maximumHeight)
+            } else {
+                rows
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { naturalSize = proxy.size }
+                                .onChange(of: proxy.size) { naturalSize = $0 }
+                        }
+                    }
+            }
+        }
+        .glassPopoverBackground()
+    }
+
+    private var rows: some View {
         VStack(spacing: 0) {
             content
         }
         .padding(.vertical, 4)
-        .fixedSize(horizontal: true, vertical: false)
-        .glassPopoverBackground()
+        .fixedSize(horizontal: true, vertical: true)
     }
 }
 
