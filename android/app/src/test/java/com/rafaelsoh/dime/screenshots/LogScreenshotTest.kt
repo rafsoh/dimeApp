@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.TimeFrame
 import com.rafaelsoh.dime.ui.home.CustomTabBar
@@ -67,9 +69,26 @@ class LogScreenshotTest {
         compose.onNodeWithContentDescription("Time frame").performClick()
         compose.onNodeWithText("custom").performClick()
         compose.onNodeWithText("29 Jan – 11 Feb 2025").performClick()
-        compose.onNodeWithText("From").assertExists()
-        compose.onNodeWithText("To").assertExists()
+        compose.onNodeWithText("From").assertDoesNotExist()
+        compose.onNodeWithText("To").assertDoesNotExist()
         captureScreenRoboImage("build/screenshots/log-custom-range-picker-light.png")
+
+        val dateLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+        val later = Samples.TODAY.minusDays(1)
+        val earlier = Samples.TODAY.minusDays(4)
+        val laterCell = compose.onNodeWithContentDescription(later.format(dateLabel))
+        val earlierCell = compose.onNodeWithContentDescription(earlier.format(dateLabel))
+
+        laterCell.performClick()
+        earlierCell.performClick()
+        check(filter.value.customDates == earlier..later)
+        laterCell.assertDoesNotExist()
+
+        compose.onNodeWithText("7 Feb – 10 Feb 2025").performClick()
+        earlierCell.performClick()
+        earlierCell.performClick()
+        check(filter.value.customDates == earlier..earlier)
+        compose.onNodeWithText("7 Feb 2025").assertExists()
     }
 
     /** The log under the tab bar, as on the home screen. */
