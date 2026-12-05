@@ -145,6 +145,7 @@ struct BrandNewBudgetView: View {
                 }
             }
             .padding(.horizontal, 20)
+            .bottomEditorBackground(isShown: activeEditor != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)

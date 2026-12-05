@@ -128,7 +128,7 @@ struct BudgetView: View {
     private var budgetsPage: some View {
         Group {
             if budgets.isEmpty && mainBudget.isEmpty {
-                EmptyStateView(systemImage: "chart.bar", title: "No budgets yet")
+                EmptyStateView(systemImage: PlanSection.budgets.systemImage, title: "No budgets yet")
                     .tabBarClearance()
             } else {
                 ScrollView(showsIndicators: false) {

@@ -228,7 +228,7 @@ struct SavingsList: View {
     var body: some View {
         Group {
             if accounts.isEmpty {
-                EmptyStateView(systemImage: kind == .goal ? "target" : "creditcard", title: kind == .goal ? "No goals yet" : "No debts yet")
+                EmptyStateView(systemImage: kind == .goal ? PlanSection.goals.systemImage : PlanSection.debts.systemImage, title: kind == .goal ? "No goals yet" : "No debts yet")
                     .tabBarClearance()
             } else {
                 ScrollView(showsIndicators: false) {
@@ -931,6 +931,7 @@ struct SavingsEditorView: View {
                 }
             }
             .padding(.horizontal, 20)
+            .bottomEditorBackground(isShown: step == .details && activeField != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
