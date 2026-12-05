@@ -134,7 +134,6 @@ struct BrandNewBudgetView: View {
                 .padding(.horizontal, 20)
             }
             .budgetScrollBounceBasedOnSize()
-            .bottomEditorGlass(activeEditor != nil)
         }
         .tabHeader {
             header

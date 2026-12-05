@@ -203,12 +203,15 @@ struct SavingsList: View {
 
     @FetchRequest private var accounts: FetchedResults<Account>
 
-    @State private var detail: Account?
+    /// Shown by the Plan page, which presents its sheets outside its header: one presented from under the header's bar
+    /// takes on the bar's setup, and the sheet's own bottom bar then loses its frosted edge.
+    @Binding var detail: Account?
     @State private var refreshID = UUID()
     private let didSave = NSManagedObjectContext.recordsDidSave
 
-    init(kind: AccountKind) {
+    init(kind: AccountKind, detail: Binding<Account?>) {
         self.kind = kind
+        _detail = detail
         _accounts = FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: kind.predicate)
     }
 
@@ -281,10 +284,6 @@ struct SavingsList: View {
             }
         }
         #endif
-        .sheet(item: $detail) { account in
-            SavingsDetailSheet(account: account)
-                .environmentObject(dataController)
-        }
     }
 
     func tile(_ account: Account) -> some View {
@@ -915,7 +914,6 @@ struct SavingsEditorView: View {
                             .frame(minHeight: proxy.size.height, alignment: .top)
                     }
                     .budgetScrollBounceBasedOnSize()
-                    .bottomEditorGlass(activeField != nil)
                 }
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
             }

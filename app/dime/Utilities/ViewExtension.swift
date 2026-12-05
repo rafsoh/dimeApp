@@ -81,17 +81,6 @@ extension View {
         }
     }
 
-    /// The frosted glass, with its dividing line, that an editor open in a `bottomBar` sits on, such as the budget
-    /// editor's number pad: what scrolls under the bar is blurred behind it. Left to `.automatic`, iOS sometimes picks the
-    /// soft style instead, which leaves the sentence readable between the keys. Goes on the scroll view under the bar.
-    @ViewBuilder func bottomEditorGlass(_ isShown: Bool) -> some View {
-        if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(isShown ? .hard : .automatic, for: .bottom)
-        } else {
-            self
-        }
-    }
-
     @ViewBuilder func tabHeader<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         if #available(iOS 26.0, *) {
             safeAreaBar(edge: .top, spacing: 0, content: content)
