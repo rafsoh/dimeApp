@@ -249,7 +249,8 @@ struct SavingsList: View {
                                 .font(.app(.subheadline, weight: .semibold))
                                 .foregroundColor(Color.SubtitleText)
                                 .textCase(.uppercase)
-                                .padding(.horizontal, 6)
+                                // In line with the page's title, which sits 30 from the edge.
+                                .padding(.horizontal, 14)
                                 .padding(.top, open.isEmpty ? 4 : 28)
                                 .padding(.bottom, 10)
                                 .accessibilityAddTraits(.isHeader)
@@ -257,7 +258,6 @@ struct SavingsList: View {
                             LazyVGrid(columns: columns, spacing: 12) {
                                 ForEach(closed, id: \.objectID) { account in
                                     tile(account)
-                                        .opacity(0.6)
                                 }
                             }
                         }
