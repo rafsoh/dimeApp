@@ -907,6 +907,7 @@ struct SavingsEditorView: View {
                             .frame(minHeight: proxy.size.height, alignment: .top)
                     }
                     .budgetScrollBounceBasedOnSize()
+                    .bottomEditorGlass(activeField != nil)
                 }
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)).combined(with: .opacity))
             }
@@ -931,7 +932,6 @@ struct SavingsEditorView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .bottomEditorBackground(isShown: step == .details && activeField != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)

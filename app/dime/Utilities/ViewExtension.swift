@@ -81,19 +81,14 @@ extension View {
         }
     }
 
-    /// The backing behind an editor open in a `bottomBar`, such as the budget editor's number pad: what scrolls under
-    /// the bar fades out over its top gap and is hidden behind the rest, down past the home indicator. The bar's edge
-    /// effect alone let the sentence show through between the keys.
-    func bottomEditorBackground(isShown: Bool, fade: CGFloat = 20) -> some View {
-        background {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [Color.PrimaryBackground.opacity(0), Color.PrimaryBackground], startPoint: .top, endPoint: .bottom)
-                    .frame(height: fade)
-                Color.PrimaryBackground
-            }
-            .ignoresSafeArea(edges: .bottom)
-            .opacity(isShown ? 1 : 0)
-            .allowsHitTesting(false)
+    /// The frosted glass, with its dividing line, that an editor open in a `bottomBar` sits on, such as the budget
+    /// editor's number pad: what scrolls under the bar is blurred behind it. Left to `.automatic`, iOS sometimes picks the
+    /// soft style instead, which leaves the sentence readable between the keys. Goes on the scroll view under the bar.
+    @ViewBuilder func bottomEditorGlass(_ isShown: Bool) -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(isShown ? .hard : .automatic, for: .bottom)
+        } else {
+            self
         }
     }
 
