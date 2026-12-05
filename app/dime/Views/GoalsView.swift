@@ -912,7 +912,7 @@ struct SavingsEditorView: View {
     }
 
     /// Back where there's a step to go back to, otherwise close. On the Duo both are in the side bar instead.
-    /// The title is the icon and name on the sentence, and changes them.
+    /// Only the name step has a title; the sentence goes back to it to change the name and icon.
     var header: some View {
         HStack {
             if let backAction {
@@ -931,23 +931,6 @@ struct SavingsEditorView: View {
         .overlay {
             if step == .name {
                 CategoryEditorTitle(title: title)
-            } else {
-                Button {
-                    goToName()
-                } label: {
-                    HStack(spacing: 8) {
-                        AccountIconView(symbol: symbol)
-                        Text(name)
-                            .lineLimit(1)
-                    }
-                    .font(.app(.title3, weight: .semibold))
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundColor(Color.PrimaryText)
-                    .padding(.horizontal, 56)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Changes the name and icon"))
             }
         }
     }
@@ -1059,7 +1042,7 @@ struct SavingsEditorView: View {
 
     // MARK: Details page
 
-    /// The second step: the sentence, under the name and icon picked first.
+    /// The second step: the sentence, after the name and icon picked first.
     var detailsPage: some View {
         VStack(alignment: .leading, spacing: 16) {
             sentence
