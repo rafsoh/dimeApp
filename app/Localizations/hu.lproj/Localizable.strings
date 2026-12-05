@@ -745,6 +745,7 @@
 "Display +/- Symbol" = "+/− jel mutatása";
 "Hidden" = "Rejtett";
 "Largest expenses" = "Legnagyobb kiadások";
+"Largest income" = "Legnagyobb bevételek";
 "Net" = "Nettó";
 "Nothing spent yet" = "Még nincs költés";
 "Over budget" = "Kereten felül";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld százalékkal kevesebb";
 "Average" = "Átlag";
 "Largest Expenses" = "Legnagyobb kiadások";
+"Largest Income" = "Legnagyobb bevételek";
 "Cash flow" = "Pénzmozgás";
 "your monthly average" = "a havi átlagod";
 "your daily average" = "a napi átlagod";

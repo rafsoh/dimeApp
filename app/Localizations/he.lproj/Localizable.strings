@@ -745,6 +745,7 @@
 "Display +/- Symbol" = "הצג סימן +/-";
 "Hidden" = "מוסתר";
 "Largest expenses" = "ההוצאות הגדולות";
+"Largest income" = "ההכנסות הגדולות";
 "Net" = "נטו";
 "Nothing spent yet" = "עדיין לא הוצא כלום";
 "Over budget" = "מעל התקציב";
@@ -856,6 +857,7 @@
 "down %lld percent" = "ירידה של %lld אחוז";
 "Average" = "ממוצע";
 "Largest Expenses" = "ההוצאות הגדולות";
+"Largest Income" = "ההכנסות הגדולות";
 "Cash flow" = "תזרים";
 "your monthly average" = "הממוצע החודשי שלך";
 "your daily average" = "הממוצע היומי שלך";

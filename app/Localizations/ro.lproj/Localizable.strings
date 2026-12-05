@@ -745,6 +745,7 @@
 "Display +/- Symbol" = "Arată semnul +/-";
 "Hidden" = "Ascunse";
 "Largest expenses" = "Cele mai mari cheltuieli";
+"Largest income" = "Cele mai mari venituri";
 "Net" = "Net";
 "Nothing spent yet" = "Încă n-ai cheltuit nimic";
 "Over budget" = "Peste buget";
@@ -857,6 +858,7 @@
 "down %lld percent" = "în scădere cu %lld la sută";
 "Average" = "Medie";
 "Largest Expenses" = "Cele mai mari cheltuieli";
+"Largest Income" = "Cele mai mari venituri";
 "Cash flow" = "Flux de numerar";
 "your monthly average" = "media ta lunară";
 "your daily average" = "media ta zilnică";

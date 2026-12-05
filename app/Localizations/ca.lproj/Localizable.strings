@@ -746,6 +746,7 @@
 "Display +/- Symbol" = "Mostra el símbol +/−";
 "Hidden" = "Ocult";
 "Largest expenses" = "Despeses més grans";
+"Largest income" = "Ingressos més grans";
 "Net" = "Net";
 "Nothing spent yet" = "Encara no has gastat res";
 "Over budget" = "Per sobre del pressupost";
@@ -858,6 +859,7 @@
 "down %lld percent" = "un %lld per cent menys";
 "Average" = "Mitjana";
 "Largest Expenses" = "Despeses més grans";
+"Largest Income" = "Ingressos més grans";
 "Cash flow" = "Flux de caixa";
 "your monthly average" = "la teva mitjana mensual";
 "your daily average" = "la teva mitjana diària";

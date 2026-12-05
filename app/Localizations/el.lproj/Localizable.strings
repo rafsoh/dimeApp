@@ -746,6 +746,7 @@
 "Display +/- Symbol" = "Εμφάνιση συμβόλου +/−";
 "Hidden" = "Κρυφά";
 "Largest expenses" = "Μεγαλύτερα έξοδα";
+"Largest income" = "Μεγαλύτερα έσοδα";
 "Net" = "Καθαρό";
 "Nothing spent yet" = "Κανένα έξοδο ακόμα";
 "Over budget" = "Πάνω από το όριο";
@@ -857,6 +858,7 @@
 "down %lld percent" = "μείωση %lld τοις εκατό";
 "Average" = "Μέσος όρος";
 "Largest Expenses" = "Μεγαλύτερα έξοδα";
+"Largest Income" = "Μεγαλύτερα έσοδα";
 "Cash flow" = "Ροή χρημάτων";
 "your monthly average" = "τον μηνιαίο μέσο όρο σου";
 "your daily average" = "τον ημερήσιο μέσο όρο σου";

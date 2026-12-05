@@ -746,6 +746,7 @@
 "Display +/- Symbol" = "إظهار رمز +/−";
 "Hidden" = "مخفي";
 "Largest expenses" = "أكبر المصروفات";
+"Largest income" = "أكبر الإيرادات";
 "Net" = "الصافي";
 "Nothing spent yet" = "لم يُنفق شيء بعد";
 "Over budget" = "تجاوز الميزانية";
@@ -857,6 +858,7 @@
 "down %lld percent" = "أقل بـ %lld بالمئة";
 "Average" = "المتوسط";
 "Largest Expenses" = "أكبر المصروفات";
+"Largest Income" = "أكبر الإيرادات";
 "Cash flow" = "التدفق النقدي";
 "your monthly average" = "متوسطك الشهري";
 "your daily average" = "متوسطك اليومي";

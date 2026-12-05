@@ -746,6 +746,7 @@
 "Display +/- Symbol" = "Показувати знак +/−";
 "Hidden" = "Приховано";
 "Largest expenses" = "Найбільші витрати";
+"Largest income" = "Найбільші доходи";
 "Net" = "Сальдо";
 "Nothing spent yet" = "Ще нічого не витрачено";
 "Over budget" = "Понад бюджет";
@@ -859,6 +860,7 @@
 "down %lld percent" = "менше на %lld відсотків";
 "Average" = "Середнє";
 "Largest Expenses" = "Найбільші витрати";
+"Largest Income" = "Найбільші доходи";
 "Cash flow" = "Грошовий потік";
 "your monthly average" = "ваш середній за місяць";
 "your daily average" = "ваш середній за день";
