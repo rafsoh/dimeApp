@@ -1063,11 +1063,15 @@ struct InsightsDashboard: View {
         }
     }
 
-    var summary: LocalizedStringKey? {
+    // Income has no forecast, so its average sits where spending's forecast does.
+    var summary: Text? {
         if showsIncome {
-            return amount == 0 ? "No income this period" : nil
+            return amount == 0 ? Text("No income this period") : Text("avg ") + Text(verbatim: formatter.rounded(average))
         }
-        return projection.map { "~\(formatter.rounded($0.amount)) forecasted" } ?? (amount == 0 ? "No spending in this period" : nil)
+        if let projection {
+            return Text("~\(formatter.rounded(projection.amount)) forecasted")
+        }
+        return amount == 0 ? Text("No spending in this period") : nil
     }
 
     // Pace and comparison share a footer row; either one alone sits beside the title instead. With income
@@ -1091,6 +1095,8 @@ struct InsightsDashboard: View {
 
                             summaryTile(income: false, amount: spent)
                         }
+                        // A long amount shrinks to fit; both tiles keep the taller one's height.
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 10)
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -1165,6 +1171,7 @@ struct InsightsDashboard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(8)
+            .frame(maxHeight: .infinity)
             .background(Color.PrimaryText.opacity(0.05), in: shape)
             .overlay {
                 shape.strokeBorder(Color.SubtitleText.opacity(selected ? 0.7 : 0), lineWidth: 1.3)
@@ -1177,9 +1184,9 @@ struct InsightsDashboard: View {
     }
 
     @ViewBuilder
-    func topLabels(summary: LocalizedStringKey?) -> some View {
+    func topLabels(summary: Text?) -> some View {
         if let summary {
-            Text(summary)
+            summary
                 .font(.app(.subheadline, weight: .medium))
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)
