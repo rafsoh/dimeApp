@@ -80,9 +80,10 @@ struct InsightsAmountText: View {
     var sign: String = ""
     let formatter: InsightsFormatter
     let font: Font
+    var colour: Color = .PrimaryText
 
     var body: some View {
-        formatter.layout.text(formatter.number(amount), sign: sign)
+        formatter.layout.text(formatter.number(amount), sign: sign, numberColour: colour)
             .font(font)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
