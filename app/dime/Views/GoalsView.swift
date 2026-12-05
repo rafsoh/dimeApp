@@ -764,6 +764,7 @@ struct SavingsEditorView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
+    @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
     @State private var name: String
     @State private var pickedSymbol: String?
@@ -873,6 +874,13 @@ struct SavingsEditorView: View {
 
     var sentenceFont: Font {
         .app(size: min(sentenceSize, 33), weight: .semibold)
+    }
+
+    /// The keypad's box: the height the pad gives itself, so it fills the box and sits 20 under the bar's top and 15 over
+    /// its bottom like the other pickers. The last keyboard's height, used before, could be taller than the pad and left
+    /// it floating with extra space above and below.
+    var editorHeight: CGFloat {
+        CGFloat(KeyboardHeightCache.padHeight(fallback: savedKeyboardHeight))
     }
 
     /// Small phones open the deadline's calendar in a sheet instead of inline, like the budget editor's start date.
@@ -1555,8 +1563,7 @@ struct SavingsEditorView: View {
                 ) {
                     commit(field)
                 }
-                // The pad takes the keyboard's height itself, as on the add page. Framing it again here, to the last
-                // keyboard's height anywhere, left it floating in a taller box wherever the two differ.
+                .frame(height: editorHeight)
                 .padding(.top, bottomBarTopPadding)
                 .transition(.opacity)
             }
