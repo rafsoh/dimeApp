@@ -1135,11 +1135,15 @@ struct InsightsDashboard: View {
                     .foregroundColor(Color.SubtitleText)
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.vertical, 4)
             .background(Capsule().fill(Color.PrimaryText.opacity(0.08)))
             .contentShape(Capsule())
         }
         .buttonStyle(BouncyButton(duration: 0.15, scale: 0.95))
+        // Drawn past the title row, so the title sits where it does on every other card and the capsule
+        // keeps an even 12-point inset from the card's top and trailing edges.
+        .padding(.vertical, -4)
+        .padding(.trailing, -4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title) + Text(verbatim: " \(formatter.string(other))"))
         .accessibilityAddTraits(.isButton)
@@ -1445,8 +1449,17 @@ struct InsightsDashboardData {
         spent = spentInsights.amount
         average = shown.amount / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
 
-        let previous = dataController.getInsights(type: period.type, date: period.shifted(by: -1).start, income: showsIncome, accounts: accounts).amount
-        change = previous > 0 && shown.amount > 0 ? (shown.amount - previous) / previous : nil
+        let previous = dataController.getInsights(type: period.type, date: period.shifted(by: -1).start, income: false, accounts: accounts).amount
+        if showsIncome {
+            // Income has no forecast, so a period in progress compares with the last one up to the same point:
+            // a salary not paid yet isn't a drop.
+            let last = period.shifted(by: -1)
+            let cutoff = period.isCurrent ? last.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
+            let base = insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: .current()).value
+            change = base > 0 && shown.amount > 0 ? (shown.amount - base) / base : nil
+        } else {
+            change = previous > 0 && shown.amount > 0 ? (shown.amount - previous) / previous : nil
+        }
 
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
         let items = showsIncome ? insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true) : expenses
