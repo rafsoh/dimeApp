@@ -16,12 +16,9 @@ struct InsightsFormatter {
     }
 
     func number(_ amount: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
         let digits = showCents && amount < 10000 ? 2 : 0
-        formatter.minimumFractionDigits = digits
-        formatter.maximumFractionDigits = digits
-        return formatter.string(from: NSNumber(value: amount)) ?? "0"
+        return CachedFormatter.decimal(minimumFractionDigits: digits, maximumFractionDigits: digits)
+            .string(from: NSNumber(value: amount)) ?? "0"
     }
 
     func string(_ amount: Double) -> String {
@@ -29,10 +26,9 @@ struct InsightsFormatter {
     }
 
     func rounded(_ amount: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        return layout.string(formatter.string(from: NSNumber(value: amount.rounded())) ?? "0")
+        let number = CachedFormatter.decimal(minimumFractionDigits: 0, maximumFractionDigits: 0)
+            .string(from: NSNumber(value: amount.rounded())) ?? "0"
+        return layout.string(number)
     }
 
     /// Short enough for a chart label. Compact notation and the currency-symbol position follow the locale.

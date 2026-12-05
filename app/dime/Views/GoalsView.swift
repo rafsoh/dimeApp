@@ -1268,9 +1268,7 @@ struct SavingsEditorView: View {
             return String(localized: "never")
         }
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .ordinal
-        let day = formatter.string(from: NSNumber(value: reminderDay)) ?? "\(reminderDay)"
+        let day = CachedFormatter.ordinal().string(from: NSNumber(value: reminderDay)) ?? "\(reminderDay)"
         return String(localized: "on the \(day)")
     }
 
@@ -1356,25 +1354,17 @@ struct SavingsEditorView: View {
             return CurrencyLayout.of(currency).string(typed(value, field: field))
         }
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currency
         let digits = value.value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        formatter.minimumFractionDigits = digits
-        formatter.maximumFractionDigits = digits
-        return formatter.string(from: NSNumber(value: value.value)) ?? CurrencyLayout.of(currency).string(typed(value, field: field))
+        return CachedFormatter.currency(currency, fractionDigits: digits).string(from: NSNumber(value: value.value))
+            ?? CurrencyLayout.of(currency).string(typed(value, field: field))
     }
 
     /// The number as it's being typed, like the budget editor's amount: the locale's decimal separator, no grouping,
     /// and the currency symbol where the locale puts it.
     private func typed(_ entry: Entry, field: Field) -> String {
         func number(_ fractionDigits: Int) -> String {
-            let formatter = NumberFormatter()
-            formatter.numberStyle = .decimal
-            formatter.usesGroupingSeparator = false
-            formatter.minimumFractionDigits = fractionDigits
-            formatter.maximumFractionDigits = fractionDigits
-            return formatter.string(from: NSNumber(value: entry.value)) ?? "0"
+            CachedFormatter.decimal(minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, usesGroupingSeparator: false)
+                .string(from: NSNumber(value: entry.value)) ?? "0"
         }
 
         if numberEntryType == 1 {
@@ -1448,9 +1438,7 @@ struct SavingsEditorView: View {
                 .transition(.opacity)
             case .reminder:
                 BudgetDayGrid(selection: $reminderDay, title: { day in
-                    let formatter = NumberFormatter()
-                    formatter.numberStyle = .ordinal
-                    return formatter.string(from: NSNumber(value: day)) ?? "\(day)"
+                    CachedFormatter.ordinal().string(from: NSNumber(value: day)) ?? "\(day)"
                 }) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         guard activeField == .reminder else { return }

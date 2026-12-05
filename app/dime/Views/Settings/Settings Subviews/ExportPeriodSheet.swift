@@ -101,10 +101,11 @@ enum ExportCSV {
     static let dateFormat = "yyyy-MM-dd HH:mm:ss Z"
 
     static func text(for transactions: [Transaction], mainCurrency: String = CurrencyConverter.currentMainCurrency()) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.dateFormat = dateFormat
+        let formatter = CachedFormatter.date(
+            format: dateFormat,
+            locale: Locale(identifier: "en_US_POSIX"),
+            calendar: Calendar(identifier: .gregorian)
+        )
 
         var csv = CSVExport.header
         for transaction in transactions.sorted(by: { $0.wrappedDate > $1.wrappedDate }) {
@@ -358,11 +359,7 @@ struct ExportPeriodSheet: View {
     }
 
     private func monthTitle(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = ExportCatalog.calendar
-        formatter.locale = .current
-        formatter.setLocalizedDateFormatFromTemplate("MMMMyyyy")
-        return formatter.string(from: date)
+        CachedFormatter.date(template: "MMMMyyyy", locale: .current, calendar: ExportCatalog.calendar).string(from: date)
     }
 
     private func transactionCount(_ count: Int) -> String {

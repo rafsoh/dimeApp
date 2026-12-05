@@ -186,13 +186,9 @@ struct ExpenditureWidgetEntryView: View {
         case .week:
             return String(localized: "this week")
         case .month:
-            let formatter = DateFormatter()
-            formatter.dateFormat = "MMM"
-            return String(localized: "in \(formatter.string(from: Date.now))")
+            return String(localized: "in \(CachedFormatter.date(format: "MMM").string(from: Date.now))")
         case .year:
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy"
-            return String(localized: "in \(formatter.string(from: Date.now))")
+            return String(localized: "in \(CachedFormatter.date(format: "yyyy").string(from: Date.now))")
         }
     }
 

@@ -1208,10 +1208,7 @@ struct ImportDataView: View {
     }
 
     func formatted(_ amount: Double, income: Bool?) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currency
-        let text = formatter.string(from: NSNumber(value: amount)) ?? "\(amount)"
+        let text = CachedFormatter.currency(currency).string(from: NSNumber(value: amount)) ?? "\(amount)"
         switch income {
         case true?:
             return "+" + text
