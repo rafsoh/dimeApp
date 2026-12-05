@@ -745,6 +745,7 @@
 "Display +/- Symbol" = "Zobrazovat znaménko +/−";
 "Hidden" = "Skryté";
 "Largest expenses" = "Největší výdaje";
+"Largest income" = "Největší příjmy";
 "Net" = "Saldo";
 "Nothing spent yet" = "Zatím nic utraceno";
 "Over budget" = "Nad rozpočtem";
@@ -856,6 +857,7 @@
 "down %lld percent" = "o %lld procent míň";
 "Average" = "Průměr";
 "Largest Expenses" = "Největší výdaje";
+"Largest Income" = "Největší příjmy";
 "Cash flow" = "Tok peněz";
 "your monthly average" = "tvůj měsíční průměr";
 "your daily average" = "tvůj denní průměr";

@@ -541,6 +541,7 @@
 "Net" = "নিট";
 "Top categories" = "শীর্ষ বিভাগ";
 "Largest expenses" = "সবচেয়ে বড় খরচ";
+"Largest income" = "সবচেয়ে বড় আয়";
 "%lld%% of spending" = "খরচের %lld%%";
 "of spending" = "খরচের";
 "of income" = "আয়ের";
@@ -858,6 +859,7 @@
 "down %lld percent" = "%lld শতাংশ কম";
 "Average" = "গড়";
 "Largest Expenses" = "সবচেয়ে বড় খরচ";
+"Largest Income" = "সবচেয়ে বড় আয়";
 "Cash flow" = "ক্যাশ ফ্লো";
 "your monthly average" = "আপনার মাসিক গড়";
 "your daily average" = "আপনার দৈনিক গড়";

@@ -746,6 +746,7 @@
 "Display +/- Symbol" = "Mostrar o símbolo +/-";
 "Hidden" = "Oculto";
 "Largest expenses" = "Maiores despesas";
+"Largest income" = "Maiores receitas";
 "Net" = "Líquido";
 "Nothing spent yet" = "Ainda sem gastos";
 "Over budget" = "Acima do orçamento";
@@ -857,6 +858,7 @@
 "down %lld percent" = "menos %lld por cento";
 "Average" = "Média";
 "Largest Expenses" = "Maiores despesas";
+"Largest Income" = "Maiores receitas";
 "Cash flow" = "Fluxo de caixa";
 "your monthly average" = "a tua média mensal";
 "your daily average" = "a tua média diária";

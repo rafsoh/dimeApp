@@ -541,6 +541,7 @@
 "Net" = "അറ്റം";
 "Top categories" = "പ്രധാന വിഭാഗങ്ങൾ";
 "Largest expenses" = "വലിയ ചെലവുകൾ";
+"Largest income" = "വലിയ വരുമാനങ്ങൾ";
 "%lld%% of spending" = "ചെലവിന്റെ %lld%%";
 "of spending" = "ചെലവിന്റെ";
 "of income" = "വരുമാനത്തിന്റെ";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld ശതമാനം കുറവ്";
 "Average" = "ശരാശരി";
 "Largest Expenses" = "വലിയ ചെലവുകൾ";
+"Largest Income" = "വലിയ വരുമാനങ്ങൾ";
 "Cash flow" = "പണമൊഴുക്ക്";
 "your monthly average" = "നിങ്ങളുടെ പ്രതിമാസ ശരാശരി";
 "your daily average" = "നിങ്ങളുടെ ദൈനംദിന ശരാശരി";

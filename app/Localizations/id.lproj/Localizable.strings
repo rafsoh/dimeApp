@@ -541,6 +541,7 @@
 "Net" = "Bersih";
 "Top categories" = "Kategori teratas";
 "Largest expenses" = "Pengeluaran terbesar";
+"Largest income" = "Pemasukan terbesar";
 "%lld%% of spending" = "%lld%% dari pengeluaran";
 "of spending" = "dari pengeluaran";
 "of income" = "dari pemasukan";
@@ -859,6 +860,7 @@
 "down %lld percent" = "turun %lld persen";
 "Average" = "Rata-rata";
 "Largest Expenses" = "Pengeluaran Terbesar";
+"Largest Income" = "Pemasukan Terbesar";
 "Cash flow" = "Arus kas";
 "your monthly average" = "rata-rata bulanan Anda";
 "your daily average" = "rata-rata harian Anda";

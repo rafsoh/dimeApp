@@ -541,6 +541,7 @@
 "Net" = "ચોખ્ખું";
 "Top categories" = "મુખ્ય કેટેગરી";
 "Largest expenses" = "સૌથી મોટા ખર્ચ";
+"Largest income" = "સૌથી મોટી આવક";
 "%lld%% of spending" = "ખર્ચના %lld%%";
 "of spending" = "ખર્ચના";
 "of income" = "આવકના";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld ટકા ઘટાડો";
 "Average" = "સરેરાશ";
 "Largest Expenses" = "સૌથી મોટા ખર્ચ";
+"Largest Income" = "સૌથી મોટી આવક";
 "Cash flow" = "રોકડ પ્રવાહ";
 "your monthly average" = "તમારી માસિક સરેરાશ";
 "your daily average" = "તમારી દૈનિક સરેરાશ";

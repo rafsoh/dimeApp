@@ -563,6 +563,7 @@
 "Net" = "Netto";
 "Top categories" = "Topcategorieën";
 "Largest expenses" = "Grootste uitgaven";
+"Largest income" = "Grootste inkomsten";
 "%lld%% of spending" = "%lld%% van de uitgaven";
 "of spending" = "van de uitgaven";
 "of income" = "van de inkomsten";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld procent omlaag";
 "Average" = "Gemiddelde";
 "Largest Expenses" = "Grootste uitgaven";
+"Largest Income" = "Grootste inkomsten";
 "Cash flow" = "Cashflow";
 "your monthly average" = "je maandgemiddelde";
 "your daily average" = "je daggemiddelde";

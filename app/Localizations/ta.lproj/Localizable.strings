@@ -541,6 +541,7 @@
 "Net" = "நிகரம்";
 "Top categories" = "முன்னணி வகைகள்";
 "Largest expenses" = "பெரிய செலவுகள்";
+"Largest income" = "பெரிய வருமானங்கள்";
 "%lld%% of spending" = "செலவில் %lld%%";
 "of spending" = "செலவில்";
 "of income" = "வருமானத்தில்";
@@ -858,6 +859,7 @@
 "down %lld percent" = "%lld சதவீதம் இறக்கம்";
 "Average" = "சராசரி";
 "Largest Expenses" = "பெரிய செலவுகள்";
+"Largest Income" = "பெரிய வருமானங்கள்";
 "Cash flow" = "பணப்புழக்கம்";
 "your monthly average" = "உங்கள் மாத சராசரி";
 "your daily average" = "உங்கள் தினசரி சராசரி";

@@ -563,6 +563,7 @@
 "Net" = "순액";
 "Top categories" = "주요 카테고리";
 "Largest expenses" = "가장 큰 지출";
+"Largest income" = "가장 큰 수입";
 "%lld%% of spending" = "지출의 %lld%%";
 "of spending" = "지출 비중";
 "of income" = "수입 비중";
@@ -857,6 +858,7 @@
 "down %lld percent" = "%lld퍼센트 하락";
 "Average" = "평균";
 "Largest Expenses" = "가장 큰 지출";
+"Largest Income" = "가장 큰 수입";
 "Cash flow" = "현금 흐름";
 "your monthly average" = "월평균";
 "your daily average" = "일평균";

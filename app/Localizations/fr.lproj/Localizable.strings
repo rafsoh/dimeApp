@@ -575,6 +575,7 @@
 "Net" = "Solde";
 "Top categories" = "Principales catégories";
 "Largest expenses" = "Plus grosses dépenses";
+"Largest income" = "Plus gros revenus";
 "%lld%% of spending" = "%lld %% des dépenses";
 "of spending" = "des dépenses";
 "of income" = "des revenus";
@@ -862,6 +863,7 @@
 "down %lld percent" = "en baisse de %lld pour cent";
 "Average" = "Moyenne";
 "Largest Expenses" = "Plus grosses dépenses";
+"Largest Income" = "Plus gros revenus";
 "Cash flow" = "Flux d’argent";
 "your monthly average" = "votre moyenne mensuelle";
 "your daily average" = "votre moyenne quotidienne";

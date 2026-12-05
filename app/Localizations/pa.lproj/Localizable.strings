@@ -541,6 +541,7 @@
 "Net" = "ਸ਼ੁੱਧ";
 "Top categories" = "ਮੁੱਖ ਸ਼੍ਰੇਣੀਆਂ";
 "Largest expenses" = "ਸਭ ਤੋਂ ਵੱਡੇ ਖਰਚੇ";
+"Largest income" = "ਸਭ ਤੋਂ ਵੱਡੀ ਆਮਦਨ";
 "%lld%% of spending" = "ਖਰਚੇ ਦਾ %lld%%";
 "of spending" = "ਖਰਚੇ ਦਾ";
 "of income" = "ਆਮਦਨ ਦਾ";
@@ -856,6 +857,7 @@
 "down %lld percent" = "%lld ਪ੍ਰਤੀਸ਼ਤ ਘਾਟਾ";
 "Average" = "ਔਸਤ";
 "Largest Expenses" = "ਸਭ ਤੋਂ ਵੱਡੇ ਖਰਚੇ";
+"Largest Income" = "ਸਭ ਤੋਂ ਵੱਡੀ ਆਮਦਨ";
 "Cash flow" = "ਨਕਦ ਵਹਾਅ";
 "your monthly average" = "ਤੁਹਾਡੀ ਮਹੀਨਾਵਾਰ ਔਸਤ";
 "your daily average" = "ਤੁਹਾਡੀ ਰੋਜ਼ਾਨਾ ਔਸਤ";

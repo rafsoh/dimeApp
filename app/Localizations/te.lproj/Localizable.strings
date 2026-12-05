@@ -541,6 +541,7 @@
 "Net" = "నికరం";
 "Top categories" = "ప్రధాన వర్గాలు";
 "Largest expenses" = "అతి పెద్ద ఖర్చులు";
+"Largest income" = "అతి పెద్ద ఆదాయాలు";
 "%lld%% of spending" = "ఖర్చులో %lld%%";
 "of spending" = "ఖర్చులో";
 "of income" = "ఆదాయంలో";
@@ -858,6 +859,7 @@
 "down %lld percent" = "%lld శాతం తగ్గుదల";
 "Average" = "సగటు";
 "Largest Expenses" = "అతి పెద్ద ఖర్చులు";
+"Largest Income" = "అతి పెద్ద ఆదాయాలు";
 "Cash flow" = "క్యాష్ ఫ్లో";
 "your monthly average" = "మీ నెలవారీ సగటు";
 "your daily average" = "మీ రోజువారీ సగటు";

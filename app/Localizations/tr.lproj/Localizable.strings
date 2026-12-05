@@ -563,6 +563,7 @@
 "Net" = "Net";
 "Top categories" = "Öne çıkan kategoriler";
 "Largest expenses" = "En büyük giderler";
+"Largest income" = "En büyük gelirler";
 "%lld%% of spending" = "%%%lld harcama payı";
 "of spending" = "harcama payı";
 "of income" = "gelir payı";
@@ -857,6 +858,7 @@
 "down %lld percent" = "yüzde %lld azaldı";
 "Average" = "Ortalama";
 "Largest Expenses" = "En büyük giderler";
+"Largest Income" = "En büyük gelirler";
 "Cash flow" = "Nakit akışı";
 "your monthly average" = "aylık ortalaman";
 "your daily average" = "günlük ortalaman";

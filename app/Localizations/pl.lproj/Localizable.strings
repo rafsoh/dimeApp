@@ -745,6 +745,7 @@
 "Display +/- Symbol" = "Pokazuj znak +/−";
 "Hidden" = "Ukryte";
 "Largest expenses" = "Największe wydatki";
+"Largest income" = "Największe przychody";
 "Net" = "Saldo";
 "Nothing spent yet" = "Jeszcze nic nie wydano";
 "Over budget" = "Ponad budżet";
@@ -856,6 +857,7 @@
 "down %lld percent" = "w dół o %lld procent";
 "Average" = "Średnia";
 "Largest Expenses" = "Największe wydatki";
+"Largest Income" = "Największe przychody";
 "Cash flow" = "Przepływ pieniędzy";
 "your monthly average" = "twoja średnia miesięczna";
 "your daily average" = "twoja średnia dzienna";

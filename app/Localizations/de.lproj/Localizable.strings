@@ -563,6 +563,7 @@
 "Net" = "Saldo";
 "Top categories" = "Top-Kategorien";
 "Largest expenses" = "Größte Ausgaben";
+"Largest income" = "Größte Einnahmen";
 "%lld%% of spending" = "%lld %% der Ausgaben";
 "of spending" = "der Ausgaben";
 "of income" = "der Einnahmen";
@@ -857,6 +858,7 @@
 "down %lld percent" = "%lld Prozent gesunken";
 "Average" = "Durchschnitt";
 "Largest Expenses" = "Größte Ausgaben";
+"Largest Income" = "Größte Einnahmen";
 "Cash flow" = "Geldfluss";
 "your monthly average" = "dein monatlicher Durchschnitt";
 "your daily average" = "dein täglicher Durchschnitt";

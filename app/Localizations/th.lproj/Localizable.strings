@@ -541,6 +541,7 @@
 "Net" = "สุทธิ";
 "Top categories" = "หมวดหมู่สูงสุด";
 "Largest expenses" = "รายจ่ายก้อนใหญ่";
+"Largest income" = "รายรับก้อนใหญ่";
 "%lld%% of spending" = "%lld%% ของรายจ่าย";
 "of spending" = "ของรายจ่าย";
 "of income" = "ของรายรับ";
@@ -859,6 +860,7 @@
 "down %lld percent" = "ลดลง %lld เปอร์เซ็นต์";
 "Average" = "เฉลี่ย";
 "Largest Expenses" = "รายจ่ายที่มากที่สุด";
+"Largest Income" = "รายรับที่มากที่สุด";
 "Cash flow" = "กระแสเงินสด";
 "your monthly average" = "ค่าเฉลี่ยรายเดือนของคุณ";
 "your daily average" = "ค่าเฉลี่ยรายวันของคุณ";

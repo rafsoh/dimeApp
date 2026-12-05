@@ -744,6 +744,7 @@
 "Display +/- Symbol" = "Näytä +/- -merkki";
 "Hidden" = "Piilotettu";
 "Largest expenses" = "Suurimmat menot";
+"Largest income" = "Suurimmat tulot";
 "Net" = "Netto";
 "Nothing spent yet" = "Ei vielä menoja";
 "Over budget" = "Yli budjetin";
@@ -855,6 +856,7 @@
 "down %lld percent" = "laskua %lld prosenttia";
 "Average" = "Keskiarvo";
 "Largest Expenses" = "Suurimmat menot";
+"Largest Income" = "Suurimmat tulot";
 "Cash flow" = "Kassavirta";
 "your monthly average" = "kuukausikeskiarvosi";
 "your daily average" = "päiväkeskiarvosi";
