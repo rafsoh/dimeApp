@@ -474,9 +474,60 @@ struct InsightsPeriod: Equatable {
         type == 3 ? "MMMMyyyy" : "EEEdMMM"
     }
 
+    /// A month's bars are its weeks, counted from its first day: 1–7, 8–14 and so on, the last one shorter.
+    var barsAreWeeks: Bool {
+        type == 2
+    }
+
     func bucketEnd(for date: Date) -> Date {
+        if barsAreWeeks {
+            let next = Calendar.current.date(byAdding: .day, value: 7, to: date) ?? date
+            return min(next, end, Date.now)
+        }
         let next = Calendar.current.date(byAdding: type == 3 ? .month : .day, value: 1, to: date) ?? date
         return min(next, Date.now)
+    }
+
+    /// How many days of a bar have gone by, for comparing it with a daily average.
+    func elapsedDays(in date: Date) -> Int {
+        let calendar = Calendar.current
+        let last = calendar.startOfDay(for: bucketEnd(for: date).addingTimeInterval(-1))
+        return max(1, (calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: last).day ?? 0) + 1)
+    }
+
+    /// The bar's name: its day, its month, or a month's week as "1 – 7 Dec".
+    func bucketTitle(for date: Date) -> String {
+        if barsAreWeeks {
+            let calendar = Calendar.current
+            let next = min(calendar.date(byAdding: .day, value: 7, to: date) ?? date, end)
+            let last = calendar.date(byAdding: .day, value: -1, to: next) ?? date
+            let formatter = CachedFormatter.date(template: "dMMM")
+            if calendar.isDate(date, inSameDayAs: last) {
+                return formatter.string(from: date)
+            }
+            let startText = formatter.string(from: date)
+            let endText = formatter.string(from: last)
+            return String(localized: "\(startText) – \(endText)")
+        }
+        return CachedFormatter.date(template: bucketDateFormat).string(from: date)
+    }
+
+    /// The chart's bars from the period's days or months.
+    func chartBuckets(_ buckets: [InsightsBucket]) -> [InsightsBucket] {
+        barsAreWeeks ? InsightsBucket.byWeek(buckets) : buckets
+    }
+
+    /// A value per day or month, added up the same way as the bars.
+    func chartValues(_ values: [Double]) -> [Double] {
+        guard barsAreWeeks else { return values }
+        return stride(from: 0, to: values.count, by: 7).map { start in
+            values[start ..< min(start + 7, values.count)].reduce(0, +)
+        }
+    }
+
+    /// An average per day or month, as one per bar.
+    func chartAverage(_ average: Double) -> Double {
+        barsAreWeeks ? average * 7 : average
     }
 }
 
@@ -493,6 +544,30 @@ struct InsightsBucket: Identifiable {
     var id: Date { date }
 
     var isFuture: Bool { date > Date.now }
+
+    /// A month's days, seven to a bar.
+    static func byWeek(_ days: [InsightsBucket]) -> [InsightsBucket] {
+        let number = DateFormatter()
+        number.dateFormat = "d"
+        let spoken = DateFormatter()
+        spoken.setLocalizedDateFormatFromTemplate("dMMMM")
+
+        return stride(from: 0, to: days.count, by: 7).map { start in
+            let week = days[start ..< min(start + 7, days.count)]
+            let first = week.first?.date ?? Date.now
+            let last = week.last?.date ?? first
+            let one = first == last
+            let firstName = spoken.string(from: first)
+            let lastName = spoken.string(from: last)
+            return InsightsBucket(
+                date: first,
+                value: week.reduce(0) { $0 + $1.value },
+                label: one ? number.string(from: first) : number.string(from: first) + "–" + number.string(from: last),
+                accessibilityDate: one ? firstName : String(localized: "\(firstName) – \(lastName)"),
+                isCurrent: week.contains(where: \.isCurrent)
+            )
+        }
+    }
 
     static func make(dates: [Date], values: [Date: Double], type: Int) -> [InsightsBucket] {
         let labelFormatter = DateFormatter()
@@ -1031,9 +1106,13 @@ struct InsightsDashboard: View {
             : UIColor(red: 239 / 255, green: 239 / 255, blue: 240 / 255, alpha: 1)
     })
 
+    /// Every day or month, for the lines.
     var buckets: [InsightsBucket] { shown.buckets }
     var amount: Double { shown.amount }
     var average: Double { shown.average }
+    /// The bars: a month's by week.
+    var chartBuckets: [InsightsBucket] { period.chartBuckets(buckets) }
+    var chartAverage: Double { period.chartAverage(average) }
     var projection: InsightsProjection? { shown.projection }
     var spent: Double { spentSide.amount }
     var income: Double { incomeSide?.amount ?? 0 }
@@ -1353,12 +1432,12 @@ struct InsightsDashboard: View {
     var chart: some View {
         switch side {
         case .spent, .income:
-            InsightsBarChart(buckets: buckets, average: average, formatter: formatter, emptyText: emptyChartText) { bucket in
+            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText) { bucket in
                 onSelect(.bucket(bucket.date, income: showsIncome))
             }
             .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
         case .transfers:
-            InsightsSplitChart(buckets: buckets, incoming: overview.transfersIn, outgoing: overview.transfersOut, formatter: formatter, emptyText: Text("No transfers in this period"))
+            InsightsSplitChart(buckets: chartBuckets, incoming: period.chartValues(overview.transfersIn), outgoing: period.chartValues(overview.transfersOut), formatter: formatter, emptyText: Text("No transfers in this period"))
                 .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
         }
     }
@@ -1382,7 +1461,7 @@ struct InsightsDashboard: View {
         if !showsIncome, let projection {
             return Text("~\(formatter.rounded(projection.amount)) forecasted")
         }
-        return Text("avg ") + Text(verbatim: formatter.rounded(average))
+        return Text("avg ") + Text(verbatim: formatter.rounded(chartAverage))
     }
 
     func signOf(_ amount: Double, plus: Bool) -> String {
@@ -1422,7 +1501,7 @@ struct InsightsDashboard: View {
                 pill(for: .spent, compact: false)
                     .padding(.top, 8)
 
-                InsightsBarChart(buckets: buckets, average: average, formatter: formatter, emptyText: emptyChartText) { bucket in
+                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText) { bucket in
                     onSelect(.bucket(bucket.date, income: false))
                 }
                 .id("\(period.start.timeIntervalSince1970)-spent")
@@ -3263,9 +3342,7 @@ struct InsightsDetailSheet: View {
     var title: Text {
         switch route {
         case let .bucket(date, _), let .categoryBucket(_, date):
-            let dateFormatter = DateFormatter()
-            dateFormatter.setLocalizedDateFormatFromTemplate(period.bucketDateFormat)
-            return Text(dateFormatter.string(from: date))
+            return Text(period.bucketTitle(for: date))
         case let .category(slice):
             return Text(slice.name)
         case .allCategories:
@@ -3325,14 +3402,14 @@ struct InsightsDetailSheet: View {
         let periodItems = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income, slice: slice)
         let spent = periodItems.total(using: converter).value
         let average = spent / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
-        let ratio = average > 0 ? total / average : 0
-        let dateFormatter = DateFormatter()
-        dateFormatter.setLocalizedDateFormatFromTemplate(period.bucketDateFormat)
+        // A month's week compares its days with the daily average.
+        let perBar = period.barsAreWeeks ? total / Double(period.elapsedDays(in: date)) : total
+        let ratio = average > 0 ? perBar / average : 0
 
         return VStack(spacing: 20) {
             InsightsSheetSummary(amount: total, formatter: formatter, caption: ratioCaption(ratio, monthly: period.type == 3))
 
-            InsightsTallyList(title: dateFormatter.string(from: date), items: items, formatter: formatter, sign: income ? "+" : "", dateFormat: period.type == 3 ? "dMMM" : "jmm")
+            InsightsTallyList(title: period.bucketTitle(for: date), items: items, formatter: formatter, sign: income ? "+" : "", dateFormat: period.type == 1 ? "jmm" : "dMMM")
         }
     }
 
@@ -3356,8 +3433,8 @@ struct InsightsDetailSheet: View {
             let bucketEnd = index + 1 < dates.count ? dates[index + 1] : period.end
             values[bucketStart] = items.filter { $0.wrappedDate >= bucketStart && $0.wrappedDate < bucketEnd }.total(using: converter).value
         }
-        let buckets = InsightsBucket.make(dates: dates, values: values, type: period.type)
-        let average = total / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
+        let buckets = period.chartBuckets(InsightsBucket.make(dates: dates, values: values, type: period.type))
+        let average = period.chartAverage(total / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay)))
         let change = insightsCategoryChange(dataController, period: period, slice: slice, amount: total)
 
         return VStack(spacing: 24) {
@@ -3429,8 +3506,8 @@ struct InsightsDetailSheet: View {
             let bucketEnd = index + 1 < dates.count ? dates[index + 1] : period.end
             values[bucketStart] = items.filter { $0.wrappedDate >= bucketStart && $0.wrappedDate < bucketEnd }.total(using: converter).value
         }
-        let buckets = InsightsBucket.make(dates: dates, values: values, type: period.type)
-        let average = summary.amount / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
+        let buckets = period.chartBuckets(InsightsBucket.make(dates: dates, values: values, type: period.type))
+        let average = period.chartAverage(summary.amount / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay)))
         let change = insightsAccountChange(dataController, period: period, account: account, amount: summary.amount)
 
         return VStack(spacing: 24) {
