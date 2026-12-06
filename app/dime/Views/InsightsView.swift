@@ -1099,12 +1099,7 @@ struct InsightsDashboard: View {
     static let accountsCardID = "accountsCard"
     static let setAsideCardID = "setAsideCard"
 
-    /// A picked card in the top row: a step darker than a card in light mode, a step lighter in dark.
-    static let selectedTile = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 44 / 255, green: 44 / 255, blue: 46 / 255, alpha: 1)
-            : UIColor(red: 239 / 255, green: 239 / 255, blue: 240 / 255, alpha: 1)
-    })
+    @Environment(\.colorScheme) private var colorScheme
 
     /// Every day or month, for the lines.
     var buckets: [InsightsBucket] { shown.buckets }
@@ -1199,17 +1194,19 @@ struct InsightsDashboard: View {
         }
     }
 
-    func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill, @ViewBuilder chart: () -> Chart) -> some View {
+    func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill?, @ViewBuilder chart: () -> Chart) -> some View {
         InsightsCard {
-            HStack(alignment: .center, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
                     InsightsCardTitle(title)
 
                     InsightsAmountText(amount: abs(amount), sign: sign, formatter: formatter, font: .app(.title, weight: .semibold))
                         .padding(.top, 4)
 
-                    pill
-                        .padding(.top, 8)
+                    if let pill {
+                        pill
+                            .padding(.top, 8)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .layoutPriority(1)
@@ -1261,9 +1258,12 @@ struct InsightsDashboard: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    // The picked card is told by its fill alone: the others keep their colours, so both totals read the same.
+    // The picked card is inverted: filled with the text colour, its contents drawn as in the other appearance, so
+    // its pill keeps a green or red that reads on it. The others keep their colours.
     func tileView(_ tile: Tile, compact: Bool) -> some View {
         let selected = tile.side == side
+        let inverted: ColorScheme = colorScheme == .dark ? .light : .dark
+        let tilePill = pill(for: tile.side, compact: compact)
         let shape = RoundedRectangle(cornerRadius: compact ? 20 : 22, style: .continuous)
         // Three across has no room for cents.
         let amountFormatter = compact ? InsightsFormatter(layout: formatter.layout, showCents: false) : formatter
@@ -1282,13 +1282,17 @@ struct InsightsDashboard: View {
                 InsightsAmountText(amount: tile.amount, sign: tile.sign, formatter: amountFormatter, font: .app(compact ? .title3 : .title2, weight: .semibold))
                     .padding(.top, 2)
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 0)
 
-                pill(for: tile.side, compact: compact)
+                if let tilePill {
+                    tilePill
+                        .padding(.top, 8)
+                }
             }
             .padding(compact ? 12 : 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(selected ? Self.selectedTile : Color.SettingsBackground, in: shape)
+            .environment(\.colorScheme, selected ? inverted : colorScheme)
+            .background(selected ? Color.PrimaryText : Color.SettingsBackground, in: shape)
             .contentShape(shape)
             .animation(.easeOut(duration: 0.2), value: selected)
         }
@@ -1298,20 +1302,6 @@ struct InsightsDashboard: View {
     }
 
     // MARK: Pills
-
-    var noneText: Text {
-        period.isCurrent ? Text("None yet") : Text("None")
-    }
-
-    var noneLastText: Text {
-        if period.type == 1 {
-            return Text("None last week")
-        } else if period.type == 2 {
-            return Text("None last month")
-        } else {
-            return Text("None last year")
-        }
-    }
 
     var sameText: Text {
         if period.type == 1 {
@@ -1340,34 +1330,23 @@ struct InsightsDashboard: View {
         )
     }
 
-    func pill(for side: InsightsSide, compact: Bool) -> InsightsPill {
+    /// Nil with nothing to compare: nothing this period, or nothing last period.
+    func pill(for side: InsightsSide, compact: Bool) -> InsightsPill? {
         switch side {
         case .transfers:
-            guard !overview.transfers.isEmpty else {
-                return InsightsPill(text: noneText, tone: .neutral)
-            }
+            guard !overview.transfers.isEmpty else { return nil }
             // The total is on the card already, so this says how many made it.
             return InsightsPill(text: Text("\(overview.transfers.count) transactions"), tone: .neutral)
         case .spent, .income:
             let figures = side == .income ? incomeSide ?? spentSide : spentSide
-            if figures.amount < 0.005 {
-                return InsightsPill(text: noneText, tone: .neutral)
-            }
-            guard figures.previous >= 0.005, let change = figures.change else {
-                return InsightsPill(text: noneLastText, tone: .neutral)
-            }
+            guard figures.amount >= 0.005, figures.previous >= 0.005, let change = figures.change else { return nil }
             return percentPill(change, increaseIsGood: side == .income, compact: compact)
         }
     }
 
     // A share of a net that was below zero, or that crossed it, means little, so those give the difference in money.
-    var netPill: InsightsPill {
-        guard spent >= 0.005 || income >= 0.005 else {
-            return InsightsPill(text: noneText, tone: .neutral)
-        }
-        guard let previousNet else {
-            return InsightsPill(text: noneLastText, tone: .neutral)
-        }
+    var netPill: InsightsPill? {
+        guard spent >= 0.005 || income >= 0.005, let previousNet else { return nil }
 
         if previousNet >= 0.005, net >= 0.005 {
             let change = (net - previousNet) / previousNet
@@ -1442,7 +1421,7 @@ struct InsightsDashboard: View {
         }
     }
 
-    /// Under the chart; nothing when the chart has nothing to show, as it says so itself.
+    /// Under the chart, only for what it doesn't show itself.
     var footer: Text? {
         switch side {
         case .spent, .income:
@@ -1455,13 +1434,10 @@ struct InsightsDashboard: View {
         }
     }
 
-    // Income has no forecast, so its average sits where spending's forecast does.
+    /// Only what the chart doesn't show: the average is on it, so this is spending's forecast alone.
     var summary: Text? {
-        guard amount > 0 else { return nil }
-        if !showsIncome, let projection {
-            return Text("~\(formatter.rounded(projection.amount)) forecasted")
-        }
-        return Text("avg ") + Text(verbatim: formatter.rounded(chartAverage))
+        guard amount > 0, !showsIncome, let projection else { return nil }
+        return Text("~\(formatter.rounded(projection.amount)) forecasted")
     }
 
     func signOf(_ amount: Double, plus: Bool) -> String {
@@ -1498,8 +1474,10 @@ struct InsightsDashboard: View {
 
                 ConversionNote(report: shown.amountReport)
 
-                pill(for: .spent, compact: false)
-                    .padding(.top, 8)
+                if let spentPill = pill(for: .spent, compact: false) {
+                    spentPill
+                        .padding(.top, 8)
+                }
 
                 InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText) { bucket in
                     onSelect(.bucket(bucket.date, income: false))
@@ -2396,7 +2374,7 @@ struct InsightsPill: View {
         let dark = colorScheme == .dark
         switch tone {
         case .good, .bad: return colour.opacity(dark ? 0.16 : 0.12)
-        case .neutral: return Color.PrimaryText.opacity(dark ? 0.1 : 0.05)
+        case .neutral: return Color.PrimaryText.opacity(dark ? 0.1 : 0.06)
         }
     }
 

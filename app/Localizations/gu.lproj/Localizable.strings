@@ -1122,9 +1122,6 @@
 "No transfers in this period" = "આ સમયગાળામાં કોઈ ટ્રાન્સફર નથી";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, આવકના %3$lld ટકા";
 "No change" = "કોઈ ફેરફાર નથી";
-"None last week" = "ગયા અઠવાડિયે કંઈ નહીં";
-"None last month" = "ગયા મહિને કંઈ નહીં";
-"None last year" = "ગયા વર્ષે કંઈ નહીં";
 "Same as last week" = "ગયા અઠવાડિયા જેટલું";
 "Same as last month" = "ગયા મહિના જેટલું";
 "Same as last year" = "ગયા વર્ષ જેટલું";

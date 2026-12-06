@@ -1126,9 +1126,6 @@
 "No transfers in this period" = "No hi ha transferències en aquest període";
 "%@, %@, %lld percent of income" = "%@, %@, %lld per cent dels ingressos";
 "No change" = "Sense canvis";
-"None last week" = "Cap la setmana passada";
-"None last month" = "Cap el mes passat";
-"None last year" = "Cap l'any passat";
 "Same as last week" = "Igual que la setmana passada";
 "Same as last month" = "Igual que el mes passat";
 "Same as last year" = "Igual que l'any passat";

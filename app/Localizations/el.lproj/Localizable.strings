@@ -1125,9 +1125,6 @@
 "No transfers in this period" = "Καμία μεταφορά σε αυτή την περίοδο";
 "%@, %@, %lld percent of income" = "%@, %@, %lld τοις εκατό του εισοδήματος";
 "No change" = "Καμία αλλαγή";
-"None last week" = "Κανένα την προηγούμενη εβδομάδα";
-"None last month" = "Κανένα τον προηγούμενο μήνα";
-"None last year" = "Κανένα πέρσι";
 "Same as last week" = "Όπως την προηγούμενη εβδομάδα";
 "Same as last month" = "Όπως τον προηγούμενο μήνα";
 "Same as last year" = "Όπως πέρσι";

@@ -1125,9 +1125,6 @@
 "No transfers in this period" = "V tomto období žiadne prevody";
 "%@, %@, %lld percent of income" = "%@, %@, %lld percent príjmov";
 "No change" = "Bez zmeny";
-"None last week" = "Minulý týždeň nič";
-"None last month" = "Minulý mesiac nič";
-"None last year" = "Minulý rok nič";
 "Same as last week" = "Rovnako ako minulý týždeň";
 "Same as last month" = "Rovnako ako minulý mesiac";
 "Same as last year" = "Rovnako ako minulý rok";

@@ -1125,9 +1125,6 @@
 "No transfers in this period" = "Tidak ada transfer di periode ini";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld persen pemasukan";
 "No change" = "Tidak berubah";
-"None last week" = "Tidak ada minggu lalu";
-"None last month" = "Tidak ada bulan lalu";
-"None last year" = "Tidak ada tahun lalu";
 "Same as last week" = "Sama dengan minggu lalu";
 "Same as last month" = "Sama dengan bulan lalu";
 "Same as last year" = "Sama dengan tahun lalu";

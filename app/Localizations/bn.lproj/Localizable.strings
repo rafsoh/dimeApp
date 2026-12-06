@@ -1124,9 +1124,6 @@
 "No transfers in this period" = "এই সময়ে কোনো ট্রান্সফার নেই";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, আয়ের %3$lld শতাংশ";
 "No change" = "কোনো পরিবর্তন নেই";
-"None last week" = "গত সপ্তাহে কিছু নেই";
-"None last month" = "গত মাসে কিছু নেই";
-"None last year" = "গত বছর কিছু নেই";
 "Same as last week" = "গত সপ্তাহের মতো";
 "Same as last month" = "গত মাসের মতো";
 "Same as last year" = "গত বছরের মতো";

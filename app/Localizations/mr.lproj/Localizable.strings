@@ -1124,9 +1124,6 @@
 "No transfers in this period" = "या कालावधीत कोणतेही हस्तांतरण नाही";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, उत्पन्नाच्या %3$lld टक्के";
 "No change" = "कोणताही बदल नाही";
-"None last week" = "गेल्या आठवड्यात काहीही नाही";
-"None last month" = "गेल्या महिन्यात काहीही नाही";
-"None last year" = "गेल्या वर्षी काहीही नाही";
 "Same as last week" = "गेल्या आठवड्याइतकेच";
 "Same as last month" = "गेल्या महिन्याइतकेच";
 "Same as last year" = "गेल्या वर्षाइतकेच";

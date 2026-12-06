@@ -1124,9 +1124,6 @@
 "No transfers in this period" = "ఈ కాలంలో బదిలీలు లేవు";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, ఆదాయంలో %3$lld శాతం";
 "No change" = "మార్పు లేదు";
-"None last week" = "పోయిన వారం ఏమీ లేదు";
-"None last month" = "పోయిన నెల ఏమీ లేదు";
-"None last year" = "పోయిన సంవత్సరం ఏమీ లేదు";
 "Same as last week" = "పోయిన వారం లాగే";
 "Same as last month" = "పోయిన నెల లాగే";
 "Same as last year" = "పోయిన సంవత్సరం లాగే";

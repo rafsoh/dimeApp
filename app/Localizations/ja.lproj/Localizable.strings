@@ -1123,9 +1123,6 @@
 "No transfers in this period" = "この期間に振替はありません";
 "%@, %@, %lld percent of income" = "%1$@、%2$@、収入の%3$lld%%";
 "No change" = "変化なし";
-"None last week" = "先週はなし";
-"None last month" = "先月はなし";
-"None last year" = "昨年はなし";
 "Same as last week" = "先週と同じ";
 "Same as last month" = "先月と同じ";
 "Same as last year" = "昨年と同じ";

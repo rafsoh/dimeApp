@@ -1122,9 +1122,6 @@
 "No transfers in this period" = "Nenhuma transferência neste período";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld por cento da renda";
 "No change" = "Sem alteração";
-"None last week" = "Nada na semana passada";
-"None last month" = "Nada no mês passado";
-"None last year" = "Nada no ano passado";
 "Same as last week" = "Igual à semana passada";
 "Same as last month" = "Igual ao mês passado";
 "Same as last year" = "Igual ao ano passado";

@@ -1124,9 +1124,6 @@
 "No transfers in this period" = "אין העברות בתקופה זו";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld אחוז מההכנסה";
 "No change" = "ללא שינוי";
-"None last week" = "אין בשבוע שעבר";
-"None last month" = "אין בחודש שעבר";
-"None last year" = "אין בשנה שעברה";
 "Same as last week" = "כמו בשבוע שעבר";
 "Same as last month" = "כמו בחודש שעבר";
 "Same as last year" = "כמו בשנה שעברה";

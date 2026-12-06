@@ -1125,9 +1125,6 @@
 "No transfers in this period" = "Niciun transfer în această perioadă";
 "%@, %@, %lld percent of income" = "%@, %@, %lld la sută din venit";
 "No change" = "Nicio schimbare";
-"None last week" = "Nimic săptămâna trecută";
-"None last month" = "Nimic luna trecută";
-"None last year" = "Nimic anul trecut";
 "Same as last week" = "La fel ca săptămâna trecută";
 "Same as last month" = "La fel ca luna trecută";
 "Same as last year" = "La fel ca anul trecut";
