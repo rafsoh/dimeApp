@@ -449,14 +449,14 @@ struct InsightsPeriod: Equatable {
         }
     }
 
-    var comparisonLabel: LocalizedStringKey {
+    /// The last period's short name, to compare with: "W48", "Nov", "2025".
+    var previousName: String {
+        let last = shifted(by: -1)
         if type == 1 {
-            return "vs last week"
-        } else if type == 2 {
-            return "vs last month"
-        } else {
-            return "vs last year"
+            let week = InsightsPeriod.weekCalendar.component(.weekOfYear, from: last.start)
+            return String(localized: "W\(week)")
         }
+        return last.shortLabel
     }
 
     // A month that starts late in the calendar month is named after the month most of it falls in.
@@ -1182,15 +1182,26 @@ struct InsightsDashboard: View {
 
     /// Net so far across every account, its running line beside it, and last period's for comparison.
     var netRow: some View {
-        summaryRow(title: "Net", amount: net, sign: signOf(net, plus: true), pill: netPill) {
-            InsightsLineChart(values: netLine, previous: previousNetLine, slots: max(buckets.count + 1, previousNetLine.count), includesZero: true)
+        let netLead = lead(from: previousNetLine, current: netLine)
+
+        return summaryRow(title: "Net Total", amount: net, sign: signOf(net, plus: true), pill: netPill) {
+            // Last period's line is drawn either before this one, or under it to compare.
+            InsightsLineChart(lead: netLead, values: netLine, previous: netLead.isEmpty ? previousNetLine : [], slots: netLead.isEmpty ? max(buckets.count + 1, previousNetLine.count) : buckets.count + 1, includesZero: true)
         }
+    }
+
+    /// Early in a period in progress, before its middle, a line starts halfway through the last period, faded, so
+    /// it isn't a stub at the left edge.
+    func lead(from previous: [Double], current: [Double]) -> [Double] {
+        let points = buckets.count + 1
+        guard period.isCurrent, previous.count > 2, (current.count - 1) * 2 < points - 1 else { return [] }
+        return Array(previous[((previous.count - 1) / 2)...])
     }
 
     /// One account's balance at the end of the period, and how it moved through it.
     var balanceRow: some View {
         summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill) {
-            InsightsLineChart(values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
+            InsightsLineChart(lead: lead(from: overview.previousBalanceLine, current: overview.balanceLine), values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
         }
     }
 
@@ -1303,14 +1314,14 @@ struct InsightsDashboard: View {
 
     // MARK: Pills
 
+    /// "Same as Nov".
     var sameText: Text {
-        if period.type == 1 {
-            return Text("Same as last week")
-        } else if period.type == 2 {
-            return Text("Same as last month")
-        } else {
-            return Text("Same as last year")
-        }
+        Text("Same as \(period.previousName)")
+    }
+
+    /// "vs Nov", "vs W48", "vs 2025".
+    var comparisonText: Text {
+        Text("vs \(period.previousName)")
     }
 
     /// Up or down by a share of the last period, coloured by whether that's good.
@@ -1324,9 +1335,9 @@ struct InsightsDashboard: View {
         let figure = Text("\(abs(percent))%")
         let label = percent > 0 ? Text("up \(abs(percent)) percent") : Text("down \(abs(percent)) percent")
         return InsightsPill(
-            text: compact ? arrow + Text(verbatim: " ") + figure : arrow + Text(verbatim: " ") + figure + Text(verbatim: " ") + Text(period.comparisonLabel),
+            text: compact ? arrow + Text(verbatim: " ") + figure : arrow + Text(verbatim: " ") + figure + Text(verbatim: " ") + comparisonText,
             tone: (percent > 0) == increaseIsGood ? .good : .bad,
-            accessibility: label + Text(verbatim: " ") + Text(period.comparisonLabel)
+            accessibility: label + Text(verbatim: " ") + comparisonText
         )
     }
 
@@ -1361,7 +1372,7 @@ struct InsightsDashboard: View {
         }
         let arrow = Text(Image(systemName: difference > 0 ? "arrow.up" : "arrow.down")).fontWeight(.bold)
         return InsightsPill(
-            text: arrow + Text(verbatim: " " + formatter.rounded(abs(difference)) + " ") + Text(period.comparisonLabel),
+            text: arrow + Text(verbatim: " " + formatter.rounded(abs(difference)) + " ") + comparisonText,
             tone: difference > 0 ? .good : .bad
         )
     }
@@ -1389,15 +1400,6 @@ struct InsightsDashboard: View {
             VStack(alignment: .leading, spacing: 0) {
                 chart
 
-                if let footer {
-                    footer
-                        .font(.app(.subheadline, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .padding(.top, 14)
-                }
-
                 if side != .transfers {
                     ConversionNote(report: shown.amountReport)
                         .padding(.top, 4)
@@ -1411,31 +1413,37 @@ struct InsightsDashboard: View {
     var chart: some View {
         switch side {
         case .spent, .income:
-            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText) { bucket in
+            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: chartBuckets.count <= 7) { bucket in
                 onSelect(.bucket(bucket.date, income: showsIncome))
             }
             .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
         case .transfers:
+            chartTitle
+                .font(.app(.subheadline, weight: .semibold))
+                .foregroundColor(Color.SubtitleText)
+                .lineLimit(1)
+                .padding(.bottom, 14)
+
             InsightsSplitChart(buckets: chartBuckets, incoming: period.chartValues(overview.transfersIn), outgoing: period.chartValues(overview.transfersOut), formatter: formatter, emptyText: Text("No transfers in this period"))
                 .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
         }
     }
 
-    /// Under the chart, only for what it doesn't show itself.
-    var footer: Text? {
+    /// What each bar is, above the chart.
+    var chartTitle: Text {
+        let unit = period.barsAreWeeks ? 1 : (period.type == 1 ? 0 : 2)
         switch side {
-        case .spent, .income:
-            return summary
+        case .spent:
+            return [Text("Spent each day"), Text("Spent each week"), Text("Spent each month")][unit]
+        case .income:
+            return [Text("Income each day"), Text("Income each week"), Text("Income each month")][unit]
         case .transfers:
-            guard !overview.transfers.isEmpty else { return nil }
-            let incoming = overview.transfersIn.reduce(0, +)
-            let outgoing = overview.transfersOut.reduce(0, +)
-            return Text("\(formatter.rounded(incoming)) in · \(formatter.rounded(outgoing)) out")
+            return [Text("Transfers each day"), Text("Transfers each week"), Text("Transfers each month")][unit]
         }
     }
 
-    /// Only what the chart doesn't show: the average is on it, so this is spending's forecast alone.
-    var summary: Text? {
+    /// Spending's forecast, above the chart when the average doesn't need the place.
+    var forecast: Text? {
         guard amount > 0, !showsIncome, let projection else { return nil }
         return Text("~\(formatter.rounded(projection.amount)) forecasted")
     }
@@ -1479,19 +1487,11 @@ struct InsightsDashboard: View {
                         .padding(.top, 8)
                 }
 
-                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText) { bucket in
+                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: chartBuckets.count <= 7) { bucket in
                     onSelect(.bucket(bucket.date, income: false))
                 }
                 .id("\(period.start.timeIntervalSince1970)-spent")
-                .padding(.top, 16)
-
-                if let summary {
-                    summary
-                        .font(.app(.subheadline, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .lineLimit(1)
-                        .padding(.top, 14)
-                }
+                .padding(.top, 20)
             }
             .padding(16)
         }
@@ -1606,7 +1606,7 @@ struct InsightsDashboard: View {
         } content: {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 12) {
-                    InsightsCardTitle("Top categories")
+                    InsightsCardTitle(showsIncome ? "Income by category" : "Spending by category")
 
                     InsightsShareBar(categories: categories)
                 }
@@ -1624,7 +1624,7 @@ struct InsightsDashboard: View {
         }
     }
 
-    // Laid out like Top categories, in greys: the card opens the breakdown, a row opens that account. The
+    // Laid out like the categories card, in greys: the card opens the breakdown, a row opens that account. The
     // breakdown is spending's, so income's card doesn't open one.
     @ViewBuilder
     var accountsCard: some View {
@@ -1886,7 +1886,7 @@ struct InsightsDashboardData {
             previousNetLine = []
         }
 
-        overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), selection: selection)
+        overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, selection: selection)
         // Across every account only: what moved into goals isn't one account's.
         setAside = InsightsAccountFilter.selection.isEmpty ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
     }
@@ -1930,6 +1930,8 @@ struct InsightsOverview {
     var endBalance = 0.0
     /// The balance at the start of the period, then at the end of each bucket up to now.
     var balanceLine: [Double] = []
+    /// The same across the whole of the last period.
+    var previousBalanceLine: [Double] = []
     var transfersIn: [Double] = []
     var transfersOut: [Double] = []
     var transfers: [InsightsTransferRow] = []
@@ -1938,7 +1940,7 @@ struct InsightsOverview {
         transfersIn.reduce(0, +) - transfersOut.reduce(0, +)
     }
 
-    static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], selection: AccountChoice?) -> InsightsOverview {
+    static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], previousDates: [Date], selection: AccountChoice?) -> InsightsOverview {
         var overview = InsightsOverview()
         guard let selection else { return overview }
 
@@ -1993,6 +1995,20 @@ struct InsightsOverview {
         overview.balanceLine = [overview.startBalance] + zip(dates, moved).filter { $0.0 <= end }.map { _, amount in
             running += amount
             return running
+        }
+
+        if let previousStart = previousDates.first {
+            var previousMoved = Array(repeating: 0.0, count: previousDates.count)
+            for transaction in everything where transaction.wrappedDate >= previousStart && transaction.wrappedDate < period.start {
+                if let index = previousDates.lastIndex(where: { $0 <= transaction.wrappedDate }) {
+                    previousMoved[index] += signed([transaction])
+                }
+            }
+            running = signed(everything.filter { $0.wrappedDate < previousStart }) + (selection.account?.startingBalance ?? 0)
+            overview.previousBalanceLine = [running] + previousMoved.map { amount in
+                running += amount
+                return running
+            }
         }
 
         // The account on each transfer's other side.
@@ -2397,6 +2413,9 @@ struct InsightsPill: View {
 /// period's line dotted in grey. The first value is the period's start and each after it a bucket's end; `slots`
 /// is how many points the whole period has, so a period in progress stops part of the way across.
 struct InsightsLineChart: View {
+    /// Points before the period, drawn faded: the second half of the last period, early in this one. Its last
+    /// point is where this period starts.
+    var lead: [Double] = []
     let values: [Double]
     let previous: [Double]
     let slots: Int
@@ -2412,7 +2431,7 @@ struct InsightsLineChart: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let all: [Double] = values + previous + (includesZero ? [0.0] : [])
+            let all: [Double] = lead + values + previous + (includesZero ? [0.0] : [])
             let rawHigh = all.max() ?? 0
             let rawLow = all.min() ?? 0
             // A balance's line spans at least a third of its size, so a small move isn't drawn as a cliff; a flat
@@ -2421,7 +2440,8 @@ struct InsightsLineChart: View {
             let widen = max(least - (rawHigh - rawLow), rawHigh > rawLow ? 0 : 2) / 2
             let high = rawHigh + widen
             let low = rawLow - widen
-            let count = max(slots, values.count, previous.count, 2)
+            let offset = max(lead.count - 1, 0)
+            let count = max(offset + max(slots, values.count, previous.count), 2)
 
             let x = { (index: Int) -> CGFloat in
                 inset + CGFloat(index) / CGFloat(count - 1) * (size.width - inset * 2)
@@ -2434,9 +2454,9 @@ struct InsightsLineChart: View {
             // Red below zero, only where zero is drawn: a balance that's always below it isn't alarming. A line
             // lying on zero stays in the text colour.
             let redFrom: CGFloat = showsZero ? min(zeroY + 1.5, size.height) : size.height
-            let line = polyline(values, x: x, y: y)
+            let line = polyline(values, from: offset, x: x, y: y)
             let lastValue = values.last ?? 0
-            let lastPoint = CGPoint(x: x(max(values.count - 1, 0)), y: y(lastValue))
+            let lastPoint = CGPoint(x: x(offset + max(values.count - 1, 0)), y: y(lastValue))
 
             ZStack(alignment: .topLeading) {
                 if showsZero {
@@ -2447,8 +2467,20 @@ struct InsightsLineChart: View {
                     .stroke(Color.SubtitleText.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 }
 
+                if lead.count > 1 {
+                    // Where this period starts.
+                    Path { path in
+                        path.move(to: CGPoint(x: x(offset), y: 0))
+                        path.addLine(to: CGPoint(x: x(offset), y: size.height))
+                    }
+                    .stroke(Color.SubtitleText.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+
+                    polyline(lead, from: 0, x: x, y: y)
+                        .stroke(Color.PrimaryText.opacity(0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                }
+
                 if previous.count > 1 {
-                    polyline(previous, x: x, y: y)
+                    polyline(previous, from: offset, x: x, y: y)
                         .stroke(Color.SubtitleText.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: [1, 4]))
                 }
 
@@ -2457,7 +2489,7 @@ struct InsightsLineChart: View {
                     Path { path in
                         path.addPath(line)
                         path.addLine(to: CGPoint(x: lastPoint.x, y: showsZero ? zeroY : size.height))
-                        path.addLine(to: CGPoint(x: x(0), y: showsZero ? zeroY : size.height))
+                        path.addLine(to: CGPoint(x: x(offset), y: showsZero ? zeroY : size.height))
                         path.closeSubpath()
                     }
                     .fill(LinearGradient(colors: [Color.PrimaryText.opacity(0.12), Color.PrimaryText.opacity(0)], startPoint: .top, endPoint: .bottom))
@@ -2504,10 +2536,10 @@ struct InsightsLineChart: View {
         }
     }
 
-    func polyline(_ series: [Double], x: (Int) -> CGFloat, y: (Double) -> CGFloat) -> Path {
+    func polyline(_ series: [Double], from start: Int, x: (Int) -> CGFloat, y: (Double) -> CGFloat) -> Path {
         Path { path in
             for (index, value) in series.enumerated() {
-                let point = CGPoint(x: x(index), y: y(value))
+                let point = CGPoint(x: x(start + index), y: y(value))
                 if index == 0 {
                     path.move(to: point)
                 } else {
@@ -2872,11 +2904,20 @@ struct InsightsBarChart: View {
     let formatter: InsightsFormatter
     /// Said over the empty tracks when there's nothing in the period.
     var emptyText: Text?
+    /// Above the chart, on the left: what each bar is.
+    var title: Text?
+    /// Above the chart, on the right, when the average doesn't need that place: spending's forecast.
+    var note: Text?
+    /// Each bar's amount, inside it or just above it. Only for a few bars, in the text colour.
+    var showsValues = false
     var onSelect: ((InsightsBucket) -> Void)?
 
     @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated: Bool = true
     @State private var revealed = false
+    @State private var chartWidth: CGFloat = 0
+    @State private var averageLabelWidth: CGFloat = 70
     @ScaledMetric(relativeTo: .footnote) private var averageLabelHeight: CGFloat = 22
+    @ScaledMetric(relativeTo: .footnote) private var valueHeight: CGFloat = 18
 
     private let height: CGFloat = 150
     private let labelBackground = Color.SettingsBackground
@@ -2884,15 +2925,21 @@ struct InsightsBarChart: View {
     // Headroom keeps the tallest bar off the top of its track.
     private var maxValue: Double {
         let maximum = max(buckets.map(\.value).max() ?? 0, average)
-        return maximum > 0 ? maximum * 1.1 : 1
+        return maximum > 0 ? maximum * 1.12 : 1
     }
 
     private var spacing: CGFloat {
-        buckets.count > 20 ? 3 : (buckets.count > 8 ? 6 : 10)
+        buckets.count > 20 ? 3 : (buckets.count > 8 ? 5 : (buckets.count > 5 ? 8 : 10))
     }
 
     private var radius: CGFloat {
-        buckets.count > 20 ? 3 : (buckets.count > 8 ? 6 : 8)
+        buckets.count > 20 ? 3 : (buckets.count > 8 ? 7 : (buckets.count > 5 ? 12 : 14))
+    }
+
+    private var barWidth: CGFloat {
+        let count = CGFloat(max(buckets.count, 1))
+        let width = chartWidth > 0 ? chartWidth : UIScreen.main.bounds.width - 64
+        return (width - spacing * (count - 1)) / count
     }
 
     // Dim the other bars only while the period is still running, so today stands out.
@@ -2915,14 +2962,87 @@ struct InsightsBarChart: View {
         height - height * average / maxValue
     }
 
+    // The label sits just above the line, or just below it when the line is too close to the top.
+    private var averageLabelY: CGFloat {
+        let gap: CGFloat = 3
+        let above = averageY - gap - averageLabelHeight
+        return above >= 0 ? above : min(averageY + gap, height - averageLabelHeight)
+    }
+
+    func barHeight(_ bucket: InsightsBucket) -> CGFloat {
+        bucket.value > 0 ? max(8, height * bucket.value / maxValue) : 0
+    }
+
+    /// An amount fits inside its bar once the bar is a line of text and its margins tall.
+    func valueInside(_ barHeight: CGFloat) -> Bool {
+        barHeight >= valueHeight + 12
+    }
+
+    /// Whether the average's label, at the right end of its line, would cover a bar's amount. It moves above the
+    /// chart then, and the line stays.
+    var averageMovesUp: Bool {
+        guard showsValues, showsAverage else { return false }
+        let labelLeft = (chartWidth > 0 ? chartWidth : UIScreen.main.bounds.width - 64) - averageLabelWidth
+        let labelTop = averageLabelY
+        let labelBottom = labelTop + averageLabelHeight
+
+        for (index, bucket) in buckets.enumerated() where bucket.value > 0 && !bucket.isFuture {
+            let right = CGFloat(index) * (barWidth + spacing) + barWidth + 4
+            guard right > labelLeft else { continue }
+            let filled = barHeight(bucket)
+            let top = valueInside(filled) ? height - filled + 7 : height - filled - 4 - valueHeight
+            if top < labelBottom + 2, top + valueHeight > labelTop - 2 {
+                return true
+            }
+        }
+        return false
+    }
+
+    var averageText: Text {
+        Text("avg ") + Text(formatter.compact(average)).fontWeight(.semibold)
+    }
+
     var body: some View {
         VStack(spacing: 8) {
+            if let title {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    title
+                        .font(.app(.subheadline, weight: .semibold))
+                        .foregroundColor(Color.SubtitleText)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+
+                    Spacer(minLength: 0)
+
+                    Group {
+                        if averageMovesUp {
+                            averageText
+                                .accessibilityLabel(Text("Average") + Text(" ") + Text(formatter.string(average)))
+                        } else if let note {
+                            note
+                        }
+                    }
+                    .font(.app(.subheadline, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                }
+                .padding(.bottom, 6)
+            }
+
             HStack(alignment: .bottom, spacing: spacing) {
                 ForEach(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
                     bar(bucket, index: index)
                 }
             }
             .frame(height: height)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { chartWidth = proxy.size.width }
+                        .onChange(of: proxy.size.width) { chartWidth = $0 }
+                }
+            }
             .overlay(alignment: .topTrailing) {
                 if showsAverage {
                     averageOverlay
@@ -2937,7 +3057,7 @@ struct InsightsBarChart: View {
             HStack(spacing: spacing) {
                 ForEach(buckets) { bucket in
                     Text(bucket.label)
-                        .font(.app(.footnote, weight: .medium))
+                        .font(.app(.footnote, weight: bucket.isCurrent ? .semibold : .medium))
                         .foregroundColor(bucket.isCurrent ? Color.PrimaryText : Color.SubtitleText)
                         .fixedSize()
                         .frame(maxWidth: .infinity)
@@ -2955,12 +3075,9 @@ struct InsightsBarChart: View {
         }
     }
 
-    // The label sits just above the line, or just below it when the line is too close to the top.
-    // Its card-coloured capsule masks the bars it crosses.
+    // Its card-coloured capsule masks the bars it crosses. Moved above the chart, it stays to be measured, unseen.
     var averageOverlay: some View {
-        let gap: CGFloat = 3
-        let above = averageY - gap - averageLabelHeight
-        let labelY = above >= 0 ? above : min(averageY + gap, height - averageLabelHeight)
+        let movesUp = averageMovesUp
 
         return ZStack(alignment: .topTrailing) {
             Line()
@@ -2968,7 +3085,7 @@ struct InsightsBarChart: View {
                 .frame(height: 1)
                 .offset(y: averageY)
 
-            (Text("avg ") + Text(formatter.compact(average)).fontWeight(.semibold))
+            averageText
                 .font(.app(.footnote, weight: .medium))
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)
@@ -2976,17 +3093,28 @@ struct InsightsBarChart: View {
                 .padding(.horizontal, 6)
                 .frame(height: averageLabelHeight)
                 .background(labelBackground.opacity(0.9), in: Capsule())
-                .offset(y: labelY)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { averageLabelWidth = proxy.size.width }
+                            .onChange(of: proxy.size.width) { averageLabelWidth = $0 }
+                    }
+                }
+                .offset(y: averageLabelY)
+                .opacity(movesUp ? 0 : 1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Average") + Text(" ") + Text(formatter.string(average)))
+        .accessibilityHidden(movesUp)
     }
 
     func bar(_ bucket: InsightsBucket, index: Int) -> some View {
-        let valueHeight = bucket.value > 0 ? max(6, height * bucket.value / maxValue) : 0
+        let filled = barHeight(bucket)
         let dimmed = emphasisesCurrent && !bucket.isCurrent
+        let inside = valueInside(filled)
+        let shown = revealed || !animated
 
         return Button {
             onSelect?(bucket)
@@ -2995,16 +3123,32 @@ struct InsightsBarChart: View {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(Color.PrimaryText.opacity(bucket.isFuture ? trackOpacity / 2 : trackOpacity))
 
-                if valueHeight > 0 {
-                    RoundedRectangle(cornerRadius: min(radius, valueHeight / 2), style: .continuous)
+                if filled > 0 {
+                    RoundedRectangle(cornerRadius: min(radius, filled / 2), style: .continuous)
                         .fill(colour.opacity(dimmed ? 0.7 : 1))
-                        .frame(height: revealed || !animated ? valueHeight : 0)
+                        .frame(height: shown ? filled : 0)
                         .animation(animated ? .spring(response: 0.55, dampingFraction: 0.85).delay(Double(index) * 0.02) : nil, value: revealed)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // The fill can never draw outside its track, whatever the animation is doing.
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            // Outside the clip, so an amount a little wider than a thin bar isn't cut.
+            .overlay(alignment: .bottom) {
+                if showsValues, filled > 0, !bucket.isFuture {
+                    Text(verbatim: barWidth < 52 ? formatter.compact(bucket.value) : formatter.rounded(bucket.value))
+                        .font(.app(.footnote, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundColor(inside ? Color.PrimaryBackground : Color.PrimaryText)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(height: valueHeight)
+                        .padding(.bottom, inside ? filled - 7 - valueHeight : filled + 4)
+                        .opacity(shown ? 1 : 0)
+                        .animation(animated ? .easeOut(duration: 0.25).delay(0.3 + Double(index) * 0.02) : nil, value: revealed)
+                        .accessibilityHidden(true)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
