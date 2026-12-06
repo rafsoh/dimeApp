@@ -221,7 +221,8 @@ struct InsightsView: View {
             let arguments = ProcessInfo.processInfo.arguments
 
             // `-insightsSide overview|spent|income|transfers` picks the top row's card (`-insightsIncome` is income),
-            // for screenshots. It's kept, like a tap.
+            // for screenshots. It's kept, like a tap. `-insightsAccount <name>` is set by seedDemoAccounts too; picking
+            // it here by name, once the accounts are fetched, also reaches Main.
             var income = arguments.contains("-insightsIncome")
             if income {
                 sideKey = InsightsSide.income.rawValue
@@ -229,6 +230,10 @@ struct InsightsView: View {
             if let index = arguments.firstIndex(of: "-insightsSide"), index + 1 < arguments.count, let side = InsightsSide(rawValue: arguments[index + 1]) {
                 sideKey = side.rawValue
                 income = side == .income
+            }
+            if let index = arguments.firstIndex(of: "-insightsAccount"), index + 1 < arguments.count, arguments[index + 1] != "all",
+               let choice = accountChoices.first(where: { $0.name == arguments[index + 1] }) {
+                insightsAccount = choice.key
             }
 
             // `-insightsTimeFrame 1|2|3` shows weeks, months or years, and `-insightsOffset -1` steps back that many periods.
