@@ -1188,9 +1188,9 @@ struct InsightsDashboard: View {
     var netRow: some View {
         let netLead = lead(from: previousNetLine, current: netLine)
 
-        return summaryRow(title: "Net Total", amount: net, sign: signOf(net, plus: true), pill: netPill) {
+        return summaryRow(title: "Net total", amount: net, sign: signOf(net, plus: true), pill: netPill) {
             // Last period's line is drawn either before this one, or under it to compare.
-            InsightsLineChart(lead: netLead, values: netLine, previous: netLead.isEmpty ? previousNetLine : [], slots: netLead.isEmpty ? max(buckets.count + 1, previousNetLine.count) : buckets.count + 1, includesZero: true)
+            InsightsLineChart(lead: netLead, start: period.name, values: netLine, previous: netLead.isEmpty ? previousNetLine : [], slots: netLead.isEmpty ? max(buckets.count + 1, previousNetLine.count) : buckets.count + 1, includesZero: true)
         }
     }
 
@@ -1205,7 +1205,7 @@ struct InsightsDashboard: View {
     /// One account's balance at the end of the period, and how it moved through it.
     var balanceRow: some View {
         summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill) {
-            InsightsLineChart(lead: lead(from: overview.previousBalanceLine, current: overview.balanceLine), values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
+            InsightsLineChart(lead: lead(from: overview.previousBalanceLine, current: overview.balanceLine), start: period.name, values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
         }
     }
 
@@ -1226,11 +1226,12 @@ struct InsightsDashboard: View {
                 .accessibilityElement(children: .combine)
                 .layoutPriority(1)
 
+                // As tall as the text beside it, so the card's padding is the same all round.
                 chart()
-                    .frame(minWidth: 96, maxWidth: .infinity)
-                    .frame(height: 96)
+                    .frame(minWidth: 96, maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityHidden(true)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(16)
         }
     }
@@ -1328,8 +1329,8 @@ struct InsightsDashboard: View {
         Text("vs \(period.previousName)")
     }
 
-    /// Up or down by a share of the last period, coloured by whether that's good.
-    func percentPill(_ change: Double, increaseIsGood: Bool, compact: Bool) -> InsightsPill {
+    /// Up or down by a share of the last period, coloured by whether that's good; grey when it's neither.
+    func percentPill(_ change: Double, increaseIsGood: Bool?, compact: Bool) -> InsightsPill {
         let percent = Int((change * 100).rounded())
         guard percent != 0 else {
             return InsightsPill(text: compact ? Text("No change") : sameText, tone: .neutral)
@@ -1338,9 +1339,13 @@ struct InsightsDashboard: View {
         let arrow = Text(Image(systemName: percent > 0 ? "arrow.up" : "arrow.down")).fontWeight(.bold)
         let figure = Text("\(abs(percent))%")
         let label = percent > 0 ? Text("up \(abs(percent)) percent") : Text("down \(abs(percent)) percent")
+        var tone = InsightsPill.Tone.neutral
+        if let increaseIsGood {
+            tone = (percent > 0) == increaseIsGood ? .good : .bad
+        }
         return InsightsPill(
             text: compact ? arrow + Text(verbatim: " ") + figure : arrow + Text(verbatim: " ") + figure + Text(verbatim: " ") + comparisonText,
-            tone: (percent > 0) == increaseIsGood ? .good : .bad,
+            tone: tone,
             accessibility: label + Text(verbatim: " ") + comparisonText
         )
     }
@@ -1349,9 +1354,10 @@ struct InsightsDashboard: View {
     func pill(for side: InsightsSide, compact: Bool) -> InsightsPill? {
         switch side {
         case .transfers:
-            guard !overview.transfers.isEmpty else { return nil }
-            // The total is on the card already, so this says how many made it.
-            return InsightsPill(text: Text("\(overview.transfers.count) transactions"), tone: .neutral)
+            // Against the last period up to the same point. Moving money isn't good or bad, so it stays grey.
+            let moved = overview.transfersNet
+            guard abs(moved) >= 0.005, let before = overview.previousTransfersNet, abs(before) >= 0.005 else { return nil }
+            return percentPill((moved - before) / abs(before), increaseIsGood: nil, compact: compact)
         case .spent, .income:
             let figures = side == .income ? incomeSide ?? spentSide : spentSide
             guard figures.amount >= 0.005, figures.previous >= 0.005, let change = figures.change else { return nil }
@@ -1890,7 +1896,7 @@ struct InsightsDashboardData {
             previousNetLine = []
         }
 
-        overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, selection: selection)
+        overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, previousCutoff: cutoff, selection: selection)
         // Across every account only: what moved into goals isn't one account's.
         setAside = InsightsAccountFilter.selection.isEmpty ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
     }
@@ -1936,6 +1942,8 @@ struct InsightsOverview {
     var balanceLine: [Double] = []
     /// The same across the whole of the last period.
     var previousBalanceLine: [Double] = []
+    /// What transfers moved in, less out, in the last period up to the same point; nil when none did.
+    var previousTransfersNet: Double?
     var transfersIn: [Double] = []
     var transfersOut: [Double] = []
     var transfers: [InsightsTransferRow] = []
@@ -1944,7 +1952,7 @@ struct InsightsOverview {
         transfersIn.reduce(0, +) - transfersOut.reduce(0, +)
     }
 
-    static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], previousDates: [Date], selection: AccountChoice?) -> InsightsOverview {
+    static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], previousDates: [Date], previousCutoff: Date, selection: AccountChoice?) -> InsightsOverview {
         var overview = InsightsOverview()
         guard let selection else { return overview }
 
@@ -2003,11 +2011,17 @@ struct InsightsOverview {
 
         if let previousStart = previousDates.first {
             var previousMoved = Array(repeating: 0.0, count: previousDates.count)
+            var previousTransfers: Double?
             for transaction in everything where transaction.wrappedDate >= previousStart && transaction.wrappedDate < period.start {
+                let amount = signed([transaction])
                 if let index = previousDates.lastIndex(where: { $0 <= transaction.wrappedDate }) {
-                    previousMoved[index] += signed([transaction])
+                    previousMoved[index] += amount
+                }
+                if transaction.transferID != nil, transaction.wrappedDate < previousCutoff {
+                    previousTransfers = (previousTransfers ?? 0) + amount
                 }
             }
+            overview.previousTransfersNet = previousTransfers
             running = signed(everything.filter { $0.wrappedDate < previousStart }) + (selection.account?.startingBalance ?? 0)
             overview.previousBalanceLine = [running] + previousMoved.map { amount in
                 running += amount
@@ -2420,6 +2434,8 @@ struct InsightsLineChart: View {
     /// Points before the period, drawn faded: the second half of the last period, early in this one. Its last
     /// point is where this period starts.
     var lead: [Double] = []
+    /// This period's short name, over the line where it starts after a lead: "Dec", "W49", "2026".
+    var start: String?
     let values: [Double]
     let previous: [Double]
     let slots: Int
@@ -2428,9 +2444,15 @@ struct InsightsLineChart: View {
 
     @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated: Bool = true
     @State private var revealed = false
+    @State private var startWidth: CGFloat = 32
+    @ScaledMetric(relativeTo: .caption2) private var startHeight: CGFloat = 18
 
     private let pad: CGFloat = 8
     private let inset: CGFloat = 7
+
+    private var hasLead: Bool {
+        lead.count > 1
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -2450,8 +2472,10 @@ struct InsightsLineChart: View {
             let x = { (index: Int) -> CGFloat in
                 inset + CGFloat(index) / CGFloat(count - 1) * (size.width - inset * 2)
             }
+            // The period's name takes the top, so the line keeps clear of it.
+            let top = hasLead && start != nil ? startHeight + 6 : pad
             let y = { (value: Double) -> CGFloat in
-                pad + CGFloat((high - value) / (high - low)) * (size.height - pad * 2)
+                top + CGFloat((high - value) / (high - low)) * (size.height - top - pad)
             }
             let zeroY = min(max(y(0), 0), size.height)
             let showsZero = includesZero || (low < 0 && high > 0)
@@ -2471,16 +2495,37 @@ struct InsightsLineChart: View {
                     .stroke(Color.SubtitleText.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 }
 
-                if lead.count > 1 {
-                    // Where this period starts.
+                if hasLead {
+                    // Where this period starts, under its name.
                     Path { path in
-                        path.move(to: CGPoint(x: x(offset), y: 0))
+                        path.move(to: CGPoint(x: x(offset), y: start == nil ? 0 : startHeight + 2))
                         path.addLine(to: CGPoint(x: x(offset), y: size.height))
                     }
-                    .stroke(Color.SubtitleText.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                    .stroke(Color.SubtitleText.opacity(0.45), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 3]))
 
-                    polyline(lead, from: 0, x: x, y: y)
+                    // The lead runs on to where this period's line starts: a net starts again from zero, so it
+                    // drops to it there.
+                    leadPath(offset: offset, x: x, y: y)
                         .stroke(Color.PrimaryText.opacity(0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+
+                    if let start {
+                        Text(verbatim: start)
+                            .font(.app(.caption2, weight: .semibold))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 7)
+                            .frame(height: startHeight)
+                            .background(Color.PrimaryText.opacity(0.06), in: Capsule())
+                            .background {
+                                GeometryReader { proxy in
+                                    Color.clear
+                                        .onAppear { startWidth = proxy.size.width }
+                                        .onChange(of: proxy.size.width) { startWidth = $0 }
+                                }
+                            }
+                            .position(x: min(max(x(offset), startWidth / 2), size.width - startWidth / 2), y: startHeight / 2)
+                    }
                 }
 
                 if previous.count > 1 {
@@ -2538,6 +2583,14 @@ struct InsightsLineChart: View {
                 revealed = true
             }
         }
+    }
+
+    func leadPath(offset: Int, x: (Int) -> CGFloat, y: (Double) -> CGFloat) -> Path {
+        var path = polyline(lead, from: 0, x: x, y: y)
+        if let first = values.first, let last = lead.last, abs(first - last) >= 0.005 {
+            path.addLine(to: CGPoint(x: x(offset), y: y(first)))
+        }
+        return path
     }
 
     func polyline(_ series: [Double], from start: Int, x: (Int) -> CGFloat, y: (Double) -> CGFloat) -> Path {
@@ -2912,7 +2965,7 @@ struct InsightsBarChart: View {
     var title: Text?
     /// Above the chart, on the right, when the average doesn't need that place: spending's forecast.
     var note: Text?
-    /// Each bar's amount, inside it or just above it. Only for a few bars, in the text colour.
+    /// Each bar's amount, inside it or just above it, without the currency. Only for a few bars.
     var showsValues = false
     var onSelect: ((InsightsBucket) -> Void)?
 
@@ -2921,7 +2974,7 @@ struct InsightsBarChart: View {
     @State private var chartWidth: CGFloat = 0
     @State private var averageLabelWidth: CGFloat = 70
     @ScaledMetric(relativeTo: .footnote) private var averageLabelHeight: CGFloat = 22
-    @ScaledMetric(relativeTo: .footnote) private var valueHeight: CGFloat = 18
+    @ScaledMetric(relativeTo: .caption) private var valueHeight: CGFloat = 16
 
     private let height: CGFloat = 150
     private let labelBackground = Color.SettingsBackground
@@ -3148,8 +3201,8 @@ struct InsightsBarChart: View {
             // Outside the clip, so an amount a little wider than a thin bar isn't cut.
             .overlay(alignment: .bottom) {
                 if showsValues, filled > 0, !bucket.isFuture {
-                    Text(verbatim: barWidth < 52 ? formatter.compact(bucket.value) : formatter.rounded(bucket.value))
-                        .font(.app(.footnote, weight: .semibold))
+                    Text(verbatim: formatter.bar(bucket.value))
+                        .font(.app(.caption, weight: .semibold))
                         .monospacedDigit()
                         .foregroundColor(inside ? Color.PrimaryBackground : Color.PrimaryText)
                         .lineLimit(1)

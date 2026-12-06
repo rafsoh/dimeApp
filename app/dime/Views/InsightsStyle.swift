@@ -44,6 +44,15 @@ struct InsightsFormatter {
             : magnitude.formatted(.number.precision(.fractionLength(0)))
         return layout.string(number, sign: amount < 0 ? "-" : "")
     }
+
+    /// A bar's amount: no currency symbol and three digits at most, "456", "1.23K", "12.3K".
+    func bar(_ amount: Double) -> String {
+        let magnitude = abs(amount).rounded()
+        let number = magnitude >= 1000
+            ? magnitude.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)))
+            : magnitude.formatted(.number.precision(.fractionLength(0)))
+        return (amount < 0 ? "-" : "") + number
+    }
 }
 
 extension CurrencyLayout {
