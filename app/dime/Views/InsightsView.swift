@@ -449,14 +449,18 @@ struct InsightsPeriod: Equatable {
         }
     }
 
-    /// The last period's short name, to compare with: "W48", "Nov", "2025".
-    var previousName: String {
-        let last = shifted(by: -1)
+    /// The period's shortest name: "W48", "Nov", "2025".
+    var name: String {
         if type == 1 {
-            let week = InsightsPeriod.weekCalendar.component(.weekOfYear, from: last.start)
+            let week = InsightsPeriod.weekCalendar.component(.weekOfYear, from: start)
             return String(localized: "W\(week)")
         }
-        return last.shortLabel
+        return shortLabel
+    }
+
+    /// The last period's, to compare with.
+    var previousName: String {
+        shifted(by: -1).name
     }
 
     // A month that starts late in the calendar month is named after the month most of it falls in.
@@ -1459,7 +1463,7 @@ struct InsightsDashboard: View {
     /// "+$120.00 this month", or "in Nov" for a period that's over.
     func periodChange(_ amount: String) -> Text {
         guard period.isCurrent else {
-            return Text("\(amount) in \(period.shortLabel)")
+            return Text("\(amount) in \(period.name)")
         }
         if period.type == 1 {
             return Text("\(amount) this week")
