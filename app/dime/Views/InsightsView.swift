@@ -29,8 +29,8 @@ struct InsightsView: View {
     @State private var route: InsightsRoute?
     @State private var refreshID = UUID()
     @State private var dashboard: LoadedDashboard?
-    /// Whether the dashboard shows income rather than spending, swapped from the top card.
-    @State private var showsIncome = false
+    /// What the top row has selected: Net or Balance, Spent, Income or Transfers. Kept between launches.
+    @AppStorage(InsightsSide.key, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var sideKey = InsightsSide.overview.rawValue
     @AppStorage("firstWeekday", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstWeekday: Int = 0
 
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
@@ -119,7 +119,7 @@ struct InsightsView: View {
 
         guard !Task.isCancelled else { return }
 
-        dashboard = LoadedDashboard(key: key, data: InsightsDashboardData(period: key.period, dataController: dataController, incomeTracking: key.incomeTracking, firstDay: key.firstDay, breaksDownByAccount: key.breaksDownByAccount))
+        dashboard = LoadedDashboard(key: key, data: InsightsDashboardData(period: key.period, dataController: dataController, incomeTracking: key.incomeTracking, firstDay: key.firstDay, breaksDownByAccount: key.breaksDownByAccount, selection: selectedAccount))
     }
 
     var body: some View {
@@ -132,8 +132,8 @@ struct InsightsView: View {
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 12) {
                             if let dashboard {
-                                InsightsDashboard(data: dashboard.data, showsIncome: showsIncome, incomeTracking: dashboard.key.incomeTracking, formatter: formatter, onSwap: { income in
-                                    showsIncome = income
+                                InsightsDashboard(data: dashboard.data, side: InsightsSide.resolved(sideKey, incomeTracking: dashboard.key.incomeTracking, account: dashboard.data.selection != nil), incomeTracking: dashboard.key.incomeTracking, formatter: formatter, onSide: { side in
+                                    sideKey = side.rawValue
                                 }) { selection in
                                     route = selection
                                 }
@@ -220,10 +220,19 @@ struct InsightsView: View {
             // `-insightsSheet category|categories|accounts|account|cashFlow|recurring` opens that sheet, for screenshots.
             let arguments = ProcessInfo.processInfo.arguments
 
-            // `-insightsIncome` shows income rather than spending.
-            let income = arguments.contains("-insightsIncome")
+            // `-insightsSide overview|spent|income|transfers` picks the top row's card (`-insightsIncome` is income),
+            // for screenshots. It's kept, like a tap. `-screenshotAccount <name>` picks an account by name, Main included.
+            // (Not `-insightsAccount`: a launch argument named after a defaults key overrides that key, so it can't be set.)
+            var income = arguments.contains("-insightsIncome")
             if income {
-                showsIncome = true
+                sideKey = InsightsSide.income.rawValue
+            }
+            if let index = arguments.firstIndex(of: "-insightsSide"), index + 1 < arguments.count, let side = InsightsSide(rawValue: arguments[index + 1]) {
+                sideKey = side.rawValue
+                income = side == .income
+            }
+            if let index = arguments.firstIndex(of: "-screenshotAccount"), index + 1 < arguments.count {
+                insightsAccount = accountChoices.first { $0.name == arguments[index + 1] }?.key ?? ""
             }
 
             // `-insightsTimeFrame 1|2|3` shows weeks, months or years, and `-insightsOffset -1` steps back that many periods.
@@ -987,33 +996,47 @@ func insightsAverageSpan(_ dataController: DataController, period: InsightsPerio
 
 struct InsightsDashboard: View {
     let period: InsightsPeriod
+    let side: InsightsSide
     let incomeTracking: Bool
     let formatter: InsightsFormatter
-    /// Shows income (true) or spending (false) everywhere below the top card.
-    let onSwap: (Bool) -> Void
+    /// Picks another card in the top row.
+    let onSide: (InsightsSide) -> Void
     let onSelect: (InsightsRoute) -> Void
+    /// The account Insights shows, or nil for every account.
+    let selection: AccountChoice?
+    /// The chart and cards below show income rather than spending.
     let showsIncome: Bool
     let buckets: [InsightsBucket]
     let amount: Double
     let amountReport: ConversionReport
-    let incomeTotal: Double?
     let spent: Double
     let average: Double
     let income: Double
     let net: Double
+    let netChange: Double?
     let change: Double?
     let projection: InsightsProjection?
     let categories: [InsightsCategoryTotal]
     let largest: [Transaction]
-    let cashFlow: InsightsCashFlow?
     let recurring: [InsightsRecurringCharge]
     let accountTotals: [InsightsAccountTotal]
     let setAside: InsightsSetAside?
+    let overview: InsightsOverview
 
-    // Without income anywhere in the chart's window, income and net would only restate spending.
-    var showsCashFlow: Bool {
-        guard let cashFlow else { return false }
-        return incomeTracking && (income > 0 || spent > 0) && cashFlow.points.contains { $0.income > 0 }
+    /// The chart card's width, which the top row's cards are a share of once it scrolls.
+    @State private var rowWidth: CGFloat = 0
+
+    static let accountsCardID = "accountsCard"
+    static let setAsideCardID = "setAsideCard"
+
+    static let keptColour = Color(hex: "3D7BF7")
+    static let setAsideColour = Color(hex: "7A5AF8")
+    static let paidOffColour = Color(hex: "F59E0B")
+    static let transferColour = Color(hex: "3D7BF7")
+
+    /// Without income tracking every account is spending alone, as it always was: no top row.
+    var hasTiles: Bool {
+        incomeTracking || selection != nil
     }
 
     // A period in progress compares its projected total; one still too young to project compares as is.
@@ -1024,42 +1047,304 @@ struct InsightsDashboard: View {
         return percent == 0 ? nil : percent
     }
 
+    var netChangePercent: Int? {
+        guard let netChange else { return nil }
+
+        let percent = Int((netChange * 100).rounded())
+        return percent == 0 ? nil : percent
+    }
+
     var body: some View {
         VStack(spacing: 12) {
-            topCard
+            if hasTiles {
+                tileRow
 
-            if showsCashFlow {
-                cashFlowCard
-                    .transition(.opacity)
+                // An account's balance has no chart: How it moved tells it from start to end.
+                if side != .overview || selection == nil {
+                    chartCard
+                }
+            } else {
+                topCard
             }
 
-            if let setAside {
+            cards
+        }
+    }
+
+    @ViewBuilder
+    var cards: some View {
+        switch side {
+        case .overview:
+            if selection == nil {
+                if overview.kept != 0 || overview.setAside != 0 || overview.paidOff != 0 {
+                    whereItWentCard
+                }
+
+                if !overview.balances.isEmpty {
+                    balancesCard
+                }
+
+                if let setAside {
+                    setAsideCard(setAside)
+                        .id(Self.setAsideCardID)
+                }
+
+                if !overview.debts.isEmpty {
+                    debtsCard
+                }
+            } else {
+                howItMovedCard
+
+                if !recurring.isEmpty {
+                    recurringCard
+                }
+            }
+        case .transfers:
+            transfersCard
+        case .spent, .income:
+            // Without the top row, Set Aside sits under spending as it always has.
+            if !hasTiles, let setAside {
                 setAsideCard(setAside)
                     .id(Self.setAsideCardID)
-                    .transition(.opacity)
             }
 
             if !categories.isEmpty {
                 categoriesCard
-                    .transition(.opacity)
             }
 
-            // Only worth a card once spending is spread over more than one account.
+            // Only worth a card once it's spread over more than one account.
             if accountTotals.count > 1 {
                 accountsCard
                     .id(Self.accountsCardID)
-                    .transition(.opacity)
             }
 
             if !largest.isEmpty {
                 largestCard
-                    .transition(.opacity)
             }
 
-            if !recurring.isEmpty {
+            if !showsIncome, !recurring.isEmpty {
                 recurringCard
-                    .transition(.opacity)
             }
+        }
+    }
+
+    // MARK: Top row
+
+    struct Tile: Identifiable {
+        let side: InsightsSide
+        let title: LocalizedStringKey
+        let symbol: String
+        /// Nil is neutral: the icon in the text colour.
+        let tint: Color?
+        let amount: Double
+        var sign = ""
+
+        var id: String { side.rawValue }
+    }
+
+    var tiles: [Tile] {
+        var tiles: [Tile] = []
+
+        if selection == nil {
+            tiles.append(Tile(side: .overview, title: "Net", symbol: "chart.line.uptrend.xyaxis", tint: nil, amount: abs(net), sign: net < -0.005 ? "−" : (net > 0.005 ? "+" : "")))
+        } else {
+            let balance = overview.endBalance
+            tiles.append(Tile(side: .overview, title: "Balance", symbol: "building.columns", tint: nil, amount: abs(balance), sign: balance < -0.005 ? "−" : ""))
+        }
+
+        tiles.append(Tile(side: .spent, title: "Spent", symbol: "arrow.down.right", tint: Color.AlertRed, amount: spent))
+
+        if incomeTracking {
+            tiles.append(Tile(side: .income, title: "Income", symbol: "arrow.up.right", tint: Color.IncomeGreen, amount: income))
+        }
+
+        if selection != nil {
+            let moved = overview.transfersNet
+            tiles.append(Tile(side: .transfers, title: "Transfers", symbol: "arrow.left.arrow.right", tint: Self.transferColour, amount: abs(moved), sign: moved < -0.005 ? "−" : (moved > 0.005 ? "+" : "")))
+        }
+
+        return tiles
+    }
+
+    // Two cards share the width; more scroll, each 3/8 of it so the next one peeks in.
+    @ViewBuilder
+    var tileRow: some View {
+        let tiles = tiles
+
+        if tiles.count > 2 {
+            let available = rowWidth > 0 ? rowWidth : UIScreen.main.bounds.width - 32
+            let width = (available * 3 / 8).rounded(.down)
+
+            ScrollViewReader { scroller in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(tiles) { tile in
+                            tileView(tile)
+                                .frame(width: width)
+                                .id(tile.id)
+                        }
+                    }
+                    .modifier(InsightsTileRowLayout())
+                }
+                .modifier(InsightsTileRowScrolling())
+                // A card chosen earlier, past the edge, is brought into view.
+                .onAppear {
+                    if tiles.last?.side == side {
+                        scroller.scrollTo(side.rawValue, anchor: .trailing)
+                    }
+                }
+            }
+            // Bleeds to the screen's edges, starting in line with the cards below.
+            .padding(.horizontal, -16)
+        } else {
+            HStack(spacing: 10) {
+                ForEach(tiles) { tile in
+                    tileView(tile)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    func tileView(_ tile: Tile) -> some View {
+        let selected = tile.side == side
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let iconColour = tile.tint ?? (selected ? Color.PrimaryBackground : Color.PrimaryText)
+        let iconBackground = selected ? Color.PrimaryBackground.opacity(0.18) : (tile.tint ?? Color.PrimaryText).opacity(tile.tint == nil ? 0.08 : 0.18)
+
+        return Button {
+            if !selected {
+                onSide(tile.side)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: tile.symbol)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(iconColour)
+                    .frame(width: 28, height: 28)
+                    .background(iconBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(tile.title)
+                        .font(.app(.footnote, weight: .semibold))
+                        .foregroundColor(selected ? Color.PrimaryBackground.opacity(0.7) : Color.SubtitleText)
+                        .lineLimit(1)
+
+                    InsightsAmountText(amount: tile.amount, sign: tile.sign, formatter: formatter, font: .app(.headline, weight: .bold), colour: selected ? Color.PrimaryBackground : Color.PrimaryText)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? Color.PrimaryText : Color.SettingsBackground, in: shape)
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    // MARK: Chart
+
+    var chartCard: some View {
+        InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                chart
+
+                // Both sides keep to one line; the change label never gives way.
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let footer {
+                        footer
+                            .font(.app(.subheadline, weight: .medium))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    } else {
+                        // Holds the row's height.
+                        Text(verbatim: " ")
+                            .font(.app(.subheadline, weight: .medium))
+                            .accessibilityHidden(true)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    if let footerChange {
+                        footerChange
+                            .layoutPriority(1)
+                    }
+                }
+                .padding(.top, 14)
+
+                if side == .spent || side == .income {
+                    ConversionNote(report: amountReport)
+                        .padding(.top, 4)
+                }
+            }
+            .padding(16)
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: InsightsRowWidthKey.self, value: proxy.size.width)
+            }
+        }
+        .onPreferenceChange(InsightsRowWidthKey.self) { width in
+            if abs(width - rowWidth) > 0.5 {
+                rowWidth = width
+            }
+        }
+    }
+
+    @ViewBuilder
+    var chart: some View {
+        switch side {
+        case .spent, .income:
+            InsightsBarChart(buckets: buckets, average: average, colour: showsIncome ? Color.IncomeGreen : Color.PrimaryText, formatter: formatter) { bucket in
+                onSelect(.bucket(bucket.date, income: showsIncome))
+            }
+            .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
+        case .overview:
+            InsightsNetBarChart(buckets: buckets, values: overview.bars, formatter: formatter)
+                .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
+        case .transfers:
+            InsightsSplitChart(buckets: buckets, incoming: overview.transfersIn, outgoing: overview.transfersOut, formatter: formatter)
+                .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
+        }
+    }
+
+    var footer: Text? {
+        switch side {
+        case .overview:
+            if selection != nil {
+                let moved = overview.endBalance - overview.startBalance
+                return periodChange(signed(moved))
+                    .foregroundColor(moved > 0.005 ? Color.IncomeGreen : Color.SubtitleText)
+            }
+            guard income > 0 else {
+                return Text("No income this period").foregroundColor(Color.SubtitleText)
+            }
+            let percent = Int((abs(net) / income * 100).rounded())
+            return (net >= 0 ? Text("Kept \(percent)% of income") : Text("Spent \(percent)% more than earned"))
+                .foregroundColor(Color.SubtitleText)
+        case .spent, .income:
+            return summary?.foregroundColor(Color.SubtitleText)
+        case .transfers:
+            let incoming = overview.transfersIn.reduce(0, +)
+            let outgoing = overview.transfersOut.reduce(0, +)
+            return Text("\(formatter.rounded(incoming)) in · \(formatter.rounded(outgoing)) out")
+                .foregroundColor(Color.SubtitleText)
+        }
+    }
+
+    var footerChange: InsightsChangeLabel? {
+        switch side {
+        case .overview:
+            guard selection == nil, let netChangePercent else { return nil }
+            return InsightsChangeLabel(percent: netChangePercent, comparison: period.comparisonLabel, increaseIsGood: true)
+        case .spent, .income:
+            guard let changePercent else { return nil }
+            return InsightsChangeLabel(percent: changePercent, comparison: period.comparisonLabel, increaseIsGood: showsIncome)
+        case .transfers:
+            return nil
         }
     }
 
@@ -1074,63 +1359,59 @@ struct InsightsDashboard: View {
         return amount == 0 ? Text("No spending in this period") : nil
     }
 
-    // Pace and comparison share a footer row; either one alone sits beside the title instead. With income
-    // tracking, Net takes the top, so they always go in the footer, which keeps its height on both sides
-    // so the cards below don't shift when switching.
+    func signed(_ amount: Double) -> String {
+        (amount < -0.005 ? "−" : (amount > 0.005 ? "+" : "")) + formatter.string(abs(amount))
+    }
+
+    /// "+$120.00 this month", or "in Nov" for a period that's over.
+    func periodChange(_ amount: String) -> Text {
+        guard period.isCurrent else {
+            return Text("\(amount) in \(period.shortLabel)")
+        }
+        if period.type == 1 {
+            return Text("\(amount) this week")
+        } else if period.type == 3 {
+            return Text("\(amount) this year")
+        } else {
+            return Text("\(amount) this month")
+        }
+    }
+
+    // MARK: Without income tracking
+
+    // Pace and comparison share a footer row; either one alone sits beside the title instead.
     var topCard: some View {
         let summary = summary
         let labelCount = (summary == nil ? 0 : 1) + (changePercent == nil ? 0 : 1)
-        let hasFooter = incomeTotal == nil ? labelCount == 2 : true
+        let hasFooter = labelCount == 2
 
         return InsightsCard {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    if let incomeTotal {
-                        InsightsCardTitle("Net")
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        InsightsCardTitle("Spent")
+                            .layoutPriority(1)
 
-                        InsightsAmountText(amount: abs(net), sign: net < 0 ? "−" : "+", formatter: formatter, font: .app(.largeTitle, weight: .semibold))
+                        Spacer(minLength: 0)
 
-                        HStack(spacing: 10) {
-                            summaryTile(income: true, amount: incomeTotal)
-
-                            summaryTile(income: false, amount: spent)
+                        if !hasFooter {
+                            topLabels(summary: summary)
                         }
-                        // A long amount shrinks to fit; both tiles keep the taller one's height.
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            InsightsCardTitle("Spent")
-                                .layoutPriority(1)
-
-                            Spacer(minLength: 0)
-
-                            if !hasFooter {
-                                topLabels(summary: summary)
-                            }
-                        }
-
-                        InsightsAmountText(amount: amount, formatter: formatter, font: .app(.largeTitle, weight: .semibold))
                     }
+
+                    InsightsAmountText(amount: amount, formatter: formatter, font: .app(.largeTitle, weight: .semibold))
 
                     ConversionNote(report: amountReport)
                 }
 
-                InsightsBarChart(buckets: buckets, average: average, colour: showsIncome ? Color.IncomeGreen : Color.PrimaryText, formatter: formatter) { bucket in
-                    onSelect(.bucket(bucket.date, income: showsIncome))
+                InsightsBarChart(buckets: buckets, average: average, colour: Color.PrimaryText, formatter: formatter) { bucket in
+                    onSelect(.bucket(bucket.date, income: false))
                 }
-                .id("\(period.start.timeIntervalSince1970)-\(showsIncome)")
+                .id("\(period.start.timeIntervalSince1970)-spent")
                 .padding(.top, 12)
 
                 if hasFooter {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        if labelCount == 0 {
-                            // Holds the row's height.
-                            Text(verbatim: " ")
-                                .font(.app(.subheadline, weight: .medium))
-                                .accessibilityHidden(true)
-                        }
-
                         topLabels(summary: summary)
                     }
                     .padding(.top, 14)
@@ -1138,49 +1419,6 @@ struct InsightsDashboard: View {
             }
             .padding(16)
         }
-    }
-
-    /// Income or expenses, side by side under Net, as in Dime 2. The outlined one is what the chart and the cards below
-    /// show; tapping the other shows that instead.
-    func summaryTile(income: Bool, amount: Double) -> some View {
-        let selected = income == showsIncome
-        let tint = income ? Color.IncomeGreen : Color.AlertRed
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-
-        return Button {
-            if !selected {
-                onSwap(income)
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: income ? "arrow.up.right" : "arrow.down.right")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(tint)
-                    .frame(width: 30, height: 30)
-                    .background(tint.opacity(0.23), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(income ? LocalizedStringKey("Income") : LocalizedStringKey("Expenses"))
-                        .font(.app(.caption, weight: .semibold))
-                        .foregroundColor(Color.SubtitleText)
-                        .lineLimit(1)
-
-                    InsightsAmountText(amount: amount, formatter: formatter, font: .app(.title3, weight: .semibold))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(8)
-            .frame(maxHeight: .infinity)
-            .background(Color.PrimaryText.opacity(0.05), in: shape)
-            .overlay {
-                shape.strokeBorder(Color.SubtitleText.opacity(selected ? 0.7 : 0), lineWidth: 1.3)
-            }
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
     @ViewBuilder
@@ -1198,33 +1436,169 @@ struct InsightsDashboard: View {
         }
 
         if let changePercent {
-            InsightsChangeLabel(percent: changePercent, comparison: period.comparisonLabel, increaseIsGood: showsIncome)
+            InsightsChangeLabel(percent: changePercent, comparison: period.comparisonLabel, increaseIsGood: false)
                 .minimumScaleFactor(0.8)
                 .layoutPriority(1)
         }
     }
 
-    var cashFlowCard: some View {
-        Button {
-            onSelect(.cashFlow)
-        } label: {
-            InsightsCard {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Net and income are in the top card.
-                    InsightsCardTitle("Cash flow")
+    // MARK: Net
 
-                    if let cashFlow {
-                        InsightsCashFlowChart(points: cashFlow.points, selected: cashFlow.usesPeriods ? cashFlow.points.count - 1 : nil, formatter: formatter)
-                            .padding(.top, 12)
+    /// Net, by where it ended up: kept in everyday accounts, put into goals, or paid off debts.
+    var whereItWentCard: some View {
+        let parts: [(title: LocalizedStringKey, amount: Double, colour: Color)] = [
+            ("Kept in accounts", overview.kept, Self.keptColour),
+            ("Set Aside", overview.setAside, Self.setAsideColour),
+            ("Paid off debt", overview.paidOff, Self.paidOffColour)
+        ]
+        let positive = parts.filter { $0.amount > 0.005 }
+        let positiveTotal = positive.reduce(0) { $0 + $1.amount }
+
+        return InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                InsightsCardTitle("Where it went")
+
+                if positiveTotal > 0 {
+                    InsightsShareBar(segments: positive.enumerated().map { index, part in
+                        InsightsShareBar.Segment(id: "\(index)", share: part.amount / positiveTotal, colour: part.colour)
+                    })
+                    .padding(.top, 12)
+                }
+
+                VStack(spacing: 12) {
+                    ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                        HStack(spacing: 10) {
+                            Circle()
+                                .fill(part.colour)
+                                .frame(width: 10, height: 10)
+                                .accessibilityHidden(true)
+
+                            Text(part.title)
+                                .font(.app(.body, weight: .medium))
+                                .foregroundColor(Color.PrimaryText)
+                                .lineLimit(1)
+
+                            Spacer(minLength: 8)
+
+                            if part.amount > 0.005, positiveTotal > 0 {
+                                Text(verbatim: "\(Int((part.amount / positiveTotal * 100).rounded()))%")
+                                    .font(.app(.subheadline, weight: .medium))
+                                    .foregroundColor(Color.SubtitleText)
+                                    .lineLimit(1)
+                            }
+
+                            Text(signed(part.amount))
+                                .font(.app(.body, weight: .medium))
+                                .foregroundColor(Color.PrimaryText)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .layoutPriority(1)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
-                .padding(16)
+                .padding(.top, 14)
             }
+            .padding(16)
         }
-        .buttonStyle(InsightsCardButtonStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Cash flow"))
-        .accessibilityAddTraits(.isButton)
+    }
+
+    /// Everyday accounts' balances, and what each moved by.
+    var balancesCard: some View {
+        let total = overview.balances.reduce(0) { $0 + $1.balance }
+        let moved = overview.balances.reduce(0) { $0 + $1.change }
+
+        return InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    InsightsCardTitle("Balances")
+                        .layoutPriority(1)
+
+                    Spacer(minLength: 0)
+
+                    if abs(moved) >= 0.005 {
+                        periodChange(signed(moved))
+                            .font(.app(.subheadline, weight: .medium))
+                            .foregroundColor(moved > 0 ? Color.IncomeGreen : Color.SubtitleText)
+                            .lineLimit(1)
+                    }
+                }
+
+                InsightsAmountText(amount: abs(total), sign: total < -0.005 ? "−" : "", formatter: formatter, font: .app(.title2, weight: .semibold))
+                    .padding(.top, 6)
+
+                VStack(spacing: 12) {
+                    ForEach(overview.balances) { row in
+                        balanceRow(row) {
+                            if abs(row.change) >= 0.005 {
+                                periodChange(signed(row.change))
+                                    .foregroundColor(row.change > 0 ? Color.IncomeGreen : Color.SubtitleText)
+                            } else {
+                                Text("No change")
+                                    .foregroundColor(Color.SubtitleText)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 16)
+            }
+            .padding(16)
+        }
+    }
+
+    /// What went to debts this period, and what each still has left.
+    var debtsCard: some View {
+        InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                InsightsCardTitle("Paid off")
+
+                InsightsAmountText(amount: abs(overview.paidOff), sign: overview.paidOff < -0.005 ? "−" : "", formatter: formatter, font: .app(.title2, weight: .semibold))
+                    .padding(.top, 6)
+
+                VStack(spacing: 12) {
+                    ForEach(overview.debts) { row in
+                        balanceRow(row, amount: signed(row.change)) {
+                            if row.balance < -0.005 {
+                                Text("\(formatter.string(abs(row.balance))) left")
+                                    .foregroundColor(Color.SubtitleText)
+                            } else {
+                                Text("Paid off")
+                                    .foregroundColor(Color.SubtitleText)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 14)
+            }
+            .padding(16)
+        }
+    }
+
+    func balanceRow<Subtitle: View>(_ row: InsightsBalanceRow, amount: String? = nil, @ViewBuilder subtitle: () -> Subtitle) -> some View {
+        HStack(spacing: 12) {
+            InsightsSymbolTile(symbol: row.choice.symbol)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.choice.name)
+                    .font(.app(.body, weight: .medium))
+                    .foregroundColor(Color.PrimaryText)
+                    .lineLimit(1)
+
+                subtitle()
+                    .font(.app(.subheadline, weight: .medium))
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            Text(amount ?? ((row.balance < -0.005 ? "−" : "") + formatter.string(abs(row.balance))))
+                .font(.app(.body, weight: .medium))
+                .foregroundColor(Color.PrimaryText)
+                .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(1)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// What went into goals this period, as a share of income, then each goal.
@@ -1284,6 +1658,135 @@ struct InsightsDashboard: View {
         }
     }
 
+    // MARK: One account
+
+    /// From the balance at the start of the period to the one at its end.
+    var howItMovedCard: some View {
+        InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    InsightsCardTitle("How it moved")
+                        .layoutPriority(1)
+
+                    Spacer(minLength: 0)
+
+                    let moved = overview.endBalance - overview.startBalance
+                    if abs(moved) >= 0.005 {
+                        periodChange(signed(moved))
+                            .font(.app(.subheadline, weight: .medium))
+                            .foregroundColor(moved > 0 ? Color.IncomeGreen : Color.SubtitleText)
+                            .lineLimit(1)
+                    }
+                }
+
+                VStack(spacing: 14) {
+                    movedRow("Starting balance", amount: (overview.startBalance < -0.005 ? "−" : "") + formatter.string(abs(overview.startBalance)), symbol: "minus", tint: nil)
+
+                    if incomeTracking || overview.income > 0.005 {
+                        movedRow("Income", amount: signed(overview.income), symbol: "arrow.up.right", tint: Color.IncomeGreen, amountColour: Color.IncomeGreen)
+                    }
+
+                    movedRow("Spent", amount: signed(-overview.spent), symbol: "arrow.down.right", tint: Color.AlertRed)
+
+                    movedRow("Transfers", amount: signed(overview.transfersNet), symbol: "arrow.left.arrow.right", tint: Self.transferColour)
+                }
+                .padding(.top, 14)
+
+                Divider()
+                    .padding(.vertical, 12)
+
+                movedRow("Ending balance", amount: (overview.endBalance < -0.005 ? "−" : "") + formatter.string(abs(overview.endBalance)), symbol: "equal", tint: nil, bold: true)
+            }
+            .padding(16)
+        }
+    }
+
+    func movedRow(_ title: LocalizedStringKey, amount: String, symbol: String, tint: Color?, amountColour: Color = .PrimaryText, bold: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(tint ?? Color.SubtitleText)
+                .frame(width: 28, height: 28)
+                .background((tint ?? Color.PrimaryText).opacity(tint == nil ? 0.07 : 0.18), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(.app(.body, weight: bold ? .semibold : .medium))
+                .foregroundColor(Color.PrimaryText)
+                .lineLimit(1)
+
+            Spacer(minLength: 8)
+
+            Text(amount)
+                .font(.app(.body, weight: bold ? .bold : .medium))
+                .foregroundColor(amountColour)
+                .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Each transfer in or out of the account, newest first, with the account on its other side.
+    var transfersCard: some View {
+        InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                InsightsCardTitle("Transfers")
+
+                if overview.transfers.isEmpty {
+                    Text("No transfers in this period")
+                        .font(.app(.subheadline, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .padding(.top, 8)
+                } else {
+                    VStack(spacing: 12) {
+                        ForEach(overview.transfers.prefix(20)) { transfer in
+                            transferRow(transfer)
+                        }
+                    }
+                    .padding(.top, 14)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    func transferRow(_ transfer: InsightsTransferRow) -> some View {
+        HStack(spacing: 12) {
+            InsightsSymbolTile(symbol: transfer.other?.symbol ?? "arrow.left.arrow.right")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Group {
+                    if let other = transfer.other {
+                        transfer.amount > 0 ? Text("From \(other.name)") : Text("To \(other.name)")
+                    } else {
+                        Text("Transfer")
+                    }
+                }
+                .font(.app(.body, weight: .medium))
+                .foregroundColor(Color.PrimaryText)
+                .lineLimit(1)
+
+                Text(CachedFormatter.date(template: "dMMM").string(from: transfer.date))
+                    .font(.app(.subheadline, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            Text(signed(transfer.amount))
+                .font(.app(.body, weight: .medium))
+                .foregroundColor(transfer.amount > 0 ? Color.IncomeGreen : Color.PrimaryText)
+                .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Spent and income
+
     var categoriesCard: some View {
         InsightsTappableCard {
             onSelect(.allCategories(income: showsIncome))
@@ -1308,32 +1811,45 @@ struct InsightsDashboard: View {
         }
     }
 
-    static let accountsCardID = "accountsCard"
-    static let setAsideCardID = "setAsideCard"
-
-    // Laid out like Top categories, in greys: the card opens the breakdown, a row opens that account.
+    // Laid out like Top categories, in greys: the card opens the breakdown, a row opens that account. The
+    // breakdown is spending's, so income's card doesn't open one.
+    @ViewBuilder
     var accountsCard: some View {
-        InsightsTappableCard {
-            onSelect(.allAccounts)
-        } content: {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 12) {
-                    InsightsCardTitle("Spending by account")
+        if showsIncome {
+            InsightsCard {
+                accountsContent
+            }
+        } else {
+            InsightsTappableCard {
+                onSelect(.allAccounts)
+            } content: {
+                accountsContent
+            }
+        }
+    }
 
-                    InsightsShareBar(accounts: accountTotals)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 13)
+    var accountsContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                InsightsCardTitle(showsIncome ? "Income by account" : "Spending by account")
 
-                ForEach(accountTotals.prefix(3)) { total in
+                InsightsShareBar(accounts: accountTotals)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 13)
+
+            ForEach(accountTotals.prefix(3)) { total in
+                if showsIncome {
+                    InsightsAccountRow(total: total, formatter: formatter, income: true)
+                } else {
                     InsightsAccountRow(total: total, formatter: formatter) {
                         onSelect(.account(total.account))
                     }
                 }
             }
-            .padding(.bottom, 10)
         }
+        .padding(.bottom, 10)
     }
 
     var largestCard: some View {
@@ -1399,36 +1915,70 @@ struct InsightsDashboard: View {
         }
     }
 
-    init(data: InsightsDashboardData, showsIncome: Bool, incomeTracking: Bool, formatter: InsightsFormatter, onSwap: @escaping (Bool) -> Void, onSelect: @escaping (InsightsRoute) -> Void) {
-        let side = showsIncome ? data.incomeSide ?? data.spentSide : data.spentSide
+    init(data: InsightsDashboardData, side: InsightsSide, incomeTracking: Bool, formatter: InsightsFormatter, onSide: @escaping (InsightsSide) -> Void, onSelect: @escaping (InsightsRoute) -> Void) {
+        let showsIncome = side == .income && data.incomeSide != nil
+        let shown = showsIncome ? data.incomeSide ?? data.spentSide : data.spentSide
         period = data.period
+        self.side = showsIncome || side != .income ? side : .spent
         self.incomeTracking = incomeTracking
         self.formatter = formatter
-        self.onSwap = onSwap
+        self.onSide = onSide
         self.onSelect = onSelect
-        self.showsIncome = showsIncome && data.incomeSide != nil
-        buckets = side.buckets
-        amount = side.amount
-        amountReport = side.amountReport
-        incomeTotal = data.incomeSide?.amount
+        self.showsIncome = showsIncome
+        selection = data.selection
+        buckets = shown.buckets
+        amount = shown.amount
+        amountReport = shown.amountReport
         spent = data.spent
-        average = side.average
+        average = shown.average
         income = data.income
         net = data.net
-        change = side.change
-        projection = side.projection
-        cashFlow = data.cashFlow
+        netChange = data.netChange
+        change = shown.change
+        projection = shown.projection
+        overview = data.overview
         // The data can trail a save by a moment, so a record deleted in it, or synced away, is left out until
         // the totals catch up rather than drawn from a deleted object.
-        categories = side.categories.filter { $0.slice.category?.isGone != true }
-        largest = side.largest.filter { !$0.isGone }
-        recurring = side.recurring.filter { !$0.transaction.isGone }
-        accountTotals = side.accountTotals.filter { total in
+        categories = shown.categories.filter { $0.slice.category?.isGone != true }
+        largest = shown.largest.filter { !$0.isGone }
+        recurring = data.spentSide.recurring.filter { !$0.transaction.isGone }
+        accountTotals = shown.accountTotals.filter { total in
             if case let .account(account) = total.account { return !account.isGone }
             return true
         }
         setAside = data.setAside.map { setAside in
             InsightsSetAside(total: setAside.total, goals: setAside.goals.filter { !$0.account.isGone })
+        }
+    }
+}
+
+private struct InsightsRowWidthKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// The top row's cards snap into place on iOS 17; before it, the row just scrolls.
+private struct InsightsTileRowLayout: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *) {
+            content.scrollTargetLayout()
+        } else {
+            content.padding(.horizontal, 16)
+        }
+    }
+}
+
+private struct InsightsTileRowScrolling: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *) {
+            content
+                .contentMargins(.horizontal, 16, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+        } else {
+            content
         }
     }
 }
@@ -1458,11 +2008,17 @@ struct InsightsDashboardData {
     let spent: Double
     let income: Double
     let net: Double
-    let cashFlow: InsightsCashFlow?
+    /// Net against the last period up to the same point. Nil without income tracking, or when either is not above zero.
+    let netChange: Double?
     let setAside: InsightsSetAside?
+    /// The account Insights shows, or nil for every account.
+    let selection: AccountChoice?
+    /// Net's line and where it went across every account; one account's balance and transfers.
+    let overview: InsightsOverview
 
-    init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, firstDay: Date?, breaksDownByAccount: Bool = false) {
+    init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, firstDay: Date?, breaksDownByAccount: Bool = false, selection: AccountChoice? = nil) {
         self.period = period
+        self.selection = selection
         let accounts = InsightsAccountFilter.predicate(in: dataController)
         let span = Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
 
@@ -1491,7 +2047,7 @@ struct InsightsDashboardData {
             let cutoff = period.isCurrent ? last.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
             let base = insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: .current()).value
             let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true)
-            // Spending by account and recurring charges are about spending, so the income side leaves them out.
+            // Recurring charges are about spending, so the income side leaves them out.
             incomeSide = Side(
                 buckets: InsightsBucket.make(dates: incomeInsights.dates, values: incomeInsights.dateDictionary, type: period.type),
                 amount: incomeInsights.amount,
@@ -1502,18 +2058,206 @@ struct InsightsDashboardData {
                 categories: InsightsCategoryTotal.make(from: items),
                 largest: insightsLargestFirst(items, limit: 3),
                 recurring: [],
-                accountTotals: []
+                accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : []
             )
         } else {
             incomeSide = nil
         }
 
         spent = spentInsights.amount
-        cashFlow = incomeTracking ? InsightsCashFlow.make(dataController, period: period, count: 6, firstDay: firstDay) : nil
-        income = cashFlow?.income ?? 0
+        income = incomeSide?.amount ?? 0
         net = income - spentInsights.amount
+
+        // Net, like income, compares with the last period up to the same point.
+        if incomeTracking {
+            let last = period.shifted(by: -1)
+            let cutoff = period.isCurrent ? last.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
+            let baseIncome = insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: .current()).value
+            let baseSpent = insightsTransactions(dataController, from: last.start, to: cutoff, income: false).total(using: .current()).value
+            let baseNet = baseIncome - baseSpent
+            netChange = baseNet > 0 && net > 0 ? (net - baseNet) / baseNet : nil
+        } else {
+            netChange = nil
+        }
+
+        let buckets = spentSide.buckets
+        let incomeValues = incomeSide?.buckets.map(\.value) ?? []
+        let netPerBucket = buckets.indices.map { index in
+            (index < incomeValues.count ? incomeValues[index] : 0) - buckets[index].value
+        }
+        overview = InsightsOverview.make(dataController, period: period, dates: buckets.map(\.date), netPerBucket: netPerBucket, selection: selection)
         // Across every account only: what moved into goals isn't one account's.
         setAside = InsightsAccountFilter.selection.isEmpty ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
+    }
+}
+
+/// What Insights' top row has selected, kept between launches. Overview is Net across every account and Balance
+/// in one, so the choice carries between them.
+enum InsightsSide: String {
+    case overview
+    case spent
+    case income
+    case transfers
+
+    static let key = "insightsSide"
+
+    /// What a saved choice shows. Without income tracking every account is spending alone, as before; income needs
+    /// income tracking, and transfers one account.
+    static func resolved(_ key: String, incomeTracking: Bool, account: Bool) -> InsightsSide {
+        let side = InsightsSide(rawValue: key) ?? .overview
+        if !incomeTracking, !account {
+            return .spent
+        }
+        if side == .income, !incomeTracking {
+            return .overview
+        }
+        if side == .transfers, !account {
+            return .overview
+        }
+        return side
+    }
+}
+
+/// An account's balance at the end of a period, and how much it moved in it.
+struct InsightsBalanceRow: Identifiable {
+    let choice: AccountChoice
+    let balance: Double
+    let change: Double
+
+    var id: String { choice.key }
+}
+
+/// One transfer in or out of the account Insights shows, with the account on its other side.
+struct InsightsTransferRow: Identifiable {
+    let id: NSManagedObjectID
+    let other: AccountChoice?
+    let date: Date
+    /// Positive came in.
+    let amount: Double
+}
+
+/// Balances in a period. Every transaction, transfers included, counts towards its account's balance, so what
+/// accounts moved by adds up to income less spending: across every account, that's where net went.
+struct InsightsOverview {
+    /// Every account: net so far at the end of each bucket, for buckets up to now; later ones are zero.
+    var bars: [Double] = []
+    // Every account: net's parts, by kind of account.
+    var kept = 0.0
+    var setAside = 0.0
+    var paidOff = 0.0
+    var balances: [InsightsBalanceRow] = []
+    var debts: [InsightsBalanceRow] = []
+    // One account.
+    var startBalance = 0.0
+    var endBalance = 0.0
+    var income = 0.0
+    var spent = 0.0
+    var transfersIn: [Double] = []
+    var transfersOut: [Double] = []
+    var transfers: [InsightsTransferRow] = []
+
+    var transfersNet: Double {
+        transfersIn.reduce(0, +) - transfersOut.reduce(0, +)
+    }
+
+    static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], netPerBucket: [Double], selection: AccountChoice?) -> InsightsOverview {
+        let converter = CurrencyConverter.current()
+        let end = period.queryEnd
+        var overview = InsightsOverview()
+
+        func signed(_ transactions: [Transaction]) -> Double {
+            transactions.total(using: converter, signed: true).value
+        }
+
+        func bucket(of date: Date) -> Int? {
+            guard let first = dates.first, date >= first else { return nil }
+            return dates.lastIndex { $0 <= date }
+        }
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        var predicates = [NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as NSDate)]
+        if let selection {
+            predicates.append(selection.predicate)
+        }
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+        request.relationshipKeyPathsForPrefetching = ["account"]
+        let everything = dataController.results(for: request)
+        let inPeriod = everything.filter { $0.wrappedDate >= period.start }
+
+        guard let selection else {
+            let elapsed = dates.filter { $0 <= end }.count
+            var running = 0.0
+            overview.bars = netPerBucket.enumerated().map { index, value in
+                guard index < elapsed else { return 0 }
+                running += value
+                return running
+            }
+
+            let totals = Dictionary(grouping: everything) { AccountBalancesSummary.key(for: $0) }.mapValues(signed)
+            let changes = Dictionary(grouping: inPeriod) { AccountBalancesSummary.key(for: $0) }.mapValues(signed)
+
+            func row(_ choice: AccountChoice) -> InsightsBalanceRow {
+                InsightsBalanceRow(choice: choice, balance: (totals[choice.key] ?? 0) + (choice.account?.startingBalance ?? 0), change: changes[choice.key] ?? 0)
+            }
+
+            let everyday = ([AccountChoice.main] + dataController.accounts(of: .everyday).map(AccountChoice.account)).map(row)
+            let goals = dataController.accounts(of: .goal).map { row(.account($0)) }
+            let debts = dataController.accounts(of: .debt).map { row(.account($0)) }
+
+            overview.kept = everyday.reduce(0) { $0 + $1.change }
+            overview.setAside = goals.reduce(0) { $0 + $1.change }
+            overview.paidOff = debts.reduce(0) { $0 + $1.change }
+            overview.balances = everyday.filter { abs($0.balance) >= 0.005 || abs($0.change) >= 0.005 }
+            overview.debts = debts.filter { abs($0.change) >= 0.005 || ($0.choice.account?.closedAt == nil && $0.balance < -0.005) }
+            return overview
+        }
+
+        overview.startBalance = signed(everything.filter { $0.wrappedDate < period.start }) + (selection.account?.startingBalance ?? 0)
+        overview.endBalance = signed(everything) + (selection.account?.startingBalance ?? 0)
+
+        overview.transfersIn = Array(repeating: 0.0, count: dates.count)
+        overview.transfersOut = Array(repeating: 0.0, count: dates.count)
+        var legs: [(transaction: Transaction, amount: Double)] = []
+
+        for transaction in inPeriod {
+            let amount = signed([transaction])
+            if transaction.transferID != nil {
+                legs.append((transaction, amount))
+                if let index = bucket(of: transaction.wrappedDate) {
+                    if amount > 0 {
+                        overview.transfersIn[index] += amount
+                    } else {
+                        overview.transfersOut[index] -= amount
+                    }
+                }
+            } else if amount > 0 {
+                overview.income += amount
+            } else {
+                overview.spent -= amount
+            }
+        }
+
+
+        // The account on each transfer's other side.
+        let ids = legs.compactMap(\.transaction.transferID)
+        var others: [UUID: AccountChoice] = [:]
+        if !ids.isEmpty {
+            let otherSide: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+            otherSide.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "%K IN %@", #keyPath(Transaction.transferID), ids as NSArray),
+                NSCompoundPredicate(notPredicateWithSubpredicate: selection.predicate)
+            ])
+            for leg in dataController.results(for: otherSide) {
+                if let id = leg.transferID, others[id] == nil {
+                    others[id] = AccountChoice(leg.account)
+                }
+            }
+        }
+
+        overview.transfers = legs
+            .map { InsightsTransferRow(id: $0.transaction.objectID, other: $0.transaction.transferID.flatMap { others[$0] }, date: $0.transaction.wrappedDate, amount: $0.amount) }
+            .sorted { $0.date > $1.date }
+        return overview
     }
 }
 
@@ -1843,6 +2587,10 @@ struct InsightsShareBar: View {
     private let spacing: CGFloat = 2
     private let height: CGFloat = 14
 
+    init(segments: [Segment]) {
+        self.segments = segments
+    }
+
     init(categories: [InsightsCategoryTotal]) {
         segments = categories.map { Segment(id: $0.id, share: $0.share, colour: $0.slice.tokenColour) }
     }
@@ -1876,6 +2624,8 @@ struct InsightsShareBar: View {
 struct InsightsAccountRow: View {
     let total: InsightsAccountTotal
     let formatter: InsightsFormatter
+    /// A share of income rather than of spending.
+    var income = false
     var action: (() -> Void)?
 
     var share: Int {
@@ -1894,7 +2644,7 @@ struct InsightsAccountRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(total.account.name), \(formatter.string(total.amount)), \(share) percent of spending")
+        .accessibilityLabel(income ? Text("\(total.account.name), \(formatter.string(total.amount)), \(share) percent of income") : Text("\(total.account.name), \(formatter.string(total.amount)), \(share) percent of spending"))
         .accessibilityAddTraits(action != nil ? .isButton : [])
     }
 
@@ -1908,7 +2658,7 @@ struct InsightsAccountRow: View {
                     .foregroundColor(Color.PrimaryText)
                     .lineLimit(1)
 
-                Text("\(share)% of spending")
+                (income ? Text("\(share)% of income") : Text("\(share)% of spending"))
                     .font(.app(.subheadline))
                     .foregroundColor(Color.SubtitleText)
                     .lineLimit(1)
@@ -1923,6 +2673,33 @@ struct InsightsAccountRow: View {
         .padding(.vertical, 4)
         .frame(minHeight: 52)
         .contentShape(Rectangle())
+    }
+}
+
+/// An account's icon on a neutral tile, the size and shape of a category's emoji tile, for rows that list accounts.
+struct InsightsSymbolTile: View {
+    let symbol: String
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.PrimaryText.opacity(0.07))
+
+            // A hidden emoji keeps the tile the same size as a category's.
+            Text("😄")
+                .font(.system(.title3))
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .padding(8)
+                .hidden()
+                .overlay {
+                    AccountIconView(symbol: symbol)
+                        .font(.app(.body, weight: .bold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .foregroundColor(Color.PrimaryText)
+                }
+        }
+        .fixedSize(horizontal: true, vertical: true)
+        .accessibilityHidden(true)
     }
 }
 
@@ -2218,6 +2995,184 @@ struct InsightsBarChart: View {
         .buttonStyle(.plain)
         .disabled(onSelect == nil || bucket.value == 0 || bucket.isFuture)
         .accessibilityLabel("\(bucket.accessibilityDate), \(formatter.string(bucket.value))")
+    }
+}
+
+/// Net so far at each bucket's end: above zero in green, below it in red, on the same empty tracks as spending's chart
+/// so every bucket shows. Zero sits at the bottom until a bucket goes below it.
+struct InsightsNetBarChart: View {
+    let buckets: [InsightsBucket]
+    let values: [Double]
+    let formatter: InsightsFormatter
+
+    @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated: Bool = true
+    @State private var revealed = false
+
+    private let height: CGFloat = 150
+
+    private var spacing: CGFloat {
+        buckets.count > 20 ? 3 : (buckets.count > 8 ? 6 : 10)
+    }
+
+    private var radius: CGFloat {
+        buckets.count > 20 ? 3 : (buckets.count > 8 ? 6 : 8)
+    }
+
+    private var trackOpacity: Double {
+        buckets.count > 20 ? 0.055 : 0.07
+    }
+
+    private var emphasisesCurrent: Bool {
+        buckets.contains(where: \.isCurrent)
+    }
+
+    func value(at index: Int) -> Double {
+        index < values.count ? values[index] : 0
+    }
+
+    var body: some View {
+        // Headroom keeps the tallest bar off the end of its track.
+        let up = max(0, values.max() ?? 0) * 1.1
+        let down = max(0, -(values.min() ?? 0)) * 1.1
+        let scale = up + down > 0 ? up + down : 1
+        let upHeight = up + down > 0 ? height * CGFloat(up / scale) : height
+
+        VStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: spacing) {
+                ForEach(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
+                    bar(bucket, value: value(at: index), index: index, scale: scale, upHeight: upHeight)
+                }
+            }
+            .frame(height: height)
+            .overlay(alignment: .top) {
+                if down > 0 {
+                    Line()
+                        .stroke(Color.SubtitleText.opacity(0.6), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [3, 3]))
+                        .frame(height: 1)
+                        .offset(y: upHeight)
+                        .allowsHitTesting(false)
+                }
+            }
+
+            HStack(spacing: spacing) {
+                ForEach(buckets) { bucket in
+                    Text(bucket.label)
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundColor(bucket.isCurrent ? Color.PrimaryText : Color.SubtitleText)
+                        .fixedSize()
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        // Waits a tick for the first layout to settle, as in InsightsBarChart.
+        .onAppear {
+            DispatchQueue.main.async {
+                revealed = true
+            }
+        }
+    }
+
+    func bar(_ bucket: InsightsBucket, value: Double, index: Int, scale: Double, upHeight: CGFloat) -> some View {
+        let shown = abs(value) >= 0.005
+        let valueHeight = shown ? max(6, height * CGFloat(abs(value) / scale)) : 0
+        let dimmed = emphasisesCurrent && !bucket.isCurrent
+
+        return ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Color.PrimaryText.opacity(bucket.isFuture ? trackOpacity / 2 : trackOpacity))
+
+            if shown {
+                RoundedRectangle(cornerRadius: min(radius, valueHeight / 2), style: .continuous)
+                    .fill((value > 0 ? Color.IncomeGreen : Color.AlertRed).opacity(dimmed ? 0.7 : 1))
+                    .frame(height: revealed || !animated ? valueHeight : 0)
+                    .animation(animated ? .spring(response: 0.55, dampingFraction: 0.85).delay(Double(index) * 0.02) : nil, value: revealed)
+                    // Above zero it grows up from the line; below, down from it.
+                    .frame(height: value > 0 ? upHeight : height - upHeight, alignment: value > 0 ? .bottom : .top)
+                    .offset(y: value > 0 ? 0 : upHeight)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(bucket.accessibilityDate), \(value < 0 ? "−" : "")\(formatter.string(abs(value)))"))
+    }
+}
+
+/// Transfers in above the line and out below it, per bucket.
+struct InsightsSplitChart: View {
+    let buckets: [InsightsBucket]
+    let incoming: [Double]
+    let outgoing: [Double]
+    let formatter: InsightsFormatter
+
+    @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated: Bool = true
+    @State private var revealed = false
+
+    private let half: CGFloat = 74
+
+    private var maxValue: Double {
+        let maximum = max(incoming.max() ?? 0, outgoing.max() ?? 0)
+        return maximum > 0 ? maximum * 1.05 : 1
+    }
+
+    private var spacing: CGFloat {
+        buckets.count > 20 ? 3 : (buckets.count > 8 ? 6 : 10)
+    }
+
+    private var radius: CGFloat {
+        buckets.count > 20 ? 2 : 4
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                HStack(spacing: spacing) {
+                    ForEach(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
+                        VStack(spacing: 2) {
+                            bar(index < incoming.count ? incoming[index] : 0, colour: Color.IncomeGreen, index: index, alignment: .bottom)
+
+                            bar(index < outgoing.count ? outgoing[index] : 0, colour: Color.PrimaryText, index: index, alignment: .top)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(bucket.accessibilityDate) + Text(", ") + Text("\(formatter.string(index < incoming.count ? incoming[index] : 0)) in · \(formatter.string(index < outgoing.count ? outgoing[index] : 0)) out"))
+                    }
+                }
+
+                Rectangle()
+                    .fill(Color.SubtitleText.opacity(0.25))
+                    .frame(height: 1)
+                    .allowsHitTesting(false)
+            }
+            .frame(height: half * 2 + 2)
+
+            HStack(spacing: spacing) {
+                ForEach(buckets) { bucket in
+                    Text(bucket.label)
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundColor(bucket.isCurrent ? Color.PrimaryText : Color.SubtitleText)
+                        .fixedSize()
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .onAppear {
+            DispatchQueue.main.async {
+                revealed = true
+            }
+        }
+    }
+
+    func bar(_ value: Double, colour: Color, index: Int, alignment: Alignment) -> some View {
+        let valueHeight = value > 0 ? max(4, half * value / maxValue) : 0
+
+        return RoundedRectangle(cornerRadius: min(radius, valueHeight / 2), style: .continuous)
+            .fill(colour)
+            .frame(height: revealed || !animated ? valueHeight : 0)
+            .animation(animated ? .spring(response: 0.55, dampingFraction: 0.85).delay(Double(index) * 0.02) : nil, value: revealed)
+            .frame(maxWidth: .infinity, minHeight: half, maxHeight: half, alignment: alignment)
     }
 }
 
