@@ -1109,14 +1109,14 @@ struct InsightsDashboard: View {
     /// Net so far across every account, its running line beside it, and last period's for comparison.
     var netRow: some View {
         summaryRow(title: "Net", amount: net, sign: signOf(net, plus: true), pill: netPill) {
-            InsightsLineChart(values: netLine, previous: previousNetLine, slots: max(buckets.count, previousNetLine.count), includesZero: true)
+            InsightsLineChart(values: netLine, previous: previousNetLine, slots: max(buckets.count + 1, previousNetLine.count), includesZero: true)
         }
     }
 
     /// One account's balance at the end of the period, and how it moved through it.
     var balanceRow: some View {
         summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill) {
-            InsightsLineChart(values: overview.balanceLine, previous: [], slots: buckets.count, includesZero: false)
+            InsightsLineChart(values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
         }
     }
 
@@ -1267,16 +1267,8 @@ struct InsightsDashboard: View {
             guard !overview.transfers.isEmpty else {
                 return InsightsPill(text: noneText, tone: .neutral)
             }
-            let incoming = overview.transfersIn.reduce(0, +)
-            let outgoing = overview.transfersOut.reduce(0, +)
-            var parts: [String] = []
-            if incoming >= 0.005 {
-                parts.append("+" + formatter.compact(incoming))
-            }
-            if outgoing >= 0.005 {
-                parts.append("−" + formatter.compact(outgoing))
-            }
-            return InsightsPill(text: Text(verbatim: parts.joined(separator: " ")), tone: .neutral, accessibility: Text("\(formatter.string(incoming)) in · \(formatter.string(outgoing)) out"))
+            // The total is on the card already, so this says how many made it.
+            return InsightsPill(text: Text("\(overview.transfers.count) transactions"), tone: .neutral)
         case .spent, .income:
             let figures = side == .income ? incomeSide ?? spentSide : spentSide
             if figures.amount < 0.005 {
@@ -1744,7 +1736,7 @@ struct InsightsDashboardData {
     let net: Double
     /// Net in the last period up to the same point. Nil without income tracking, or when nothing was logged then.
     let previousNet: Double?
-    /// Every account: net so far at the end of each bucket, up to now.
+    /// Every account: zero, then net so far at the end of each bucket, up to now.
     let netLine: [Double]
     /// Every account: the same across the whole of the last period, to compare with.
     let previousNetLine: [Double]
@@ -1821,14 +1813,14 @@ struct InsightsDashboardData {
         if incomeTracking, selection == nil, let incomeSide {
             let end = period.queryEnd
             var running = 0.0
-            netLine = zip(spentSide.buckets, incomeSide.buckets).filter { $0.0.date <= end }.map { spent, income in
+            netLine = [0] + zip(spentSide.buckets, incomeSide.buckets).filter { $0.0.date <= end }.map { spent, income in
                 running += income.value - spent.value
                 return running
             }
 
             let lastIncome = dataController.getInsights(type: period.type, date: last.start, income: true, accounts: accounts)
             running = 0
-            previousNetLine = lastSpent.dates.map { date in
+            previousNetLine = [0] + lastSpent.dates.map { date in
                 running += (lastIncome.dateDictionary[date] ?? 0) - (lastSpent.dateDictionary[date] ?? 0)
                 return running
             }
@@ -1879,7 +1871,7 @@ struct InsightsTransferRow: Identifiable {
 struct InsightsOverview {
     var startBalance = 0.0
     var endBalance = 0.0
-    /// The balance at the end of each bucket, for buckets up to now.
+    /// The balance at the start of the period, then at the end of each bucket up to now.
     var balanceLine: [Double] = []
     var transfersIn: [Double] = []
     var transfersOut: [Double] = []
@@ -1941,7 +1933,7 @@ struct InsightsOverview {
         }
 
         var running = overview.startBalance
-        overview.balanceLine = zip(dates, moved).filter { $0.0 <= end }.map { _, amount in
+        overview.balanceLine = [overview.startBalance] + zip(dates, moved).filter { $0.0 <= end }.map { _, amount in
             running += amount
             return running
         }
@@ -2345,8 +2337,8 @@ struct InsightsPill: View {
 }
 
 /// A running total as a line: in the text colour above zero and red below it, ending on a dot, over the last
-/// period's line dotted in grey. Each value is a bucket; `slots` is how many the period has, so a period in
-/// progress stops part of the way across.
+/// period's line dotted in grey. The first value is the period's start and each after it a bucket's end; `slots`
+/// is how many points the whole period has, so a period in progress stops part of the way across.
 struct InsightsLineChart: View {
     let values: [Double]
     let previous: [Double]
@@ -2366,9 +2358,12 @@ struct InsightsLineChart: View {
             let all: [Double] = values + previous + (includesZero ? [0.0] : [])
             let rawHigh = all.max() ?? 0
             let rawLow = all.min() ?? 0
-            // A flat line sits in the middle.
-            let high = rawHigh > rawLow ? rawHigh : rawHigh + 1
-            let low = rawHigh > rawLow ? rawLow : rawLow - 1
+            // A balance's line spans at least a third of its size, so a small move isn't drawn as a cliff; a flat
+            // line sits in the middle.
+            let least = includesZero ? 0 : max(abs(rawHigh), abs(rawLow)) / 3
+            let widen = max(least - (rawHigh - rawLow), rawHigh > rawLow ? 0 : 2) / 2
+            let high = rawHigh + widen
+            let low = rawLow - widen
             let count = max(slots, values.count, previous.count, 2)
 
             let x = { (index: Int) -> CGFloat in
@@ -2379,8 +2374,9 @@ struct InsightsLineChart: View {
             }
             let zeroY = min(max(y(0), 0), size.height)
             let showsZero = includesZero || (low < 0 && high > 0)
-            // Red below zero, only where zero is drawn: a balance that's always below it isn't alarming.
-            let redFrom: CGFloat = showsZero ? zeroY : size.height
+            // Red below zero, only where zero is drawn: a balance that's always below it isn't alarming. A line
+            // lying on zero stays in the text colour.
+            let redFrom: CGFloat = showsZero ? min(zeroY + 1.5, size.height) : size.height
             let line = polyline(values, x: x, y: y)
             let lastValue = values.last ?? 0
             let lastPoint = CGPoint(x: x(max(values.count - 1, 0)), y: y(lastValue))
