@@ -1124,3 +1124,9 @@
 "No transfers in this period" = "Brak przelewów w tym okresie";
 "%@, %@, %lld percent of income" = "%@, %@, %lld procent przychodów";
 "No change" = "Bez zmian";
+"None last week" = "Nic w zeszłym tygodniu";
+"None last month" = "Nic w zeszłym miesiącu";
+"None last year" = "Nic w zeszłym roku";
+"Same as last week" = "Tak jak w zeszłym tygodniu";
+"Same as last month" = "Tak jak w zeszłym miesiącu";
+"Same as last year" = "Tak jak w zeszłym roku";

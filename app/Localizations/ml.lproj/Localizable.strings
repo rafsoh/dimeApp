@@ -1122,3 +1122,9 @@
 "No transfers in this period" = "ഈ കാലയളവിൽ ട്രാൻസ്ഫറുകളില്ല";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, വരുമാനത്തിന്റെ %3$lld ശതമാനം";
 "No change" = "മാറ്റമില്ല";
+"None last week" = "കഴിഞ്ഞ ആഴ്ച ഒന്നുമില്ല";
+"None last month" = "കഴിഞ്ഞ മാസം ഒന്നുമില്ല";
+"None last year" = "കഴിഞ്ഞ വർഷം ഒന്നുമില്ല";
+"Same as last week" = "കഴിഞ്ഞ ആഴ്ചയിലേതുപോലെ";
+"Same as last month" = "കഴിഞ്ഞ മാസത്തേതുപോലെ";
+"Same as last year" = "കഴിഞ്ഞ വർഷത്തേതുപോലെ";

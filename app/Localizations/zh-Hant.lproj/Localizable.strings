@@ -1123,3 +1123,9 @@
 "No transfers in this period" = "此期間沒有轉帳";
 "%@, %@, %lld percent of income" = "%1$@，%2$@，佔收入的%3$lld%%";
 "No change" = "無變化";
+"None last week" = "上週無";
+"None last month" = "上月無";
+"None last year" = "去年無";
+"Same as last week" = "與上週持平";
+"Same as last month" = "與上月持平";
+"Same as last year" = "與去年持平";

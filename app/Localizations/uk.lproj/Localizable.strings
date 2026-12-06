@@ -1125,3 +1125,9 @@
 "No transfers in this period" = "Немає переказів за цей період";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld відсотків доходу";
 "No change" = "Без змін";
+"None last week" = "Не було минулого тижня";
+"None last month" = "Не було минулого місяця";
+"None last year" = "Не було минулого року";
+"Same as last week" = "Як минулого тижня";
+"Same as last month" = "Як минулого місяця";
+"Same as last year" = "Як минулого року";

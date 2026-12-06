@@ -1125,3 +1125,9 @@
 "No transfers in this period" = "No transfers in this period";
 "%@, %@, %lld percent of income" = "%@, %@, %lld percent of income";
 "No change" = "No change";
+"None last week" = "None last week";
+"None last month" = "None last month";
+"None last year" = "None last year";
+"Same as last week" = "Same as last week";
+"Same as last month" = "Same as last month";
+"Same as last year" = "Same as last year";

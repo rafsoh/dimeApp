@@ -1124,3 +1124,9 @@
 "No transfers in this period" = "Ebben az időszakban nincs átutalás";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, a bevétel %3$lld százaléka";
 "No change" = "Nincs változás";
+"None last week" = "Múlt héten semmi";
+"None last month" = "Múlt hónapban semmi";
+"None last year" = "Tavaly semmi";
+"Same as last week" = "Mint múlt héten";
+"Same as last month" = "Mint múlt hónapban";
+"Same as last year" = "Mint tavaly";

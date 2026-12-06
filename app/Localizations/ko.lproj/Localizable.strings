@@ -1123,3 +1123,9 @@
 "No transfers in this period" = "이 기간에 이체 없음";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, 수입의 %3$lld%%";
 "No change" = "변동 없음";
+"None last week" = "지난주 없음";
+"None last month" = "지난달 없음";
+"None last year" = "작년 없음";
+"Same as last week" = "지난주와 같음";
+"Same as last month" = "지난달과 같음";
+"Same as last year" = "작년과 같음";

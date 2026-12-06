@@ -1123,3 +1123,9 @@
 "No transfers in this period" = "Ei siirtoja tällä jaksolla";
 "%@, %@, %lld percent of income" = "%@, %@, %lld prosenttia tuloista";
 "No change" = "Ei muutosta";
+"None last week" = "Ei mitään viime viikolla";
+"None last month" = "Ei mitään viime kuussa";
+"None last year" = "Ei mitään viime vuonna";
+"Same as last week" = "Sama kuin viime viikolla";
+"Same as last month" = "Sama kuin viime kuussa";
+"Same as last year" = "Sama kuin viime vuonna";

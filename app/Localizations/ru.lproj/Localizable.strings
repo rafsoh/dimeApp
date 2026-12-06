@@ -1127,3 +1127,9 @@
 "No transfers in this period" = "Нет переводов за этот период";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld%% дохода";
 "No change" = "Без изменений";
+"None last week" = "Не было на прошлой неделе";
+"None last month" = "Не было в прошлом месяце";
+"None last year" = "Не было в прошлом году";
+"Same as last week" = "Как на прошлой неделе";
+"Same as last month" = "Как в прошлом месяце";
+"Same as last year" = "Как в прошлом году";

@@ -1125,3 +1125,9 @@
 "No transfers in this period" = "لا توجد تحويلات في هذه الفترة";
 "%@, %@, %lld percent of income" = "%@، %@، %lld بالمئة من الدخل";
 "No change" = "لا تغيير";
+"None last week" = "لا شيء الأسبوع الماضي";
+"None last month" = "لا شيء الشهر الماضي";
+"None last year" = "لا شيء العام الماضي";
+"Same as last week" = "مثل الأسبوع الماضي";
+"Same as last month" = "مثل الشهر الماضي";
+"Same as last year" = "مثل العام الماضي";

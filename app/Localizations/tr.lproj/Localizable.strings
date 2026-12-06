@@ -1123,3 +1123,9 @@
 "No transfers in this period" = "Bu dönemde transfer yok";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, gelirin %%%3$lld kadarı";
 "No change" = "Değişiklik yok";
+"None last week" = "Geçen hafta yok";
+"None last month" = "Geçen ay yok";
+"None last year" = "Geçen yıl yok";
+"Same as last week" = "Geçen haftayla aynı";
+"Same as last month" = "Geçen ayla aynı";
+"Same as last year" = "Geçen yılla aynı";

@@ -1125,3 +1125,9 @@
 "No transfers in this period" = "ไม่มีรายการโอนในช่วงนี้";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld เปอร์เซ็นต์ของรายรับ";
 "No change" = "ไม่มีการเปลี่ยนแปลง";
+"None last week" = "สัปดาห์ที่แล้วไม่มี";
+"None last month" = "เดือนที่แล้วไม่มี";
+"None last year" = "ปีที่แล้วไม่มี";
+"Same as last week" = "เท่ากับสัปดาห์ที่แล้ว";
+"Same as last month" = "เท่ากับเดือนที่แล้ว";
+"Same as last year" = "เท่ากับปีที่แล้ว";

@@ -1122,3 +1122,9 @@
 "No transfers in this period" = "Geen overboekingen in deze periode";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld procent van inkomen";
 "No change" = "Geen verandering";
+"None last week" = "Geen vorige week";
+"None last month" = "Geen vorige maand";
+"None last year" = "Geen vorig jaar";
+"Same as last week" = "Gelijk aan vorige week";
+"Same as last month" = "Gelijk aan vorige maand";
+"Same as last year" = "Gelijk aan vorig jaar";

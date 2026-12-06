@@ -1122,3 +1122,9 @@
 "No transfers in this period" = "ಈ ಅವಧಿಯಲ್ಲಿ ವರ್ಗಾವಣೆಗಳಿಲ್ಲ";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, ಆದಾಯದ %3$lld ಶೇಕಡಾ";
 "No change" = "ಯಾವುದೇ ಬದಲಾವಣೆ ಇಲ್ಲ";
+"None last week" = "ಕಳೆದ ವಾರ ಏನೂ ಇಲ್ಲ";
+"None last month" = "ಕಳೆದ ತಿಂಗಳು ಏನೂ ಇಲ್ಲ";
+"None last year" = "ಕಳೆದ ವರ್ಷ ಏನೂ ಇಲ್ಲ";
+"Same as last week" = "ಕಳೆದ ವಾರದಷ್ಟೇ";
+"Same as last month" = "ಕಳೆದ ತಿಂಗಳಷ್ಟೇ";
+"Same as last year" = "ಕಳೆದ ವರ್ಷದಷ್ಟೇ";

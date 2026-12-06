@@ -1122,3 +1122,9 @@
 "No transfers in this period" = "ଏହି ଅବଧିରେ କୌଣସି ଟ୍ରାନ୍ସଫର୍ ନାହିଁ";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, ଆୟର %3$lld ପ୍ରତିଶତ";
 "No change" = "କୌଣସି ପରିବର୍ତ୍ତନ ନାହିଁ";
+"None last week" = "ଗତ ସପ୍ତାହରେ କିଛି ନାହିଁ";
+"None last month" = "ଗତ ମାସରେ କିଛି ନାହିଁ";
+"None last year" = "ଗତ ବର୍ଷ କିଛି ନାହିଁ";
+"Same as last week" = "ଗତ ସପ୍ତାହ ପରି";
+"Same as last month" = "ଗତ ମାସ ପରି";
+"Same as last year" = "ଗତ ବର୍ଷ ପରି";

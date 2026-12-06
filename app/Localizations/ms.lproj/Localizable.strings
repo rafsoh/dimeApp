@@ -1125,3 +1125,9 @@
 "No transfers in this period" = "Tiada pindahan dalam tempoh ini";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld peratus pendapatan";
 "No change" = "Tiada perubahan";
+"None last week" = "Tiada minggu lepas";
+"None last month" = "Tiada bulan lepas";
+"None last year" = "Tiada tahun lepas";
+"Same as last week" = "Sama seperti minggu lepas";
+"Same as last month" = "Sama seperti bulan lepas";
+"Same as last year" = "Sama seperti tahun lepas";

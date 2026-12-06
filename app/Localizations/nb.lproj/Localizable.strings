@@ -1125,3 +1125,9 @@
 "No transfers in this period" = "Ingen overføringer i denne perioden";
 "%@, %@, %lld percent of income" = "%@, %@, %lld prosent av inntekten";
 "No change" = "Ingen endring";
+"None last week" = "Ingen forrige uke";
+"None last month" = "Ingen forrige måned";
+"None last year" = "Ingen i fjor";
+"Same as last week" = "Som forrige uke";
+"Same as last month" = "Som forrige måned";
+"Same as last year" = "Som i fjor";
