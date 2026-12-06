@@ -1059,7 +1059,10 @@ struct InsightsDashboard: View {
             if hasTiles {
                 tileRow
 
-                chartCard
+                // An account's balance has no chart: How it moved tells it from start to end.
+                if side != .overview || selection == nil {
+                    chartCard
+                }
             } else {
                 topCard
             }
@@ -1652,7 +1655,20 @@ struct InsightsDashboard: View {
     var howItMovedCard: some View {
         InsightsCard {
             VStack(alignment: .leading, spacing: 0) {
-                InsightsCardTitle("How it moved")
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    InsightsCardTitle("How it moved")
+                        .layoutPriority(1)
+
+                    Spacer(minLength: 0)
+
+                    let moved = overview.endBalance - overview.startBalance
+                    if abs(moved) >= 0.005 {
+                        periodChange(signed(moved))
+                            .font(.app(.subheadline, weight: .medium))
+                            .foregroundColor(moved > 0 ? Color.IncomeGreen : Color.SubtitleText)
+                            .lineLimit(1)
+                    }
+                }
 
                 VStack(spacing: 14) {
                     movedRow("Starting balance", amount: (overview.startBalance < -0.005 ? "−" : "") + formatter.string(abs(overview.startBalance)), symbol: "minus", tint: nil)
@@ -2114,7 +2130,7 @@ struct InsightsTransferRow: Identifiable {
 /// Balances in a period. Every transaction, transfers included, counts towards its account's balance, so what
 /// accounts moved by adds up to income less spending: across every account, that's where net went.
 struct InsightsOverview {
-    /// One value per bucket: net across every account, or what the account moved by.
+    /// Every account: net so far at the end of each bucket, for buckets up to now; later ones are zero.
     var bars: [Double] = []
     // Every account: net's parts, by kind of account.
     var kept = 0.0
@@ -2160,7 +2176,13 @@ struct InsightsOverview {
         let inPeriod = everything.filter { $0.wrappedDate >= period.start }
 
         guard let selection else {
-            overview.bars = netPerBucket
+            let elapsed = dates.filter { $0 <= end }.count
+            var running = 0.0
+            overview.bars = netPerBucket.enumerated().map { index, value in
+                guard index < elapsed else { return 0 }
+                running += value
+                return running
+            }
 
             let totals = Dictionary(grouping: everything) { AccountBalancesSummary.key(for: $0) }.mapValues(signed)
             let changes = Dictionary(grouping: inPeriod) { AccountBalancesSummary.key(for: $0) }.mapValues(signed)
@@ -2184,17 +2206,12 @@ struct InsightsOverview {
         overview.startBalance = signed(everything.filter { $0.wrappedDate < period.start }) + (selection.account?.startingBalance ?? 0)
         overview.endBalance = signed(everything) + (selection.account?.startingBalance ?? 0)
 
-        var moved = Array(repeating: 0.0, count: dates.count)
         overview.transfersIn = Array(repeating: 0.0, count: dates.count)
         overview.transfersOut = Array(repeating: 0.0, count: dates.count)
         var legs: [(transaction: Transaction, amount: Double)] = []
 
         for transaction in inPeriod {
             let amount = signed([transaction])
-            if let index = bucket(of: transaction.wrappedDate) {
-                moved[index] += amount
-            }
-
             if transaction.transferID != nil {
                 legs.append((transaction, amount))
                 if let index = bucket(of: transaction.wrappedDate) {
@@ -2211,7 +2228,6 @@ struct InsightsOverview {
             }
         }
 
-        overview.bars = moved
 
         // The account on each transfer's other side.
         let ids = legs.compactMap(\.transaction.transferID)
@@ -2973,8 +2989,8 @@ struct InsightsBarChart: View {
     }
 }
 
-/// Net, or what an account moved by, per bucket: above zero in green, below it in red, on the same empty tracks as
-/// spending's chart so every bucket shows. Zero sits at the bottom until a bucket goes below it.
+/// Net so far at each bucket's end: above zero in green, below it in red, on the same empty tracks as spending's chart
+/// so every bucket shows. Zero sits at the bottom until a bucket goes below it.
 struct InsightsNetBarChart: View {
     let buckets: [InsightsBucket]
     let values: [Double]
