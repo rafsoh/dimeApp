@@ -1175,16 +1175,25 @@ struct InsightsDashboard: View {
             let available = rowWidth > 0 ? rowWidth : UIScreen.main.bounds.width - 32
             let width = (available * 3 / 8).rounded(.down)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(tiles) { tile in
-                        tileView(tile)
-                            .frame(width: width)
+            ScrollViewReader { scroller in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(tiles) { tile in
+                            tileView(tile)
+                                .frame(width: width)
+                                .id(tile.id)
+                        }
+                    }
+                    .modifier(InsightsTileRowLayout())
+                }
+                .modifier(InsightsTileRowScrolling())
+                // A card chosen earlier, past the edge, is brought into view.
+                .onAppear {
+                    if tiles.last?.side == side {
+                        scroller.scrollTo(side.rawValue, anchor: .trailing)
                     }
                 }
-                .modifier(InsightsTileRowLayout())
             }
-            .modifier(InsightsTileRowScrolling())
             // Bleeds to the screen's edges, starting in line with the cards below.
             .padding(.horizontal, -16)
         } else {
