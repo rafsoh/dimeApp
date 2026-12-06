@@ -1121,3 +1121,4 @@
 "%@ in %@" = "%2$@ માં %1$@";
 "No transfers in this period" = "આ સમયગાળામાં કોઈ ટ્રાન્સફર નથી";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, આવકના %3$lld ટકા";
+"No change" = "કોઈ ફેરફાર નથી";

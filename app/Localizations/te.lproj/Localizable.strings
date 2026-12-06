@@ -1123,3 +1123,4 @@
 "%@ in %@" = "%2$@ లో %1$@";
 "No transfers in this period" = "ఈ కాలంలో బదిలీలు లేవు";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, ఆదాయంలో %3$lld శాతం";
+"No change" = "మార్పు లేదు";

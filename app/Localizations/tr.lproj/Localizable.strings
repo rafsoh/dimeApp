@@ -1122,3 +1122,4 @@
 "%@ in %@" = "%2$@ içinde %1$@";
 "No transfers in this period" = "Bu dönemde transfer yok";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, gelirin %%%3$lld kadarı";
+"No change" = "Değişiklik yok";

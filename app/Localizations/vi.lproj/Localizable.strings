@@ -1124,3 +1124,4 @@
 "%@ in %@" = "%@ trong %@";
 "No transfers in this period" = "Không có chuyển khoản trong kỳ này";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld phần trăm thu nhập";
+"No change" = "Không thay đổi";

@@ -1124,3 +1124,4 @@
 "%@ in %@" = "%@ pada %@";
 "No transfers in this period" = "Tiada pindahan dalam tempoh ini";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld peratus pendapatan";
+"No change" = "Tiada perubahan";

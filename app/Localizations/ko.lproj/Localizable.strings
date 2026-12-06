@@ -1122,3 +1122,4 @@
 "%@ in %@" = "%2$@ %1$@";
 "No transfers in this period" = "이 기간에 이체 없음";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, 수입의 %3$lld%%";
+"No change" = "변동 없음";

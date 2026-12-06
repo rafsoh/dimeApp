@@ -1122,3 +1122,4 @@
 "%@ in %@" = "%@ – %@";
 "No transfers in this period" = "Ei siirtoja tällä jaksolla";
 "%@, %@, %lld percent of income" = "%@, %@, %lld prosenttia tuloista";
+"No change" = "Ei muutosta";

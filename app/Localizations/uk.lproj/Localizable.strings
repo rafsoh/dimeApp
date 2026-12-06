@@ -1124,3 +1124,4 @@
 "%@ in %@" = "%@ у %@";
 "No transfers in this period" = "Немає переказів за цей період";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld відсотків доходу";
+"No change" = "Без змін";

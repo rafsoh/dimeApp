@@ -1122,3 +1122,4 @@
 "%@ in %@" = "%2$@ %1$@";
 "No transfers in this period" = "此期间没有转账";
 "%@, %@, %lld percent of income" = "%1$@，%2$@，占收入的%3$lld%%";
+"No change" = "无变化";

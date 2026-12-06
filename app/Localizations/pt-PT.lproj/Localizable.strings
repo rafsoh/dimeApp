@@ -1124,3 +1124,4 @@
 "%@ in %@" = "%@ em %@";
 "No transfers in this period" = "Nenhuma transferência neste período";
 "%@, %@, %lld percent of income" = "%@, %@, %lld por cento dos rendimentos";
+"No change" = "Sem alteração";

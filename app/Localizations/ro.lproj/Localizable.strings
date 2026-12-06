@@ -1124,3 +1124,4 @@
 "%@ in %@" = "%@ în %@";
 "No transfers in this period" = "Niciun transfer în această perioadă";
 "%@, %@, %lld percent of income" = "%@, %@, %lld la sută din venit";
+"No change" = "Nicio schimbare";

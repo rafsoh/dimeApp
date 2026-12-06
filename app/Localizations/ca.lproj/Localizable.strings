@@ -1125,3 +1125,4 @@
 "%@ in %@" = "%@ a %@";
 "No transfers in this period" = "No hi ha transferències en aquest període";
 "%@, %@, %lld percent of income" = "%@, %@, %lld per cent dels ingressos";
+"No change" = "Sense canvis";

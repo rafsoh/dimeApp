@@ -1124,3 +1124,4 @@
 "%@ in %@" = "%@ v %@";
 "No transfers in this period" = "V tomto období žiadne prevody";
 "%@, %@, %lld percent of income" = "%@, %@, %lld percent príjmov";
+"No change" = "Bez zmeny";

@@ -1292,7 +1292,7 @@ struct InsightsDashboard: View {
             }
             .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
         case .overview:
-            InsightsLineChart(values: overview.line, buckets: buckets, formatter: formatter)
+            InsightsNetBarChart(buckets: buckets, values: overview.bars, formatter: formatter)
                 .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
         case .transfers:
             InsightsSplitChart(buckets: buckets, incoming: overview.transfersIn, outgoing: overview.transfersOut, formatter: formatter)
@@ -1522,11 +1522,14 @@ struct InsightsDashboard: View {
                             if abs(row.change) >= 0.005 {
                                 periodChange(signed(row.change))
                                     .foregroundColor(row.change > 0 ? Color.IncomeGreen : Color.SubtitleText)
+                            } else {
+                                Text("No change")
+                                    .foregroundColor(Color.SubtitleText)
                             }
                         }
                     }
                 }
-                .padding(.top, 14)
+                .padding(.top, 16)
             }
             .padding(16)
         }
@@ -1547,6 +1550,9 @@ struct InsightsDashboard: View {
                             if row.balance < -0.005 {
                                 Text("\(formatter.string(abs(row.balance))) left")
                                     .foregroundColor(Color.SubtitleText)
+                            } else {
+                                Text("Paid off")
+                                    .foregroundColor(Color.SubtitleText)
                             }
                         }
                     }
@@ -1558,14 +1564,10 @@ struct InsightsDashboard: View {
     }
 
     func balanceRow<Subtitle: View>(_ row: InsightsBalanceRow, amount: String? = nil, @ViewBuilder subtitle: () -> Subtitle) -> some View {
-        HStack(spacing: 10) {
-            AccountIconView(symbol: row.choice.symbol)
-                .font(.app(.body, weight: .semibold))
-                .foregroundColor(Color.SubtitleText)
-                .frame(width: 24)
-                .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            InsightsSymbolTile(symbol: row.choice.symbol)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(row.choice.name)
                     .font(.app(.body, weight: .medium))
                     .foregroundColor(Color.PrimaryText)
@@ -1726,14 +1728,10 @@ struct InsightsDashboard: View {
     }
 
     func transferRow(_ transfer: InsightsTransferRow) -> some View {
-        HStack(spacing: 10) {
-            AccountIconView(symbol: transfer.other?.symbol ?? "arrow.left.arrow.right")
-                .font(.app(.body, weight: .semibold))
-                .foregroundColor(Color.SubtitleText)
-                .frame(width: 24)
-                .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            InsightsSymbolTile(symbol: transfer.other?.symbol ?? "arrow.left.arrow.right")
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Group {
                     if let other = transfer.other {
                         transfer.amount > 0 ? Text("From \(other.name)") : Text("To \(other.name)")
@@ -2117,8 +2115,8 @@ struct InsightsTransferRow: Identifiable {
 /// Balances in a period. Every transaction, transfers included, counts towards its account's balance, so what
 /// accounts moved by adds up to income less spending: across every account, that's where net went.
 struct InsightsOverview {
-    /// One value per bucket up to now: net so far across every account, or the account's balance at the bucket's end.
-    var line: [Double] = []
+    /// One value per bucket: net across every account, or what the account moved by.
+    var bars: [Double] = []
     // Every account: net's parts, by kind of account.
     var kept = 0.0
     var setAside = 0.0
@@ -2141,7 +2139,6 @@ struct InsightsOverview {
     static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], netPerBucket: [Double], selection: AccountChoice?) -> InsightsOverview {
         let converter = CurrencyConverter.current()
         let end = period.queryEnd
-        let elapsed = dates.filter { $0 <= end }.count
         var overview = InsightsOverview()
 
         func signed(_ transactions: [Transaction]) -> Double {
@@ -2164,11 +2161,7 @@ struct InsightsOverview {
         let inPeriod = everything.filter { $0.wrappedDate >= period.start }
 
         guard let selection else {
-            var running = 0.0
-            overview.line = netPerBucket.prefix(elapsed).map { value in
-                running += value
-                return running
-            }
+            overview.bars = netPerBucket
 
             let totals = Dictionary(grouping: everything) { AccountBalancesSummary.key(for: $0) }.mapValues(signed)
             let changes = Dictionary(grouping: inPeriod) { AccountBalancesSummary.key(for: $0) }.mapValues(signed)
@@ -2219,11 +2212,7 @@ struct InsightsOverview {
             }
         }
 
-        var running = overview.startBalance
-        overview.line = moved.prefix(elapsed).map { value in
-            running += value
-            return running
-        }
+        overview.bars = moved
 
         // The account on each transfer's other side.
         let ids = legs.compactMap(\.transaction.transferID)
@@ -2663,6 +2652,33 @@ struct InsightsAccountRow: View {
     }
 }
 
+/// An account's icon on a neutral tile, the size and shape of a category's emoji tile, for rows that list accounts.
+struct InsightsSymbolTile: View {
+    let symbol: String
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.PrimaryText.opacity(0.07))
+
+            // A hidden emoji keeps the tile the same size as a category's.
+            Text("😄")
+                .font(.system(.title3))
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .padding(8)
+                .hidden()
+                .overlay {
+                    AccountIconView(symbol: symbol)
+                        .font(.app(.body, weight: .bold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .foregroundColor(Color.PrimaryText)
+                }
+        }
+        .fixedSize(horizontal: true, vertical: true)
+        .accessibilityHidden(true)
+    }
+}
+
 /// The account's icon on its grey, the size and shape of a category's emoji tile.
 struct InsightsAccountTile: View {
     let total: InsightsAccountTotal
@@ -2958,76 +2974,63 @@ struct InsightsBarChart: View {
     }
 }
 
-/// Net so far, or a balance, through the period: one point per bucket up to now, over the bar chart's labels.
-struct InsightsLineChart: View {
-    /// One per elapsed bucket.
-    let values: [Double]
+/// Net, or what an account moved by, per bucket: above zero in green, below it in red, on the same empty tracks as
+/// spending's chart so every bucket shows. Zero sits at the bottom until a bucket goes below it.
+struct InsightsNetBarChart: View {
     let buckets: [InsightsBucket]
+    let values: [Double]
     let formatter: InsightsFormatter
 
     @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated: Bool = true
     @State private var revealed = false
 
     private let height: CGFloat = 150
-    private let inset: CGFloat = 6
 
-    var colour: Color {
-        (values.last ?? 0) < 0 ? Color.AlertRed : Color.IncomeGreen
+    private var spacing: CGFloat {
+        buckets.count > 20 ? 3 : (buckets.count > 8 ? 6 : 10)
+    }
+
+    private var radius: CGFloat {
+        buckets.count > 20 ? 3 : (buckets.count > 8 ? 6 : 8)
+    }
+
+    private var trackOpacity: Double {
+        buckets.count > 20 ? 0.055 : 0.07
+    }
+
+    private var emphasisesCurrent: Bool {
+        buckets.contains(where: \.isCurrent)
+    }
+
+    func value(at index: Int) -> Double {
+        index < values.count ? values[index] : 0
     }
 
     var body: some View {
+        // Headroom keeps the tallest bar off the end of its track.
+        let up = max(0, values.max() ?? 0) * 1.1
+        let down = max(0, -(values.min() ?? 0)) * 1.1
+        let scale = up + down > 0 ? up + down : 1
+        let upHeight = up + down > 0 ? height * CGFloat(up / scale) : height
+
         VStack(spacing: 8) {
-            GeometryReader { proxy in
-                let width = proxy.size.width
-                let low = min(0, values.min() ?? 0)
-                let high = max(0, values.max() ?? 0)
-                let range = high - low > 0 ? high - low : 1
-                let step = width / CGFloat(max(1, buckets.count))
-                let points: [CGPoint] = values.prefix(max(1, buckets.count)).enumerated().map { index, value in
-                    CGPoint(x: step * (CGFloat(index) + 0.5), y: inset + (height - inset * 2) * CGFloat((high - value) / range))
-                }
-                let zero: CGFloat = inset + (height - inset * 2) * CGFloat(high / range)
-
-                ZStack(alignment: .topLeading) {
-                    Path { path in
-                        path.move(to: CGPoint(x: 0, y: zero))
-                        path.addLine(to: CGPoint(x: width, y: zero))
-                    }
-                    .stroke(Color.SubtitleText.opacity(0.6), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [3, 3]))
-
-                    if let first = points.first, let last = points.last {
-                        Path { path in
-                            path.move(to: CGPoint(x: first.x, y: zero))
-                            points.forEach { path.addLine(to: $0) }
-                            path.addLine(to: CGPoint(x: last.x, y: zero))
-                            path.closeSubpath()
-                        }
-                        .fill(colour.opacity(0.12))
-                        .opacity(revealed || !animated ? 1 : 0)
-                        .animation(animated ? .easeOut(duration: 0.5).delay(0.3) : nil, value: revealed)
-
-                        Path { path in
-                            path.move(to: first)
-                            points.dropFirst().forEach { path.addLine(to: $0) }
-                        }
-                        .trim(from: 0, to: revealed || !animated ? 1 : 0)
-                        .stroke(colour, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                        .animation(animated ? .easeOut(duration: 0.6) : nil, value: revealed)
-
-                        Circle()
-                            .fill(colour)
-                            .frame(width: 8, height: 8)
-                            .position(last)
-                            .opacity(revealed || !animated ? 1 : 0)
-                            .animation(animated ? .easeOut(duration: 0.2).delay(0.5) : nil, value: revealed)
-                    }
+            HStack(alignment: .bottom, spacing: spacing) {
+                ForEach(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
+                    bar(bucket, value: value(at: index), index: index, scale: scale, upHeight: upHeight)
                 }
             }
             .frame(height: height)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: ((values.last ?? 0) < 0 ? "−" : "") + formatter.string(abs(values.last ?? 0))))
+            .overlay(alignment: .top) {
+                if down > 0 {
+                    Line()
+                        .stroke(Color.SubtitleText.opacity(0.6), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [3, 3]))
+                        .frame(height: 1)
+                        .offset(y: upHeight)
+                        .allowsHitTesting(false)
+                }
+            }
 
-            HStack(spacing: 0) {
+            HStack(spacing: spacing) {
                 ForEach(buckets) { bucket in
                     Text(bucket.label)
                         .font(.app(.footnote, weight: .medium))
@@ -3044,6 +3047,31 @@ struct InsightsLineChart: View {
                 revealed = true
             }
         }
+    }
+
+    func bar(_ bucket: InsightsBucket, value: Double, index: Int, scale: Double, upHeight: CGFloat) -> some View {
+        let shown = abs(value) >= 0.005
+        let valueHeight = shown ? max(6, height * CGFloat(abs(value) / scale)) : 0
+        let dimmed = emphasisesCurrent && !bucket.isCurrent
+
+        return ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Color.PrimaryText.opacity(bucket.isFuture ? trackOpacity / 2 : trackOpacity))
+
+            if shown {
+                RoundedRectangle(cornerRadius: min(radius, valueHeight / 2), style: .continuous)
+                    .fill((value > 0 ? Color.IncomeGreen : Color.AlertRed).opacity(dimmed ? 0.7 : 1))
+                    .frame(height: revealed || !animated ? valueHeight : 0)
+                    .animation(animated ? .spring(response: 0.55, dampingFraction: 0.85).delay(Double(index) * 0.02) : nil, value: revealed)
+                    // Above zero it grows up from the line; below, down from it.
+                    .frame(height: value > 0 ? upHeight : height - upHeight, alignment: value > 0 ? .bottom : .top)
+                    .offset(y: value > 0 ? 0 : upHeight)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(bucket.accessibilityDate), \(value < 0 ? "−" : "")\(formatter.string(abs(value)))"))
     }
 }
 

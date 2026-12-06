@@ -1121,3 +1121,4 @@
 "%@ in %@" = "%@ in %@";
 "No transfers in this period" = "Geen overboekingen in deze periode";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld procent van inkomen";
+"No change" = "Geen verandering";
