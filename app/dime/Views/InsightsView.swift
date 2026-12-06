@@ -3040,6 +3040,16 @@ struct InsightsBarChart: View {
                 }
             }
             .frame(height: height)
+            // Behind the bars, as in the design: a bar covers the line, and its amount stays clear of it.
+            .background(alignment: .topLeading) {
+                if showsAverage {
+                    Line()
+                        .stroke(Color.SubtitleText, style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [3, 3]))
+                        .frame(height: 1)
+                        .offset(y: averageY)
+                        .accessibilityHidden(true)
+                }
+            }
             .background {
                 GeometryReader { proxy in
                     Color.clear
@@ -3079,16 +3089,12 @@ struct InsightsBarChart: View {
         }
     }
 
-    // Its card-coloured capsule masks the bars it crosses. Moved above the chart, it stays to be measured, unseen.
+    // The average's label, over the bars: its card-coloured capsule masks those it crosses. Moved above the chart,
+    // it stays to be measured, unseen.
     var averageOverlay: some View {
         let movesUp = averageMovesUp
 
         return ZStack(alignment: .topTrailing) {
-            Line()
-                .stroke(Color.SubtitleText, style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [3, 3]))
-                .frame(height: 1)
-                .offset(y: averageY)
-
             averageText
                 .font(.app(.footnote, weight: .medium))
                 .foregroundColor(Color.SubtitleText)
@@ -3128,8 +3134,10 @@ struct InsightsBarChart: View {
                     .fill(Color.PrimaryText.opacity(bucket.isFuture ? trackOpacity / 2 : trackOpacity))
 
                 if filled > 0 {
+                    // On the card's colour, so a dimmed bar still hides the average's line behind it.
                     RoundedRectangle(cornerRadius: min(radius, filled / 2), style: .continuous)
                         .fill(colour.opacity(dimmed ? 0.7 : 1))
+                        .background(labelBackground, in: RoundedRectangle(cornerRadius: min(radius, filled / 2), style: .continuous))
                         .frame(height: shown ? filled : 0)
                         .animation(animated ? .spring(response: 0.55, dampingFraction: 0.85).delay(Double(index) * 0.02) : nil, value: revealed)
                 }
@@ -3147,6 +3155,17 @@ struct InsightsBarChart: View {
                         .lineLimit(1)
                         .fixedSize()
                         .frame(height: valueHeight)
+                        // Above its bar, the amount breaks the average's line where they cross, in the track's
+                        // own colour and no wider than it.
+                        .background {
+                            if !inside {
+                                ZStack {
+                                    labelBackground
+                                    Color.PrimaryText.opacity(trackOpacity)
+                                }
+                                .frame(maxWidth: barWidth)
+                            }
+                        }
                         .padding(.bottom, inside ? filled - 7 - valueHeight : filled + 4)
                         .opacity(shown ? 1 : 0)
                         .animation(animated ? .easeOut(duration: 0.25).delay(0.3 + Double(index) * 0.02) : nil, value: revealed)
