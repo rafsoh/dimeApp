@@ -544,9 +544,6 @@ extension Popover.Attributes {
 struct GlassPopoverMenu<Content: View>: View {
     let content: Content
 
-    /// The rows' natural size, measured while they're laid out without a scroll view.
-    @State private var naturalSize: CGSize?
-
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
@@ -557,33 +554,36 @@ struct GlassPopoverMenu<Content: View>: View {
         UIScreen.main.bounds.height * 0.5
     }
 
-    var body: some View {
-        Group {
-            if let naturalSize, naturalSize.height > Self.maximumHeight {
-                ScrollView(.vertical, showsIndicators: true) {
-                    rows
-                }
-                .frame(width: naturalSize.width, height: Self.maximumHeight)
-            } else {
-                rows
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear
-                                .onAppear { naturalSize = proxy.size }
-                                .onChange(of: proxy.size) { naturalSize = $0 }
-                        }
-                    }
-            }
-        }
-        .glassPopoverBackground()
-    }
+    private static var cornerRadius: CGFloat { 22 }
 
-    private var rows: some View {
-        VStack(spacing: 0) {
-            content
+    /// The menu has to come out at its final size on the first layout pass: Popovers reads the size once, when the
+    /// menu is presented, and positions and hit-tests it with that frame from then on. So the rows always sit in a
+    /// scroll view that hugs them (`fixedSize` asks for its ideal size, the rows' own) and is capped at `maximumHeight`,
+    /// rather than measuring the rows first and swapping a scroll view in afterwards, which the library never sees.
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(spacing: 0) {
+                content
+            }
+            .padding(.vertical, 4)
         }
-        .padding(.vertical, 4)
-        .fixedSize(horizontal: true, vertical: true)
+        .bouncesOnlyWhenScrollable()
+        .frame(maxHeight: Self.maximumHeight)
+        .fixedSize()
+        // Rows scrolled under the rounded corners stay inside the glass.
+        .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
+        .glassPopoverBackground(cornerRadius: Self.cornerRadius)
+    }
+}
+
+private extension View {
+    /// A menu short enough to show whole shouldn't rubber-band when dragged.
+    @ViewBuilder func bouncesOnlyWhenScrollable() -> some View {
+        if #available(iOS 16.4, *) {
+            scrollBounceBehavior(.basedOnSize)
+        } else {
+            self
+        }
     }
 }
 
