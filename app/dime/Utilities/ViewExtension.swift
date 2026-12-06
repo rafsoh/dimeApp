@@ -560,7 +560,7 @@ struct GlassPopoverMenu<Content: View>: View {
     var body: some View {
         Group {
             if let naturalSize, naturalSize.height > Self.maximumHeight {
-                ScrollView(.vertical, showsIndicators: true) {
+                ScrollView(.vertical, showsIndicators: false) {
                     rows
                 }
                 .frame(width: naturalSize.width, height: Self.maximumHeight)
