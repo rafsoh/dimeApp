@@ -45,7 +45,8 @@ struct InsightsFormatter {
         return layout.string(number, sign: amount < 0 ? "-" : "")
     }
 
-    /// A bar's amount: no currency symbol and three digits at most, "456", "1.23K", "12.3K".
+    /// A bar's amount: no currency symbol and three digits at most, "456", "1.23K", "12.3K" (the locale's own
+    /// compact form; English writes a capital K).
     func bar(_ amount: Double) -> String {
         let magnitude = abs(amount).rounded()
         let number = magnitude >= 1000

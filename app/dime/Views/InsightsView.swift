@@ -1131,7 +1131,10 @@ struct InsightsDashboard: View {
                     netRow
                 }
 
-                tileRow
+                // A lone Spent card picks nothing: an account without income tracking or transfers skips the row.
+                if tiles.count > 1 {
+                    tileRow
+                }
 
                 chartCard
             } else {
@@ -1254,7 +1257,8 @@ struct InsightsDashboard: View {
             tiles.append(Tile(side: .income, title: "Income", amount: income))
         }
 
-        if selection != nil {
+        // No tile for transfers that came to nothing, so an account that only spends keeps the two-across row.
+        if selection != nil, overview.hasTransfers {
             let moved = overview.transfersNet
             tiles.append(Tile(side: .transfers, title: "Transfers", amount: abs(moved), sign: signOf(moved, plus: true)))
         }
@@ -1740,7 +1744,7 @@ struct InsightsDashboard: View {
 
     init(data: InsightsDashboardData, side: InsightsSide, incomeTracking: Bool, formatter: InsightsFormatter, onSide: @escaping (InsightsSide) -> Void, onSelect: @escaping (InsightsRoute) -> Void) {
         let showsIncome = side == .income && data.incomeSide != nil
-        let showsTransfers = side == .transfers && data.selection != nil
+        let showsTransfers = side == .transfers && data.selection != nil && data.overview.hasTransfers
         let shown = showsIncome ? data.incomeSide ?? data.spentSide : data.spentSide
         period = data.period
         self.side = showsIncome ? .income : (showsTransfers ? .transfers : .spent)
@@ -1950,6 +1954,11 @@ struct InsightsOverview {
 
     var transfersNet: Double {
         transfersIn.reduce(0, +) - transfersOut.reduce(0, +)
+    }
+
+    /// Whether the period's transfers moved anything, to the cent.
+    var hasTransfers: Bool {
+        abs(transfersNet) >= 0.005
     }
 
     static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], previousDates: [Date], previousCutoff: Date, selection: AccountChoice?) -> InsightsOverview {
