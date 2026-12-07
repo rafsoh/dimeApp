@@ -1153,7 +1153,7 @@ struct InsightsDashboard: View {
                 transfersCard
             }
         case .spent, .income:
-            // Without the top row, Set Aside sits under spending as it always has.
+            // Without the top row, goals and debts sit under spending as they always have.
             if !hasTiles, let setAside {
                 setAsideCard(setAside)
                     .id(Self.setAsideCardID)
@@ -1177,7 +1177,7 @@ struct InsightsDashboard: View {
                 recurringCard
             }
 
-            // What moved into goals is spending's neighbour: money that left everyday accounts.
+            // What moved into goals and debts is spending's neighbour: money that left everyday accounts.
             if hasTiles, !showsIncome, let setAside {
                 setAsideCard(setAside)
                     .id(Self.setAsideCardID)
@@ -1511,62 +1511,39 @@ struct InsightsDashboard: View {
         }
     }
 
-    // MARK: Set Aside
+    // MARK: Goals and debts
 
-    /// What went into goals this period, as a share of income, then each goal.
+    /// What went into goals and debts this period, as a share of income, then each one that moved forward.
     func setAsideCard(_ setAside: InsightsSetAside) -> some View {
         InsightsCard {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    InsightsCardTitle("Set Aside")
-                        .layoutPriority(1)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        InsightsCardTitle(setAside.title)
+                            .layoutPriority(1)
 
-                    Spacer(minLength: 0)
+                        Spacer(minLength: 0)
 
-                    if incomeTracking, income > 0, setAside.total > 0 {
-                        Text("\(Int((setAside.total / income * 100).rounded()))% of income")
-                            .font(.app(.subheadline, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                    }
-                }
-
-                InsightsAmountText(amount: abs(setAside.total), sign: setAside.total < 0 ? "−" : "", formatter: formatter, font: .app(.title2, weight: .semibold))
-                    .padding(.top, 6)
-
-                if setAside.goals.isEmpty {
-                    Text("Nothing put into goals in this period")
-                        .font(.app(.subheadline, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .padding(.top, 8)
-                } else {
-                    VStack(spacing: 10) {
-                        ForEach(setAside.goals) { goal in
-                            HStack(spacing: 10) {
-                                AccountIconView(symbol: goal.account.wrappedSymbol)
-                                    .font(.app(.body, weight: .semibold))
-                                    .foregroundColor(Color.SubtitleText)
-                                    .frame(width: 24)
-
-                                Text(goal.account.wrappedName)
-                                    .font(.app(.body, weight: .medium))
-                                    .foregroundColor(Color.PrimaryText)
-                                    .lineLimit(1)
-
-                                Spacer(minLength: 8)
-
-                                Text((goal.amount < 0 ? "−" : "") + formatter.string(abs(goal.amount)))
-                                    .font(.app(.body, weight: .medium))
-                                    .foregroundColor(Color.SubtitleText)
-                                    .monospacedDigit()
-                            }
-                            .accessibilityElement(children: .combine)
+                        if incomeTracking, income > 0 {
+                            Text("\(Int((setAside.total / income * 100).rounded()))% of income")
+                                .font(.app(.subheadline, weight: .medium))
+                                .foregroundColor(Color.SubtitleText)
+                                .lineLimit(1)
                         }
                     }
-                    .padding(.top, 14)
+
+                    InsightsAmountText(amount: setAside.total, formatter: formatter, font: .app(.title2, weight: .semibold))
+                }
+                .accessibilityElement(children: .combine)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 9)
+
+                ForEach(setAside.items) { item in
+                    InsightsSavingsRow(item: item, formatter: formatter)
                 }
             }
-            .padding(16)
+            .padding(.bottom, 10)
         }
     }
 
@@ -1771,8 +1748,9 @@ struct InsightsDashboard: View {
             if case let .account(account) = total.account { return !account.isGone }
             return true
         }
-        setAside = data.setAside.map { setAside in
-            InsightsSetAside(total: setAside.total, goals: setAside.goals.filter { !$0.account.isGone })
+        setAside = data.setAside.flatMap { setAside in
+            let items = setAside.items.filter { !$0.account.isGone }
+            return items.isEmpty ? nil : InsightsSetAside(items: items)
         }
     }
 }
@@ -1901,7 +1879,7 @@ struct InsightsDashboardData {
         }
 
         overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, previousCutoff: cutoff, selection: selection)
-        // Across every account only: what moved into goals isn't one account's.
+        // Across every account only: what moved into goals and debts isn't one account's.
         setAside = InsightsAccountFilter.selection.isEmpty ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
     }
 }
@@ -2061,21 +2039,42 @@ struct InsightsOverview {
     }
 }
 
-/// What moved into goals in a period, less what came back out: transfers only, so spending from a goal isn't
-/// counted here (it's spending). Nil without any goals.
+/// What went into goals and debts in a period from everyday accounts: saved into a goal, or paid towards a debt.
+/// Transfers only, so spending from a goal isn't counted here (it's spending), and only the ones that moved forward
+/// are kept, largest first.
 struct InsightsSetAside {
-    struct Goal: Identifiable {
+    struct Item: Identifiable {
         let account: Account
+        /// What went in, above zero.
         let amount: Double
+        /// Where it stands now, whichever period is shown.
+        let progress: InsightsSavingsProgress
 
         var id: NSManagedObjectID { account.objectID }
     }
 
     let total: Double
-    let goals: [Goal]
+    let items: [Item]
 
+    init(items: [Item]) {
+        self.items = items
+        total = items.reduce(0) { $0 + $1.amount }
+    }
+
+    /// "Goals", "Debts", or both, by what's in the card.
+    var title: LocalizedStringKey {
+        if items.allSatisfy({ $0.account.isGoal }) {
+            return "Goals"
+        }
+        if items.allSatisfy({ $0.account.isDebt }) {
+            return "Debts"
+        }
+        return "Goals & debts"
+    }
+
+    /// Nil when nothing went into a goal or a debt: there's no card then.
     static func make(_ dataController: DataController, from start: Date, to end: Date) -> InsightsSetAside? {
-        guard !dataController.accounts(of: .goal).isEmpty else { return nil }
+        guard !dataController.accounts(of: .goal).isEmpty || !dataController.accounts(of: .debt).isEmpty else { return nil }
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
@@ -2083,27 +2082,28 @@ struct InsightsSetAside {
             NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as CVarArg),
             NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg),
             NSPredicate(format: "%K != nil", #keyPath(Transaction.transferID)),
-            NSPredicate(format: "account.kind == %d", AccountKind.goal.rawValue)
+            NSPredicate(format: "account.kind == %d OR account.kind == %d", AccountKind.goal.rawValue, AccountKind.debt.rawValue)
         ])
 
         let converter = CurrencyConverter.current()
-        var byGoal: [NSManagedObjectID: (account: Account, amount: Double)] = [:]
+        var byAccount: [NSManagedObjectID: (account: Account, amount: Double)] = [:]
 
         for leg in dataController.results(for: request) {
             guard let account = leg.account, !account.isGone else { continue }
-            // Between two goals, it was already set aside.
-            if let other = leg.transferCounterpart?.account, other.isGoal { continue }
+            // Moved between goals and debts, it was already set aside.
+            if let other = leg.transferCounterpart?.account, other.isGoal || other.isDebt { continue }
 
             let amount = converter.amountInBreakdown(of: leg.money)
-            byGoal[account.objectID, default: (account, 0)].amount += leg.income ? amount : -amount
+            byAccount[account.objectID, default: (account, 0)].amount += leg.income ? amount : -amount
         }
 
-        let goals = byGoal.values
-            .filter { abs($0.amount) >= 0.005 }
+        // Only what moved forward: one taken out of, or charged to, isn't progress.
+        let items = byAccount.values
+            .filter { $0.amount >= 0.005 }
             .sorted { $0.amount > $1.amount }
-            .map { Goal(account: $0.account, amount: $0.amount) }
+            .map { Item(account: $0.account, amount: $0.amount, progress: InsightsSavingsProgress(account: $0.account, converter: converter)) }
 
-        return InsightsSetAside(total: goals.reduce(0) { $0 + $1.amount }, goals: goals)
+        return items.isEmpty ? nil : InsightsSetAside(items: items)
     }
 }
 
@@ -2766,6 +2766,168 @@ struct InsightsAccountRow: View {
         } trailing: {
             InsightsAmountText(amount: total.amount, formatter: formatter, font: .app(.body, weight: .medium))
         }
+    }
+}
+
+/// Where a goal or debt stands now, for its row: how full its ring is and the words under its name. Worked out with
+/// the dashboard's data rather than on every redraw, as each one fetches.
+struct InsightsSavingsProgress {
+    enum Status {
+        case paidOff
+        /// Percent of what was borrowed.
+        case paidShare(Int)
+        /// A debt without what was borrowed: what's still owed.
+        case owed(Double)
+        /// A goal without a target: what's in it.
+        case saved(Double)
+        case thisMonth(Double, of: Double)
+        case doneThisMonth
+        case reached(Double)
+        /// Percent of the target.
+        case share(Int, of: Double)
+    }
+
+    let share: Double
+    let isDone: Bool
+    let status: Status
+
+    init(account: Account, converter: CurrencyConverter, now: Date = .now) {
+        if account.isDebt {
+            let debt = account.debtStatus(using: converter, now: now)
+            share = debt.paidShare
+            isDone = debt.isPaidOff
+
+            if debt.isPaidOff {
+                status = .paidOff
+            } else if debt.borrowed > 0 {
+                status = .paidShare(Self.percent(debt.paidShare))
+            } else {
+                status = .owed(debt.owed)
+            }
+        } else {
+            let goal = account.goalProgress(using: converter, now: now)
+            share = goal.share
+            isDone = goal.isReached
+
+            if !goal.hasTarget {
+                status = .saved(max(goal.saved, 0))
+            } else if goal.repeatsMonthly {
+                status = goal.isReached ? .doneThisMonth : .thisMonth(max(goal.savedThisMonth, 0), of: goal.target)
+            } else if goal.isReached {
+                status = .reached(goal.target)
+            } else {
+                status = .share(Self.percent(goal.share), of: goal.target)
+            }
+        }
+    }
+
+    /// Rounded down, so it doesn't say 100% before it's done.
+    static func percent(_ share: Double) -> Int {
+        Int((min(max(share, 0), 1) * 100).rounded(.down))
+    }
+
+    func text(_ formatter: InsightsFormatter) -> String {
+        switch status {
+        case .paidOff:
+            return String(localized: "Paid off")
+        case let .paidShare(percent):
+            return String(localized: "\(percent)% paid off")
+        case let .owed(owed):
+            return String(localized: "\(formatter.rounded(owed)) left")
+        case let .saved(saved):
+            return String(localized: "\(formatter.rounded(saved)) saved")
+        case let .thisMonth(saved, of: target):
+            return String(localized: "\(formatter.rounded(saved)) of \(formatter.rounded(target)) this month")
+        case .doneThisMonth:
+            return String(localized: "Done this month")
+        case let .reached(target):
+            return String(localized: "Reached \(formatter.rounded(target))")
+        case let .share(percent, of: target):
+            return String(localized: "\(percent)% of \(formatter.rounded(target))")
+        }
+    }
+}
+
+/// A goal or debt that moved forward in the period: its icon inside a ring of how far along it is now, where it
+/// stands, and what went in. Goals fill green and debts with the text colour, as on the Goals tab; anything
+/// finished is green.
+struct InsightsSavingsRow: View {
+    let item: InsightsSetAside.Item
+    let formatter: InsightsFormatter
+
+    var body: some View {
+        let progress = item.progress
+        let status = progress.text(formatter)
+
+        InsightsIconRow { side in
+            InsightsProgressRing(share: progress.share, colour: progress.isDone || item.account.isGoal ? Color.IncomeGreen : Color.PrimaryText, side: side) {
+                AccountIconView(symbol: item.account.wrappedSymbol)
+                    .font(.app(.subheadline, weight: .bold))
+                    .foregroundColor(progress.isDone ? Color.IncomeGreen : Color.PrimaryText)
+            }
+        } title: {
+            Text(item.account.wrappedName)
+        } subtitle: {
+            Text(status)
+                .font(.app(.subheadline, weight: progress.isDone ? Font.Weight.semibold : Font.Weight.regular))
+                .foregroundColor(progress.isDone ? Color.IncomeGreen : Color.SubtitleText)
+        } trailing: {
+            InsightsAmountText(amount: item.amount, formatter: formatter, font: .app(.body, weight: .medium))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(item.account.wrappedName), \(formatter.string(item.amount)), \(status)"))
+    }
+}
+
+/// How far along a goal or debt is, as ArcRing's open ring drawn small around its icon: exactly the side of the
+/// tile a row gives it, so it lines up with the emoji and icon tiles in the other cards.
+struct InsightsProgressRing<Icon: View>: View {
+    let share: Double
+    let colour: Color
+    let side: CGFloat
+    @ViewBuilder let icon: Icon
+
+    private let arc = 0.7
+    private let gap: CGFloat = 1.5
+
+    var body: some View {
+        let lineWidth = max(3, (side * 0.1).rounded())
+        let circumference = Double.pi * Double(side - lineWidth)
+        let cap = Double(lineWidth / 2) / circumference
+        let halfGap = Double(gap / 2) / circumference
+        let filled = min(max(share, 0), 1) * arc
+        let isFull = filled >= arc - 0.0001
+        let ring = Circle().inset(by: lineWidth / 2)
+        let rotation = Angle.degrees(90 + (1 - arc) * 180)
+
+        ZStack {
+            ZStack {
+                if !isFull {
+                    ring
+                        .trim(from: filled > 0 ? filled + halfGap : 0, to: arc)
+                        .stroke(Color.PrimaryText.opacity(0.12), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+                }
+
+                if filled > 0 {
+                    ring
+                        .trim(from: 0, to: max(0.0001, filled - (isFull ? 0 : halfGap)))
+                        .stroke(colour, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+                }
+            }
+            .rotationEffect(rotation)
+            // Rounded only at the ring's two outer ends, as ArcRing is.
+            .mask(
+                ring
+                    .trim(from: cap, to: arc - cap)
+                    .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(rotation)
+            )
+
+            icon
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
+        .frame(width: side, height: side)
+        .accessibilityHidden(true)
     }
 }
 
