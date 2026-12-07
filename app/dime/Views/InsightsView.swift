@@ -214,6 +214,17 @@ struct InsightsView: View {
         }
         #if DEBUG
         .onAppear {
+            // `-insightsFlipSides` switches the top row between Spent and Income every two seconds, the way a tap
+            // does, from four seconds in: for recording how the switch animates.
+            if ProcessInfo.processInfo.arguments.contains("-insightsFlipSides") {
+                for flip in 0 ..< 4 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4 + Double(flip) * 2) {
+                        sideKey = (sideKey == InsightsSide.income.rawValue ? InsightsSide.spent : InsightsSide.income).rawValue
+                    }
+                }
+            }
+        }
+        .onAppear {
             // `-insightsMenu account|period` opens that menu, for screenshots.
             let arguments = ProcessInfo.processInfo.arguments
             if let index = arguments.firstIndex(of: "-insightsMenu") {

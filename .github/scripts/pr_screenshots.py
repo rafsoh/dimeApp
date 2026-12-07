@@ -28,6 +28,7 @@ import glob
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -71,6 +72,37 @@ def snap(udid, path):
             os.remove(leftover)
     if best:
         os.replace(best, path)
+
+
+def record(device, bundle, name, seconds, args, out):
+    """`name: @record <seconds> <launch arguments>` records the screen from launch for that long, then saves each of
+    the last bursts of change as a sheet of its frames, <name>-burst<n>.png (see video_frames.swift)."""
+    video = os.path.join(out, f"{name}.mp4")
+    recorder = subprocess.Popen(
+        ["xcrun", "simctl", "io", device, "recordVideo", "--codec=h264", "--force", video],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    time.sleep(2)
+    if recorder.poll() is not None:
+        print(f"Recording {name} didn't start: {recorder.stderr.read().strip()}", flush=True)
+        return
+
+    simctl("launch", device, bundle, *args, check=False)
+    time.sleep(seconds)
+    recorder.send_signal(signal.SIGINT)
+    try:
+        recorder.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        recorder.kill()
+
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video_frames.swift")
+    try:
+        result = subprocess.run(["xcrun", "swift", script, video, os.path.join(out, name), "4"], capture_output=True, text=True, timeout=900)
+        print(result.stdout + result.stderr[-3000:], flush=True)
+    except subprocess.TimeoutExpired:
+        print(f"Reading the frames of {name} timed out", flush=True)
+    snap(device, os.path.join(out, f"{name}.png"))
+    print(f"Recorded {name}", flush=True)
 
 
 def requested_shots(body):
@@ -128,6 +160,10 @@ def main():
 
         for name, args in shots:
             simctl("terminate", device, bundle, check=False)
+
+            if args[:1] == ["@record"] and len(args) > 1:
+                record(device, bundle, name + suffix, float(args[1]), args[2:], out)
+                continue
 
             if args[:1] == ["open"] and len(args) > 1:
                 simctl("launch", device, bundle, check=False)
