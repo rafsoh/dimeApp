@@ -148,7 +148,10 @@ private struct TabBarClearanceModifier: ViewModifier {
     @State private var contentBottom: CGFloat?
 
     private var clearance: CGFloat {
-        guard let tabBarTop, let contentBottom else { return floatingBarClearance }
+        guard let tabBarTop, let contentBottom else {
+            // Without a bottom tab bar (the Duo's side bar), keep the same gap between the content and a floating bar.
+            return floatingBarClearance > 0 ? floatingBarClearance + Self.gap : 0
+        }
         return max(0, contentBottom - tabBarTop) + Self.gap + floatingBarClearance
     }
 
