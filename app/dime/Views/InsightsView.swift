@@ -1447,7 +1447,7 @@ struct InsightsDashboard: View {
     var chart: some View {
         switch side {
         case .spent, .income:
-            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: chartBuckets.count <= 7) { bucket in
+            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.barsAreWeeks) { bucket in
                 onSelect(.bucket(bucket.date, income: showsIncome))
             }
             .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
@@ -1521,7 +1521,7 @@ struct InsightsDashboard: View {
                         .padding(.top, 8)
                 }
 
-                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: chartBuckets.count <= 7) { bucket in
+                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.barsAreWeeks) { bucket in
                     onSelect(.bucket(bucket.date, income: false))
                 }
                 .id("\(period.start.timeIntervalSince1970)-spent")
@@ -3805,7 +3805,8 @@ struct InsightsBarChart: View {
     var title: Text?
     /// Above the chart, on the right, when the average doesn't need that place: spending's forecast.
     var note: Text?
-    /// Each bar's amount, inside it or just above it, without the currency. Only for a few bars.
+    /// Each bar's amount, inside it or just above it, without the currency. Only for a month's weeks: a week's days and
+    /// a year's months are too thin for them.
     var showsValues = false
     var onSelect: ((InsightsBucket) -> Void)?
 
