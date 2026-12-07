@@ -2047,7 +2047,7 @@ struct InsightsSetAside {
         let account: Account
         /// What went in, above zero.
         let amount: Double
-        /// Where it stands now, whichever period is shown.
+        /// Where it stood at the end of the period, or now for the one in progress.
         let progress: InsightsSavingsProgress
 
         var id: NSManagedObjectID { account.objectID }
@@ -2101,7 +2101,8 @@ struct InsightsSetAside {
         let items = byAccount.values
             .filter { $0.amount >= 0.005 }
             .sorted { $0.amount > $1.amount }
-            .map { Item(account: $0.account, amount: $0.amount, progress: InsightsSavingsProgress(account: $0.account, converter: converter)) }
+            // As it stood when the period ended, or now for the one in progress.
+            .map { Item(account: $0.account, amount: $0.amount, progress: InsightsSavingsProgress(account: $0.account, converter: converter, asOf: end.addingTimeInterval(-1))) }
 
         return items.isEmpty ? nil : InsightsSetAside(items: items)
     }
@@ -2769,8 +2770,8 @@ struct InsightsAccountRow: View {
     }
 }
 
-/// Where a goal or debt stands now, for its row: how full its ring is and the words under its name. Worked out with
-/// the dashboard's data rather than on every redraw, as each one fetches.
+/// Where a goal or debt stood, for its row: how full its ring is and the words under its name. Worked out with the
+/// dashboard's data rather than on every redraw, as each one fetches.
 struct InsightsSavingsProgress {
     enum Status {
         case paidOff
@@ -2780,8 +2781,9 @@ struct InsightsSavingsProgress {
         case owed(Double)
         /// A goal without a target: what's in it.
         case saved(Double)
-        case thisMonth(Double, of: Double)
-        case doneThisMonth
+        /// A monthly goal's month: nil for this one, else the month the period ended in.
+        case month(Double, of: Double, month: Date?)
+        case doneForMonth(Date?)
         case reached(Double)
         /// Percent of the target.
         case share(Int, of: Double)
@@ -2791,7 +2793,11 @@ struct InsightsSavingsProgress {
     let isDone: Bool
     let status: Status
 
-    init(account: Account, converter: CurrencyConverter, now: Date = .now) {
+    /// Where it stood at `date`: the end of a past period, or now.
+    init(account: Account, converter: CurrencyConverter, asOf date: Date) {
+        let now = min(date, .now)
+        let month: Date? = Calendar.current.isDate(now, equalTo: .now, toGranularity: .month) ? nil : now
+
         if account.isDebt {
             let debt = account.debtStatus(using: converter, now: now)
             share = debt.paidShare
@@ -2812,7 +2818,7 @@ struct InsightsSavingsProgress {
             if !goal.hasTarget {
                 status = .saved(max(goal.saved, 0))
             } else if goal.repeatsMonthly {
-                status = goal.isReached ? .doneThisMonth : .thisMonth(max(goal.savedThisMonth, 0), of: goal.target)
+                status = goal.isReached ? .doneForMonth(month) : .month(max(goal.savedThisMonth, 0), of: goal.target, month: month)
             } else if goal.isReached {
                 status = .reached(goal.target)
             } else {
@@ -2836,10 +2842,14 @@ struct InsightsSavingsProgress {
             return String(localized: "\(formatter.rounded(owed)) left")
         case let .saved(saved):
             return String(localized: "\(formatter.rounded(saved)) saved")
-        case let .thisMonth(saved, of: target):
+        case let .month(saved, of: target, month: nil):
             return String(localized: "\(formatter.rounded(saved)) of \(formatter.rounded(target)) this month")
-        case .doneThisMonth:
+        case let .month(saved, of: target, month: month?):
+            return String(localized: "\(formatter.rounded(saved)) of \(formatter.rounded(target)) in \(month.formatted(.dateTime.month(.wide)))")
+        case .doneForMonth(nil):
             return String(localized: "Done this month")
+        case let .doneForMonth(month?):
+            return String(localized: "Done for \(month.formatted(.dateTime.month(.wide)))")
         case let .reached(target):
             return String(localized: "Reached \(formatter.rounded(target))")
         case let .share(percent, of: target):
@@ -2848,8 +2858,8 @@ struct InsightsSavingsProgress {
     }
 }
 
-/// A goal or debt that moved forward in the period: its icon inside a ring of how far along it is now, where it
-/// stands, and what went in. Goals fill green and debts with the text colour, as on the Goals tab; anything
+/// A goal or debt that moved forward in the period: its icon inside a ring of how far along it got, where it stood,
+/// and what went in. Goals fill green and debts with the text colour, as on the Goals tab; anything
 /// finished is green.
 struct InsightsSavingsRow: View {
     let item: InsightsSetAside.Item
