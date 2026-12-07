@@ -29,10 +29,15 @@ struct InsightsFormatter {
     }
 
     func rounded(_ amount: Double) -> String {
+        layout.string(roundedNumber(amount))
+    }
+
+    /// The whole number, without the currency symbol.
+    func roundedNumber(_ amount: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
-        return layout.string(formatter.string(from: NSNumber(value: amount.rounded())) ?? "0")
+        return formatter.string(from: NSNumber(value: amount.rounded())) ?? "0"
     }
 
     /// Short enough for a chart label. Compact notation and the currency-symbol position follow the locale.

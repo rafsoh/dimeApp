@@ -11,7 +11,9 @@ import Popovers
 import SwiftUI
 
 struct InsightsView: View {
-    @ObservedObject var dataController = DataController.shared
+    // Not observed: its sync state changes on every trip to the background and back, and Insights
+    // doesn't show any of it. New exchange rates and saved records arrive as notifications below.
+    let dataController = DataController.shared
     @EnvironmentObject var transactionManager: OverallTransactionManager
 
     @FetchRequest(sortDescriptors: [
@@ -137,7 +139,9 @@ struct InsightsView: View {
                                 }) { selection in
                                     route = selection
                                 }
-                                .id(dashboard.key.refreshID)
+                                // A new account starts the charts over. New data for the same one updates them where
+                                // they stand: replaying their entrance after a sync or a save looks like a reload.
+                                .id(dashboard.key.account)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -188,8 +192,8 @@ struct InsightsView: View {
         .onReceive(didSave) { _ in
             refreshID = UUID()
         }
-        // New exchange rates, among others.
-        .onReceive(dataController.objectWillChange) { _ in
+        // Amounts in other currencies can move.
+        .onReceive(NotificationCenter.default.publisher(for: ExchangeRateStore.didChangeNotification)) { _ in
             refreshID = UUID()
         }
         .onChange(of: chartType) { _ in
@@ -199,6 +203,13 @@ struct InsightsView: View {
             periodStart = nil
         }
         .onChange(of: insightsAccount) { _ in
+            refreshID = UUID()
+        }
+        // Main's name and symbol, from another device.
+        .onChange(of: mainAccountName) { _ in
+            refreshID = UUID()
+        }
+        .onChange(of: mainAccountSymbol) { _ in
             refreshID = UUID()
         }
         #if DEBUG
@@ -1099,6 +1110,7 @@ struct InsightsDashboard: View {
     let accountTotals: [InsightsAccountTotal]
     let setAside: InsightsSetAside?
     let overview: InsightsOverview
+    let pace: InsightsPace?
 
     static let accountsCardID = "accountsCard"
     static let setAsideCardID = "setAsideCard"
@@ -1127,6 +1139,10 @@ struct InsightsDashboard: View {
                 // Net across every account; one account's balance in its place.
                 if selection != nil {
                     balanceRow
+
+                    if let pace {
+                        InsightsPaceCard(pace: pace, formatter: formatter)
+                    }
                 } else {
                     netRow
                 }
@@ -1524,7 +1540,9 @@ struct InsightsDashboard: View {
 
                         Spacer(minLength: 0)
 
-                        if incomeTracking, income > 0 {
+                        // Only beside income it covers: with no income in the period, or less than went in, a
+                        // share of it says nothing.
+                        if incomeTracking, income > 0, setAside.total <= income {
                             Text("\(Int((setAside.total / income * 100).rounded()))% of income")
                                 .font(.app(.subheadline, weight: .medium))
                                 .foregroundColor(Color.SubtitleText)
@@ -1739,6 +1757,7 @@ struct InsightsDashboard: View {
         netLine = data.netLine
         previousNetLine = data.previousNetLine
         overview = data.overview
+        pace = data.pace
         // The data can trail a save by a moment, so a record deleted in it, or synced away, is left out until
         // the totals catch up rather than drawn from a deleted object.
         categories = shown.categories.filter { $0.slice.category?.isGone != true }
@@ -1794,6 +1813,8 @@ struct InsightsDashboardData {
     let selection: AccountChoice?
     /// One account's balance and transfers.
     let overview: InsightsOverview
+    /// Where the goal or debt shown is heading, in the period in progress.
+    let pace: InsightsPace?
 
     init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, firstDay: Date?, breaksDownByAccount: Bool = false, selection: AccountChoice? = nil) {
         self.period = period
@@ -1881,6 +1902,7 @@ struct InsightsDashboardData {
         overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, previousCutoff: cutoff, selection: selection)
         // Across every account only: what moved into goals and debts isn't one account's.
         setAside = InsightsAccountFilter.selection.isEmpty ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
+        pace = period.isCurrent ? selection?.account.flatMap { InsightsPace.make(account: $0, converter: converter) } : nil
     }
 }
 
@@ -2105,6 +2127,651 @@ struct InsightsSetAside {
             .map { Item(account: $0.account, amount: $0.amount, progress: InsightsSavingsProgress(account: $0.account, converter: converter, asOf: end.addingTimeInterval(-1))) }
 
         return items.isEmpty ? nil : InsightsSetAside(items: items)
+    }
+}
+
+// MARK: - Pace
+
+/// Where the goal or debt Insights shows is heading: the Pace card, under its balance, for the period in progress.
+/// Worked out with the dashboard's data. Nil when there's nothing to plan with: a goal without an amount, or a debt
+/// without what was borrowed, without a monthly payment, or with one that doesn't cover the interest.
+struct InsightsPace {
+    enum State {
+        /// Going in fast enough to reach the target by its deadline. `monthsEarly` counts calendar months.
+        case onTrack(reach: Date, perMonth: Double, monthsEarly: Int)
+        /// Too slow for the deadline. `needed` is what each month would take, when there's a month left to do it in.
+        case behind(reach: Date?, perMonth: Double, monthsLate: Int, needed: Double?)
+        /// Nothing in it and nothing going in. `needed` a month, with a deadline.
+        case notStarted(needed: Double?)
+        /// Something in it, nothing going in lately. `lastIn` is when money last went in, if ever, and `isRecent`
+        /// says that was lately, but more came back out.
+        case paused(lastIn: Date?, isRecent: Bool, needed: Double?)
+        /// The deadline went by first.
+        case overdue(reach: Date?, perMonth: Double?)
+        /// `monthsEarly` is below zero when it was late, and nil without a deadline.
+        case reached(on: Date, monthsEarly: Int?)
+        /// No deadline, adding.
+        case adding(reach: Date?, perMonth: Double, monthsAway: Int)
+        /// A monthly goal's month so far, and how the months before it went: `met` of the last `of`.
+        case month(saved: Double, daysLeft: Int, met: Int, of: Int)
+        case monthDone(saved: Double, streak: Int, met: Int, of: Int)
+        case debt(payoff: Date, payment: Double, interest: Double)
+        case paidOff(lastPayment: Date)
+    }
+
+    /// A monthly goal's month in the strip.
+    struct Month: Identifiable {
+        let start: Date
+        let share: Double
+        let isCurrent: Bool
+        var id: Date { start }
+    }
+
+    let state: State
+    let isDebt: Bool
+    /// What a goal saves up to, or each month's amount; what a debt borrowed.
+    let target: Double
+    /// Still to save, or to pay off.
+    let remaining: Double
+    let deadline: Date?
+    /// How far along it is, 0 to 1.
+    let share: Double
+    /// Where it gets to by the deadline at this pace, 0 to 1, at least `share`.
+    let projected: Double
+    /// A debt's yearly rate, in percent.
+    let yearlyRate: Double
+    /// A monthly goal's last six months, this one last. Empty for anything else.
+    let months: [Month]
+
+    var isDone: Bool {
+        switch state {
+        case .reached, .monthDone, .paidOff: return true
+        default: return false
+        }
+    }
+
+    static func make(account: Account, converter: CurrencyConverter, now: Date = .now) -> InsightsPace? {
+        guard account.isGoal || account.isDebt, let context = account.managedObjectContext, !account.isGone else { return nil }
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "%K == %@", #keyPath(Transaction.account), account),
+            NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as CVarArg)
+        ])
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: true)]
+        let transactions = (try? context.fetch(request)) ?? []
+        // Signed, in the main currency: what goes in is above zero.
+        let values = transactions.map { [$0].total(using: converter, signed: true).value }
+
+        return account.isDebt
+            ? debt(account, transactions: transactions, converter: converter, now: now)
+            : goal(account, transactions: transactions, values: values, converter: converter, now: now)
+    }
+
+    // MARK: Debts
+
+    private static func debt(_ account: Account, transactions: [Transaction], converter: CurrencyConverter, now: Date) -> InsightsPace? {
+        let debt = account.debtStatus(using: converter, now: now)
+        guard debt.borrowed > 0 else { return nil }
+
+        let state: State
+        if debt.isPaidOff {
+            guard let last = transactions.last(where: { $0.income })?.wrappedDate else { return nil }
+            state = .paidOff(lastPayment: last)
+        } else {
+            guard debt.payment > 0, let projection = debt.projection else { return nil }
+            state = .debt(payoff: projection.payoffDate(from: now), payment: debt.payment, interest: projection.interest)
+        }
+
+        return InsightsPace(state: state, isDebt: true, target: debt.borrowed, remaining: max(debt.owed, 0), deadline: nil, share: debt.paidShare, projected: debt.paidShare, yearlyRate: debt.yearlyRate, months: [])
+    }
+
+    // MARK: Goals
+
+    private static func goal(_ account: Account, transactions: [Transaction], values: [Double], converter: CurrencyConverter, now: Date) -> InsightsPace? {
+        let progress = account.goalProgress(using: converter, now: now)
+        guard progress.hasTarget else { return nil }
+
+        let calendar = Calendar.current
+        let thisMonth = calendar.monthStart(of: now)
+
+        // What went in less what came out, by month.
+        var nets: [Date: Double] = [:]
+        for (transaction, value) in zip(transactions, values) {
+            nets[calendar.monthStart(of: transaction.wrappedDate), default: 0] += value
+        }
+
+        if progress.repeatsMonthly {
+            return monthly(account, progress: progress, nets: nets, firstDate: transactions.first?.wrappedDate, now: now)
+        }
+
+        let target = progress.target
+        let remaining = progress.remaining
+        let deadline = progress.deadline
+        let pace = Self.pace(transactions: transactions, values: values, nets: nets, converter: converter, now: now)
+
+        func result(_ state: State, projected: Double? = nil) -> InsightsPace {
+            InsightsPace(state: state, isDebt: false, target: target, remaining: remaining, deadline: deadline, share: progress.share, projected: max(projected ?? progress.share, progress.share), yearlyRate: 0, months: [])
+        }
+
+        if progress.isReached {
+            // The last time it went from short of the target to the target.
+            var running = account.startingBalance
+            var reachedOn: Date?
+            for (transaction, value) in zip(transactions, values) {
+                let before = running
+                running += value
+                if running < target - 0.005 {
+                    reachedOn = nil
+                } else if before < target - 0.005 {
+                    reachedOn = transaction.wrappedDate
+                }
+            }
+
+            guard let on = reachedOn ?? account.dateCreated else { return nil }
+            return result(.reached(on: on, monthsEarly: deadline.map { monthsEarly(on, deadline: $0, calendar: calendar) }))
+        }
+
+        let projection = pace.map { project(remaining: remaining, schedule: $0, deadline: deadline, calendar: calendar, now: now) }
+        let projected = projection.map { min(1, max(0, progress.saved + $0.byDeadline) / target) }
+        // What each month to the deadline would take: the schedule's months, or this one on if nothing's going in.
+        let needed: Double? = {
+            guard let deadline else { return nil }
+            if let pace, let projection {
+                return projection.countByDeadline > 0 ? remaining / Double(projection.countByDeadline) * pace.monthly / pace.amount : nil
+            }
+            let months = Self.monthEnds(from: thisMonth, before: deadline, calendar: calendar)
+            return months > 0 ? remaining / Double(months) : nil
+        }()
+
+        if progress.isOverdue {
+            return result(.overdue(reach: projection?.reach, perMonth: pace?.monthly))
+        }
+
+        guard let pace, let projection else {
+            if progress.saved < 0.005 {
+                return result(.notStarted(needed: needed))
+            }
+
+            // When money last went in, and whether that was in the months the pace looks at.
+            let lastIn = transactions.indices.last { values[$0] > 0.005 }.map { transactions[$0].wrappedDate }
+            let window = calendar.date(byAdding: .month, value: -3, to: thisMonth) ?? thisMonth
+            return result(.paused(lastIn: lastIn, isRecent: lastIn.map { $0 >= window } ?? false, needed: needed))
+        }
+
+        guard let deadline else {
+            let away = projection.reach.map { calendar.months(from: now, to: $0) } ?? 0
+            return result(.adding(reach: projection.reach, perMonth: pace.monthly, monthsAway: away), projected: progress.share)
+        }
+
+        if let reach = projection.reach, reach < endOfDay(deadline, calendar: calendar) {
+            return result(.onTrack(reach: reach, perMonth: pace.monthly, monthsEarly: calendar.months(from: reach, to: deadline)), projected: projected)
+        }
+
+        let late = projection.reach.map { max(1, calendar.months(from: deadline, to: $0)) } ?? 0
+        return result(.behind(reach: projection.reach, perMonth: pace.monthly, monthsLate: late, needed: needed), projected: projected)
+    }
+
+    private static func monthly(_ account: Account, progress: GoalProgress, nets: [Date: Double], firstDate: Date?, now: Date) -> InsightsPace {
+        let calendar = Calendar.current
+        let thisMonth = calendar.monthStart(of: now)
+        let target = progress.target
+        let first = calendar.monthStart(of: min(firstDate ?? now, account.dateCreated ?? now))
+        let met: (Date) -> Bool = { (nets[$0] ?? 0) >= target - 0.005 }
+
+        // Up to six months, this one last, from the first month anything went in.
+        let earliest = max(first, calendar.date(byAdding: .month, value: -5, to: thisMonth) ?? thisMonth)
+        var months: [Month] = []
+        var month = earliest
+        while month <= thisMonth {
+            let isCurrent = month == thisMonth
+            let saved = isCurrent ? progress.savedThisMonth : nets[month] ?? 0
+            months.append(Month(start: month, share: min(max(saved / target, 0), 1), isCurrent: isCurrent))
+            guard let next = calendar.date(byAdding: .month, value: 1, to: month) else { break }
+            month = next
+        }
+
+        let before = months.dropLast().map(\.start)
+        let metBefore = before.filter(met).count
+
+        let state: State
+        if progress.isReached {
+            // Months in a row, this one included, as far back as anything went in.
+            var streak = 1
+            var month = calendar.date(byAdding: .month, value: -1, to: thisMonth)
+            while let current = month, current >= first, met(current) {
+                streak += 1
+                month = calendar.date(byAdding: .month, value: -1, to: current)
+            }
+            state = .monthDone(saved: progress.savedThisMonth, streak: streak, met: metBefore, of: before.count)
+        } else {
+            let nextMonth = calendar.date(byAdding: .month, value: 1, to: thisMonth) ?? now
+            let daysLeft = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: nextMonth).day ?? 1
+            state = .month(saved: max(progress.savedThisMonth, 0), daysLeft: max(1, daysLeft), met: metBefore, of: before.count)
+        }
+
+        return InsightsPace(state: state, isDebt: false, target: target, remaining: progress.remaining, deadline: nil, share: progress.share, projected: progress.share, yearlyRate: 0, months: months)
+    }
+
+    // MARK: Projecting
+
+    /// What goes in from here on: a repeating transfer's, or the last few months' average at the end of each month.
+    struct Schedule {
+        let first: Date
+        /// Each time.
+        let amount: Double
+        /// Each month on average.
+        let monthly: Double
+        let next: (Date) -> Date?
+    }
+
+    /// The goal's own repeating transfer in if it has one, else what went in less what came out over the last three
+    /// months, and this one if anything has gone in yet. Nil when that's nothing.
+    private static func pace(transactions: [Transaction], values: [Double], nets: [Date: Double], converter: CurrencyConverter, now: Date) -> Schedule? {
+        let calendar = Calendar.current
+
+        if let leg = transactions.last(where: { $0.income && $0.isTransfer && (1 ... 3).contains($0.recurringType) }) {
+            let charge = InsightsRecurringCharge(transaction: leg, next: leg.wrappedDate > now ? leg.wrappedDate : leg.nextTransactionDate)
+            if let amount = charge.amount, amount > 0.005, charge.monthly > 0.005 {
+                return Schedule(first: charge.next, amount: amount, monthly: charge.monthly) { leg.recurrenceDate(after: $0) }
+            }
+        }
+
+        guard let firstDate = transactions.first?.wrappedDate else { return nil }
+
+        let thisMonth = calendar.monthStart(of: now)
+        let window = calendar.date(byAdding: .month, value: -3, to: thisMonth) ?? thisMonth
+        let from = max(window, calendar.monthStart(of: firstDate))
+        let countsThisMonth = (nets[thisMonth] ?? 0) > 0.005
+        let months = calendar.months(from: from, to: thisMonth) + (countsThisMonth ? 1 : 0)
+        guard months > 0 else { return nil }
+
+        let total = zip(transactions, values).reduce(0.0) { total, pair in
+            let date = pair.0.wrappedDate
+            return date >= from && (countsThisMonth || date < thisMonth) ? total + pair.1 : total
+        }
+        let monthly = total / Double(months)
+        guard monthly > 0.005 else { return nil }
+
+        // The end of this month if nothing's gone in yet, else of the next.
+        let start = countsThisMonth ? calendar.date(byAdding: .month, value: 1, to: thisMonth) ?? thisMonth : thisMonth
+        return Schedule(first: Self.monthEnd(start, calendar: calendar), amount: monthly, monthly: monthly) { date in
+            calendar.date(byAdding: .month, value: 1, to: calendar.monthStart(of: date)).map { Self.monthEnd($0, calendar: calendar) }
+        }
+    }
+
+    struct Projection {
+        /// When the last of what's needed goes in, or nil when that's over 50 years away.
+        let reach: Date?
+        /// What goes in up to the end of the deadline's day.
+        let byDeadline: Double
+        let countByDeadline: Int
+    }
+
+    private static func project(remaining: Double, schedule: Schedule, deadline: Date?, calendar: Calendar, now: Date) -> Projection {
+        let deadlineEnd = deadline.map { endOfDay($0, calendar: calendar) }
+        let limit = calendar.date(byAdding: .year, value: 50, to: now) ?? now
+        var date = schedule.first
+        var total = 0.0
+        var reach: Date?
+        var byDeadline = 0.0
+        var count = 0
+
+        while date < limit {
+            if let deadlineEnd, date < deadlineEnd {
+                byDeadline += schedule.amount
+                count += 1
+            }
+
+            total += schedule.amount
+            if reach == nil, total >= remaining - 0.005 {
+                reach = date
+            }
+
+            if reach != nil, deadlineEnd.map({ date >= $0 }) ?? true {
+                break
+            }
+
+            guard let next = schedule.next(date), next > date else { break }
+            date = next
+        }
+
+        return Projection(reach: reach, byDeadline: byDeadline, countByDeadline: count)
+    }
+
+    /// Calendar months from `date` to the deadline's: below zero when it's after it, and then a month late at least.
+    private static func monthsEarly(_ date: Date, deadline: Date, calendar: Calendar) -> Int {
+        date < endOfDay(deadline, calendar: calendar) ? calendar.months(from: date, to: deadline) : -max(1, calendar.months(from: deadline, to: date))
+    }
+
+    /// How many month ends from `start`'s month fall before the end of the deadline's day.
+    private static func monthEnds(from start: Date, before deadline: Date, calendar: Calendar) -> Int {
+        let end = endOfDay(deadline, calendar: calendar)
+        var count = 0
+        var month = start
+        while monthEnd(month, calendar: calendar) < end, count < 1200 {
+            count += 1
+            guard let next = calendar.date(byAdding: .month, value: 1, to: month) else { break }
+            month = next
+        }
+        return count
+    }
+
+    private static func monthEnd(_ month: Date, calendar: Calendar) -> Date {
+        let start = calendar.monthStart(of: month)
+        return (calendar.date(byAdding: .month, value: 1, to: start) ?? start).addingTimeInterval(-1)
+    }
+
+    private static func endOfDay(_ date: Date, calendar: Calendar) -> Date {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) ?? date
+    }
+}
+
+private extension Calendar {
+    func monthStart(of date: Date) -> Date {
+        dateInterval(of: .month, for: date)?.start ?? date
+    }
+
+    /// Calendar months between the two dates' months.
+    func months(from start: Date, to end: Date) -> Int {
+        dateComponents([.month], from: monthStart(of: start), to: monthStart(of: end)).month ?? 0
+    }
+}
+
+/// The Pace card: when a goal gets there or a debt is paid off, at the rate it's going, with how far along it is.
+struct InsightsPaceCard: View {
+    let pace: InsightsPace
+    let formatter: InsightsFormatter
+
+    var body: some View {
+        InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    InsightsCardTitle("Pace")
+                    Spacer(minLength: 0)
+                    badge
+                }
+                .frame(minHeight: 26)
+
+                headline
+                    .font(.app(.title2, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.top, 4)
+
+                Text(detail)
+                    .font(.app(.subheadline, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+
+                if !pace.months.isEmpty {
+                    monthStrip
+                        .padding(.top, 14)
+                } else {
+                    InsightsPaceMeter(share: pace.share, projected: pace.projected, colour: colour)
+                        .padding(.top, 14)
+
+                    HStack(spacing: 8) {
+                        Text(progressText)
+                        Spacer(minLength: 0)
+                        Text(targetText)
+                    }
+                    .font(.app(.footnote, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+                    .padding(.top, 6)
+                }
+            }
+            .padding(16)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Goals fill green and debts with the text colour, as on the Goals tab; anything finished is green.
+    var colour: Color {
+        pace.isDebt && !pace.isDone ? Color.PrimaryText : Color.IncomeGreen
+    }
+
+    // MARK: Badge
+
+    @ViewBuilder
+    var badge: some View {
+        switch pace.state {
+        case .onTrack:
+            InsightsPill(text: Text("On track"), tone: .good)
+        case .behind:
+            InsightsPill(text: Text("Behind"), tone: .bad)
+        case .notStarted:
+            InsightsPill(text: Text("Not started"), tone: .neutral)
+        case .paused:
+            InsightsPill(text: Text("Paused"), tone: .neutral)
+        case .overdue:
+            InsightsPill(text: Text("Overdue"), tone: .bad)
+        case .reached:
+            InsightsPill(text: Self.done("Reached"), tone: .good, accessibility: Text("Reached"))
+        case .monthDone:
+            InsightsPill(text: Self.done("Done"), tone: .good, accessibility: Text("Done"))
+        case .paidOff:
+            InsightsPill(text: Self.done("Paid off"), tone: .good, accessibility: Text("Paid off"))
+        case let .month(_, daysLeft, _, _):
+            InsightsPill(text: Text(daysLeft == 1 ? String(localized: "Last day") : String(localized: "\(daysLeft) days left")), tone: .neutral)
+        case .adding:
+            note(String(localized: "No deadline"))
+        case .debt:
+            if pace.yearlyRate > 0 {
+                note(String(localized: "\(pace.yearlyRate.formatted(.number.precision(.fractionLength(0 ... 2))))% a year"))
+            }
+        }
+    }
+
+    static func done(_ title: LocalizedStringKey) -> Text {
+        Text(Image(systemName: "checkmark")).font(.app(.caption, weight: .bold)) + Text(verbatim: " ") + Text(title)
+    }
+
+    func note(_ text: String) -> some View {
+        Text(text)
+            .font(.app(.subheadline, weight: .medium))
+            .foregroundColor(Color.SubtitleText)
+            .lineLimit(1)
+    }
+
+    // MARK: Headline
+
+    var headline: Text {
+        switch pace.state {
+        case let .onTrack(reach, _, _):
+            return Text(Self.month(reach))
+        case let .behind(reach, _, _, _), let .overdue(reach, _), let .adding(reach, _, _):
+            return reach.map { Text(Self.month($0)) } ?? amount(pace.remaining, String(localized: " to go"))
+        case let .notStarted(needed):
+            return needed.map { amount($0, String(localized: " a month")) } ?? amount(pace.remaining, String(localized: " to go"))
+        case .paused:
+            return amount(pace.remaining, String(localized: " to go"))
+        case let .reached(on, _):
+            return Text(Self.month(on))
+        case let .month(saved, _, _, _), let .monthDone(saved, _, _, _):
+            return amount(saved, String(localized: " of \(formatter.rounded(pace.target)) this month"))
+        case let .debt(payoff, _, _):
+            return Text(Self.month(payoff))
+        case let .paidOff(last):
+            return Text(Self.month(last))
+        }
+    }
+
+    /// The amount in the text colour, its symbol and what follows in grey: "$500 a month".
+    func amount(_ amount: Double, _ tail: String) -> Text {
+        formatter.layout.text(formatter.roundedNumber(amount)) + Text(verbatim: tail).foregroundColor(Color.SubtitleText)
+    }
+
+    static func month(_ date: Date) -> String {
+        date.formatted(.dateTime.month(.wide).year())
+    }
+
+    static func day(_ date: Date) -> String {
+        date.formatted(.dateTime.month(.abbreviated).day())
+    }
+
+    static func months(_ count: Int) -> String {
+        count == 1 ? String(localized: "a month") : String(localized: "\(count) months")
+    }
+
+    // MARK: Detail
+
+    var detail: String {
+        let deadline = pace.deadline.map(Self.day) ?? ""
+
+        switch pace.state {
+        case let .onTrack(_, perMonth, early):
+            let rate = formatter.rounded(perMonth)
+            return early == 0 ? String(localized: "At \(rate) a month, just in time.") : String(localized: "At \(rate) a month, \(Self.months(early)) before it's due.")
+        case let .behind(reach, perMonth, late, needed):
+            let rate = formatter.rounded(perMonth)
+            let first = reach == nil ? String(localized: "At \(rate) a month.") : String(localized: "At \(rate) a month, \(Self.months(late)) late.")
+            return needed.map { first + " " + String(localized: "\(formatter.rounded($0)) a month makes it by \(deadline).") } ?? first
+        case let .notStarted(needed):
+            guard needed != nil, let date = pace.deadline else { return String(localized: "Nothing's gone in yet.") }
+            return String(localized: "Gets it to \(formatter.rounded(pace.target)) by \(date.formatted(.dateTime.month(.abbreviated).day().year())).")
+        case let .paused(lastIn, isRecent, needed):
+            let first: String
+            if isRecent {
+                first = String(localized: "What went in lately came back out.")
+            } else if let lastIn {
+                first = String(localized: "Nothing's gone in since \(Self.day(lastIn)).")
+            } else {
+                first = String(localized: "Nothing's gone in lately.")
+            }
+            return needed.map { first + " " + String(localized: "\(formatter.rounded($0)) a month makes it by \(deadline).") } ?? first
+        case let .overdue(_, perMonth):
+            let due = String(localized: "It was due \(deadline).")
+            return perMonth.map { String(localized: "At \(formatter.rounded($0)) a month.") + " " + due } ?? due
+        case let .reached(on, early):
+            let date = Self.day(on)
+            guard let early else { return String(localized: "Reached on \(date).") }
+            if early > 0 {
+                return String(localized: "Reached on \(date), \(Self.months(early)) early.")
+            } else if early < 0 {
+                return String(localized: "Reached on \(date), \(Self.months(-early)) late.")
+            }
+            return String(localized: "Reached on \(date), just in time.")
+        case let .adding(reach, perMonth, away):
+            let rate = formatter.rounded(perMonth)
+            guard reach != nil else { return String(localized: "At \(rate) a month.") }
+            return away == 0 ? String(localized: "At \(rate) a month, later this month.") : String(localized: "At \(rate) a month, \(Self.months(away)) from now.")
+        case let .month(_, _, met, of):
+            if of == 0 {
+                return String(localized: "\(formatter.rounded(pace.remaining)) to go this month.")
+            }
+            if of == 1 {
+                return met == 1 ? String(localized: "Met last month.") : String(localized: "Missed last month.")
+            }
+            return met == of ? String(localized: "Met every month so far.") : String(localized: "Met \(met) of the last \(of) months.")
+        case let .monthDone(_, streak, met, of):
+            if streak > 1 {
+                return String(localized: "Met \(streak) months in a row.")
+            }
+            return of == 0 ? String(localized: "The first month's done.") : String(localized: "Met \(met + 1) of the last \(of + 1) months.")
+        case let .debt(_, payment, interest):
+            let rate = formatter.rounded(payment)
+            return interest >= 0.5 ? String(localized: "At \(rate) a month, with \(formatter.rounded(interest)) more in interest.") : String(localized: "At \(rate) a month.")
+        case let .paidOff(last):
+            return String(localized: "The last payment went in on \(Self.day(last)).")
+        }
+    }
+
+    // MARK: Caption
+
+    var progressText: String {
+        let percent = pace.isDone ? 100 : InsightsSavingsProgress.percent(pace.share)
+        if pace.isDebt {
+            return String(localized: "\(percent)% paid off")
+        }
+        return pace.share <= 0 && !pace.isDone ? String(localized: "Nothing saved yet") : String(localized: "\(percent)% saved")
+    }
+
+    var targetText: String {
+        let amount = formatter.rounded(pace.target)
+        if pace.isDebt {
+            return String(localized: "\(amount) borrowed")
+        }
+        return pace.deadline.map { String(localized: "\(amount) by \(Self.day($0))") } ?? amount
+    }
+
+    // MARK: Months
+
+    /// A monthly goal's last six months, each filled as far as it got, under their names.
+    var monthStrip: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 2) {
+                ForEach(pace.months) { month in
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Color.PrimaryText.opacity(0.12)
+                            Color.IncomeGreen
+                                .frame(width: proxy.size.width * month.share)
+                        }
+                    }
+                }
+            }
+            .frame(height: 14)
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
+
+            HStack(spacing: 2) {
+                ForEach(pace.months) { month in
+                    // The month in progress in the text colour, as the current bar is in the charts.
+                    Text(month.start.formatted(.dateTime.month(.abbreviated)))
+                        .font(.app(.footnote, weight: month.isCurrent ? .semibold : .medium))
+                        .foregroundColor(month.isCurrent ? Color.PrimaryText : Color.SubtitleText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+/// How far along a goal or debt is, and, faded, where it gets to by its deadline at this pace, on a track with
+/// hairline gaps between the parts.
+struct InsightsPaceMeter: View {
+    let share: Double
+    let projected: Double
+    let colour: Color
+
+    private let gap: CGFloat = 2
+    private let minimum: CGFloat = 4
+
+    var body: some View {
+        GeometryReader { proxy in
+            let parts = self.parts
+            let available = max(0, proxy.size.width - gap * CGFloat(parts.count - 1))
+            let widths = parts.dropLast().map { max(minimum, available * CGFloat($0.share)) }
+            let last = max(0, available - widths.reduce(0, +))
+
+            HStack(spacing: gap) {
+                ForEach(parts.indices, id: \.self) { index in
+                    Rectangle()
+                        .fill(parts[index].colour)
+                        .frame(width: index < widths.count ? widths[index] : last)
+                }
+            }
+        }
+        .frame(height: 14)
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
+    }
+
+    private var parts: [(share: Double, colour: Color)] {
+        let solid = min(max(share, 0), 1)
+        let ghost = min(max(projected, solid), 1) - solid
+        let track = 1 - solid - ghost
+        let all: [(share: Double, colour: Color)] = [(solid, colour), (ghost, colour.opacity(0.3)), (track, Color.PrimaryText.opacity(0.12))]
+        let kept = all.filter { $0.share > 0.0005 }
+        return kept.isEmpty ? [(1, Color.PrimaryText.opacity(0.12))] : kept
     }
 }
 
