@@ -2143,19 +2143,19 @@ struct InsightsPace {
     enum State {
         /// Going in fast enough to reach the target by its deadline. `monthsEarly` counts calendar months.
         case onTrack(reach: Date, perMonth: Double, monthsEarly: Int)
-        /// Too slow for the deadline. `needed` is what each month would take, when there's a month left to do it in.
-        case behind(reach: Date?, perMonth: Double, monthsLate: Int, needed: Double?)
+        /// Too slow for the deadline.
+        case behind(reach: Date?, perMonth: Double, monthsLate: Int)
         /// Nothing in it and nothing going in. `needed` a month, with a deadline.
         case notStarted(needed: Double?)
         /// Something in it, nothing going in lately. `lastIn` is when money last went in, if ever, and `isRecent`
         /// says that was lately, but more came back out.
-        case paused(lastIn: Date?, isRecent: Bool, needed: Double?)
+        case paused(lastIn: Date?, isRecent: Bool)
         /// The deadline went by first.
         case overdue(reach: Date?, perMonth: Double?)
         /// `monthsEarly` is below zero when it was late, and nil without a deadline.
         case reached(on: Date, monthsEarly: Int?)
         /// No deadline, adding.
-        case adding(reach: Date?, perMonth: Double, monthsAway: Int)
+        case adding(reach: Date?, perMonth: Double)
         /// A monthly goal's month so far, and how the months before it went: `met` of the last `of`.
         case month(saved: Double, daysLeft: Int, met: Int, of: Int)
         case monthDone(saved: Double, streak: Int, met: Int, of: Int)
@@ -2278,34 +2278,25 @@ struct InsightsPace {
 
         let projection = pace.map { project(remaining: remaining, schedule: $0, deadline: deadline, calendar: calendar, now: now) }
         let projected = projection.map { min(1, max(0, progress.saved + $0.byDeadline) / target) }
-        // What each month to the deadline would take: the schedule's months, or this one on if nothing's going in.
-        let needed: Double? = {
-            guard let deadline else { return nil }
-            if let pace, let projection {
-                return projection.countByDeadline > 0 ? remaining / Double(projection.countByDeadline) * pace.monthly / pace.amount : nil
-            }
-            let months = Self.monthEnds(from: thisMonth, before: deadline, calendar: calendar)
-            return months > 0 ? remaining / Double(months) : nil
-        }()
-
         if progress.isOverdue {
             return result(.overdue(reach: projection?.reach, perMonth: pace?.monthly))
         }
 
         guard let pace, let projection else {
             if progress.saved < 0.005 {
-                return result(.notStarted(needed: needed))
+                // What each month from this one to the deadline would take.
+                let months = deadline.map { Self.monthEnds(from: thisMonth, before: $0, calendar: calendar) } ?? 0
+                return result(.notStarted(needed: months > 0 ? remaining / Double(months) : nil))
             }
 
             // When money last went in, and whether that was in the months the pace looks at.
             let lastIn = transactions.indices.last { values[$0] > 0.005 }.map { transactions[$0].wrappedDate }
             let window = calendar.date(byAdding: .month, value: -3, to: thisMonth) ?? thisMonth
-            return result(.paused(lastIn: lastIn, isRecent: lastIn.map { $0 >= window } ?? false, needed: needed))
+            return result(.paused(lastIn: lastIn, isRecent: lastIn.map { $0 >= window } ?? false))
         }
 
         guard let deadline else {
-            let away = projection.reach.map { calendar.months(from: now, to: $0) } ?? 0
-            return result(.adding(reach: projection.reach, perMonth: pace.monthly, monthsAway: away), projected: progress.share)
+            return result(.adding(reach: projection.reach, perMonth: pace.monthly), projected: progress.share)
         }
 
         if let reach = projection.reach, reach < endOfDay(deadline, calendar: calendar) {
@@ -2313,7 +2304,7 @@ struct InsightsPace {
         }
 
         let late = projection.reach.map { max(1, calendar.months(from: deadline, to: $0)) } ?? 0
-        return result(.behind(reach: projection.reach, perMonth: pace.monthly, monthsLate: late, needed: needed), projected: projected)
+        return result(.behind(reach: projection.reach, perMonth: pace.monthly, monthsLate: late), projected: projected)
     }
 
     private static func monthly(_ account: Account, progress: GoalProgress, nets: [Date: Double], firstDate: Date?, now: Date) -> InsightsPace {
@@ -2409,7 +2400,6 @@ struct InsightsPace {
         let reach: Date?
         /// What goes in up to the end of the deadline's day.
         let byDeadline: Double
-        let countByDeadline: Int
     }
 
     private static func project(remaining: Double, schedule: Schedule, deadline: Date?, calendar: Calendar, now: Date) -> Projection {
@@ -2419,12 +2409,10 @@ struct InsightsPace {
         var total = 0.0
         var reach: Date?
         var byDeadline = 0.0
-        var count = 0
 
         while date < limit {
             if let deadlineEnd, date < deadlineEnd {
                 byDeadline += schedule.amount
-                count += 1
             }
 
             total += schedule.amount
@@ -2440,7 +2428,7 @@ struct InsightsPace {
             date = next
         }
 
-        return Projection(reach: reach, byDeadline: byDeadline, countByDeadline: count)
+        return Projection(reach: reach, byDeadline: byDeadline)
     }
 
     /// Calendar months from `date` to the deadline's: below zero when it's after it, and then a month late at least.
@@ -2504,15 +2492,21 @@ struct InsightsPaceCard: View {
                     .minimumScaleFactor(0.7)
                     .padding(.top, 4)
 
-                Text(detail)
-                    .font(.app(.subheadline, weight: .medium))
-                    .foregroundColor(Color.SubtitleText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
+                if let detail {
+                    Text(detail)
+                        .font(.app(.subheadline, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                }
 
-                if !pace.months.isEmpty {
+                if pace.months.count > 1 {
                     monthStrip
+                        .padding(.top, 14)
+                } else if let month = pace.months.first {
+                    // A monthly goal's first month: its bar alone, with nothing to tell apart.
+                    InsightsPaceMeter(share: month.share, projected: month.share, colour: Color.IncomeGreen)
                         .padding(.top, 14)
                 } else {
                     InsightsPaceMeter(share: pace.share, projected: pace.projected, colour: colour)
@@ -2588,7 +2582,7 @@ struct InsightsPaceCard: View {
         switch pace.state {
         case let .onTrack(reach, _, _):
             return Text(Self.month(reach))
-        case let .behind(reach, _, _, _), let .overdue(reach, _), let .adding(reach, _, _):
+        case let .behind(reach, _, _), let .overdue(reach, _), let .adding(reach, _):
             return reach.map { Text(Self.month($0)) } ?? amount(pace.remaining, String(localized: " to go"))
         case let .notStarted(needed):
             return needed.map { amount($0, String(localized: " a month")) } ?? amount(pace.remaining, String(localized: " to go"))
@@ -2597,7 +2591,7 @@ struct InsightsPaceCard: View {
         case let .reached(on, _):
             return Text(Self.month(on))
         case let .month(saved, _, _, _), let .monthDone(saved, _, _, _):
-            return amount(saved, String(localized: " of \(formatter.rounded(pace.target)) this month"))
+            return amount(saved, String(localized: " of \(formatter.rounded(pace.target))"))
         case let .debt(payoff, _, _):
             return Text(Self.month(payoff))
         case let .paidOff(last):
@@ -2620,76 +2614,64 @@ struct InsightsPaceCard: View {
 
     // MARK: Detail
 
-    var detail: String {
-        let deadline = pace.deadline.map(Self.day) ?? ""
-
+    /// One short line under the headline: the rate behind it, or how it got there. Nil where the headline, the
+    /// pill and the caption already say it all.
+    var detail: String? {
         switch pace.state {
         case let .onTrack(_, perMonth, early):
             let rate = formatter.rounded(perMonth)
             if early == 0 {
                 return String(localized: "At \(rate) a month, just in time.")
             }
-            return early == 1 ? String(localized: "At \(rate) a month, a month before it's due.") : String(localized: "At \(rate) a month, \(early) months before it's due.")
-        case let .behind(reach, perMonth, late, needed):
-            let rate = formatter.rounded(perMonth)
-            let first: String
-            if reach == nil {
-                first = String(localized: "At \(rate) a month.")
-            } else {
-                first = late == 1 ? String(localized: "At \(rate) a month, a month late.") : String(localized: "At \(rate) a month, \(late) months late.")
-            }
-            return needed.map { first + " " + String(localized: "\(formatter.rounded($0)) a month makes it by \(deadline).") } ?? first
-        case let .notStarted(needed):
-            guard needed != nil, let date = pace.deadline else { return String(localized: "Nothing's gone in yet.") }
-            return String(localized: "Gets it to \(formatter.rounded(pace.target)) by \(date.formatted(.dateTime.month(.abbreviated).day().year())).")
-        case let .paused(lastIn, isRecent, needed):
-            let first: String
-            if isRecent {
-                first = String(localized: "What went in lately came back out.")
-            } else if let lastIn {
-                first = String(localized: "Nothing's gone in since \(Self.day(lastIn)).")
-            } else {
-                first = String(localized: "Nothing's gone in lately.")
-            }
-            return needed.map { first + " " + String(localized: "\(formatter.rounded($0)) a month makes it by \(deadline).") } ?? first
-        case let .overdue(_, perMonth):
-            let due = String(localized: "It was due \(deadline).")
-            return perMonth.map { String(localized: "At \(formatter.rounded($0)) a month.") + " " + due } ?? due
-        case let .reached(on, early):
-            let date = Self.day(on)
-            guard let early else { return String(localized: "Reached on \(date).") }
-            if early > 0 {
-                return early == 1 ? String(localized: "Reached on \(date), a month early.") : String(localized: "Reached on \(date), \(early) months early.")
-            } else if early < 0 {
-                return early == -1 ? String(localized: "Reached on \(date), a month late.") : String(localized: "Reached on \(date), \(-early) months late.")
-            }
-            return String(localized: "Reached on \(date), just in time.")
-        case let .adding(reach, perMonth, away):
+            return early == 1 ? String(localized: "At \(rate) a month, a month early.") : String(localized: "At \(rate) a month, \(early) months early.")
+        case let .behind(reach, perMonth, late):
             let rate = formatter.rounded(perMonth)
             guard reach != nil else { return String(localized: "At \(rate) a month.") }
-            if away == 0 {
-                return String(localized: "At \(rate) a month, later this month.")
+            return late == 1 ? String(localized: "At \(rate) a month, a month late.") : String(localized: "At \(rate) a month, \(late) months late.")
+        case let .notStarted(needed):
+            return needed == nil ? nil : String(localized: "Needed to make it in time.")
+        case let .paused(lastIn, isRecent):
+            if isRecent {
+                return String(localized: "More came out than went in lately.")
             }
-            return away == 1 ? String(localized: "At \(rate) a month, a month from now.") : String(localized: "At \(rate) a month, \(away) months from now.")
+            return lastIn.map { String(localized: "Nothing's gone in since \(Self.day($0)).") } ?? String(localized: "Nothing's gone in lately.")
+        case let .overdue(reach, perMonth):
+            guard reach != nil, let perMonth else { return nil }
+            return String(localized: "At \(formatter.rounded(perMonth)) a month.")
+        case let .reached(_, early):
+            guard let early else { return nil }
+            if early > 0 {
+                return early == 1 ? String(localized: "A month early.") : String(localized: "\(early) months early.")
+            } else if early < 0 {
+                return early == -1 ? String(localized: "A month late.") : String(localized: "\(-early) months late.")
+            }
+            return String(localized: "Just in time.")
+        case let .adding(_, perMonth):
+            return String(localized: "At \(formatter.rounded(perMonth)) a month.")
         case let .month(_, _, met, of):
-            if of == 0 {
-                return String(localized: "\(formatter.rounded(pace.remaining)) to go this month.")
-            }
-            if of == 1 {
-                return met == 1 ? String(localized: "Met last month.") : String(localized: "Missed last month.")
-            }
-            return met == of ? String(localized: "Met every month so far.") : String(localized: "Met \(met) of the last \(of) months.")
+            return Self.history(met: met, of: of)
         case let .monthDone(_, streak, met, of):
             if streak > 1 {
                 return String(localized: "Met \(streak) months in a row.")
             }
-            return of == 0 ? String(localized: "The first month's done.") : String(localized: "Met \(met + 1) of the last \(of + 1) months.")
+            return of == 0 ? nil : Self.history(met: met + 1, of: of + 1)
         case let .debt(_, payment, interest):
             let rate = formatter.rounded(payment)
-            return interest >= 0.5 ? String(localized: "At \(rate) a month, with \(formatter.rounded(interest)) more in interest.") : String(localized: "At \(rate) a month.")
-        case let .paidOff(last):
-            return String(localized: "The last payment went in on \(Self.day(last)).")
+            return interest >= 0.5 ? String(localized: "At \(rate) a month, \(formatter.rounded(interest)) in interest.") : String(localized: "At \(rate) a month.")
+        case .paidOff:
+            return nil
         }
+    }
+
+    /// How a monthly goal's months before this one went, or nil when this is its first.
+    static func history(met: Int, of: Int) -> String? {
+        if of == 0 {
+            return nil
+        }
+        if of == 1 {
+            return met == 1 ? String(localized: "Met last month.") : String(localized: "Missed last month.")
+        }
+        return met == of ? String(localized: "Met every month so far.") : String(localized: "Met \(met) of the last \(of) months.")
     }
 
     // MARK: Caption
@@ -3857,11 +3839,6 @@ struct InsightsBarChart: View {
         return (width - spacing * (count - 1)) / count
     }
 
-    // Dim the other bars only while the period is still running, so today stands out.
-    private var emphasisesCurrent: Bool {
-        buckets.contains(where: \.isCurrent)
-    }
-
     // An average of one or two scattered days is noise, so it needs a quarter of the elapsed buckets.
     private var showsAverage: Bool {
         let withData = buckets.filter { $0.value > 0 }.count
@@ -4033,7 +4010,6 @@ struct InsightsBarChart: View {
 
     func bar(_ bucket: InsightsBucket, index: Int) -> some View {
         let filled = barHeight(bucket)
-        let dimmed = emphasisesCurrent && !bucket.isCurrent
         let inside = valueInside(filled)
         let shown = revealed || !animated
 
@@ -4045,9 +4021,10 @@ struct InsightsBarChart: View {
                     .fill(Color.PrimaryText.opacity(bucket.isFuture ? trackOpacity / 2 : trackOpacity))
 
                 if filled > 0 {
-                    // On the card's colour, so a dimmed bar still hides the average's line behind it.
+                    // On the card's colour, so a see-through colour still hides the average's line behind it.
+                    // Every bar is drawn alike; only the current one's label stands out.
                     RoundedRectangle(cornerRadius: min(radius, filled / 2), style: .continuous)
-                        .fill(colour.opacity(dimmed ? 0.7 : 1))
+                        .fill(colour)
                         .background(labelBackground, in: RoundedRectangle(cornerRadius: min(radius, filled / 2), style: .continuous))
                         .frame(height: shown ? filled : 0)
                         .animation(animated ? .spring(response: 0.55, dampingFraction: 0.85).delay(Double(index) * 0.02) : nil, value: revealed)
@@ -4166,7 +4143,7 @@ struct InsightsSplitChart: View {
             HStack(spacing: spacing) {
                 ForEach(buckets) { bucket in
                     Text(bucket.label)
-                        .font(.app(.footnote, weight: .medium))
+                        .font(.app(.footnote, weight: bucket.isCurrent ? .semibold : .medium))
                         .foregroundColor(bucket.isCurrent ? Color.PrimaryText : Color.SubtitleText)
                         .fixedSize()
                         .frame(maxWidth: .infinity)
@@ -4216,7 +4193,7 @@ struct InsightsCashFlowChart: View {
         points.count <= 7 || (points.count - 1 - index) % 2 == 0
     }
 
-    // With nothing selected the slots inside the period are in focus, and the one containing today is labelled.
+    // With nothing selected, the one containing today is labelled in the text colour.
     func isEmphasised(_ index: Int) -> Bool {
         selected.map { $0 == index } ?? points[index].isCurrent
     }
@@ -4233,7 +4210,7 @@ struct InsightsCashFlowChart: View {
             HStack(spacing: 0) {
                 ForEach(Array(points.enumerated()), id: \.element.id) { index, point in
                     Text(showsLabel(index) ? point.label : "")
-                        .font(.app(.footnote, weight: .medium))
+                        .font(.app(.footnote, weight: isEmphasised(index) ? .semibold : .medium))
                         .foregroundColor(isEmphasised(index) ? Color.PrimaryText : Color.SubtitleText)
                         .fixedSize()
                         .frame(maxWidth: .infinity)
@@ -4257,7 +4234,8 @@ struct InsightsCashFlowChart: View {
                     bar(point.income, colour: Color.IncomeGreen, index: index)
                     bar(point.spent, colour: Color.PrimaryText, index: index)
                 }
-                .opacity(selected.map { $0 == index } ?? point.inPeriod ? 1 : 0.45)
+                // Only a picked bar sets the others back.
+                .opacity(selected.map { $0 == index ? 1 : 0.45 } ?? 1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
