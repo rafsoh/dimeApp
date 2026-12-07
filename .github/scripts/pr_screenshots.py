@@ -9,7 +9,9 @@ A pull request that wants screenshots of its feature lists them in a fenced bloc
     ```
 
 Each line is `name: launch arguments`. The app is relaunched with those arguments for every shot.
-`open <url>` launches the app, then opens the link. Lines starting with # are ignored.
+`open <url>` launches the app, then opens the link. `@record <seconds> <launch arguments>` records the screen
+for that long instead, and saves each of the last bursts of change as a sheet of its frames, for an animation or
+a flicker a screenshot misses (see video_frames.swift). Lines starting with # are ignored.
 
 Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
