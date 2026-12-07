@@ -1030,7 +1030,7 @@
 "Make a Payment" = "Fes un pagament";
 "Make an Account a Debt" = "Converteix un compte en deute";
 "Make an Account a Goal" = "Converteix un compte en objectiu";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Els diners que hi vas posar tornen d’on venien, i el que s’hi ha gastat passa a %@. Per conservar-lo, marca’l com a assolit.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Els diners que hi vas posar tornen d’on venien, i el que s’hi ha gastat passa a %@.";
 "Monthly payment" = "Pagament mensual";
 "New Debt" = "Deute nou";
 "New Goal" = "Objectiu nou";
@@ -1052,7 +1052,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Pagant %@ al mes, estarà pagat per a %@, amb uns %@ d’interessos.";
 "Paying %@ a month, it's paid off by %@." = "Pagant %@ al mes, estarà pagat per a %@.";
 "Payment below interest" = "Pagament inferior als interessos";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Els pagaments des de %@ i els seus interessos s’eliminen, i els altres càrrecs passen a %@. Per conservar-lo, marca’l com a pagat.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Els pagaments des de %@ i els seus interessos s’eliminen, i els altres càrrecs passen a %@.";
 "Put aside about %@ a month to reach it by %@." = "Reserva uns %@ al mes per assolir-lo abans del %@.";
 "Put money towards %@" = "Estalvia per a %@";
 "Reached" = "Assolit";

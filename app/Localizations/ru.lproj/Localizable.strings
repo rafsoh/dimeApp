@@ -1031,7 +1031,7 @@
 "Make a Payment" = "Внести платёж";
 "Make an Account a Debt" = "Сделать счёт долгом";
 "Make an Account a Goal" = "Сделать счёт целью";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Внесённые деньги вернутся туда, откуда пришли, а траты с неё перейдут на %@. Чтобы сохранить её, лучше отметьте её как достигнутую.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Внесённые деньги вернутся туда, откуда пришли, а траты с неё перейдут на %@.";
 "Monthly payment" = "Ежемесячный платёж";
 "New Debt" = "Новый долг";
 "New Goal" = "Новая цель";
@@ -1053,7 +1053,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Платя %@ в месяц, вы погасите его к %@, с процентами около %@.";
 "Paying %@ a month, it's paid off by %@." = "Платя %@ в месяц, вы погасите его к %@.";
 "Payment below interest" = "Платёж меньше процентов";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Платежи с %@ и их проценты удалятся, а прочие расходы перейдут на %@. Чтобы сохранить его, лучше отметьте его как погашенный.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Платежи с %@ и их проценты удалятся, а прочие расходы перейдут на %@.";
 "Put aside about %@ a month to reach it by %@." = "Откладывайте около %@ в месяц, чтобы достичь её к %@.";
 "Put money towards %@" = "Отложите на %@";
 "Reached" = "Достигнута";

@@ -184,7 +184,8 @@ enum AccountKind: Int16 {
     var predicate: NSPredicate {
         switch self {
         case .everyday:
-            return NSPredicate(format: "kind != %d AND kind != %d", AccountKind.goal.rawValue, AccountKind.debt.rawValue)
+            // Nil too: an account synced from a version before kinds may arrive without one.
+            return NSPredicate(format: "kind == nil OR (kind != %d AND kind != %d)", AccountKind.goal.rawValue, AccountKind.debt.rawValue)
         case .goal, .debt:
             return NSPredicate(format: "kind == %d", rawValue)
         }
@@ -208,7 +209,7 @@ extension Account {
     /// Matches the accounts a budget can be limited to: everyday accounts and debts, such as a card. Spending from a
     /// goal never counts towards a budget.
     static var budgetablePredicate: NSPredicate {
-        NSPredicate(format: "kind != %d", AccountKind.goal.rawValue)
+        NSPredicate(format: "kind == nil OR kind != %d", AccountKind.goal.rawValue)
     }
 }
 
@@ -216,7 +217,7 @@ enum GoalPredicate {
     /// Leaves out spending from a goal. Budgets use it: the money was set aside when it moved into the goal,
     /// so spending it later doesn't count against this period's budget. Insights still count it as spending.
     static var notFromGoals: NSPredicate {
-        NSPredicate(format: "%K == nil OR account.kind != %d", #keyPath(Transaction.account), AccountKind.goal.rawValue)
+        NSPredicate(format: "%K == nil OR account.kind == nil OR account.kind != %d", #keyPath(Transaction.account), AccountKind.goal.rawValue)
     }
 }
 

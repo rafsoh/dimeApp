@@ -1026,7 +1026,7 @@
 "Make a Payment" = "ਭੁਗਤਾਨ ਕਰੋ";
 "Make an Account a Debt" = "ਖਾਤੇ ਨੂੰ ਕਰਜ਼ਾ ਬਣਾਓ";
 "Make an Account a Goal" = "ਖਾਤੇ ਨੂੰ ਟੀਚਾ ਬਣਾਓ";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "ਪਾਏ ਪੈਸੇ ਜਿੱਥੋਂ ਆਏ ਸਨ ਉੱਥੇ ਵਾਪਸ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਇਸ ਵਿੱਚੋਂ ਖਰਚਾ %@ ਵਿੱਚ ਜਾਂਦਾ ਹੈ। ਇਸ ਨੂੰ ਰੱਖਣ ਲਈ, ਇਸ ਦੀ ਬਜਾਏ ਪੂਰਾ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਾਓ।";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "ਪਾਏ ਪੈਸੇ ਜਿੱਥੋਂ ਆਏ ਸਨ ਉੱਥੇ ਵਾਪਸ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਇਸ ਵਿੱਚੋਂ ਖਰਚਾ %@ ਵਿੱਚ ਜਾਂਦਾ ਹੈ।";
 "Monthly payment" = "ਮਹੀਨਾਵਾਰ ਭੁਗਤਾਨ";
 "New Debt" = "ਨਵਾਂ ਕਰਜ਼ਾ";
 "New Goal" = "ਨਵਾਂ ਟੀਚਾ";
@@ -1048,7 +1048,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "ਮਹੀਨੇ ਦੇ %@ ਦੇ ਕੇ, %@ ਤੱਕ ਚੁਕਾਇਆ ਜਾਵੇਗਾ, ਲਗਭਗ %@ ਵਿਆਜ ਨਾਲ।";
 "Paying %@ a month, it's paid off by %@." = "ਮਹੀਨੇ ਦੇ %@ ਦੇ ਕੇ, %@ ਤੱਕ ਚੁਕਾਇਆ ਜਾਵੇਗਾ।";
 "Payment below interest" = "ਭੁਗਤਾਨ ਵਿਆਜ ਤੋਂ ਘੱਟ";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@ ਤੋਂ ਭੁਗਤਾਨ ਅਤੇ ਉਨ੍ਹਾਂ ਦਾ ਵਿਆਜ ਮਿਟ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਹੋਰ ਖਰਚੇ %@ ਵਿੱਚ ਜਾਂਦੇ ਹਨ। ਇਸ ਨੂੰ ਰੱਖਣ ਲਈ, ਇਸ ਦੀ ਬਜਾਏ ਚੁਕਾਇਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਾਓ।";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@ ਤੋਂ ਭੁਗਤਾਨ ਅਤੇ ਉਨ੍ਹਾਂ ਦਾ ਵਿਆਜ ਮਿਟ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਹੋਰ ਖਰਚੇ %@ ਵਿੱਚ ਜਾਂਦੇ ਹਨ।";
 "Put aside about %@ a month to reach it by %@." = "%2$@ ਤੱਕ ਪਹੁੰਚਣ ਲਈ ਮਹੀਨੇ ਦੇ ਲਗਭਗ %1$@ ਵੱਖ ਰੱਖੋ।";
 "Put money towards %@" = "%@ ਲਈ ਬਚਤ ਕਰੋ";
 "Reached" = "ਪਹੁੰਚੇ";

@@ -1029,7 +1029,7 @@
 "Make a Payment" = "Внести платіж";
 "Make an Account a Debt" = "Зробити рахунок боргом";
 "Make an Account a Goal" = "Зробити рахунок ціллю";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Внесені гроші повернуться туди, звідки прийшли, а витрати з неї перейдуть на %@. Щоб зберегти її, краще позначте її як досягнуту.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Внесені гроші повернуться туди, звідки прийшли, а витрати з неї перейдуть на %@.";
 "Monthly payment" = "Щомісячний платіж";
 "New Debt" = "Новий борг";
 "New Goal" = "Нова ціль";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Сплачуючи %@ на місяць, ви погасите його до %@, з відсотками близько %@.";
 "Paying %@ a month, it's paid off by %@." = "Сплачуючи %@ на місяць, ви погасите його до %@.";
 "Payment below interest" = "Платіж менший за відсотки";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Платежі з %@ та їхні відсотки видаляться, а інші витрати перейдуть на %@. Щоб зберегти його, краще позначте його як погашений.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Платежі з %@ та їхні відсотки видаляться, а інші витрати перейдуть на %@.";
 "Put aside about %@ a month to reach it by %@." = "Відкладайте близько %@ на місяць, щоб досягти її до %@.";
 "Put money towards %@" = "Відкладіть на %@";
 "Reached" = "Досягнуто";

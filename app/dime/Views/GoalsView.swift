@@ -608,9 +608,9 @@ struct SavingsDetailSheet: View {
 
     var deleteMessage: LocalizedStringKey {
         if account.isGoal {
-            return "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name). To keep it, mark it as done instead."
+            return "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name)."
         }
-        return "Payments from \(MainAccount.name) and their interest are deleted, and other charges move to \(MainAccount.name). To keep it, mark it as paid off instead."
+        return "Payments from \(MainAccount.name) and their interest are deleted, and other charges move to \(MainAccount.name)."
     }
 
     func deleteIfConfirmed() {

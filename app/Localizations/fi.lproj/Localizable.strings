@@ -1027,7 +1027,7 @@
 "Make a Payment" = "Maksa erä";
 "Make an Account a Debt" = "Tee tilistä velka";
 "Make an Account a Goal" = "Tee tilistä tavoite";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Siihen siirretty raha palaa sinne, mistä se tuli, ja siitä käytetty siirtyy tilille %@. Säilytä se merkitsemällä se mieluummin saavutetuksi.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Siihen siirretty raha palaa sinne, mistä se tuli, ja siitä käytetty siirtyy tilille %@.";
 "Monthly payment" = "Kuukausierä";
 "New Debt" = "Uusi velka";
 "New Goal" = "Uusi tavoite";
@@ -1049,7 +1049,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Maksamalla %@ kuukaudessa se on maksettu %@ mennessä, korkoa noin %@.";
 "Paying %@ a month, it's paid off by %@." = "Maksamalla %@ kuukaudessa se on maksettu %@ mennessä.";
 "Payment below interest" = "Erä alle koron";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Maksut tililtä %@ ja niiden korot poistetaan, ja muut menot siirtyvät tilille %@. Säilytä se merkitsemällä se mieluummin maksetuksi.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Maksut tililtä %@ ja niiden korot poistetaan, ja muut menot siirtyvät tilille %@.";
 "Put aside about %@ a month to reach it by %@." = "Säästä noin %@ kuukaudessa saavuttaaksesi sen %@ mennessä.";
 "Put money towards %@" = "Säästä kohteeseen %@";
 "Reached" = "Saavutettu";

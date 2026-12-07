@@ -1029,7 +1029,7 @@
 "Make a Payment" = "إجراء دفعة";
 "Make an Account a Debt" = "تحويل حساب إلى دين";
 "Make an Account a Goal" = "تحويل حساب إلى هدف";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "يعود المال الذي وضعته إلى مصدره، وينتقل الإنفاق منه إلى %@. للاحتفاظ به، حدّده كمُحقّق بدلًا من ذلك.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "يعود المال الذي وضعته إلى مصدره، وينتقل الإنفاق منه إلى %@.";
 "Monthly payment" = "الدفعة الشهرية";
 "New Debt" = "دين جديد";
 "New Goal" = "هدف جديد";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "بدفع %@ شهريًا، يُسدَّد بحلول %@، بفائدة تقارب %@.";
 "Paying %@ a month, it's paid off by %@." = "بدفع %@ شهريًا، يُسدَّد بحلول %@.";
 "Payment below interest" = "الدفعة أقل من الفائدة";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "تُحذف الدفعات من %@ وفوائدها، وتنتقل المصروفات الأخرى إلى %@. للاحتفاظ به، حدّده كمُسدّد بدلًا من ذلك.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "تُحذف الدفعات من %@ وفوائدها، وتنتقل المصروفات الأخرى إلى %@.";
 "Put aside about %@ a month to reach it by %@." = "ادّخر نحو %@ شهريًا لتحقيقه بحلول %@.";
 "Put money towards %@" = "ادّخر من أجل %@";
 "Reached" = "تحقّق";

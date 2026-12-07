@@ -242,9 +242,11 @@ struct SettingsNotificationsView: View {
   func toggleNotifications() {
     if showNotifications {
       withAnimation(.easeInOut(duration: 0.2)) {
-        center.removeAllPendingNotificationRequests()
         showNotifications.toggle()
       }
+      // Clears the daily reminders and upcoming charges, but keeps each goal's and debt's reminder: those were
+      // set on the goal or debt, not with this switch.
+      NotificationScheduler.shared.reschedule()
     } else {
       center.getNotificationSettings { settings in
         if settings.authorizationStatus == .notDetermined {

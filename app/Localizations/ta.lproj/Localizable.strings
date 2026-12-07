@@ -1028,7 +1028,7 @@
 "Make a Payment" = "பணம் செலுத்து";
 "Make an Account a Debt" = "கணக்கைக் கடனாக்கு";
 "Make an Account a Goal" = "கணக்கை இலக்காக்கு";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "போட்ட பணம் வந்த இடத்துக்கே திரும்பும், அதிலிருந்து செய்த செலவு %@-க்கு மாறும். இதை வைத்திருக்க, பதிலாக எட்டியதாகக் குறியுங்கள்.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "போட்ட பணம் வந்த இடத்துக்கே திரும்பும், அதிலிருந்து செய்த செலவு %@-க்கு மாறும்.";
 "Monthly payment" = "மாதத் தவணை";
 "New Debt" = "புதிய கடன்";
 "New Goal" = "புதிய இலக்கு";
@@ -1050,7 +1050,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "மாதம் %@ செலுத்தினால், %@-க்குள் அடையும், சுமார் %@ வட்டியுடன்.";
 "Paying %@ a month, it's paid off by %@." = "மாதம் %@ செலுத்தினால், %@-க்குள் அடையும்.";
 "Payment below interest" = "தவணை வட்டியை விடக் குறைவு";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@-இலிருந்து செலுத்தியவையும் அவற்றின் வட்டியும் நீக்கப்படும், மற்ற செலவுகள் %@-க்கு மாறும். இதை வைத்திருக்க, பதிலாக அடைத்ததாகக் குறியுங்கள்.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@-இலிருந்து செலுத்தியவையும் அவற்றின் வட்டியும் நீக்கப்படும், மற்ற செலவுகள் %@-க்கு மாறும்.";
 "Put aside about %@ a month to reach it by %@." = "%2$@-க்குள் எட்ட மாதம் சுமார் %1$@ ஒதுக்குங்கள்.";
 "Put money towards %@" = "%@-க்காகச் சேமியுங்கள்";
 "Reached" = "எட்டியது";

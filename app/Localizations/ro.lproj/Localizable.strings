@@ -1029,7 +1029,7 @@
 "Make a Payment" = "Fă o plată";
 "Make an Account a Debt" = "Fă dintr-un cont o datorie";
 "Make an Account a Goal" = "Fă dintr-un cont un obiectiv";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Banii puși în el se întorc de unde au venit, iar cheltuielile din el se mută în %@. Ca să-l păstrezi, marchează-l ca atins.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Banii puși în el se întorc de unde au venit, iar cheltuielile din el se mută în %@.";
 "Monthly payment" = "Plată lunară";
 "New Debt" = "Datorie nouă";
 "New Goal" = "Obiectiv nou";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Plătind %@ pe lună, e achitat până în %@, cu circa %@ dobândă.";
 "Paying %@ a month, it's paid off by %@." = "Plătind %@ pe lună, e achitat până în %@.";
 "Payment below interest" = "Plată sub dobândă";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Plățile din %@ și dobânda lor se șterg, iar celelalte cheltuieli se mută în %@. Ca s-o păstrezi, marchează-o ca achitată.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Plățile din %@ și dobânda lor se șterg, iar celelalte cheltuieli se mută în %@.";
 "Put aside about %@ a month to reach it by %@." = "Pune deoparte cam %@ pe lună ca să-l atingi până pe %@.";
 "Put money towards %@" = "Pune bani deoparte pentru %@";
 "Reached" = "Atins";

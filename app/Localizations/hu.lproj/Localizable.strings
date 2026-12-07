@@ -1028,7 +1028,7 @@
 "Make a Payment" = "Fizetés rögzítése";
 "Make an Account a Debt" = "Számla átalakítása tartozássá";
 "Make an Account a Goal" = "Számla átalakítása céllá";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "A befizetett pénz visszamegy oda, ahonnan jött, a belőle költött összegek pedig ide kerülnek: %@. A megtartásához inkább jelöld elértként.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "A befizetett pénz visszamegy oda, ahonnan jött, a belőle költött összegek pedig ide kerülnek: %@.";
 "Monthly payment" = "Havi törlesztő";
 "New Debt" = "Új tartozás";
 "New Goal" = "Új cél";
@@ -1050,7 +1050,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Havi %@ fizetéssel eddig lesz kifizetve: %@, kb. %@ kamattal.";
 "Paying %@ a month, it's paid off by %@." = "Havi %@ fizetéssel eddig lesz kifizetve: %@.";
 "Payment below interest" = "A törlesztő kisebb a kamatnál";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "A(z) %@ felőli fizetések és kamataik törlődnek, a többi kiadás ide kerül: %@. A megtartásához inkább jelöld kifizetettként.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "A(z) %@ felőli fizetések és kamataik törlődnek, a többi kiadás ide kerül: %@.";
 "Put aside about %@ a month to reach it by %@." = "Tegyél félre havonta kb. %@ összeget, hogy elérd eddig: %@.";
 "Put money towards %@" = "Takarékoskodj erre: %@";
 "Reached" = "Elérve";

@@ -1027,7 +1027,7 @@
 "Make a Payment" = "Zahlung leisten";
 "Make an Account a Debt" = "Konto zur Schuld machen";
 "Make an Account a Goal" = "Konto zum Ziel machen";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Eingezahltes Geld geht dorthin zurück, woher es kam, und Ausgaben daraus wandern zu %@. Um es zu behalten, markiere es stattdessen als erreicht.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Eingezahltes Geld geht dorthin zurück, woher es kam, und Ausgaben daraus wandern zu %@.";
 "Monthly payment" = "Monatliche Rate";
 "New Debt" = "Neue Schuld";
 "New Goal" = "Neues Ziel";
@@ -1049,7 +1049,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Mit %@ im Monat ist sie bis %@ abbezahlt, mit rund %@ Zinsen.";
 "Paying %@ a month, it's paid off by %@." = "Mit %@ im Monat ist sie bis %@ abbezahlt.";
 "Payment below interest" = "Rate unter den Zinsen";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Zahlungen von %@ und ihre Zinsen werden gelöscht, andere Ausgaben wandern zu %@. Um sie zu behalten, markiere sie stattdessen als abbezahlt.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Zahlungen von %@ und ihre Zinsen werden gelöscht, andere Ausgaben wandern zu %@.";
 "Put aside about %@ a month to reach it by %@." = "Lege etwa %@ im Monat zurück, um es bis %@ zu erreichen.";
 "Put money towards %@" = "Spare für %@";
 "Reached" = "Erreicht";

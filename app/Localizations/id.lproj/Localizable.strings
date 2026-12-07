@@ -1029,7 +1029,7 @@
 "Make a Payment" = "Lakukan Pembayaran";
 "Make an Account a Debt" = "Jadikan Akun sebagai Utang";
 "Make an Account a Goal" = "Jadikan Akun sebagai Target";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Uang yang dimasukkan kembali ke asalnya, dan pengeluaran darinya pindah ke %@. Untuk menyimpannya, tandai sebagai tercapai saja.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Uang yang dimasukkan kembali ke asalnya, dan pengeluaran darinya pindah ke %@.";
 "Monthly payment" = "Cicilan bulanan";
 "New Debt" = "Utang Baru";
 "New Goal" = "Target Baru";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Membayar %@ sebulan, lunas pada %@, dengan bunga sekitar %@.";
 "Paying %@ a month, it's paid off by %@." = "Membayar %@ sebulan, lunas pada %@.";
 "Payment below interest" = "Cicilan di bawah bunga";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Pembayaran dari %@ dan bunganya dihapus, dan pengeluaran lain pindah ke %@. Untuk menyimpannya, tandai sebagai lunas saja.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Pembayaran dari %@ dan bunganya dihapus, dan pengeluaran lain pindah ke %@.";
 "Put aside about %@ a month to reach it by %@." = "Sisihkan sekitar %@ sebulan untuk mencapainya pada %@.";
 "Put money towards %@" = "Sisihkan uang untuk %@";
 "Reached" = "Tercapai";

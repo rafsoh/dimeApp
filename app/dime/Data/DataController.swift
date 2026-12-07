@@ -2556,7 +2556,16 @@ class DataController: ObservableObject {
             let target = destination.account.flatMap {
                 !$0.isGone && $0 != account && $0.managedObjectContext === context ? $0 : nil
             }
-            legsToDelete = transfersCollapsing(from: account, to: AccountChoice(target))
+            if account.isGoal || account.isDebt {
+                // Money put into a goal, or paid towards a debt, goes back to where it came from, whichever account
+                // that was: as the delete sheet says. Moved to Main instead, it left the other account for good.
+                legsToDelete = (account.transactions as? Set<Transaction> ?? []).filter { leg in
+                    guard !leg.isGone, let other = leg.transferCounterpart else { return false }
+                    return !other.isGone
+                }
+            } else {
+                legsToDelete = transfersCollapsing(from: account, to: AccountChoice(target))
+            }
 
             for transaction in transactions where !transaction.isGone {
                 transaction.account = target
@@ -2624,6 +2633,13 @@ class DataController: ObservableObject {
         let transferID = leg?.transferID ?? UUID()
         let counterpart = leg?.transferCounterpart
 
+        // The payment as it was, for the interest logged with it.
+        let previousPayment: (account: Account?, amount: Double, currencyCode: String?, date: Date?)? = {
+            guard let leg, leg.isTransfer, let paid = leg.income ? leg : counterpart else { return nil }
+            return (paid.account, paid.amount, paid.currencyCode, paid.date)
+        }()
+        let hadInterest = leg?.transferID.map { !interestCharges(forTransfer: $0).isEmpty } ?? false
+
         let outgoing: Transaction
         let incoming: Transaction
 
@@ -2665,12 +2681,34 @@ class DataController: ObservableObject {
             transaction.onceRecurring = repeatType > 0
         }
 
+        // An edit that moves the payment, or changes how much or when, works its interest out again: the old
+        // charge stayed in the debt it was first paid to, at the old amount. A payment that now goes to a debt for
+        // the first time is logged with interest, as a new one is. An edit of only the note leaves it, even when
+        // the person deleted the interest themselves.
+        var logsInterest = false
+        if leg != nil {
+            let paymentChanged = previousPayment.map {
+                $0.account != incoming.account || $0.amount != amount || $0.currencyCode != currencyCode || $0.date != incoming.date
+            } ?? true
+
+            if paymentChanged {
+                if hadInterest {
+                    deleteInterestCharges(forTransfer: transferID)
+                }
+                logsInterest = hadInterest || previousPayment?.account != incoming.account
+            }
+        }
+
         if repeatType > 0 {
             updateRecurringTransaction(transaction: outgoing, inserted: inserted)
             updateRecurringTransaction(transaction: incoming, inserted: inserted)
         }
 
         save()
+
+        if logsInterest {
+            logInterest(forPayment: incoming)
+        }
 
         return (outgoing, incoming)
     }
@@ -3308,6 +3346,12 @@ class DataController: ObservableObject {
             summary.balances[key] = inAccount.total(using: converter, signed: true)
         }
 
+        // What a goal held, or a debt owed, before Dime knew of it, as its own page counts it.
+        for (key, starting) in startingBalances(in: context) {
+            summary.balances[key, default: MoneyTotal()].value += starting
+            summary.total.value += starting
+        }
+
         let recent = results(for: fetchRequestForLogViewIncludingTransfers(type: type, optionalIncome: nil), in: context)
 
         summary.totalChange = recent.total(using: converter, signed: true)
@@ -3317,6 +3361,18 @@ class DataController: ObservableObject {
         }
 
         return summary
+    }
+
+    /// Each account's starting balance, keyed like `AccountBalancesSummary.balances`: what a goal already held or a
+    /// debt owed when it was added. Accounts without one are left out.
+    func startingBalances(in context: NSManagedObjectContext) -> [String: Double] {
+        let request: NSFetchRequest<Account> = Account.fetchRequest()
+        request.predicate = NSPredicate(format: "startingBalance != 0")
+        var balances: [String: Double] = [:]
+        for account in results(for: request, in: context) where !account.isDeleted && abs(account.startingBalance) >= 0.005 {
+            balances[AccountChoice.account(account).key, default: 0] += account.startingBalance
+        }
+        return balances
     }
 
     /// Every account's balance up to now, keyed like `AccountBalancesSummary.balances`, worked out on a
@@ -3331,7 +3387,11 @@ class DataController: ObservableObject {
                 let transactions = self.results(for: everything, in: context)
 
                 let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
-                continuation.resume(returning: byAccount.mapValues { $0.total(using: converter, signed: true) })
+                var balances = byAccount.mapValues { $0.total(using: converter, signed: true) }
+                for (key, starting) in self.startingBalances(in: context) {
+                    balances[key, default: MoneyTotal()].value += starting
+                }
+                continuation.resume(returning: balances)
             }
         }
     }

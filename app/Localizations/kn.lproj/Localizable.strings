@@ -1026,7 +1026,7 @@
 "Make a Payment" = "ಪಾವತಿ ಮಾಡಿ";
 "Make an Account a Debt" = "ಖಾತೆಯನ್ನು ಸಾಲವಾಗಿಸಿ";
 "Make an Account a Goal" = "ಖಾತೆಯನ್ನು ಗುರಿಯಾಗಿಸಿ";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "ಹಾಕಿದ ಹಣ ಬಂದ ಕಡೆಗೆ ಮರಳುತ್ತದೆ, ಮತ್ತು ಅದರಿಂದ ಮಾಡಿದ ಖರ್ಚು %@ ಗೆ ಹೋಗುತ್ತದೆ. ಇದನ್ನು ಇರಿಸಲು, ಬದಲಿಗೆ ಪೂರ್ಣವೆಂದು ಗುರುತಿಸಿ.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "ಹಾಕಿದ ಹಣ ಬಂದ ಕಡೆಗೆ ಮರಳುತ್ತದೆ, ಮತ್ತು ಅದರಿಂದ ಮಾಡಿದ ಖರ್ಚು %@ ಗೆ ಹೋಗುತ್ತದೆ.";
 "Monthly payment" = "ಮಾಸಿಕ ಪಾವತಿ";
 "New Debt" = "ಹೊಸ ಸಾಲ";
 "New Goal" = "ಹೊಸ ಗುರಿ";
@@ -1048,7 +1048,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "ತಿಂಗಳಿಗೆ %@ ಕಟ್ಟಿದರೆ, %@ ರೊಳಗೆ ತೀರುತ್ತದೆ, ಸುಮಾರು %@ ಬಡ್ಡಿಯೊಂದಿಗೆ.";
 "Paying %@ a month, it's paid off by %@." = "ತಿಂಗಳಿಗೆ %@ ಕಟ್ಟಿದರೆ, %@ ರೊಳಗೆ ತೀರುತ್ತದೆ.";
 "Payment below interest" = "ಪಾವತಿ ಬಡ್ಡಿಗಿಂತ ಕಡಿಮೆ";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@ ನಿಂದ ಪಾವತಿಗಳು ಮತ್ತು ಅವುಗಳ ಬಡ್ಡಿ ಅಳಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಇತರ ಖರ್ಚುಗಳು %@ ಗೆ ಹೋಗುತ್ತವೆ. ಇದನ್ನು ಇರಿಸಲು, ಬದಲಿಗೆ ತೀರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@ ನಿಂದ ಪಾವತಿಗಳು ಮತ್ತು ಅವುಗಳ ಬಡ್ಡಿ ಅಳಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಇತರ ಖರ್ಚುಗಳು %@ ಗೆ ಹೋಗುತ್ತವೆ.";
 "Put aside about %@ a month to reach it by %@." = "%2$@ ರೊಳಗೆ ತಲುಪಲು ತಿಂಗಳಿಗೆ ಸುಮಾರು %1$@ ಮೀಸಲಿಡಿ.";
 "Put money towards %@" = "%@ ಗಾಗಿ ಉಳಿಸಿ";
 "Reached" = "ತಲುಪಲಾಗಿದೆ";

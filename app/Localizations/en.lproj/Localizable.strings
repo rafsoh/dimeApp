@@ -653,8 +653,8 @@
 "Take Out" = "Take Out";
 "Make a Payment" = "Make a Payment";
 "Add a Charge" = "Add a Charge";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead.";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Money you put in goes back to where it came from, and spending from it moves to %@.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Payments from %@ and their interest are deleted, and other charges move to %@.";
 "goal-sentence-save" = "Save";
 "starting with" = "starting with";
 "with no deadline" = "with no deadline";

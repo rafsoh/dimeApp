@@ -1027,7 +1027,7 @@
 "Make a Payment" = "支払う";
 "Make an Account a Debt" = "口座を借金にする";
 "Make an Account a Goal" = "口座を目標にする";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "入金したお金は元の口座に戻り、ここからの支出は%@に移ります。残すには、代わりに達成済みにしてください。";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "入金したお金は元の口座に戻り、ここからの支出は%@に移ります。";
 "Monthly payment" = "毎月の支払額";
 "New Debt" = "新しい借金";
 "New Goal" = "新しい目標";
@@ -1049,7 +1049,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "毎月%@の支払いで%@までに完済、利息は約%@。";
 "Paying %@ a month, it's paid off by %@." = "毎月%@の支払いで%@までに完済。";
 "Payment below interest" = "支払額が利息未満";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@からの支払いとその利息は削除され、その他の支出は%@に移ります。残すには、代わりに完済にしてください。";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@からの支払いとその利息は削除され、その他の支出は%@に移ります。";
 "Put aside about %@ a month to reach it by %@." = "%2$@までに達成するには、毎月約%1$@を取り分けましょう。";
 "Put money towards %@" = "%@のために貯金";
 "Reached" = "達成";
