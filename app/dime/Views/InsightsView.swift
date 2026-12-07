@@ -1205,7 +1205,11 @@ struct InsightsDashboard: View {
 
     /// Net so far across every account, its running line beside it, and last period's for comparison.
     var netRow: some View {
-        let netLead = lead(from: previousNetLine, current: netLine)
+        // Last period's net ran up to its own total, but this one starts again from zero. Shifted to end at zero,
+        // the lead joins this period's line where it starts: one line of money in and out across the start, as a
+        // balance moves, rather than a jump from last period's total to zero.
+        let previousLead = lead(from: previousNetLine, current: netLine)
+        let netLead = previousLead.map { $0 - (previousLead.last ?? 0) }
 
         return summaryRow(title: "Net total", amount: net, sign: signOf(net, plus: true), pill: netPill) {
             // Last period's line is drawn either before this one, or under it to compare.
@@ -3187,8 +3191,7 @@ struct InsightsLineChart: View {
                     }
                     .stroke(Color.SubtitleText.opacity(0.45), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 3]))
 
-                    // The lead runs on to where this period's line starts: a net starts again from zero, so it
-                    // drops to it there.
+                    // The lead runs on to where this period's line starts, if it doesn't end there already.
                     leadPath(offset: offset, x: x, y: y)
                         .stroke(Color.PrimaryText.opacity(0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
 
