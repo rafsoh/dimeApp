@@ -2614,10 +2614,6 @@ struct InsightsPaceCard: View {
         date.formatted(.dateTime.month(.abbreviated).day())
     }
 
-    static func months(_ count: Int) -> String {
-        count == 1 ? String(localized: "a month") : String(localized: "\(count) months")
-    }
-
     // MARK: Detail
 
     var detail: String {
@@ -2626,10 +2622,18 @@ struct InsightsPaceCard: View {
         switch pace.state {
         case let .onTrack(_, perMonth, early):
             let rate = formatter.rounded(perMonth)
-            return early == 0 ? String(localized: "At \(rate) a month, just in time.") : String(localized: "At \(rate) a month, \(Self.months(early)) before it's due.")
+            if early == 0 {
+                return String(localized: "At \(rate) a month, just in time.")
+            }
+            return early == 1 ? String(localized: "At \(rate) a month, a month before it's due.") : String(localized: "At \(rate) a month, \(early) months before it's due.")
         case let .behind(reach, perMonth, late, needed):
             let rate = formatter.rounded(perMonth)
-            let first = reach == nil ? String(localized: "At \(rate) a month.") : String(localized: "At \(rate) a month, \(Self.months(late)) late.")
+            let first: String
+            if reach == nil {
+                first = String(localized: "At \(rate) a month.")
+            } else {
+                first = late == 1 ? String(localized: "At \(rate) a month, a month late.") : String(localized: "At \(rate) a month, \(late) months late.")
+            }
             return needed.map { first + " " + String(localized: "\(formatter.rounded($0)) a month makes it by \(deadline).") } ?? first
         case let .notStarted(needed):
             guard needed != nil, let date = pace.deadline else { return String(localized: "Nothing's gone in yet.") }
@@ -2651,15 +2655,18 @@ struct InsightsPaceCard: View {
             let date = Self.day(on)
             guard let early else { return String(localized: "Reached on \(date).") }
             if early > 0 {
-                return String(localized: "Reached on \(date), \(Self.months(early)) early.")
+                return early == 1 ? String(localized: "Reached on \(date), a month early.") : String(localized: "Reached on \(date), \(early) months early.")
             } else if early < 0 {
-                return String(localized: "Reached on \(date), \(Self.months(-early)) late.")
+                return early == -1 ? String(localized: "Reached on \(date), a month late.") : String(localized: "Reached on \(date), \(-early) months late.")
             }
             return String(localized: "Reached on \(date), just in time.")
         case let .adding(reach, perMonth, away):
             let rate = formatter.rounded(perMonth)
             guard reach != nil else { return String(localized: "At \(rate) a month.") }
-            return away == 0 ? String(localized: "At \(rate) a month, later this month.") : String(localized: "At \(rate) a month, \(Self.months(away)) from now.")
+            if away == 0 {
+                return String(localized: "At \(rate) a month, later this month.")
+            }
+            return away == 1 ? String(localized: "At \(rate) a month, a month from now.") : String(localized: "At \(rate) a month, \(away) months from now.")
         case let .month(_, _, met, of):
             if of == 0 {
                 return String(localized: "\(formatter.rounded(pace.remaining)) to go this month.")
