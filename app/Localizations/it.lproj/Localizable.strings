@@ -1123,3 +1123,17 @@
 "No transfers in this period" = "Nessun trasferimento in questo periodo";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld percento delle entrate";
 "No change" = "Nessuna variazione";
+"Spent each day" = "Speso ogni giorno";
+"Spent each week" = "Speso ogni settimana";
+"Spent each month" = "Speso ogni mese";
+"Income each day" = "Entrate ogni giorno";
+"Income each week" = "Entrate ogni settimana";
+"Income each month" = "Entrate ogni mese";
+"Transfers each day" = "Trasferimenti ogni giorno";
+"Transfers each week" = "Trasferimenti ogni settimana";
+"Transfers each month" = "Trasferimenti ogni mese";
+"Spending by category" = "Spese per categoria";
+"Income by category" = "Entrate per categoria";
+"Same as %@" = "Come %@";
+"vs %@" = "vs %@";
+"W%lld" = "S%lld";

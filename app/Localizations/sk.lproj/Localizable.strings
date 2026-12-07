@@ -1125,3 +1125,17 @@
 "No transfers in this period" = "V tomto období žiadne prevody";
 "%@, %@, %lld percent of income" = "%@, %@, %lld percent príjmov";
 "No change" = "Bez zmeny";
+"Spent each day" = "Minuté za deň";
+"Spent each week" = "Minuté za týždeň";
+"Spent each month" = "Minuté za mesiac";
+"Income each day" = "Príjmy za deň";
+"Income each week" = "Príjmy za týždeň";
+"Income each month" = "Príjmy za mesiac";
+"Transfers each day" = "Prevody za deň";
+"Transfers each week" = "Prevody za týždeň";
+"Transfers each month" = "Prevody za mesiac";
+"Spending by category" = "Výdavky podľa kategórie";
+"Income by category" = "Príjmy podľa kategórie";
+"Same as %@" = "Rovnako ako %@";
+"vs %@" = "oproti %@";
+"W%lld" = "T%lld";

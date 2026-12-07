@@ -1124,3 +1124,17 @@
 "No transfers in this period" = "V tem obdobju ni prenosov";
 "%@, %@, %lld percent of income" = "%@, %@, %lld odstotkov prihodkov";
 "No change" = "Brez spremembe";
+"Spent each day" = "Porabljeno na dan";
+"Spent each week" = "Porabljeno na teden";
+"Spent each month" = "Porabljeno na mesec";
+"Income each day" = "Prihodki na dan";
+"Income each week" = "Prihodki na teden";
+"Income each month" = "Prihodki na mesec";
+"Transfers each day" = "Prenosi na dan";
+"Transfers each week" = "Prenosi na teden";
+"Transfers each month" = "Prenosi na mesec";
+"Spending by category" = "Poraba po kategorijah";
+"Income by category" = "Prihodki po kategorijah";
+"Same as %@" = "Enako kot %@";
+"vs %@" = "glede na %@";
+"W%lld" = "T%lld";

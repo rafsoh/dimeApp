@@ -1124,3 +1124,17 @@
 "No transfers in this period" = "Ebben az időszakban nincs átutalás";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, a bevétel %3$lld százaléka";
 "No change" = "Nincs változás";
+"Spent each day" = "Elköltve naponta";
+"Spent each week" = "Elköltve hetente";
+"Spent each month" = "Elköltve havonta";
+"Income each day" = "Bevétel naponta";
+"Income each week" = "Bevétel hetente";
+"Income each month" = "Bevétel havonta";
+"Transfers each day" = "Átutalások naponta";
+"Transfers each week" = "Átutalások hetente";
+"Transfers each month" = "Átutalások havonta";
+"Spending by category" = "Költés kategóriánként";
+"Income by category" = "Bevétel kategóriánként";
+"Same as %@" = "Mint %@";
+"vs %@" = "vs. %@";
+"W%lld" = "%lld. hét";

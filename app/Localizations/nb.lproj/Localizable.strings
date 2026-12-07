@@ -1125,3 +1125,17 @@
 "No transfers in this period" = "Ingen overføringer i denne perioden";
 "%@, %@, %lld percent of income" = "%@, %@, %lld prosent av inntekten";
 "No change" = "Ingen endring";
+"Spent each day" = "Brukt hver dag";
+"Spent each week" = "Brukt hver uke";
+"Spent each month" = "Brukt hver måned";
+"Income each day" = "Inntekt hver dag";
+"Income each week" = "Inntekt hver uke";
+"Income each month" = "Inntekt hver måned";
+"Transfers each day" = "Overføringer hver dag";
+"Transfers each week" = "Overføringer hver uke";
+"Transfers each month" = "Overføringer hver måned";
+"Spending by category" = "Forbruk per kategori";
+"Income by category" = "Inntekt per kategori";
+"Same as %@" = "Som %@";
+"vs %@" = "mot %@";
+"W%lld" = "U%lld";

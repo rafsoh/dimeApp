@@ -1125,3 +1125,17 @@
 "No transfers in this period" = "Nema prijenosa u ovom razdoblju";
 "%@, %@, %lld percent of income" = "%@, %@, %lld posto prihoda";
 "No change" = "Bez promjene";
+"Spent each day" = "Potrošeno po danu";
+"Spent each week" = "Potrošeno po tjednu";
+"Spent each month" = "Potrošeno po mjesecu";
+"Income each day" = "Prihod po danu";
+"Income each week" = "Prihod po tjednu";
+"Income each month" = "Prihod po mjesecu";
+"Transfers each day" = "Prijenosi po danu";
+"Transfers each week" = "Prijenosi po tjednu";
+"Transfers each month" = "Prijenosi po mjesecu";
+"Spending by category" = "Potrošnja po kategoriji";
+"Income by category" = "Prihod po kategoriji";
+"Same as %@" = "Kao %@";
+"vs %@" = "naspram %@";
+"W%lld" = "T%lld";

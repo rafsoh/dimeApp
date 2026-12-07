@@ -1125,3 +1125,17 @@
 "No transfers in this period" = "ไม่มีรายการโอนในช่วงนี้";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld เปอร์เซ็นต์ของรายรับ";
 "No change" = "ไม่มีการเปลี่ยนแปลง";
+"Spent each day" = "จ่ายไปแต่ละวัน";
+"Spent each week" = "จ่ายไปแต่ละสัปดาห์";
+"Spent each month" = "จ่ายไปแต่ละเดือน";
+"Income each day" = "รายรับแต่ละวัน";
+"Income each week" = "รายรับแต่ละสัปดาห์";
+"Income each month" = "รายรับแต่ละเดือน";
+"Transfers each day" = "รายการโอนแต่ละวัน";
+"Transfers each week" = "รายการโอนแต่ละสัปดาห์";
+"Transfers each month" = "รายการโอนแต่ละเดือน";
+"Spending by category" = "รายจ่ายตามหมวดหมู่";
+"Income by category" = "รายรับตามหมวดหมู่";
+"Same as %@" = "เท่ากับ %@";
+"vs %@" = "เทียบ %@";
+"W%lld" = "สัปดาห์ที่ %lld";

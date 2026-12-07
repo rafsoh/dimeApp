@@ -1123,3 +1123,17 @@
 "No transfers in this period" = "この期間に振替はありません";
 "%@, %@, %lld percent of income" = "%1$@、%2$@、収入の%3$lld%%";
 "No change" = "変化なし";
+"Spent each day" = "日ごとの支出";
+"Spent each week" = "週ごとの支出";
+"Spent each month" = "月ごとの支出";
+"Income each day" = "日ごとの収入";
+"Income each week" = "週ごとの収入";
+"Income each month" = "月ごとの収入";
+"Transfers each day" = "日ごとの振替";
+"Transfers each week" = "週ごとの振替";
+"Transfers each month" = "月ごとの振替";
+"Spending by category" = "カテゴリ別の支出";
+"Income by category" = "カテゴリ別の収入";
+"Same as %@" = "%@と同じ";
+"vs %@" = "%@比";
+"W%lld" = "第%lld週";

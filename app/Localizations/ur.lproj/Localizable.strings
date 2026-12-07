@@ -1122,3 +1122,17 @@
 "No transfers in this period" = "اس مدت میں کوئی منتقلی نہیں";
 "%@, %@, %lld percent of income" = "%1$@، %2$@، آمدنی کا %3$lld فیصد";
 "No change" = "کوئی تبدیلی نہیں";
+"Spent each day" = "ہر دن کا خرچ";
+"Spent each week" = "ہر ہفتے کا خرچ";
+"Spent each month" = "ہر مہینے کا خرچ";
+"Income each day" = "ہر دن کی آمدنی";
+"Income each week" = "ہر ہفتے کی آمدنی";
+"Income each month" = "ہر مہینے کی آمدنی";
+"Transfers each day" = "ہر دن کی منتقلیاں";
+"Transfers each week" = "ہر ہفتے کی منتقلیاں";
+"Transfers each month" = "ہر مہینے کی منتقلیاں";
+"Spending by category" = "زمرے کے لحاظ سے خرچ";
+"Income by category" = "زمرے کے لحاظ سے آمدنی";
+"Same as %@" = "%@ جتنا";
+"vs %@" = "%@ کے مقابلے";
+"W%lld" = "ہفتہ %lld";

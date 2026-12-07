@@ -1125,3 +1125,17 @@
 "No transfers in this period" = "Tiada pindahan dalam tempoh ini";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld peratus pendapatan";
 "No change" = "Tiada perubahan";
+"Spent each day" = "Dibelanjakan setiap hari";
+"Spent each week" = "Dibelanjakan setiap minggu";
+"Spent each month" = "Dibelanjakan setiap bulan";
+"Income each day" = "Pendapatan setiap hari";
+"Income each week" = "Pendapatan setiap minggu";
+"Income each month" = "Pendapatan setiap bulan";
+"Transfers each day" = "Pindahan setiap hari";
+"Transfers each week" = "Pindahan setiap minggu";
+"Transfers each month" = "Pindahan setiap bulan";
+"Spending by category" = "Perbelanjaan mengikut kategori";
+"Income by category" = "Pendapatan mengikut kategori";
+"Same as %@" = "Sama seperti %@";
+"vs %@" = "vs %@";
+"W%lld" = "M%lld";

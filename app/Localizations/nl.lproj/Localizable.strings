@@ -1122,3 +1122,17 @@
 "No transfers in this period" = "Geen overboekingen in deze periode";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, %3$lld procent van inkomen";
 "No change" = "Geen verandering";
+"Spent each day" = "Uitgegeven per dag";
+"Spent each week" = "Uitgegeven per week";
+"Spent each month" = "Uitgegeven per maand";
+"Income each day" = "Inkomsten per dag";
+"Income each week" = "Inkomsten per week";
+"Income each month" = "Inkomsten per maand";
+"Transfers each day" = "Overboekingen per dag";
+"Transfers each week" = "Overboekingen per week";
+"Transfers each month" = "Overboekingen per maand";
+"Spending by category" = "Uitgaven per categorie";
+"Income by category" = "Inkomsten per categorie";
+"Same as %@" = "Gelijk aan %@";
+"vs %@" = "t.o.v. %@";
+"W%lld" = "W%lld";

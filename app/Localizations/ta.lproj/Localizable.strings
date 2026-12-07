@@ -1124,3 +1124,17 @@
 "No transfers in this period" = "இந்தக் காலத்தில் பரிமாற்றங்கள் இல்லை";
 "%@, %@, %lld percent of income" = "%1$@, %2$@, வருமானத்தில் %3$lld சதவீதம்";
 "No change" = "மாற்றம் இல்லை";
+"Spent each day" = "ஒவ்வொரு நாளின் செலவு";
+"Spent each week" = "ஒவ்வொரு வாரத்தின் செலவு";
+"Spent each month" = "ஒவ்வொரு மாதத்தின் செலவு";
+"Income each day" = "ஒவ்வொரு நாளின் வருமானம்";
+"Income each week" = "ஒவ்வொரு வாரத்தின் வருமானம்";
+"Income each month" = "ஒவ்வொரு மாதத்தின் வருமானம்";
+"Transfers each day" = "ஒவ்வொரு நாளின் பரிமாற்றங்கள்";
+"Transfers each week" = "ஒவ்வொரு வாரத்தின் பரிமாற்றங்கள்";
+"Transfers each month" = "ஒவ்வொரு மாதத்தின் பரிமாற்றங்கள்";
+"Spending by category" = "வகை வாரியான செலவு";
+"Income by category" = "வகை வாரியான வருமானம்";
+"Same as %@" = "%@ போலவே";
+"vs %@" = "%@ ஐ விட";
+"W%lld" = "வாரம் %lld";

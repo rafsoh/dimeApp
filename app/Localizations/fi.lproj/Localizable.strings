@@ -1123,3 +1123,17 @@
 "No transfers in this period" = "Ei siirtoja tällä jaksolla";
 "%@, %@, %lld percent of income" = "%@, %@, %lld prosenttia tuloista";
 "No change" = "Ei muutosta";
+"Spent each day" = "Menot päivittäin";
+"Spent each week" = "Menot viikoittain";
+"Spent each month" = "Menot kuukausittain";
+"Income each day" = "Tulot päivittäin";
+"Income each week" = "Tulot viikoittain";
+"Income each month" = "Tulot kuukausittain";
+"Transfers each day" = "Siirrot päivittäin";
+"Transfers each week" = "Siirrot viikoittain";
+"Transfers each month" = "Siirrot kuukausittain";
+"Spending by category" = "Menot kategorioittain";
+"Income by category" = "Tulot kategorioittain";
+"Same as %@" = "Sama kuin %@";
+"vs %@" = "vs %@";
+"W%lld" = "V%lld";
