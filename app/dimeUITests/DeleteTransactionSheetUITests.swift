@@ -7,7 +7,8 @@ final class DeleteTransactionSheetUITests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        continueAfterFailure = false
+        // Each check reports on its own, and the log shows what the screen held after a failure.
+        continueAfterFailure = true
     }
 
     override func tearDown() {
@@ -74,31 +75,64 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         let before = sheetAppearances ?? 0
 
         open()
-        XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "The transaction sheet didn't open", file: file, line: line)
+        guard deleteButton.waitForExistence(timeout: 5) else {
+            XCTFail("The transaction sheet didn't open", file: file, line: line)
+            logScreen()
+            return
+        }
 
         deleteButton.tap()
         let confirm = app.buttons["Delete"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The delete confirmation didn't open", file: file, line: line)
+        guard confirm.waitForExistence(timeout: 5) else {
+            XCTFail("The delete confirmation didn't open", file: file, line: line)
+            logScreen()
+            return
+        }
         confirm.tap()
 
         // Watch for a while: the sheet must go away and not come back.
         var closed = false
         var reopened = false
-        let end = Date().addingTimeInterval(4)
+        var timeline: [String] = []
+        var lastState: Bool?
+        let start = Date()
+        let end = start.addingTimeInterval(6)
         while Date() < end {
-            if !deleteButton.exists {
+            let isOpen = deleteButton.exists
+            if isOpen != lastState {
+                timeline.append(String(format: "%.2fs %@", Date().timeIntervalSince(start), isOpen ? "open" : "closed"))
+                lastState = isOpen
+            }
+            if !isOpen {
                 closed = true
             } else if closed {
                 reopened = true
             }
         }
 
+        let stillOpen = deleteButton.exists
+        let after = sheetAppearances
+        log("sheet after deleting: \(timeline.joined(separator: ", ")); appearances \(before) -> \(after.map(String.init) ?? "unreadable")")
+
         XCTAssertTrue(closed, "The transaction sheet didn't close after deleting", file: file, line: line)
         XCTAssertFalse(reopened, "The transaction sheet opened again after deleting", file: file, line: line)
-        XCTAssertFalse(deleteButton.exists, "A transaction sheet is still open after deleting", file: file, line: line)
-
-        let after = sheetAppearances
+        XCTAssertFalse(stillOpen, "A transaction sheet is still open after deleting", file: file, line: line)
         XCTAssertEqual(after, before + 1, "The transaction sheet appeared \((after ?? 0) - before) times for one tap", file: file, line: line)
+
+        if !closed || reopened || stillOpen || after != before + 1 {
+            logScreen()
+        }
+    }
+
+    /// Lines CI prints from the test log (see ios.yml).
+    private func log(_ message: String) {
+        for line in message.split(separator: "\n", omittingEmptySubsequences: false) {
+            print("UITEST \(name): \(line)")
+        }
+    }
+
+    private func logScreen() {
+        log(app.debugDescription)
     }
 
     func testDeletingFromTheLogClosesTheSheetOnce() {
@@ -110,10 +144,11 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         launch(["-insightsTab"])
         guard let card = largestExpensesCard() else {
             XCTFail("There's no Largest expenses card")
+            logScreen()
             return
         }
         // The card reads out its rows, when the label has them.
-        print("Largest expenses card: \(card.label)")
+        log("Largest expenses card at \(card.frame): \(card.label)")
         let listsRamen = card.label.contains("Ramen")
 
         // The first row, the largest: Ramen. Under the card's title.
