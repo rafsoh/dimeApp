@@ -160,6 +160,8 @@ struct TransactionView: View {
 
     @State var toDelete: Transaction?
     @State var deleteMode = false
+    /// Set when the delete is confirmed; the sheet closes, then deletes once it's gone.
+    @State private var deleteConfirmed = false
 
     let numberArray = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
 
@@ -538,18 +540,18 @@ struct TransactionView: View {
                     isPresented: $deleteMode,
                     title: isTemplate ? "Delete Template?" : (toEdit?.isTransfer == true ? "Delete Transfer?" : "Delete Expense?"),
                     message: isTemplate ? "Transactions you've logged with it stay as they are." : (toEdit?.isTransfer == true ? "Both of its accounts lose it. This action cannot be undone." : "This action cannot be undone."),
-                    onDismiss: { toDelete = nil }
-                ) {
-                    withAnimation {
-                        if let editedTemplate {
-                            dataController.deleteQuickAddTemplate(editedTemplate)
-                        } else if let itemToDelete = toDelete {
-                            // Deletes both legs of a transfer.
-                            dataController.deleteTransaction(itemToDelete)
+                    onDismiss: {
+                        // One sheet at a time: this sheet only closes once the confirmation is gone, and the
+                        // delete waits for it to close (onDisappear). Closing both at once and deleting under them
+                        // left the edit sheet's presenter out of step, and it opened again, empty, then closed.
+                        if deleteConfirmed {
+                            dismiss()
+                        } else {
+                            toDelete = nil
                         }
                     }
-
-                    dismiss()
+                ) {
+                    deleteConfirmed = true
                 }
             }
         }
@@ -562,6 +564,20 @@ struct TransactionView: View {
         .modifier(SwipeDownToDismiss(isLocked: hasUnsavedInput, isDragging: $isDismissDragging))
         .interactiveDismissDisabled(hasUnsavedInput)
         .modifier(TransactionSheetPresentation())
+        .onDisappear {
+            guard deleteConfirmed else { return }
+            deleteConfirmed = false
+
+            withAnimation {
+                if let editedTemplate {
+                    dataController.deleteQuickAddTemplate(editedTemplate)
+                } else if let itemToDelete = toDelete {
+                    // Deletes both legs of a transfer.
+                    dataController.deleteTransaction(itemToDelete)
+                }
+            }
+            toDelete = nil
+        }
         .onChange(of: income) { newValue in
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             category = nil
