@@ -55,9 +55,25 @@ final class DeleteTransactionSheetUITests: XCTestCase {
             XCTFail("\(note) isn't listed", file: file, line: line)
             return
         }
+
+        deleteFromSheet(opening: { transaction.tap() }, file: file, line: line)
+        XCTAssertNil(visibleRow(note, timeout: 0), "\(note) is still listed after deleting", file: file, line: line)
+    }
+
+    /// Insights' cards are one button each, so a row in one is tapped where it is on the card.
+    private func largestExpensesCard() -> XCUIElement? {
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Largest expenses")).firstMatch
+        guard card.waitForExistence(timeout: 15) else { return nil }
+        for _ in 0 ..< 6 where !card.isHittable || card.frame.maxY > app.frame.maxY - 120 {
+            app.swipeUp(velocity: .slow)
+        }
+        return card
+    }
+
+    private func deleteFromSheet(opening open: () -> Void, file: StaticString = #filePath, line: UInt = #line) {
         let before = sheetAppearances ?? 0
 
-        transaction.tap()
+        open()
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "The transaction sheet didn't open", file: file, line: line)
 
         deleteButton.tap()
@@ -70,8 +86,7 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         var reopened = false
         let end = Date().addingTimeInterval(4)
         while Date() < end {
-            let open = deleteButton.exists
-            if !open {
+            if !deleteButton.exists {
                 closed = true
             } else if closed {
                 reopened = true
@@ -81,7 +96,6 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         XCTAssertTrue(closed, "The transaction sheet didn't close after deleting", file: file, line: line)
         XCTAssertFalse(reopened, "The transaction sheet opened again after deleting", file: file, line: line)
         XCTAssertFalse(deleteButton.exists, "A transaction sheet is still open after deleting", file: file, line: line)
-        XCTAssertNil(visibleRow(note, timeout: 0), "\(note) is still listed after deleting", file: file, line: line)
 
         let after = sheetAppearances
         XCTAssertEqual(after, before + 1, "The transaction sheet appeared \((after ?? 0) - before) times for one tap", file: file, line: line)
@@ -94,7 +108,23 @@ final class DeleteTransactionSheetUITests: XCTestCase {
 
     func testDeletingFromInsightsClosesTheSheetOnce() {
         launch(["-insightsTab"])
-        deleteFromSheet("Lunch with Sam")
+        guard let card = largestExpensesCard() else {
+            XCTFail("There's no Largest expenses card")
+            return
+        }
+        // The card reads out its rows, when the label has them.
+        print("Largest expenses card: \(card.label)")
+        let listsRamen = card.label.contains("Ramen")
+
+        // The first row, the largest: Ramen. Under the card's title.
+        deleteFromSheet(opening: {
+            card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 78)).tap()
+        })
+
+        if listsRamen {
+            let after = largestExpensesCard()
+            XCTAssertFalse(after?.label.contains("Ramen") ?? false, "Ramen is still on the Largest expenses card")
+        }
     }
 
     func testDeletingFromInsightsLargestClosesTheSheetOnce() {

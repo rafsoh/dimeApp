@@ -128,6 +128,26 @@ jobs:
           if [ "$status" -ne 0 ]; then tail -80 xcodebuild.log; fi
           exit "$status"
 
+      - name: Run the UI tests on a regular iPhone
+        # The tests above ran on the first iPhone, usually the iPhone Duo, whose sheets lay out differently
+        # (a toolbar in a navigation stack). The UI tests run again on a regular iPhone.
+        if: env.SIM_OTHER_UDID != ''
+        run: |
+          status=0
+          xcodebuild test-without-building \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -destination "id=$SIM_OTHER_UDID" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -clonedSourcePackagesDirPath .spm \
+            -only-testing:dimeUITests \
+            -resultBundlePath UITestResults-iPhone.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            > xcodebuild-iphone.log 2>&1 || status=$?
+          grep -E "error:|Test Suite|Test Case.*(passed|failed)|\*\* (BUILD|TEST)" xcodebuild-iphone.log || true
+          if [ "$status" -ne 0 ]; then tail -80 xcodebuild-iphone.log; fi
+          exit "$status"
+
       - name: Take the pull request's screenshots
         # Only the screenshots the pull request asks for, in a ```ci-screenshots block in its description
         # (see .github/scripts/pr_screenshots.py). Nothing is committed for them, so they go away with the
@@ -243,4 +263,6 @@ jobs:
           path: |
             xcodebuild.log
             TestResults.xcresult
+            xcodebuild-iphone.log
+            UITestResults-iPhone.xcresult
           if-no-files-found: ignore
