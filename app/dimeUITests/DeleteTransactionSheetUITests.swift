@@ -1,0 +1,111 @@
+import XCTest
+
+/// Deleting a transaction from its own sheet must close that sheet once. It used to close, open again empty
+/// for the deleted transaction, then close, whether it was opened from the Log or from Insights.
+final class DeleteTransactionSheetUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+    }
+
+    override func tearDown() {
+        app?.terminate()
+        app = nil
+        super.tearDown()
+    }
+
+    private func launch(_ extraArguments: [String] = []) {
+        app = XCUIApplication()
+        // A seeded in-memory store (see DemoDataset), and the count of transaction sheets shown (UITestProbe).
+        app.launchArguments = ["-demoData", "minimal", "-uiTestProbe"] + extraArguments
+        app.launch()
+    }
+
+    private func rows(_ note: String) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", note + ","))
+    }
+
+    /// The row on screen: a tab that isn't showing can keep its rows in the tree.
+    private func visibleRow(_ note: String, timeout: TimeInterval) -> XCUIElement? {
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            let matches = rows(note).allElementsBoundByIndex
+            if let row = matches.first(where: { $0.isHittable }) {
+                return row
+            }
+        } while Date() < end
+        return nil
+    }
+
+    private var deleteButton: XCUIElement {
+        app.buttons["delete transaction"].firstMatch
+    }
+
+    private var sheetAppearances: Int? {
+        let label = app.staticTexts["transactionSheetAppearances"].firstMatch
+        guard label.waitForExistence(timeout: 5) else { return nil }
+        return Int(label.label)
+    }
+
+    /// Opens the row's sheet, deletes the transaction from it, and checks the sheet closed once and stayed closed.
+    private func deleteFromSheet(_ note: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let transaction = visibleRow(note, timeout: 15) else {
+            XCTFail("\(note) isn't listed", file: file, line: line)
+            return
+        }
+        let before = sheetAppearances ?? 0
+
+        transaction.tap()
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "The transaction sheet didn't open", file: file, line: line)
+
+        deleteButton.tap()
+        let confirm = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The delete confirmation didn't open", file: file, line: line)
+        confirm.tap()
+
+        // Watch for a while: the sheet must go away and not come back.
+        var closed = false
+        var reopened = false
+        let end = Date().addingTimeInterval(4)
+        while Date() < end {
+            let open = deleteButton.exists
+            if !open {
+                closed = true
+            } else if closed {
+                reopened = true
+            }
+        }
+
+        XCTAssertTrue(closed, "The transaction sheet didn't close after deleting", file: file, line: line)
+        XCTAssertFalse(reopened, "The transaction sheet opened again after deleting", file: file, line: line)
+        XCTAssertFalse(deleteButton.exists, "A transaction sheet is still open after deleting", file: file, line: line)
+        XCTAssertNil(visibleRow(note, timeout: 0), "\(note) is still listed after deleting", file: file, line: line)
+
+        let after = sheetAppearances
+        XCTAssertEqual(after, before + 1, "The transaction sheet appeared \((after ?? 0) - before) times for one tap", file: file, line: line)
+    }
+
+    func testDeletingFromTheLogClosesTheSheetOnce() {
+        launch(["-screenshotTab", "Log"])
+        deleteFromSheet("Lunch with Sam")
+    }
+
+    func testDeletingFromInsightsClosesTheSheetOnce() {
+        launch(["-insightsTab"])
+        deleteFromSheet("Lunch with Sam")
+    }
+
+    func testDeletingFromInsightsLargestClosesTheSheetOnce() {
+        // The Largest Expenses sheet, which opens its rows' transactions in a sheet of its own.
+        launch(["-insightsSheet", "largest"])
+        deleteFromSheet("Lunch with Sam")
+    }
+
+    func testDeletingTwiceInARowFromTheLog() {
+        launch(["-screenshotTab", "Log"])
+        deleteFromSheet("Lunch with Sam")
+        deleteFromSheet("Ramen")
+    }
+}

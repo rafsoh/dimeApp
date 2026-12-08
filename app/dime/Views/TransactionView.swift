@@ -583,6 +583,7 @@ struct TransactionView: View {
         .onAppear {
             #if DEBUG
             runScreenshotStep()
+            UITestProbe.transactionSheetAppeared()
             #endif
 
             DispatchQueue.main.async {
@@ -2186,3 +2187,31 @@ struct ButtonView: View {
             .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 }
+
+#if DEBUG
+/// For UI tests launched with `-uiTestProbe`: counts the times a transaction sheet has appeared, which HomeView
+/// shows in a corner label, so a test can tell a sheet that opened again by itself from one that opened once.
+final class UITestProbe: ObservableObject {
+    static let shared = UITestProbe()
+    static let isEnabled = ProcessInfo.processInfo.arguments.contains("-uiTestProbe")
+
+    @Published private(set) var transactionSheetAppearances = 0
+
+    static func transactionSheetAppeared() {
+        guard isEnabled else { return }
+        shared.transactionSheetAppearances += 1
+    }
+}
+
+struct UITestProbeLabel: View {
+    @ObservedObject private var probe = UITestProbe.shared
+
+    var body: some View {
+        Text(verbatim: "\(probe.transactionSheetAppearances)")
+            .font(.system(size: 9))
+            .foregroundColor(.secondary)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("transactionSheetAppearances")
+    }
+}
+#endif

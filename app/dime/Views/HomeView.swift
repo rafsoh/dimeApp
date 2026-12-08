@@ -285,6 +285,12 @@ struct HomeView: View {
             }
         }
         #if DEBUG
+        .overlay(alignment: .topLeading) {
+            if UITestProbe.isEnabled {
+                UITestProbeLabel()
+                    .padding(.leading, 4)
+            }
+        }
         .onAppear {
             // Accounts screenshots. Remove before merging, with the rest of the accounts launch arguments.
             // `-insightsTab` and `-insightsAccount <name>` (see seedDemoAccounts) start on the Insights tab.
