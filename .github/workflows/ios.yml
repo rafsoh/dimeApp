@@ -55,6 +55,9 @@ jobs:
       - name: Check localizations
         run: python3 tools/check_localizations.py
 
+      - name: Check silent Core Data reads
+        run: python3 tools/check_silent_fetches.py
+
       - name: Select newest Xcode
         # Use the newest stable Xcode on the image.
         run: |
