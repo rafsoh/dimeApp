@@ -1139,3 +1139,24 @@
 "Same as %@" = "Όπως %@";
 "vs %@" = "έναντι %@";
 "W%lld" = "Εβδ. %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Ρυθμός";
+"On track" = "Εντός στόχου";
+"Behind" = "Σε καθυστέρηση";
+"Not started" = "Δεν ξεκίνησε";
+"Paused" = "Σε παύση";
+"Overdue" = "Εκπρόθεσμο";
+"On time" = "Εγκαίρως";
+"%@ early" = "%@ νωρίτερα";
+"%@ late" = "%@ αργότερα";
+"Needed to make it in time." = "Απαιτείται για την έγκαιρη επίτευξη του στόχου.";
+"More came out than went in lately." = "Τελευταία οι αναλήψεις ξεπέρασαν τις καταθέσεις.";
+"Last contribution: %@" = "Τελευταία καταβολή: %@";
+"No recent contributions." = "Δεν υπάρχουν πρόσφατες καταβολές.";
+"Consecutive months: %lld" = "Συνεχόμενοι μήνες: %lld";
+"Months on target: %lld/%lld" = "Μήνες επίτευξης στόχου: %lld/%lld";
+"%@ paid off" = "Εξοφλήθηκε %@";
+"%@ saved" = "Αποταμιεύτηκε %@";
+"%@ borrowed" = "Δανεισμός: %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Θα διαγραφούν και οι δύο εγγραφές κάθε μεταφοράς και οι σχετικοί τόκοι. Οι άλλες χρεώσεις θα μεταφερθούν στον λογαριασμό %@.";

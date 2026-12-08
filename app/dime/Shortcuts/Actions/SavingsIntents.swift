@@ -15,6 +15,7 @@ enum SavingsIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notAGoal
     case notADebt
     case noAmount
+    case missingRate
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -24,6 +25,8 @@ enum SavingsIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Choose a goal, not a debt."
         case .notADebt:
             return "Choose a debt, not a goal."
+        case .missingRate:
+            return "No exchange rate yet"
         case .noAmount:
             return "Enter an amount above zero."
         }
@@ -88,8 +91,12 @@ struct PayDebtIntent: AppIntent {
         guard amount > 0 else { throw SavingsIntentError.noAmount }
 
         let from = AccountPreferences.lastUsed(among: dataController.accounts(of: .everyday))
-        let legs = dataController.saveTransfer(from: from, to: .account(account), amount: amount, currencyCode: dataController.currencyConverter.mainCurrency, date: .now, note: "")
-        dataController.logInterest(forPayment: legs.incoming)
+        let date = Date.now
+        let currency = dataController.currencyConverter.mainCurrency
+        guard account.interestRate <= 0 || dataController.canPricePayment(to: account, currency: currency, on: date) else {
+            throw SavingsIntentError.missingRate
+        }
+        dataController.saveTransfer(from: from, to: .account(account), amount: amount, currencyCode: dataController.currencyConverter.mainCurrency, date: date, note: "")
 
         let owed = max(account.debtStatus(using: dataController.currencyConverter).owed, 0)
         let formatter = BudgetFormatter.current

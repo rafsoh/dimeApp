@@ -1139,3 +1139,24 @@
 "Same as %@" = "Như %@";
 "vs %@" = "so với %@";
 "W%lld" = "Tuần %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Tiến độ";
+"On track" = "Đúng tiến độ";
+"Behind" = "Chậm tiến độ";
+"Not started" = "Chưa bắt đầu";
+"Paused" = "Tạm dừng";
+"Overdue" = "Quá hạn";
+"On time" = "Đúng hạn";
+"%@ early" = "Sớm %@";
+"%@ late" = "Muộn %@";
+"Needed to make it in time." = "Số tiền cần để đạt mục tiêu đúng hạn.";
+"More came out than went in lately." = "Gần đây số tiền rút ra nhiều hơn số tiền gửi vào.";
+"Last contribution: %@" = "Lần góp gần nhất: %@";
+"No recent contributions." = "Gần đây chưa có khoản góp nào.";
+"Consecutive months: %lld" = "Số tháng liên tiếp: %lld";
+"Months on target: %lld/%lld" = "Số tháng đạt mục tiêu: %lld/%lld";
+"%@ paid off" = "Đã trả %@";
+"%@ saved" = "Đã tiết kiệm %@";
+"%@ borrowed" = "Đã vay %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Cả hai bút toán của mọi giao dịch chuyển tiền và tiền lãi liên quan sẽ bị xóa. Các khoản chi khác sẽ chuyển sang %@.";

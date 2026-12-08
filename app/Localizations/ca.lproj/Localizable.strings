@@ -1140,3 +1140,24 @@
 "Same as %@" = "Igual que %@";
 "vs %@" = "vs %@";
 "W%lld" = "S%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Ritme";
+"On track" = "Segons el previst";
+"Behind" = "Amb retard";
+"Not started" = "Sense començar";
+"Paused" = "En pausa";
+"Overdue" = "Vençut";
+"On time" = "A temps";
+"%@ early" = "%@ d’avançament";
+"%@ late" = "%@ de retard";
+"Needed to make it in time." = "Import necessari per arribar a temps.";
+"More came out than went in lately." = "Darrerament ha sortit més diners dels que han entrat.";
+"Last contribution: %@" = "Última aportació: %@";
+"No recent contributions." = "Sense aportacions recents.";
+"Consecutive months: %lld" = "Mesos consecutius: %lld";
+"Months on target: %lld/%lld" = "Mesos amb l’objectiu assolit: %lld/%lld";
+"%@ paid off" = "%@ retornat";
+"%@ saved" = "%@ estalviat";
+"%@ borrowed" = "%@ en préstec";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Se suprimiran els dos moviments de totes les transferències i els interessos vinculats. Els altres càrrecs passaran a %@.";

@@ -1139,3 +1139,24 @@
 "Same as %@" = "Як %@";
 "vs %@" = "проти %@";
 "W%lld" = "Тиж. %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Темп";
+"On track" = "За планом";
+"Behind" = "Відставання";
+"Not started" = "Не розпочато";
+"Paused" = "Призупинено";
+"Overdue" = "Термін минув";
+"On time" = "Вчасно";
+"%@ early" = "На %@ раніше";
+"%@ late" = "На %@ пізніше";
+"Needed to make it in time." = "Стільки потрібно, щоб досягти цілі вчасно.";
+"More came out than went in lately." = "Останнім часом знято більше, ніж внесено.";
+"Last contribution: %@" = "Останній внесок: %@";
+"No recent contributions." = "Немає нещодавніх внесків.";
+"Consecutive months: %lld" = "Місяців поспіль: %lld";
+"Months on target: %lld/%lld" = "Місяців із досягнутою ціллю: %lld/%lld";
+"%@ paid off" = "Погашено %@";
+"%@ saved" = "Заощаджено %@";
+"%@ borrowed" = "Позичено %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Обидва записи кожного переказу та пов’язані відсотки буде видалено. Інші витрати перейдуть на рахунок %@.";

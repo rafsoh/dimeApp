@@ -1136,3 +1136,24 @@
 "Same as %@" = "Gelijk aan %@";
 "vs %@" = "t.o.v. %@";
 "W%lld" = "W%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Tempo";
+"On track" = "Op schema";
+"Behind" = "Achter op schema";
+"Not started" = "Niet begonnen";
+"Paused" = "Gepauzeerd";
+"Overdue" = "Verlopen";
+"On time" = "Op tijd";
+"%@ early" = "%@ eerder";
+"%@ late" = "%@ later";
+"Needed to make it in time." = "Nodig om het doel op tijd te halen.";
+"More came out than went in lately." = "Er is de laatste tijd meer opgenomen dan gestort.";
+"Last contribution: %@" = "Laatste storting: %@";
+"No recent contributions." = "Geen recente stortingen.";
+"Consecutive months: %lld" = "Opeenvolgende maanden: %lld";
+"Months on target: %lld/%lld" = "Maanden met behaald doel: %lld/%lld";
+"%@ paid off" = "%@ afgelost";
+"%@ saved" = "%@ gespaard";
+"%@ borrowed" = "%@ geleend";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Beide boekingen van alle overboekingen en de bijbehorende rente worden verwijderd. De overige kosten gaan naar %@.";

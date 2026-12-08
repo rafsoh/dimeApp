@@ -2074,48 +2074,67 @@ class DataController: ObservableObject {
             return false
         }
 
-        // A repeating transfer into a goal stops once the goal is reached, and one into a debt once it's paid off.
-        // Each leg logs its own side, so both work it out the same way: from the balance before the first
-        // occurrence due, plus what each occurrence moves, whichever leg runs first.
-        let destination = transaction.isTransfer ? transferDestination(of: transaction) : nil
-        let balanceBefore = destination?.balance(using: currencyConverter, asOf: occurrenceDate.addingTimeInterval(-0.001)).value ?? 0
-        var moved = 0.0
+        if transaction.isTransfer {
+            // A CloudKit import can deliver the legs separately. Wait for the pair before advancing either.
+            guard let counterpart = transaction.transferCounterpart, counterpart.income != transaction.income else { return false }
+            let incoming = transaction.income ? transaction : counterpart
+            let outgoing = transaction.income ? counterpart : transaction
+            return catchUpTransfer(incoming: incoming, outgoing: outgoing, before: startOfTomorrow, inserted: inserted)
+        }
 
         while occurrenceDate < startOfTomorrow {
-            guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else {
-                break
-            }
-
-            if let destination, Self.isDone(destination, atBalance: balanceBefore + moved) {
-                break
-            }
-
+            guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else { break }
             let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow)
             inserted(occurrence)
-
-            if occurrence.isTransfer, occurrence.income {
-                logInterest(forPayment: occurrence)
-            }
-
-            moved += currencyConverter.convert(transaction.wrappedAmount, from: transaction.currencyCode, on: occurrenceDate) ?? transaction.wrappedAmount
             occurrenceDate = followingDate
         }
 
         transaction.recurringType = 0
-
         save()
-
         return true
     }
 
-    /// The goal or debt a transfer leg's money goes into: the incoming leg's own account, or the other leg's for
-    /// the outgoing one. Nil for an everyday account, or when the other leg isn't here.
-    private func transferDestination(of leg: Transaction) -> Account? {
-        let account = leg.income ? leg.account : leg.transferCounterpart?.account
-        guard let account, !account.isGone, account.isGoal || account.isDebt else {
-            return nil
+    private func catchUpTransfer(incoming: Transaction, outgoing: Transaction, before end: Date, inserted: (Transaction) -> Void) -> Bool {
+        guard incoming.recurringType > 0, outgoing.recurringType > 0 else { return false }
+        var source = outgoing
+        var destination = incoming
+        let converter = currencyConverter
+        var date = incoming.nextTransactionDate
+
+        while date < end {
+            guard let next = destination.recurrenceDate(after: date), next > date else { break }
+            if let account = incoming.account, account.isGoal || account.isDebt {
+                // Include earlier payments, their interest and any other charges since the last installment.
+                guard let balance = account.recordedBalance(using: converter, asOf: date),
+                      balance.report.isComplete,
+                      converter.convert(incoming.amount, from: incoming.currencyCode, on: date) != nil
+                else { break } // The latest complete pair still carries the schedule for a later retry.
+                if Self.isDone(account, atBalance: balance.value) {
+                    source.recurringType = 0
+                    destination.recurringType = 0
+                    break
+                }
+            }
+
+            let newSource = insertOccurrence(of: source, on: date, carriesRecurrence: true)
+            let newDestination = insertOccurrence(of: destination, on: date, carriesRecurrence: true)
+            if let seed = incoming.transferID {
+                let id = Self.occurrenceTransferID(of: seed, on: date)
+                newSource.transferID = id
+                newDestination.transferID = id
+            }
+            source.recurringType = 0
+            destination.recurringType = 0
+            inserted(newSource)
+            inserted(newDestination)
+            logInterest(forPayment: newDestination, using: converter)
+            source = newSource
+            destination = newDestination
+            date = next
         }
-        return account
+
+        save()
+        return incoming.recurringType == 0
     }
 
     /// Whether a goal is reached, or a debt paid off, at this balance, so repeating transfers into it stop.
@@ -2560,8 +2579,7 @@ class DataController: ObservableObject {
                 // Money put into a goal, or paid towards a debt, goes back to where it came from, whichever account
                 // that was: as the delete sheet says. Moved to Main instead, it left the other account for good.
                 legsToDelete = (account.transactions as? Set<Transaction> ?? []).filter { leg in
-                    guard !leg.isGone, let other = leg.transferCounterpart else { return false }
-                    return !other.isGone
+                    !leg.isGone && leg.isTransfer
                 }
             } else {
                 legsToDelete = transfersCollapsing(from: account, to: AccountChoice(target))
@@ -2685,7 +2703,7 @@ class DataController: ObservableObject {
         // charge stayed in the debt it was first paid to, at the old amount. A payment that now goes to a debt for
         // the first time is logged with interest, as a new one is. An edit of only the note leaves it, even when
         // the person deleted the interest themselves.
-        var logsInterest = false
+        var logsInterest = leg == nil
         if leg != nil {
             let paymentChanged = previousPayment.map {
                 $0.account != incoming.account || $0.amount != amount || $0.currencyCode != currencyCode || $0.date != incoming.date
@@ -2699,16 +2717,13 @@ class DataController: ObservableObject {
             }
         }
 
-        if repeatType > 0 {
-            updateRecurringTransaction(transaction: outgoing, inserted: inserted)
-            updateRecurringTransaction(transaction: incoming, inserted: inserted)
-        }
-
-        save()
-
         if logsInterest {
             logInterest(forPayment: incoming)
         }
+        if repeatType > 0 {
+            updateRecurringTransaction(transaction: incoming, inserted: inserted)
+        }
+        save()
 
         return (outgoing, incoming)
     }
@@ -3226,8 +3241,8 @@ class DataController: ObservableObject {
 
     // Only the app fetches rates; the widgets and intents read what it cached. Without foreign transactions
     // nothing is fetched unless `force` is set.
-    func refreshExchangeRates(force: Bool = false) {
-        let dates = foreignCurrencyDates()
+    func refreshExchangeRates(force: Bool = false, including extraDates: [Date] = []) {
+        let dates = foreignCurrencyDates() + extraDates
 
         guard force || !dates.isEmpty else {
             return
@@ -3238,6 +3253,7 @@ class DataController: ObservableObject {
 
             if result.addedDays > 0 {
                 DispatchQueue.main.async {
+                    self.updateRecurringTransactionsIfReady()
                     self.objectWillChange.send()
                     WidgetCenter.shared.reloadAllTimelines()
                 }
@@ -5917,9 +5933,7 @@ extension DataController {
 
         let car = addDebt(named: "Car loan", symbol: "car", owed: DemoLocale.amount(7_480), yearlyRate: 6.9, payment: DemoLocale.amount(310))
         car.targetAmount = DemoLocale.amount(12_000)
-        for legs in monthly(310, into: car, months: [0, 1, 2], day: 15, repeats: true) {
-            logInterest(forPayment: legs.incoming)
-        }
+        monthly(310, into: car, months: [0, 1, 2], day: 15, repeats: true)
         SavingsReminders.set(15, for: car)
 
         let visa = addDebt(named: "Visa", symbol: "creditcard", owed: DemoLocale.amount(1_340), yearlyRate: 0, payment: 0)

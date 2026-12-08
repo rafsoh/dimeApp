@@ -1139,3 +1139,24 @@
 "Same as %@" = "Same as %@";
 "vs %@" = "vs %@";
 "W%lld" = "W%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Pace";
+"On track" = "On track";
+"Behind" = "Behind";
+"Not started" = "Not started";
+"Paused" = "Paused";
+"Overdue" = "Overdue";
+"On time" = "On time";
+"%@ early" = "%@ early";
+"%@ late" = "%@ late";
+"Needed to make it in time." = "Needed to make it in time.";
+"More came out than went in lately." = "More came out than went in lately.";
+"Last contribution: %@" = "Last contribution: %@";
+"No recent contributions." = "No recent contributions.";
+"Consecutive months: %lld" = "Consecutive months: %lld";
+"Months on target: %lld/%lld" = "Months on target: %lld/%lld";
+"%@ paid off" = "%@ paid off";
+"%@ saved" = "%@ saved";
+"%@ borrowed" = "%@ borrowed";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Both sides of all transfers and their linked interest are deleted. Other charges move to %@.";

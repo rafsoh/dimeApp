@@ -1136,3 +1136,24 @@
 "Same as %@" = "%@ જેટલું";
 "vs %@" = "%@ સામે";
 "W%lld" = "અઠવાડિયું %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "પ્રગતિની ગતિ";
+"On track" = "યોજના મુજબ";
+"Behind" = "પાછળ";
+"Not started" = "શરૂ થયું નથી";
+"Paused" = "વિરામ પર";
+"Overdue" = "મુદત વીતી";
+"On time" = "સમયસર";
+"%@ early" = "%@ વહેલું";
+"%@ late" = "%@ મોડું";
+"Needed to make it in time." = "સમયસર લક્ષ્ય સુધી પહોંચવા જરૂરી રકમ.";
+"More came out than went in lately." = "તાજેતરમાં જમા કરતાં વધુ ઉપાડ થયું છે.";
+"Last contribution: %@" = "છેલ્લી જમા: %@";
+"No recent contributions." = "તાજેતરમાં કોઈ જમા નથી.";
+"Consecutive months: %lld" = "સળંગ મહિના: %lld";
+"Months on target: %lld/%lld" = "લક્ષ્ય પૂરું થયેલા મહિના: %lld/%lld";
+"%@ paid off" = "%@ ચૂકવ્યું";
+"%@ saved" = "%@ બચાવ્યું";
+"%@ borrowed" = "ઉધાર લીધું %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "બધા ટ્રાન્સફરની બંને બાજુની નોંધો અને તેની સાથે જોડાયેલું વ્યાજ કાઢી નાખવામાં આવશે. અન્ય ખર્ચ %@ ખાતામાં જશે.";

@@ -1138,3 +1138,24 @@
 "Same as %@" = "%@ போலவே";
 "vs %@" = "%@ ஐ விட";
 "W%lld" = "வாரம் %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "முன்னேற்றம்";
+"On track" = "திட்டப்படி";
+"Behind" = "பின்தங்கியுள்ளது";
+"Not started" = "தொடங்கவில்லை";
+"Paused" = "இடைநிறுத்தம்";
+"Overdue" = "காலக்கெடு கடந்தது";
+"On time" = "சரியான நேரத்தில்";
+"%@ early" = "%@ முன்னதாக";
+"%@ late" = "%@ தாமதமாக";
+"Needed to make it in time." = "காலக்கெடுவுக்குள் இலக்கை அடையத் தேவையான தொகை.";
+"More came out than went in lately." = "சமீபத்தில் வரவைவிட எடுக்கப்பட்ட தொகை அதிகம்.";
+"Last contribution: %@" = "கடைசி வைப்பு: %@";
+"No recent contributions." = "சமீபத்தில் வைப்புகள் இல்லை.";
+"Consecutive months: %lld" = "தொடர்ச்சியான மாதங்கள்: %lld";
+"Months on target: %lld/%lld" = "இலக்கை அடைந்த மாதங்கள்: %lld/%lld";
+"%@ paid off" = "%@ திருப்பிச் செலுத்தப்பட்டது";
+"%@ saved" = "%@ சேமிக்கப்பட்டது";
+"%@ borrowed" = "கடன் தொகை %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "அனைத்துப் பரிமாற்றங்களின் இரு பதிவுகளும் அவற்றுடன் தொடர்புடைய வட்டியும் நீக்கப்படும். மற்ற செலவுகள் %@ கணக்கிற்கு மாற்றப்படும்.";

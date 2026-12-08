@@ -1137,3 +1137,24 @@
 "Same as %@" = "Sama kuin %@";
 "vs %@" = "vs %@";
 "W%lld" = "V%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Tahti";
+"On track" = "Aikataulussa";
+"Behind" = "Jäljessä";
+"Not started" = "Ei aloitettu";
+"Paused" = "Tauolla";
+"Overdue" = "Erääntynyt";
+"On time" = "Ajallaan";
+"%@ early" = "%@ etuajassa";
+"%@ late" = "%@ myöhässä";
+"Needed to make it in time." = "Tarvitaan, jotta tavoite saavutetaan ajoissa.";
+"More came out than went in lately." = "Viime aikoina nostoja on ollut enemmän kuin talletuksia.";
+"Last contribution: %@" = "Viimeisin talletus: %@";
+"No recent contributions." = "Ei viimeaikaisia talletuksia.";
+"Consecutive months: %lld" = "Peräkkäisiä kuukausia: %lld";
+"Months on target: %lld/%lld" = "Kuukausitavoite saavutettu: %lld/%lld";
+"%@ paid off" = "%@ maksettu takaisin";
+"%@ saved" = "%@ säästetty";
+"%@ borrowed" = "%@ lainattu";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Kaikkien siirtojen molemmat kirjaukset ja niihin liittyvät korot poistetaan. Muut kulut siirretään tilille %@.";

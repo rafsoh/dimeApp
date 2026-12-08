@@ -1138,3 +1138,24 @@
 "Same as %@" = "Mint %@";
 "vs %@" = "vs. %@";
 "W%lld" = "%lld. hét";
+
+/* Savings pace and debt deletion */
+"Pace" = "Ütem";
+"On track" = "Terv szerint";
+"Behind" = "Lemaradva";
+"Not started" = "Nincs elkezdve";
+"Paused" = "Szünetel";
+"Overdue" = "Lejárt";
+"On time" = "Időben";
+"%@ early" = "Ennyivel korábban: %@";
+"%@ late" = "Ennyivel később: %@";
+"Needed to make it in time." = "Ennyi szükséges a cél határidőre való eléréséhez.";
+"More came out than went in lately." = "Mostanában több pénz ment ki, mint amennyi beérkezett.";
+"Last contribution: %@" = "Utolsó befizetés: %@";
+"No recent contributions." = "Nincs újabb befizetés.";
+"Consecutive months: %lld" = "Egymást követő hónapok: %lld";
+"Months on target: %lld/%lld" = "Teljesített havi célok: %lld/%lld";
+"%@ paid off" = "Törlesztve: %@";
+"%@ saved" = "Megtakarítva: %@";
+"%@ borrowed" = "Felvett kölcsön: %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Minden átvezetés mindkét tétele és a kapcsolódó kamat törlődik. A többi kiadás erre a számlára kerül: %@.";

@@ -114,6 +114,36 @@ def required_categories(lang):
     return {"one", "other"}
 
 
+def missing_pace_strings(keys):
+    """Check literal lookups in the Pace card, including interpolated Swift strings."""
+    path = os.path.join(ROOT, "app", "dime", "Views", "InsightsView.swift")
+    with open(path, encoding="utf-8") as source:
+        card = source.read().split("struct InsightsPaceCard: View {", 1)[1].split("struct InsightsPaceMeter:", 1)[0]
+    # Interpolations may contain nested calls. Compare the static parts with the
+    # catalog; the existing signature checks compare argument types across locales.
+    def normalized(key):
+        return SPEC.sub("{}", key.replace("%%", "%"))
+
+    available = {normalized(key) for key in keys}
+    missing = []
+    lookups = r'(?:String\(localized:\s*|(?:Text|InsightsCardTitle|Self\.done)\()"([^"]*)"'
+    for literal in re.findall(lookups, card):
+        pattern = literal
+        while r"\(" in pattern:
+            start = pattern.index(r"\(")
+            depth = 1
+            end = start + 2
+            while end < len(pattern) and depth:
+                depth += (pattern[end] == "(") - (pattern[end] == ")")
+                end += 1
+            if depth:
+                raise ValueError(f"Unclosed interpolation in Pace string {literal!r}")
+            pattern = pattern[:start] + "{}" + pattern[end:]
+        if pattern not in available:
+            missing.append(f"Pace: missing catalog entry for {literal!r}")
+    return sorted(set(missing))
+
+
 def main():
     errors = []
     langs = sorted(name[:-6] for name in os.listdir(LOCS) if name.endswith(".lproj"))
@@ -121,6 +151,7 @@ def main():
         raise SystemExit("English catalog is missing")
     en = strings(os.path.join(LOCS, "en.lproj", "Localizable.strings"))
     en_pl = plurals(os.path.join(LOCS, "en.lproj", "Localizable.stringsdict"))
+    errors.extend(missing_pace_strings(set(en) | set(en_pl)))
     en_widget = strings(os.path.join(WIDGETS, "en.lproj", "WidgetConfiguration.strings"))
 
     for lang in langs:

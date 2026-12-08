@@ -1138,3 +1138,24 @@
 "Same as %@" = "Enako kot %@";
 "vs %@" = "glede na %@";
 "W%lld" = "T%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Tempo";
+"On track" = "Po načrtu";
+"Behind" = "V zaostanku";
+"Not started" = "Še ni začeto";
+"Paused" = "Začasno ustavljeno";
+"Overdue" = "Po roku";
+"On time" = "Pravočasno";
+"%@ early" = "%@ prej";
+"%@ late" = "%@ pozneje";
+"Needed to make it in time." = "Znesek, potreben za pravočasno dosego cilja.";
+"More came out than went in lately." = "V zadnjem času dvigi presegajo vplačila.";
+"Last contribution: %@" = "Zadnje vplačilo: %@";
+"No recent contributions." = "Ni nedavnih vplačil.";
+"Consecutive months: %lld" = "Zaporedni meseci: %lld";
+"Months on target: %lld/%lld" = "Meseci z doseženim ciljem: %lld/%lld";
+"%@ paid off" = "Odplačano %@";
+"%@ saved" = "Privarčevano %@";
+"%@ borrowed" = "Izposojeno %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Oba zapisa vseh prenosov in pripadajoče obresti bodo izbrisani. Druge obremenitve bodo prenesene na račun %@.";

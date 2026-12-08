@@ -1138,3 +1138,24 @@
 "Same as %@" = "כמו %@";
 "vs %@" = "לעומת %@";
 "W%lld" = "שבוע %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "קצב ההתקדמות";
+"On track" = "לפי התוכנית";
+"Behind" = "בפיגור";
+"Not started" = "טרם התחיל";
+"Paused" = "בהשהיה";
+"Overdue" = "המועד עבר";
+"On time" = "בזמן";
+"%@ early" = "הקדמה של %@";
+"%@ late" = "איחור של %@";
+"Needed to make it in time." = "הסכום הנדרש כדי להגיע ליעד בזמן.";
+"More came out than went in lately." = "לאחרונה המשיכות עלו על ההפקדות.";
+"Last contribution: %@" = "הפקדה אחרונה: %@";
+"No recent contributions." = "אין הפקדות אחרונות.";
+"Consecutive months: %lld" = "חודשים ברצף: %lld";
+"Months on target: %lld/%lld" = "חודשים שבהם היעד הושג: %lld/%lld";
+"%@ paid off" = "נפרעו %@";
+"%@ saved" = "נחסכו %@";
+"%@ borrowed" = "סכום ההלוואה: %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "שני הרישומים של כל העברה והריבית המשויכת אליה יימחקו. חיובים אחרים יועברו אל %@.";

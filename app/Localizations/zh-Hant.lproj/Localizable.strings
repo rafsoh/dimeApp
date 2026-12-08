@@ -1137,3 +1137,24 @@
 "Same as %@" = "與%@持平";
 "vs %@" = "較%@";
 "W%lld" = "第%lld週";
+
+/* Savings pace and debt deletion */
+"Pace" = "進度";
+"On track" = "按計畫";
+"Behind" = "進度落後";
+"Not started" = "尚未開始";
+"Paused" = "已暫停";
+"Overdue" = "已逾期";
+"On time" = "如期";
+"%@ early" = "提早%@";
+"%@ late" = "延後%@";
+"Needed to make it in time." = "如期達標所需的金額。";
+"More came out than went in lately." = "近期提領金額高於存入金額。";
+"Last contribution: %@" = "最近一次存入：%@";
+"No recent contributions." = "近期沒有存入。";
+"Consecutive months: %lld" = "連續達標月數：%lld";
+"Months on target: %lld/%lld" = "達標月數：%lld/%lld";
+"%@ paid off" = "已還 %@";
+"%@ saved" = "已存 %@";
+"%@ borrowed" = "借入 %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "所有轉帳的轉出與轉入紀錄及關聯利息都將刪除。其他支出將移至%@。";

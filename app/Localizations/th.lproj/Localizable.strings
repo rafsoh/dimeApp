@@ -1139,3 +1139,24 @@
 "Same as %@" = "เท่ากับ %@";
 "vs %@" = "เทียบ %@";
 "W%lld" = "สัปดาห์ที่ %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "ความคืบหน้า";
+"On track" = "ตามแผน";
+"Behind" = "ล่าช้ากว่าแผน";
+"Not started" = "ยังไม่เริ่ม";
+"Paused" = "หยุดชั่วคราว";
+"Overdue" = "เกินกำหนด";
+"On time" = "ทันกำหนด";
+"%@ early" = "เร็วขึ้น %@";
+"%@ late" = "ช้าลง %@";
+"Needed to make it in time." = "จำนวนที่ต้องใช้เพื่อให้ถึงเป้าหมายทันเวลา";
+"More came out than went in lately." = "ช่วงนี้ยอดถอนมากกว่ายอดฝาก";
+"Last contribution: %@" = "ฝากครั้งล่าสุด: %@";
+"No recent contributions." = "ไม่มีเงินฝากใหม่เมื่อเร็ว ๆ นี้";
+"Consecutive months: %lld" = "จำนวนเดือนติดต่อกัน: %lld";
+"Months on target: %lld/%lld" = "เดือนที่ถึงเป้าหมาย: %lld/%lld";
+"%@ paid off" = "ชำระแล้ว %@";
+"%@ saved" = "ออมแล้ว %@";
+"%@ borrowed" = "กู้ยืม %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "รายการทั้งสองฝั่งของการโอนทั้งหมดและดอกเบี้ยที่เชื่อมโยงจะถูกลบ ค่าใช้จ่ายอื่นจะย้ายไปยัง %@";

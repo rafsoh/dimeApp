@@ -1136,3 +1136,24 @@
 "Same as %@" = "%@ ପରି";
 "vs %@" = "%@ ତୁଳନାରେ";
 "W%lld" = "ସପ୍ତାହ %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "ଅଗ୍ରଗତି";
+"On track" = "ଯୋଜନା ଅନୁସାରେ";
+"Behind" = "ପଛରେ";
+"Not started" = "ଆରମ୍ଭ ହୋଇନାହିଁ";
+"Paused" = "ବିରତିରେ";
+"Overdue" = "ସମୟସୀମା ଅତିକ୍ରମ କରିଛି";
+"On time" = "ଠିକ୍ ସମୟରେ";
+"%@ early" = "%@ ପୂର୍ବରୁ";
+"%@ late" = "%@ ବିଳମ୍ବରେ";
+"Needed to make it in time." = "ଠିକ୍ ସମୟରେ ଲକ୍ଷ୍ୟ ପୂରଣ ପାଇଁ ଆବଶ୍ୟକ ରାଶି।";
+"More came out than went in lately." = "ନିକଟରେ ଜମାଠାରୁ ଉଠାଣ ଅଧିକ ହୋଇଛି।";
+"Last contribution: %@" = "ଶେଷ ଜମା: %@";
+"No recent contributions." = "ନିକଟରେ କୌଣସି ଜମା ନାହିଁ।";
+"Consecutive months: %lld" = "କ୍ରମାଗତ ମାସ: %lld";
+"Months on target: %lld/%lld" = "ଲକ୍ଷ୍ୟ ପୂରଣ ହୋଇଥିବା ମାସ: %lld/%lld";
+"%@ paid off" = "%@ ପରିଶୋଧ ହୋଇଛି";
+"%@ saved" = "%@ ସଞ୍ଚୟ ହୋଇଛି";
+"%@ borrowed" = "ଋଣ ରାଶି %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "ସମସ୍ତ ସ୍ଥାନାନ୍ତରର ଉଭୟ ପକ୍ଷର ରେକର୍ଡ ଓ ସମ୍ପୃକ୍ତ ସୁଧ ହଟାଯିବ। ଅନ୍ୟ ଖର୍ଚ୍ଚ %@ ଖାତାକୁ ଯିବ।";

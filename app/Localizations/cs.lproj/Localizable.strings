@@ -1138,3 +1138,24 @@
 "Same as %@" = "Stejně jako %@";
 "vs %@" = "oproti %@";
 "W%lld" = "T%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Tempo";
+"On track" = "Podle plánu";
+"Behind" = "Se zpožděním";
+"Not started" = "Nezahájeno";
+"Paused" = "Pozastaveno";
+"Overdue" = "Po termínu";
+"On time" = "Včas";
+"%@ early" = "O %@ dříve";
+"%@ late" = "O %@ později";
+"Needed to make it in time." = "Částka potřebná ke splnění cíle včas.";
+"More came out than went in lately." = "V poslední době výběry převyšují vklady.";
+"Last contribution: %@" = "Poslední vklad: %@";
+"No recent contributions." = "Žádné nedávné vklady.";
+"Consecutive months: %lld" = "Měsíce v řadě: %lld";
+"Months on target: %lld/%lld" = "Měsíce se splněným cílem: %lld/%lld";
+"%@ paid off" = "Splaceno %@";
+"%@ saved" = "Naspořeno %@";
+"%@ borrowed" = "Vypůjčeno %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Oba záznamy všech převodů a související úroky se smažou. Ostatní výdaje se přesunou na účet %@.";

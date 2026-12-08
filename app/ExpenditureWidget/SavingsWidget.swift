@@ -147,12 +147,18 @@ struct SavingsWidgetView: View {
                 tile(item)
             }
         } else {
-            Text(widgetFamily == .systemSmall ? "Add a goal or debt on the Budget tab" : "No goals or debts")
-                .font(.app(size: 14, weight: .medium))
-                .multilineTextAlignment(.center)
-                .foregroundColor(Color.SubtitleText)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .budgetWidgetBackground()
+            VStack(spacing: 4) {
+                Text("No goals or debts")
+                if widgetFamily == .systemSmall {
+                    Text("Plan") + Text(verbatim: " › ") + Text("Goals")
+                }
+            }
+            .widgetURL(URL(string: "dimeapp://goals"))
+            .font(.app(size: 14, weight: .medium))
+            .multilineTextAlignment(.center)
+            .foregroundColor(Color.SubtitleText)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .budgetWidgetBackground()
         }
     }
 

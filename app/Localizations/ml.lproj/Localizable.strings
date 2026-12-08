@@ -1136,3 +1136,24 @@
 "Same as %@" = "%@ പോലെ";
 "vs %@" = "%@ നോട്";
 "W%lld" = "ആഴ്ച %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "പുരോഗതി";
+"On track" = "പദ്ധതിയനുസരിച്ച്";
+"Behind" = "പിന്നിലാണ്";
+"Not started" = "തുടങ്ങിയിട്ടില്ല";
+"Paused" = "താൽക്കാലികമായി നിർത്തി";
+"Overdue" = "കാലാവധി കഴിഞ്ഞു";
+"On time" = "കൃത്യസമയത്ത്";
+"%@ early" = "%@ നേരത്തേ";
+"%@ late" = "%@ വൈകി";
+"Needed to make it in time." = "സമയത്ത് ലക്ഷ്യത്തിലെത്താൻ വേണ്ട തുക.";
+"More came out than went in lately." = "അടുത്തിടെ നിക്ഷേപിച്ചതിനേക്കാൾ കൂടുതൽ പിൻവലിച്ചു.";
+"Last contribution: %@" = "അവസാന നിക്ഷേപം: %@";
+"No recent contributions." = "അടുത്തിടെ നിക്ഷേപമില്ല.";
+"Consecutive months: %lld" = "തുടർച്ചയായ മാസങ്ങൾ: %lld";
+"Months on target: %lld/%lld" = "ലക്ഷ്യം നേടിയ മാസങ്ങൾ: %lld/%lld";
+"%@ paid off" = "%@ തിരിച്ചടച്ചു";
+"%@ saved" = "%@ സമ്പാദിച്ചു";
+"%@ borrowed" = "വായ്പയെടുത്തത് %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "എല്ലാ കൈമാറ്റങ്ങളുടെയും ഇരുവശത്തെയും രേഖകളും ബന്ധപ്പെട്ട പലിശയും നീക്കം ചെയ്യും. മറ്റ് ചെലവുകൾ %@ അക്കൗണ്ടിലേക്ക് മാറ്റും.";

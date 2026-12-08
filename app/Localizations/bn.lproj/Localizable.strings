@@ -1138,3 +1138,24 @@
 "Same as %@" = "%@-এর মতো";
 "vs %@" = "%@-এর তুলনায়";
 "W%lld" = "সপ্তাহ %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "অগ্রগতির গতি";
+"On track" = "পরিকল্পনা অনুযায়ী";
+"Behind" = "পিছিয়ে আছে";
+"Not started" = "শুরু হয়নি";
+"Paused" = "বিরতিতে";
+"Overdue" = "সময় পেরিয়েছে";
+"On time" = "সময়মতো";
+"%@ early" = "%@ আগে";
+"%@ late" = "%@ পরে";
+"Needed to make it in time." = "সময়মতো লক্ষ্য পূরণে প্রয়োজন।";
+"More came out than went in lately." = "সম্প্রতি জমার চেয়ে উত্তোলন বেশি হয়েছে।";
+"Last contribution: %@" = "শেষ জমা: %@";
+"No recent contributions." = "সম্প্রতি কোনো জমা নেই।";
+"Consecutive months: %lld" = "টানা মাস: %lld";
+"Months on target: %lld/%lld" = "লক্ষ্য পূরণের মাস: %lld/%lld";
+"%@ paid off" = "%@ পরিশোধিত";
+"%@ saved" = "%@ সঞ্চিত";
+"%@ borrowed" = "ঋণের পরিমাণ %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "সব স্থানান্তরের উভয় পক্ষের রেকর্ড ও সংশ্লিষ্ট সুদ মুছে যাবে। অন্যান্য খরচ %@ অ্যাকাউন্টে যাবে।";

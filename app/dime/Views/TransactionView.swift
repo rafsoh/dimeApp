@@ -1195,31 +1195,16 @@ struct TransactionView: View {
                 return
             }
 
+            if let debt = destination.account, debt.isDebt, debt.interestRate > 0,
+               !dataController.canPricePayment(to: debt, currency: chosenCurrency, on: date) {
+                dataController.refreshExchangeRates(force: true, including: [date])
+                Toasts.shared.showProblem(String(localized: "No exchange rate yet"), systemImage: "arrow.triangle.2.circlepath")
+                generator.notificationOccurred(.error)
+                return
+            }
             generator.notificationOccurred(.success)
-
-            let edited = toEdit
-            let from = account
-            let amount = price
-            let transferDate = date
-            let transferNote = note
-            let transferRepeatType = repeatType
-            let transferRepeatCoefficient = repeatCoefficient
-
-            // Edits wait for the sheet to start closing, like other edits, so the list animates the change.
-            DispatchQueue.main.asyncAfter(deadline: .now() + (edited == nil ? 0 : 0.3)) {
-                // Sync can still delete the leg being edited during this delay.
-                guard edited?.isGone != true else {
-                    return
-                }
-
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    let legs = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient)
-
-                    // A new payment towards a debt with a rate pays that month's interest first.
-                    if edited == nil {
-                        dataController.logInterest(forPayment: legs.incoming)
-                    }
-                }
+            withAnimation(.easeInOut(duration: 0.5)) {
+                _ = dataController.saveTransfer(editing: toEdit, from: account, to: destination, amount: price, currencyCode: chosenCurrency, date: date, note: note, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
             }
 
             CurrencyPreferences.record(chosenCurrency, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
