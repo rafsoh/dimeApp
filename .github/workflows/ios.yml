@@ -131,20 +131,27 @@ jobs:
       - name: Run the UI tests on a regular iPhone
         # The tests above ran on the first iPhone, usually the iPhone Duo, whose sheets lay out differently
         # (a toolbar in a navigation stack). The UI tests run again on a regular iPhone.
+        # Its own time limit, so a stuck simulator fails this step and keeps the job's logs, rather than
+        # running the job out of time (which keeps none).
         if: env.SIM_OTHER_UDID != ''
+        timeout-minutes: 25
         run: |
-          status=0
-          xcodebuild test-without-building \
-            -project "$PROJECT" \
-            -scheme "$SCHEME" \
-            -destination "id=$SIM_OTHER_UDID" \
-            -derivedDataPath "$DERIVED_DATA" \
-            -clonedSourcePackagesDirPath .spm \
-            -only-testing:dimeUITests \
-            -resultBundlePath UITestResults-iPhone.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
-            > xcodebuild-iphone.log 2>&1 || status=$?
-          grep -E "error:|Test Suite|Test Case.*(passed|failed)|\*\* (BUILD|TEST)" xcodebuild-iphone.log || true
+          xcrun simctl boot "$SIM_OTHER_UDID" || true
+          xcrun simctl bootstatus "$SIM_OTHER_UDID" -b
+          {
+            xcodebuild test-without-building \
+              -project "$PROJECT" \
+              -scheme "$SCHEME" \
+              -destination "id=$SIM_OTHER_UDID" \
+              -derivedDataPath "$DERIVED_DATA" \
+              -clonedSourcePackagesDirPath .spm \
+              -only-testing:dimeUITests \
+              -resultBundlePath UITestResults-iPhone.xcresult \
+              CODE_SIGNING_ALLOWED=NO 2>&1
+            echo "xcodebuild exited with $?"
+          } | tee xcodebuild-iphone.log | grep --line-buffered -E "error:|Test Suite|Test Case|\*\* (BUILD|TEST)|xcodebuild exited" || true
+          status=$(sed -n 's/^xcodebuild exited with //p' xcodebuild-iphone.log | tail -1)
+          status=${status:-1}
           if [ "$status" -ne 0 ]; then tail -80 xcodebuild-iphone.log; fi
           exit "$status"
 
