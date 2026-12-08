@@ -4,8 +4,10 @@
 //
 //  The account widgets, which follow the Insights tab's top cards:
 //  - Account Balance: one everyday account's balance, or every account's together, with how much it moved this
-//    week, month or year, and on the medium size a bar for each day (or month) it moved.
-//  - Net: income less spending across every account this week, month or year, with what went into goals and debts.
+//    week, month or year, and on the medium size Insights' Balance line.
+//  - Net: income less spending across every account this week, month or year, with what went into goals and debts,
+//    and on the medium size Insights' Net line.
+//  Both lines are Insights' own chart, with its lead-in from the last period early in this one.
 //  Goals and debts have their own widget (SavingsWidget), which shows progress towards a target instead.
 //
 
@@ -97,15 +99,29 @@ enum AccountWidgetSpan: Equatable {
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")
     }
 
+    /// Weeks as Insights counts them.
+    private static var weekCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        let firstWeekday = defaults?.integer(forKey: "firstWeekday") ?? 0
+        if (1 ... 7).contains(firstWeekday) {
+            calendar.firstWeekday = firstWeekday
+        }
+        calendar.minimumDaysInFirstWeek = 4
+        return calendar
+    }
+
+    private var component: Calendar.Component {
+        switch self {
+        case .week: return .weekOfYear
+        case .month: return .month
+        case .year: return .year
+        }
+    }
+
     func start(containing now: Date = .now) -> Date {
         switch self {
         case .week:
-            var calendar = Calendar(identifier: .gregorian)
-            let firstWeekday = Self.defaults?.integer(forKey: "firstWeekday") ?? 0
-            if (1 ... 7).contains(firstWeekday) {
-                calendar.firstWeekday = firstWeekday
-            }
-            calendar.minimumDaysInFirstWeek = 4
+            let calendar = Self.weekCalendar
             return calendar.date(from: calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: now)) ?? now
         case .month:
             return getStartOfMonth(startDay: Self.defaults?.integer(forKey: "firstDayOfMonth") ?? 1)
@@ -114,7 +130,29 @@ enum AccountWidgetSpan: Equatable {
         }
     }
 
-    /// Each bar's start: a day for a week or month, a month for a year.
+    /// The last period's start, as Insights shifts a period back.
+    func previousStart(before start: Date) -> Date {
+        Calendar.current.date(byAdding: component, value: -1, to: start) ?? start
+    }
+
+    /// The period's short name over the line where it starts after a lead-in, as Insights names it: "W49", "Dec",
+    /// "2026". A month that starts late in the calendar month is named after the month most of it falls in.
+    func name(start: Date) -> String {
+        switch self {
+        case .week:
+            return String(localized: "W\(Self.weekCalendar.component(.weekOfYear, from: start))")
+        case .month:
+            let formatter = DateFormatter()
+            formatter.setLocalizedDateFormatFromTemplate("MMM")
+            return formatter.string(from: Calendar.current.date(byAdding: .day, value: 15, to: start) ?? start)
+        case .year:
+            let formatter = DateFormatter()
+            formatter.setLocalizedDateFormatFromTemplate("yyyy")
+            return formatter.string(from: start)
+        }
+    }
+
+    /// Each point's start after the first: a day for a week or month, a month for a year, as Insights' lines.
     func bucketStarts(from start: Date) -> [Date] {
         let calendar = Calendar.current
         switch self {
@@ -148,14 +186,79 @@ enum AccountWidgetSpan: Equatable {
     }
 }
 
-/// Adds each transaction's amount to the bar its date falls in. `values[i]` is nil for a bar still to come.
-private func accountWidgetBars(_ transactions: [(date: Date, amount: Double)], starts: [Date], now: Date) -> [Double?] {
-    var values: [Double?] = starts.map { $0 <= now ? 0 : nil }
-    for transaction in transactions {
-        guard let index = starts.lastIndex(where: { $0 <= transaction.date }), values[index] != nil else { continue }
-        values[index]? += transaction.amount
+/// What `InsightsLineChart` draws: a line from where the period started to where it stands at the end of each day
+/// (or month) so far, worked out as the Insights dashboard does, with the last period's line to lead in from early in
+/// this one, or (Net only) to compare under it.
+struct AccountWidgetLine {
+    var lead: [Double] = []
+    var start: String?
+    var values: [Double] = []
+    var previous: [Double] = []
+    var slots = 2
+
+    /// `initial`, then the running total at the end of each bucket that has started by `end`.
+    static func running(_ moves: [(date: Date, amount: Double)], starts: [Date], from initial: Double, upTo end: Date) -> [Double] {
+        var totals = Array(repeating: 0.0, count: starts.count)
+        for move in moves {
+            if let index = starts.lastIndex(where: { $0 <= move.date }) {
+                totals[index] += move.amount
+            }
+        }
+
+        var running = initial
+        return [initial] + zip(starts, totals).filter { $0.0 <= end }.map { _, amount in
+            running += amount
+            return running
+        }
     }
-    return values
+
+    /// Early in a period, before its middle, a line starts halfway through the last period, faded, so it isn't a
+    /// stub at the left edge. As `InsightsDashboard.lead(from:current:)`, for the period in progress.
+    static func lead(from previous: [Double], current: [Double], points: Int) -> [Double] {
+        guard previous.count > 2, (current.count - 1) * 2 < points - 1 else { return [] }
+        return Array(previous[((previous.count - 1) / 2)...])
+    }
+
+    /// Net's line: from zero, with the last period's under it, or before it shifted to end at zero, so the two join
+    /// where this period starts rather than jumping from last period's total back to zero.
+    static func net(current: [(date: Date, amount: Double)], previous: [(date: Date, amount: Double)], span: AccountWidgetSpan, start: Date, now: Date) -> AccountWidgetLine {
+        let starts = span.bucketStarts(from: start)
+        let points = starts.count + 1
+        let values = running(current, starts: starts, from: 0, upTo: now)
+        let last = running(previous, starts: span.bucketStarts(from: span.previousStart(before: start)), from: 0, upTo: .distantFuture)
+        let previousLead = lead(from: last, current: values, points: points)
+        let netLead = previousLead.map { $0 - (previousLead.last ?? 0) }
+
+        return AccountWidgetLine(
+            lead: netLead,
+            start: span.name(start: start),
+            values: values,
+            previous: netLead.isEmpty ? last : [],
+            slots: netLead.isEmpty ? max(points, last.count) : points
+        )
+    }
+
+    /// A balance's line: from what it held when the period started, led in by the last period's.
+    static func balance(current: [(date: Date, amount: Double)], previous: [(date: Date, amount: Double)], opening: Double, previousOpening: Double, span: AccountWidgetSpan, start: Date, now: Date) -> AccountWidgetLine {
+        let starts = span.bucketStarts(from: start)
+        let points = starts.count + 1
+        let values = running(current, starts: starts, from: opening, upTo: now)
+        let last = running(previous, starts: span.bucketStarts(from: span.previousStart(before: start)), from: previousOpening, upTo: .distantFuture)
+
+        return AccountWidgetLine(lead: lead(from: last, current: values, points: points), start: span.name(start: start), values: values, previous: [], slots: points)
+    }
+
+    /// Mid-month sample lines for the widget gallery.
+    static let placeholderBalance = AccountWidgetLine(
+        values: [12_160, 12_160, 12_118, 12_100, 12_100, 11_980, 11_916, 14_016, 13_981, 13_981, 13_893, 13_881, 13_621, 13_573, 13_573, 13_543, 13_521, 12_480],
+        slots: 32
+    )
+
+    static let placeholderNet = AccountWidgetLine(
+        values: [0, 0, -42, -60, -60, -180, -244, 1_856, 1_821, 1_821, 1_733, 1_721, 1_461, 1_413, 3_513, 3_483, 3_461, 3_461, 1_330],
+        previous: [0, -30, -80, -80, -150, 1_950, 1_900, 1_870, 1_820, 1_640, 1_600, 1_600, 1_560, 1_500, 3_600, 3_520, 3_480, 3_400, 3_360, 3_300, 1_700, 1_640, 1_600, 1_560, 1_500, 1_480, 1_430, 1_400, 1_380, 1_330, 1_300, 1_260],
+        slots: 32
+    )
 }
 
 // MARK: - Account Balance
@@ -192,8 +295,7 @@ struct AccountBalanceItem {
     let balance: Double
     let change: Double
     let span: AccountWidgetSpan
-    /// What the balance moved by in each bar; nil for one still to come.
-    let bars: [Double?]
+    let line: AccountWidgetLine
     /// The `AccountChoice.key` shown, or nil for every account.
     let key: String?
 
@@ -203,8 +305,7 @@ struct AccountBalanceItem {
 
     static let placeholder = AccountBalanceItem(
         name: String(localized: "All Accounts"), symbol: "square.stack.3d.up", balance: 12_480, change: 320, span: .month,
-        bars: [120, 0, -45, 0, 0, -18, 2_400, -64, 0, -120, -38, 0, -1_650, 0, -22, -9, 0, 0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil],
-        key: nil
+        line: .placeholderBalance, key: nil
     )
 }
 
@@ -264,10 +365,16 @@ struct AccountBalanceProvider: AppIntentTimelineProvider {
             balance += dataController.startingBalances(in: dataController.container.viewContext).values.reduce(0, +)
         }
 
-        let moved = transactions
-            .filter { $0.wrappedDate >= start }
-            .map { (date: $0.wrappedDate, amount: (($0.income ? 1 : -1) * converter.amountInBreakdown(of: $0.money))) }
-        let bars = accountWidgetBars(moved, starts: span.bucketStarts(from: start), now: now)
+        let signed = transactions.map { (date: $0.wrappedDate, amount: ($0.income ? 1 : -1) * converter.amountInBreakdown(of: $0.money)) }
+        let previousStart = span.previousStart(before: start)
+        let moved = signed.filter { $0.date >= start }
+        let movedBefore = signed.filter { $0.date >= previousStart && $0.date < start }
+        let opening = balance - moved.reduce(0) { $0 + $1.amount }
+        let line = AccountWidgetLine.balance(
+            current: moved, previous: movedBefore,
+            opening: opening, previousOpening: opening - movedBefore.reduce(0) { $0 + $1.amount },
+            span: span, start: start, now: now
+        )
 
         return AccountBalanceItem(
             name: choice?.name ?? String(localized: "All Accounts"),
@@ -275,7 +382,7 @@ struct AccountBalanceProvider: AppIntentTimelineProvider {
             balance: balance,
             change: moved.reduce(0) { $0 + $1.amount },
             span: span,
-            bars: bars,
+            line: line,
             key: choice?.key
         )
     }
@@ -317,18 +424,11 @@ struct AccountBalanceWidgetView: View {
             .widgetURL(item.url)
             .accessoryWidgetBackground()
         case .systemMedium:
-            HStack(spacing: 16) {
+            HStack(spacing: 14) {
                 summary
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(item.span == .year ? LocalizedStringKey("By month") : LocalizedStringKey("By day"))
-                        .font(.app(.caption, weight: .semibold))
-                        .foregroundColor(Color.SubtitleText)
-
-                    AccountWidgetBars(values: item.bars)
-                }
-                .frame(maxWidth: .infinity)
+                AccountWidgetChart(line: item.line, includesZero: false)
             }
             .budgetWidgetBackground()
             .widgetURL(item.url)
@@ -426,8 +526,7 @@ struct NetItem {
     /// What moved from everyday accounts into goals and debts: saved, or paid off.
     let setAside: Double
     let span: AccountWidgetSpan
-    /// Net in each bar; nil for one still to come.
-    let bars: [Double?]
+    let line: AccountWidgetLine
     /// Net is income less spending, so it means nothing with income tracking off.
     let incomeTracking: Bool
 
@@ -436,9 +535,7 @@ struct NetItem {
     }
 
     static let placeholder = NetItem(
-        income: 4_200, spent: 2_870, setAside: 600, span: .month,
-        bars: [0, -42, -18, 0, -120, -64, 2_100, -35, 0, -88, -12, -260, -48, 2_100, -30, -22, 0, 0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil],
-        incomeTracking: true
+        income: 4_200, spent: 2_870, setAside: 600, span: .month, line: .placeholderNet, incomeTracking: true
     )
 }
 
@@ -473,23 +570,31 @@ struct NetProvider: AppIntentTimelineProvider {
         let converter = dataController.currencyConverter
         let incomeTracking = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.object(forKey: "incomeTracking") as? Bool ?? true
 
+        let previousStart = span.previousStart(before: start)
+
+        // This period and the last, for its line to lead in from or compare with.
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), start as NSDate),
+            NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), previousStart as NSDate),
             NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as NSDate)
         ])
         request.relationshipKeyPathsForPrefetching = ["account"]
-        let transactions = dataController.results(for: request)
+        let both = dataController.results(for: request)
+        let transactions = both.filter { $0.wrappedDate >= start }
 
         // Spending and income leave transfers out, as Insights does.
         let flows = transactions.filter { !$0.isTransfer }
         let income = flows.filter(\.income).total(using: converter).value
         let spent = flows.filter { !$0.income }.total(using: converter).value
 
-        let signed = flows.map { (date: $0.wrappedDate, amount: ($0.income ? 1 : -1) * converter.amountInBreakdown(of: $0.money)) }
-        let bars = accountWidgetBars(signed, starts: span.bucketStarts(from: start), now: now)
+        let signed = both.filter { !$0.isTransfer }.map { (date: $0.wrappedDate, amount: ($0.income ? 1 : -1) * converter.amountInBreakdown(of: $0.money)) }
+        let line = AccountWidgetLine.net(
+            current: signed.filter { $0.date >= start },
+            previous: signed.filter { $0.date < start },
+            span: span, start: start, now: now
+        )
 
-        return NetItem(income: income, spent: spent, setAside: setAside(transactions, converter: converter), span: span, bars: bars, incomeTracking: incomeTracking)
+        return NetItem(income: income, spent: spent, setAside: setAside(transactions, converter: converter), span: span, line: line, incomeTracking: incomeTracking)
     }
 
     /// What moved into goals and debts from everyday accounts, as Insights' Goals & debts card counts it: only the
@@ -555,16 +660,12 @@ struct NetWidgetView: View {
                 .widgetURL(url)
                 .accessoryWidgetBackground()
             case .systemMedium:
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     summary
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(item.span == .year ? LocalizedStringKey("By month") : LocalizedStringKey("By day"))
-                            .font(.app(.caption, weight: .semibold))
-                            .foregroundColor(Color.SubtitleText)
-
-                        AccountWidgetBars(values: item.bars)
+                        AccountWidgetChart(line: item.line, includesZero: true)
 
                         if item.setAside >= 0.005 {
                             Text("\(Text(formatter.whole(item.setAside)).foregroundColor(Color.PrimaryText)) to goals & debts")
@@ -637,57 +738,26 @@ struct NetWidgetView: View {
     }
 }
 
-// MARK: - Bars
+// MARK: - Chart
 
-/// Insights' Net and Balance bars in small: a bar per day or month on an empty track, green above zero and red
-/// below, from a zero line that sits at the bottom until something goes below it. Bars still to come show only
-/// their track.
-struct AccountWidgetBars: View {
-    let values: [Double?]
-
-    private var spacing: CGFloat {
-        values.count > 20 ? 2 : 4
-    }
+/// Insights' line chart, still: a widget is a snapshot, so it's drawn finished, and the dot at the end is ringed in
+/// the widget's background as the app rings it in the card's.
+struct AccountWidgetChart: View {
+    let line: AccountWidgetLine
+    let includesZero: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            let height = proxy.size.height
-            let known = values.compactMap { $0 }
-            let up = max(known.max() ?? 0, 0)
-            let down = max(-(known.min() ?? 0), 0)
-            let range = up + down
-            // Where zero sits, from the top.
-            let zero = range > 0 ? height * up / range : height
-            let count = CGFloat(max(values.count, 1))
-            let width = max((proxy.size.width - spacing * (count - 1)) / count, 1)
-
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                    let x = CGFloat(index) * (width + spacing)
-
-                    RoundedRectangle(cornerRadius: width / 2, style: .continuous)
-                        .fill(Color.PrimaryText.opacity(0.07))
-                        .frame(width: width, height: height)
-                        .offset(x: x)
-
-                    if let value, range > 0, abs(value) >= 0.005 {
-                        let barHeight = max(width, height * abs(value) / range)
-                        RoundedRectangle(cornerRadius: width / 2, style: .continuous)
-                            .fill(value > 0 ? Color.IncomeGreen : Color.AlertRed)
-                            .frame(width: width, height: barHeight)
-                            .offset(x: x, y: value > 0 ? max(zero - barHeight, 0) : min(zero, height - barHeight))
-                    }
-                }
-
-                if down > 0, up > 0 {
-                    Path { path in
-                        path.move(to: CGPoint(x: 0, y: zero))
-                        path.addLine(to: CGPoint(x: proxy.size.width, y: zero))
-                    }
-                    .stroke(Color.SubtitleText, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-                }
-            }
-        }
+        InsightsLineChart(
+            lead: line.lead,
+            start: line.start,
+            values: line.values,
+            previous: line.previous,
+            slots: line.slots,
+            includesZero: includesZero,
+            animates: false,
+            ringColour: .PrimaryBackground
+        )
+        .frame(minWidth: 96, maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)
     }
 }
