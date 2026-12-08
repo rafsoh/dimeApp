@@ -12,14 +12,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
@@ -97,9 +101,9 @@ fun ArcRing(
             val cap = line / 2 / circumference
             val halfGap = 1.dp.toPx() / circumference
             val arcSize = Size(size.width - line, size.height - line)
-            fun arc(from: Float, to: Float, color: Color, strokeCap: StrokeCap = StrokeCap.Butt, blendMode: BlendMode = BlendMode.SrcOver) = drawArc(
+            fun arc(from: Float, to: Float, color: Color, strokeCap: StrokeCap = StrokeCap.Butt) = drawArc(
                 color, ROTATION + from * 360, (to - from) * 360, useCenter = false, topLeft = Offset(line / 2, line / 2), size = arcSize,
-                style = Stroke(line, cap = strokeCap), blendMode = blendMode,
+                style = Stroke(line, cap = strokeCap),
             )
 
             if (showsTrack) arc(0f, ARC, track)
@@ -109,8 +113,12 @@ fun ArcRing(
                 val from = segment.start * ARC + if (index == 0) 0f else halfGap
                 arc(from, maxOf(from + 0.0001f, segment.end * ARC - if (joinsNext) halfGap else 0f), segment.colour)
             }
-            // Rounds the ring's two ends.
-            arc(cap, ARC - cap, Color.Black, StrokeCap.Round, BlendMode.DstIn)
+            // Blend the entire mask, including the transparent pixels outside the rounded ends.
+            drawIntoCanvas { canvas ->
+                canvas.withSaveLayer(Rect(Offset.Zero, size), Paint().apply { blendMode = BlendMode.DstIn }) {
+                    arc(cap, ARC - cap, Color.Black, StrokeCap.Round)
+                }
+            }
         }
         if (tick != null) {
             Canvas(Modifier.matchParentSize()) {

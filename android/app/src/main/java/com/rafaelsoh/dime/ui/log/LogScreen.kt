@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -185,21 +188,29 @@ fun LogContent(
 
         var deletion by remember { mutableStateOf<Deletion?>(null) }
         val actions = remember(onEdit, onDelete, onStopRepeating) { RowActions(onEdit, onDelete, onStopRepeating, ask = { deletion = it }) }
-        val top = topEdge + HEADER_HEIGHT
+        val headerBottom = topEdge + HEADER_HEIGHT
+        val top = headerBottom + 12.dp
         // The filter's bar floats over the tab bar, so the list scrolls clear of it too.
         val listBottom = bottom + if (filter in BarFilters) 56.dp else 0.dp
 
-        LazyColumn(contentPadding = PaddingValues(top = top, bottom = listBottom), modifier = Modifier.fillMaxSize().imePadding().glassSource()) {
+        if (searching && (state.query.isBlank() || state.days.isEmpty())) {
+            val searchInsets = WindowInsets.ime.union(WindowInsets(bottom = bottom))
+            val title = if (state.query.isBlank()) {
+                t("Search by note, category, amount or date")
+            } else {
+                "No results for “${state.query.trim()}”"
+            }
+            EmptyStateView(
+                R.drawable.ic_search,
+                title,
+                Modifier.padding(top = headerBottom).windowInsetsPadding(searchInsets).glassSource(),
+            )
+        } else LazyColumn(
+            contentPadding = PaddingValues(top = top, bottom = listBottom),
+            modifier = Modifier.fillMaxSize().imePadding().glassSource(),
+        ) {
             if (searching) {
-                when {
-                    state.query.isBlank() -> item(key = "search-prompt") {
-                        EmptyStateView(R.drawable.ic_search, t("Search by note, category, amount or date"), Modifier.fillParentMaxSize().padding(bottom = top))
-                    }
-                    state.days.isEmpty() -> item(key = "search-empty") {
-                        EmptyStateView(R.drawable.ic_search, "No results for “${state.query.trim()}”", Modifier.fillParentMaxSize().padding(bottom = top))
-                    }
-                    else -> logDays(state, actions)
-                }
+                logDays(state, actions)
                 return@LazyColumn
             }
 
@@ -680,8 +691,8 @@ private fun LazyListScope.upcomingRows(state: LogState, actions: RowActions) {
     }
 }
 
-/** The header bar: 20 points below the status bar, 44 tall, and 12 above the list. */
-private val HEADER_HEIGHT: Dp = 20.dp + 44.dp + 12.dp
+/** The header bar: 20 points below the status bar and 44 tall. */
+private val HEADER_HEIGHT: Dp = 20.dp + 44.dp
 
 /** What a row's long press, swipe and confirmation do. */
 private class RowActions(

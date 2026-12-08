@@ -264,6 +264,9 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - Sentry on Android: yes or no?
 
 ## Progress log
+
+- 2026-12-08: Centred Log search empty states between the search bar and keyboard, and fixed rounded ring caps
+  in the Budget and Insights detail sheets.
 - 2026-12-02: Parity pass against iOS: transfers and the account token on the add page, the Accounts page, the
   Log's filter popover and bars and its search states, every Insights sheet route and the account scope, and
   page sheets that respect the status bar (half height for budget and Insights details), and the account icon
