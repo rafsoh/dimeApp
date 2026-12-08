@@ -190,6 +190,10 @@ struct HomeView: View {
             currentTab = "Log"
             launchSearch = true
         case "insights":
+            // The account widgets say which account to show: an account's key, or nothing for every account.
+            if let account = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "account" }) {
+                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(account.value ?? "", forKey: InsightsAccountFilter.key)
+            }
             currentTab = "Insights"
         case "budget":
             currentTab = "Budget"
