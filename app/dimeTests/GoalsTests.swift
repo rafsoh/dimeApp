@@ -98,6 +98,19 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(progress.remaining, 200)
     }
 
+    func testTheDeadlineDayItselfIsStillInTime() {
+        let deadline = date(2026, 11, 28)
+        let progress = GoalProgress(saved: 100, target: 300, deadline: deadline, repeatsMonthly: false, savedThisMonth: 0, now: deadline.addingTimeInterval(11 * 60 * 60))
+
+        XCTAssertFalse(progress.isOverdue)
+        XCTAssertEqual(progress.monthsLeft, 1)
+        XCTAssertEqual(progress.perMonth, 200)
+
+        let dayAfter = GoalProgress(saved: 100, target: 300, deadline: deadline, repeatsMonthly: false, savedThisMonth: 0, now: deadline.addingTimeInterval(13 * 60 * 60))
+        XCTAssertTrue(dayAfter.isOverdue)
+        XCTAssertNil(dayAfter.monthsLeft)
+    }
+
     func testAReachedGoalStaysFullAndNeedsNothingMore() {
         let progress = GoalProgress(saved: 3_200, target: 3_000, deadline: date(2027, 6, 1), repeatsMonthly: false, savedThisMonth: 0, now: date(2026, 11, 28))
 
@@ -204,6 +217,24 @@ final class GoalsTests: XCTestCase {
 
         XCTAssertTrue(legs.outgoing.isGone)
         XCTAssertTrue(legs.incoming.isGone)
+    }
+
+    func testDeletingAGoalReturnsMoneyToTheAccountItCameFrom() {
+        let savings = dataController.addAccount(named: "Savings \(UUID().uuidString.prefix(6))", symbol: "banknote")
+        inserted.append(savings)
+        let trip = goal()
+        let legs = transfer(200, from: .account(savings), to: .account(trip))
+        let flights = spend(50, in: trip)
+
+        dataController.deleteAccount(trip)
+
+        // Not a transfer from Savings to Main: the money never left Savings.
+        XCTAssertTrue(legs.outgoing.isGone)
+        XCTAssertTrue(legs.incoming.isGone)
+        XCTAssertEqual(savings.balance(using: converter).value, 0, accuracy: 0.0001)
+        // Spending from it stays, in Main.
+        XCTAssertFalse(flights.isGone)
+        XCTAssertNil(flights.account)
     }
 
     func testGoalsAndDebtsAreDoneOnceReachedOrPaidOff() {
@@ -391,6 +422,29 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(loan.debtStatus(using: converter).owed, 6_900, accuracy: 0.0001)
     }
 
+    func testMovingAPaymentToAnotherDebtMovesItsInterest() throws {
+        let car = debt(owed: 6_900, rate: 6.9, payment: 310)
+        let card = debt(owed: 1_200, rate: 24, payment: 100)
+        let legs = transfer(310, from: .main, to: .account(car))
+        let charge = try XCTUnwrap(dataController.logInterest(forPayment: legs.incoming))
+
+        let edited = dataController.saveTransfer(editing: legs.incoming, from: .main, to: .account(card), amount: 310, currencyCode: mainCurrency, date: legs.incoming.wrappedDate, note: "")
+        let transferID = try XCTUnwrap(edited.incoming.transferID)
+        let charges = dataController.interestCharges(forTransfer: transferID)
+        inserted.append(contentsOf: charges)
+
+        // The car loan owes what it did before the payment; the card's interest is worked out from its own rate.
+        XCTAssertTrue(charge.isGone)
+        XCTAssertEqual(car.debtStatus(using: converter).owed, 6_900, accuracy: 0.0001)
+        XCTAssertEqual(charges.count, 1)
+        XCTAssertEqual(charges.first?.account, card)
+        XCTAssertEqual(charges.first?.amount ?? 0, 24.0, accuracy: 0.0001)
+
+        // Changing only the note leaves the interest as it is.
+        dataController.saveTransfer(editing: edited.incoming, from: .main, to: .account(card), amount: 310, currencyCode: mainCurrency, date: edited.incoming.wrappedDate, note: "Card")
+        XCTAssertEqual(dataController.interestCharges(forTransfer: transferID), charges)
+    }
+
     func testAPaymentWithoutARateLogsNoInterest() {
         let loan = debt(owed: 500)
         let legs = transfer(100, from: .main, to: .account(loan))
@@ -406,6 +460,34 @@ final class GoalsTests: XCTestCase {
 
         XCTAssertEqual(loan.debtStatus(using: converter).owed, 900, accuracy: 0.0001)
         XCTAssertEqual(loan.transactionCount, 1)
-        XCTAssertEqual(loan.targetAmount, 1_000)
+        // Owing 100 more than Dime knew of; the 200 paid off stays paid off.
+        XCTAssertEqual(loan.targetAmount, 1_100, accuracy: 0.0001)
+        XCTAssertEqual(loan.debtStatus(using: converter).paidShare, 200.0 / 1_100, accuracy: 0.0001)
+    }
+
+    func testLogBalancesCountWhatAGoalAndADebtStartedWith() {
+        let context = dataController.container.viewContext
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+
+        let trip = goal(target: 3_000, alreadySaved: 600)
+        let loan = debt(owed: 1_000)
+        transfer(100, from: .main, to: .account(trip))
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+
+        XCTAssertEqual(after.balance(of: .account(trip)).value, trip.balance(using: converter).value, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(trip)).value, 700, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(loan)).value, -1_000, accuracy: 0.001)
+        // 600 already saved, less 1,000 owed; the transfer only moved money.
+        XCTAssertEqual(after.total.value - before.total.value, -400, accuracy: 0.001)
+    }
+
+    func testCorrectingADebtTypedTooHighLowersWhatWasBorrowed() {
+        let loan = debt(owed: 10_000)
+
+        dataController.updateDebt(loan, name: loan.wrappedName, symbol: "car", owed: 1_000, yearlyRate: 0, payment: 0)
+
+        XCTAssertEqual(loan.targetAmount, 1_000, accuracy: 0.0001)
+        XCTAssertEqual(loan.debtStatus(using: converter).paidShare, 0, accuracy: 0.0001)
     }
 }

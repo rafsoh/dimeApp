@@ -1029,7 +1029,7 @@
 "Make a Payment" = "Foretag en betaling";
 "Make an Account a Debt" = "Gør en konto til gæld";
 "Make an Account a Goal" = "Gør en konto til et mål";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Penge, du har sat ind, går tilbage, hvor de kom fra, og forbrug derfra flyttes til %@. Marker det hellere som nået for at beholde det.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Penge, du har sat ind, går tilbage, hvor de kom fra, og forbrug derfra flyttes til %@.";
 "Monthly payment" = "Månedlig betaling";
 "New Debt" = "Ny gæld";
 "New Goal" = "Nyt mål";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Med %@ om måneden er den betalt inden %@, med cirka %@ i renter.";
 "Paying %@ a month, it's paid off by %@." = "Med %@ om måneden er den betalt inden %@.";
 "Payment below interest" = "Betaling under renten";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Betalinger fra %@ og deres renter slettes, og andre udgifter flyttes til %@. Marker den hellere som betalt for at beholde den.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Betalinger fra %@ og deres renter slettes, og andre udgifter flyttes til %@.";
 "Put aside about %@ a month to reach it by %@." = "Sæt cirka %@ til side om måneden for at nå det inden %@.";
 "Put money towards %@" = "Sæt penge til side til %@";
 "Reached" = "Nået";

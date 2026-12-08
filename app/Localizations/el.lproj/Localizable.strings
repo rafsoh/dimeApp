@@ -1029,7 +1029,7 @@
 "Make a Payment" = "Πληρωμή";
 "Make an Account a Debt" = "Λογαριασμός σε χρέος";
 "Make an Account a Goal" = "Λογαριασμός σε στόχο";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Τα χρήματα που βάλατε επιστρέφουν από εκεί που ήρθαν, και οι δαπάνες από αυτόν μεταφέρονται στο %@. Για να τον κρατήσετε, σημειώστε τον καλύτερα ως επιτευχθέντα.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Τα χρήματα που βάλατε επιστρέφουν από εκεί που ήρθαν, και οι δαπάνες από αυτόν μεταφέρονται στο %@.";
 "Monthly payment" = "Μηνιαία πληρωμή";
 "New Debt" = "Νέο χρέος";
 "New Goal" = "Νέος στόχος";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Με %@ τον μήνα, εξοφλείται έως %@, με περίπου %@ τόκους.";
 "Paying %@ a month, it's paid off by %@." = "Με %@ τον μήνα, εξοφλείται έως %@.";
 "Payment below interest" = "Πληρωμή κάτω από τους τόκους";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Οι πληρωμές από το %@ και οι τόκοι τους διαγράφονται, και οι άλλες χρεώσεις μεταφέρονται στο %@. Για να το κρατήσετε, σημειώστε το καλύτερα ως εξοφλημένο.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Οι πληρωμές από το %@ και οι τόκοι τους διαγράφονται, και οι άλλες χρεώσεις μεταφέρονται στο %@.";
 "Put aside about %@ a month to reach it by %@." = "Αποταμιεύστε περίπου %@ τον μήνα για να τον πετύχετε έως %@.";
 "Put money towards %@" = "Αποταμιεύστε για %@";
 "Reached" = "Επιτεύχθηκε";

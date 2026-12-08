@@ -1027,7 +1027,7 @@
 "Make a Payment" = "還款";
 "Make an Account a Debt" = "將帳戶設為債務";
 "Make an Account a Goal" = "將帳戶設為目標";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "存入的錢會退回原處，從中支出的款項會移至 %@。如需保留，請改為標記為已達成。";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "存入的錢會退回原處，從中支出的款項會移至 %@。";
 "Monthly payment" = "每月還款";
 "New Debt" = "新債務";
 "New Goal" = "新目標";
@@ -1049,7 +1049,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "每月還 %@，將於 %@ 前還清，利息約 %@。";
 "Paying %@ a month, it's paid off by %@." = "每月還 %@，將於 %@ 前還清。";
 "Payment below interest" = "還款低於利息";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "從 %@ 的還款及其利息會被刪除，其他支出會移至 %@。如需保留，請改為標記為已還清。";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "從 %@ 的還款及其利息會被刪除，其他支出會移至 %@。";
 "Put aside about %@ a month to reach it by %@." = "每月存約 %@，可在 %@ 前達成。";
 "Put money towards %@" = "為 %@ 存錢";
 "Reached" = "已達成";

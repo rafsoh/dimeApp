@@ -1029,7 +1029,7 @@
 "Make a Payment" = "Thanh toán";
 "Make an Account a Debt" = "Biến tài khoản thành khoản nợ";
 "Make an Account a Goal" = "Biến tài khoản thành mục tiêu";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Tiền bạn đã bỏ vào sẽ về lại nơi xuất phát, và chi tiêu từ nó chuyển sang %@. Để giữ lại, hãy đánh dấu đã đạt.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Tiền bạn đã bỏ vào sẽ về lại nơi xuất phát, và chi tiêu từ nó chuyển sang %@.";
 "Monthly payment" = "Thanh toán hằng tháng";
 "New Debt" = "Khoản nợ mới";
 "New Goal" = "Mục tiêu mới";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Trả %@ mỗi tháng, sẽ trả hết trước %@, với tiền lãi khoảng %@.";
 "Paying %@ a month, it's paid off by %@." = "Trả %@ mỗi tháng, sẽ trả hết trước %@.";
 "Payment below interest" = "Khoản trả thấp hơn lãi";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Các khoản thanh toán từ %@ và tiền lãi của chúng bị xoá, các khoản chi khác chuyển sang %@. Để giữ lại, hãy đánh dấu đã trả hết.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Các khoản thanh toán từ %@ và tiền lãi của chúng bị xoá, các khoản chi khác chuyển sang %@.";
 "Put aside about %@ a month to reach it by %@." = "Để dành khoảng %@ mỗi tháng để đạt được trước %@.";
 "Put money towards %@" = "Để dành tiền cho %@";
 "Reached" = "Đã đạt";

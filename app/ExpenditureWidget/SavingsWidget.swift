@@ -82,6 +82,8 @@ struct SavingsWidgetProvider: AppIntentTimelineProvider {
     @MainActor
     private func item(for configuration: SavingsWidgetIntent) -> SavingsWidgetItem? {
         let dataController = DataController.shared
+        // The extension outlives a timeline; without this it showed the balance it first read (see the others).
+        dataController.refreshRecordsForWidget()
 
         let account: Account?
         if let chosen = configuration.account {

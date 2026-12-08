@@ -1029,7 +1029,7 @@
 "Make a Payment" = "Izvrši plaćanje";
 "Make an Account a Debt" = "Pretvori račun u dug";
 "Make an Account a Goal" = "Pretvori račun u cilj";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Uloženi novac vraća se odakle je došao, a potrošnja s njega prelazi na %@. Da ga zadržiš, radije ga označi kao ostvaren.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Uloženi novac vraća se odakle je došao, a potrošnja s njega prelazi na %@.";
 "Monthly payment" = "Mjesečna rata";
 "New Debt" = "Novi dug";
 "New Goal" = "Novi cilj";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Uz %@ mjesečno, otplaćen je do %@, uz oko %@ kamata.";
 "Paying %@ a month, it's paid off by %@." = "Uz %@ mjesečno, otplaćen je do %@.";
 "Payment below interest" = "Rata manja od kamata";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Plaćanja s %@ i njihove kamate brišu se, a ostali troškovi prelaze na %@. Da ga zadržiš, radije ga označi kao otplaćen.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Plaćanja s %@ i njihove kamate brišu se, a ostali troškovi prelaze na %@.";
 "Put aside about %@ a month to reach it by %@." = "Odvajaj oko %@ mjesečno da ga ostvariš do %@.";
 "Put money towards %@" = "Odvajaj za %@";
 "Reached" = "Ostvareno";

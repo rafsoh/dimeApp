@@ -1026,7 +1026,7 @@
 "Make a Payment" = "Doe een betaling";
 "Make an Account a Debt" = "Maak van een rekening een schuld";
 "Make an Account a Goal" = "Maak van een rekening een doel";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Geld dat je erin stopte gaat terug naar waar het vandaan kwam, en uitgaven eruit gaan naar %@. Markeer het liever als behaald om het te houden.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Geld dat je erin stopte gaat terug naar waar het vandaan kwam, en uitgaven eruit gaan naar %@.";
 "Monthly payment" = "Maandelijkse betaling";
 "New Debt" = "Nieuwe schuld";
 "New Goal" = "Nieuw doel";
@@ -1048,7 +1048,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Met %@ per maand is hij afgelost in %@, met zo'n %@ rente.";
 "Paying %@ a month, it's paid off by %@." = "Met %@ per maand is hij afgelost in %@.";
 "Payment below interest" = "Betaling lager dan rente";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Betalingen vanaf %@ en hun rente worden verwijderd, en andere uitgaven gaan naar %@. Markeer hem liever als afgelost om hem te houden.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Betalingen vanaf %@ en hun rente worden verwijderd, en andere uitgaven gaan naar %@.";
 "Put aside about %@ a month to reach it by %@." = "Zet ongeveer %@ per maand opzij om het te halen voor %@.";
 "Put money towards %@" = "Zet geld opzij voor %@";
 "Reached" = "Behaald";

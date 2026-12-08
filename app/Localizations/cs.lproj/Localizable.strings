@@ -1028,7 +1028,7 @@
 "Make a Payment" = "Zaplatit splátku";
 "Make an Account a Debt" = "Udělat z účtu dluh";
 "Make an Account a Goal" = "Udělat z účtu cíl";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Vložené peníze se vrátí, odkud přišly, a výdaje z něj se přesunou na %@. Chceš-li ho zachovat, označ ho raději jako splněný.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Vložené peníze se vrátí, odkud přišly, a výdaje z něj se přesunou na %@.";
 "Monthly payment" = "Měsíční splátka";
 "New Debt" = "Nový dluh";
 "New Goal" = "Nový cíl";
@@ -1050,7 +1050,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Při %@ měsíčně bude splacen do %@, s úrokem asi %@.";
 "Paying %@ a month, it's paid off by %@." = "Při %@ měsíčně bude splacen do %@.";
 "Payment below interest" = "Splátka nižší než úrok";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "Platby z %@ a jejich úroky se smažou a ostatní výdaje se přesunou na %@. Chceš-li ho zachovat, označ ho raději jako splacený.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "Platby z %@ a jejich úroky se smažou a ostatní výdaje se přesunou na %@.";
 "Put aside about %@ a month to reach it by %@." = "Odkládej asi %@ měsíčně, abys ho splnil do %@.";
 "Put money towards %@" = "Odkládej si na %@";
 "Reached" = "Splněno";

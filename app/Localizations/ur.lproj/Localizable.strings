@@ -1026,7 +1026,7 @@
 "Make a Payment" = "ادائیگی کریں";
 "Make an Account a Debt" = "اکاؤنٹ کو قرض بنائیں";
 "Make an Account a Goal" = "اکاؤنٹ کو ہدف بنائیں";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "ڈالی گئی رقم وہیں واپس جاتی ہے جہاں سے آئی تھی، اور اس سے خرچ %@ میں منتقل ہو جاتا ہے۔ اسے رکھنے کے لیے، اس کی بجائے مکمل کا نشان لگائیں۔";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "ڈالی گئی رقم وہیں واپس جاتی ہے جہاں سے آئی تھی، اور اس سے خرچ %@ میں منتقل ہو جاتا ہے۔";
 "Monthly payment" = "ماہانہ ادائیگی";
 "New Debt" = "نیا قرض";
 "New Goal" = "نیا ہدف";
@@ -1048,7 +1048,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "ماہانہ %@ دے کر، %@ تک ادا ہو جائے گا، تقریباً %@ سود کے ساتھ۔";
 "Paying %@ a month, it's paid off by %@." = "ماہانہ %@ دے کر، %@ تک ادا ہو جائے گا۔";
 "Payment below interest" = "ادائیگی سود سے کم";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@ سے ادائیگیاں اور ان کا سود حذف ہو جاتا ہے، اور دوسرے خرچ %@ میں منتقل ہو جاتے ہیں۔ اسے رکھنے کے لیے، اس کی بجائے ادا شدہ کا نشان لگائیں۔";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@ سے ادائیگیاں اور ان کا سود حذف ہو جاتا ہے، اور دوسرے خرچ %@ میں منتقل ہو جاتے ہیں۔";
 "Put aside about %@ a month to reach it by %@." = "%2$@ تک پہنچنے کے لیے ماہانہ تقریباً %1$@ الگ رکھیں۔";
 "Put money towards %@" = "%@ کے لیے بچت کریں";
 "Reached" = "حاصل";

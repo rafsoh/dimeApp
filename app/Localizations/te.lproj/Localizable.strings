@@ -1028,7 +1028,7 @@
 "Make a Payment" = "చెల్లింపు చేయండి";
 "Make an Account a Debt" = "ఖాతాను అప్పుగా మార్చండి";
 "Make an Account a Goal" = "ఖాతాను లక్ష్యంగా మార్చండి";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "వేసిన డబ్బు వచ్చిన చోటికే తిరిగి వెళ్తుంది, దాని నుండి చేసిన ఖర్చు %@ కి మారుతుంది. దీన్ని ఉంచడానికి, బదులుగా చేరుకున్నట్లు గుర్తించండి.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "వేసిన డబ్బు వచ్చిన చోటికే తిరిగి వెళ్తుంది, దాని నుండి చేసిన ఖర్చు %@ కి మారుతుంది.";
 "Monthly payment" = "నెలవారీ చెల్లింపు";
 "New Debt" = "కొత్త అప్పు";
 "New Goal" = "కొత్త లక్ష్యం";
@@ -1050,7 +1050,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "నెలకు %@ చెల్లిస్తే, %@ నాటికి తీరుతుంది, సుమారు %@ వడ్డీతో.";
 "Paying %@ a month, it's paid off by %@." = "నెలకు %@ చెల్లిస్తే, %@ నాటికి తీరుతుంది.";
 "Payment below interest" = "చెల్లింపు వడ్డీ కంటే తక్కువ";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@ నుండి చెల్లింపులు మరియు వాటి వడ్డీ తొలగించబడతాయి, ఇతర ఖర్చులు %@ కి మారతాయి. దీన్ని ఉంచడానికి, బదులుగా తీర్చినట్లు గుర్తించండి.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@ నుండి చెల్లింపులు మరియు వాటి వడ్డీ తొలగించబడతాయి, ఇతర ఖర్చులు %@ కి మారతాయి.";
 "Put aside about %@ a month to reach it by %@." = "%2$@ నాటికి చేరుకోవడానికి నెలకు సుమారు %1$@ పక్కన పెట్టండి.";
 "Put money towards %@" = "%@ కోసం పొదుపు చేయండి";
 "Reached" = "చేరుకుంది";

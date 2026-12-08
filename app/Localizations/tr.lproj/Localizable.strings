@@ -1027,7 +1027,7 @@
 "Make a Payment" = "Ödeme Yap";
 "Make an Account a Debt" = "Bir Hesabı Borç Yap";
 "Make an Account a Goal" = "Bir Hesabı Hedef Yap";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "Koyduğun para geldiği yere döner, ondan yapılan harcamalar %@ hesabına taşınır. Saklamak için onu ulaşıldı olarak işaretle.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "Koyduğun para geldiği yere döner, ondan yapılan harcamalar %@ hesabına taşınır.";
 "Monthly payment" = "Aylık ödeme";
 "New Debt" = "Yeni Borç";
 "New Goal" = "Yeni Hedef";
@@ -1049,7 +1049,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "Ayda %@ ödeyerek %@ itibarıyla biter, yaklaşık %@ faizle.";
 "Paying %@ a month, it's paid off by %@." = "Ayda %@ ödeyerek %@ itibarıyla biter.";
 "Payment below interest" = "Ödeme faizden düşük";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@ hesabından yapılan ödemeler ve faizleri silinir, diğer giderler %@ hesabına taşınır. Saklamak için onu ödendi olarak işaretle.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@ hesabından yapılan ödemeler ve faizleri silinir, diğer giderler %@ hesabına taşınır.";
 "Put aside about %@ a month to reach it by %@." = "%2$@ tarihine kadar ulaşmak için ayda yaklaşık %1$@ kenara koy.";
 "Put money towards %@" = "%@ için para biriktir";
 "Reached" = "Ulaşıldı";

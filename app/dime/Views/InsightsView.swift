@@ -1300,6 +1300,10 @@ struct InsightsDashboard: View {
 
     // The picked card is inverted: filled with the text colour, its contents drawn as in the other appearance, so
     // its pill keeps a green or red that reads on it. The others keep their colours.
+    //
+    // Both looks are laid out at once, one over the other, and picking a card only fades between them. Switching
+    // the appearance of one look instead rebuilt the card's text and pill mid-animation, and the card visibly
+    // jumped as they were laid out again.
     func tileView(_ tile: Tile, compact: Bool) -> some View {
         let selected = tile.side == side
         let inverted: ColorScheme = colorScheme == .dark ? .light : .dark
@@ -1313,32 +1317,44 @@ struct InsightsDashboard: View {
                 onSide(tile.side)
             }
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(tile.title)
-                    .font(.app(.subheadline, weight: .semibold))
-                    .foregroundColor(selected ? Color.PrimaryText : Color.SubtitleText)
-                    .lineLimit(1)
+            ZStack {
+                tileContent(tile, pill: tilePill, compact: compact, formatter: amountFormatter, titleColour: Color.SubtitleText)
+                    .background(Color.SettingsBackground, in: shape)
+                    .accessibilityHidden(selected)
 
-                InsightsAmountText(amount: tile.amount, sign: tile.sign, formatter: amountFormatter, font: .app(compact ? .title3 : .title2, weight: .semibold))
-                    .padding(.top, 2)
-
-                Spacer(minLength: 0)
-
-                if let tilePill {
-                    tilePill
-                        .padding(.top, 8)
-                }
+                tileContent(tile, pill: tilePill, compact: compact, formatter: amountFormatter, titleColour: Color.PrimaryText)
+                    .environment(\.colorScheme, inverted)
+                    .background(Color.PrimaryText, in: shape)
+                    .opacity(selected ? 1 : 0)
+                    .accessibilityHidden(!selected)
             }
-            .padding(compact ? 12 : 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .environment(\.colorScheme, selected ? inverted : colorScheme)
-            .background(selected ? Color.PrimaryText : Color.SettingsBackground, in: shape)
             .contentShape(shape)
             .animation(.easeOut(duration: 0.2), value: selected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(InsightsTileButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    func tileContent(_ tile: Tile, pill tilePill: InsightsPill?, compact: Bool, formatter amountFormatter: InsightsFormatter, titleColour: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tile.title)
+                .font(.app(.subheadline, weight: .semibold))
+                .foregroundColor(titleColour)
+                .lineLimit(1)
+
+            InsightsAmountText(amount: tile.amount, sign: tile.sign, formatter: amountFormatter, font: .app(compact ? .title3 : .title2, weight: .semibold))
+                .padding(.top, 2)
+
+            Spacer(minLength: 0)
+
+            if let tilePill {
+                tilePill
+                    .padding(.top, 8)
+            }
+        }
+        .padding(compact ? 12 : 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     // MARK: Pills
@@ -2782,6 +2798,14 @@ struct InsightsCard<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.SettingsBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// The top row's cards: nothing on press. Picking one already changes it, and the plain style's dimming on top of
+/// that read as a flicker.
+struct InsightsTileButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
     }
 }
 

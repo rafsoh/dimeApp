@@ -1026,7 +1026,7 @@
 "Make a Payment" = "ପେମେଣ୍ଟ କରନ୍ତୁ";
 "Make an Account a Debt" = "ଖାତାକୁ ଋଣ କରନ୍ତୁ";
 "Make an Account a Goal" = "ଖାତାକୁ ଲକ୍ଷ୍ୟ କରନ୍ତୁ";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "ରଖିଥିବା ଟଙ୍କା ଯେଉଁଠୁ ଆସିଥିଲା ସେଠାକୁ ଫେରେ, ଏବଂ ଏଥିରୁ ଖର୍ଚ୍ଚ %@ କୁ ଯାଏ। ଏହାକୁ ରଖିବାକୁ, ଏହା ବଦଳରେ ପୂରଣ ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ।";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "ରଖିଥିବା ଟଙ୍କା ଯେଉଁଠୁ ଆସିଥିଲା ସେଠାକୁ ଫେରେ, ଏବଂ ଏଥିରୁ ଖର୍ଚ୍ଚ %@ କୁ ଯାଏ।";
 "Monthly payment" = "ମାସିକ ପେମେଣ୍ଟ";
 "New Debt" = "ନୂଆ ଋଣ";
 "New Goal" = "ନୂଆ ଲକ୍ଷ୍ୟ";
@@ -1048,7 +1048,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "ମାସକୁ %@ ଦେଲେ, %@ ସୁଦ୍ଧା ପରିଶୋଧ ହେବ, ପ୍ରାୟ %@ ସୁଧ ସହ।";
 "Paying %@ a month, it's paid off by %@." = "ମାସକୁ %@ ଦେଲେ, %@ ସୁଦ୍ଧା ପରିଶୋଧ ହେବ।";
 "Payment below interest" = "ପେମେଣ୍ଟ ସୁଧଠାରୁ କମ୍";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@ ରୁ ପେମେଣ୍ଟ ଓ ସେଗୁଡ଼ିକର ସୁଧ ବିଲୋପ ହୁଏ, ଏବଂ ଅନ୍ୟ ଖର୍ଚ୍ଚ %@ କୁ ଯାଏ। ଏହାକୁ ରଖିବାକୁ, ଏହା ବଦଳରେ ପରିଶୋଧିତ ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ।";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@ ରୁ ପେମେଣ୍ଟ ଓ ସେଗୁଡ଼ିକର ସୁଧ ବିଲୋପ ହୁଏ, ଏବଂ ଅନ୍ୟ ଖର୍ଚ୍ଚ %@ କୁ ଯାଏ।";
 "Put aside about %@ a month to reach it by %@." = "%2$@ ସୁଦ୍ଧା ପହଞ୍ଚିବାକୁ ମାସକୁ ପ୍ରାୟ %1$@ ଅଲଗା ରଖନ୍ତୁ।";
 "Put money towards %@" = "%@ ପାଇଁ ସଞ୍ଚୟ କରନ୍ତୁ";
 "Reached" = "ପହଞ୍ଚିଲା";

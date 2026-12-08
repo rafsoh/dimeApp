@@ -1028,7 +1028,7 @@
 "Make a Payment" = "ביצוע תשלום";
 "Make an Account a Debt" = "להפוך חשבון לחוב";
 "Make an Account a Goal" = "להפוך חשבון ליעד";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "הכסף שהכנסתם חוזר למקורו, וההוצאות ממנו עוברות אל %@. כדי לשמור אותו, סמנו אותו כהושג במקום.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "הכסף שהכנסתם חוזר למקורו, וההוצאות ממנו עוברות אל %@.";
 "Monthly payment" = "תשלום חודשי";
 "New Debt" = "חוב חדש";
 "New Goal" = "יעד חדש";
@@ -1050,7 +1050,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "בתשלום של %@ בחודש, הוא נפרע עד %@, עם כ-%@ ריבית.";
 "Paying %@ a month, it's paid off by %@." = "בתשלום של %@ בחודש, הוא נפרע עד %@.";
 "Payment below interest" = "תשלום נמוך מהריבית";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "התשלומים מ-%@ והריבית שלהם נמחקים, וחיובים אחרים עוברים אל %@. כדי לשמור אותו, סמנו אותו כנפרע במקום.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "התשלומים מ-%@ והריבית שלהם נמחקים, וחיובים אחרים עוברים אל %@.";
 "Put aside about %@ a month to reach it by %@." = "הפרישו כ-%@ בחודש כדי להגיע אליו עד %@.";
 "Put money towards %@" = "חסכו עבור %@";
 "Reached" = "הושג";

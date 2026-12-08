@@ -1026,7 +1026,7 @@
 "Make a Payment" = "പണം അടയ്ക്കുക";
 "Make an Account a Debt" = "അക്കൗണ്ട് കടമാക്കുക";
 "Make an Account a Goal" = "അക്കൗണ്ട് ലക്ഷ്യമാക്കുക";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "ഇട്ട പണം വന്നിടത്തേക്ക് മടങ്ങും, അതിൽ നിന്നുള്ള ചെലവ് %@-ലേക്ക് മാറും. ഇത് നിലനിർത്താൻ, പകരം പൂർത്തിയായതായി അടയാളപ്പെടുത്തുക.";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "ഇട്ട പണം വന്നിടത്തേക്ക് മടങ്ങും, അതിൽ നിന്നുള്ള ചെലവ് %@-ലേക്ക് മാറും.";
 "Monthly payment" = "പ്രതിമാസ അടവ്";
 "New Debt" = "പുതിയ കടം";
 "New Goal" = "പുതിയ ലക്ഷ്യം";
@@ -1048,7 +1048,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "മാസം %@ അടച്ചാൽ, %@-ഓടെ അടച്ചുതീരും, ഏകദേശം %@ പലിശയോടെ.";
 "Paying %@ a month, it's paid off by %@." = "മാസം %@ അടച്ചാൽ, %@-ഓടെ അടച്ചുതീരും.";
 "Payment below interest" = "അടവ് പലിശയേക്കാൾ കുറവ്";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@-ൽ നിന്നുള്ള അടവുകളും അവയുടെ പലിശയും ഇല്ലാതാക്കും, മറ്റ് ചെലവുകൾ %@-ലേക്ക് മാറും. ഇത് നിലനിർത്താൻ, പകരം അടച്ചുതീർത്തതായി അടയാളപ്പെടുത്തുക.";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@-ൽ നിന്നുള്ള അടവുകളും അവയുടെ പലിശയും ഇല്ലാതാക്കും, മറ്റ് ചെലവുകൾ %@-ലേക്ക് മാറും.";
 "Put aside about %@ a month to reach it by %@." = "%2$@-ഓടെ എത്താൻ മാസം ഏകദേശം %1$@ മാറ്റിവയ്ക്കുക.";
 "Put money towards %@" = "%@-നായി സമ്പാദിക്കുക";
 "Reached" = "എത്തി";

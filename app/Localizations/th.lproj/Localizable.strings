@@ -1029,7 +1029,7 @@
 "Make a Payment" = "ชำระเงิน";
 "Make an Account a Debt" = "ทำให้บัญชีเป็นหนี้";
 "Make an Account a Goal" = "ทำให้บัญชีเป็นเป้าหมาย";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "เงินที่ใส่ไว้จะกลับไปที่เดิม และรายจ่ายจากเป้าหมายจะย้ายไปที่ %@ หากต้องการเก็บไว้ ให้ทำเครื่องหมายว่าสำเร็จแทน";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "เงินที่ใส่ไว้จะกลับไปที่เดิม และรายจ่ายจากเป้าหมายจะย้ายไปที่ %@";
 "Monthly payment" = "ยอดชำระรายเดือน";
 "New Debt" = "หนี้ใหม่";
 "New Goal" = "เป้าหมายใหม่";
@@ -1051,7 +1051,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "จ่ายเดือนละ %@ จะครบภายใน %@ ดอกเบี้ยประมาณ %@";
 "Paying %@ a month, it's paid off by %@." = "จ่ายเดือนละ %@ จะครบภายใน %@";
 "Payment below interest" = "ยอดชำระต่ำกว่าดอกเบี้ย";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "การชำระจาก %@ และดอกเบี้ยจะถูกลบ และรายจ่ายอื่นจะย้ายไปที่ %@ หากต้องการเก็บไว้ ให้ทำเครื่องหมายว่าจ่ายครบแทน";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "การชำระจาก %@ และดอกเบี้ยจะถูกลบ และรายจ่ายอื่นจะย้ายไปที่ %@";
 "Put aside about %@ a month to reach it by %@." = "เก็บเดือนละประมาณ %@ เพื่อให้ถึงภายใน %@";
 "Put money towards %@" = "เก็บเงินเพื่อ %@";
 "Reached" = "สำเร็จ";

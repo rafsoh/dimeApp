@@ -120,10 +120,19 @@ struct GoalProgress: Equatable {
         hasTarget && remaining < 0.005
     }
 
+    /// The end of the deadline's day: the whole day counts, as it does on the Pace card, so a goal isn't overdue
+    /// on the day it's due.
+    var deadlineEnd: Date? {
+        guard let deadline else { return nil }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: deadline)
+        return calendar.date(byAdding: .day, value: 1, to: start) ?? deadline
+    }
+
     /// Months left until the deadline, counting this one, so a deadline next month leaves 2. Nil without a
-    /// deadline, for a monthly goal, or once the deadline has passed.
+    /// deadline, for a monthly goal, or once the deadline's day has passed.
     var monthsLeft: Int? {
-        guard let deadline, !repeatsMonthly, deadline > now else { return nil }
+        guard let deadline, let deadlineEnd, !repeatsMonthly, deadlineEnd > now else { return nil }
 
         let calendar = Calendar.current
         let from = calendar.dateComponents([.year, .month], from: now)
@@ -139,10 +148,10 @@ struct GoalProgress: Equatable {
         return remaining / Double(monthsLeft)
     }
 
-    /// The deadline went by before the target was reached.
+    /// The deadline's day went by before the target was reached.
     var isOverdue: Bool {
-        guard let deadline, !repeatsMonthly, !isReached else { return false }
-        return deadline <= now
+        guard let deadlineEnd, !repeatsMonthly, !isReached else { return false }
+        return deadlineEnd <= now
     }
 }
 
@@ -288,8 +297,11 @@ extension DataController {
             debt.startingBalance -= newOwed - current
         }
 
-        // What's owed can grow past what was borrowed, such as a card used again; it's paid off from the larger amount.
-        debt.targetAmount = max(debt.targetAmount, newOwed)
+        // What was borrowed moves with what's owed, so what's been paid off stays the same: a typo in the amount can
+        // be put right, and a card used again outside Dime owes more without looking less paid off. Never below
+        // what's owed now.
+        let borrowed = debt.targetAmount > 0 ? debt.targetAmount + (newOwed - current) : newOwed
+        debt.targetAmount = max(borrowed, newOwed)
         debt.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         debt.symbol = symbol
         debt.interestRate = max(0, yearlyRate)
@@ -351,9 +363,10 @@ extension DataController {
             return nil
         }
 
-        // What was owed before this payment.
-        let owed = -debt.balance(using: currencyConverter, asOf: incoming.wrappedDate).value + (currencyConverter.convert(incoming.amount, from: incoming.currencyCode, on: incoming.wrappedDate) ?? incoming.amount)
-        let interest = min(DebtProjection.monthlyInterest(owed: owed, yearlyRate: debt.interestRate), incoming.amount)
+        // What was owed before this payment, in the main currency like the interest logged.
+        let paid = currencyConverter.convert(incoming.amount, from: incoming.currencyCode, on: incoming.wrappedDate) ?? incoming.amount
+        let owed = -debt.balance(using: currencyConverter, asOf: incoming.wrappedDate).value + paid
+        let interest = min(DebtProjection.monthlyInterest(owed: owed, yearlyRate: debt.interestRate), paid)
 
         guard interest >= 0.01 else {
             return nil

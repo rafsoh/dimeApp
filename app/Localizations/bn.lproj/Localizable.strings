@@ -1028,7 +1028,7 @@
 "Make a Payment" = "পরিশোধ করুন";
 "Make an Account a Debt" = "অ্যাকাউন্টকে ঋণ বানান";
 "Make an Account a Goal" = "অ্যাকাউন্টকে লক্ষ্য বানান";
-"Money you put in goes back to where it came from, and spending from it moves to %@. To keep it, mark it as done instead." = "রাখা টাকা যেখান থেকে এসেছিল সেখানে ফিরে যায়, আর এর খরচ %@-এ চলে যায়। রাখতে চাইলে বরং পূর্ণ হিসেবে চিহ্নিত করুন।";
+"Money you put in goes back to where it came from, and spending from it moves to %@." = "রাখা টাকা যেখান থেকে এসেছিল সেখানে ফিরে যায়, আর এর খরচ %@-এ চলে যায়।";
 "Monthly payment" = "মাসিক পরিশোধ";
 "New Debt" = "নতুন ঋণ";
 "New Goal" = "নতুন লক্ষ্য";
@@ -1050,7 +1050,7 @@
 "Paying %@ a month, it's paid off by %@, with about %@ in interest." = "মাসে %@ দিলে, %@-এর মধ্যে পরিশোধ হবে, প্রায় %@ সুদসহ।";
 "Paying %@ a month, it's paid off by %@." = "মাসে %@ দিলে, %@-এর মধ্যে পরিশোধ হবে।";
 "Payment below interest" = "পরিশোধ সুদের চেয়ে কম";
-"Payments from %@ and their interest are deleted, and other charges move to %@. To keep it, mark it as paid off instead." = "%@ থেকে পরিশোধ ও তার সুদ মুছে ফেলা হয়, আর অন্যান্য খরচ %@-এ চলে যায়। রাখতে চাইলে বরং পরিশোধিত হিসেবে চিহ্নিত করুন।";
+"Payments from %@ and their interest are deleted, and other charges move to %@." = "%@ থেকে পরিশোধ ও তার সুদ মুছে ফেলা হয়, আর অন্যান্য খরচ %@-এ চলে যায়।";
 "Put aside about %@ a month to reach it by %@." = "%2$@-এর মধ্যে পৌঁছাতে মাসে প্রায় %1$@ আলাদা রাখুন।";
 "Put money towards %@" = "%@-এর জন্য সঞ্চয় করুন";
 "Reached" = "পূর্ণ";
