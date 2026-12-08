@@ -133,7 +133,8 @@ jobs:
         # (a toolbar in a navigation stack). The UI tests run again on a regular iPhone.
         # Its own time limit, so a stuck simulator fails this step and keeps the job's logs, rather than
         # running the job out of time (which keeps none).
-        if: env.SIM_OTHER_UDID != ''
+        # Also when the tests above failed, to see both devices; not when the job was cancelled.
+        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
         timeout-minutes: 25
         run: |
           xcrun simctl boot "$SIM_OTHER_UDID" || true

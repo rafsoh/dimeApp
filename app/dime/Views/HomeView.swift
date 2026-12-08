@@ -14,6 +14,17 @@ enum DeletionType {
     case prompt
 }
 
+extension Binding where Value == Transaction? {
+    /// Reads as nil once the transaction is deleted, here or by sync from another device, so a transaction sheet
+    /// bound to it closes rather than staying open on, or opening again for, a transaction that's gone.
+    var unlessDeleted: Binding<Transaction?> {
+        Binding(
+            get: { wrappedValue.flatMap { $0.isGone ? nil : $0 } },
+            set: { wrappedValue = $0 }
+        )
+    }
+}
+
 class OverallTransactionManager: ObservableObject {
     @Published var toEdit: Transaction?
     @Published var toDelete: Transaction?
@@ -257,7 +268,7 @@ struct HomeView: View {
                 .transition(.opacity)
             }
         }
-        .diagnosedSheet("editTransaction", item: $transactionManager.toEdit, onDismiss: {
+        .diagnosedSheet("editTransaction", item: $transactionManager.toEdit.unlessDeleted, onDismiss: {
             transactionManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)

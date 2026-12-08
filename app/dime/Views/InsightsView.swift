@@ -4376,7 +4376,7 @@ struct InsightsDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .diagnosedSheet("insightsEditTransaction", item: $sheetManager.toEdit, onDismiss: {
+        .diagnosedSheet("insightsEditTransaction", item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)

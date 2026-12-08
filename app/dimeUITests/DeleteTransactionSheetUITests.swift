@@ -61,12 +61,21 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         XCTAssertNil(visibleRow(note, timeout: 0), "\(note) is still listed after deleting", file: file, line: line)
     }
 
-    /// Insights' cards are one button each, so a row in one is tapped where it is on the card.
+    /// Scrolls the Insights tab's Largest expenses card into view, and waits for the scrolling to stop:
+    /// a tap while the page still glides only stops it.
     private func largestExpensesCard() -> XCUIElement? {
         let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Largest expenses")).firstMatch
         guard card.waitForExistence(timeout: 15) else { return nil }
         for _ in 0 ..< 6 where !card.isHittable || card.frame.maxY > app.frame.maxY - 120 {
             app.swipeUp(velocity: .slow)
+        }
+
+        var frame = card.frame
+        for _ in 0 ..< 10 {
+            Thread.sleep(forTimeInterval: 0.5)
+            let now = card.frame
+            if now == frame { break }
+            frame = now
         }
         return card
     }
@@ -96,7 +105,7 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         var timeline: [String] = []
         var lastState: Bool?
         let start = Date()
-        let end = start.addingTimeInterval(6)
+        let end = start.addingTimeInterval(8)
         while Date() < end {
             let isOpen = deleteButton.exists
             if isOpen != lastState {
@@ -142,24 +151,14 @@ final class DeleteTransactionSheetUITests: XCTestCase {
 
     func testDeletingFromInsightsClosesTheSheetOnce() {
         launch(["-insightsTab"])
+        // Scrolls the Largest expenses card into view; its rows are elements of their own inside it.
         guard let card = largestExpensesCard() else {
             XCTFail("There's no Largest expenses card")
             logScreen()
             return
         }
-        // The card reads out its rows, when the label has them.
-        log("Largest expenses card at \(card.frame): \(card.label)")
-        let listsRamen = card.label.contains("Ramen")
-
-        // The first row, the largest: Ramen. Under the card's title.
-        deleteFromSheet(opening: {
-            card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 78)).tap()
-        })
-
-        if listsRamen {
-            let after = largestExpensesCard()
-            XCTAssertFalse(after?.label.contains("Ramen") ?? false, "Ramen is still on the Largest expenses card")
-        }
+        log("Largest expenses card at \(card.frame)")
+        deleteFromSheet("Ramen")
     }
 
     func testDeletingFromInsightsLargestClosesTheSheetOnce() {

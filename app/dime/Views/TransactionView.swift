@@ -764,6 +764,11 @@ struct TransactionView: View {
     }
 
     var hasUnsavedInput: Bool {
+        // Once deleted, its fields read as empty, which would look like changes and lock the sheet while it closes.
+        if toEdit?.isGone == true || editedTemplate?.isGone == true {
+            return false
+        }
+
         if let editedTemplate {
             return price != editedTemplate.wrappedAmount
                 || note != editedTemplate.wrappedNote

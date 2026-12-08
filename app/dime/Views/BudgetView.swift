@@ -566,7 +566,7 @@ struct BudgetDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .diagnosedSheet("budgetEditTransaction", item: $sheetManager.toEdit, onDismiss: {
+        .diagnosedSheet("budgetEditTransaction", item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
