@@ -66,9 +66,9 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         XCTAssertNil(visibleRow(note, timeout: 0), "\(note) is still listed after deleting", file: file, line: line)
     }
 
-    /// Waits for the app to have been up two seconds and for the row to stay where it is. The Log's first tap,
-    /// as soon as its row could be hit after launch, sometimes opened nothing on the runners, while later taps
-    /// and the Insights test's, which waits for its scroll, always did.
+    /// Waits for the app to have been up two seconds and for the row to stay where it is. A tap as soon as the
+    /// row could be hit after launch opened nothing most often; taps after this wait still sometimes do (see
+    /// `deleteFromSheet(opening:)`).
     private func settle(_ row: XCUIElement) {
         let wait = 2 - Date().timeIntervalSince(launchedAt)
         if wait > 0 {
@@ -130,9 +130,16 @@ final class DeleteTransactionSheetUITests: XCTestCase {
     private func deleteFromSheet(opening open: () -> Void, file: StaticString = #filePath, line: UInt = #line) {
         let before = sheetAppearances ?? 0
 
-        let tappedAfter = Date().timeIntervalSince(launchedAt)
+        var tappedAfter = Date().timeIntervalSince(launchedAt)
         open()
-        // The runners' simulators can take seconds to answer; a sheet that never opens still fails.
+        // On the runners a tap on a row now and then opens nothing at all: no sheet appears, the row is where it
+        // was, and a second tap opens it. These tests are about what deleting does, so a tap that showed no sheet
+        // is made again, and logged so it can still be counted. A sheet that never opens still fails.
+        if !deleteButton.waitForExistence(timeout: 6), sheetAppearances == before {
+            log(String(format: "UNANSWERED TAP: tapped %.1fs after launch, no sheet appeared; tapping again", tappedAfter))
+            tappedAfter = Date().timeIntervalSince(launchedAt)
+            open()
+        }
         guard deleteButton.waitForExistence(timeout: 10) else {
             XCTFail("The transaction sheet didn't open", file: file, line: line)
             log(String(format: "tapped %.1fs after launch; sheets shown %ld -> %@", tappedAfter, before, sheetAppearances.map(String.init) ?? "unreadable"))
