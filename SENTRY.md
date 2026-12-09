@@ -19,6 +19,7 @@ The widget and the intent extensions compile the same store-loading code, but th
 - Crash reports, watchdog terminations, and app hangs: stack traces, OS and device model, app version, and the in-memory breadcrumb trail.
 - One sampled performance trace in about ten launches (app start and view-controller class names). No Core Data, file, or network spans.
 - Data-integrity breadcrumbs and captured events. Values are counts, booleans, file sizes, and short tokens such as `import` or `NSCocoaErrorDomain`. See the list below.
+- For app hangs, what the main thread was doing: run loop state and mode, the Core Data operation and entity, the calling file and function, CloudKit events in flight, app state, tab and memory footprint. See [Diagnosing hangs](#diagnosing-hangs).
 
 No Sentry user is set. `sendDefaultPii` is false, and scope persistence is off. `beforeSend` removes the user, the HTTP request, the device name, and identifier-like context fields. `beforeBreadcrumb` drops automatic breadcrumbs other than app, device, and view-controller lifecycle, and it drops those too when the message is not a class or lifecycle name. Their data is removed except `screen`, the view controller's class name, which is kept when it reads as one (letters, `.`, `_`, `<`, `>`, `:`, `-` and spaces), so a crash with no app frames still says which screen was open.
 
@@ -71,6 +72,20 @@ On the first launch after updating from 2.1.3, which kept no count, `Store empti
 The empty-store and below-backup issues are sent once per app version so a launch loop cannot drain the quota. Counts that can't be read are left out of these checks rather than read as 0; a failed read used to look like every row was gone.
 
 Counting happens on a background context, and only around CloudKit imports and setup. Exports follow every save, and counting on the main thread for each one waited on the store while CloudKit held it.
+
+## Diagnosing hangs
+
+Many app hangs arrive with no app frames, only `main` (DIME-IOS-9, DIME-IOS-A), and most show the main thread asleep in its run loop. That's either the whole process paused by iOS or the main queue waiting behind something not on the stack. `HangWatchdog` (in `SentryBootstrap.swift`, app only) tells these apart. A thread of its own asks the main thread to answer every half second. A run loop observer notes when the main run loop goes to sleep and wakes. `MainThreadActivity` (in `DataIntegrityLog.swift`) notes each fetch, count and save on the main thread, the CloudKit events in flight and the tab on screen. It sends no events of its own.
+
+- `main thread stalled` (breadcrumb, after 1, 4, 10 and 30 seconds without an answer): `waitedMs`; `runLoop` `asleep` or `awake`, `runLoopUnchangedMs` and `runLoopMode` (a system mode name, which shows a nested or modal run loop); `paused`; `operation` (`fetch:Transaction`, `count:Category`, `save`, or `none`), `operationMs` and `site` (the calling file and function, such as `LogView.swift:body`); `cloudKit` (`import`, `export`, `setup`, joined with `+`, or `none`); `appState`; `screen` (the tab); `memoryMB`, the app's footprint.
+- `main thread recovered` (breadcrumb): `ms`, `paused`, `operation`.
+- `process paused` (breadcrumb): the watchdog's own thread was stopped for `ms`, so iOS paused the process. `mainAnswerPending`, `appState`.
+
+While a stall lasts, and for 10 seconds after it, the scope carries the tags `hang.runloop`, `hang.paused`, `hang.operation`, `hang.cloudkit`, `hang.appstate` and `hang.screen`. `beforeSend` sets them on every app hang event, with the stall in the `main_thread` context, and `hang.watchdog`: `seen`, or `none` when the watchdog noted no stall. A fatal hang is sent at the next launch, so the stall is also kept in the app's own defaults while it lasts and read back then. A fatal hang with `hang.watchdog:none` ended with the process paused or killed before the main thread had been unanswered for a second.
+
+A hang with no app frames besides `main` is grouped by `app-hang-without-app-frames`, its kind (`fatal`, `full`, `partial`), `paused` or the run loop's state, and the operation, rather than all under `dimeApp.$main`.
+
+To find out what a hang was doing, search by these tags: `hang.paused:true` hangs are iOS pausing the process; `hang.runloop:asleep hang.paused:false` is the main queue held up while the main thread waits; `hang.operation:fetch:Transaction` is a main-thread fetch.
 
 ## Uploads that don't reach iCloud
 

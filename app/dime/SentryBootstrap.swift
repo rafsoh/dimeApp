@@ -8,6 +8,7 @@
 import Foundation
 import Sentry
 import SwiftUI
+import UIKit
 
 enum SentryBootstrap {
     /// Public client DSN. An auth token is not part of this value and must not be committed.
@@ -85,11 +86,68 @@ enum SentryBootstrap {
                 scrub(breadcrumb: crumb)
             }
             options.beforeSend = { event in
-                scrub(event: event)
+                annotateHang(scrub(event: event))
             }
         }
 
         DataIntegrityLog.flushPending()
+        HangWatchdog.shared.start()
+    }
+
+    /// Exception types Sentry gives app hangs, such as "App Hang Fully Blocked" and "Fatal App Hang Non Fully Blocked".
+    static func isHang(_ type: String) -> Bool {
+        type.contains("App Hang") || type.contains("App Hanging")
+    }
+
+    /// Adds what the hang watchdog saw to an app hang: as tags, so hangs can be searched by them, and as context.
+    /// A hang whose stack has no app frames but `main` is also grouped by them, rather than all together under
+    /// `dimeApp.$main` (DIME-IOS-9, DIME-IOS-A), where a paused process and a busy main thread looked the same.
+    static func annotateHang(_ event: Event) -> Event {
+        guard let type = event.exceptions?.first?.type, isHang(type) else {
+            return event
+        }
+
+        let fatal = type.hasPrefix("Fatal")
+        guard let report = HangWatchdog.shared.stallReport(fatal: fatal) else {
+            var tags = event.tags ?? [:]
+            tags["hang.watchdog"] = "none"
+            event.tags = tags
+            return event
+        }
+
+        var tags = event.tags ?? [:]
+        for (key, value) in HangWatchdog.tags(from: report) {
+            tags[key] = value
+        }
+        tags["hang.watchdog"] = "seen"
+        event.tags = tags
+
+        var context = event.context ?? [:]
+        context["main_thread"] = report
+        event.context = context
+
+        if !hasAppFrames(event) {
+            let kind = fatal ? "fatal" : (type.contains("Non Fully") ? "partial" : "full")
+            event.fingerprint = [
+                "app-hang-without-app-frames",
+                kind,
+                report["paused"] == "true" ? "paused" : (report["runLoop"] ?? "unknown"),
+                report["operation"] ?? "none"
+            ]
+        }
+        return event
+    }
+
+    /// Whether the hang's stack shows any of Dime's own code besides its entry point.
+    private static func hasAppFrames(_ event: Event) -> Bool {
+        var frames = event.exceptions?.flatMap { $0.stacktrace?.frames ?? [] } ?? []
+        for thread in event.threads ?? [] where thread.crashed?.boolValue == true || thread.current?.boolValue == true {
+            frames += thread.stacktrace?.frames ?? []
+        }
+        return frames.contains { frame in
+            guard frame.inApp?.boolValue == true, let function = frame.function else { return false }
+            return function != "main" && !function.hasSuffix("$main") && !function.contains("Sentry")
+        }
     }
 
     @MainActor private static var lastSheet: (name: String, uptime: TimeInterval)?
@@ -199,5 +257,328 @@ extension View {
             let _ = SentryBootstrap.recordSheetPresentation(name)
             content(selection)
         }
+    }
+}
+
+// MARK: - Hang watchdog
+
+/// Notes, as breadcrumbs and tags, what was going on when the main thread stopped answering, so a hang without app
+/// frames can still be told apart. Most of DIME-IOS-9's reports show the main thread asleep in its run loop, which
+/// is either the whole process paused by iOS (not a hang Dime can fix) or the main queue waiting behind something
+/// that isn't on the stack. The watchdog says which:
+///
+/// - `runLoop`: whether the main run loop was asleep or awake, and its mode, which names a modal or nested loop.
+/// - `paused`: whether the watchdog's own thread stopped too, meaning the process was paused, not the main thread.
+/// - `operation`, `entity`, `site`: the fetch, count or save running on the main thread (`MainThreadActivity`).
+/// - `cloudKit`: the CloudKit events in flight, `appState` and `screen`, and the memory in use.
+///
+/// It sends no events of its own. Breadcrumbs go out with the hang Sentry reports, and the hang's tags and context
+/// are filled in by `SentryBootstrap.annotateHang`, from the stall saved here, the run before for a fatal hang.
+final class HangWatchdog {
+    static let shared = HangWatchdog()
+
+    /// When a stall is first noted: before Sentry's own 2-second threshold, so the breadcrumb is in its report.
+    private static let stages: [TimeInterval] = [1, 4, 10, 30]
+    private static let tickInterval: TimeInterval = 0.25
+    /// How often the main thread is asked to answer. Each ask wakes it, so not on every tick.
+    private static let pingInterval: TimeInterval = 0.5
+    /// A tick this late means the watchdog's thread was stopped too: the process was paused.
+    private static let pauseThreshold: TimeInterval = 1
+    private static let savedStallKey = "dime.hangWatchdog.lastStall"
+
+    struct Stall {
+        var startedAt: TimeInterval
+        var stage = 0
+        var paused = false
+        var report: [String: String] = [:]
+    }
+
+    private let lock = NSLock()
+    private var started = false
+    private var lastTick: TimeInterval = 0
+    private var lastPauseEnd: TimeInterval = 0
+    private var pingSentAt: TimeInterval?
+    private var lastAnsweredAt: TimeInterval = 0
+    private var stall: Stall?
+    private var runLoopAsleep = false
+    private var runLoopChangedAt: TimeInterval = 0
+    private var appState = "launching"
+    private var clearTagsWork: DispatchWorkItem?
+
+    /// The last stall of this run, for a hang Sentry reports once the main thread answers again.
+    private var lastStallReport: [String: String]?
+    /// The stall the run before ended in, for a fatal hang Sentry sends from it at this launch.
+    private(set) var previousRunStall: [String: String]?
+
+    private static var uptime: TimeInterval {
+        ProcessInfo.processInfo.systemUptime
+    }
+
+    /// Call once, on the main thread, after Sentry has started.
+    func start() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        guard !started else { return }
+        started = true
+
+        let defaults = UserDefaults.standard
+        previousRunStall = defaults.dictionary(forKey: Self.savedStallKey) as? [String: String]
+        defaults.removeObject(forKey: Self.savedStallKey)
+
+        let observer = CFRunLoopObserverCreateWithHandler(
+            kCFAllocatorDefault,
+            CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.afterWaiting.rawValue,
+            true,
+            CFIndex.max
+        ) { [weak self] _, activity in
+            self?.runLoopChanged(asleep: activity == .beforeWaiting)
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+
+        let center = NotificationCenter.default
+        let states: [(Notification.Name, String)] = [
+            (UIApplication.didBecomeActiveNotification, "active"),
+            (UIApplication.willResignActiveNotification, "inactive"),
+            (UIApplication.didEnterBackgroundNotification, "background"),
+            (UIApplication.willEnterForegroundNotification, "foregrounding")
+        ]
+        for (name, state) in states {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.setAppState(state)
+            }
+        }
+        DispatchQueue.main.async { [weak self] in
+            switch UIApplication.shared.applicationState {
+            case .active: self?.setAppState("active")
+            case .inactive: self?.setAppState("inactive")
+            case .background: self?.setAppState("background")
+            @unknown default: break
+            }
+        }
+
+        lastTick = Self.uptime
+        // The watchdog lives as long as the app, so its thread holds on to it.
+        let thread = Thread { [self] in
+            while true {
+                tick()
+                Thread.sleep(forTimeInterval: Self.tickInterval)
+            }
+        }
+        thread.name = "dime.hang-watchdog"
+        thread.qualityOfService = .userInitiated
+        thread.start()
+    }
+
+    private func runLoopChanged(asleep: Bool) {
+        lock.lock()
+        runLoopAsleep = asleep
+        runLoopChangedAt = Self.uptime
+        lock.unlock()
+    }
+
+    private func setAppState(_ state: String) {
+        lock.lock()
+        appState = state
+        lock.unlock()
+    }
+
+    private func tick() {
+        let now = Self.uptime
+
+        lock.lock()
+        let gap = now - lastTick
+        lastTick = now
+        if gap > Self.pauseThreshold {
+            // Every thread stopped, this one too: iOS paused the process, as it does in the background. That's not
+            // the main thread hanging, so a ping still out is sent again rather than counted from before the pause.
+            lastPauseEnd = now
+            let answerPending = pingSentAt != nil
+            let state = appState
+            if var current = stall {
+                current.paused = true
+                stall = current
+            } else {
+                pingSentAt = nil
+            }
+            lock.unlock()
+            DataIntegrityLog.breadcrumb(
+                "process paused",
+                numbers: ["ms": Int(gap * 1000)],
+                flags: ["mainAnswerPending": answerPending],
+                tokens: ["appState": state]
+            )
+            return
+        }
+
+        guard let sentAt = pingSentAt else {
+            guard now - lastAnsweredAt >= Self.pingInterval else {
+                lock.unlock()
+                return
+            }
+            pingSentAt = now
+            lock.unlock()
+            DispatchQueue.main.async { [weak self] in
+                self?.answered()
+            }
+            return
+        }
+
+        let waited = now - sentAt
+        let stage = stall?.stage ?? 0
+        let due = stage < Self.stages.count && waited >= Self.stages[stage]
+        lock.unlock()
+
+        guard due else { return }
+
+        // Read without holding the lock: the run loop's own lock and the activity's are taken here, and the main
+        // thread's run loop observer takes this one.
+        let activity = MainThreadActivity.snapshot()
+        let mode = CFRunLoopCopyCurrentMode(CFRunLoopGetMain()).map { $0.rawValue as String } ?? "none"
+        let memory = Self.memoryFootprintMegabytes()
+
+        lock.lock()
+        // The main thread may have answered meanwhile.
+        guard pingSentAt == sentAt else {
+            lock.unlock()
+            return
+        }
+        // The process was paused during the wait if the last pause ended after the ping went out.
+        var current = stall ?? Stall(startedAt: sentAt, paused: lastPauseEnd > sentAt)
+        current.stage = stage + 1
+        current.report = report(waitedFor: waited, stall: current, now: now, activity: activity, mode: mode, memory: memory)
+        stall = current
+        let report = current.report
+        lastStallReport = report
+        clearTagsWork?.cancel()
+        clearTagsWork = nil
+        lock.unlock()
+
+        UserDefaults.standard.set(report, forKey: Self.savedStallKey)
+        record(report, message: "main thread stalled")
+    }
+
+    /// On the main thread, when it gets to the watchdog's ping.
+    private func answered() {
+        let now = Self.uptime
+
+        lock.lock()
+        pingSentAt = nil
+        lastAnsweredAt = now
+        guard let finished = stall else {
+            lock.unlock()
+            return
+        }
+        stall = nil
+        var report = finished.report
+        report["recoveredAfterMs"] = String(Int((now - finished.startedAt) * 1000))
+        report["paused"] = String(finished.paused)
+        lastStallReport = report
+
+        // Sentry sends the hang once it sees the main thread answer, a moment after this; the tags stay a while for it.
+        let work = DispatchWorkItem { [weak self] in
+            SentrySDK.configureScope { scope in
+                for key in HangWatchdog.tagKeys {
+                    scope.removeTag(key: key)
+                }
+            }
+            self?.lock.lock()
+            self?.clearTagsWork = nil
+            self?.lock.unlock()
+        }
+        clearTagsWork = work
+        lock.unlock()
+
+        UserDefaults.standard.removeObject(forKey: Self.savedStallKey)
+        DataIntegrityLog.breadcrumb(
+            "main thread recovered",
+            numbers: ["ms": Int((now - finished.startedAt) * 1000)],
+            flags: ["paused": finished.paused],
+            tokens: ["operation": report["operation"] ?? "none"]
+        )
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 10, execute: work)
+    }
+
+    /// Called with the lock held.
+    private func report(waitedFor waited: TimeInterval, stall: Stall, now: TimeInterval, activity: MainThreadActivity.Snapshot, mode: String, memory: Int?) -> [String: String] {
+
+        var report: [String: String] = [
+            "waitedMs": String(Int(waited * 1000)),
+            "runLoop": runLoopAsleep ? "asleep" : "awake",
+            "runLoopUnchangedMs": String(Int((now - runLoopChangedAt) * 1000)),
+            "runLoopMode": DataIntegrityLog.safeToken(mode),
+            "paused": String(stall.paused),
+            "appState": appState,
+            "operation": activity.operation.map { [$0, activity.entity].compactMap { $0 }.joined(separator: ":") } ?? "none",
+            "cloudKit": activity.cloudKit.isEmpty ? "none" : activity.cloudKit.joined(separator: "+"),
+            "screen": activity.screen.map(DataIntegrityLog.safeToken) ?? "unknown"
+        ]
+
+        if let since = activity.since {
+            report["operationMs"] = String(Int((now - since) * 1000))
+        }
+        if let file = activity.file {
+            let name = file.split(separator: "/").last.map(String.init) ?? file
+            let function = activity.function.map { String($0.prefix { $0 != "(" }) } ?? "?"
+            report["site"] = DataIntegrityLog.safeToken("\(name):\(function)")
+        }
+        if let memory {
+            report["memoryMB"] = String(memory)
+        }
+        return report
+    }
+
+    static let tagKeys = ["hang.runloop", "hang.paused", "hang.operation", "hang.cloudkit", "hang.appstate", "hang.screen"]
+
+    static func tags(from report: [String: String]) -> [String: String] {
+        [
+            "hang.runloop": report["runLoop"] ?? "unknown",
+            "hang.paused": report["paused"] ?? "unknown",
+            "hang.operation": report["operation"] ?? "none",
+            "hang.cloudkit": report["cloudKit"] ?? "none",
+            "hang.appstate": report["appState"] ?? "unknown",
+            "hang.screen": report["screen"] ?? "unknown"
+        ]
+    }
+
+    private func record(_ report: [String: String], message: String) {
+        var numbers: [String: Int] = [:]
+        var tokens: [String: String] = [:]
+        for (key, value) in report {
+            if let number = Int(value) {
+                numbers[key] = number
+            } else {
+                tokens[key] = value
+            }
+        }
+        DataIntegrityLog.breadcrumb(message, numbers: numbers, tokens: tokens)
+
+        let tags = Self.tags(from: report)
+        SentrySDK.configureScope { scope in
+            for (key, value) in tags {
+                scope.setTag(value: value, key: key)
+            }
+        }
+    }
+
+    /// The stall for a hang Sentry reports now: this run's, or for a fatal hang the one the run before ended in.
+    func stallReport(fatal: Bool) -> [String: String]? {
+        if fatal {
+            return previousRunStall
+        }
+        lock.lock()
+        defer { lock.unlock() }
+        return stall?.report ?? lastStallReport
+    }
+
+    /// The app's memory footprint, as Xcode and the watchdog count it.
+    static func memoryFootprintMegabytes() -> Int? {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        return Int(info.phys_footprint / 1_048_576)
     }
 }

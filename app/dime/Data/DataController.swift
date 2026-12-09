@@ -1480,6 +1480,7 @@ class DataController: ObservableObject {
 
     private func cloudKitEventStarted(_ event: NSPersistentCloudKitContainer.Event) {
         DataIntegrityLog.breadcrumb("CloudKit event started", tokens: ["type": Self.cloudKitEventToken(event.type)])
+        MainThreadActivity.cloudKitEventStarted(event.identifier, type: Self.cloudKitEventToken(event.type))
 
         guard Self.countsTransactions(around: event) else {
             return
@@ -1499,6 +1500,7 @@ class DataController: ObservableObject {
 
     private func cloudKitEventFinished(_ event: NSPersistentCloudKitContainer.Event) {
         let type = Self.cloudKitEventToken(event.type)
+        MainThreadActivity.cloudKitEventFinished(event.identifier)
         cloudKitEventsInProgress.remove(event.identifier)
         let transactionsBefore = transactionCountAtCloudKitEventStart.removeValue(forKey: event.identifier)
 
@@ -1965,7 +1967,9 @@ class DataController: ObservableObject {
         }
 
         do {
-            try context.save()
+            try MainThreadActivity.run("save", entity: nil, file: #fileID, function: #function) {
+                try context.save()
+            }
             WidgetCenter.shared.reloadAllTimelines()
             syncStatus.noteLocalChange()
 
