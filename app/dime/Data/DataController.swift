@@ -1480,6 +1480,7 @@ class DataController: ObservableObject {
 
     private func cloudKitEventStarted(_ event: NSPersistentCloudKitContainer.Event) {
         DataIntegrityLog.breadcrumb("CloudKit event started", tokens: ["type": Self.cloudKitEventToken(event.type)])
+        MainThreadActivity.cloudKitEventStarted(event.identifier, type: Self.cloudKitEventToken(event.type))
 
         guard Self.countsTransactions(around: event) else {
             return
@@ -1499,6 +1500,7 @@ class DataController: ObservableObject {
 
     private func cloudKitEventFinished(_ event: NSPersistentCloudKitContainer.Event) {
         let type = Self.cloudKitEventToken(event.type)
+        MainThreadActivity.cloudKitEventFinished(event.identifier)
         cloudKitEventsInProgress.remove(event.identifier)
         let transactionsBefore = transactionCountAtCloudKitEventStart.removeValue(forKey: event.identifier)
 
@@ -1855,10 +1857,12 @@ class DataController: ObservableObject {
             }
 
             if !self.recurringGate.isOpen, self.isOnline, self.isCloudKitSyncEnabled {
-                // People see the sync status for this long, and what's on screen may not be everything yet.
-                DataIntegrityLog.captureOnce(
-                    key: "import-slow",
-                    message: "No iCloud import finished within a minute while online",
+                // People see the sync status for this long, and what's on screen may not be everything yet. A
+                // breadcrumb rather than an event: iOS often runs no import at all when nothing changed in iCloud,
+                // so this came from thousands of healthy devices once per build (DIME-IOS-2J, DIME-IOS-3E). It
+                // still shows beside any sync or data-loss event that follows.
+                DataIntegrityLog.breadcrumb(
+                    "No iCloud import finished within a minute while online",
                     flags: ["storeLoaded": self.isStoreLoaded]
                 )
             }
@@ -1965,7 +1969,9 @@ class DataController: ObservableObject {
         }
 
         do {
-            try context.save()
+            try MainThreadActivity.run("save", entity: nil, file: #fileID, function: #function) {
+                try context.save()
+            }
             WidgetCenter.shared.reloadAllTimelines()
             syncStatus.noteLocalChange()
 

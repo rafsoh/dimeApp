@@ -389,4 +389,12 @@ final class CalculatorExpressionTests: XCTestCase {
         XCTAssertEqual(CurrencyLayout.parse(sample: nil, number: "1", symbol: "$"), CurrencyLayout(prefix: "$", suffix: ""))
         XCTAssertEqual(CurrencyLayout.parse(sample: "$x", number: "1", symbol: "$"), CurrencyLayout(prefix: "$", suffix: ""))
     }
+
+    // The list is kept after it's first built, since the screens that hold it are made again on every redraw.
+    func testAllCurrenciesListsEveryCodeInOrderAndIsKept() {
+        let first = Currency.allCurrencies
+        XCTAssertEqual(first.map(\.code), Currency.currencyCodes)
+        XCTAssertFalse(first.contains { $0.name.isEmpty && $0.code == "USD" })
+        XCTAssertEqual(Currency.allCurrencies, first)
+    }
 }

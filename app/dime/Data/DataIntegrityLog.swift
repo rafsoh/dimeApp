@@ -545,7 +545,9 @@ extension NSManagedObjectContext {
         function: String = #function
     ) -> [T] {
         do {
-            return try fetch(request)
+            return try MainThreadActivity.run("fetch", entity: request.entityName, file: file, function: function) {
+                try fetch(request)
+            }
         } catch {
             DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch", file: file, function: function)
             return []
@@ -559,10 +561,91 @@ extension NSManagedObjectContext {
         function: String = #function
     ) -> Int? {
         do {
-            return try count(for: request)
+            return try MainThreadActivity.run("count", entity: request.entityName, file: file, function: function) {
+                try count(for: request)
+            }
         } catch {
             DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "count", file: file, function: function)
             return nil
         }
+    }
+}
+
+// MARK: - Main-thread activity
+
+/// What the main thread is doing, for the app's hang watchdog (`HangWatchdog`, in SentryBootstrap.swift). Hangs
+/// without app frames (DIME-IOS-9, DIME-IOS-A) were grouped under `main` with nothing to say what was running:
+/// the watchdog reads this when the main thread stops answering, and names the work in a breadcrumb. Only code
+/// names, entity names and CloudKit event types are kept: never a predicate, a value or anything typed.
+///
+/// Cheap enough for every fetch: off the main thread it does nothing, and on it one uncontended lock.
+enum MainThreadActivity {
+    struct Snapshot {
+        /// "fetch", "count" or "save".
+        var operation: String?
+        var entity: String?
+        /// The calling file and function, such as "LogView.swift" and "body".
+        var file: String?
+        var function: String?
+        /// When the operation began, in system uptime.
+        var since: TimeInterval?
+        /// The CloudKit events running now, such as "import".
+        var cloudKit: [String]
+        /// The tab on screen.
+        var screen: String?
+    }
+
+    private static let lock = NSLock()
+    private static var current = Snapshot(cloudKit: [])
+    private static var cloudKitEvents: [UUID: String] = [:]
+
+    /// Runs `body`, noting it as the main thread's work while it runs. Nested work is noted in turn and put back.
+    static func run<T>(_ operation: String, entity: String?, file: String, function: String, _ body: () throws -> T) rethrows -> T {
+        guard Thread.isMainThread else {
+            return try body()
+        }
+
+        lock.lock()
+        let previous = (current.operation, current.entity, current.file, current.function, current.since)
+        current.operation = operation
+        current.entity = entity
+        current.file = file
+        current.function = function
+        current.since = ProcessInfo.processInfo.systemUptime
+        lock.unlock()
+
+        defer {
+            lock.lock()
+            (current.operation, current.entity, current.file, current.function, current.since) = previous
+            lock.unlock()
+        }
+
+        return try body()
+    }
+
+    static func cloudKitEventStarted(_ id: UUID, type: String) {
+        lock.lock()
+        cloudKitEvents[id] = type
+        current.cloudKit = cloudKitEvents.values.sorted()
+        lock.unlock()
+    }
+
+    static func cloudKitEventFinished(_ id: UUID) {
+        lock.lock()
+        cloudKitEvents.removeValue(forKey: id)
+        current.cloudKit = cloudKitEvents.values.sorted()
+        lock.unlock()
+    }
+
+    static func setScreen(_ screen: String) {
+        lock.lock()
+        current.screen = screen
+        lock.unlock()
+    }
+
+    static func snapshot() -> Snapshot {
+        lock.lock()
+        defer { lock.unlock() }
+        return current
     }
 }

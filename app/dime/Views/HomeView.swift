@@ -274,6 +274,12 @@ struct HomeView: View {
             TransactionView(toEdit: transaction)
         }
         .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
+        .onAppear {
+            MainThreadActivity.setScreen(currentTab)
+        }
+        .onChange(of: currentTab) { tab in
+            MainThreadActivity.setScreen(tab)
+        }
         .onChange(of: appLockVM.isAppUnLocked) { unlocked in
             guard unlocked, let pendingURL else { return }
             self.pendingURL = nil
