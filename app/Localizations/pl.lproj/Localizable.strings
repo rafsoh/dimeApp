@@ -1159,3 +1159,6 @@
 "%@ saved" = "Zaoszczędzono %@";
 "%@ borrowed" = "Pożyczono %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Oba zapisy każdego przelewu i powiązane odsetki zostaną usunięte. Pozostałe obciążenia trafią na konto %@.";
+"Goals & Debts" = "Cele & Długi";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Oszczędzaj na coś lub spłacaj dług, bezpośrednio na karcie Plan. Pieniądze trafiają tam przelewem, więc nigdy nie liczą się jako wydatki.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cel się zapełnia, aż go osiągniesz, a dług maleje, aż go spłacisz.";

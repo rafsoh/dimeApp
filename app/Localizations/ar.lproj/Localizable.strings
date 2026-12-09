@@ -1160,3 +1160,6 @@
 "%@ saved" = "تم ادخار %@";
 "%@ borrowed" = "المبلغ المقترض: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "سيُحذف طرفا كل تحويل والفوائد المرتبطة به. ستُنقل المصروفات الأخرى إلى %@.";
+"Goals & Debts" = "الأهداف & الديون";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ادّخر لشيء ما أو سدّد دينًا، مباشرةً في علامة تبويب الخطة. تدخل الأموال عبر تحويل، فلا تُحتسب أبدًا ضمن الإنفاق.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "يمتلئ الهدف حتى تبلغه، وينخفض الدين حتى يُسدَّد.";

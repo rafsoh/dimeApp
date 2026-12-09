@@ -1159,3 +1159,6 @@
 "%@ saved" = "Naspořeno %@";
 "%@ borrowed" = "Vypůjčeno %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Oba záznamy všech převodů a související úroky se smažou. Ostatní výdaje se přesunou na účet %@.";
+"Goals & Debts" = "Cíle & Dluhy";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Šetřete na něco nebo splácejte dluh přímo na kartě Plán. Peníze se přesouvají převodem, takže se nikdy nepočítají jako výdaje.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cíl se plní, dokud ho nedosáhnete, a dluh klesá, dokud není splacený.";

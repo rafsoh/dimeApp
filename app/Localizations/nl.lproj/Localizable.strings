@@ -1157,3 +1157,6 @@
 "%@ saved" = "%@ gespaard";
 "%@ borrowed" = "%@ geleend";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Beide boekingen van alle overboekingen en de bijbehorende rente worden verwijderd. De overige kosten gaan naar %@.";
+"Goals & Debts" = "Doelen & Schulden";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spaar voor iets of los iets af, gewoon op het tabblad Plan. Geld gaat erin via een overboeking, dus het telt nooit als uitgave.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Een doel loopt vol tot het bereikt is, en een schuld daalt tot hij is afbetaald.";

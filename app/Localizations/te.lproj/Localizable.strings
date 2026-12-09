@@ -1159,3 +1159,6 @@
 "%@ saved" = "%@ పొదుపు చేశారు";
 "%@ borrowed" = "అప్పుగా తీసుకున్నది %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "అన్ని బదిలీలకు సంబంధించిన రెండు నమోదులు, వాటికి అనుసంధానమైన వడ్డీ తొలగించబడతాయి. ఇతర ఖర్చులు %@ ఖాతాకు మారతాయి.";
+"Goals & Debts" = "లక్ష్యాలు & అప్పులు";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ప్రణాళిక ట్యాబ్‌లోనే దేనికోసమైనా పొదుపు చేయండి లేదా అప్పు తీర్చండి. డబ్బు బదిలీ ద్వారా వెళ్తుంది, కాబట్టి అది ఎప్పుడూ ఖర్చుగా లెక్కించబడదు.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "లక్ష్యం చేరే వరకు నిండుతుంది, అప్పు తీరే వరకు తగ్గుతుంది.";

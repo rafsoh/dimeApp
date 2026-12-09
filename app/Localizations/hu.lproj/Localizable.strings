@@ -1159,3 +1159,6 @@
 "%@ saved" = "Megtakarítva: %@";
 "%@ borrowed" = "Felvett kölcsön: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Minden átvezetés mindkét tétele és a kapcsolódó kamat törlődik. A többi kiadás erre a számlára kerül: %@.";
+"Goals & Debts" = "Célok & Tartozások";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Takarékoskodj valamire, vagy törlessz egy tartozást, közvetlenül a Terv lapon. A pénz átvezetéssel kerül oda, így sosem számít kiadásnak.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "A cél addig telik, amíg el nem éred, a tartozás pedig addig csökken, amíg ki nem fizeted.";

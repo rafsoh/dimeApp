@@ -1157,3 +1157,6 @@
 "%@ saved" = "%@ બચાવ્યું";
 "%@ borrowed" = "ઉધાર લીધું %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "બધા ટ્રાન્સફરની બંને બાજુની નોંધો અને તેની સાથે જોડાયેલું વ્યાજ કાઢી નાખવામાં આવશે. અન્ય ખર્ચ %@ ખાતામાં જશે.";
+"Goals & Debts" = "લક્ષ્યો & દેવાં";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "યોજના ટેબમાં જ કોઈ વસ્તુ માટે બચત કરો અથવા દેવું ચૂકવો. પૈસા ટ્રાન્સફરથી જાય છે, તેથી તે ક્યારેય ખર્ચમાં ગણાતા નથી.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "લક્ષ્ય પૂરું થાય ત્યાં સુધી ભરાય છે, અને દેવું ચૂકવાય ત્યાં સુધી ઘટે છે.";

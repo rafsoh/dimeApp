@@ -1158,3 +1158,6 @@
 "%@ saved" = "%@ ahorrado";
 "%@ borrowed" = "%@ prestado";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Se eliminarán los dos movimientos de cada transferencia y sus intereses asociados. Los demás cargos pasarán a %@.";
+"Goals & Debts" = "Objetivos & Deudas";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Ahorra para algo o paga una deuda, directamente en la pestaña Plan. El dinero entra con una transferencia, así que nunca cuenta como gasto.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un objetivo se llena hasta que lo alcanzas, y una deuda baja hasta que la pagas.";

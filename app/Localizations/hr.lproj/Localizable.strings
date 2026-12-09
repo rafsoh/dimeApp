@@ -1160,3 +1160,6 @@
 "%@ saved" = "Ušteđeno %@";
 "%@ borrowed" = "Posuđeno %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Obje stavke svih prijenosa i pripadajuće kamate bit će izbrisane. Ostali će se troškovi premjestiti na račun %@.";
+"Goals & Debts" = "Ciljevi & Dugovi";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Štedite za nešto ili otplaćujte dug, izravno na kartici Plan. Novac ulazi prijenosom, pa se nikad ne računa kao potrošnja.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cilj se puni dok ga ne dosegnete, a dug se smanjuje dok ga ne otplatite.";

@@ -1158,3 +1158,6 @@
 "%@ saved" = "%@ 저축";
 "%@ borrowed" = "대출 원금 %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "모든 이체의 출금 및 입금 기록과 연결된 이자가 삭제돼요. 다른 지출은 %@ 계좌로 이동해요.";
+"Goals & Debts" = "목표 & 빚";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "계획 탭에서 바로 무언가를 위해 저축하거나 빚을 갚아 보세요. 돈은 이체로 옮겨지므로 지출로 계산되지 않습니다.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "목표는 달성할 때까지 채워지고, 빚은 다 갚을 때까지 줄어듭니다.";

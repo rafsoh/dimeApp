@@ -1160,3 +1160,6 @@
 "%@ saved" = "%@ sparat";
 "%@ borrowed" = "%@ lånat";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Båda posterna för varje överföring och tillhörande ränta tas bort. Övriga utgifter flyttas till %@.";
+"Goals & Debts" = "Mål & Skulder";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spara till något eller betala av något, direkt på fliken Plan. Pengar förs in med en överföring, så de räknas aldrig som utgifter.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ett mål fylls på tills det är nått, och en skuld minskar tills den är betald.";

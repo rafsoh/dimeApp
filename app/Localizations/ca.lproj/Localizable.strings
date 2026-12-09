@@ -1161,3 +1161,6 @@
 "%@ saved" = "%@ estalviat";
 "%@ borrowed" = "%@ en préstec";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Se suprimiran els dos moviments de totes les transferències i els interessos vinculats. Els altres càrrecs passaran a %@.";
+"Goals & Debts" = "Objectius & Deutes";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Estalvia per a alguna cosa o paga un deute, directament a la pestanya Pla. Els diners hi entren amb una transferència, així que mai no compten com a despesa.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un objectiu s'omple fins que l'assoleixes, i un deute baixa fins que el pagues.";

@@ -1160,3 +1160,6 @@
 "%@ saved" = "%@ economisit";
 "%@ borrowed" = "%@ împrumutat";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Ambele înregistrări ale tuturor transferurilor și dobânda aferentă se vor șterge. Celelalte cheltuieli vor trece în %@.";
+"Goals & Debts" = "Obiective & Datorii";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Economisește pentru ceva sau achită o datorie, direct în fila Plan. Banii intră printr-un transfer, așa că nu sunt niciodată socotiți cheltuieli.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un obiectiv se umple până îl atingi, iar o datorie scade până e achitată.";

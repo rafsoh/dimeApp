@@ -193,6 +193,11 @@ struct HomeView: View {
         }
     }
 
+    private func showPlan(_ section: PlanSection) {
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(section.rawValue, forKey: "planSection")
+        currentTab = "Budget"
+    }
+
     private func open(_ url: URL) {
         switch url.host {
         case "newExpense":
@@ -206,8 +211,7 @@ struct HomeView: View {
             currentTab = "Budget"
         case "goals", "debts":
             // The goal and debt widgets open their page of the Budget tab.
-            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(url.host == "goals" ? PlanSection.goals.rawValue : PlanSection.debts.rawValue, forKey: "planSection")
-            currentTab = "Budget"
+            showPlan(url.host == "goals" ? .goals : .debts)
         case "quickAdd":
             currentTab = "Settings"
         default:
@@ -284,6 +288,9 @@ struct HomeView: View {
             guard unlocked, let pendingURL else { return }
             self.pendingURL = nil
             open(pendingURL)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: SavingsIntro.showGoals)) { _ in
+            showPlan(.goals)
         }
         .onOpenURL { url in
             if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
