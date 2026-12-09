@@ -1136,3 +1136,24 @@
 "Same as %@" = "%@ ನಷ್ಟೇ";
 "vs %@" = "%@ ಗೆ ಹೋಲಿಸಿ";
 "W%lld" = "ವಾರ %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "ಪ್ರಗತಿಯ ವೇಗ";
+"On track" = "ಯೋಜನೆಯಂತೆ";
+"Behind" = "ಹಿಂದುಳಿದಿದೆ";
+"Not started" = "ಆರಂಭವಾಗಿಲ್ಲ";
+"Paused" = "ವಿರಾಮದಲ್ಲಿದೆ";
+"Overdue" = "ಗಡುವು ಮೀರಿದೆ";
+"On time" = "ಸಮಯಕ್ಕೆ ಸರಿಯಾಗಿ";
+"%@ early" = "%@ ಮುಂಚಿತವಾಗಿ";
+"%@ late" = "%@ ತಡವಾಗಿ";
+"Needed to make it in time." = "ಸಮಯಕ್ಕೆ ಗುರಿ ತಲುಪಲು ಬೇಕಾದ ಮೊತ್ತ.";
+"More came out than went in lately." = "ಇತ್ತೀಚೆಗೆ ಜಮೆಗಿಂತ ಹಿಂಪಡೆದ ಹಣ ಹೆಚ್ಚಾಗಿದೆ.";
+"Last contribution: %@" = "ಕೊನೆಯ ಜಮೆ: %@";
+"No recent contributions." = "ಇತ್ತೀಚಿನ ಜಮೆಗಳಿಲ್ಲ.";
+"Consecutive months: %lld" = "ಸತತ ತಿಂಗಳುಗಳು: %lld";
+"Months on target: %lld/%lld" = "ಗುರಿ ತಲುಪಿದ ತಿಂಗಳುಗಳು: %lld/%lld";
+"%@ paid off" = "%@ ಮರುಪಾವತಿಯಾಗಿದೆ";
+"%@ saved" = "%@ ಉಳಿತಾಯವಾಗಿದೆ";
+"%@ borrowed" = "ಸಾಲ ಪಡೆದದ್ದು %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "ಎಲ್ಲ ವರ್ಗಾವಣೆಗಳ ಎರಡೂ ದಾಖಲೆಗಳು ಮತ್ತು ಅವುಗಳಿಗೆ ಸಂಬಂಧಿಸಿದ ಬಡ್ಡಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇತರ ವೆಚ್ಚಗಳು %@ ಖಾತೆಗೆ ವರ್ಗಾವಣೆಯಾಗುತ್ತವೆ.";

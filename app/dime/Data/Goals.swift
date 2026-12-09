@@ -16,9 +16,12 @@ extension Account {
     /// What's in the account up to `date`: its starting balance plus what came in, minus what went out, in the main
     /// currency. Positive is money set aside; below zero is money owed.
     func balance(using converter: CurrencyConverter, asOf date: Date = .now) -> MoneyTotal {
-        guard let context = managedObjectContext, !isDeleted else {
-            return MoneyTotal()
-        }
+        recordedBalance(using: converter, asOf: date) ?? MoneyTotal()
+    }
+
+    /// A ledger write must distinguish a failed fetch from an account with no transactions.
+    func recordedBalance(using converter: CurrencyConverter, asOf date: Date) -> MoneyTotal? {
+        guard let context = managedObjectContext, !isDeleted else { return nil }
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
@@ -26,9 +29,14 @@ extension Account {
             NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), date as CVarArg)
         ])
 
-        var total = ((try? context.fetch(request)) ?? []).total(using: converter, signed: true)
-        total.value += startingBalance
-        return total
+        do {
+            var total = try context.fetch(request).total(using: converter, signed: true)
+            total.value += startingBalance
+            return total
+        } catch {
+            DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch")
+            return nil
+        }
     }
 
     /// What came in, less what went out, since the start of this month. A monthly goal's progress.
@@ -287,21 +295,19 @@ extension DataController {
 
     /// Changes a debt. `owed` is what's owed today: the starting balance moves by the difference, so the payments
     /// already made stay as they are.
-    func updateDebt(_ debt: Account, name: String, symbol: String, owed: Double, yearlyRate: Double, payment: Double) {
+    func updateDebt(_ debt: Account, name: String, symbol: String, owed: Double?, yearlyRate: Double, payment: Double) {
         guard !debt.isGone else { return }
 
-        let current = -debt.balance(using: currencyConverter).value
-        let newOwed = max(0, owed)
-
-        if abs(newOwed - current) >= 0.005 {
-            debt.startingBalance -= newOwed - current
+        // A metadata-only edit must preserve payments and charges synced while the editor was open.
+        if let owed {
+            let current = -debt.balance(using: currencyConverter).value
+            let newOwed = max(0, owed)
+            let difference = newOwed - current
+            if abs(difference) >= 0.005 {
+                debt.startingBalance -= difference
+                debt.targetAmount = max(debt.targetAmount + difference, newOwed)
+            }
         }
-
-        // What was borrowed moves with what's owed, so what's been paid off stays the same: a typo in the amount can
-        // be put right, and a card used again outside Dime owes more without looking less paid off. Never below
-        // what's owed now.
-        let borrowed = debt.targetAmount > 0 ? debt.targetAmount + (newOwed - current) : newOwed
-        debt.targetAmount = max(borrowed, newOwed)
         debt.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         debt.symbol = symbol
         debt.interestRate = max(0, yearlyRate)
@@ -352,10 +358,17 @@ extension DataController {
         return results(for: request)
     }
 
+    func canPricePayment(to debt: Account, currency: String, on date: Date) -> Bool {
+        let converter = currencyConverter
+        return converter.convert(1, from: currency, on: date) != nil
+            && debt.recordedBalance(using: converter, asOf: date)?.report.isComplete == true
+    }
+
     /// A payment into a debt with a rate pays the month's interest first. The interest is logged as an expense in
     /// the debt, linked to the payment, so the debt goes down by what's left and the interest counts as spending.
+    /// The caller saves the payment and its interest together.
     @discardableResult
-    func logInterest(forPayment incoming: Transaction) -> Transaction? {
+    func logInterest(forPayment incoming: Transaction, using converter: CurrencyConverter? = nil) -> Transaction? {
         guard incoming.isTransfer, incoming.income, let transferID = incoming.transferID,
               let debt = incoming.account, debt.isDebt, debt.interestRate > 0,
               interestCharges(forTransfer: transferID).isEmpty
@@ -364,18 +377,21 @@ extension DataController {
         }
 
         // What was owed before this payment, in the main currency like the interest logged.
-        let paid = currencyConverter.convert(incoming.amount, from: incoming.currencyCode, on: incoming.wrappedDate) ?? incoming.amount
-        let owed = -debt.balance(using: currencyConverter, asOf: incoming.wrappedDate).value + paid
+        let converter = converter ?? currencyConverter
+        guard let balance = debt.recordedBalance(using: converter, asOf: incoming.wrappedDate),
+              balance.report.isComplete,
+              let paid = converter.convert(incoming.amount, from: incoming.currencyCode, on: incoming.wrappedDate)
+        else { return nil }
+        let owed = -balance.value + paid
         let interest = min(DebtProjection.monthlyInterest(owed: owed, yearlyRate: debt.interestRate), paid)
 
         guard interest >= 0.01 else {
             return nil
         }
 
-        let charge = insertTransaction(note: String(localized: "Interest"), category: nil, income: false, amount: interest, currencyCode: currencyConverter.mainCurrency, account: debt, date: incoming.wrappedDate)
+        let charge = insertTransaction(note: String(localized: "Interest"), category: nil, income: false, amount: interest, currencyCode: converter.mainCurrency, account: debt, date: incoming.wrappedDate)
         charge.splitID = transferID
         autoCategoryQueue.keepUncategorised(charge)
-        save()
         return charge
     }
 

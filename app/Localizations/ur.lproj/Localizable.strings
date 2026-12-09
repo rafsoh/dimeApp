@@ -1136,3 +1136,24 @@
 "Same as %@" = "%@ جتنا";
 "vs %@" = "%@ کے مقابلے";
 "W%lld" = "ہفتہ %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "پیش رفت";
+"On track" = "منصوبے کے مطابق";
+"Behind" = "پیچھے";
+"Not started" = "شروع نہیں ہوا";
+"Paused" = "عارضی وقفہ";
+"Overdue" = "مدت گزر گئی";
+"On time" = "وقت پر";
+"%@ early" = "%@ پہلے";
+"%@ late" = "%@ دیر سے";
+"Needed to make it in time." = "وقت پر ہدف تک پہنچنے کے لیے درکار رقم۔";
+"More came out than went in lately." = "حال ہی میں جمع رقم سے زیادہ رقم نکالی گئی ہے۔";
+"Last contribution: %@" = "آخری جمع: %@";
+"No recent contributions." = "حال ہی میں کوئی رقم جمع نہیں ہوئی۔";
+"Consecutive months: %lld" = "مسلسل مہینے: %lld";
+"Months on target: %lld/%lld" = "ہدف پورا ہونے والے مہینے: %lld/%lld";
+"%@ paid off" = "%@ ادا ہو چکا ہے";
+"%@ saved" = "%@ کی بچت ہوئی";
+"%@ borrowed" = "قرض کی رقم %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "تمام منتقلیوں کے دونوں اندراجات اور ان سے منسلک سود حذف ہو جائے گا۔ دیگر اخراجات %@ اکاؤنٹ میں منتقل ہو جائیں گے۔";

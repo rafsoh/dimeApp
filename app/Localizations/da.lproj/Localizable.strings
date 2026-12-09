@@ -1139,3 +1139,24 @@
 "Same as %@" = "Som %@";
 "vs %@" = "ift. %@";
 "W%lld" = "U%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Tempo";
+"On track" = "På rette vej";
+"Behind" = "Bagud";
+"Not started" = "Ikke startet";
+"Paused" = "På pause";
+"Overdue" = "Overskredet";
+"On time" = "Til tiden";
+"%@ early" = "%@ før tid";
+"%@ late" = "%@ forsinket";
+"Needed to make it in time." = "Nødvendigt for at nå målet i tide.";
+"More came out than went in lately." = "På det seneste er der hævet mere end indsat.";
+"Last contribution: %@" = "Seneste indbetaling: %@";
+"No recent contributions." = "Ingen nylige indbetalinger.";
+"Consecutive months: %lld" = "Måneder i træk: %lld";
+"Months on target: %lld/%lld" = "Måneder med nået mål: %lld/%lld";
+"%@ paid off" = "%@ afbetalt";
+"%@ saved" = "%@ sparet op";
+"%@ borrowed" = "%@ lånt";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Begge posteringer for alle overførsler og de tilknyttede renter slettes. Øvrige udgifter flyttes til %@.";

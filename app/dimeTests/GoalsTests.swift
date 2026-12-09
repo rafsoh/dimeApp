@@ -404,7 +404,8 @@ final class GoalsTests: XCTestCase {
         let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
         let legs = transfer(310, from: .main, to: .account(loan))
 
-        let charge = try XCTUnwrap(dataController.logInterest(forPayment: legs.incoming))
+        let id = try XCTUnwrap(legs.incoming.transferID)
+        let charge = try XCTUnwrap(dataController.interestCharges(forTransfer: id).first)
         inserted.append(charge)
 
         XCTAssertEqual(charge.amount, 39.68, accuracy: 0.0001)
@@ -426,7 +427,8 @@ final class GoalsTests: XCTestCase {
         let car = debt(owed: 6_900, rate: 6.9, payment: 310)
         let card = debt(owed: 1_200, rate: 24, payment: 100)
         let legs = transfer(310, from: .main, to: .account(car))
-        let charge = try XCTUnwrap(dataController.logInterest(forPayment: legs.incoming))
+        let id = try XCTUnwrap(legs.incoming.transferID)
+        let charge = try XCTUnwrap(dataController.interestCharges(forTransfer: id).first)
 
         let edited = dataController.saveTransfer(editing: legs.incoming, from: .main, to: .account(card), amount: 310, currencyCode: mainCurrency, date: legs.incoming.wrappedDate, note: "")
         let transferID = try XCTUnwrap(edited.incoming.transferID)
@@ -450,6 +452,76 @@ final class GoalsTests: XCTestCase {
         let legs = transfer(100, from: .main, to: .account(loan))
 
         XCTAssertNil(dataController.logInterest(forPayment: legs.incoming))
+    }
+
+    func testMetadataEditsPreserveSyncedPaymentsAndOverpaymentCredits() {
+        let loan = debt(owed: 100)
+        for payment in [40.0, 80.0] {
+            transfer(payment, from: .main, to: .account(loan))
+            let balance = loan.balance(using: converter).value
+            dataController.updateDebt(loan, name: "Renamed", symbol: "car", owed: nil, yearlyRate: 5, payment: 50)
+            XCTAssertEqual(loan.balance(using: converter).value, balance)
+            XCTAssertEqual(loan.targetAmount, 100)
+        }
+        // The first edit gave it a 5% rate, so the second payment paid a month's interest on the 60 still owed
+        // first: 0.25, logged with it.
+        XCTAssertEqual(loan.balance(using: converter).value, 20 - 0.25, accuracy: 0.0001)
+    }
+
+    func testCatchUpCountsInterestBeforeDecidingToStop() throws {
+        let loan = debt(owed: 200, rate: 12, payment: 100)
+        let start = try XCTUnwrap(Calendar.current.date(byAdding: .month, value: -4, to: .now))
+        dataController.saveTransfer(from: .main, to: .account(loan), amount: 100, currencyCode: mainCurrency, date: start, note: "", repeatType: 3)
+        let transactions = adoptTransactions(in: loan)
+        let payments = transactions.filter(\.isTransfer)
+        XCTAssertEqual(payments.count, 3)
+        XCTAssertEqual(payments.compactMap(\.transferCounterpart).count, 3)
+        XCTAssertEqual(transactions.filter { !$0.isTransfer }.count, 3)
+        XCTAssertTrue(loan.debtStatus(using: converter).isPaidOff)
+        XCTAssertTrue(payments.allSatisfy { $0.recurringType == 0 })
+    }
+
+    func testForeignPaymentPostsInterestOnceWhenRateIsAvailable() throws {
+        struct Rates: ExchangeRateProviding {
+            func unitsPerDollar(of code: String, on date: Date) -> Double? {
+                code == "ZZZ" ? 10 : nil
+            }
+        }
+        let loan = debt(owed: 1_000, rate: 12)
+        let paymentDate = Date.now.addingTimeInterval(-60)
+        XCTAssertFalse(dataController.canPricePayment(to: loan, currency: "ZZZ", on: paymentDate))
+        let legs = dataController.saveTransfer(from: .main, to: .account(loan), amount: 1_000, currencyCode: "ZZZ", date: paymentDate, note: "")
+        inserted += [legs.incoming, legs.outgoing]
+        let id = try XCTUnwrap(legs.incoming.transferID)
+        XCTAssertNil(dataController.logInterest(forPayment: legs.incoming))
+        XCTAssertTrue(dataController.interestCharges(forTransfer: id).isEmpty)
+
+        let withRate = CurrencyConverter(mainCurrency: "USD", rates: Rates())
+        let charge = try XCTUnwrap(dataController.logInterest(forPayment: legs.incoming, using: withRate))
+        inserted.append(charge)
+        try context.save()
+        XCTAssertEqual(charge.amount, 10, accuracy: 0.0001)
+        XCTAssertEqual(charge.currencyCode, "USD")
+        XCTAssertNil(dataController.logInterest(forPayment: legs.incoming, using: withRate))
+    }
+
+    func testInsightsKeepsTransfersWithZeroNet() {
+        let trip = goal()
+        transfer(100, from: .main, to: .account(trip))
+        transfer(100, from: .account(trip), to: .main)
+        let start = Date.now.addingTimeInterval(-3_600)
+        let period = InsightsPeriod(type: 0, start: start)
+        let overview = InsightsOverview.make(dataController, period: period, dates: [start], previousDates: [], previousCutoff: start, selection: .account(trip))
+        XCTAssertEqual(overview.transfersNet, 0)
+        XCTAssertEqual(overview.transfers.count, 2)
+        XCTAssertTrue(overview.hasTransfers)
+    }
+
+    func testMarchComparisonEndsBeforeAnyMarchTransactions() {
+        let march = Calendar.current.startOfDay(for: date(2026, 3, 1))
+        let period = InsightsPeriod(type: 2, start: march)
+        XCTAssertEqual(period.previousComparisonEnd(now: date(2026, 3, 31)), march)
+        XCTAssertEqual(period.previousComparisonEnd(now: date(2026, 3, 10)), date(2026, 2, 10))
     }
 
     func testEditingWhatsOwedKeepsThePayments() {

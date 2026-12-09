@@ -1137,3 +1137,24 @@
 "Same as %@" = "%@와 같음";
 "vs %@" = "%@ 대비";
 "W%lld" = "%lld주차";
+
+/* Savings pace and debt deletion */
+"Pace" = "진행 속도";
+"On track" = "순조로움";
+"Behind" = "계획보다 늦음";
+"Not started" = "시작 전";
+"Paused" = "일시 중지";
+"Overdue" = "기한 지남";
+"On time" = "예정대로";
+"%@ early" = "%@ 빠름";
+"%@ late" = "%@ 늦음";
+"Needed to make it in time." = "기한 내에 목표를 달성하는 데 필요한 금액이에요.";
+"More came out than went in lately." = "최근에는 입금액보다 출금액이 많았어요.";
+"Last contribution: %@" = "최근 납입일: %@";
+"No recent contributions." = "최근 납입 내역이 없어요.";
+"Consecutive months: %lld" = "연속 달성 개월 수: %lld";
+"Months on target: %lld/%lld" = "목표 달성 개월 수: %lld/%lld";
+"%@ paid off" = "%@ 상환";
+"%@ saved" = "%@ 저축";
+"%@ borrowed" = "대출 원금 %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "모든 이체의 출금 및 입금 기록과 연결된 이자가 삭제돼요. 다른 지출은 %@ 계좌로 이동해요.";

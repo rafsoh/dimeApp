@@ -1139,3 +1139,24 @@
 "Same as %@" = "Sama seperti %@";
 "vs %@" = "vs %@";
 "W%lld" = "M%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Kadar kemajuan";
+"On track" = "Mengikut jadual";
+"Behind" = "Ketinggalan";
+"Not started" = "Belum bermula";
+"Paused" = "Dijeda";
+"Overdue" = "Melepasi tarikh akhir";
+"On time" = "Tepat pada masanya";
+"%@ early" = "%@ lebih awal";
+"%@ late" = "%@ lebih lewat";
+"Needed to make it in time." = "Diperlukan untuk mencapai sasaran tepat pada masanya.";
+"More came out than went in lately." = "Kebelakangan ini pengeluaran melebihi deposit.";
+"Last contribution: %@" = "Caruman terakhir: %@";
+"No recent contributions." = "Tiada caruman terkini.";
+"Consecutive months: %lld" = "Bulan berturut-turut: %lld";
+"Months on target: %lld/%lld" = "Bulan mencapai sasaran: %lld/%lld";
+"%@ paid off" = "%@ telah dibayar";
+"%@ saved" = "%@ disimpan";
+"%@ borrowed" = "%@ dipinjam";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Kedua-dua catatan setiap pindahan dan faedah berkaitan akan dipadamkan. Caj lain akan dipindahkan ke %@.";

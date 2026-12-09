@@ -1139,3 +1139,24 @@
 "Same as %@" = "Sama dengan %@";
 "vs %@" = "vs %@";
 "W%lld" = "M%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Laju";
+"On track" = "Sesuai rencana";
+"Behind" = "Tertinggal";
+"Not started" = "Belum dimulai";
+"Paused" = "Dijeda";
+"Overdue" = "Lewat tenggat";
+"On time" = "Tepat waktu";
+"%@ early" = "%@ lebih awal";
+"%@ late" = "%@ lebih lambat";
+"Needed to make it in time." = "Diperlukan untuk mencapai target tepat waktu.";
+"More came out than went in lately." = "Belakangan ini penarikan melebihi setoran.";
+"Last contribution: %@" = "Setoran terakhir: %@";
+"No recent contributions." = "Belum ada setoran baru.";
+"Consecutive months: %lld" = "Bulan berturut-turut: %lld";
+"Months on target: %lld/%lld" = "Bulan mencapai target: %lld/%lld";
+"%@ paid off" = "%@ dilunasi";
+"%@ saved" = "%@ ditabung";
+"%@ borrowed" = "%@ dipinjam";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Kedua catatan setiap transfer dan bunga terkait akan dihapus. Beban lainnya akan dipindahkan ke %@.";

@@ -1139,3 +1139,24 @@
 "Same as %@" = "La fel ca %@";
 "vs %@" = "față de %@";
 "W%lld" = "S%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Ritm";
+"On track" = "În grafic";
+"Behind" = "În urmă";
+"Not started" = "Neînceput";
+"Paused" = "În pauză";
+"Overdue" = "Termen depășit";
+"On time" = "La timp";
+"%@ early" = "Cu %@ mai devreme";
+"%@ late" = "Cu %@ mai târziu";
+"Needed to make it in time." = "Suma necesară pentru atingerea obiectivului la timp.";
+"More came out than went in lately." = "În ultima vreme retragerile au depășit depunerile.";
+"Last contribution: %@" = "Ultima contribuție: %@";
+"No recent contributions." = "Nicio contribuție recentă.";
+"Consecutive months: %lld" = "Luni consecutive: %lld";
+"Months on target: %lld/%lld" = "Luni cu obiectivul atins: %lld/%lld";
+"%@ paid off" = "%@ rambursat";
+"%@ saved" = "%@ economisit";
+"%@ borrowed" = "%@ împrumutat";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Ambele înregistrări ale tuturor transferurilor și dobânda aferentă se vor șterge. Celelalte cheltuieli vor trece în %@.";

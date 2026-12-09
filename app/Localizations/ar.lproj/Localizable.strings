@@ -1139,3 +1139,24 @@
 "Same as %@" = "مثل %@";
 "vs %@" = "مقابل %@";
 "W%lld" = "الأسبوع %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "وتيرة التقدم";
+"On track" = "وفق الخطة";
+"Behind" = "متأخر";
+"Not started" = "لم يبدأ";
+"Paused" = "متوقف مؤقتًا";
+"Overdue" = "تجاوز الموعد";
+"On time" = "في الموعد";
+"%@ early" = "قبل الموعد بـ %@";
+"%@ late" = "بعد الموعد بـ %@";
+"Needed to make it in time." = "المبلغ اللازم للوصول إلى الهدف في الموعد.";
+"More came out than went in lately." = "تجاوزت السحوبات الإيداعات مؤخرًا.";
+"Last contribution: %@" = "آخر إيداع: %@";
+"No recent contributions." = "لا توجد إيداعات حديثة.";
+"Consecutive months: %lld" = "عدد الأشهر المتتالية: %lld";
+"Months on target: %lld/%lld" = "أشهر تحقيق الهدف: %lld/%lld";
+"%@ paid off" = "تم سداد %@";
+"%@ saved" = "تم ادخار %@";
+"%@ borrowed" = "المبلغ المقترض: %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "سيُحذف طرفا كل تحويل والفوائد المرتبطة به. ستُنقل المصروفات الأخرى إلى %@.";

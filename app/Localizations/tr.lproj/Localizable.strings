@@ -1137,3 +1137,24 @@
 "Same as %@" = "%@ ile aynı";
 "vs %@" = "vs %@";
 "W%lld" = "%lld. hafta";
+
+/* Savings pace and debt deletion */
+"Pace" = "İlerleme hızı";
+"On track" = "Yolunda";
+"Behind" = "Geride";
+"Not started" = "Başlanmadı";
+"Paused" = "Duraklatıldı";
+"Overdue" = "Süresi geçti";
+"On time" = "Zamanında";
+"%@ early" = "%@ erken";
+"%@ late" = "%@ geç";
+"Needed to make it in time." = "Hedefe zamanında ulaşmak için gereken tutar.";
+"More came out than went in lately." = "Son dönemde çekilen tutar yatırılanı aştı.";
+"Last contribution: %@" = "Son katkı: %@";
+"No recent contributions." = "Yakın zamanda katkı yok.";
+"Consecutive months: %lld" = "Art arda ay sayısı: %lld";
+"Months on target: %lld/%lld" = "Hedefe ulaşılan aylar: %lld/%lld";
+"%@ paid off" = "Ödenen: %@";
+"%@ saved" = "Biriktirilen: %@";
+"%@ borrowed" = "Borç alınan: %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Tüm transferlerin her iki kaydı ve ilgili faizler silinir. Diğer harcamalar %@ hesabına taşınır.";

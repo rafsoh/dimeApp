@@ -1138,3 +1138,24 @@
 "Same as %@" = "%@ जितना";
 "vs %@" = "%@ से तुलना";
 "W%lld" = "सप्ताह %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "प्रगति की गति";
+"On track" = "योजना के अनुसार";
+"Behind" = "पीछे";
+"Not started" = "शुरू नहीं हुआ";
+"Paused" = "रुका हुआ";
+"Overdue" = "समय सीमा बीती";
+"On time" = "समय पर";
+"%@ early" = "%@ पहले";
+"%@ late" = "%@ बाद";
+"Needed to make it in time." = "समय पर लक्ष्य तक पहुँचने के लिए ज़रूरी रकम।";
+"More came out than went in lately." = "हाल में जमा से ज़्यादा निकासी हुई है।";
+"Last contribution: %@" = "आखिरी जमा: %@";
+"No recent contributions." = "हाल में कोई जमा नहीं।";
+"Consecutive months: %lld" = "लगातार महीने: %lld";
+"Months on target: %lld/%lld" = "लक्ष्य पूरा होने वाले महीने: %lld/%lld";
+"%@ paid off" = "%@ चुकाया";
+"%@ saved" = "%@ बचाया";
+"%@ borrowed" = "उधार लिया %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "सभी ट्रांसफ़र की दोनों प्रविष्टियाँ और उनसे जुड़ा ब्याज मिट जाएगा। बाकी खर्च %@ खाते में जाएँगे।";

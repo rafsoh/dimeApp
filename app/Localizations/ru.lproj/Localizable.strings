@@ -1141,3 +1141,24 @@
 "Same as %@" = "Как %@";
 "vs %@" = "к %@";
 "W%lld" = "Нед. %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Темп";
+"On track" = "По плану";
+"Behind" = "Отставание";
+"Not started" = "Не начато";
+"Paused" = "Приостановлено";
+"Overdue" = "Срок истёк";
+"On time" = "В срок";
+"%@ early" = "На %@ раньше";
+"%@ late" = "На %@ позже";
+"Needed to make it in time." = "Столько нужно, чтобы успеть к сроку.";
+"More came out than went in lately." = "В последнее время снято больше, чем внесено.";
+"Last contribution: %@" = "Последний взнос: %@";
+"No recent contributions." = "Недавних взносов нет.";
+"Consecutive months: %lld" = "Месяцев подряд: %lld";
+"Months on target: %lld/%lld" = "Месяцев с достигнутой целью: %lld/%lld";
+"%@ paid off" = "Погашено %@";
+"%@ saved" = "Накоплено %@";
+"%@ borrowed" = "Взято в долг %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Обе записи каждого перевода и связанные проценты будут удалены. Прочие расходы перейдут на счёт %@.";

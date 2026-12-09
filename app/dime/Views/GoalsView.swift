@@ -225,7 +225,16 @@ struct SavingsList: View {
     var split: (open: [Account], done: [Account]) {
         let converter = CurrencyConverter.current()
         let shown = accounts.filter { !$0.isGone }
-        return (shown.filter { !$0.isDone(using: converter) }, shown.filter { $0.isDone(using: converter) })
+        var open: [Account] = []
+        var done: [Account] = []
+        for account in shown {
+            if account.isDone(using: converter) {
+                done.append(account)
+            } else {
+                open.append(account)
+            }
+        }
+        return (open, done)
     }
 
     var body: some View {
@@ -315,7 +324,8 @@ struct SavingsTile: View {
                         Text(account.wrappedName)
                             .font(.app(.body, weight: .semibold))
                             .foregroundColor(Color.PrimaryText)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         if summary.isDone {
                             Spacer(minLength: 4)
@@ -610,7 +620,7 @@ struct SavingsDetailSheet: View {
         if account.isGoal {
             return "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name)."
         }
-        return "Payments from \(MainAccount.name) and their interest are deleted, and other charges move to \(MainAccount.name)."
+        return "Both sides of all transfers and their linked interest are deleted. Other charges move to \(MainAccount.name)."
     }
 
     func deleteIfConfirmed() {
@@ -692,6 +702,7 @@ struct SavingsEditorView: View {
 
     @State private var name: String
     @State private var pickedSymbol: String?
+    @State private var originalDebtAmount: Double?
     @State private var amount: Entry
     @State private var saved: Entry
     @State private var rate: Entry
@@ -748,6 +759,7 @@ struct SavingsEditorView: View {
 
             if account.isDebt {
                 let owed = -account.balance(using: DataController.shared.currencyConverter).value
+                _originalDebtAmount = State(initialValue: max(owed, 0))
                 _amount = State(initialValue: Self.entry(max(owed, 0)))
                 _saved = State(initialValue: Entry())
                 _timing = State(initialValue: .anyTime)
@@ -1552,7 +1564,7 @@ struct SavingsEditorView: View {
     }
 
     private func commit(_ field: Field) {
-        if field == .amount && amount.value == 0 {
+        if field == .amount && amount.value == 0 && originalDebtAmount == nil {
             flagError(title: "Missing Amount", image: "centsign.circle", fields: [.amount])
             return
         }
@@ -1603,7 +1615,7 @@ struct SavingsEditorView: View {
             break
         }
 
-        if amount.value == 0 {
+        if amount.value == 0 && originalDebtAmount == nil {
             flagError(title: "Missing Amount", image: "centsign.circle", fields: [.amount])
             withAnimation(editorAnimation) {
                 activeField = .amount
@@ -1617,7 +1629,7 @@ struct SavingsEditorView: View {
 
         if isDebt {
             if let editing {
-                dataController.updateDebt(editing, name: name, symbol: symbol, owed: amount.value, yearlyRate: rate.value, payment: payment.value)
+                dataController.updateDebt(editing, name: name, symbol: symbol, owed: amount.value == originalDebtAmount ? nil : amount.value, yearlyRate: rate.value, payment: payment.value)
                 saved = editing
             } else {
                 saved = dataController.addDebt(named: name, symbol: symbol, owed: amount.value, yearlyRate: rate.value, payment: payment.value)

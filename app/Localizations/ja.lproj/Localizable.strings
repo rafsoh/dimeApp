@@ -1137,3 +1137,24 @@
 "Same as %@" = "%@と同じ";
 "vs %@" = "%@比";
 "W%lld" = "第%lld週";
+
+/* Savings pace and debt deletion */
+"Pace" = "進捗";
+"On track" = "順調";
+"Behind" = "遅れています";
+"Not started" = "未開始";
+"Paused" = "一時停止";
+"Overdue" = "期限超過";
+"On time" = "予定どおり";
+"%@ early" = "%@早く達成";
+"%@ late" = "%@遅れて達成";
+"Needed to make it in time." = "期限までに達成するために必要な金額です。";
+"More came out than went in lately." = "最近は入金より出金のほうが多くなっています。";
+"Last contribution: %@" = "最終入金日：%@";
+"No recent contributions." = "最近の入金はありません。";
+"Consecutive months: %lld" = "連続達成月数：%lld";
+"Months on target: %lld/%lld" = "目標を達成した月数：%lld/%lld";
+"%@ paid off" = "%@返済済み";
+"%@ saved" = "%@貯蓄済み";
+"%@ borrowed" = "借入額 %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "すべての振替の出金・入金記録と、それに紐づく利息が削除されます。その他の支出は%@に移されます。";

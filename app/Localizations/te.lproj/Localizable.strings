@@ -1138,3 +1138,24 @@
 "Same as %@" = "%@ లాగే";
 "vs %@" = "%@ కంటే";
 "W%lld" = "వారం %lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "పురోగతి";
+"On track" = "ప్రణాళిక ప్రకారం";
+"Behind" = "వెనుకబడింది";
+"Not started" = "ప్రారంభించలేదు";
+"Paused" = "విరామంలో ఉంది";
+"Overdue" = "గడువు దాటింది";
+"On time" = "సమయానికి";
+"%@ early" = "%@ ముందుగా";
+"%@ late" = "%@ ఆలస్యంగా";
+"Needed to make it in time." = "గడువులోపు లక్ష్యాన్ని చేరడానికి అవసరమైన మొత్తం.";
+"More came out than went in lately." = "ఇటీవల జమ కంటే ఉపసంహరణలు ఎక్కువయ్యాయి.";
+"Last contribution: %@" = "చివరి జమ: %@";
+"No recent contributions." = "ఇటీవల జమలు లేవు.";
+"Consecutive months: %lld" = "వరుస నెలలు: %lld";
+"Months on target: %lld/%lld" = "లక్ష్యాన్ని చేరిన నెలలు: %lld/%lld";
+"%@ paid off" = "%@ తిరిగి చెల్లించారు";
+"%@ saved" = "%@ పొదుపు చేశారు";
+"%@ borrowed" = "అప్పుగా తీసుకున్నది %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "అన్ని బదిలీలకు సంబంధించిన రెండు నమోదులు, వాటికి అనుసంధానమైన వడ్డీ తొలగించబడతాయి. ఇతర ఖర్చులు %@ ఖాతాకు మారతాయి.";

@@ -1139,3 +1139,24 @@
 "Same as %@" = "Som %@";
 "vs %@" = "mot %@";
 "W%lld" = "V%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Takt";
+"On track" = "Enligt plan";
+"Behind" = "Efter planen";
+"Not started" = "Inte påbörjat";
+"Paused" = "Pausat";
+"Overdue" = "Förfallet";
+"On time" = "I tid";
+"%@ early" = "%@ tidigare";
+"%@ late" = "%@ senare";
+"Needed to make it in time." = "Behövs för att nå målet i tid.";
+"More came out than went in lately." = "På sistone har uttagen överstigit insättningarna.";
+"Last contribution: %@" = "Senaste insättning: %@";
+"No recent contributions." = "Inga nya insättningar.";
+"Consecutive months: %lld" = "Månader i rad: %lld";
+"Months on target: %lld/%lld" = "Månader då målet nåddes: %lld/%lld";
+"%@ paid off" = "%@ avbetalt";
+"%@ saved" = "%@ sparat";
+"%@ borrowed" = "%@ lånat";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Båda posterna för varje överföring och tillhörande ränta tas bort. Övriga utgifter flyttas till %@.";

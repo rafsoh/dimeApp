@@ -1137,3 +1137,24 @@
 "Same as %@" = "与%@持平";
 "vs %@" = "较%@";
 "W%lld" = "第%lld周";
+
+/* Savings pace and debt deletion */
+"Pace" = "进度";
+"On track" = "按计划";
+"Behind" = "进度落后";
+"Not started" = "尚未开始";
+"Paused" = "已暂停";
+"Overdue" = "已逾期";
+"On time" = "按时";
+"%@ early" = "提前%@";
+"%@ late" = "推迟%@";
+"Needed to make it in time." = "按时达标所需的金额。";
+"More came out than went in lately." = "近期支出多于存入。";
+"Last contribution: %@" = "最近一次存入：%@";
+"No recent contributions." = "近期没有存入。";
+"Consecutive months: %lld" = "连续达标月数：%lld";
+"Months on target: %lld/%lld" = "达标月数：%lld/%lld";
+"%@ paid off" = "已还 %@";
+"%@ saved" = "已存 %@";
+"%@ borrowed" = "借入 %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "所有转账的转出和转入记录及关联利息都将被删除。其他支出将移至%@。";

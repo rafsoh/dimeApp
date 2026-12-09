@@ -152,11 +152,14 @@ struct InsightsView: View {
                     }
                     #if DEBUG
                     .onAppear {
-                        // `-insightsScroll accounts` brings the accounts card into view, and `-insightsScroll setAside`
-                        // the goals card, for screenshots.
+                        // `-insightsScroll accounts` brings the accounts card into view, `-insightsScroll setAside`
+                        // the goals card, for screenshots, and `-insightsScroll largest` the Largest expenses card, for
+                        // the UI tests. Only once: a second scroll could land on a test's tap and cancel it.
                         let arguments = ProcessInfo.processInfo.arguments
                         if let index = arguments.firstIndex(of: "-insightsScroll") {
-                            let target = index + 1 < arguments.count && arguments[index + 1] == "setAside" ? InsightsDashboard.setAsideCardID : InsightsDashboard.accountsCardID
+                            let name = index + 1 < arguments.count ? arguments[index + 1] : ""
+                            let targets = ["setAside": InsightsDashboard.setAsideCardID, "largest": InsightsDashboard.largestCardID]
+                            let target = targets[name] ?? InsightsDashboard.accountsCardID
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 scroller.scrollTo(target, anchor: .center)
                             }
@@ -402,6 +405,14 @@ struct InsightsPeriod: Equatable {
 
     var isCurrent: Bool {
         start <= Date.now && Date.now < end
+    }
+
+    func previousComparisonEnd(now: Date = .now) -> Date {
+        guard now >= start, now < end else { return start }
+        let previous = shifted(by: -1)
+        let calendar = Calendar.current
+        let elapsed = calendar.dateComponents([.day, .hour, .minute, .second, .nanosecond], from: start, to: now)
+        return min(start, calendar.date(byAdding: elapsed, to: previous.start) ?? start)
     }
 
     func shifted(by value: Int) -> InsightsPeriod {
@@ -740,7 +751,7 @@ enum InsightsAccountShade {
 // A period still in progress is measured against the same stretch of the previous one, not all of it.
 func insightsCategoryChange(_ dataController: DataController, period: InsightsPeriod, slice: CategorySlice, amount: Double) -> Int? {
     let previous = period.shifted(by: -1)
-    let cutoff = period.isCurrent ? previous.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
+    let cutoff = period.previousComparisonEnd()
     let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: slice.income, slice: slice).total(using: .current()).value
 
     guard base > 0, amount > 0 else { return nil }
@@ -751,7 +762,7 @@ func insightsCategoryChange(_ dataController: DataController, period: InsightsPe
 
 func insightsAccountChange(_ dataController: DataController, period: InsightsPeriod, account: AccountChoice, amount: Double) -> Int? {
     let previous = period.shifted(by: -1)
-    let cutoff = period.isCurrent ? previous.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
+    let cutoff = period.previousComparisonEnd()
     let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: false, account: account).total(using: .current()).value
 
     guard base > 0, amount > 0 else { return nil }
@@ -1116,6 +1127,7 @@ struct InsightsDashboard: View {
 
     static let accountsCardID = "accountsCard"
     static let setAsideCardID = "setAsideCard"
+    static let largestCardID = "largestCard"
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1189,6 +1201,7 @@ struct InsightsDashboard: View {
 
             if !largest.isEmpty {
                 largestCard
+                    .id(Self.largestCardID)
             }
 
             if !showsIncome, !recurring.isEmpty {
@@ -1848,7 +1861,7 @@ struct InsightsDashboardData {
         // A period in progress compares with the last one up to the same point: a salary not paid yet isn't a
         // drop, and the first days of a month aren't a fall in spending.
         let last = period.shifted(by: -1)
-        let cutoff = period.isCurrent ? last.start.addingTimeInterval(Date.now.timeIntervalSince(period.start)) : period.start
+        let cutoff = period.previousComparisonEnd()
         let baseSpent = insightsTransactions(dataController, from: last.start, to: cutoff, income: false).total(using: converter).value
 
         let spentInsights = dataController.getInsights(type: period.type, date: period.start, income: false, accounts: accounts)
@@ -1923,7 +1936,7 @@ struct InsightsDashboardData {
 
         overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, previousCutoff: cutoff, selection: selection)
         // Across every account only: what moved into goals and debts isn't one account's.
-        setAside = InsightsAccountFilter.selection.isEmpty ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
+        setAside = selection == nil ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
         pace = period.isCurrent ? selection?.account.flatMap { InsightsPace.make(account: $0, converter: converter) } : nil
     }
 }
@@ -1978,9 +1991,9 @@ struct InsightsOverview {
         transfersIn.reduce(0, +) - transfersOut.reduce(0, +)
     }
 
-    /// Whether the period's transfers moved anything, to the cent.
+    /// Shows the activity even when transfers in and out cancel each other.
     var hasTransfers: Bool {
-        abs(transfersNet) >= 0.005
+        !transfers.isEmpty
     }
 
     static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], previousDates: [Date], previousCutoff: Date, selection: AccountChoice?) -> InsightsOverview {
@@ -1989,10 +2002,6 @@ struct InsightsOverview {
 
         let converter = CurrencyConverter.current()
         let end = period.queryEnd
-
-        func signed(_ transactions: [Transaction]) -> Double {
-            transactions.total(using: converter, signed: true).value
-        }
 
         func bucket(of date: Date) -> Int? {
             guard let first = dates.first, date >= first else { return nil }
@@ -2005,19 +2014,33 @@ struct InsightsOverview {
             selection.predicate
         ])
         request.relationshipKeyPathsForPrefetching = ["account"]
-        let everything = dataController.results(for: request)
-        let inPeriod = everything.filter { $0.wrappedDate >= period.start }
-
-        overview.startBalance = signed(everything.filter { $0.wrappedDate < period.start }) + (selection.account?.startingBalance ?? 0)
-        overview.endBalance = signed(everything) + (selection.account?.startingBalance ?? 0)
+        let opening = selection.account?.startingBalance ?? 0
+        overview.startBalance = opening
+        overview.endBalance = opening
+        var previousOpening = opening
+        var previousMoved = Array(repeating: 0.0, count: previousDates.count)
 
         overview.transfersIn = Array(repeating: 0.0, count: dates.count)
         overview.transfersOut = Array(repeating: 0.0, count: dates.count)
         var moved = Array(repeating: 0.0, count: dates.count)
         var legs: [(transaction: Transaction, amount: Double)] = []
 
-        for transaction in inPeriod {
-            let amount = signed([transaction])
+        for transaction in dataController.results(for: request) {
+            let date = transaction.wrappedDate
+            let amount = converter.amountInBreakdown(of: transaction.money) * (transaction.income ? 1 : -1)
+            overview.endBalance += amount
+            if date < period.start {
+                overview.startBalance += amount
+                if let first = previousDates.first, date >= first, let index = previousDates.lastIndex(where: { $0 <= date }) {
+                    previousMoved[index] += amount
+                    if transaction.isTransfer, date < previousCutoff {
+                        overview.previousTransfersNet = (overview.previousTransfersNet ?? 0) + amount
+                    }
+                } else {
+                    previousOpening += amount
+                }
+                continue
+            }
             let index = bucket(of: transaction.wrappedDate)
             if let index {
                 moved[index] += amount
@@ -2040,20 +2063,8 @@ struct InsightsOverview {
             return running
         }
 
-        if let previousStart = previousDates.first {
-            var previousMoved = Array(repeating: 0.0, count: previousDates.count)
-            var previousTransfers: Double?
-            for transaction in everything where transaction.wrappedDate >= previousStart && transaction.wrappedDate < period.start {
-                let amount = signed([transaction])
-                if let index = previousDates.lastIndex(where: { $0 <= transaction.wrappedDate }) {
-                    previousMoved[index] += amount
-                }
-                if transaction.transferID != nil, transaction.wrappedDate < previousCutoff {
-                    previousTransfers = (previousTransfers ?? 0) + amount
-                }
-            }
-            overview.previousTransfersNet = previousTransfers
-            running = signed(everything.filter { $0.wrappedDate < previousStart }) + (selection.account?.startingBalance ?? 0)
+        if !previousDates.isEmpty {
+            running = previousOpening
             overview.previousBalanceLine = [running] + previousMoved.map { amount in
                 running += amount
                 return running
@@ -2132,11 +2143,12 @@ struct InsightsSetAside {
         let converter = CurrencyConverter.current()
         var byAccount: [NSManagedObjectID: (account: Account, amount: Double)] = [:]
 
-        for leg in dataController.results(for: request) {
-            guard let account = leg.account, !account.isGone else { continue }
-            // Moved between goals and debts, it was already set aside.
-            if let other = leg.transferCounterpart?.account, other.isGoal || other.isDebt { continue }
-
+        // Both legs of an internal transfer match this fetch. Group once instead of fetching
+        // a counterpart separately for every transaction on the main thread.
+        let legs = dataController.results(for: request)
+        let grouped = Dictionary(grouping: legs, by: \.transferID)
+        for pair in grouped.values {
+            guard pair.count == 1, let leg = pair.first, let account = leg.account, !account.isGone else { continue }
             let amount = converter.amountInBreakdown(of: leg.money)
             byAccount[account.objectID, default: (account, 0)].amount += leg.income ? amount : -amount
         }
@@ -2573,9 +2585,9 @@ struct InsightsPaceCard: View {
         case .paidOff:
             InsightsPill(text: Self.done("Paid off"), tone: .good, accessibility: Text("Paid off"))
         case let .month(_, daysLeft, _, _):
-            InsightsPill(text: Text(daysLeft == 1 ? String(localized: "Last day") : String(localized: "\(daysLeft) days left")), tone: .neutral)
+            InsightsPill(text: Text("\(daysLeft) days left"), tone: .neutral)
         case .adding:
-            note(String(localized: "No deadline"))
+            note(String(localized: "with no deadline"))
         case .debt:
             if pace.yearlyRate > 0 {
                 note(String(localized: "\(pace.yearlyRate.formatted(.number.precision(.fractionLength(0 ... 2))))% a year"))
@@ -2597,29 +2609,25 @@ struct InsightsPaceCard: View {
     // MARK: Headline
 
     var headline: Text {
+        let remaining = formatter.rounded(pace.remaining)
         switch pace.state {
         case let .onTrack(reach, _, _):
             return Text(Self.month(reach))
         case let .behind(reach, _, _), let .overdue(reach, _), let .adding(reach, _):
-            return reach.map { Text(Self.month($0)) } ?? amount(pace.remaining, String(localized: " to go"))
+            return reach.map { Text(Self.month($0)) } ?? Text("\(remaining) left")
         case let .notStarted(needed):
-            return needed.map { amount($0, String(localized: " a month")) } ?? amount(pace.remaining, String(localized: " to go"))
+            return needed.map { Text("≈ \(formatter.rounded($0)) a month") } ?? Text("\(remaining) left")
         case .paused:
-            return amount(pace.remaining, String(localized: " to go"))
+            return Text("\(remaining) left")
         case let .reached(on, _):
             return Text(Self.month(on))
         case let .month(saved, _, _, _), let .monthDone(saved, _, _, _):
-            return amount(saved, String(localized: " of \(formatter.rounded(pace.target))"))
+            return Text(verbatim: formatter.rounded(saved) + " / " + formatter.rounded(pace.target))
         case let .debt(payoff, _, _):
             return Text(Self.month(payoff))
         case let .paidOff(last):
             return Text(Self.month(last))
         }
-    }
-
-    /// The amount in the text colour, its symbol and what follows in grey: "$500 a month".
-    func amount(_ amount: Double, _ tail: String) -> Text {
-        formatter.layout.text(formatter.roundedNumber(amount)) + Text(verbatim: tail).foregroundColor(Color.SubtitleText)
     }
 
     static func month(_ date: Date) -> String {
@@ -2635,79 +2643,68 @@ struct InsightsPaceCard: View {
     /// One short line under the headline: the rate behind it, or how it got there. Nil where the headline, the
     /// pill and the caption already say it all.
     var detail: String? {
+        func rate(_ amount: Double) -> String {
+            String(localized: "≈ \(formatter.rounded(amount)) a month")
+        }
+
+        // Foundation inflects month durations in the user's language.
+        func timing(_ monthsEarly: Int) -> String {
+            guard monthsEarly != 0 else { return String(localized: "On time") }
+            let duration = DateComponentsFormatter()
+            duration.unitsStyle = .full
+            let months = duration.string(from: DateComponents(month: abs(monthsEarly))) ?? "\(abs(monthsEarly))"
+            return monthsEarly > 0 ? String(localized: "\(months) early") : String(localized: "\(months) late")
+        }
+
         switch pace.state {
         case let .onTrack(_, perMonth, early):
-            let rate = formatter.rounded(perMonth)
-            if early == 0 {
-                return String(localized: "At \(rate) a month, just in time.")
-            }
-            return early == 1 ? String(localized: "At \(rate) a month, a month early.") : String(localized: "At \(rate) a month, \(early) months early.")
+            return rate(perMonth) + " · " + timing(early)
         case let .behind(reach, perMonth, late):
-            let rate = formatter.rounded(perMonth)
-            guard reach != nil else { return String(localized: "At \(rate) a month.") }
-            return late == 1 ? String(localized: "At \(rate) a month, a month late.") : String(localized: "At \(rate) a month, \(late) months late.")
+            return reach == nil ? rate(perMonth) : rate(perMonth) + " · " + timing(-late)
         case let .notStarted(needed):
             return needed == nil ? nil : String(localized: "Needed to make it in time.")
         case let .paused(lastIn, isRecent):
-            if isRecent {
-                return String(localized: "More came out than went in lately.")
-            }
-            return lastIn.map { String(localized: "Nothing's gone in since \(Self.day($0)).") } ?? String(localized: "Nothing's gone in lately.")
+            if isRecent { return String(localized: "More came out than went in lately.") }
+            return lastIn.map { String(localized: "Last contribution: \(Self.day($0))") } ?? String(localized: "No recent contributions.")
         case let .overdue(reach, perMonth):
             guard reach != nil, let perMonth else { return nil }
-            return String(localized: "At \(formatter.rounded(perMonth)) a month.")
+            return rate(perMonth)
         case let .reached(_, early):
-            guard let early else { return nil }
-            if early > 0 {
-                return early == 1 ? String(localized: "A month early.") : String(localized: "\(early) months early.")
-            } else if early < 0 {
-                return early == -1 ? String(localized: "A month late.") : String(localized: "\(-early) months late.")
-            }
-            return String(localized: "Just in time.")
+            return early.map(timing)
         case let .adding(_, perMonth):
-            return String(localized: "At \(formatter.rounded(perMonth)) a month.")
+            return rate(perMonth)
         case let .month(_, _, met, of):
             return Self.history(met: met, of: of)
         case let .monthDone(_, streak, met, of):
             if streak > 1 {
-                return String(localized: "Met \(streak) months in a row.")
+                return String(localized: "Consecutive months: \(streak)")
             }
             return of == 0 ? nil : Self.history(met: met + 1, of: of + 1)
         case let .debt(_, payment, interest):
-            let rate = formatter.rounded(payment)
-            return interest >= 0.5 ? String(localized: "At \(rate) a month, \(formatter.rounded(interest)) in interest.") : String(localized: "At \(rate) a month.")
+            guard interest >= 0.5 else { return rate(payment) }
+            return rate(payment) + " · " + String(localized: "Interest") + " " + formatter.rounded(interest)
         case .paidOff:
             return nil
         }
     }
 
-    /// How a monthly goal's months before this one went, or nil when this is its first.
     static func history(met: Int, of: Int) -> String? {
-        if of == 0 {
-            return nil
-        }
-        if of == 1 {
-            return met == 1 ? String(localized: "Met last month.") : String(localized: "Missed last month.")
-        }
-        return met == of ? String(localized: "Met every month so far.") : String(localized: "Met \(met) of the last \(of) months.")
+        guard of > 0 else { return nil }
+        return String(localized: "Months on target: \(met)/\(of)")
     }
 
     // MARK: Caption
 
     var progressText: String {
-        let percent = pace.isDone ? 100 : InsightsSavingsProgress.percent(pace.share)
-        if pace.isDebt {
-            return String(localized: "\(percent)% paid off")
-        }
-        return pace.share <= 0 && !pace.isDone ? String(localized: "Nothing saved yet") : String(localized: "\(percent)% saved")
+        let share = pace.isDone ? 100 : InsightsSavingsProgress.percent(pace.share)
+        let percent = (Double(share) / 100).formatted(.percent)
+        return pace.isDebt ? String(localized: "\(percent) paid off") : String(localized: "\(percent) saved")
     }
 
     var targetText: String {
         let amount = formatter.rounded(pace.target)
-        if pace.isDebt {
-            return String(localized: "\(amount) borrowed")
-        }
-        return pace.deadline.map { String(localized: "\(amount) by \(Self.day($0))") } ?? amount
+        if pace.isDebt { return String(localized: "\(amount) borrowed") }
+        return pace.deadline.map { String(localized: "of \(amount) by \(Self.day($0))") } ?? amount
     }
 
     // MARK: Months

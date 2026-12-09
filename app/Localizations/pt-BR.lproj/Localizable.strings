@@ -1136,3 +1136,24 @@
 "Same as %@" = "Igual a %@";
 "vs %@" = "vs. %@";
 "W%lld" = "S%lld";
+
+/* Savings pace and debt deletion */
+"Pace" = "Ritmo";
+"On track" = "No prazo";
+"Behind" = "Em atraso";
+"Not started" = "Não iniciado";
+"Paused" = "Pausado";
+"Overdue" = "Vencido";
+"On time" = "A tempo";
+"%@ early" = "%@ de antecedência";
+"%@ late" = "%@ de atraso";
+"Needed to make it in time." = "Valor necessário para cumprir o prazo.";
+"More came out than went in lately." = "Ultimamente saiu mais dinheiro do que entrou.";
+"Last contribution: %@" = "Última contribuição: %@";
+"No recent contributions." = "Nenhuma contribuição recente.";
+"Consecutive months: %lld" = "Meses consecutivos: %lld";
+"Months on target: %lld/%lld" = "Meses com meta atingida: %lld/%lld";
+"%@ paid off" = "%@ quitado";
+"%@ saved" = "%@ poupado";
+"%@ borrowed" = "%@ emprestado";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Os dois lançamentos de cada transferência e os juros vinculados serão excluídos. As outras cobranças passarão para %@.";
