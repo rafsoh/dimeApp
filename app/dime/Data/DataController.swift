@@ -1857,10 +1857,12 @@ class DataController: ObservableObject {
             }
 
             if !self.recurringGate.isOpen, self.isOnline, self.isCloudKitSyncEnabled {
-                // People see the sync status for this long, and what's on screen may not be everything yet.
-                DataIntegrityLog.captureOnce(
-                    key: "import-slow",
-                    message: "No iCloud import finished within a minute while online",
+                // People see the sync status for this long, and what's on screen may not be everything yet. A
+                // breadcrumb rather than an event: iOS often runs no import at all when nothing changed in iCloud,
+                // so this came from thousands of healthy devices once per build (DIME-IOS-2J, DIME-IOS-3E). It
+                // still shows beside any sync or data-loss event that follows.
+                DataIntegrityLog.breadcrumb(
+                    "No iCloud import finished within a minute while online",
                     flags: ["storeLoaded": self.isStoreLoaded]
                 )
             }
