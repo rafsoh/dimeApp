@@ -463,7 +463,9 @@ final class GoalsTests: XCTestCase {
             XCTAssertEqual(loan.balance(using: converter).value, balance)
             XCTAssertEqual(loan.targetAmount, 100)
         }
-        XCTAssertEqual(loan.balance(using: converter).value, 20)
+        // The first edit gave it a 5% rate, so the second payment paid a month's interest on the 60 still owed
+        // first: 0.25, logged with it.
+        XCTAssertEqual(loan.balance(using: converter).value, 20 - 0.25, accuracy: 0.0001)
     }
 
     func testCatchUpCountsInterestBeforeDecidingToStop() throws {
