@@ -2244,6 +2244,13 @@ final class UITestProbe: ObservableObject {
         guard isEnabled else { return }
         shared.rowTaps += 1
     }
+
+    /// Logs what cleared a transaction sheet's item, for a tap whose sheet never showed. CI prints "UITEST " lines.
+    static func transactionToEditChanged(from old: Transaction?, to new: Transaction?) {
+        guard isEnabled, old != nil, new == nil else { return }
+        let frames = Thread.callStackSymbols.prefix(40).joined(separator: "\nUITEST probe:   ")
+        NSLog("UITEST probe: transaction sheet item cleared; sheets shown %ld, row taps %ld\nUITEST probe:   %@", shared.transactionSheetAppearances, shared.rowTaps, frames)
+    }
 }
 
 struct UITestProbeLabel: View {

@@ -26,7 +26,13 @@ extension Binding where Value == Transaction? {
 }
 
 class OverallTransactionManager: ObservableObject {
-    @Published var toEdit: Transaction?
+    @Published var toEdit: Transaction? {
+        didSet {
+            #if DEBUG
+            UITestProbe.transactionToEditChanged(from: oldValue, to: toEdit)
+            #endif
+        }
+    }
     @Published var toDelete: Transaction?
     @Published var showPopup: Bool = false
     @Published var future: Bool = false
