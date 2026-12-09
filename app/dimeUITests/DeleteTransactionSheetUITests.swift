@@ -54,6 +54,14 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         return Int(label.label)
     }
 
+    /// A UITestProbeLabel value, if it's on screen.
+    private func probe(_ identifier: String) -> String? {
+        let label = app.staticTexts[identifier].firstMatch
+        return label.exists ? label.label : nil
+    }
+
+    private var loggedUnansweredScreen = false
+
     /// Opens the row's sheet, deletes the transaction from it, and checks the sheet closed once and stayed closed.
     private func deleteFromSheet(_ note: String, file: StaticString = #filePath, line: UInt = #line) {
         guard let transaction = visibleRow(note, timeout: 15) else {
@@ -129,6 +137,7 @@ final class DeleteTransactionSheetUITests: XCTestCase {
 
     private func deleteFromSheet(opening open: () -> Void, file: StaticString = #filePath, line: UInt = #line) {
         let before = sheetAppearances ?? 0
+        let rowTapsBefore = probe("transactionRowTaps").flatMap { Int($0) }
 
         var tappedAfter = Date().timeIntervalSince(launchedAt)
         open()
@@ -136,7 +145,14 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         // was, and a second tap opens it. These tests are about what deleting does, so a tap that showed no sheet
         // is made again, and logged so it can still be counted. A sheet that never opens still fails.
         if !deleteButton.waitForExistence(timeout: 6), sheetAppearances == before {
-            log(String(format: "UNANSWERED TAP: tapped %.1fs after launch, no sheet appeared; tapping again", tappedAfter))
+            // Row taps tells whether the row's tap gesture answered; the sheet's item, whether it was then set.
+            let taps = "row taps \(rowTapsBefore.map(String.init) ?? "?") -> \(probe("transactionRowTaps") ?? "unreadable")"
+            let item = "sheet item \(probe("transactionToEdit") ?? "unreadable")"
+            log(String(format: "UNANSWERED TAP: tapped %.1fs after launch, no sheet appeared (%@, %@); tapping again", tappedAfter, taps, item))
+            if !loggedUnansweredScreen {
+                loggedUnansweredScreen = true
+                logScreen()
+            }
             tappedAfter = Date().timeIntervalSince(launchedAt)
             open()
         }

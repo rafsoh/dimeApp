@@ -311,7 +311,7 @@ struct HomeView: View {
         #if DEBUG
         .overlay(alignment: .topLeading) {
             if UITestProbe.isEnabled {
-                UITestProbeLabel()
+                UITestProbeLabel(editPending: transactionManager.toEdit != nil)
                     .padding(.leading, 4)
             }
         }

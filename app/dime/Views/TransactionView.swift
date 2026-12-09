@@ -2231,22 +2231,40 @@ final class UITestProbe: ObservableObject {
     static let isEnabled = ProcessInfo.processInfo.arguments.contains("-uiTestProbe")
 
     @Published private(set) var transactionSheetAppearances = 0
+    /// Taps a transaction row's tap gesture answered, so a test can tell a tap that never arrived from a sheet
+    /// that didn't open for it.
+    @Published private(set) var rowTaps = 0
 
     static func transactionSheetAppeared() {
         guard isEnabled else { return }
         shared.transactionSheetAppearances += 1
     }
+
+    static func rowTapped() {
+        guard isEnabled else { return }
+        shared.rowTaps += 1
+    }
 }
 
 struct UITestProbeLabel: View {
     @ObservedObject private var probe = UITestProbe.shared
+    /// Whether the transaction sheet's item is set, where the label sits beside that sheet's presenter.
+    var editPending: Bool?
 
     var body: some View {
-        Text(verbatim: "\(probe.transactionSheetAppearances)")
-            .font(.system(size: 9))
-            .foregroundColor(.secondary)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("transactionSheetAppearances")
+        HStack(spacing: 2) {
+            Text(verbatim: "\(probe.transactionSheetAppearances)")
+                .accessibilityIdentifier("transactionSheetAppearances")
+            Text(verbatim: "\(probe.rowTaps)")
+                .accessibilityIdentifier("transactionRowTaps")
+            if let editPending {
+                Text(verbatim: editPending ? "set" : "none")
+                    .accessibilityIdentifier("transactionToEdit")
+            }
+        }
+        .font(.system(size: 9))
+        .foregroundColor(.secondary)
+        .allowsHitTesting(false)
     }
 }
 #endif

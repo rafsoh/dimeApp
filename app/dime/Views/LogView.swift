@@ -1837,6 +1837,9 @@ struct SingleTransactionView: View {
             .scaleEffect(isPressed ? 0.98 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 10))
             .onTapGesture {
+                #if DEBUG
+                UITestProbe.rowTapped()
+                #endif
                 transactionManager.toEdit = transaction
             }
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 8, pressing: { pressing in
