@@ -847,6 +847,15 @@ struct TransactionView: View {
         }
     }
 
+    /// Whether saving makes a new payment to `debt`, or changes where, how much, in what or when an edited one pays:
+    /// the cases `saveTransfer` works the interest out for.
+    func paymentChanges(to debt: Account, currency: String) -> Bool {
+        guard let toEdit, toEdit.isTransfer, let payment = toEdit.income ? toEdit : toEdit.transferCounterpart else {
+            return true
+        }
+        return payment.account != debt || payment.amount != price || payment.currencyCode != currency || payment.date != date
+    }
+
     func showCalculatorError(_ failure: CalculatorExpression.Failure) {
         Toasts.shared.showProblem(failure.title, systemImage: failure.systemImage)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
@@ -1217,7 +1226,10 @@ struct TransactionView: View {
                 return
             }
 
+            // Interest is only worked out for a new payment, or an edit that changes the payment itself: a note edit
+            // on a debt whose history has no rate yet still saves.
             if let debt = destination.account, debt.isDebt, debt.interestRate > 0,
+               paymentChanges(to: debt, currency: chosenCurrency),
                !dataController.canPricePayment(to: debt, currency: chosenCurrency, on: date) {
                 dataController.refreshExchangeRates(force: true, including: [date])
                 Toasts.shared.showProblem(String(localized: "No exchange rate yet"), systemImage: "arrow.triangle.2.circlepath")
@@ -1225,8 +1237,25 @@ struct TransactionView: View {
                 return
             }
             generator.notificationOccurred(.success)
-            withAnimation(.easeInOut(duration: 0.5)) {
-                _ = dataController.saveTransfer(editing: toEdit, from: account, to: destination, amount: price, currencyCode: chosenCurrency, date: date, note: note, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
+
+            let edited = toEdit
+            let from = account
+            let amount = price
+            let transferDate = date
+            let transferNote = note
+            let transferRepeatType = repeatType
+            let transferRepeatCoefficient = repeatCoefficient
+
+            // Edits wait for the sheet to start closing, like other edits, so the list animates the change.
+            DispatchQueue.main.asyncAfter(deadline: .now() + (edited == nil ? 0 : 0.3)) {
+                // Sync can still delete the leg being edited during this delay.
+                guard edited?.isGone != true else {
+                    return
+                }
+
+                withAnimation(.easeInOut(duration: 0.5)) {
+                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient)
+                }
             }
 
             CurrencyPreferences.record(chosenCurrency, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
