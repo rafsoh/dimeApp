@@ -620,6 +620,7 @@
 "Time frame" = "కాల వ్యవధి";
 "To" = "గమ్యం";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "వేరే ఖాతాలో లేని లావాదేవీలు %1$@లో ఉంటాయి. మీరు %2$@ పేరు మార్చవచ్చు, కానీ దాన్ని తొలగించలేరు.";
+"Can't Delete %@" = "%@ను తొలగించలేరు";
 "Transfer" = "బదిలీ";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "నోట్‌తో కానీ వర్గం లేకుండా నమోదు చేసిన లావాదేవీలకు వర్గం ఎంచుకోవాలంటే, సెట్టింగ్‌లు యాప్‌లో Apple Intelligenceను ఆన్ చేయండి.";
 "Type" = "రకం";

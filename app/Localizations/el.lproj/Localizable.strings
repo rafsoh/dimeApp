@@ -551,6 +551,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Οι συναλλαγές του και τα πρότυπα Quick Add μεταφέρονται στον %@. Τίποτα άλλο δεν διαγράφεται.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Οι συναλλαγές του και τα πρότυπα Quick Add μεταφέρονται στον %1$@. Οι μεταφορές του με τον %2$@ διαγράφονται, γιατί και οι δύο πλευρές θα ήταν %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Οι συναλλαγές που δεν ανήκουν σε άλλον λογαριασμό είναι στον %@. Μπορείς να μετονομάσεις τον %@, αλλά όχι να τον διαγράψεις.";
+"Can't Delete %@" = "Ο %@ δεν μπορεί να διαγραφεί";
 "Only %@" = "Μόνο %@";
 "%lld accounts" = "%lld λογαριασμοί";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Αν αλλάξεις ποιοι λογαριασμοί μετράνε, μηδενίζεται το %@ από προηγούμενες περιόδους. Η μεταφορά ξεκινά ξανά από αυτή την περίοδο.";

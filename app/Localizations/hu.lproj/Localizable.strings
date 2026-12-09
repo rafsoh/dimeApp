@@ -550,6 +550,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "A tranzakciói és a Quick Add sablonjai ide kerülnek: %@. Semmi más nem törlődik.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "A tranzakciói és a Quick Add sablonjai ide kerülnek: %1$@. A(z) %2$@ felé menő átutalásai törlődnek, mert mindkét oldal %3$@ lenne.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Ami nincs másik számlán, az itt van: %@. A(z) „%@” átnevezhető, de nem törölhető.";
+"Can't Delete %@" = "A(z) „%@” nem törölhető";
 "Only %@" = "Csak %@";
 "%lld accounts" = "%lld számláról";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Ha módosítod, mely számlák számítanak, a korábbi időszakokból származó %@ törlődik. Az átgörgetés ettől az időszaktól indul újra.";

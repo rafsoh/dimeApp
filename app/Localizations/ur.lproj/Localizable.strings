@@ -620,6 +620,7 @@
 "Time frame" = "مدت";
 "To" = "منزل";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "جو لین دین کسی دوسرے اکاؤنٹ میں نہیں ہیں وہ %1$@ میں ہیں۔ آپ %2$@ کا نام بدل سکتے ہیں، لیکن اسے حذف نہیں کر سکتے۔";
+"Can't Delete %@" = "%@ کو حذف نہیں کیا جا سکتا";
 "Transfer" = "منتقلی";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "نوٹ کے ساتھ لیکن زمرے کے بغیر درج کیے گئے لین دین کا زمرہ خودکار طور پر چننے کے لیے ترتیبات ایپ میں Apple Intelligence آن کریں۔";
 "Type" = "قسم";

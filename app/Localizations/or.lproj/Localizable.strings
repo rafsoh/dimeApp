@@ -620,6 +620,7 @@
 "Time frame" = "ସମୟସୀମା";
 "To" = "ଗନ୍ତବ୍ୟ";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "ଯେଉଁ କାରବାର ଅନ୍ୟ କୌଣସି ଖାତାରେ ନାହିଁ, ସେଗୁଡ଼ିକ %1$@ରେ ଅଛି। ଆପଣ %2$@ର ନାମ ବଦଳାଇପାରିବେ, କିନ୍ତୁ ଡିଲିଟ୍ କରିପାରିବେ ନାହିଁ।";
+"Can't Delete %@" = "%@ ଡିଲିଟ୍ କରିହେବ ନାହିଁ";
 "Transfer" = "ଟ୍ରାନ୍ସଫର୍";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "ନୋଟ୍ ସହିତ କିନ୍ତୁ ବର୍ଗ ବିନା ଲେଖାଯାଇଥିବା କାରବାର ପାଇଁ ବର୍ଗ ବାଛିବାକୁ, ସେଟିଂସ ଆପ୍‌ରେ Apple Intelligence ଚାଲୁ କରନ୍ତୁ।";
 "Type" = "ପ୍ରକାର";

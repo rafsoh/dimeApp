@@ -549,6 +549,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Sen tapahtumat ja Quick Add -mallit siirtyvät tilille %@. Mitään muuta ei poisteta.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Sen tapahtumat ja Quick Add -mallit siirtyvät tilille %1$@. Siirrot tilin %2$@ kanssa poistetaan, koska molemmat puolet olisivat %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Tapahtumat, jotka eivät ole muulla tilillä, ovat tilillä %@. Voit nimetä tilin %@ uudelleen, mutta et voi poistaa sitä.";
+"Can't Delete %@" = "Tiliä %@ ei voi poistaa";
 "Only %@" = "Vain %@";
 "%lld accounts" = "%lld tiliä";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Jos muutat, mitkä tilit lasketaan, aiempien jaksojen %@ poistetaan. Ylisiirto alkaa uudelleen tästä jaksosta.";

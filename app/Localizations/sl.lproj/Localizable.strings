@@ -550,6 +550,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Njegove transakcije in predloge Quick Add se premaknejo v %@. Nič drugega se ne izbriše.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Njegove transakcije in predloge Quick Add se premaknejo v %1$@. Prenosi z %2$@ se izbrišejo, ker bi bila oba konca %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Transakcije, ki niso v drugem računu, so v %@. %@ lahko preimenuješ, izbrisati pa ga ne.";
+"Can't Delete %@" = "%@ ni mogoče izbrisati";
 "Only %@" = "Samo %@";
 "%lld accounts" = "%lld računov";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Če spremeniš, kateri računi štejejo, se preneseni znesek (%@) izbriše. Prenos se znova začne v tem obdobju.";

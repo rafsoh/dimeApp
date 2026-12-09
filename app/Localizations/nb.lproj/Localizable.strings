@@ -551,6 +551,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Transaksjonene og Quick Add-malene flyttes til %@. Ingenting annet slettes.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Transaksjonene og Quick Add-malene flyttes til %1$@. Overføringene med %2$@ slettes, siden begge sider ville vært %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Transaksjoner som ikke ligger på en annen konto, ligger i %@. Du kan gi %@ nytt navn, men ikke slette den.";
+"Can't Delete %@" = "Kan ikke slette %@";
 "Only %@" = "Bare %@";
 "%lld accounts" = "%lld kontoer";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Hvis du endrer hvilke kontoer som teller, fjernes %@ fra tidligere perioder. Videreføringen starter på nytt fra denne perioden.";

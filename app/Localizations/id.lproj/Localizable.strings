@@ -620,6 +620,7 @@
 "Time frame" = "Rentang waktu";
 "To" = "Ke";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Transaksi yang tidak ada di akun lain berada di %1$@. Anda dapat mengganti nama %2$@, tetapi tidak dapat menghapusnya.";
+"Can't Delete %@" = "Tidak Dapat Menghapus %@";
 "Transfer" = "Transfer";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "Aktifkan Apple Intelligence di app Pengaturan agar ia memilih kategori untuk transaksi yang Anda catat dengan catatan tetapi tanpa kategori.";
 "Type" = "Jenis";

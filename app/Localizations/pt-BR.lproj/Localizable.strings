@@ -536,6 +536,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Suas transações e modelos de adição rápida passam para “%@”. Nada mais é apagado.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Suas transações e modelos de adição rápida passam para “%1$@”. Suas transferências com “%2$@” são apagadas, já que os dois lados seriam “%3$@”.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Transações sem outra conta ficam em “%@”. Você pode renomear “%@”, mas não apagá-la.";
+"Can't Delete %@" = "Não é possível apagar “%@”";
 "Only %@" = "Somente %@";
 "%lld accounts" = "%lld contas";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Mudar quais contas contam apaga o valor de %@ acumulado até agora. O acúmulo recomeça a partir deste período.";

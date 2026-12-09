@@ -620,6 +620,7 @@
 "Time frame" = "Khoảng thời gian";
 "To" = "Đến";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Giao dịch không thuộc tài khoản nào khác nằm trong %1$@. Bạn có thể đổi tên %2$@ nhưng không thể xóa.";
+"Can't Delete %@" = "Không thể xóa %@";
 "Transfer" = "Chuyển khoản";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "Bật Apple Intelligence trong ứng dụng Cài đặt để nó chọn danh mục cho các giao dịch bạn ghi kèm ghi chú nhưng không có danh mục.";
 "Type" = "Loại";

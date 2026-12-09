@@ -620,6 +620,7 @@
 "Time frame" = "ช่วงเวลา";
 "To" = "ไปยัง";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "รายการที่ไม่ได้อยู่ในบัญชีอื่นจะอยู่ใน%1$@ คุณเปลี่ยนชื่อ%2$@ได้ แต่ลบไม่ได้";
+"Can't Delete %@" = "ลบ%@ไม่ได้";
 "Transfer" = "โอน";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "เปิด Apple Intelligence ในแอปการตั้งค่าเพื่อให้เลือกหมวดหมู่ให้รายการที่คุณบันทึกพร้อมโน้ตแต่ไม่มีหมวดหมู่";
 "Type" = "ประเภท";

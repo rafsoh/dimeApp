@@ -620,6 +620,7 @@
 "Time frame" = "ਸਮਾਂ-ਸੀਮਾ";
 "To" = "ਮੰਜ਼ਿਲ";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "ਜੋ ਲੈਣ-ਦੇਣ ਕਿਸੇ ਹੋਰ ਖਾਤੇ ਵਿੱਚ ਨਹੀਂ ਹਨ, ਉਹ %1$@ ਵਿੱਚ ਹਨ। ਤੁਸੀਂ %2$@ ਦਾ ਨਾਮ ਬਦਲ ਸਕਦੇ ਹੋ, ਪਰ ਇਸਨੂੰ ਮਿਟਾ ਨਹੀਂ ਸਕਦੇ।";
+"Can't Delete %@" = "%@ ਨੂੰ ਮਿਟਾਇਆ ਨਹੀਂ ਜਾ ਸਕਦਾ";
 "Transfer" = "ਟ੍ਰਾਂਸਫਰ";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "ਨੋਟ ਨਾਲ ਪਰ ਬਿਨਾਂ ਸ਼੍ਰੇਣੀ ਦੇ ਦਰਜ ਕੀਤੇ ਲੈਣ-ਦੇਣ ਦੀ ਸ਼੍ਰੇਣੀ ਆਪਣੇ-ਆਪ ਚੁਣਵਾਉਣ ਲਈ ਸੈਟਿੰਗਾਂ ਐਪ ਵਿੱਚ Apple Intelligence ਚਾਲੂ ਕਰੋ।";
 "Type" = "ਕਿਸਮ";
