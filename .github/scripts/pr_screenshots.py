@@ -138,7 +138,7 @@ def main():
     if re.search(r"^[ \t]*@iphone-only[ \t]*\r?$", body, re.M):
         other = os.environ.get("SIM_OTHER_UDID")
         if other:
-            # The tests leave the first simulator running: shut it down so the runner only has one to start.
+            # Shut the first simulator down, if it's still running, so the runner only has one to start.
             simctl("shutdown", udid, check=False)
             if boot(other):
                 devices = [(other, "")]

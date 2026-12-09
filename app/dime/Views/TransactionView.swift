@@ -2244,23 +2244,6 @@ final class UITestProbe: ObservableObject {
         guard isEnabled else { return }
         shared.rowTaps += 1
     }
-
-    /// Sheet appearances when a transaction sheet's item was last set, to tell an item cleared by its sheet
-    /// closing from one cleared before its sheet ever showed.
-    private var appearancesWhenEditSet = 0
-
-    /// Logs what cleared a transaction sheet's item before its sheet showed: a tap that opened nothing.
-    /// CI prints "UITEST " lines.
-    static func transactionToEditChanged(from old: Transaction?, to new: Transaction?) {
-        guard isEnabled else { return }
-        if old == nil, new != nil {
-            shared.appearancesWhenEditSet = shared.transactionSheetAppearances
-            return
-        }
-        guard old != nil, new == nil, shared.transactionSheetAppearances == shared.appearancesWhenEditSet else { return }
-        let frames = Thread.callStackSymbols.prefix(40).joined(separator: "\nUITEST probe:   ")
-        NSLog("UITEST probe: transaction sheet item cleared before its sheet showed; sheets shown %ld, row taps %ld\nUITEST probe:   %@", shared.transactionSheetAppearances, shared.rowTaps, frames)
-    }
 }
 
 struct UITestProbeLabel: View {
