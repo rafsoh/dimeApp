@@ -1837,7 +1837,14 @@ struct SingleTransactionView: View {
             .scaleEffect(isPressed ? 0.98 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 10))
             .onTapGesture {
-                transactionManager.toEdit = transaction
+                #if DEBUG
+                UITestProbe.rowTapped()
+                #endif
+                // On the next main-queue turn, once the tap has been handled: set while it still was, the sheet
+                // now and then never showed and the item was cleared, so a tap opened nothing.
+                DispatchQueue.main.async {
+                    transactionManager.toEdit = transaction
+                }
             }
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 8, pressing: { pressing in
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {

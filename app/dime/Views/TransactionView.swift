@@ -2231,22 +2231,57 @@ final class UITestProbe: ObservableObject {
     static let isEnabled = ProcessInfo.processInfo.arguments.contains("-uiTestProbe")
 
     @Published private(set) var transactionSheetAppearances = 0
+    /// Taps a transaction row's tap gesture answered, so a test can tell a tap that never arrived from a sheet
+    /// that didn't open for it.
+    @Published private(set) var rowTaps = 0
 
     static func transactionSheetAppeared() {
         guard isEnabled else { return }
         shared.transactionSheetAppearances += 1
     }
+
+    static func rowTapped() {
+        guard isEnabled else { return }
+        shared.rowTaps += 1
+    }
+
+    /// Sheet appearances when a transaction sheet's item was last set, to tell an item cleared by its sheet
+    /// closing from one cleared before its sheet ever showed.
+    private var appearancesWhenEditSet = 0
+
+    /// Logs what cleared a transaction sheet's item before its sheet showed: a tap that opened nothing.
+    /// CI prints "UITEST " lines.
+    static func transactionToEditChanged(from old: Transaction?, to new: Transaction?) {
+        guard isEnabled else { return }
+        if old == nil, new != nil {
+            shared.appearancesWhenEditSet = shared.transactionSheetAppearances
+            return
+        }
+        guard old != nil, new == nil, shared.transactionSheetAppearances == shared.appearancesWhenEditSet else { return }
+        let frames = Thread.callStackSymbols.prefix(40).joined(separator: "\nUITEST probe:   ")
+        NSLog("UITEST probe: transaction sheet item cleared before its sheet showed; sheets shown %ld, row taps %ld\nUITEST probe:   %@", shared.transactionSheetAppearances, shared.rowTaps, frames)
+    }
 }
 
 struct UITestProbeLabel: View {
     @ObservedObject private var probe = UITestProbe.shared
+    /// Whether the transaction sheet's item is set, where the label sits beside that sheet's presenter.
+    var editPending: Bool?
 
     var body: some View {
-        Text(verbatim: "\(probe.transactionSheetAppearances)")
-            .font(.system(size: 9))
-            .foregroundColor(.secondary)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("transactionSheetAppearances")
+        HStack(spacing: 2) {
+            Text(verbatim: "\(probe.transactionSheetAppearances)")
+                .accessibilityIdentifier("transactionSheetAppearances")
+            Text(verbatim: "\(probe.rowTaps)")
+                .accessibilityIdentifier("transactionRowTaps")
+            if let editPending {
+                Text(verbatim: editPending ? "set" : "none")
+                    .accessibilityIdentifier("transactionToEdit")
+            }
+        }
+        .font(.system(size: 9))
+        .foregroundColor(.secondary)
+        .allowsHitTesting(false)
     }
 }
 #endif
