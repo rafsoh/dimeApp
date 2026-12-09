@@ -1782,7 +1782,7 @@ enum SavingsIntro {
     static let showGoals = Notification.Name("SavingsIntro.showGoals")
 }
 
-/// A half sheet like Auto-Categorise's: what goals and debts are, a goal and a debt that fill and go down on a
+/// A sheet like Auto-Categorise's: what goals and debts are, a goal and a debt that fill and go down on a
 /// loop, and Get Started, which closes it on the Goals page of the Plan tab.
 struct SavingsIntroSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -1793,11 +1793,17 @@ struct SavingsIntroSheet: View {
     var body: some View {
         if #available(iOS 16.0, *) {
             content
-                .presentationDetents([.medium, .large])
+                .presentationDetents(detents)
                 .presentationDragIndicator(.visible)
         } else {
             content
         }
+    }
+
+    /// Full height on the iPhone Duo; elsewhere two thirds of the screen, pulled up to full height.
+    @available(iOS 16.0, *)
+    private var detents: Set<PresentationDetent> {
+        VerticalBar.isActiveInKeyWindow ? [.large] : [.fraction(0.67), .large]
     }
 
     private var content: some View {
