@@ -137,6 +137,9 @@ jobs:
         if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
         timeout-minutes: 25
         run: |
+          # The first iPhone is done with; two booted simulators on one runner made booting this one take
+          # minutes and its UI queries time out. The screenshots step boots the first one again if it needs it.
+          xcrun simctl shutdown "$SIM_UDID" || true
           xcrun simctl boot "$SIM_OTHER_UDID" || true
           xcrun simctl bootstatus "$SIM_OTHER_UDID" -b
           {
