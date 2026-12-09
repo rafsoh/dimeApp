@@ -1158,3 +1158,6 @@
 "%@ saved" = "%@ säästetty";
 "%@ borrowed" = "%@ lainattu";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Kaikkien siirtojen molemmat kirjaukset ja niihin liittyvät korot poistetaan. Muut kulut siirretään tilille %@.";
+"Goals & Debts" = "Tavoitteet & Velat";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Säästä johonkin tai maksa jotain pois suoraan Suunnitelma-välilehdellä. Rahat siirtyvät siirrolla, joten niitä ei koskaan lasketa kuluiksi.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Tavoite täyttyy, kunnes se saavutetaan, ja velka pienenee, kunnes se on maksettu.";

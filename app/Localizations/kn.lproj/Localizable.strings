@@ -1157,3 +1157,6 @@
 "%@ saved" = "%@ ಉಳಿತಾಯವಾಗಿದೆ";
 "%@ borrowed" = "ಸಾಲ ಪಡೆದದ್ದು %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "ಎಲ್ಲ ವರ್ಗಾವಣೆಗಳ ಎರಡೂ ದಾಖಲೆಗಳು ಮತ್ತು ಅವುಗಳಿಗೆ ಸಂಬಂಧಿಸಿದ ಬಡ್ಡಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇತರ ವೆಚ್ಚಗಳು %@ ಖಾತೆಗೆ ವರ್ಗಾವಣೆಯಾಗುತ್ತವೆ.";
+"Goals & Debts" = "ಗುರಿಗಳು & ಸಾಲಗಳು";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ಯೋಜನೆ ಟ್ಯಾಬ್‌ನಲ್ಲೇ ಏನಾದರೂ ಉಳಿತಾಯ ಮಾಡಿ ಅಥವಾ ಸಾಲ ತೀರಿಸಿ. ಹಣ ವರ್ಗಾವಣೆಯ ಮೂಲಕ ಹೋಗುವುದರಿಂದ ಅದು ಎಂದಿಗೂ ಖರ್ಚು ಎಂದು ಎಣಿಕೆಯಾಗುವುದಿಲ್ಲ.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "ಗುರಿ ತಲುಪುವವರೆಗೆ ತುಂಬುತ್ತದೆ, ಮತ್ತು ಸಾಲ ತೀರುವವರೆಗೆ ಕಡಿಮೆಯಾಗುತ್ತದೆ.";

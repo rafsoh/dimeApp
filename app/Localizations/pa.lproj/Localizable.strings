@@ -1157,3 +1157,6 @@
 "%@ saved" = "%@ ਬਚਾਇਆ";
 "%@ borrowed" = "ਉਧਾਰ ਲਿਆ %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "ਸਾਰੇ ਟ੍ਰਾਂਸਫ਼ਰਾਂ ਦੇ ਦੋਵੇਂ ਰਿਕਾਰਡ ਅਤੇ ਉਨ੍ਹਾਂ ਨਾਲ ਜੁੜਿਆ ਵਿਆਜ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ। ਹੋਰ ਖਰਚੇ %@ ਖਾਤੇ ਵਿੱਚ ਚਲੇ ਜਾਣਗੇ।";
+"Goals & Debts" = "ਟੀਚੇ & ਕਰਜ਼ੇ";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ਯੋਜਨਾ ਟੈਬ 'ਤੇ ਹੀ ਕਿਸੇ ਚੀਜ਼ ਲਈ ਬਚਤ ਕਰੋ ਜਾਂ ਕਰਜ਼ਾ ਚੁਕਾਓ। ਪੈਸੇ ਟ੍ਰਾਂਸਫਰ ਰਾਹੀਂ ਜਾਂਦੇ ਹਨ, ਇਸ ਲਈ ਇਹ ਕਦੇ ਖਰਚੇ ਵਿੱਚ ਨਹੀਂ ਗਿਣੇ ਜਾਂਦੇ।";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "ਟੀਚਾ ਪੂਰਾ ਹੋਣ ਤੱਕ ਭਰਦਾ ਹੈ, ਅਤੇ ਕਰਜ਼ਾ ਚੁਕਣ ਤੱਕ ਘਟਦਾ ਹੈ।";

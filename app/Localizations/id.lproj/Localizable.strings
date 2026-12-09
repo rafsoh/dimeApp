@@ -1160,3 +1160,6 @@
 "%@ saved" = "%@ ditabung";
 "%@ borrowed" = "%@ dipinjam";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Kedua catatan setiap transfer dan bunga terkait akan dihapus. Beban lainnya akan dipindahkan ke %@.";
+"Goals & Debts" = "Target & Utang";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Menabung untuk sesuatu atau melunasi utang, langsung di tab Rencana. Uang masuk lewat transfer, jadi tidak pernah dihitung sebagai pengeluaran.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Target terisi sampai tercapai, dan utang berkurang sampai lunas.";

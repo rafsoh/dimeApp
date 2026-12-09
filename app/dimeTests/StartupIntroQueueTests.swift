@@ -52,9 +52,18 @@ final class StartupIntroQueueTests: XCTestCase {
         let queue = StartupIntroQueue()
         XCTAssertNil(queue.takeNext(
             appVersion: "3.1.1", accountsSeen: true, autoCategoriseSeen: true,
-            supportsAutoCategorise: true, unseenReleases: []
+            supportsAutoCategorise: true, savingsSeen: true, unseenReleases: []
         ))
         XCTAssertEqual(next(queue, accountsSeen: true)?.id, "autoCategorise")
+    }
+
+    @MainActor
+    func testSavingsStartsWith32AfterAccounts() {
+        XCTAssertEqual(next(StartupIntroQueue(), appVersion: "3.1.4", accountsSeen: true)?.id, "whatsNew")
+        XCTAssertEqual(next(StartupIntroQueue(), appVersion: "3.2", accountsSeen: true)?.id, "savings")
+        XCTAssertEqual(next(StartupIntroQueue(), appVersion: "3.2.1", accountsSeen: true)?.id, "savings")
+        XCTAssertEqual(next(StartupIntroQueue(), appVersion: "3.2")?.id, "accounts")
+        XCTAssertEqual(next(StartupIntroQueue(), appVersion: "3.2", accountsSeen: true, savingsSeen: true)?.id, "whatsNew")
     }
 
     @MainActor
@@ -63,13 +72,15 @@ final class StartupIntroQueueTests: XCTestCase {
         appVersion: String = "3.1.1",
         accountsSeen: Bool = false,
         autoCategoriseSeen: Bool = false,
-        supportsAutoCategorise: Bool = true
+        supportsAutoCategorise: Bool = true,
+        savingsSeen: Bool = false
     ) -> StartupIntro? {
         queue.takeNext(
             appVersion: appVersion,
             accountsSeen: accountsSeen,
             autoCategoriseSeen: autoCategoriseSeen,
             supportsAutoCategorise: supportsAutoCategorise,
+            savingsSeen: savingsSeen,
             unseenReleases: releases
         )
     }

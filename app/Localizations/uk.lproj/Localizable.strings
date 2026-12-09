@@ -1160,3 +1160,6 @@
 "%@ saved" = "Заощаджено %@";
 "%@ borrowed" = "Позичено %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Обидва записи кожного переказу та пов’язані відсотки буде видалено. Інші витрати перейдуть на рахунок %@.";
+"Goals & Debts" = "Цілі & Борги";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Заощаджуйте на щось або погашайте борг просто на вкладці «План». Гроші надходять переказом, тож ніколи не рахуються як витрати.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ціль заповнюється, доки її не досягнуто, а борг зменшується, доки його не погашено.";

@@ -1159,3 +1159,6 @@
 "%@ saved" = "%@ সঞ্চিত";
 "%@ borrowed" = "ঋণের পরিমাণ %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "সব স্থানান্তরের উভয় পক্ষের রেকর্ড ও সংশ্লিষ্ট সুদ মুছে যাবে। অন্যান্য খরচ %@ অ্যাকাউন্টে যাবে।";
+"Goals & Debts" = "লক্ষ্য & ঋণ";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "পরিকল্পনা ট্যাবেই কোনো কিছুর জন্য সঞ্চয় করুন বা কোনো ঋণ শোধ করুন। টাকা ট্রান্সফারের মাধ্যমে যায়, তাই তা কখনো খরচ হিসেবে গোনা হয় না।";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "একটি লক্ষ্য পূরণ না হওয়া পর্যন্ত ভরে ওঠে, আর একটি ঋণ শোধ না হওয়া পর্যন্ত কমতে থাকে।";

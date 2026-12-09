@@ -48,6 +48,11 @@ struct ContentView: View {
         }
 
         let arguments = ProcessInfo.processInfo.arguments
+        // `-savingsIntro loop|still` opens the goals and debts intro, playing or on its finished frame.
+        if arguments.contains("-savingsIntro") {
+            return .savings
+        }
+
         if let index = arguments.firstIndex(of: "-accountsScreen"),
            arguments.dropFirst(index + 1).first == "intro" {
             return .accounts
@@ -68,6 +73,17 @@ struct ContentView: View {
         #endif
 
         return nil
+    }
+
+    private var savingsIntroIsStill: Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-savingsIntro") {
+            return arguments.dropFirst(index + 1).first == "still"
+        }
+        #endif
+
+        return false
     }
 
     var center = UNUserNotificationCenter.current()
@@ -188,6 +204,7 @@ struct ContentView: View {
                     WhatsNew.markSeen()
                     // Onboarding has its own accounts step.
                     AccountsIntro.markSeen()
+                    SavingsIntro.markSeen()
                 }
 
                 // Fresh installs have no legacy data, and running these on categories that are still
@@ -336,6 +353,8 @@ struct ContentView: View {
                 .environmentObject(dataController)
         case .autoCategorise:
             AutoCategoriseIntroSheet(screenshot: autoCategoriseScreenshot)
+        case .savings:
+            SavingsIntroSheet(isStill: savingsIntroIsStill)
         case .whatsNew(let releases):
             WhatsNewSheet(releases: releases)
         }
@@ -361,6 +380,7 @@ struct ContentView: View {
             accountsSeen: AccountsIntro.isSeen,
             autoCategoriseSeen: StartupIntro.hasSeenAutoCategorise,
             supportsAutoCategorise: AutoCategorizer.availability != .unsupported,
+            savingsSeen: SavingsIntro.isSeen,
             unseenReleases: WhatsNew.unseenReleases,
             forcedIntro: forcedStartupIntro
         ) {

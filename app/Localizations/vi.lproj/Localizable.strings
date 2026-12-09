@@ -1160,3 +1160,6 @@
 "%@ saved" = "Đã tiết kiệm %@";
 "%@ borrowed" = "Đã vay %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Cả hai bút toán của mọi giao dịch chuyển tiền và tiền lãi liên quan sẽ bị xóa. Các khoản chi khác sẽ chuyển sang %@.";
+"Goals & Debts" = "Mục tiêu & Khoản nợ";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Tiết kiệm cho một điều gì đó hoặc trả dần một khoản nợ, ngay trong tab Kế hoạch. Tiền được chuyển vào bằng chuyển khoản, nên không bao giờ bị tính là chi tiêu.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Mục tiêu đầy dần cho đến khi đạt được, và khoản nợ giảm dần cho đến khi trả xong.";

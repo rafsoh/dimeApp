@@ -1157,3 +1157,6 @@
 "%@ saved" = "%@ സമ്പാദിച്ചു";
 "%@ borrowed" = "വായ്പയെടുത്തത് %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "എല്ലാ കൈമാറ്റങ്ങളുടെയും ഇരുവശത്തെയും രേഖകളും ബന്ധപ്പെട്ട പലിശയും നീക്കം ചെയ്യും. മറ്റ് ചെലവുകൾ %@ അക്കൗണ്ടിലേക്ക് മാറ്റും.";
+"Goals & Debts" = "ലക്ഷ്യങ്ങൾ & കടങ്ങൾ";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "പ്ലാൻ ടാബിൽ തന്നെ എന്തിനെങ്കിലും വേണ്ടി സമ്പാദിക്കുക അല്ലെങ്കിൽ കടം വീട്ടുക. പണം ട്രാൻസ്ഫർ വഴിയാണ് പോകുന്നത്, അതിനാൽ അത് ഒരിക്കലും ചെലവായി കണക്കാക്കില്ല.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "ലക്ഷ്യം എത്തുന്നതുവരെ നിറയുന്നു, കടം തീരുന്നതുവരെ കുറയുന്നു.";

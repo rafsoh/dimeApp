@@ -1158,3 +1158,6 @@
 "%@ saved" = "已存 %@";
 "%@ borrowed" = "借入 %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "所有转账的转出和转入记录及关联利息都将被删除。其他支出将移至%@。";
+"Goals & Debts" = "目标 & 债务";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "直接在“计划”标签页为某样东西存钱或还清欠款。钱通过转账转入，所以永远不会算作支出。";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "目标会一直填满直到达成，债务会一直减少直到还清。";

@@ -1159,3 +1159,6 @@
 "%@ saved" = "Privarčevano %@";
 "%@ borrowed" = "Izposojeno %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Oba zapisa vseh prenosov in pripadajoče obresti bodo izbrisani. Druge obremenitve bodo prenesene na račun %@.";
+"Goals & Debts" = "Cilji & Dolgovi";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Varčujte za nekaj ali odplačujte dolg, kar na zavihku Načrt. Denar pride tja s prenosom, zato se nikoli ne šteje kot poraba.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cilj se polni, dokler ga ne dosežete, dolg pa se manjša, dokler ni odplačan.";

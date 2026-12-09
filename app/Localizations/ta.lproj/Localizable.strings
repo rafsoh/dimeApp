@@ -1159,3 +1159,6 @@
 "%@ saved" = "%@ சேமிக்கப்பட்டது";
 "%@ borrowed" = "கடன் தொகை %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "அனைத்துப் பரிமாற்றங்களின் இரு பதிவுகளும் அவற்றுடன் தொடர்புடைய வட்டியும் நீக்கப்படும். மற்ற செலவுகள் %@ கணக்கிற்கு மாற்றப்படும்.";
+"Goals & Debts" = "இலக்குகள் & கடன்கள்";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "திட்டம் தாவலிலேயே ஏதாவது ஒன்றுக்காகச் சேமியுங்கள் அல்லது கடனை அடையுங்கள். பணம் பரிமாற்றம் மூலம் செல்வதால், அது ஒருபோதும் செலவாகக் கணக்கிடப்படாது.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "இலக்கு எட்டப்படும் வரை நிரம்புகிறது, கடன் அடைக்கப்படும் வரை குறைகிறது.";

@@ -1158,3 +1158,6 @@
 "%@ saved" = "已存 %@";
 "%@ borrowed" = "借入 %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "所有轉帳的轉出與轉入紀錄及關聯利息都將刪除。其他支出將移至%@。";
+"Goals & Debts" = "目標 & 債務";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "直接在「計畫」分頁為某樣東西存錢或還清欠款。錢透過轉帳轉入，所以永遠不會算作支出。";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "目標會一直填滿直到達成，債務會一直減少直到還清。";

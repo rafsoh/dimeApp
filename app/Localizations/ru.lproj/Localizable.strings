@@ -1162,3 +1162,6 @@
 "%@ saved" = "Накоплено %@";
 "%@ borrowed" = "Взято в долг %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Обе записи каждого перевода и связанные проценты будут удалены. Прочие расходы перейдут на счёт %@.";
+"Goals & Debts" = "Цели & Долги";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Копите на что-нибудь или гасите долг прямо на вкладке «План». Деньги поступают переводом, поэтому никогда не считаются расходами.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Цель заполняется, пока не будет достигнута, а долг уменьшается, пока не будет погашен.";

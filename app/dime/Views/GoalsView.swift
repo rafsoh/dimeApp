@@ -1759,3 +1759,342 @@ struct AccountConversionSheet: View {
         }
     }
 }
+
+// MARK: - Announcement
+
+/// Introduces goals and debts, once, to people updating to 3.2. New installs skip it, like the other intros.
+enum SavingsIntro {
+    private static let seenKey = "savingsIntroSeen"
+
+    private static var defaults: UserDefaults {
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime") ?? .standard
+    }
+
+    static var isSeen: Bool {
+        defaults.bool(forKey: seenKey)
+    }
+
+    static func markSeen() {
+        defaults.set(true, forKey: seenKey)
+    }
+
+    /// Posted by the sheet's Get Started button. Home switches to the Goals page of the Plan tab.
+    static let showGoals = Notification.Name("SavingsIntro.showGoals")
+}
+
+/// A half sheet like Auto-Categorise's: what goals and debts are, a goal and a debt that fill and go down on a
+/// loop, and Get Started, which closes it on the Goals page of the Plan tab.
+struct SavingsIntroSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    /// Holds the finished frame instead of playing the loop, for screenshots.
+    var isStill = false
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                Text("Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending.")
+                    .font(.app(.body))
+                    .foregroundColor(Color.PrimaryText.opacity(0.72))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                SavingsIntroPreview(isStill: isStill)
+            }
+            .frame(maxWidth: 440)
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .bottomBar {
+            Button(action: getStarted) {
+                Text("Get Started")
+                    .font(.app(.body, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .lineLimit(1)
+                    .foregroundColor(Color.PrimaryBackground)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(Color.PrimaryText, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: 440)
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity)
+        }
+        .tabHeader {
+            HStack(spacing: 8) {
+                GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
+                    dismiss()
+                }
+                .hiddenInSideBar()
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: 8) {
+                    NewBadge()
+
+                    CategoryEditorTitle(title: "Goals & Debts")
+                        .multilineTextAlignment(.center)
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+
+                Spacer(minLength: 0)
+
+                Color.clear
+                    .frame(width: 44, height: 1)
+                    .accessibilityHidden(true)
+                    .hiddenInSideBar()
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+        }
+        .sheetBackground()
+        .sideBarSheet {
+            SideBarCloseItem { dismiss() }
+        }
+    }
+
+    private func getStarted() {
+        dismiss()
+        NotificationCenter.default.post(name: SavingsIntro.showGoals, object: nil)
+    }
+}
+
+/// A sample goal and debt, side by side like on the Plan tab. Transfers drop into the goal until it's reached, and
+/// payments into the debt until it's paid off; then it starts over.
+struct SavingsIntroPreview: View {
+    let isStill: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var started = Date()
+
+    private let formatter = BudgetFormatter.current
+
+    private static let loop: TimeInterval = 15
+    private static let goalTarget: Double = 3000
+    private static let goalStep: Double = 500
+    private static let debtBorrowed: Double = 1200
+    private static let debtStep: Double = 300
+
+    /// Where the loop is, worked out from the seconds into it, so a frame can be drawn for any moment.
+    private struct Frame {
+        let saved: Double
+        let owed: Double
+        let goalPill: Pill
+        let debtPill: Pill
+        let goalBump: Double
+        let debtBump: Double
+        /// Seconds since the goal was reached or the debt paid off; negative before then.
+        let goalDone: Double
+        let debtDone: Double
+        let opacity: Double
+
+        struct Pill {
+            var opacity: Double = 0
+            var offset: Double = 0
+            var scale: Double = 0.85
+        }
+
+        /// Two rounds of a transfer and then a payment, six seconds each, then both stay done before fading out.
+        init(seconds c: Double) {
+            func clamp(_ x: Double) -> Double { min(max(x, 0), 1) }
+            func ease(_ x: Double) -> Double {
+                let x = clamp(x)
+                return x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2
+            }
+            func bump(_ x: Double) -> Double { 1 + 0.025 * sin(.pi * clamp(x)) }
+
+            let round = min(2, floor(c / 6))
+            let s = c - 6 * round
+            let isPlaying = round < 2
+
+            func pill(startingAt start: Double) -> Pill {
+                guard isPlaying else { return Pill() }
+                let x = s - start
+                let opacity: Double = x < 0.3 ? 0 : x < 0.7 ? (x - 0.3) / 0.4 : x < 1 ? 1 : 1 - clamp((x - 1) / 0.5)
+                let scale: Double = x < 1 ? 0.85 + 0.15 * clamp((x - 0.3) / 0.4) : 1 - 0.3 * clamp((x - 1) / 0.5)
+                return Pill(opacity: opacity, offset: 22 * clamp((x - 1) / 0.5), scale: scale)
+            }
+
+            let goalProgress = isPlaying ? ease((s - 1) / 1.2) : 0
+            let debtProgress = isPlaying ? ease((s - 4) / 1.2) : 0
+
+            saved = 2000 + SavingsIntroPreview.goalStep * (round + goalProgress)
+            owed = max(0, 600 - SavingsIntroPreview.debtStep * (round + debtProgress))
+            goalPill = pill(startingAt: 0)
+            debtPill = pill(startingAt: 3)
+            goalBump = isPlaying ? bump((s - 1.4) / 0.5) : 1
+            debtBump = isPlaying ? bump((s - 4.4) / 0.5) : 1
+            goalDone = c - 8.2
+            debtDone = c - 11.2
+            opacity = c < 0.3 ? c / 0.3 : c > 14.4 ? clamp((SavingsIntroPreview.loop - c) / 0.6) : 1
+        }
+
+        /// The finished frame, without the fade.
+        static let still = Frame(seconds: 13)
+    }
+
+    var body: some View {
+        Group {
+            if isStill || reduceMotion {
+                preview(.still, isStill: true)
+            } else {
+                TimelineView(.animation) { timeline in
+                    let elapsed = max(0, timeline.date.timeIntervalSince(started))
+                    preview(Frame(seconds: elapsed.truncatingRemainder(dividingBy: Self.loop)), isStill: false)
+                }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("A goal fills up until it's reached, and a debt goes down until it's paid off.")
+    }
+
+    private func preview(_ frame: Frame, isStill: Bool) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            column(pill: "+" + formatter.whole(Self.goalStep), frame.goalPill) {
+                tile(
+                    name: String(localized: "Holiday"),
+                    symbol: "airplane",
+                    amount: frame.saved.rounded(),
+                    status: String(localized: "of \(formatter.whole(Self.goalTarget)) saved"),
+                    share: frame.saved / Self.goalTarget,
+                    colour: Color.IncomeGreen,
+                    done: frame.saved >= Self.goalTarget - 0.5 ? (isStill ? 10 : frame.goalDone) : nil
+                )
+                .scaleEffect(frame.goalBump)
+            }
+
+            column(pill: "−" + formatter.whole(Self.debtStep), frame.debtPill) {
+                tile(
+                    name: String(localized: "Credit Card"),
+                    symbol: "creditcard",
+                    amount: frame.owed.rounded(),
+                    status: debtStatus(owed: frame.owed),
+                    share: (Self.debtBorrowed - frame.owed) / Self.debtBorrowed,
+                    colour: Color.PrimaryText,
+                    done: frame.owed <= 0.5 ? (isStill ? 10 : frame.debtDone) : nil
+                )
+                .scaleEffect(frame.debtBump)
+            }
+        }
+        .opacity(isStill ? 1 : frame.opacity)
+    }
+
+    /// A tile with the pill that drops into it above.
+    private func column<Tile: View>(pill: String, _ state: Frame.Pill, @ViewBuilder tile: () -> Tile) -> some View {
+        VStack(spacing: 0) {
+            Text(pill)
+                .font(.app(.subheadline, weight: .bold))
+                .foregroundColor(Color.PrimaryBackground)
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .background(Color.PrimaryText, in: Capsule())
+                .scaleEffect(state.scale)
+                .offset(y: state.offset)
+                .opacity(state.opacity)
+                .frame(height: 34, alignment: .top)
+                .zIndex(1)
+
+            tile()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Laid out like `SavingsTile`.
+    private func tile(name: String, symbol: String, amount: Double, status: String, share: Double, colour: Color, done: Double?) -> some View {
+        InsightsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Image(systemName: symbol)
+                        .font(.app(.body, weight: .semibold))
+                        .foregroundColor(Color.SubtitleText)
+
+                    Text(name)
+                        .font(.app(.body, weight: .semibold))
+                        .foregroundColor(Color.PrimaryText)
+                        .lineLimit(1)
+
+                    Spacer(minLength: 4)
+
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.app(.subheadline, weight: .semibold))
+                        .foregroundColor(Color.IncomeGreen)
+                        .scaleEffect(CGFloat(done.map(Self.pop) ?? 0))
+                        .overlay {
+                            if let done, done >= 0, done < 0.9 {
+                                sparks(since: done)
+                            }
+                        }
+                }
+
+                BudgetAmountText(amount: amount, font: .app(.title, weight: .semibold), formatter: formatter)
+                    .padding(.top, 10)
+
+                Text(status)
+                    .font(.app(.subheadline, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                BudgetMeter(share: min(max(share, 0), 1), colour: colour, tick: nil, height: 14)
+                    .padding(.top, 12)
+            }
+            .padding(EdgeInsets(top: 14, leading: 14, bottom: 16, trailing: 14))
+        }
+    }
+
+    /// A springy scale from 0 to 1 over the second after `since` reaches 0.
+    private static func pop(_ since: Double) -> Double {
+        guard since >= 0 else { return 0 }
+        guard since < 1.2 else { return 1 }
+        return 1 - exp(-7 * since) * cos(11 * since)
+    }
+
+    /// Dots that burst out of the tick as it appears.
+    private func sparks(since: Double) -> some View {
+        let progress = min(max(since / 0.9, 0), 1)
+
+        return ZStack {
+            ForEach(0 ..< 8, id: \.self) { index in
+                let angle = Double(index) * .pi / 4 + 0.3
+                let radius = 6 + 28 * progress
+                Circle()
+                    .fill(index.isMultiple(of: 2) ? Color.PrimaryText : Color.IncomeGreen)
+                    .frame(width: 6, height: 6)
+                    .offset(x: cos(angle) * radius, y: sin(angle) * radius)
+            }
+        }
+        .opacity(1 - progress)
+        .allowsHitTesting(false)
+    }
+
+    /// Paying the step each month, it's paid off a month after each payment left.
+    private func debtStatus(owed: Double) -> String {
+        guard owed > 0.5 else { return String(localized: "Paid off") }
+        let months = owed >= Self.debtStep * 1.5 ? 2 : 1
+        let payoff = Calendar.current.date(byAdding: .month, value: months, to: started) ?? started
+        let date = payoff.formatted(.dateTime.month(.abbreviated).year())
+        return String(localized: "left till \(date)")
+    }
+}

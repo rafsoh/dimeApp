@@ -1160,3 +1160,6 @@
 "%@ saved" = "Αποταμιεύτηκε %@";
 "%@ borrowed" = "Δανεισμός: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Θα διαγραφούν και οι δύο εγγραφές κάθε μεταφοράς και οι σχετικοί τόκοι. Οι άλλες χρεώσεις θα μεταφερθούν στον λογαριασμό %@.";
+"Goals & Debts" = "Στόχοι & Χρέη";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Αποταμιεύστε για κάτι ή ξεπληρώστε κάτι, κατευθείαν στην καρτέλα Σχέδιο. Τα χρήματα μπαίνουν με μεταφορά, οπότε δεν μετρούν ποτέ ως έξοδα.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ένας στόχος γεμίζει μέχρι να επιτευχθεί και ένα χρέος μειώνεται μέχρι να εξοφληθεί.";

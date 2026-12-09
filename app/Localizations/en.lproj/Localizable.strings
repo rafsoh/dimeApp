@@ -1160,3 +1160,6 @@
 "%@ saved" = "%@ saved";
 "%@ borrowed" = "%@ borrowed";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Both sides of all transfers and their linked interest are deleted. Other charges move to %@.";
+"Goals & Debts" = "Goals & Debts";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending.";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "A goal fills up until it's reached, and a debt goes down until it's paid off.";

@@ -1158,3 +1158,6 @@
 "%@ saved" = "%@貯蓄済み";
 "%@ borrowed" = "借入額 %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "すべての振替の出金・入金記録と、それに紐づく利息が削除されます。その他の支出は%@に移されます。";
+"Goals & Debts" = "目標 & 借金";
+"Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "プランタブで、何かのために貯金したり借金を返したりできます。お金は振替で移すので、支出には含まれません。";
+"A goal fills up until it's reached, and a debt goes down until it's paid off." = "目標は達成するまで貯まり、借金は完済するまで減っていきます。";
