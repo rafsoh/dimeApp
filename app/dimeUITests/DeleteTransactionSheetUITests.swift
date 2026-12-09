@@ -20,7 +20,9 @@ final class DeleteTransactionSheetUITests: XCTestCase {
     private func launch(_ extraArguments: [String] = []) {
         app = XCUIApplication()
         // A seeded in-memory store (see DemoDataset), and the count of transaction sheets shown (UITestProbe).
-        app.launchArguments = ["-demoData", "minimal", "-uiTestProbe"] + extraArguments
+        // The first test on a fresh simulator is Dime's first launch, whose welcome flow would cover the screen:
+        // the regular iPhone's UI tests run on one that nothing has opened Dime on yet.
+        app.launchArguments = ["-demoData", "minimal", "-uiTestProbe", "-skipOnboarding"] + extraArguments
         app.launch()
     }
 
@@ -75,10 +77,9 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         }
     }
 
-    /// Waits for `-insightsScroll largest` to bring the row into view, clear of the bars. Swipes alone weren't
-    /// enough: on a regular iPhone, six of them left the Largest expenses card at the bottom of the screen with its
-    /// rows below it. If the row still isn't clear, it drags the page in its margin, beside `card`, outside the
-    /// cards' buttons, a little at a time so the row can't be skipped over.
+    /// Waits for `-insightsScroll largest` to bring the row into view, clear of the bars, rather than swiping a
+    /// set number of times. If the row still isn't clear, it drags the page in its margin, beside `card`, outside
+    /// the cards' buttons, a little at a time so the row can't be skipped over.
     private func scroll(toRow note: String, beside card: XCUIElement) -> Bool {
         let end = Date().addingTimeInterval(10)
         while !isClearlyVisible(note), Date() < end {
@@ -185,6 +186,9 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         }
         let scrolled = scroll(toRow: "Ramen", beside: card)
         log("Largest expenses card at \(card.frame); Ramen clear of the bars: \(scrolled)")
+        if !scrolled {
+            logScreen()
+        }
         deleteFromSheet("Ramen")
     }
 

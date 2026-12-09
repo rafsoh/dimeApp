@@ -255,6 +255,12 @@ struct ContentView: View {
             }
 
             #if DEBUG
+            // UI tests start on a fresh simulator, where the welcome flow would cover the screen they test. The
+            // first launch still sets everything else up as usual.
+            if ProcessInfo.processInfo.arguments.contains("-skipOnboarding") {
+                showIntro = false
+            }
+
             // Force the welcome flow at the page given by `-onboarding welcome|categories|accounts`.
             if ProcessInfo.processInfo.arguments.contains("-onboarding") {
                 showIntro = true
