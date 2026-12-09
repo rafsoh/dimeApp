@@ -152,13 +152,19 @@ struct InsightsView: View {
                     }
                     #if DEBUG
                     .onAppear {
-                        // `-insightsScroll accounts` brings the accounts card into view, and `-insightsScroll setAside`
-                        // the goals card, for screenshots.
+                        // `-insightsScroll accounts` brings the accounts card into view, `-insightsScroll setAside`
+                        // the goals card, for screenshots, and `-insightsScroll largest` the Largest expenses card, for
+                        // the UI tests. It scrolls again a little later in case the dashboard wasn't there yet on a
+                        // slow simulator; scrolling to where it already is doesn't move it.
                         let arguments = ProcessInfo.processInfo.arguments
                         if let index = arguments.firstIndex(of: "-insightsScroll") {
-                            let target = index + 1 < arguments.count && arguments[index + 1] == "setAside" ? InsightsDashboard.setAsideCardID : InsightsDashboard.accountsCardID
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                scroller.scrollTo(target, anchor: .center)
+                            let name = index + 1 < arguments.count ? arguments[index + 1] : ""
+                            let targets = ["setAside": InsightsDashboard.setAsideCardID, "largest": InsightsDashboard.largestCardID]
+                            let target = targets[name] ?? InsightsDashboard.accountsCardID
+                            for delay in [1.5, 4] {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                                    scroller.scrollTo(target, anchor: .center)
+                                }
                             }
                         }
                     }
@@ -1124,6 +1130,7 @@ struct InsightsDashboard: View {
 
     static let accountsCardID = "accountsCard"
     static let setAsideCardID = "setAsideCard"
+    static let largestCardID = "largestCard"
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1197,6 +1204,7 @@ struct InsightsDashboard: View {
 
             if !largest.isEmpty {
                 largestCard
+                    .id(Self.largestCardID)
             }
 
             if !showsIncome, !recurring.isEmpty {

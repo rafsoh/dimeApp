@@ -61,23 +61,48 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         XCTAssertNil(visibleRow(note, timeout: 0), "\(note) is still listed after deleting", file: file, line: line)
     }
 
-    /// Scrolls the Insights tab's Largest expenses card into view, and waits for the scrolling to stop:
-    /// a tap while the page still glides only stops it.
-    private func largestExpensesCard() -> XCUIElement? {
-        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Largest expenses")).firstMatch
-        guard card.waitForExistence(timeout: 15) else { return nil }
-        for _ in 0 ..< 6 where !card.isHittable || card.frame.maxY > app.frame.maxY - 120 {
-            app.swipeUp(velocity: .slow)
+    /// The Insights tab's Largest expenses card.
+    private var largestExpensesCard: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Largest expenses")).firstMatch
+    }
+
+    /// Whether the row is on screen clear of the header and of the floating bars at the bottom, where a tap would
+    /// land on them instead.
+    private func isClearlyVisible(_ note: String) -> Bool {
+        let bottom = app.frame.maxY - 160
+        return rows(note).allElementsBoundByIndex.contains { row in
+            row.isHittable && row.frame.minY > 120 && row.frame.maxY < bottom
+        }
+    }
+
+    /// Waits for `-insightsScroll largest` to bring the row into view, clear of the bars. Swipes alone weren't
+    /// enough: on a regular iPhone, six of them left the Largest expenses card at the bottom of the screen with its
+    /// rows below it. If the row still isn't clear, it drags the page in its margin, beside `card`, outside the
+    /// cards' buttons, a little at a time so the row can't be skipped over.
+    private func scroll(toRow note: String, beside card: XCUIElement) -> Bool {
+        let end = Date().addingTimeInterval(10)
+        while !isClearlyVisible(note), Date() < end {
+            Thread.sleep(forTimeInterval: 0.5)
         }
 
+        let height = app.frame.height
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let x = max(4, card.frame.minX / 2)
+        for _ in 0 ..< 12 where !isClearlyVisible(note) {
+            log("Dragging the page: Largest expenses card at \(card.frame)")
+            let start = origin.withOffset(CGVector(dx: x, dy: height * 0.7))
+            start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: height * 0.4)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+
+        // A tap while the page still moves only stops it.
         var frame = card.frame
         for _ in 0 ..< 10 {
-            Thread.sleep(forTimeInterval: 0.5)
+            Thread.sleep(forTimeInterval: 0.3)
             let now = card.frame
             if now == frame { break }
             frame = now
         }
-        return card
+        return isClearlyVisible(note)
     }
 
     private func deleteFromSheet(opening open: () -> Void, file: StaticString = #filePath, line: UInt = #line) {
@@ -150,14 +175,16 @@ final class DeleteTransactionSheetUITests: XCTestCase {
     }
 
     func testDeletingFromInsightsClosesTheSheetOnce() {
-        launch(["-insightsTab"])
-        // Scrolls the Largest expenses card into view; its rows are elements of their own inside it.
-        guard let card = largestExpensesCard() else {
+        launch(["-insightsTab", "-insightsScroll", "largest"])
+        // The Largest expenses card's rows are elements of their own inside it.
+        let card = largestExpensesCard
+        guard card.waitForExistence(timeout: 15) else {
             XCTFail("There's no Largest expenses card")
             logScreen()
             return
         }
-        log("Largest expenses card at \(card.frame)")
+        let scrolled = scroll(toRow: "Ramen", beside: card)
+        log("Largest expenses card at \(card.frame); Ramen clear of the bars: \(scrolled)")
         deleteFromSheet("Ramen")
     }
 
