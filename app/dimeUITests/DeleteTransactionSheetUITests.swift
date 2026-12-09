@@ -54,6 +54,12 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         return Int(label.label)
     }
 
+    /// A UITestProbeLabel value, if it's on screen.
+    private func probe(_ identifier: String) -> String? {
+        let label = app.staticTexts[identifier].firstMatch
+        return label.exists ? label.label : nil
+    }
+
     /// Opens the row's sheet, deletes the transaction from it, and checks the sheet closed once and stayed closed.
     private func deleteFromSheet(_ note: String, file: StaticString = #filePath, line: UInt = #line) {
         guard let transaction = visibleRow(note, timeout: 15) else {
@@ -66,15 +72,9 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         XCTAssertNil(visibleRow(note, timeout: 0), "\(note) is still listed after deleting", file: file, line: line)
     }
 
-    /// Waits for the app to have been up two seconds and for the row to stay where it is. The Log's first tap,
-    /// as soon as its row could be hit after launch, sometimes opened nothing on the runners, while later taps
-    /// and the Insights test's, which waits for its scroll, always did.
+    /// Waits for the row to stay where it is, so the tap lands on it. There's deliberately no wait for the app to
+    /// have been up a while: a tap right after launch used to open nothing now and then.
     private func settle(_ row: XCUIElement) {
-        let wait = 2 - Date().timeIntervalSince(launchedAt)
-        if wait > 0 {
-            Thread.sleep(forTimeInterval: wait)
-        }
-
         var frame = row.frame
         for _ in 0 ..< 10 {
             Thread.sleep(forTimeInterval: 0.3)
@@ -129,13 +129,18 @@ final class DeleteTransactionSheetUITests: XCTestCase {
 
     private func deleteFromSheet(opening open: () -> Void, file: StaticString = #filePath, line: UInt = #line) {
         let before = sheetAppearances ?? 0
+        let rowTapsBefore = probe("transactionRowTaps").flatMap { Int($0) }
 
         let tappedAfter = Date().timeIntervalSince(launchedAt)
         open()
-        // The runners' simulators can take seconds to answer; a sheet that never opens still fails.
+        // The runners' simulators can take seconds to answer; a sheet that never opens still fails. A tap used to
+        // open nothing now and then (the row got the tap, but the sheet never showed), so say which half failed.
         guard deleteButton.waitForExistence(timeout: 10) else {
             XCTFail("The transaction sheet didn't open", file: file, line: line)
-            log(String(format: "tapped %.1fs after launch; sheets shown %ld -> %@", tappedAfter, before, sheetAppearances.map(String.init) ?? "unreadable"))
+            // Row taps tells whether the row's tap gesture answered; the sheet's item, whether it was then set.
+            let taps = "row taps \(rowTapsBefore.map(String.init) ?? "?") -> \(probe("transactionRowTaps") ?? "unreadable")"
+            let item = "sheet item \(probe("transactionToEdit") ?? "unreadable")"
+            log(String(format: "tapped %.1fs after launch; sheets shown %ld -> %@ (%@, %@)", tappedAfter, before, sheetAppearances.map(String.init) ?? "unreadable", taps, item))
             logScreen()
             return
         }

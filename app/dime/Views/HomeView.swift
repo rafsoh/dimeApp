@@ -26,7 +26,13 @@ extension Binding where Value == Transaction? {
 }
 
 class OverallTransactionManager: ObservableObject {
-    @Published var toEdit: Transaction?
+    @Published var toEdit: Transaction? {
+        didSet {
+            #if DEBUG
+            UITestProbe.transactionToEditChanged(from: oldValue, to: toEdit)
+            #endif
+        }
+    }
     @Published var toDelete: Transaction?
     @Published var showPopup: Bool = false
     @Published var future: Bool = false
@@ -311,7 +317,7 @@ struct HomeView: View {
         #if DEBUG
         .overlay(alignment: .topLeading) {
             if UITestProbe.isEnabled {
-                UITestProbeLabel()
+                UITestProbeLabel(editPending: transactionManager.toEdit != nil)
                     .padding(.leading, 4)
             }
         }
