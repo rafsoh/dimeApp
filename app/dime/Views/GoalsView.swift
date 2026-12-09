@@ -410,7 +410,7 @@ struct SavingsDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .sheet(item: $sheetManager.toEdit, onDismiss: {
+        .sheet(item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)

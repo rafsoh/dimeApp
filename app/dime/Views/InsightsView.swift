@@ -228,7 +228,7 @@ struct InsightsView: View {
             }
         }
         .onAppear {
-            // `-insightsSheet category|categories|accounts|account|cashFlow|recurring` opens that sheet, for screenshots.
+            // `-insightsSheet category|categories|accounts|account|cashFlow|recurring|largest` opens that sheet, for screenshots and UI tests.
             let arguments = ProcessInfo.processInfo.arguments
 
             // `-insightsSide spent|income|transfers` picks the top row's card (`-insightsIncome` is income),
@@ -266,6 +266,8 @@ struct InsightsView: View {
                 route = .cashFlow
             } else if value == "recurring" {
                 route = .recurring
+            } else if value == "largest" {
+                route = .largest(income: income)
             } else if value == "accounts" {
                 route = .allAccounts
             } else if value == "account" {
@@ -4366,7 +4368,7 @@ struct InsightsDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .diagnosedSheet("insightsEditTransaction", item: $sheetManager.toEdit, onDismiss: {
+        .diagnosedSheet("insightsEditTransaction", item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
@@ -4378,6 +4380,15 @@ struct InsightsDetailSheet: View {
         .sideBarSheet {
             SideBarCloseItem(isBack: path.count > 1) { goBack() }
         }
+        #if DEBUG
+        .overlay(alignment: .bottomLeading) {
+            // HomeView's count is under this sheet; UI tests read this one while it's open.
+            if UITestProbe.isEnabled {
+                UITestProbeLabel()
+                    .padding(.leading, 4)
+            }
+        }
+        #endif
     }
 
     func goBack() {
