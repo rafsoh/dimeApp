@@ -1840,7 +1840,10 @@ struct SingleTransactionView: View {
                 #if DEBUG
                 UITestProbe.rowTapped()
                 #endif
-                transactionManager.toEdit = transaction
+                // Once the touch is done with: asked for while it ends, the sheet sometimes never showed.
+                DispatchQueue.main.async {
+                    transactionManager.toEdit = transaction
+                }
             }
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 8, pressing: { pressing in
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
