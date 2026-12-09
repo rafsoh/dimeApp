@@ -536,6 +536,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Sus transacciones y plantillas de añadido rápido pasan a «%@». No se elimina nada más.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Sus transacciones y plantillas de añadido rápido pasan a «%1$@». Sus transferencias con «%2$@» se eliminan, ya que ambos lados serían «%3$@».";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Las transacciones sin otra cuenta están en «%@». Puedes cambiar el nombre de «%@», pero no eliminarla.";
+"Can't Delete %@" = "No se puede eliminar «%@»";
 "Only %@" = "Solo %@";
 "%lld accounts" = "%lld cuentas";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Cambiar qué cuentas cuentan borra el %@ arrastrado hasta ahora. El arrastre empieza de nuevo desde este periodo.";

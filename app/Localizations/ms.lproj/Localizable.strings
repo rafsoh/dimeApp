@@ -620,6 +620,7 @@
 "Time frame" = "Jangka masa";
 "To" = "Ke";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Transaksi yang tiada dalam akaun lain berada dalam %1$@. Anda boleh menamakan semula %2$@, tetapi tidak boleh memadamnya.";
+"Can't Delete %@" = "Tidak Boleh Memadam %@";
 "Transfer" = "Pindahan";
 "Turn on Apple Intelligence in the Settings app to have it pick a category for transactions you log with a note but no category." = "Hidupkan Apple Intelligence dalam app Seting supaya ia memilih kategori untuk transaksi yang anda log dengan nota tetapi tanpa kategori.";
 "Type" = "Jenis";

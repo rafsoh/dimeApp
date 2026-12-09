@@ -550,6 +550,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "העסקאות ותבניות Quick Add עוברות אל %@. שום דבר אחר לא נמחק.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "העסקאות ותבניות Quick Add עוברות אל %1$@. ההעברות עם %2$@ נמחקות, כי שני הצדדים יהיו %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "עסקאות שלא נמצאות בחשבון אחר נמצאות ב-%@. אפשר לשנות את השם של %@, אבל לא למחוק אותו.";
+"Can't Delete %@" = "אי אפשר למחוק את %@";
 "Only %@" = "רק %@";
 "%lld accounts" = "%lld חשבונות";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "שינוי החשבונות שנספרים מוחק את ה%@ מתקופות קודמות. הגלגול מתחיל מחדש מהתקופה הזו.";

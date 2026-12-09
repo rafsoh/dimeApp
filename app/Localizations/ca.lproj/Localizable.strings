@@ -551,6 +551,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Les transaccions i les plantilles de Quick Add passen a %@. No s'elimina res més.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Les transaccions i les plantilles de Quick Add passen a %1$@. Les transferències amb %2$@ s'eliminen, perquè els dos costats serien %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Les transaccions que no són en un altre compte són a %@. Pots canviar el nom de %@, però no eliminar-lo.";
+"Can't Delete %@" = "No es pot eliminar %@";
 "Only %@" = "Només %@";
 "%lld accounts" = "%lld comptes";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Si canvies quins comptes compten, s'esborra el %@ dels períodes anteriors. El traspàs torna a començar en aquest període.";

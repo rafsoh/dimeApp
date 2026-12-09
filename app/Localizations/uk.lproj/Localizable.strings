@@ -551,6 +551,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Його транзакції та шаблони швидкого додавання перейдуть до %@. Більше нічого не видаляється.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Його транзакції та шаблони швидкого додавання перейдуть до %1$@. Перекази з %2$@ буде видалено, бо обидві сторони стали б %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Транзакції без іншого рахунку лежать у %@. %@ можна перейменувати, але не видалити.";
+"Can't Delete %@" = "%@ не можна видалити";
 "Only %@" = "Лише %@";
 "%lld accounts" = "%lld рахунків";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Зміна рахунків, які враховуються, скидає %@ з попередніх періодів. Перенесення знову почнеться з цього періоду.";

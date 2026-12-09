@@ -551,6 +551,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "تنتقل عملياته وقوالب Quick Add إلى %@. لا يُحذف شيء آخر.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "تنتقل عملياته وقوالب Quick Add إلى %1$@. وتُحذف تحويلاته مع %2$@ لأن الطرفين سيصبحان %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "العمليات خارج أي حساب آخر موجودة في %@. يمكنك إعادة تسمية %@، لكن لا حذفه.";
+"Can't Delete %@" = "لا يمكن حذف %@";
 "Only %@" = "%@ فقط";
 "%lld accounts" = "%lld حسابات";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "تغيير الحسابات المحتسبة يمسح %@ من الفترات السابقة. يبدأ الترحيل من جديد من هذه الفترة.";

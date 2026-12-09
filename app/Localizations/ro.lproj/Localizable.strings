@@ -550,6 +550,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Tranzacțiile și șabloanele Quick Add se mută în %@. Nu se șterge nimic altceva.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Tranzacțiile și șabloanele Quick Add se mută în %1$@. Transferurile cu %2$@ se șterg, pentru că ambele părți ar fi %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Tranzacțiile care nu sunt în alt cont sunt în %@. Poți redenumi %@, dar nu îl poți șterge.";
+"Can't Delete %@" = "%@ nu poate fi șters";
 "Only %@" = "Doar %@";
 "%lld accounts" = "%lld conturi";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Dacă schimbi conturile care contează, se șterge %@ din perioadele anterioare. Reportul o ia de la capăt din perioada asta.";

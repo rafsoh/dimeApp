@@ -550,6 +550,7 @@
 "Its transactions and Quick Add templates move to %@. Nothing else is deleted." = "Dens poster og Quick Add-skabeloner flyttes til %@. Intet andet slettes.";
 "Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@." = "Dens poster og Quick Add-skabeloner flyttes til %1$@. Overførsler med %2$@ slettes, fordi begge sider ville være %3$@.";
 "Transactions not in another account are in %@. You can rename %@, but not delete it." = "Poster, der ikke ligger på en anden konto, ligger på %@. Du kan omdøbe %@, men ikke slette den.";
+"Can't Delete %@" = "%@ kan ikke slettes";
 "Only %@" = "Kun %@";
 "%lld accounts" = "%lld konti";
 "Changing which accounts count clears the %@ from earlier periods. Rollover starts again from this period." = "Hvis du ændrer, hvilke konti der tæller med, nulstilles beløbet fra tidligere perioder (%@). Videreførslen starter forfra fra denne periode.";

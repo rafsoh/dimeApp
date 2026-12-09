@@ -560,6 +560,7 @@ struct AccountsView: View {
     @State private var isReordering = false
     @State private var editing: AccountEditorSheet.Target?
     @State private var toDelete: Account?
+    @State private var showsMainDeleteAlert = false
     @State private var conversion: AccountConversion?
 
     var body: some View {
@@ -689,6 +690,7 @@ struct AccountsView: View {
             .diagnosedSheet("deleteAccount", item: $toDelete) { account in
                 DeleteAccountSheet(account: account, dataController: dataController)
             }
+            .modifier(MainAccountDeleteAlert(isPresented: $showsMainDeleteAlert))
             #if DEBUG
             .onAppear {
                 // Screenshots, removed with the other accounts launch arguments: `-accountEditor new|typed|edit|icons`
@@ -721,6 +723,15 @@ struct AccountsView: View {
                     .moveDisabled(true)
                     .onTapGesture {
                         editing = .edit(.main)
+                    }
+                    // Main can't be deleted, but its row still answers the swipe, with an alert that says why.
+                    .swipeActions(edge: .trailing) {
+                        Button {
+                            showsMainDeleteAlert = true
+                        } label: {
+                            Image(systemName: "trash.fill")
+                        }
+                        .tint(Color.AlertRed)
                     }
                     .swipeActions(edge: .leading) {
                         Button {
@@ -1178,6 +1189,9 @@ struct AccountPickerSheet: View {
     @AppStorage("showCents", store: CurrencyConverter.appGroupDefaults) private var showCents = true
 
     @State private var showEditAccounts = false
+    @State private var editing: AccountEditorSheet.Target?
+    @State private var toDelete: Account?
+    @State private var showsMainDeleteAlert = false
 
     /// Picks one account; with `allowsAll`, nil stands for every account.
     init(title: LocalizedStringKey, selection: Binding<AccountChoice?>, allowsAll: Bool = false, showsBalances: Bool = false) {
@@ -1232,43 +1246,77 @@ struct AccountPickerSheet: View {
     private var content: some View {
         let balances = balancesByAccount
 
-        return ScrollView(showsIndicators: false) {
-            VStack(spacing: 8) {
-                if allowsAll {
-                    row(Text("All Accounts"), symbol: "rectangle.stack", isSelected: isAllSelected) {
-                        selectAll()
-                    }
+        // A list, not a stack, so everyday accounts can be swiped to edit or delete, as in Settings › Accounts.
+        let list = List {
+            gap(8)
+
+            if allowsAll {
+                row(Text("All Accounts"), symbol: "rectangle.stack", isSelected: isAllSelected) {
+                    selectAll()
                 }
+                .pickerListRow()
+            }
 
-                ForEach(choices) { choice in
-                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice), balance: balances[choice]) {
-                        select(choice)
-                    }
+            ForEach(choices) { choice in
+                row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice), balance: balances[choice]) {
+                    select(choice)
                 }
-
-                if !goals.isEmpty {
-                    sectionTitle("Goals")
-
-                    ForEach(goals) { choice in
-                        row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice)) {
-                            select(choice)
-                        }
+                .pickerListRow()
+                .swipeActions(edge: .trailing) {
+                    Button {
+                        delete(choice)
+                    } label: {
+                        Image(systemName: "trash.fill")
                     }
+                    .tint(Color.AlertRed)
                 }
-
-                if !debts.isEmpty {
-                    sectionTitle("Debts")
-
-                    ForEach(debts) { choice in
-                        row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice)) {
-                            select(choice)
-                        }
+                .swipeActions(edge: .leading) {
+                    Button {
+                        editing = .edit(choice)
+                    } label: {
+                        Image(systemName: "pencil")
                     }
+                    .tint(Color("Yellow"))
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 16)
+
+            if !goals.isEmpty {
+                sectionTitle("Goals")
+                    .pickerListRow()
+
+                ForEach(goals) { choice in
+                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice)) {
+                        select(choice)
+                    }
+                    .pickerListRow()
+                }
+            }
+
+            if !debts.isEmpty {
+                sectionTitle("Debts")
+                    .pickerListRow()
+
+                ForEach(debts) { choice in
+                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice)) {
+                        select(choice)
+                    }
+                    .pickerListRow()
+                }
+            }
+
+            gap(12)
+        }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+
+        return Group {
+            if #available(iOS 16.0, *) {
+                list
+                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.hidden)
+            } else {
+                list
+            }
         }
         .tabHeader {
             HStack {
@@ -1299,6 +1347,14 @@ struct AccountPickerSheet: View {
             AccountsView(mode: .picker)
                 .environmentObject(dataController)
         }
+        .diagnosedSheet("editAccount", item: $editing) { target in
+            AccountEditorSheet(target: target)
+                .environmentObject(dataController)
+        }
+        .diagnosedSheet("deleteAccount", item: $toDelete) { account in
+            DeleteAccountSheet(account: account, dataController: dataController)
+        }
+        .modifier(MainAccountDeleteAlert(isPresented: $showsMainDeleteAlert))
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
             ToolbarItem(placement: .topBarTrailing) {
@@ -1308,6 +1364,22 @@ struct AccountPickerSheet: View {
                     Label("Edit Accounts", systemImage: "pencil")
                 }
             }
+        }
+    }
+
+    /// Space above the first row and below the last, which the list can't pad on iOS 15 and 16.
+    private func gap(_ height: CGFloat) -> some View {
+        Color.clear
+            .frame(height: height)
+            .pickerListRow(vertical: 0)
+            .accessibilityHidden(true)
+    }
+
+    private func delete(_ choice: AccountChoice) {
+        if let account = choice.account {
+            toDelete = account
+        } else {
+            showsMainDeleteAlert = true
         }
     }
 
@@ -1404,6 +1476,35 @@ struct AccountPickerSheet: View {
             selection = choice
             dismiss()
         }
+    }
+}
+
+private extension View {
+    /// A picker row in a plain list: no background or separator, and half the old stack's spacing on each side.
+    func pickerListRow(vertical: CGFloat = 4) -> some View {
+        listRowInsets(EdgeInsets(top: vertical, leading: 20, bottom: vertical, trailing: 20))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}
+
+/// Main holds every transaction not in another account, so it can't be deleted. Its row still answers the swipe
+/// to delete, with this alert, so the swipe doesn't seem broken.
+private struct MainAccountDeleteAlert: ViewModifier {
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .alert(Text("Can't Delete \(MainAccount.name)"), isPresented: $isPresented) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Transactions not in another account are in \(MainAccount.name). You can rename \(MainAccount.name), but not delete it.")
+            }
+            .onChange(of: isPresented) { presented in
+                if presented {
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                }
+            }
     }
 }
 
