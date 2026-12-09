@@ -154,17 +154,14 @@ struct InsightsView: View {
                     .onAppear {
                         // `-insightsScroll accounts` brings the accounts card into view, `-insightsScroll setAside`
                         // the goals card, for screenshots, and `-insightsScroll largest` the Largest expenses card, for
-                        // the UI tests. It scrolls again a little later in case the dashboard wasn't there yet on a
-                        // slow simulator; scrolling to where it already is doesn't move it.
+                        // the UI tests. Only once: a second scroll could land on a test's tap and cancel it.
                         let arguments = ProcessInfo.processInfo.arguments
                         if let index = arguments.firstIndex(of: "-insightsScroll") {
                             let name = index + 1 < arguments.count ? arguments[index + 1] : ""
                             let targets = ["setAside": InsightsDashboard.setAsideCardID, "largest": InsightsDashboard.largestCardID]
                             let target = targets[name] ?? InsightsDashboard.accountsCardID
-                            for delay in [1.5, 4] {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                                    scroller.scrollTo(target, anchor: .center)
-                                }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                scroller.scrollTo(target, anchor: .center)
                             }
                         }
                     }

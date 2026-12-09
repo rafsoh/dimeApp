@@ -110,7 +110,8 @@ final class DeleteTransactionSheetUITests: XCTestCase {
         let before = sheetAppearances ?? 0
 
         open()
-        guard deleteButton.waitForExistence(timeout: 5) else {
+        // The runners' simulators can take seconds to answer; a sheet that never opens still fails.
+        guard deleteButton.waitForExistence(timeout: 10) else {
             XCTFail("The transaction sheet didn't open", file: file, line: line)
             logScreen()
             return
