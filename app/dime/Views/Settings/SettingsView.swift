@@ -660,6 +660,10 @@ struct TipJarSheet: View {
   var bottomCaption: Text {
     if unlockManager.failedTransaction {
       return Text("Tip failed to go through, please try again!")
+    } else if unlockManager.pendingTransaction {
+      return Text("Your tip is waiting for approval. Thank you!")
+    } else if !unlockManager.canMakePayments {
+      return Text("Purchases are turned off on this device.")
     } else if unlockManager.purchaseCount > 0 {
       return Text("Thanks a million, \(Image(systemName: "heart.fill")) Rafael")
     } else {
@@ -706,7 +710,7 @@ struct TipJarSheet: View {
             .frame(height: 170)
         case .loaded:
           VStack(spacing: 10) {
-            ForEach(sortedProducts, id: \.self) { product in
+            ForEach(unlockManager.loadedProducts, id: \.id) { product in
               TipOptionButton(product: product)
             }
 
@@ -716,6 +720,7 @@ struct TipJarSheet: View {
               .frame(maxWidth: .infinity)
               .padding(.top, 10)
               .animation(.easeInOut, value: unlockManager.failedTransaction)
+              .animation(.easeInOut, value: unlockManager.pendingTransaction)
           }
         }
       }
@@ -750,17 +755,15 @@ struct TipJarSheet: View {
       SideBarCloseItem { dismiss() }
     }
   }
-
-  var sortedProducts: [SKProduct] {
-    unlockManager.loadedProducts.sorted {
-      $0.price.doubleValue < $1.price.doubleValue
-    }
-  }
 }
 
 private struct TipOptionButton: View {
   @EnvironmentObject var unlockManager: UnlockManager
-  let product: SKProduct
+  let product: Product
+
+  var isPurchasing: Bool {
+    unlockManager.purchaseState == .purchasing(product.id)
+  }
 
   var body: some View {
     Button {
@@ -774,12 +777,20 @@ private struct TipOptionButton: View {
 
         Spacer(minLength: 12)
 
-        Text(product.localizedPrice)
-          .monospacedDigit()
-          .foregroundColor(Color.LightIcon)
-          .padding(.horizontal, 14)
-          .frame(height: 36)
-          .background(Color.DarkBackground, in: Capsule())
+        Group {
+          if isPurchasing {
+            ProgressView()
+              .tint(Color.LightIcon)
+          } else {
+            Text(product.displayPrice)
+              .monospacedDigit()
+          }
+        }
+        .foregroundColor(Color.LightIcon)
+        .padding(.horizontal, 14)
+        .frame(minWidth: 64)
+        .frame(height: 36)
+        .background(Color.DarkBackground, in: Capsule())
       }
       .font(.app(.body, weight: .semibold))
       .padding(.leading, 18)
@@ -789,7 +800,9 @@ private struct TipOptionButton: View {
     }
     .buttonStyle(.plain)
     .glassBackground(in: Capsule(), tint: Color.glassTint)
-    .accessibilityLabel(Text("\(title), \(product.localizedPrice)"))
+    .disabled(unlockManager.purchaseState != .idle)
+    .opacity(unlockManager.purchaseState != .idle && !isPurchasing ? 0.5 : 1)
+    .accessibilityLabel(Text("\(title), \(product.displayPrice)"))
   }
 
   var title: String {
@@ -801,7 +814,7 @@ private struct TipOptionButton: View {
     case "com.rafaelsoh.dime.largetip":
       return String(localized: "🍕 Pizza-Sized Tip")
     default:
-      return product.localizedTitle
+      return product.displayName
     }
   }
 }
