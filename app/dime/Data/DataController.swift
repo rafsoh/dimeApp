@@ -596,6 +596,8 @@ class DataController: ObservableObject {
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
     static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
+    /// Transactions the person deleted on this device since the newest pre-migration copy was read into a backup.
+    static let deletedSinceCopyKey = "integrity.transactionsDeletedSinceCopy"
     private static let transactionsAtLastLoadKey = "integrity.transactionsAtLastLoad"
     private static let deletedSinceLastLoadKey = "integrity.transactionsDeletedSinceLastLoad"
 
@@ -1949,7 +1951,7 @@ class DataController: ObservableObject {
         // Deletes made here, one at a time or many, so the integrity checks don't read them as data loss
         // (DIME-IOS-G was someone deleting ten transactions by hand).
         if deletedTransactions > 0, let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime") {
-            for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey] {
+            for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey, Self.deletedSinceCopyKey] {
                 defaults.set(defaults.integer(forKey: key) + deletedTransactions, forKey: key)
             }
         }
