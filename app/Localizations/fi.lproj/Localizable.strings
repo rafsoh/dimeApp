@@ -1165,3 +1165,9 @@
 "Widgets" = "Widgetit";
 "Hide Amounts When Locked" = "Piilota summat lukittuna";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgetit sumentavat summat lukitulla näytöllä ja valmiustilassa, kunnes avaat iPhonen lukituksen.";
+"quarter" = "neljännes";
+"%@ this quarter" = "%@ tällä neljänneksellä";
+"%@ in this range" = "%@ tällä aikavälillä";
+"Spent each year" = "Menot vuosittain";
+"Income each year" = "Tulot vuosittain";
+"Transfers each year" = "Siirrot vuosittain";

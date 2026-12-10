@@ -1167,3 +1167,9 @@
 "Widgets" = "Widget";
 "Hide Amounts When Locked" = "Απόκρυψη ποσών όταν είναι κλειδωμένο";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Τα widget θολώνουν τα ποσά στην οθόνη κλειδώματος και στην Αναμονή μέχρι να ξεκλειδώσετε το iPhone.";
+"quarter" = "τρίμηνο";
+"%@ this quarter" = "%@ αυτό το τρίμηνο";
+"%@ in this range" = "%@ σε αυτό το διάστημα";
+"Spent each year" = "Έξοδα ανά έτος";
+"Income each year" = "Έσοδα ανά έτος";
+"Transfers each year" = "Μεταφορές ανά έτος";

@@ -1166,3 +1166,9 @@
 "Widgets" = "Widgetek";
 "Hide Amounts When Locked" = "Összegek elrejtése zároláskor";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "A widgetek elmossák az összegeket a zárolási képernyőn és Készenléti módban, amíg fel nem oldod az iPhone-t.";
+"quarter" = "negyedév";
+"%@ this quarter" = "%@ ebben a negyedévben";
+"%@ in this range" = "%@ ebben az időszakban";
+"Spent each year" = "Elköltve évente";
+"Income each year" = "Bevétel évente";
+"Transfers each year" = "Átutalások évente";

@@ -28,6 +28,10 @@ struct InsightsView: View {
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @State private var periodStart: Date?
+    /// A custom range, picked as the log's date filter picks one. Not kept between launches: Insights opens on the
+    /// time frame picked before it.
+    @State private var showsCustom = false
+    @State private var customDates: ClosedRange<Date>?
     @State private var route: InsightsRoute?
     @State private var refreshID = UUID()
     @State private var dashboard: LoadedDashboard?
@@ -55,11 +59,21 @@ struct InsightsView: View {
 
     var timeFrame: Binding<ChartTimeFrame> {
         Binding {
-            ChartTimeFrame.insightsOptions.first { $0.periodType == chartType } ?? .week
+            showsCustom ? ChartTimeFrame.custom : ChartTimeFrame.insightsOptions.first(where: { $0.periodType == chartType }) ?? .week
         } set: { frame in
-            guard let type = frame.periodType else { return }
+            guard let type = frame.periodType else {
+                showsCustom = true
+                return
+            }
+            showsCustom = false
             chartType = type
         }
+    }
+
+    var customDateSelection: Binding<ClosedRange<Date>> {
+        Binding {
+            InsightsPeriod.customSelection(customDates)
+        } set: { customDates = $0 }
     }
 
     var formatter: InsightsFormatter {
@@ -76,7 +90,10 @@ struct InsightsView: View {
     }
 
     var period: InsightsPeriod {
-        InsightsPeriod(type: chartType, start: periodStart ?? currentStart)
+        if showsCustom {
+            return .custom(customDateSelection.wrappedValue)
+        }
+        return InsightsPeriod(type: chartType, start: periodStart ?? currentStart)
     }
 
     var firstDay: Date? {
@@ -169,15 +186,26 @@ struct InsightsView: View {
                 }
                 .tabBarClearance()
                 .floatingAboveTabBar {
-                    DatePeriodBar(
-                        selection: timeFrame,
-                        showMenu: $showTimeMenu,
-                        options: ChartTimeFrame.insightsOptions,
-                        period: period,
-                        earliestStart: earliestStart,
-                        latestStart: currentStart,
-                        onSelectStart: { periodStart = $0 }
-                    )
+                    if showsCustom {
+                        // No stepping through a custom range: the range is picked as a whole.
+                        CustomDatePeriodBar(
+                            selection: timeFrame,
+                            showMenu: $showTimeMenu,
+                            options: ChartTimeFrame.insightsOptions,
+                            dates: customDateSelection,
+                            firstLoggedDate: firstDay
+                        )
+                    } else {
+                        DatePeriodBar(
+                            selection: timeFrame,
+                            showMenu: $showTimeMenu,
+                            options: ChartTimeFrame.insightsOptions,
+                            period: period,
+                            earliestStart: earliestStart,
+                            latestStart: currentStart,
+                            onSelectStart: { periodStart = $0 }
+                        )
+                    }
                 }
             }
         }
@@ -250,8 +278,17 @@ struct InsightsView: View {
             }
 
             // `-insightsTimeFrame 1|2|3` shows weeks, months or years, and `-insightsOffset -1` steps back that many periods.
+            // `-insightsTimeFrame 4` is quarters and `5` a custom range, of the last `-insightsCustomDays` days (14 by default).
             if let index = arguments.firstIndex(of: "-insightsTimeFrame"), index + 1 < arguments.count, let value = Int(arguments[index + 1]) {
-                chartType = value
+                if value == InsightsPeriod.customType {
+                    showsCustom = true
+                    if let index = arguments.firstIndex(of: "-insightsCustomDays"), index + 1 < arguments.count, let days = Int(arguments[index + 1]), days > 0 {
+                        let today = Calendar.current.startOfDay(for: .now)
+                        customDates = (Calendar.current.date(byAdding: .day, value: 1 - days, to: today) ?? today)...today
+                    }
+                } else {
+                    chartType = value
+                }
             }
             if let index = arguments.firstIndex(of: "-insightsOffset"), index + 1 < arguments.count, let offset = Int(arguments[index + 1]) {
                 // After onChange(of: chartType) has reset the period.
@@ -353,6 +390,41 @@ enum InsightsAccountFilter {
 struct InsightsPeriod: Equatable {
     let type: Int
     let start: Date
+    /// A custom period's end: the day after its last. Nil for the others, which are a day, week, month, quarter or year.
+    var customEnd: Date? = nil
+
+    /// Calendar quarters: January to March, April to June and so on.
+    static let quarterType = 4
+    static let customType = 5
+
+    /// A custom period, from the first day to the end of the last, as the log's date filter picks them.
+    static func custom(_ dates: ClosedRange<Date>) -> InsightsPeriod {
+        let calendar = Calendar.current
+        let first = calendar.startOfDay(for: dates.lowerBound)
+        let last = calendar.startOfDay(for: max(dates.lowerBound, dates.upperBound))
+        return InsightsPeriod(type: customType, start: first, customEnd: calendar.date(byAdding: .day, value: 1, to: last) ?? last)
+    }
+
+    /// The last two weeks up to today, until a custom range is picked.
+    static func customSelection(_ dates: ClosedRange<Date>?) -> ClosedRange<Date> {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        if let dates {
+            return min(dates.lowerBound, today)...min(dates.upperBound, today)
+        }
+        let start = calendar.date(byAdding: .day, value: -13, to: today) ?? today
+        return start...today
+    }
+
+    var isQuarter: Bool { type == Self.quarterType }
+
+    var isCustom: Bool { customEnd != nil }
+
+    /// Quarters and custom ranges, whose bars are worked out here rather than in `getInsights`.
+    var hasFlexibleBars: Bool { isQuarter || isCustom }
+
+    /// A custom range has no last one of its own, so it isn't compared with anything.
+    var comparesWithPrevious: Bool { !isCustom }
 
     static var weekCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -369,6 +441,12 @@ struct InsightsPeriod: Equatable {
             return calendar.date(from: calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: date)) ?? date
         } else if type == 2 {
             return calculateStartOfMonthPeriod(earliestDate: date, startOfMonthDay: firstDayOfMonth)
+        } else if type == quarterType {
+            // Calendar quarters, whatever day the user's months start on.
+            let calendar = Calendar(identifier: .gregorian)
+            let parts = calendar.dateComponents([.year, .month], from: date)
+            let month = ((parts.month ?? 1) - 1) / 3 * 3 + 1
+            return calendar.date(from: DateComponents(year: parts.year, month: month, day: 1)) ?? date
         } else {
             let calendar = Calendar(identifier: .gregorian)
             return calendar.date(from: calendar.dateComponents([.year], from: date)) ?? date
@@ -388,15 +466,20 @@ struct InsightsPeriod: Equatable {
             return .day
         } else if type == 1 {
             return .weekOfYear
-        } else if type == 2 {
+        } else if type == 2 || type == Self.quarterType {
             return .month
         } else {
             return .year
         }
     }
 
+    /// How many of `component` one period is: three months for a quarter. (Foundation can't add quarters.)
+    private var step: Int {
+        isQuarter ? 3 : 1
+    }
+
     var end: Date {
-        Calendar.current.date(byAdding: component, value: 1, to: start) ?? start
+        customEnd ?? Calendar.current.date(byAdding: component, value: step, to: start) ?? start
     }
 
     var queryEnd: Date {
@@ -407,6 +490,11 @@ struct InsightsPeriod: Equatable {
         start <= Date.now && Date.now < end
     }
 
+    /// Whole days from start to end.
+    var dayCount: Int {
+        max(1, Calendar.current.dateComponents([.day], from: start, to: end).day ?? 1)
+    }
+
     func previousComparisonEnd(now: Date = .now) -> Date {
         guard now >= start, now < end else { return start }
         let previous = shifted(by: -1)
@@ -415,8 +503,18 @@ struct InsightsPeriod: Equatable {
         return min(start, calendar.date(byAdding: elapsed, to: previous.start) ?? start)
     }
 
+    /// A custom range moves by its own length.
     func shifted(by value: Int) -> InsightsPeriod {
-        InsightsPeriod(type: type, start: Calendar.current.date(byAdding: component, value: value, to: start) ?? start)
+        let calendar = Calendar.current
+        if let customEnd {
+            let days = dayCount * value
+            return InsightsPeriod(
+                type: type,
+                start: calendar.date(byAdding: .day, value: days, to: start) ?? start,
+                customEnd: calendar.date(byAdding: .day, value: days, to: customEnd) ?? customEnd
+            )
+        }
+        return InsightsPeriod(type: type, start: calendar.date(byAdding: component, value: value * step, to: start) ?? start)
     }
 
     var title: String {
@@ -424,6 +522,20 @@ struct InsightsPeriod: Equatable {
 
         if type == 0 {
             return CachedFormatter.date(template: "dMMMyyyy").string(from: start)
+        } else if isCustom {
+            // As the custom range's picker shows it.
+            let last = calendar.date(byAdding: .day, value: -1, to: end) ?? start
+            let endText = CachedFormatter.date(template: "dMMMyyyy").string(from: last)
+            guard !calendar.isDate(start, inSameDayAs: last) else { return endText }
+            let template = calendar.isDate(start, equalTo: last, toGranularity: .year) ? "dMMM" : "dMMMyyyy"
+            let startText = CachedFormatter.date(template: template).string(from: start)
+            return String(localized: "\(startText) – \(endText)")
+        } else if isQuarter {
+            // "Oct – Dec 2026"
+            let last = calendar.date(byAdding: .month, value: 2, to: start) ?? start
+            let startText = CachedFormatter.date(template: "MMM").string(from: start)
+            let endText = CachedFormatter.date(template: "MMMyyyy").string(from: last)
+            return String(localized: "\(startText) – \(endText)")
         } else if type == 1 {
             let last = calendar.date(byAdding: .day, value: 6, to: start) ?? start
             let endText = CachedFormatter.date(template: "dMMM").string(from: last)
@@ -456,6 +568,10 @@ struct InsightsPeriod: Equatable {
             return "Previous week"
         } else if type == 2 {
             return "Previous month"
+        } else if isQuarter {
+            return "Previous quarter"
+        } else if isCustom {
+            return "Previous period"
         } else {
             return "Previous year"
         }
@@ -468,16 +584,24 @@ struct InsightsPeriod: Equatable {
             return "Next week"
         } else if type == 2 {
             return "Next month"
+        } else if isQuarter {
+            return "Next quarter"
+        } else if isCustom {
+            return "Next period"
         } else {
             return "Next year"
         }
     }
 
-    /// The period's shortest name: "W48", "Nov", "2025".
+    /// The period's shortest name: "W48", "Nov", "Q4", "2025".
     var name: String {
         if type == 1 {
             let week = InsightsPeriod.weekCalendar.component(.weekOfYear, from: start)
             return String(localized: "W\(week)")
+        } else if isQuarter {
+            return CachedFormatter.date(template: "QQQ").string(from: start)
+        } else if isCustom {
+            return title
         }
         return shortLabel
     }
@@ -489,10 +613,12 @@ struct InsightsPeriod: Equatable {
 
     // A month that starts late in the calendar month is named after the month most of it falls in.
     var shortLabel: String {
-        if type == 1 {
+        if type == 1 || isCustom {
             return CachedFormatter.date(template: "dMMM").string(from: start)
         } else if type == 2 {
             return CachedFormatter.date(template: "MMM").string(from: Calendar.current.date(byAdding: .day, value: 15, to: start) ?? start)
+        } else if isQuarter {
+            return CachedFormatter.date(template: "QQQyy").string(from: start)
         } else {
             return CachedFormatter.date(template: "yyyy").string(from: start)
         }
@@ -502,12 +628,120 @@ struct InsightsPeriod: Equatable {
         type == 3 ? "MMMMyyyy" : "EEEdMMM"
     }
 
+    // MARK: Bars
+
+    /// What a bar of the chart is.
+    enum BarUnit {
+        case day, week, month, year
+    }
+
+    /// A custom range up to a month has a bar a day; up to 26 weeks, a bar a week; up to two years, a bar a month;
+    /// past that, a bar a year. A quarter has a bar a week.
+    var barUnit: BarUnit {
+        if type == 1 {
+            return .day
+        } else if type == 2 || isQuarter {
+            return .week
+        } else if isCustom {
+            if dayCount <= 31 {
+                return .day
+            } else if dayCount <= 26 * 7 {
+                return .week
+            } else {
+                return monthsSpanned <= 24 ? .month : .year
+            }
+        } else {
+            return .month
+        }
+    }
+
+    /// The calendar months the period touches.
+    private var monthsSpanned: Int {
+        let calendar = Calendar.current
+        let last = end.addingTimeInterval(-1)
+        let first = calendar.dateComponents([.year, .month], from: start)
+        let final = calendar.dateComponents([.year, .month], from: last)
+        return ((final.year ?? 0) - (first.year ?? 0)) * 12 + (final.month ?? 0) - (first.month ?? 0) + 1
+    }
+
+    /// Whether the chart's data comes in months rather than days: a year's, and a long custom range's.
+    var countsMonths: Bool {
+        type == 3 || (isCustom && (barUnit == .month || barUnit == .year))
+    }
+
+    /// Each bar adds up several of the data's days or months: a week's days, or a year's months.
+    var barsAreGroups: Bool {
+        barUnit == .week || barUnit == .year
+    }
+
     /// A month's bars are its weeks, counted from its first day: 1–7, 8–14 and so on, the last one shorter.
     var barsAreWeeks: Bool {
-        type == 2
+        barUnit == .week
+    }
+
+    /// Amounts in the bars, only where there are few enough for them to fit: a month's weeks, or a custom range of
+    /// six weeks or so. A quarter's thirteen are too thin.
+    var showsBarValues: Bool {
+        type == 2 || (isCustom && barUnit == .week && dayCount <= 6 * 7 + 3)
+    }
+
+    /// The start of each day or month of a quarter or custom range, which the bars are made from. A custom range
+    /// counted in months starts part of the way into its first.
+    var dataDates: [Date] {
+        let calendar = Calendar.current
+        var dates: [Date] = []
+        var date = start
+        while date < end {
+            dates.append(date)
+            if countsMonths {
+                let month = calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date
+                date = calendar.date(byAdding: .month, value: 1, to: month) ?? end
+            } else {
+                date = calendar.date(byAdding: .day, value: 1, to: date) ?? end
+            }
+        }
+        return dates
+    }
+
+    /// Which of the data's days or months each bar adds up. Weeks count from the period's first day, as a month's
+    /// do; a quarter or custom range folds a last stub of three days or fewer into the week before, so a quarter
+    /// always has thirteen bars.
+    func barRanges(for dates: [Date]) -> [Range<Int>] {
+        switch barUnit {
+        case .day, .month:
+            return dates.indices.map { $0 ..< $0 + 1 }
+        case .week:
+            var ranges = stride(from: 0, to: dates.count, by: 7).map { $0 ..< min($0 + 7, dates.count) }
+            if hasFlexibleBars, ranges.count > 1, let last = ranges.last, last.count <= 3 {
+                ranges.removeLast()
+                ranges[ranges.count - 1] = ranges[ranges.count - 1].lowerBound ..< last.upperBound
+            }
+            return ranges
+        case .year:
+            let calendar = Calendar.current
+            var ranges: [Range<Int>] = []
+            for index in dates.indices {
+                if let last = ranges.last, calendar.isDate(dates[last.lowerBound], equalTo: dates[index], toGranularity: .year) {
+                    ranges[ranges.count - 1] = last.lowerBound ..< index + 1
+                } else {
+                    ranges.append(index ..< index + 1)
+                }
+            }
+            return ranges
+        }
+    }
+
+    /// Where the bar starting at `date` ends: the next bar's start, or the period's end.
+    private func barEnd(for date: Date) -> Date {
+        let dates = dataDates
+        let starts = barRanges(for: dates).map { dates[$0.lowerBound] }
+        return starts.first { $0 > date } ?? end
     }
 
     func bucketEnd(for date: Date) -> Date {
+        if hasFlexibleBars {
+            return min(barEnd(for: date), Date.now)
+        }
         if barsAreWeeks {
             let next = Calendar.current.date(byAdding: .day, value: 7, to: date) ?? date
             return min(next, end, Date.now)
@@ -516,15 +750,22 @@ struct InsightsPeriod: Equatable {
         return min(next, Date.now)
     }
 
-    /// How many days of a bar have gone by, for comparing it with a daily average.
+    /// How many days of a bar have gone by, or months for a bar of months, for comparing it with an average.
     func elapsedDays(in date: Date) -> Int {
         let calendar = Calendar.current
+        if countsMonths {
+            let end = bucketEnd(for: date)
+            return max(1, dataDates.filter { $0 >= date && $0 < end }.count)
+        }
         let last = calendar.startOfDay(for: bucketEnd(for: date).addingTimeInterval(-1))
         return max(1, (calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: last).day ?? 0) + 1)
     }
 
     /// The bar's name: its day, its month, or a month's week as "1 – 7 Dec".
     func bucketTitle(for date: Date) -> String {
+        if hasFlexibleBars {
+            return flexibleBarTitle(for: date)
+        }
         if barsAreWeeks {
             let calendar = Calendar.current
             let next = min(calendar.date(byAdding: .day, value: 7, to: date) ?? date, end)
@@ -540,13 +781,105 @@ struct InsightsPeriod: Equatable {
         return CachedFormatter.date(template: bucketDateFormat).string(from: date)
     }
 
+    /// A day, a whole month or year by name, or else its first and last days.
+    private func flexibleBarTitle(for date: Date) -> String {
+        let calendar = Calendar.current
+        if barUnit == .day {
+            return CachedFormatter.date(template: "EEEdMMM").string(from: date)
+        }
+        let next = barEnd(for: date)
+        let last = calendar.date(byAdding: .day, value: -1, to: next) ?? date
+        let startsMonth = calendar.component(.day, from: date) == 1
+        let endsMonth = calendar.component(.day, from: next) == 1
+        if startsMonth, endsMonth, calendar.isDate(date, equalTo: last, toGranularity: .month) {
+            return CachedFormatter.date(template: "MMMMyyyy").string(from: date)
+        }
+        if startsMonth, endsMonth, calendar.component(.month, from: date) == 1, calendar.component(.month, from: next) == 1,
+           calendar.isDate(date, equalTo: last, toGranularity: .year) {
+            return CachedFormatter.date(template: "yyyy").string(from: date)
+        }
+        if calendar.isDate(date, inSameDayAs: last) {
+            return CachedFormatter.date(template: "dMMM").string(from: date)
+        }
+        let template = calendar.isDate(date, equalTo: last, toGranularity: .year) ? "dMMM" : "dMMMyyyy"
+        let startText = CachedFormatter.date(template: template).string(from: date)
+        let endText = CachedFormatter.date(template: template).string(from: last)
+        return String(localized: "\(startText) – \(endText)")
+    }
+
+    /// The period's days or months as buckets, before they're made into bars.
+    func buckets(dates: [Date], values: [Date: Double]) -> [InsightsBucket] {
+        guard hasFlexibleBars else {
+            return InsightsBucket.make(dates: dates, values: values, type: type)
+        }
+        let months = countsMonths
+        let label = CachedFormatter.date(format: months ? "MMMMM" : "d")
+        let spoken = CachedFormatter.date(template: months ? "MMMMyyyy" : "EEEEdMMMM")
+        // A bar a day has room for every day's number up to ten days, then every seventh.
+        let every = months || dates.count <= 10 ? 1 : 7
+        return dates.enumerated().map { index, date in
+            InsightsBucket(
+                date: date,
+                value: values[date] ?? 0,
+                label: index % every == 0 ? label.string(from: date) : "",
+                accessibilityDate: spoken.string(from: date),
+                isCurrent: Calendar.current.isDate(date, equalTo: Date.now, toGranularity: months ? .month : .day)
+            )
+        }
+    }
+
     /// The chart's bars from the period's days or months.
     func chartBuckets(_ buckets: [InsightsBucket]) -> [InsightsBucket] {
-        barsAreWeeks ? InsightsBucket.byWeek(buckets) : buckets
+        guard hasFlexibleBars else {
+            return barsAreWeeks ? InsightsBucket.byWeek(buckets) : buckets
+        }
+        guard barsAreGroups else { return buckets }
+
+        let calendar = Calendar.current
+        let ranges = barRanges(for: buckets.map(\.date))
+        let spoken = CachedFormatter.date(template: "dMMMM")
+        let month = CachedFormatter.date(template: "MMM")
+        let year = CachedFormatter.date(template: "yyyy")
+
+        // Weeks are labelled with the month they start, on the bar holding its first day, so a quarter reads
+        // "Oct", "Nov", "Dec" under its thirteen bars.
+        func holdsFirstOfMonth(_ range: Range<Int>) -> Bool {
+            buckets[range].contains { calendar.component(.day, from: $0.date) == 1 }
+        }
+
+        return ranges.enumerated().map { index, range in
+            let group = buckets[range]
+            let first = group.first?.date ?? start
+            let last = group.last?.date ?? first
+            let label: String
+            let accessibilityDate: String
+            if barUnit == .year {
+                label = year.string(from: first)
+                accessibilityDate = year.string(from: first)
+            } else {
+                // The first bar is named after its month too, unless the next bar soon names the next one.
+                let leads = index == 0 && !ranges.dropFirst().prefix(1).contains(where: holdsFirstOfMonth)
+                let firstDay = buckets[range].first { calendar.component(.day, from: $0.date) == 1 }?.date
+                label = firstDay.map { month.string(from: $0) } ?? (leads ? month.string(from: first) : "")
+                accessibilityDate = first == last ? spoken.string(from: first) : String(localized: "\(spoken.string(from: first)) – \(spoken.string(from: last))")
+            }
+            return InsightsBucket(
+                date: first,
+                value: group.reduce(0) { $0 + $1.value },
+                label: label,
+                accessibilityDate: accessibilityDate,
+                isCurrent: group.contains(where: \.isCurrent)
+            )
+        }
     }
 
     /// A value per day or month, added up the same way as the bars.
     func chartValues(_ values: [Double]) -> [Double] {
+        if hasFlexibleBars {
+            let dates = dataDates
+            guard barsAreGroups, dates.count == values.count else { return values }
+            return barRanges(for: dates).map { values[$0].reduce(0, +) }
+        }
         guard barsAreWeeks else { return values }
         return stride(from: 0, to: values.count, by: 7).map { start in
             values[start ..< min(start + 7, values.count)].reduce(0, +)
@@ -555,7 +888,11 @@ struct InsightsPeriod: Equatable {
 
     /// An average per day or month, as one per bar.
     func chartAverage(_ average: Double) -> Double {
-        barsAreWeeks ? average * 7 : average
+        switch barUnit {
+        case .week: return average * 7
+        case .year: return average * 12
+        case .day, .month: return average
+        }
     }
 }
 
@@ -750,6 +1087,7 @@ enum InsightsAccountShade {
 
 // A period still in progress is measured against the same stretch of the previous one, not all of it.
 func insightsCategoryChange(_ dataController: DataController, period: InsightsPeriod, slice: CategorySlice, amount: Double) -> Int? {
+    guard period.comparesWithPrevious else { return nil }
     let previous = period.shifted(by: -1)
     let cutoff = period.previousComparisonEnd()
     let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: slice.income, slice: slice).total(using: .current()).value
@@ -761,6 +1099,7 @@ func insightsCategoryChange(_ dataController: DataController, period: InsightsPe
 }
 
 func insightsAccountChange(_ dataController: DataController, period: InsightsPeriod, account: AccountChoice, amount: Double) -> Int? {
+    guard period.comparesWithPrevious else { return nil }
     let previous = period.shifted(by: -1)
     let cutoff = period.previousComparisonEnd()
     let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: false, account: account).total(using: .current()).value
@@ -777,7 +1116,8 @@ struct InsightsProjection {
 
     // Recurring charges are added as scheduled rather than extrapolated, so rent paid on the 1st doesn't inflate the pace.
     static func make(period: InsightsPeriod, expenses: [Transaction], previous: Double, firstDay: Date?, recurring: [InsightsRecurringCharge]) -> InsightsProjection? {
-        guard period.isCurrent, expenses.count >= 3 else { return nil }
+        // A custom range ends today at the latest, so there's nothing left of it to forecast.
+        guard period.isCurrent, !period.isCustom, expenses.count >= 3 else { return nil }
 
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date.now)
@@ -1034,6 +1374,43 @@ func insightsLargestFirst(_ transactions: [Transaction], limit: Int? = nil) -> [
     return kept.map { transactions[$0.index] }
 }
 
+/// A period's spending or income by day, or by month for a year, as the chart's data. Quarters and custom ranges are
+/// added up here; the others come from `getInsights`, as they always have.
+struct InsightsSeries {
+    let amount: Double
+    let dates: [Date]
+    let values: [Date: Double]
+    let report: ConversionReport
+
+    static func make(_ dataController: DataController, period: InsightsPeriod, income: Bool, accounts: NSPredicate?) -> InsightsSeries {
+        guard period.hasFlexibleBars else {
+            let insights = dataController.getInsights(type: period.type, date: period.start, income: income, accounts: accounts)
+            return InsightsSeries(amount: insights.amount, dates: insights.dates, values: insights.dateDictionary, report: insights.report)
+        }
+
+        let dates = period.dataDates
+        let converter = CurrencyConverter.current()
+        var groups = Array(repeating: [Transaction](), count: dates.count)
+        for transaction in insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income) {
+            let date = transaction.wrappedDate
+            if let index = dates.lastIndex(where: { $0 <= date }) {
+                groups[index].append(transaction)
+            }
+        }
+
+        var amount = 0.0
+        var values = [Date: Double]()
+        var report = ConversionReport()
+        for (date, group) in zip(dates, groups) {
+            let total = group.total(using: converter)
+            values[date] = total.value
+            amount += total.value
+            report.merge(total.report)
+        }
+        return InsightsSeries(amount: amount, dates: dates, values: values, report: report)
+    }
+}
+
 /// Spending or income in a period, in the account Insights shows. Transfers are neither.
 func insightsTransactions(_ dataController: DataController, from start: Date, to end: Date, income: Bool?, slice: CategorySlice? = nil, account: AccountChoice? = nil) -> [Transaction] {
     let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -1084,7 +1461,7 @@ func insightsAverageSpan(_ dataController: DataController, period: InsightsPerio
     let calendar = Calendar.current
     let last = calendar.startOfDay(for: min(period.end.addingTimeInterval(-1), Date.now))
 
-    if period.type == 3 {
+    if period.countsMonths {
         let first = insightsFirstTransactionDate(dataController, from: period.start, to: period.queryEnd) ?? period.start
         let monthStart = { (date: Date) in calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date }
         let months = calendar.dateComponents([.month], from: monthStart(first), to: monthStart(last)).month ?? 0
@@ -1460,10 +1837,10 @@ struct InsightsDashboard: View {
     var chart: some View {
         switch side {
         case .spent, .income:
-            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.barsAreWeeks) { bucket in
+            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.showsBarValues) { bucket in
                 onSelect(.bucket(bucket.date, income: showsIncome))
             }
-            .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
+            .id("\(period.start.timeIntervalSince1970)-\(period.end.timeIntervalSince1970)-\(side.rawValue)")
         case .transfers:
             chartTitle
                 .font(.app(.subheadline, weight: .semibold))
@@ -1472,20 +1849,26 @@ struct InsightsDashboard: View {
                 .padding(.bottom, 14)
 
             InsightsSplitChart(buckets: chartBuckets, incoming: period.chartValues(overview.transfersIn), outgoing: period.chartValues(overview.transfersOut), formatter: formatter, emptyText: Text("No transfers in this period"))
-                .id("\(period.start.timeIntervalSince1970)-\(side.rawValue)")
+                .id("\(period.start.timeIntervalSince1970)-\(period.end.timeIntervalSince1970)-\(side.rawValue)")
         }
     }
 
     /// What each bar is, above the chart.
     var chartTitle: Text {
-        let unit = period.barsAreWeeks ? 1 : (period.type == 1 ? 0 : 2)
+        let unit: Int
+        switch period.barUnit {
+        case .day: unit = 0
+        case .week: unit = 1
+        case .month: unit = 2
+        case .year: unit = 3
+        }
         switch side {
         case .spent:
-            return [Text("Spent each day"), Text("Spent each week"), Text("Spent each month")][unit]
+            return [Text("Spent each day"), Text("Spent each week"), Text("Spent each month"), Text("Spent each year")][unit]
         case .income:
-            return [Text("Income each day"), Text("Income each week"), Text("Income each month")][unit]
+            return [Text("Income each day"), Text("Income each week"), Text("Income each month"), Text("Income each year")][unit]
         case .transfers:
-            return [Text("Transfers each day"), Text("Transfers each week"), Text("Transfers each month")][unit]
+            return [Text("Transfers each day"), Text("Transfers each week"), Text("Transfers each month"), Text("Transfers each year")][unit]
         }
     }
 
@@ -1503,13 +1886,18 @@ struct InsightsDashboard: View {
         signOf(amount, plus: true) + formatter.string(abs(amount))
     }
 
-    /// "+$120.00 this month", or "in Nov" for a period that's over.
+    /// "+$120.00 this month", "in Nov" for a period that's over, or "in this range" for a custom one.
     func periodChange(_ amount: String) -> Text {
+        if period.isCustom {
+            return Text("\(amount) in this range")
+        }
         guard period.isCurrent else {
             return Text("\(amount) in \(period.name)")
         }
         if period.type == 1 {
             return Text("\(amount) this week")
+        } else if period.isQuarter {
+            return Text("\(amount) this quarter")
         } else if period.type == 3 {
             return Text("\(amount) this year")
         } else {
@@ -1534,10 +1922,10 @@ struct InsightsDashboard: View {
                         .padding(.top, 8)
                 }
 
-                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.barsAreWeeks) { bucket in
+                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.showsBarValues) { bucket in
                     onSelect(.bucket(bucket.date, income: false))
                 }
-                .id("\(period.start.timeIntervalSince1970)-spent")
+                .id("\(period.start.timeIntervalSince1970)-\(period.end.timeIntervalSince1970)-spent")
                 .padding(.top, 20)
             }
             .padding(16)
@@ -1832,21 +2220,22 @@ struct InsightsDashboardData {
         let converter = CurrencyConverter.current()
 
         // A period in progress compares with the last one up to the same point: a salary not paid yet isn't a
-        // drop, and the first days of a month aren't a fall in spending.
+        // drop, and the first days of a month aren't a fall in spending. A custom range compares with nothing.
+        let compares = period.comparesWithPrevious
         let last = period.shifted(by: -1)
         let cutoff = period.previousComparisonEnd()
-        let baseSpent = insightsTransactions(dataController, from: last.start, to: cutoff, income: false).total(using: converter).value
+        let baseSpent = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: false).total(using: converter).value : 0
 
-        let spentInsights = dataController.getInsights(type: period.type, date: period.start, income: false, accounts: accounts)
-        let lastSpent = dataController.getInsights(type: period.type, date: last.start, income: false, accounts: accounts)
+        let spentInsights = InsightsSeries.make(dataController, period: period, income: false, accounts: accounts)
+        let lastSpent = compares ? InsightsSeries.make(dataController, period: last, income: false, accounts: accounts) : nil
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
         let recurring = period.isCurrent ? InsightsRecurringCharge.make(dataController) : []
-        let projection = InsightsProjection.make(period: period, expenses: expenses, previous: lastSpent.amount, firstDay: firstDay, recurring: recurring)
+        let projection = InsightsProjection.make(period: period, expenses: expenses, previous: lastSpent?.amount ?? 0, firstDay: firstDay, recurring: recurring)
         // A forecast is of the whole period, so it compares with the whole of the last one.
-        let spentBase = projection != nil ? lastSpent.amount : baseSpent
+        let spentBase = projection != nil ? lastSpent?.amount ?? 0 : baseSpent
         let spentCompared = projection?.amount ?? spentInsights.amount
         spentSide = Side(
-            buckets: InsightsBucket.make(dates: spentInsights.dates, values: spentInsights.dateDictionary, type: period.type),
+            buckets: period.buckets(dates: spentInsights.dates, values: spentInsights.values),
             amount: spentInsights.amount,
             amountReport: spentInsights.report,
             average: spentInsights.amount / span,
@@ -1860,12 +2249,12 @@ struct InsightsDashboardData {
         )
 
         if incomeTracking {
-            let incomeInsights = dataController.getInsights(type: period.type, date: period.start, income: true, accounts: accounts)
-            let base = insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: converter).value
+            let incomeInsights = InsightsSeries.make(dataController, period: period, income: true, accounts: accounts)
+            let base = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: converter).value : 0
             let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true)
             // Recurring charges are about spending, so the income side leaves them out.
             incomeSide = Side(
-                buckets: InsightsBucket.make(dates: incomeInsights.dates, values: incomeInsights.dateDictionary, type: period.type),
+                buckets: period.buckets(dates: incomeInsights.dates, values: incomeInsights.values),
                 amount: incomeInsights.amount,
                 amountReport: incomeInsights.report,
                 average: incomeInsights.amount / span,
@@ -1885,7 +2274,8 @@ struct InsightsDashboardData {
         income = incomeSide?.amount ?? 0
         net = income - spentInsights.amount
 
-        overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, previousCutoff: cutoff, selection: selection)
+        // Without a last period there's no faded lead into the balance line, and no transfers to compare with.
+        overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent?.dates ?? [], previousCutoff: cutoff, selection: selection)
         // Across every account only: what moved into goals and debts isn't one account's.
         setAside = selection == nil ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
         pace = period.isCurrent ? selection?.account.flatMap { InsightsPace.make(account: $0, converter: converter) } : nil
@@ -4420,12 +4810,13 @@ struct InsightsDetailSheet: View {
         let periodItems = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income, slice: slice)
         let spent = periodItems.total(using: converter).value
         let average = spent / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
-        // A month's week compares its days with the daily average.
-        let perBar = period.barsAreWeeks ? total / Double(period.elapsedDays(in: date)) : total
+        // A week compares its days with the daily average, and a year of a long custom range its months with the
+        // monthly one.
+        let perBar = period.barsAreGroups ? total / Double(period.elapsedDays(in: date)) : total
         let ratio = average > 0 ? perBar / average : 0
 
         return VStack(spacing: 20) {
-            InsightsSheetSummary(amount: total, formatter: formatter, caption: ratioCaption(ratio, monthly: period.type == 3))
+            InsightsSheetSummary(amount: total, formatter: formatter, caption: ratioCaption(ratio, monthly: period.countsMonths))
 
             InsightsTallyList(title: period.bucketTitle(for: date), items: items, formatter: formatter, sign: income ? "+" : "", dateFormat: period.type == 1 ? "jmm" : "dMMM")
         }
@@ -4445,13 +4836,13 @@ struct InsightsDetailSheet: View {
         let allTotal = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: slice.income).total(using: converter).value
         let share = allTotal > 0 ? Int((total / allTotal * 100).rounded()) : 0
 
-        let dates = dataController.getInsights(type: period.type, date: period.start, income: slice.income, accounts: InsightsAccountFilter.predicate(in: dataController)).dates
+        let dates = InsightsSeries.make(dataController, period: period, income: slice.income, accounts: InsightsAccountFilter.predicate(in: dataController)).dates
         var values = [Date: Double]()
         for (index, bucketStart) in dates.enumerated() {
             let bucketEnd = index + 1 < dates.count ? dates[index + 1] : period.end
             values[bucketStart] = items.filter { $0.wrappedDate >= bucketStart && $0.wrappedDate < bucketEnd }.total(using: converter).value
         }
-        let buckets = period.chartBuckets(InsightsBucket.make(dates: dates, values: values, type: period.type))
+        let buckets = period.chartBuckets(period.buckets(dates: dates, values: values))
         let average = period.chartAverage(total / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay)))
         let change = insightsCategoryChange(dataController, period: period, slice: slice, amount: total)
 
@@ -4518,13 +4909,13 @@ struct InsightsDetailSheet: View {
         let items = expenses.filter { $0.accountChoice == account }
         let share = Int((summary.share * 100).rounded())
 
-        let dates = dataController.getInsights(type: period.type, date: period.start, income: false, accounts: InsightsAccountFilter.predicate(in: dataController)).dates
+        let dates = InsightsSeries.make(dataController, period: period, income: false, accounts: InsightsAccountFilter.predicate(in: dataController)).dates
         var values = [Date: Double]()
         for (index, bucketStart) in dates.enumerated() {
             let bucketEnd = index + 1 < dates.count ? dates[index + 1] : period.end
             values[bucketStart] = items.filter { $0.wrappedDate >= bucketStart && $0.wrappedDate < bucketEnd }.total(using: converter).value
         }
-        let buckets = period.chartBuckets(InsightsBucket.make(dates: dates, values: values, type: period.type))
+        let buckets = period.chartBuckets(period.buckets(dates: dates, values: values))
         let average = period.chartAverage(summary.amount / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay)))
         let change = insightsAccountChange(dataController, period: period, account: account, amount: summary.amount)
 
@@ -4748,7 +5139,7 @@ struct FilteredPeriodView: View {
         self.init(
             start: period.start,
             end: period.queryEnd,
-            emptyTitle: period.type == 1 ? "No logs this week" : (period.type == 2 ? "No logs this month" : "No logs this year")
+            emptyTitle: period.type == 1 ? "No logs this week" : (period.type == 2 ? "No logs this month" : (period.type == 3 ? "No logs this year" : "No logs yet"))
         )
     }
 
@@ -4843,6 +5234,23 @@ struct DatePeriodMenu: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// The time frame menu beside a custom range's picker, in place of the stepper: the log's date filter and Insights.
+struct CustomDatePeriodBar: View {
+    @Binding var selection: ChartTimeFrame
+    @Binding var showMenu: Bool
+    let options: [ChartTimeFrame]
+    @Binding var dates: ClosedRange<Date>
+    let firstLoggedDate: Date?
+    var isSearching = false
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            DatePeriodMenu(selection: $selection, showMenu: $showMenu, options: options)
+            CustomDateRangePicker(dates: $dates, firstLoggedDate: firstLoggedDate, isSearching: isSearching)
         }
     }
 }

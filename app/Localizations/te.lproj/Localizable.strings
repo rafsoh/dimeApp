@@ -1166,3 +1166,9 @@
 "Widgets" = "విడ్జెట్‌లు";
 "Hide Amounts When Locked" = "లాక్ అయినప్పుడు మొత్తాలను దాచు";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "మీరు iPhone అన్‌లాక్ చేసే వరకు లాక్ స్క్రీన్ మరియు స్టాండ్‌బైలో విడ్జెట్‌లు మొత్తాలను మసకగా ఉంచుతాయి.";
+"quarter" = "త్రైమాసికం";
+"%@ this quarter" = "ఈ త్రైమాసికం %@";
+"%@ in this range" = "ఈ వ్యవధిలో %@";
+"Spent each year" = "ప్రతి సంవత్సరం ఖర్చు";
+"Income each year" = "ప్రతి సంవత్సరం ఆదాయం";
+"Transfers each year" = "ప్రతి సంవత్సరం బదిలీలు";

@@ -542,6 +542,59 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(period.previousComparisonEnd(now: date(2026, 3, 10)), date(2026, 2, 10))
     }
 
+    func testQuarterIsACalendarQuarterOfThirteenWeeks() {
+        let start = InsightsPeriod.start(containing: date(2026, 8, 15), type: InsightsPeriod.quarterType, firstDayOfMonth: 15)
+        let quarter = InsightsPeriod(type: InsightsPeriod.quarterType, start: start)
+        let calendar = Calendar.current
+        XCTAssertEqual(quarter.start, calendar.startOfDay(for: date(2026, 7, 1)))
+        XCTAssertEqual(quarter.end, calendar.startOfDay(for: date(2026, 10, 1)))
+        XCTAssertEqual(quarter.shifted(by: -1).start, calendar.startOfDay(for: date(2026, 4, 1)))
+        XCTAssertTrue(quarter.comparesWithPrevious)
+
+        // July to September is 92 days: twelve weeks, then the last one takes the day left over.
+        let days = quarter.dataDates
+        XCTAssertEqual(days.count, 92)
+        let bars = quarter.barRanges(for: days)
+        XCTAssertEqual(bars.count, 13)
+        XCTAssertEqual(bars.last?.count, 8)
+
+        // January to March 2026 is 90 days: the thirteenth week is six days long.
+        let first = InsightsPeriod(type: InsightsPeriod.quarterType, start: calendar.startOfDay(for: date(2026, 1, 1)))
+        let firstBars = first.barRanges(for: first.dataDates)
+        XCTAssertEqual(firstBars.count, 13)
+        XCTAssertEqual(firstBars.last?.count, 6)
+        XCTAssertEqual(first.chartValues(Array(repeating: 1, count: 90)).reduce(0, +), 90)
+    }
+
+    func testCustomRangeBarsGrowWithItsLength() {
+        let calendar = Calendar.current
+        func custom(_ from: Date, _ to: Date) -> InsightsPeriod {
+            InsightsPeriod.custom(from...to)
+        }
+
+        let fortnight = custom(date(2026, 3, 1), date(2026, 3, 14))
+        XCTAssertEqual(fortnight.dayCount, 14)
+        XCTAssertEqual(fortnight.barUnit, .day)
+        XCTAssertFalse(fortnight.comparesWithPrevious)
+        XCTAssertEqual(fortnight.end, calendar.startOfDay(for: date(2026, 3, 15)))
+
+        let twoMonths = custom(date(2026, 3, 1), date(2026, 4, 29))
+        XCTAssertEqual(twoMonths.barUnit, .week)
+        XCTAssertEqual(twoMonths.barRanges(for: twoMonths.dataDates).count, 9)
+
+        let year = custom(date(2025, 6, 10), date(2026, 6, 9))
+        XCTAssertEqual(year.barUnit, .month)
+        XCTAssertTrue(year.countsMonths)
+        // June 2025 from the 10th, then a month at a time to June 2026.
+        XCTAssertEqual(year.dataDates.count, 13)
+        XCTAssertEqual(year.dataDates.first, calendar.startOfDay(for: date(2025, 6, 10)))
+
+        let years = custom(date(2023, 6, 1), date(2026, 5, 31))
+        XCTAssertEqual(years.barUnit, .year)
+        XCTAssertEqual(years.barRanges(for: years.dataDates).count, 4)
+        XCTAssertEqual(years.chartAverage(10), 120)
+    }
+
     func testEditingWhatsOwedKeepsThePayments() {
         let loan = debt(owed: 1_000)
         transfer(200, from: .main, to: .account(loan))

@@ -109,13 +109,7 @@ struct LogView: View {
 
     private var customDateSelection: Binding<ClosedRange<Date>> {
         Binding {
-            let calendar = Calendar.current
-            let today = calendar.startOfDay(for: .now)
-            if let customDates {
-                return min(customDates.lowerBound, today)...min(customDates.upperBound, today)
-            }
-            let start = calendar.date(byAdding: .day, value: -13, to: today) ?? today
-            return start...today
+            InsightsPeriod.customSelection(customDates)
         } set: { customDates = $0 }
     }
 
@@ -377,21 +371,21 @@ struct LogView: View {
                     DatePeriodBar(
                         selection: dateFrameSelection,
                         showMenu: $showDateMenu,
-                        options: ChartTimeFrame.allCases,
+                        options: ChartTimeFrame.logOptions,
                         period: selectedDatePeriod(type: type, in: bounds),
                         earliestStart: bounds.lowerBound,
                         latestStart: bounds.upperBound,
                         onSelectStart: { dateStart = $0 }
                     )
                 } else {
-                    HStack(alignment: .bottom, spacing: 8) {
-                        DatePeriodMenu(selection: dateFrameSelection, showMenu: $showDateMenu, options: ChartTimeFrame.allCases)
-                        LogCustomDatePicker(
-                            dates: customDateSelection,
-                            firstLoggedDate: firstDatedTransaction.first?.date,
-                            isSearching: searchMode
-                        )
-                    }
+                    CustomDatePeriodBar(
+                        selection: dateFrameSelection,
+                        showMenu: $showDateMenu,
+                        options: ChartTimeFrame.logOptions,
+                        dates: customDateSelection,
+                        firstLoggedDate: firstDatedTransaction.first?.date,
+                        isSearching: searchMode
+                    )
                 }
             }
             .onChange(of: firstWeekday) { _ in dateStart = nil }
@@ -1183,7 +1177,8 @@ enum LogDateFilter: Equatable {
     case custom(ClosedRange<Date>)
 }
 
-private struct LogCustomDatePicker: View {
+/// A custom range's dates, which open a calendar above them to pick its first and last days.
+struct CustomDateRangePicker: View {
     @Binding var dates: ClosedRange<Date>
     let firstLoggedDate: Date?
     let isSearching: Bool
@@ -1267,15 +1262,25 @@ private struct LogCustomDatePicker: View {
             Button {
                 setExpanded(!expanded)
             } label: {
-                Text(title)
-                    .font(.app(.body, weight: .semibold))
-                    .foregroundStyle(Color.PrimaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .padding(.horizontal, 12)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .contentShape(Rectangle())
+                // The chevron points where the calendar opens, and turns over to close it.
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.app(.body, weight: .semibold))
+                        .foregroundStyle(Color.PrimaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+
+                    // As the stepper's chevrons are drawn, for the other time frames.
+                    Image(systemName: "chevron.up")
+                        .font(.app(.subheadline, weight: .semibold))
+                        .foregroundStyle(Color.PrimaryText)
+                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

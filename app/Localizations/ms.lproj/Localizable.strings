@@ -1167,3 +1167,9 @@
 "Widgets" = "Widget";
 "Hide Amounts When Locked" = "Sembunyikan Jumlah Semasa Dikunci";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widget mengaburkan jumlah pada Skrin Kunci dan dalam StandBy sehingga anda membuka kunci iPhone.";
+"quarter" = "suku tahun";
+"%@ this quarter" = "%@ suku tahun ini";
+"%@ in this range" = "%@ dalam julat ini";
+"Spent each year" = "Dibelanjakan setiap tahun";
+"Income each year" = "Pendapatan setiap tahun";
+"Transfers each year" = "Pindahan setiap tahun";

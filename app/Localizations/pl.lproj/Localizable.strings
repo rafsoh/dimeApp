@@ -1166,3 +1166,9 @@
 "Widgets" = "Widżety";
 "Hide Amounts When Locked" = "Ukryj kwoty po zablokowaniu";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widżety rozmywają kwoty na ekranie blokady i w trybie gotowości, dopóki nie odblokujesz iPhone’a.";
+"quarter" = "kwartał";
+"%@ this quarter" = "%@ w tym kwartale";
+"%@ in this range" = "%@ w tym okresie";
+"Spent each year" = "Wydane rocznie";
+"Income each year" = "Przychody rocznie";
+"Transfers each year" = "Przelewy rocznie";

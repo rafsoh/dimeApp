@@ -1165,3 +1165,9 @@
 "Widgets" = "Widgets";
 "Hide Amounts When Locked" = "Beträge im Sperrzustand ausblenden";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgets machen Beträge auf dem Sperrbildschirm und im StandBy unkenntlich, bis du dein iPhone entsperrst.";
+"quarter" = "Quartal";
+"%@ this quarter" = "%@ dieses Quartal";
+"%@ in this range" = "%@ in diesem Zeitraum";
+"Spent each year" = "Ausgegeben pro Jahr";
+"Income each year" = "Einnahmen pro Jahr";
+"Transfers each year" = "Umbuchungen pro Jahr";

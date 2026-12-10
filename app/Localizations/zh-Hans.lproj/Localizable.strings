@@ -1165,3 +1165,9 @@
 "Widgets" = "小组件";
 "Hide Amounts When Locked" = "锁定时隐藏金额";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "在你解锁 iPhone 之前，锁定屏幕和待机显示中的小组件会模糊显示金额。";
+"quarter" = "季度";
+"%@ this quarter" = "本季度 %@";
+"%@ in this range" = "此期间 %@";
+"Spent each year" = "每年支出";
+"Income each year" = "每年收入";
+"Transfers each year" = "每年转账";
