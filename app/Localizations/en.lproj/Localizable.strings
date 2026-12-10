@@ -1167,3 +1167,9 @@
 "Widgets" = "Widgets";
 "Hide Amounts When Locked" = "Hide Amounts When Locked";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone.";
+"quarter" = "quarter";
+"%@ this quarter" = "%@ this quarter";
+"%@ in this range" = "%@ in this range";
+"Spent each year" = "Spent each year";
+"Income each year" = "Income each year";
+"Transfers each year" = "Transfers each year";

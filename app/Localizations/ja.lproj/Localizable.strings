@@ -1165,3 +1165,9 @@
 "Widgets" = "ウィジェット";
 "Hide Amounts When Locked" = "ロック中は金額を隠す";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "iPhoneのロックを解除するまで、ロック画面とスタンバイのウィジェットで金額がぼかされます。";
+"quarter" = "四半期";
+"%@ this quarter" = "今四半期 %@";
+"%@ in this range" = "この期間 %@";
+"Spent each year" = "年ごとの支出";
+"Income each year" = "年ごとの収入";
+"Transfers each year" = "年ごとの振替";

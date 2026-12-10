@@ -1166,3 +1166,9 @@
 "Widgets" = "Widgety";
 "Hide Amounts When Locked" = "Skrýt částky při zamčení";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgety rozmažou částky na zamčené obrazovce a v režimu StandBy, dokud iPhone neodemknete.";
+"quarter" = "čtvrtletí";
+"%@ this quarter" = "%@ toto čtvrtletí";
+"%@ in this range" = "%@ v tomto období";
+"Spent each year" = "Utraceno za rok";
+"Income each year" = "Příjmy za rok";
+"Transfers each year" = "Převody za rok";

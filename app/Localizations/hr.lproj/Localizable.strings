@@ -1167,3 +1167,9 @@
 "Widgets" = "Widgeti";
 "Hide Amounts When Locked" = "Sakrij iznose kad je zaključano";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgeti zamućuju iznose na zaključanom zaslonu i u načinu StandBy dok ne otključate iPhone.";
+"quarter" = "tromjesečje";
+"%@ this quarter" = "%@ ovo tromjesečje";
+"%@ in this range" = "%@ u ovom razdoblju";
+"Spent each year" = "Potrošeno po godini";
+"Income each year" = "Prihod po godini";
+"Transfers each year" = "Prijenosi po godini";

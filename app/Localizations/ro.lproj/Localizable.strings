@@ -1167,3 +1167,9 @@
 "Widgets" = "Widgeturi";
 "Hide Amounts When Locked" = "Ascunde sumele când e blocat";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgeturile estompează sumele pe ecranul de blocare și în StandBy până când deblochezi iPhone-ul.";
+"quarter" = "trimestru";
+"%@ this quarter" = "%@ trimestrul acesta";
+"%@ in this range" = "%@ în acest interval";
+"Spent each year" = "Cheltuit pe an";
+"Income each year" = "Venit pe an";
+"Transfers each year" = "Transferuri pe an";

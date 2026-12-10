@@ -1166,3 +1166,9 @@
 "Widgets" = "וידג׳טים";
 "Hide Amounts When Locked" = "הסתרת סכומים כשהמכשיר נעול";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "הווידג׳טים מטשטשים סכומים במסך הנעילה ובמצב ״המתנה״ עד שתבטל/י את נעילת ה‑iPhone.";
+"quarter" = "רבעון";
+"%@ this quarter" = "%@ ברבעון הזה";
+"%@ in this range" = "%@ בטווח הזה";
+"Spent each year" = "הוצאות בכל שנה";
+"Income each year" = "הכנסה בכל שנה";
+"Transfers each year" = "העברות בכל שנה";

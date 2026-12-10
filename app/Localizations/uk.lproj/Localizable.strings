@@ -1167,3 +1167,9 @@
 "Widgets" = "Віджети";
 "Hide Amounts When Locked" = "Приховувати суми при блокуванні";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Віджети розмивають суми на замкненому екрані та в режимі очікування, доки ви не розблокуєте iPhone.";
+"quarter" = "квартал";
+"%@ this quarter" = "%@ цього кварталу";
+"%@ in this range" = "%@ за цей період";
+"Spent each year" = "Витрати по роках";
+"Income each year" = "Дохід по роках";
+"Transfers each year" = "Перекази по роках";

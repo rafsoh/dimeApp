@@ -1167,3 +1167,9 @@
 "Widgets" = "Tiện ích";
 "Hide Amounts When Locked" = "Ẩn số tiền khi khóa";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Tiện ích làm mờ số tiền trên Màn hình khóa và Chế độ chờ cho đến khi bạn mở khóa iPhone.";
+"quarter" = "quý";
+"%@ this quarter" = "%@ quý này";
+"%@ in this range" = "%@ trong khoảng này";
+"Spent each year" = "Đã chi mỗi năm";
+"Income each year" = "Thu nhập mỗi năm";
+"Transfers each year" = "Chuyển khoản mỗi năm";

@@ -1165,3 +1165,9 @@
 "Widgets" = "Widget'lar";
 "Hide Amounts When Locked" = "Kilitliyken Tutarları Gizle";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widget'lar, iPhone'unuzun kilidini açana kadar kilitli ekranda ve Bekleme modunda tutarları bulanıklaştırır.";
+"quarter" = "çeyrek";
+"%@ this quarter" = "Bu çeyrek %@";
+"%@ in this range" = "Bu aralıkta %@";
+"Spent each year" = "Yıllık harcama";
+"Income each year" = "Yıllık gelir";
+"Transfers each year" = "Yıllık transferler";

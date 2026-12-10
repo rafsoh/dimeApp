@@ -1165,3 +1165,9 @@
 "Widgets" = "위젯";
 "Hide Amounts When Locked" = "잠겨 있을 때 금액 숨기기";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "iPhone 잠금을 해제할 때까지 잠금 화면과 스탠바이의 위젯에서 금액이 흐리게 표시됩니다.";
+"quarter" = "분기";
+"%@ this quarter" = "이번 분기 %@";
+"%@ in this range" = "이 기간 %@";
+"Spent each year" = "연도별 지출";
+"Income each year" = "연도별 수입";
+"Transfers each year" = "연도별 이체";

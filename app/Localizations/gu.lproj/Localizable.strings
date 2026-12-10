@@ -1164,3 +1164,9 @@
 "Widgets" = "વિજેટ";
 "Hide Amounts When Locked" = "લૉક હોય ત્યારે રકમ છુપાવો";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "તમે iPhone અનલૉક ન કરો ત્યાં સુધી વિજેટ લૉક સ્ક્રીન અને સ્ટેન્ડબાયમાં રકમ ઝાંખી રાખે છે.";
+"quarter" = "ત્રિમાસિક";
+"%@ this quarter" = "આ ત્રિમાસિકમાં %@";
+"%@ in this range" = "આ સમયગાળામાં %@";
+"Spent each year" = "દર વર્ષનો ખર્ચ";
+"Income each year" = "દર વર્ષની આવક";
+"Transfers each year" = "દર વર્ષના ટ્રાન્સફર";

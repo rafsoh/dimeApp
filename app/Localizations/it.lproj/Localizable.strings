@@ -1165,3 +1165,9 @@
 "Widgets" = "Widget";
 "Hide Amounts When Locked" = "Nascondi importi da bloccato";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "I widget sfocano gli importi nella schermata di blocco e in StandBy finché non sblocchi l'iPhone.";
+"quarter" = "trimestre";
+"%@ this quarter" = "%@ questo trimestre";
+"%@ in this range" = "%@ in questo periodo";
+"Spent each year" = "Speso ogni anno";
+"Income each year" = "Entrate ogni anno";
+"Transfers each year" = "Trasferimenti ogni anno";

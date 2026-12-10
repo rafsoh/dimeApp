@@ -1167,3 +1167,9 @@
 "Widgets" = "الأدوات";
 "Hide Amounts When Locked" = "إخفاء المبالغ عند القفل";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "تُخفي الأدوات المبالغ على شاشة القفل وفي وضع الاستعداد حتى تفتح قفل iPhone.";
+"quarter" = "ربع سنة";
+"%@ this quarter" = "%@ هذا الربع";
+"%@ in this range" = "%@ في هذه الفترة";
+"Spent each year" = "المصروف سنويًا";
+"Income each year" = "الدخل سنويًا";
+"Transfers each year" = "التحويلات سنويًا";

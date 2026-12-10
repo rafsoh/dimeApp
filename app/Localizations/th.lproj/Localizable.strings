@@ -1167,3 +1167,9 @@
 "Widgets" = "วิดเจ็ต";
 "Hide Amounts When Locked" = "ซ่อนจำนวนเงินเมื่อล็อก";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "วิดเจ็ตจะเบลอจำนวนเงินบนหน้าจอล็อกและในโหมดสแตนด์บายจนกว่าคุณจะปลดล็อก iPhone";
+"quarter" = "ไตรมาส";
+"%@ this quarter" = "%@ ไตรมาสนี้";
+"%@ in this range" = "%@ ในช่วงนี้";
+"Spent each year" = "จ่ายไปแต่ละปี";
+"Income each year" = "รายรับแต่ละปี";
+"Transfers each year" = "รายการโอนแต่ละปี";

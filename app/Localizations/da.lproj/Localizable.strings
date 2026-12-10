@@ -1167,3 +1167,9 @@
 "Widgets" = "Widgets";
 "Hide Amounts When Locked" = "Skjul beløb, når låst";
 "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgets slører beløb på den låste skærm og i StandBy, indtil du låser din iPhone op.";
+"quarter" = "kvartal";
+"%@ this quarter" = "%@ dette kvartal";
+"%@ in this range" = "%@ i denne periode";
+"Spent each year" = "Brugt hvert år";
+"Income each year" = "Indtægt hvert år";
+"Transfers each year" = "Overførsler hvert år";
