@@ -155,6 +155,10 @@ A store that fails to load no longer crashes the app. The app retries after 0.5,
 
 Sheet presentation breadcrumbs record fixed route names as SwiftUI requests sheet content, before it lays out the sheet. They contain no names or IDs from the selected record.
 
+## Tip jar
+
+The tip jar uses StoreKit 2 (`Product.purchase()`), so every tap ends in a result that is recorded. Breadcrumbs mark products loading (`loaded` and `requested` counts, or the error's domain and code), a purchase starting (`product`, `canMakePayments`), and it being cancelled, pending or completed (`source` is `purchase` or `updates`). A purchase that throws is captured as **Tip purchase failed**, and a transaction that fails Apple's verification as **Tip transaction failed verification**, each with the product id and the error's domain and code only. No price, Apple ID or receipt is sent.
+
 ## Uploading dSYMs
 
 Release and Archive builds upload each shipping target's dSYM. The run script phase "Upload Debug Symbols" is on `dime`, `ExpenditureWidgetExtension`, `BudgetIntent`, and `BudgetIntentUI`, and it runs `app/scripts/upload-dsyms.sh` last. Shortcuts are compiled into the app, so they are in the app dSYM. The test target does not upload.
