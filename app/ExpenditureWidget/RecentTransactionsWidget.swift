@@ -254,11 +254,15 @@ struct ExpenditureWidgetEntryView: View {
                     .padding(.top, 10)
                     .frame(maxHeight: .infinity, alignment: .top)
                 }
+
+                if entry.transactions.count < 2 {
+                    WidgetNewExpenseButton()
+                }
             }
             .dynamicTypeSize(...DynamicTypeSize.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .budgetWidgetBackground()
-            .widgetURL(entry.transactions.isEmpty ? URL(string: "dimeapp://newExpense") : nil)
+            .widgetURL(entry.transactions.count < 2 ? URL(string: "dimeapp://newExpense") : nil)
 
         case .systemLarge:
             VStack(alignment: .leading, spacing: 0) {
@@ -271,13 +275,16 @@ struct ExpenditureWidgetEntryView: View {
                         .padding(.top, 16)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(entry.transactions.prefix(8).enumerated()), id: \.offset) { _, transaction in
+                        // Six rows, so the Log button always fits under them.
+                        ForEach(Array(entry.transactions.prefix(6).enumerated()), id: \.offset) { _, transaction in
                             row(transaction, tileSize: 26, font: .app(.subheadline, weight: .medium))
                         }
                     }
                     .padding(.top, 8)
                     .frame(maxHeight: .infinity, alignment: .top)
                 }
+
+                WidgetNewExpenseButton()
             }
             .dynamicTypeSize(...DynamicTypeSize.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -288,17 +295,11 @@ struct ExpenditureWidgetEntryView: View {
         }
     }
 
-    /// The total, with a plus beside it that stays however many transactions there are.
     func header(amountFont: Font) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             InsightsCardTitle(verbatim: title)
 
-            HStack(spacing: 8) {
-                InsightsAmountText(amount: abs(entry.amount), sign: entry.conversion.approximatePrefix + totalSign, formatter: formatter, font: amountFont)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                WidgetNewExpenseCircle()
-            }
+            InsightsAmountText(amount: abs(entry.amount), sign: entry.conversion.approximatePrefix + totalSign, formatter: formatter, font: amountFont)
         }
     }
 

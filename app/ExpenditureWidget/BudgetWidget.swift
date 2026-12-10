@@ -326,17 +326,19 @@ struct WidgetEmojiTile: View {
     }
 }
 
-/// The app's dark add button as a small circle, kept in widget headers so it never pushes rows off.
-struct WidgetNewExpenseCircle: View {
+/// The dark capsule with a plus that the app uses for adding a transaction.
+struct WidgetNewExpenseButton: View {
     var body: some View {
         Link(destination: URL(string: "dimeapp://newExpense")!) {
-            Image(systemName: "plus")
-                .font(.app(size: 13, weight: .bold))
+            Label("widget-log-button", systemImage: "plus")
+                .font(.app(.subheadline, weight: .semibold))
                 .foregroundColor(Color.LightIcon)
-                .frame(width: 28, height: 28)
-                .background(Color.DarkBackground, in: Circle())
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity)
+                .background(Color.DarkBackground, in: Capsule())
         }
-        .accessibilityLabel(Text("New Expense"))
     }
 }
 

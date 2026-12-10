@@ -342,16 +342,10 @@ struct InsightsWidgetEntryView: View {
         GeometryReader { proxy in
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
-                    // The plus stays beside the total, so the add button never goes away.
                     InsightsCardTitle(verbatim: title)
 
-                    HStack(spacing: 8) {
-                        InsightsAmountText(amount: entry.amount, sign: entry.conversion.approximatePrefix, formatter: formatter, font: .app(.title2, weight: .semibold))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        WidgetNewExpenseCircle()
-                    }
-                    .padding(.top, 2)
+                    InsightsAmountText(amount: entry.amount, sign: entry.conversion.approximatePrefix, formatter: formatter, font: .app(.title2, weight: .semibold))
+                        .padding(.top, 2)
 
                     WidgetBarChart(buckets: buckets, average: entry.average, colour: entry.income ? Color.IncomeGreen : Color.PrimaryText, formatter: formatter)
                         .padding(.top, 8)
@@ -504,8 +498,9 @@ struct InsightsWidgetCategories: View {
     let categories: [HoldingCategory]
     let income: Bool
 
+    /// Two rows, so the Log button always fits under them.
     private var top: [HoldingCategory] {
-        Array(categories.prefix(3))
+        Array(categories.prefix(2))
     }
 
     func colour(for category: HoldingCategory) -> String {
@@ -545,6 +540,8 @@ struct InsightsWidgetCategories: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
             }
+
+            WidgetNewExpenseButton()
         }
     }
 
