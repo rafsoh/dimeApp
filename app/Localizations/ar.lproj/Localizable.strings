@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "الأهداف & الديون";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ادّخر لشيء ما أو سدّد دينًا، مباشرةً في علامة تبويب الخطة. تدخل الأموال عبر تحويل، فلا تُحتسب أبدًا ضمن الإنفاق.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "يمتلئ الهدف حتى تبلغه، وينخفض الدين حتى يُسدَّد.";
+"Widgets" = "الأدوات";
+"Hide Amounts When Locked" = "إخفاء المبالغ عند القفل";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "تُخفي الأدوات المبالغ على شاشة القفل وفي وضع الاستعداد حتى تفتح قفل iPhone.";

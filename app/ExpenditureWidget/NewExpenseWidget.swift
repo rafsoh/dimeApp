@@ -72,6 +72,7 @@ struct NewExpenseWidgetEntryView: View {
 
                     Image(systemName: "plus")
                         .font(.app(.title2, weight: .bold))
+                        .widgetAccent()
                         .accessibilityLabel("New Expense")
                 }
                 .widgetURL(URL(string: "dimeapp://newExpense"))
@@ -85,12 +86,16 @@ struct NewExpenseWidgetEntryView: View {
 struct NewExpenseTileView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image(systemName: "plus")
-                .font(.app(.title2, weight: .bold))
-                .foregroundColor(Color.LightIcon)
-                .frame(width: 52, height: 52)
-                .background(Color.DarkBackground, in: Circle())
-                .accessibilityHidden(true)
+            WidgetTintReader { tinted in
+                Image(systemName: "plus")
+                    .font(.app(.title2, weight: .bold))
+                    .foregroundColor(Color.LightIcon)
+                    .widgetAccent()
+                    .frame(width: 52, height: 52)
+                    // Tinted styles draw by opacity, so a solid circle would hide the plus: it becomes a faint one.
+                    .background(tinted ? Color.PrimaryText.opacity(0.18) : Color.DarkBackground, in: Circle())
+                    .accessibilityHidden(true)
+            }
 
             Spacer(minLength: 0)
 

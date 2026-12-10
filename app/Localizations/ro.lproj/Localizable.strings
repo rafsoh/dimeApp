@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "Obiective & Datorii";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Economisește pentru ceva sau achită o datorie, direct în fila Plan. Banii intră printr-un transfer, așa că nu sunt niciodată socotiți cheltuieli.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un obiectiv se umple până îl atingi, iar o datorie scade până e achitată.";
+"Widgets" = "Widgeturi";
+"Hide Amounts When Locked" = "Ascunde sumele când e blocat";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgeturile estompează sumele pe ecranul de blocare și în StandBy până când deblochezi iPhone-ul.";

@@ -4,11 +4,15 @@
 //
 
 import SwiftUI
+import WidgetKit
 
 struct SettingsAuthenticationView: View {
   @EnvironmentObject var appLockVM: AppLockViewModel
 
   @Namespace var animation
+
+  @AppStorage(WidgetPrivacy.key, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+  var widgetsHideAmounts: Bool = true
 
   var body: some View {
     VStack(spacing: 0) {
@@ -31,6 +35,8 @@ struct SettingsAuthenticationView: View {
       if appLockVM.isAppLockEnabled {
         gracePeriodSection
       }
+
+      widgetsSection
     }
     .modifier(SettingsSubviewModifier(title: "Authentication"))
     .animation(.easeInOut(duration: 0.2), value: appLockVM.isAppLockEnabled)
@@ -54,6 +60,29 @@ struct SettingsAuthenticationView: View {
       SettingsSectionFooter("How long you can switch back to Dime after authenticating without unlocking again.")
     }
     .padding(.top, .settingsHeaderSpacing)
+  }
+
+  private var widgetsSection: some View {
+    VStack(spacing: 0) {
+      SettingsSectionHeader("Widgets")
+
+      VStack(spacing: 0) {
+        Toggle(isOn: $widgetsHideAmounts) {
+          Text("Hide Amounts When Locked")
+            .font(.app(.body))
+            .foregroundColor(Color.PrimaryText)
+        }
+        .tint(.green)
+        .frame(minHeight: .settingsRowHeight)
+      }
+      .settingsSectionRows()
+
+      SettingsSectionFooter("Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone.")
+    }
+    .padding(.top, .settingsHeaderSpacing)
+    .onChange(of: widgetsHideAmounts) { _ in
+      WidgetCenter.shared.reloadAllTimelines()
+    }
   }
 
   private func gracePeriodRow(_ period: AppLockGracePeriod) -> some View {

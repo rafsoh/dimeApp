@@ -1162,3 +1162,6 @@
 "Goals & Debts" = "目標 & 債務";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "直接在「計畫」分頁為某樣東西存錢或還清欠款。錢透過轉帳轉入，所以永遠不會算作支出。";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "目標會一直填滿直到達成，債務會一直減少直到還清。";
+"Widgets" = "小工具";
+"Hide Amounts When Locked" = "鎖定時隱藏金額";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "在你解鎖 iPhone 之前，鎖定畫面和待機模式中的小工具會模糊顯示金額。";

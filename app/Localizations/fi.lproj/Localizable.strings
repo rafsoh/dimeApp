@@ -1162,3 +1162,6 @@
 "Goals & Debts" = "Tavoitteet & Velat";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Säästä johonkin tai maksa jotain pois suoraan Suunnitelma-välilehdellä. Rahat siirtyvät siirrolla, joten niitä ei koskaan lasketa kuluiksi.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Tavoite täyttyy, kunnes se saavutetaan, ja velka pienenee, kunnes se on maksettu.";
+"Widgets" = "Widgetit";
+"Hide Amounts When Locked" = "Piilota summat lukittuna";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgetit sumentavat summat lukitulla näytöllä ja valmiustilassa, kunnes avaat iPhonen lukituksen.";

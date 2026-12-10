@@ -484,6 +484,8 @@ struct BudgetMeter: View {
                         Rectangle()
                             .fill(segment.colour)
                             .frame(width: max(0, width * min(segment.share, 1) - (visible.count > 1 ? Self.gap : 0)))
+                            // In a widget's tinted style the fill takes the accent and the track stays faint.
+                            .widgetAccent()
                     }
                     Rectangle()
                         .fill(Color.PrimaryText.opacity(0.12))

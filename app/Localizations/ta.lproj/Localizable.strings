@@ -1163,3 +1163,6 @@
 "Goals & Debts" = "இலக்குகள் & கடன்கள்";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "திட்டம் தாவலிலேயே ஏதாவது ஒன்றுக்காகச் சேமியுங்கள் அல்லது கடனை அடையுங்கள். பணம் பரிமாற்றம் மூலம் செல்வதால், அது ஒருபோதும் செலவாகக் கணக்கிடப்படாது.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "இலக்கு எட்டப்படும் வரை நிரம்புகிறது, கடன் அடைக்கப்படும் வரை குறைகிறது.";
+"Widgets" = "விட்ஜெட்டுகள்";
+"Hide Amounts When Locked" = "பூட்டியிருக்கும்போது தொகைகளை மறை";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "நீங்கள் iPhone-ஐத் திறக்கும் வரை பூட்டுத் திரையிலும் ஸ்டாண்ட்பையிலும் விட்ஜெட்டுகள் தொகைகளை மங்கலாக்கும்.";

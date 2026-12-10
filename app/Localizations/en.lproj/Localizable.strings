@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "Goals & Debts";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "A goal fills up until it's reached, and a debt goes down until it's paid off.";
+"Widgets" = "Widgets";
+"Hide Amounts When Locked" = "Hide Amounts When Locked";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone.";

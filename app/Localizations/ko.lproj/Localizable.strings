@@ -1162,3 +1162,6 @@
 "Goals & Debts" = "목표 & 빚";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "계획 탭에서 바로 무언가를 위해 저축하거나 빚을 갚아 보세요. 돈은 이체로 옮겨지므로 지출로 계산되지 않습니다.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "목표는 달성할 때까지 채워지고, 빚은 다 갚을 때까지 줄어듭니다.";
+"Widgets" = "위젯";
+"Hide Amounts When Locked" = "잠겨 있을 때 금액 숨기기";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "iPhone 잠금을 해제할 때까지 잠금 화면과 스탠바이의 위젯에서 금액이 흐리게 표시됩니다.";

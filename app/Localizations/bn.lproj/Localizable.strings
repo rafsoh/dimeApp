@@ -1163,3 +1163,6 @@
 "Goals & Debts" = "লক্ষ্য & ঋণ";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "পরিকল্পনা ট্যাবেই কোনো কিছুর জন্য সঞ্চয় করুন বা কোনো ঋণ শোধ করুন। টাকা ট্রান্সফারের মাধ্যমে যায়, তাই তা কখনো খরচ হিসেবে গোনা হয় না।";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "একটি লক্ষ্য পূরণ না হওয়া পর্যন্ত ভরে ওঠে, আর একটি ঋণ শোধ না হওয়া পর্যন্ত কমতে থাকে।";
+"Widgets" = "উইজেট";
+"Hide Amounts When Locked" = "লক থাকলে পরিমাণ লুকান";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "আপনি iPhone আনলক না করা পর্যন্ত লক স্ক্রিন ও স্ট্যান্ডবাই-এ উইজেট পরিমাণগুলি ঝাপসা রাখে।";

@@ -282,6 +282,7 @@ private struct QuickAddTile: View {
             .foregroundColor(item.income ? Color.IncomeGreen : Color.SubtitleText)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
+            .widgetAmount()
     }
 
     @ViewBuilder
@@ -290,6 +291,7 @@ private struct QuickAddTile: View {
             Image(systemName: "checkmark")
                 .font(.app(size: size * 0.5, weight: .bold))
                 .foregroundColor(Color.IncomeGreen)
+                .widgetAccent()
                 .frame(width: size, height: size)
         } else {
             WidgetEmojiTile(emoji: item.emoji, colour: item.colour, size: size, symbol: item.uncategorised ? Uncategorised.symbol(income: item.income) : nil, showsBackground: false)

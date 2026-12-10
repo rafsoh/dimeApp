@@ -1165,3 +1165,6 @@
 "Goals & Debts" = "Objectius & Deutes";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Estalvia per a alguna cosa o paga un deute, directament a la pestanya Pla. Els diners hi entren amb una transferència, així que mai no compten com a despesa.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un objectiu s'omple fins que l'assoleixes, i un deute baixa fins que el pagues.";
+"Widgets" = "Ginys";
+"Hide Amounts When Locked" = "Amaga els imports amb el bloqueig";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Els ginys difuminen els imports a la pantalla bloquejada i al mode En espera fins que desbloquegis l'iPhone.";

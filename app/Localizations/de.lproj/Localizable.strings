@@ -1162,3 +1162,6 @@
 "Goals & Debts" = "Ziele & Schulden";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spare auf etwas oder zahle etwas ab, direkt im Tab „Plan“. Geld kommt per Umbuchung hinein und zählt daher nie als Ausgabe.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ein Ziel füllt sich, bis es erreicht ist, und eine Schuld sinkt, bis sie abbezahlt ist.";
+"Widgets" = "Widgets";
+"Hide Amounts When Locked" = "Beträge im Sperrzustand ausblenden";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgets machen Beträge auf dem Sperrbildschirm und im StandBy unkenntlich, bis du dein iPhone entsperrst.";

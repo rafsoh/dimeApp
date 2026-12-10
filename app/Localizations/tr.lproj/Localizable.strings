@@ -1162,3 +1162,6 @@
 "Goals & Debts" = "Hedefler & Borçlar";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Bir şey için birikim yapın ya da bir borcu kapatın, doğrudan Plan sekmesinde. Para bir transferle girer, bu yüzden asla harcama sayılmaz.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Bir hedef ulaşılana kadar dolar, bir borç da ödenene kadar azalır.";
+"Widgets" = "Widget'lar";
+"Hide Amounts When Locked" = "Kilitliyken Tutarları Gizle";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widget'lar, iPhone'unuzun kilidini açana kadar kilitli ekranda ve Bekleme modunda tutarları bulanıklaştırır.";
