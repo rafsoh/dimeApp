@@ -517,6 +517,24 @@ final class GoalsTests: XCTestCase {
         XCTAssertTrue(overview.hasTransfers)
     }
 
+    func testInsightsNetWorthAcrossEveryAccountMatchesTheLog() {
+        let start = Date.now.addingTimeInterval(-3_600)
+        let period = InsightsPeriod(type: 0, start: start)
+        let before = InsightsOverview.make(dataController, period: period, dates: [start], previousDates: [], previousCutoff: start, selection: nil)
+
+        let trip = goal(target: 3_000, alreadySaved: 600)
+        _ = debt(owed: 1_000)
+        transfer(100, from: .main, to: .account(trip))
+        spend(50, in: nil)
+
+        let after = InsightsOverview.make(dataController, period: period, dates: [start], previousDates: [], previousCutoff: start, selection: nil)
+        // 600 already saved, less 1,000 owed, less 50 spent; the transfer only moved money.
+        XCTAssertEqual(after.endBalance - before.endBalance, -450, accuracy: 0.001)
+        XCTAssertEqual(after.balanceLine.last ?? 0, after.endBalance, accuracy: 0.001)
+        // Transfers are one account's: across every account their sides cancel, so none are listed.
+        XCTAssertFalse(after.hasTransfers)
+    }
+
     func testMarchComparisonEndsBeforeAnyMarchTransactions() {
         let march = Calendar.current.startOfDay(for: date(2026, 3, 1))
         let period = InsightsPeriod(type: 2, start: march)

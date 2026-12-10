@@ -1114,9 +1114,6 @@ struct InsightsDashboard: View {
     let spentSide: InsightsDashboardData.Side
     let incomeSide: InsightsDashboardData.Side?
     let net: Double
-    let previousNet: Double?
-    let netLine: [Double]
-    let previousNetLine: [Double]
     let categories: [InsightsCategoryTotal]
     let largest: [Transaction]
     let recurring: [InsightsRecurringCharge]
@@ -1150,7 +1147,7 @@ struct InsightsDashboard: View {
     var body: some View {
         VStack(spacing: 12) {
             if hasTiles {
-                // Net across every account; one account's balance in its place.
+                // Net worth across every account; one account's balance in its place.
                 if selection != nil {
                     balanceRow
 
@@ -1158,7 +1155,7 @@ struct InsightsDashboard: View {
                         InsightsPaceCard(pace: pace, formatter: formatter)
                     }
                 } else {
-                    netRow
+                    netWorthRow
                 }
 
                 // A lone Spent card picks nothing: an account without income tracking or transfers skips the row.
@@ -1218,17 +1215,10 @@ struct InsightsDashboard: View {
 
     // MARK: Net and balance
 
-    /// Net so far across every account, its running line beside it, and last period's for comparison.
-    var netRow: some View {
-        // Last period's net ran up to its own total, but this one starts again from zero. Shifted to end at zero,
-        // the lead joins this period's line where it starts: one line of money in and out across the start, as a
-        // balance moves, rather than a jump from last period's total to zero.
-        let previousLead = lead(from: previousNetLine, current: netLine)
-        let netLead = previousLead.map { $0 - (previousLead.last ?? 0) }
-
-        return summaryRow(title: "Net total", amount: net, sign: signOf(net, plus: true), pill: netPill) {
-            // Last period's line is drawn either before this one, or under it to compare.
-            InsightsLineChart(lead: netLead, start: period.name, values: netLine, previous: netLead.isEmpty ? previousNetLine : [], slots: netLead.isEmpty ? max(buckets.count + 1, previousNetLine.count) : buckets.count + 1, includesZero: true)
+    /// Every account's balance together, how it moved through the period, and the period's net beside it.
+    var netWorthRow: some View {
+        summaryRow(title: "Net worth", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: netPill) {
+            balanceChart
         }
     }
 
@@ -1243,8 +1233,13 @@ struct InsightsDashboard: View {
     /// One account's balance at the end of the period, and how it moved through it.
     var balanceRow: some View {
         summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill) {
-            InsightsLineChart(lead: lead(from: overview.previousBalanceLine, current: overview.balanceLine), start: period.name, values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
+            balanceChart
         }
+    }
+
+    /// The balance, or net worth across every account, at the start of the period and the end of each bucket.
+    var balanceChart: some View {
+        InsightsLineChart(lead: lead(from: overview.previousBalanceLine, current: overview.balanceLine), start: period.name, values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
     }
 
     func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill?, @ViewBuilder chart: () -> Chart) -> some View {
@@ -1420,26 +1415,13 @@ struct InsightsDashboard: View {
         }
     }
 
-    // A share of a net that was below zero, or that crossed it, means little, so those give the difference in money.
+    /// The period's income less spending, "−$400 this week": green when more came in, red when more went out.
     var netPill: InsightsPill? {
-        guard spent >= 0.005 || income >= 0.005, let previousNet else { return nil }
-
-        if previousNet >= 0.005, net >= 0.005 {
-            let change = (net - previousNet) / previousNet
-            if abs(change) < 1 {
-                return percentPill(change, increaseIsGood: true, compact: false)
-            }
+        guard spent >= 0.005 || income >= 0.005 else { return nil }
+        guard abs(net) >= 0.005 else {
+            return InsightsPill(text: Text("No change"), tone: .neutral)
         }
-
-        let difference = net - previousNet
-        guard abs(difference) >= 0.5 else {
-            return InsightsPill(text: sameText, tone: .neutral)
-        }
-        let arrow = Text(Image(systemName: difference > 0 ? "arrow.up" : "arrow.down")).fontWeight(.bold)
-        return InsightsPill(
-            text: arrow + Text(verbatim: " " + formatter.rounded(abs(difference)) + " ") + comparisonText,
-            tone: difference > 0 ? .good : .bad
-        )
+        return InsightsPill(text: periodChange(signed(net)), tone: net > 0 ? .good : .bad)
     }
 
     /// What the balance moved by: green when it grew, plain when it fell, as spending is expected to.
@@ -1788,9 +1770,6 @@ struct InsightsDashboard: View {
         incomeSide = data.incomeSide
         selection = data.selection
         net = data.net
-        previousNet = data.previousNet
-        netLine = data.netLine
-        previousNetLine = data.previousNetLine
         overview = data.overview
         pace = data.pace
         // The data can trail a save by a moment, so a record deleted in it, or synced away, is left out until
@@ -1837,16 +1816,10 @@ struct InsightsDashboardData {
     let spent: Double
     let income: Double
     let net: Double
-    /// Net in the last period up to the same point. Nil without income tracking, or when nothing was logged then.
-    let previousNet: Double?
-    /// Every account: zero, then net so far at the end of each bucket, up to now.
-    let netLine: [Double]
-    /// Every account: the same across the whole of the last period, to compare with.
-    let previousNetLine: [Double]
     let setAside: InsightsSetAside?
     /// The account Insights shows, or nil for every account.
     let selection: AccountChoice?
-    /// One account's balance and transfers.
+    /// One account's balance and transfers, or net worth across every account.
     let overview: InsightsOverview
     /// Where the goal or debt shown is heading, in the period in progress.
     let pace: InsightsPace?
@@ -1904,35 +1877,13 @@ struct InsightsDashboardData {
                 recurring: [],
                 accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : []
             )
-            previousNet = base >= 0.005 || baseSpent >= 0.005 ? base - baseSpent : nil
         } else {
             incomeSide = nil
-            previousNet = nil
         }
 
         spent = spentInsights.amount
         income = incomeSide?.amount ?? 0
         net = income - spentInsights.amount
-
-        // Net's line, across every account only: one account shows its balance instead.
-        if incomeTracking, selection == nil, let incomeSide {
-            let end = period.queryEnd
-            var running = 0.0
-            netLine = [0] + zip(spentSide.buckets, incomeSide.buckets).filter { $0.0.date <= end }.map { spent, income in
-                running += income.value - spent.value
-                return running
-            }
-
-            let lastIncome = dataController.getInsights(type: period.type, date: last.start, income: true, accounts: accounts)
-            running = 0
-            previousNetLine = [0] + lastSpent.dates.map { date in
-                running += (lastIncome.dateDictionary[date] ?? 0) - (lastSpent.dateDictionary[date] ?? 0)
-                return running
-            }
-        } else {
-            netLine = []
-            previousNetLine = []
-        }
 
         overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent.dates, previousCutoff: cutoff, selection: selection)
         // Across every account only: what moved into goals and debts isn't one account's.
@@ -1973,7 +1924,7 @@ struct InsightsTransferRow: Identifiable {
 }
 
 /// One account in a period: its balance from start to end, and its transfers. Every transaction, transfers
-/// included, counts towards the balance. Empty across every account.
+/// included, counts towards the balance. Across every account: the net worth from start to end, without transfers.
 struct InsightsOverview {
     var startBalance = 0.0
     var endBalance = 0.0
@@ -1998,7 +1949,6 @@ struct InsightsOverview {
 
     static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], previousDates: [Date], previousCutoff: Date, selection: AccountChoice?) -> InsightsOverview {
         var overview = InsightsOverview()
-        guard let selection else { return overview }
 
         let converter = CurrencyConverter.current()
         let end = period.queryEnd
@@ -2009,12 +1959,12 @@ struct InsightsOverview {
         }
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as NSDate),
-            selection.predicate
-        ])
+        let before = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as NSDate)
+        request.predicate = selection.map { NSCompoundPredicate(andPredicateWithSubpredicates: [before, $0.predicate]) } ?? before
         request.relationshipKeyPathsForPrefetching = ["account"]
-        let opening = selection.account?.startingBalance ?? 0
+        // Every account starts from what goals held and debts owed when they were added, as the log's net worth does.
+        let opening = selection.map { $0.account?.startingBalance ?? 0 }
+            ?? dataController.startingBalances(in: dataController.container.viewContext).values.reduce(0, +)
         overview.startBalance = opening
         overview.endBalance = opening
         var previousOpening = opening
@@ -2033,7 +1983,7 @@ struct InsightsOverview {
                 overview.startBalance += amount
                 if let first = previousDates.first, date >= first, let index = previousDates.lastIndex(where: { $0 <= date }) {
                     previousMoved[index] += amount
-                    if transaction.isTransfer, date < previousCutoff {
+                    if selection != nil, transaction.isTransfer, date < previousCutoff {
                         overview.previousTransfersNet = (overview.previousTransfersNet ?? 0) + amount
                     }
                 } else {
@@ -2045,7 +1995,8 @@ struct InsightsOverview {
             if let index {
                 moved[index] += amount
             }
-            if transaction.transferID != nil {
+            // Across every account a transfer's two sides cancel out, so only one account lists them.
+            if selection != nil, transaction.transferID != nil {
                 legs.append((transaction, amount))
                 if let index {
                     if amount > 0 {
@@ -2074,7 +2025,7 @@ struct InsightsOverview {
         // The account on each transfer's other side.
         let ids = legs.compactMap(\.transaction.transferID)
         var others: [UUID: AccountChoice] = [:]
-        if !ids.isEmpty {
+        if let selection, !ids.isEmpty {
             let otherSide: NSFetchRequest<Transaction> = Transaction.fetchRequest()
             otherSide.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
                 NSPredicate(format: "%K IN %@", #keyPath(Transaction.transferID), ids as NSArray),
