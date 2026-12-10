@@ -7,7 +7,6 @@
 
 import Combine
 import CoreHaptics
-import Popovers
 import SwiftUI
 import UIKit
 
@@ -25,11 +24,6 @@ struct CategoryView: View {
 
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order)], predicate: NSPredicate(format: "income = %d", false)) private var expenseCategories: FetchedResults<Category>
 
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
-    @State var positive = false
-
     var body: some View {
         switch mode {
         case .settings:
@@ -46,7 +40,7 @@ struct CategoryView: View {
     }
 
     private var content: some View {
-        CategoryListView(income: $income, mode: mode, showToast: $showToast, toastTitle: $toastTitle, toastImage: $toastImage, positive: $positive)
+        CategoryListView(income: $income, mode: mode)
             .bottomBar {
                 HStack(spacing: 12) {
                     if incomeTracking {
@@ -121,16 +115,6 @@ struct CategoryListView: View {
 
     // edit mode
     @State private var toEdit: Category?
-
-    // toasts
-    @Binding var showToast: Bool
-    @Binding var toastTitle: String
-    @Binding var toastImage: String
-    @Binding var positive: Bool
-
-    var toastColor: Color {
-        positive ? Color.IncomeGreen : Color.AlertRed
-    }
 
     var sectionHeader: LocalizedStringKey {
         if income {
@@ -349,12 +333,6 @@ struct CategoryListView: View {
             }
         }
         .background(Color.PrimaryBackground)
-        .overlay(alignment: .top) {
-            if showToast {
-                GlassToast(title: toastTitle, systemImage: toastImage, color: toastColor)
-                    .padding(.top, 8)
-            }
-        }
         // In Settings the page header shows the title, and the bar only appears on the iPhone Duo for its back button.
         .navigationTitle(mode == .settings ? Text(verbatim: "") : Text("Categories"))
         .navigationBarTitleDisplayMode(.inline)
@@ -372,7 +350,6 @@ struct CategoryListView: View {
         }
         #endif
         .tint(Color.PrimaryText)
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .diagnosedSheet("deleteCategory", item: $toDelete) { category in
             DeleteCategoryAlert(toDelete: category, deleted: .constant(false))
         }
@@ -380,26 +357,16 @@ struct CategoryListView: View {
             toEdit = nil
         }) { category in
             if #available(iOS 16.0, *) {
-                EditCategoryAlert(toEdit: category, showRootToast: $showToast, rootToastTitle: $toastTitle, rootToastImage: $toastImage, positive: $positive, bottomSpacers: false)
+                EditCategoryAlert(toEdit: category, bottomSpacers: false)
                     .presentationDetents([.height(300)])
                     .presentationDragIndicator(.hidden)
             } else {
-                EditCategoryAlert(toEdit: category, showRootToast: $showToast, rootToastTitle: $toastTitle, rootToastImage: $toastImage, positive: $positive, bottomSpacers: true)
-            }
-        }
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
+                EditCategoryAlert(toEdit: category, bottomSpacers: true)
             }
         }
         .onChange(of: showSuggestions) { newValue in
             if !newValue {
-                toastTitle = "Suggestions Hidden"
-                toastImage = "eye.slash"
-                showToast = true
-                positive = true
+                Toasts.shared.show(.done("Suggestions Hidden", systemImage: "eye.slash"))
             }
         }
     }
@@ -437,16 +404,12 @@ struct CategoryListView: View {
         }
     }
 
-    init(income: Binding<Bool>, mode: CategoryViewMode, showToast: Binding<Bool>, toastTitle: Binding<String>, toastImage: Binding<String>, positive: Binding<Bool>) {
+    init(income: Binding<Bool>, mode: CategoryViewMode) {
         _categories = FetchRequest<Category>(sortDescriptors: [
             SortDescriptor(\.order)
         ], predicate: NSPredicate(format: "income = %d", income.wrappedValue))
 
         _income = income
-        _showToast = showToast
-        _toastTitle = toastTitle
-        _toastImage = toastImage
-        _positive = positive
         self.mode = mode
     }
 }
@@ -472,32 +435,28 @@ struct NewCategoryAlert: View {
     // state
     @State private var newName = ""
     @State private var newEmoji = ""
+    /// Whether the colours show in place of the keyboard.
     @State private var showingColourPicker = false
     @State private var selectedColour: String = "#FFFFFF"
+    /// Which field has focus: the emoji, the name, or the colours, which show in place of the keyboard.
+    /// Kept by hand rather than with SwiftUI's focus, which doesn't follow these UIKit fields: it fought the
+    /// colours for focus and left no field focused.
+    @State private var focusedField = CategoryEditorField.emoji
+    /// Raised to bring the emoji keyboard back, such as after a missing emoji.
+    @State private var emojiFocusRequest = 0
+    /// Raised to bring the name's keyboard back, such as after a colour is picked.
+    @State private var nameFocusRequest = 0
 
-    @FocusState var focusedField: FocusedField?
-
-    enum FocusedField: Hashable {
-        case emoji, name
-    }
-
-    // toasts
     @State var outcome = CategoryError.none
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
-    @State var positive = false
-
-    var toastColor: Color {
-        positive ? Color.IncomeGreen : Color.AlertRed
-    }
 
     var addButtonDisabled: Bool {
         return newName.trimmingCharacters(in: .whitespacesAndNewlines) == "" || newEmoji == ""
     }
 
-    @State var showNativePicker: Bool = false
-    @State var customSelectedColor = Color.white
+    /// Colours other expense categories use, which the colours dim.
+    var usedColours: [String] {
+        expenseCategories.map(\.wrappedColour)
+    }
 
 //    @State var isFetching = false
 
@@ -513,9 +472,7 @@ struct NewCategoryAlert: View {
             }
             .frame(height: 44)
             .overlay {
-                if showToast {
-                    GlassToast(title: toastTitle, systemImage: toastImage, color: toastColor)
-                } else if budgetMode {
+                if budgetMode {
                     CategoryEditorTitle(title: "Expense Category")
                 } else if !incomeTracking {
                     CategoryEditorTitle(title: income ? "Income Category" : "Expense Category")
@@ -530,8 +487,9 @@ struct NewCategoryAlert: View {
             Spacer(minLength: 16)
 
             ZStack {
-                EmojiTextField(text: $newEmoji)
-                    .focused($focusedField, equals: .emoji)
+                EmojiTextField(text: $newEmoji, focusRequest: emojiFocusRequest) {
+                    focusedField = .emoji
+                }
                     .onChange(of: newEmoji) { value in
                         // Only the newest emoji stays. Written only when that changes anything, so the emoji
                         // keyboard isn't handed its own text back while it works.
@@ -552,43 +510,29 @@ struct NewCategoryAlert: View {
                         .allowsHitTesting(false)
                 }
             }
-            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji && !showingColourPicker)
+            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji)
 
             Spacer(minLength: 16)
 
             HStack(spacing: 10) {
                     if !income {
-                        Button {
-                            showingColourPicker = true
-                        } label: {
-                            CategoryColourSwatch(colour: selectedColour, isActive: showingColourPicker)
+                        CategoryColourTile(selection: $selectedColour, isActive: $showingColourPicker, used: usedColours) {
+                            nameFocusRequest += 1
                         }
-                        .buttonStyle(.plain)
-                        .popover(present: $showingColourPicker, attributes: {
-                            $0.position = .absolute(
-                                originAnchor: .topLeft,
-                                popoverAnchor: .bottomLeft
-                            )
-                            $0.rubberBandingMode = .none
-                            $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
-                            $0.presentation.animation = .easeInOut(duration: 0.2)
-                            $0.dismissal.animation = .easeInOut(duration: 0.3)
-                            $0.dismissesOnTapOutside($showingColourPicker)
-                        }) {
-                            ColourPickerView(selectedColor: $selectedColour, showMenu: $showingColourPicker, showNativePicker: $showNativePicker)
-                                .environment(\.managedObjectContext, self.moc)
-
-                        } background: {
-                            Color.PrimaryBackground.opacity(0.3)
+                        .onChange(of: showingColourPicker) { showing in
+                            if showing {
+                                focusedField = .colour
+                            }
                         }
                     }
 
-                    NormalTextField(text: $newName, placeholder: "Category Name", action: verification)
-                        .focused($focusedField, equals: .name)
+                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, onFocus: {
+                        focusedField = .name
+                    }, action: verification)
                         .foregroundColor(Color.PrimaryText)
                         .padding(.horizontal, 18)
                         .frame(height: 50)
-                        .glassField(in: Capsule(), isFocused: focusedField == .name && !showingColourPicker)
+                        .glassField(in: Capsule(), isFocused: focusedField == .name)
 
                     CategoryConfirmButton(systemImage: "plus", accessibilityLabel: "Add Category", action: verification)
             }
@@ -599,18 +543,12 @@ struct NewCategoryAlert: View {
         .frame(maxHeight: bottomSpacers ? 350 : .infinity, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .sheetBackground()
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
+        .onChange(of: income) { newValue in
+            // Income categories have no colour, so the colours give way to the name's keyboard.
+            if newValue, showingColourPicker {
+                nameFocusRequest += 1
             }
         }
-        .onChange(of: customSelectedColor) { _ in
-            selectedColour = customSelectedColor.toHex() ?? "#FFFFFF"
-        }
-        .colorPickerSheet(isPresented: $showNativePicker, selection: $customSelectedColor, supportsAlpha: false, title: "")
         .onAppear {
             if !income {
                 expenseCategories.forEach { category in
@@ -642,40 +580,31 @@ struct NewCategoryAlert: View {
 
             switch outcome {
             case .incomplete:
-                toastTitle = "Incomplete Entry"
-                toastImage = "questionmark.app"
+                Toasts.shared.showProblem("Incomplete Entry", systemImage: "questionmark.app")
             case .missingEmoji:
-                toastTitle = "Missing Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Missing Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .missingName:
-                toastTitle = "Missing Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             case .duplicate:
-                toastTitle = "Duplicate Found"
-                toastImage = "externaldrive"
+                Toasts.shared.showProblem("Duplicate Found", systemImage: "externaldrive")
             case .duplicateEmoji:
-                toastTitle = "Duplicate Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Duplicate Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .duplicateName:
-                toastTitle = "Duplicate Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             default:
                 return
             }
 
-            positive = false
-            showToast = true
-
         } else {
-            toastTitle = "Added \(newName)"
+            let addedName = newName
 
             let generator = UINotificationFeedbackGenerator()
             generator.notificationOccurred(.success)
@@ -727,10 +656,8 @@ struct NewCategoryAlert: View {
                 dismiss()
                 return
             } else {
-                focusedField = .emoji
-                toastImage = "checkmark.circle.fill"
-                positive = true
-                showToast = true
+                emojiFocusRequest += 1
+                Toasts.shared.show(.done("Added \(addedName)"))
             }
         }
     }
@@ -788,10 +715,6 @@ struct NewCategoryAlert: View {
 
 struct EditCategoryAlert: View {
     let toEdit: Category
-    @Binding var showRootToast: Bool
-    @Binding var rootToastTitle: String
-    @Binding var rootToastImage: String
-    @Binding var positive: Bool
 
     let bottomSpacers: Bool
 
@@ -809,20 +732,19 @@ struct EditCategoryAlert: View {
     // state
     @State private var newName = ""
     @State private var newEmoji = ""
+    /// Whether the colours show in place of the keyboard.
     @State private var showingColourPicker = false
     @State private var selectedColour: String = "#FFFFFF"
+    /// Which field has focus: the emoji, the name, or the colours, which show in place of the keyboard.
+    /// Kept by hand rather than with SwiftUI's focus, which doesn't follow these UIKit fields: it fought the
+    /// colours for focus and left no field focused.
+    @State private var focusedField = CategoryEditorField.emoji
+    /// Raised to bring the emoji keyboard back, such as after a missing emoji.
+    @State private var emojiFocusRequest = 0
+    /// Raised to bring the name's keyboard back, such as after a colour is picked.
+    @State private var nameFocusRequest = 0
 
-    @FocusState var focusedField: FocusedField?
-
-    enum FocusedField: Hashable {
-        case emoji, name
-    }
-
-    // toasts
     @State var outcome = CategoryError.none
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
 
     // delete mode
     @State private var deleteMode = false
@@ -831,8 +753,14 @@ struct EditCategoryAlert: View {
         "Delete '" + (toDelete?.wrappedName ?? "") + "'?"
     }
 
-    @State var showNativePicker: Bool = false
-    @State var customSelectedColor = Color.white
+    /// Colours other expense categories use, which the colours dim.
+    var usedColours: [String] {
+        var colours = expenseCategories.map(\.wrappedColour)
+        if let own = colours.firstIndex(of: toEdit.wrappedColour) {
+            colours.remove(at: own)
+        }
+        return colours
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -857,18 +785,15 @@ struct EditCategoryAlert: View {
             }
             .frame(height: 44)
             .overlay {
-                if showToast {
-                    GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-                } else {
-                    CategoryEditorTitle(title: toEdit.income ? "Income" : "Expense")
-                }
+                CategoryEditorTitle(title: toEdit.income ? "Income" : "Expense")
             }
 
             Spacer(minLength: 16)
 
             ZStack {
-                EmojiTextField(text: $newEmoji)
-                    .focused($focusedField, equals: .emoji)
+                EmojiTextField(text: $newEmoji, focusRequest: emojiFocusRequest) {
+                    focusedField = .emoji
+                }
                     .onChange(of: newEmoji) { value in
                         // Only the newest emoji stays. Written only when that changes anything, so the emoji
                         // keyboard isn't handed its own text back while it works.
@@ -889,43 +814,29 @@ struct EditCategoryAlert: View {
                         .allowsHitTesting(false)
                 }
             }
-            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji && !showingColourPicker)
+            .glassField(in: RoundedRectangle(cornerRadius: 28, style: .continuous), isFocused: focusedField == .emoji)
 
             Spacer(minLength: 16)
 
             HStack(spacing: 10) {
                     if !toEdit.income {
-                        Button {
-                            showingColourPicker = true
-                        } label: {
-                            CategoryColourSwatch(colour: selectedColour, isActive: showingColourPicker)
+                        CategoryColourTile(selection: $selectedColour, isActive: $showingColourPicker, used: usedColours) {
+                            nameFocusRequest += 1
                         }
-                        .buttonStyle(.plain)
-                        .popover(present: $showingColourPicker, attributes: {
-                            $0.position = .absolute(
-                                originAnchor: .topLeft,
-                                popoverAnchor: .bottomLeft
-                            )
-                            $0.rubberBandingMode = .none
-                            $0.sourceFrameInset = UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)
-                            $0.presentation.animation = .easeInOut(duration: 0.2)
-                            $0.dismissal.animation = .easeInOut(duration: 0.3)
-                            $0.dismissesOnTapOutside($showingColourPicker)
-                        }) {
-                            ColourPickerView(selectedColor: $selectedColour, showMenu: $showingColourPicker, showNativePicker: $showNativePicker, toEdit: toEdit)
-                                .environment(\.managedObjectContext, self.moc)
-
-                        } background: {
-                            Color.PrimaryBackground.opacity(0.3)
+                        .onChange(of: showingColourPicker) { showing in
+                            if showing {
+                                focusedField = .colour
+                            }
                         }
                     }
 
-                    NormalTextField(text: $newName, placeholder: "Category Name", action: verification)
-                        .focused($focusedField, equals: .name)
+                    NormalTextField(text: $newName, placeholder: "Category Name", focusRequest: nameFocusRequest, onFocus: {
+                        focusedField = .name
+                    }, action: verification)
                         .foregroundColor(Color.PrimaryText)
                         .padding(.horizontal, 18)
                         .frame(height: 50)
-                        .glassField(in: Capsule(), isFocused: focusedField == .name && !showingColourPicker)
+                        .glassField(in: Capsule(), isFocused: focusedField == .name)
 
                     CategoryConfirmButton(systemImage: "checkmark", accessibilityLabel: "Save Category", action: verification)
             }
@@ -936,24 +847,11 @@ struct EditCategoryAlert: View {
         .frame(maxHeight: bottomSpacers ? 350 : .infinity, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .sheetBackground()
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .diagnosedSheet("deleteCategories", item: $toDelete, onDismiss: {
             toDelete = nil
         }) { category in
             DeleteCategoryAlert(toDelete: category, deleted: $deleteMode)
         }
-        .onChange(of: customSelectedColor) { _ in
-            print("changed")
-            selectedColour = customSelectedColor.toHex() ?? "#FFFFFF"
-        }
-        .colorPickerSheet(isPresented: $showNativePicker, selection: $customSelectedColor, supportsAlpha: false, title: "")
         .onChange(of: deleteMode) { _ in
             dismiss()
         }
@@ -986,36 +884,29 @@ struct EditCategoryAlert: View {
 
             switch outcome {
             case .incomplete:
-                toastTitle = "Incomplete Entry"
-                toastImage = "questionmark.app"
+                Toasts.shared.showProblem("Incomplete Entry", systemImage: "questionmark.app")
             case .missingEmoji:
-                toastTitle = "Missing Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Missing Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .missingName:
-                toastTitle = "Missing Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             case .duplicate:
-                toastTitle = "Duplicate Found"
-                toastImage = "externaldrive"
+                Toasts.shared.showProblem("Duplicate Found", systemImage: "externaldrive")
             case .duplicateEmoji:
-                toastTitle = "Duplicate Emoji"
-                toastImage = "person.fill"
+                Toasts.shared.showProblem("Duplicate Emoji", systemImage: "person.fill")
 
-                focusedField = .emoji
+                emojiFocusRequest += 1
             case .duplicateName:
-                toastTitle = "Duplicate Name"
-                toastImage = "character.cursor.ibeam"
+                Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
 
-                focusedField = .name
+                nameFocusRequest += 1
             default:
                 return
             }
 
-            showToast = true
         } else {
             let generator = UINotificationFeedbackGenerator()
             generator.notificationOccurred(.success)
@@ -1033,10 +924,7 @@ struct EditCategoryAlert: View {
                 dataController.save()
             }
 
-            rootToastTitle = "Edited \(newName)"
-            rootToastImage = "checkmark.circle.fill"
-            positive = true
-            showRootToast = true
+            Toasts.shared.show(.done("Edited \(newName)"))
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 dismiss()
@@ -1498,6 +1386,10 @@ class UIEmojiTextField: UITextField {
 struct EmojiTextField: UIViewRepresentable {
     @Binding var text: String
     var placeholder: String = ""
+    /// Each change brings the emoji keyboard back to this field, such as after a missing emoji.
+    var focusRequest = 0
+    /// Called when the field takes focus, so the editor can show which field has it.
+    var onFocus: (() -> Void)?
 
     func makeUIView(context: Context) -> UIEmojiTextField {
         let emojiTextField = UIEmojiTextField()
@@ -1510,7 +1402,10 @@ struct EmojiTextField: UIViewRepresentable {
         emojiTextField.endFloatingCursor()
         emojiTextField.keyboardType = .emoji ?? .default
         emojiTextField.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
-        emojiTextField.becomeFirstResponder()
+        // Once the field is in the sheet: before that it can't take focus.
+        DispatchQueue.main.async {
+            emojiTextField.becomeFirstResponder()
+        }
         return emojiTextField
     }
 
@@ -1519,6 +1414,15 @@ struct EmojiTextField: UIViewRepresentable {
     // and never while the keyboard is still composing.
     func updateUIView(_ uiView: UIEmojiTextField, context: Context) {
         context.coordinator.parent = self
+
+        if context.coordinator.focusRequest != focusRequest {
+            context.coordinator.focusRequest = focusRequest
+            if !uiView.isFirstResponder {
+                DispatchQueue.main.async {
+                    uiView.becomeFirstResponder()
+                }
+            }
+        }
 
         guard uiView.markedTextRange == nil, uiView.text != text else {
             return
@@ -1533,9 +1437,15 @@ struct EmojiTextField: UIViewRepresentable {
 
     class Coordinator: NSObject, UITextFieldDelegate {
         var parent: EmojiTextField
+        var focusRequest: Int
 
         init(parent: EmojiTextField) {
             self.parent = parent
+            focusRequest = parent.focusRequest
+        }
+
+        func textFieldDidBeginEditing(_: UITextField) {
+            parent.onFocus?()
         }
 
         // Edits only. Selection changes, which the keyboard makes constantly, used to write the text back too.
@@ -1569,6 +1479,8 @@ struct NormalTextField: UIViewRepresentable {
     var autofocus = false
     /// Each change brings the keyboard back to this field, such as after an account icon is picked.
     var focusRequest = 0
+    /// Called when the field takes focus, so the editor can show which field has it.
+    var onFocus: (() -> Void)?
     var action: () -> Void
 
     func makeUIView(context: Context) -> UITextField {
@@ -1626,6 +1538,10 @@ struct NormalTextField: UIViewRepresentable {
             focusRequest = parent.focusRequest
         }
 
+        func textFieldDidBeginEditing(_: UITextField) {
+            parent.onFocus?()
+        }
+
         @objc func textChanged(_ textField: UITextField) {
             guard textField.markedTextRange == nil else {
                 return
@@ -1651,126 +1567,87 @@ struct NormalTextField: UIViewRepresentable {
     }
 }
 
-struct ColourPickerView: View {
-    var selectedColours: [String]
+/// The field of a category editor that has focus. The colours count as one: they show in place of the keyboard.
+enum CategoryEditorField {
+    case emoji, name, colour
+}
 
-    @Binding var showMenu: Bool
-    @Binding var selectedColour: String
+/// The category's colour, beside its name. Tapping it swaps the keyboard for every colour, the way the account
+/// editor's icon tile brings up the icons.
+struct CategoryColourTile: View {
+    @Binding var selection: String
+    @Binding var isActive: Bool
+    /// Colours other expense categories use.
+    let used: [String]
+    /// Called a moment after a colour is picked, to bring the name's keyboard back.
+    let onPicked: () -> Void
 
-    @Binding var showNativePicker: Bool
-
-    @State var customMode: Bool = false
-    @State var customSelectedColor = Color.white
-
-    @State var testing = false
-    let columns = [
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40), spacing: 6),
-        GridItem(.fixed(40))
-    ]
-
-    @AppStorage("colourScheme", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var colourScheme: Int = 0
-
-    @Environment(\.colorScheme) var systemColorScheme
-
-    var darkMode: Bool {
-        (colourScheme == 0 && systemColorScheme == .dark) || colourScheme == 2
+    var body: some View {
+        Button {
+            isActive = true
+        } label: {
+            CategoryColourSwatch(colour: selection, isActive: isActive)
+                .animation(.easeOut(duration: 0.15), value: selection)
+        }
+        .buttonStyle(.plain)
+        .background {
+            // Takes focus from the emoji or the name, which swaps their keyboard for the colours.
+            PickerKeyboard(isActive: $isActive, selection: selection, onPick: { picked in
+                selection = picked
+                // There's one colour to pick, so once the choice has shown the colours give way to the name's
+                // keyboard, as the account editor's icons do.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    if isActive {
+                        onPicked()
+                    }
+                }
+            }) { selection, pick in
+                CategoryColourGrid(selection: selection, used: used, onPick: pick)
+            }
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+        }
     }
+}
 
-    var canReuseColours: Bool {
-        Set(Color.colorArray).isSubset(of: Set(selectedColours))
+/// Every category colour, to pick one. Colours other categories use are dimmed and can't be picked, until
+/// every colour is in use.
+struct CategoryColourGrid: View {
+    let selection: String
+    let used: [String]
+    let onPick: (String) -> Void
+
+    private var canReuseColours: Bool {
+        Set(Color.colorArray).isSubset(of: Set(used))
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 6) {
-            ForEach(Color.colorArray, id: \.self) { suggestedColor in
-                if suggestedColor == "#" {
-                    ZStack {
-                        Circle()
-                            .fill(AngularGradient(gradient: Gradient(colors: [.red, .yellow, .green, .blue, .purple, .pink]), center: .center))
+        PickerKeyGrid(items: Color.colorArray) { colour in
+            let isSelected = colour == selection
+            let isAvailable = canReuseColours || isSelected || !used.contains(colour)
 
-                        Circle()
-                            .fill(darkMode ? Color("AlwaysDarkBackground") : Color("AlwaysLightBackground"))
-                            .padding(4)
-
-                        Circle()
-                            .fill(customSelectedColor)
-                            .padding(8)
-
-                        if customMode {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundColor(customSelectedColor.luminance() > 0.5 ? Color.black : Color.white)
-                        } else {
-                            Image(systemName: "plus")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(Color.black)
-                        }
-                    }
-                    .frame(width: 40, height: 40, alignment: .center)
-                    .onTapGesture {
-                        showMenu = false
-                        showNativePicker = true
-                    }
-                } else {
+            Button {
+                onPick(colour)
+            } label: {
+                ZStack {
                     Circle()
-                        .fill(Color(hex: suggestedColor))
-                        .frame(height: 40)
-                        .opacity(canReuseColours || !selectedColours.contains(suggestedColor) ? 1 : 0.2)
-                        .onTapGesture {
-                            if canReuseColours || !selectedColours.contains(suggestedColor) {
-                                withAnimation {
-                                    selectedColour = suggestedColor
-                                    customMode = false
-                                    showMenu = false
-                                }
-                            }
-                        }
-                        .overlay {
-                            if selectedColour == suggestedColor && !customMode {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundColor(Color.black)
-                            }
-                        }
+                        .fill(Color(hex: colour))
+
+                    if isSelected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundColor(Color(hex: colour).luminance() > 0.6 ? Color.black : Color.white)
+                    }
                 }
+                .frame(width: 46, height: 46)
+                .opacity(isAvailable ? 1 : 0.2)
+                .contentShape(Circle())
             }
+            .buttonStyle(PickerKeyButtonStyle())
+            .disabled(!isAvailable)
+            .accessibilityLabel(Text("Colour"))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         }
-        .padding(10)
-        .frame(width: 290)
-        .glassPopoverBackground(cornerRadius: 26)
-    }
-
-    init(selectedColor: Binding<String>, showMenu: Binding<Bool>, showNativePicker: Binding<Bool>, toEdit: Category? = nil) {
-        _selectedColour = selectedColor
-        _showMenu = showMenu
-        _showNativePicker = showNativePicker
-
-        if !Color.colorArray.contains(selectedColor.wrappedValue) {
-            _customMode = State(initialValue: true)
-            _customSelectedColor = State(initialValue: Color(hex: selectedColor.wrappedValue))
-        }
-
-        var selectedColours = [String]()
-
-        let dataController = DataController.shared
-
-        let categories = dataController.getAllCategories(income: false)
-
-        categories.forEach { category in
-            selectedColours.append(category.wrappedColour)
-        }
-
-        if let editted = toEdit {
-            if !selectedColours.isEmpty {
-                selectedColours.remove(at: selectedColours.firstIndex(of: editted.wrappedColour) ?? 0)
-            }
-        }
-
-        self.selectedColours = selectedColours
     }
 }
 

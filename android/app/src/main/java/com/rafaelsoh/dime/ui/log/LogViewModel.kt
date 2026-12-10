@@ -16,6 +16,7 @@ import com.rafaelsoh.dime.domain.slice
 import java.time.LocalDate
 import com.rafaelsoh.dime.domain.LogSummary
 import com.rafaelsoh.dime.domain.LogTimeFrame
+import com.rafaelsoh.dime.domain.Period
 import com.rafaelsoh.dime.domain.PeriodSettings
 import com.rafaelsoh.dime.domain.Periods
 import com.rafaelsoh.dime.domain.TimeFrame
@@ -76,11 +77,11 @@ data class LogOptions(
 }
 
 /** The log's filters, in iOS's menu order (iOS `FilterType`). */
-enum class LogFilterType { All, Type, Day, Week, Month, Category, Account, Recurring, Upcoming }
+enum class LogFilterType { All, Type, Date, Category, Account, Recurring, Upcoming }
 
 /**
  * What the log is filtered to (iOS `LogView`'s filter state): the [type], and what each type's bar over the tab bar
- * has picked. A null day, week or month is the latest one with something logged.
+ * has picked. A null date start uses the latest available period.
  */
 data class LogFilter(
     val type: LogFilterType = LogFilterType.All,
@@ -88,13 +89,13 @@ data class LogFilter(
     /** Null until a category is picked: the kind's first category, or No Category without any. */
     val category: CategorySlice? = null,
     val accountId: String = Account.MAIN_ID,
-    val day: LocalDate? = null,
-    val week: LocalDate? = null,
-    val month: LocalDate? = null,
+    val dateFrame: TimeFrame? = TimeFrame.Day,
+    val dateStart: LocalDate? = null,
+    val customDates: ClosedRange<LocalDate>? = null,
 )
 
 /** A stepper's position and whether it can step back or on. */
-data class LogStep(val start: LocalDate, val hasPrevious: Boolean, val hasNext: Boolean)
+data class LogStep(val period: Period, val hasPrevious: Boolean, val hasNext: Boolean)
 
 data class LogState(
     /** False until the database has been read, so neither the empty state nor zero totals flash up first. */
@@ -114,8 +115,9 @@ data class LogState(
     val zone: ZoneId = ZoneId.systemDefault(),
     val query: String = "",
     val filter: LogFilter = LogFilter(),
-    /** The day, week or month the filter shows, for its stepper. */
+    /** The date period the filter shows, for its stepper. */
     val step: LogStep? = null,
+    val datePickerDays: ClosedRange<LocalDate>? = null,
     /** The category the category filter shows. */
     val categorySlice: CategorySlice? = null,
     val accounts: List<Account> = emptyList(),
@@ -143,21 +145,37 @@ fun logState(
     val term = query.trim()
     val today = now.atZone(zone).toLocalDate()
     val day = { transaction: Transaction -> transaction.date.atZone(zone).toLocalDate() }
-    // The latest day anything was logged on: every transaction can be upcoming, leaving none before now.
-    val lastLogged = transactions.filter { it.date < now }.maxOfOrNull { it.date }?.let { it.atZone(zone).toLocalDate() } ?: today
-    val firstLogged = transactions.minOfOrNull { it.date }?.let { it.atZone(zone).toLocalDate() } ?: today
     val firstCategory = { income: Boolean -> CategorySlice(categories.firstOrNull { it.income == income }?.id, income) }
 
     // A search spans every transaction, whatever the filter.
     val searching = term.isNotEmpty()
     val type = if (searching) LogFilterType.All else filter.type
-    val weekOf = { date: LocalDate -> Periods.containing(date, TimeFrame.Week, options.periods).start }
-    // The day, week or month a stepper shows; calendar months, as iOS's month stepper.
-    val step = when (type) {
-        LogFilterType.Day -> (filter.day ?: today).let { LogStep(it, it > firstLogged, it < today) }
-        LogFilterType.Week -> (filter.week ?: weekOf(lastLogged)).let { LogStep(it, it > weekOf(firstLogged), it < weekOf(lastLogged)) }
-        LogFilterType.Month -> (filter.month ?: lastLogged.withDayOfMonth(1)).let { LogStep(it, it > firstLogged.withDayOfMonth(1), it < lastLogged.withDayOfMonth(1)) }
-        else -> null
+    val dateFrame = filter.dateFrame
+    var datePickerDays: ClosedRange<LocalDate>? = null
+    val step = if (type != LogFilterType.Date) {
+        null
+    } else if (dateFrame == null) {
+        val dates = filter.customDates ?: (today.minusDays(13)..today)
+        val start = minOf(dates.start, today)
+        val end = dates.endInclusive.coerceIn(start, today)
+        val firstLogged = transactions.minOfOrNull { it.date }?.atZone(zone)?.toLocalDate() ?: today
+        datePickerDays = minOf(start, firstLogged, today.minusYears(5))..today
+        LogStep(Period(start, end.plusDays(1)), hasPrevious = false, hasNext = false)
+    } else {
+        val settings = options.periods.copy(firstDayOfMonth = 1)
+        var firstLogged = today
+        var lastLogged: LocalDate? = null
+        for (transaction in transactions) {
+            if (transaction.date > now) continue
+            val date = day(transaction)
+            firstLogged = minOf(firstLogged, date)
+            lastLogged = maxOf(lastLogged ?: date, date)
+        }
+        val latestDate = if (dateFrame == TimeFrame.Day) today else lastLogged ?: today
+        val earliest = Periods.containing(firstLogged, dateFrame, settings).start
+        val latest = Periods.containing(latestDate, dateFrame, settings).start
+        val period = Periods.containing((filter.dateStart ?: latest).coerceIn(earliest, latest), dateFrame, settings)
+        LogStep(period, period.start > earliest, period.start < latest)
     }
     val categorySlice = if (type != LogFilterType.Category) null else
         filter.category?.takeIf { it.categoryId == null || it.categoryId in categoryById } ?: firstCategory(false)
@@ -169,9 +187,9 @@ fun logState(
             EntryKind.Income -> { tx -> tx.income && !tx.isTransfer }
             EntryKind.Expense -> { tx -> !tx.income && !tx.isTransfer }
         }
-        LogFilterType.Day -> { tx -> day(tx) == step!!.start }
-        LogFilterType.Week -> { tx -> day(tx).let { it >= step!!.start && it < step.start.plusWeeks(1) } }
-        LogFilterType.Month -> { tx -> day(tx).withDayOfMonth(1) == step!!.start }
+        LogFilterType.Date -> requireNotNull(step).period.let { period ->
+            { tx -> day(tx) in period }
+        }
         LogFilterType.Category -> { tx -> !tx.isTransfer && tx.slice == categorySlice }
         LogFilterType.Account -> { tx -> tx.accountId == accountId }
         LogFilterType.Recurring -> { tx -> tx.fromRepeat && !tx.isTransfer }
@@ -207,6 +225,7 @@ fun logState(
         query = query,
         filter = filter,
         step = step,
+        datePickerDays = datePickerDays,
         categorySlice = categorySlice,
         summary = logSummary(transactions, options.timeFrame, now, zone, options.periods, converter),
         upcoming = upcoming,

@@ -172,6 +172,16 @@ final class CloudSyncStatus: ObservableObject {
     @Published private var accountStatus: CKAccountStatus?
     @Published private var problems: [NSPersistentCloudKitContainer.EventType: Problem] = [:]
     @Published private var eventsInProgress: [UUID: NSPersistentCloudKitContainer.EventType] = [:]
+    /// Whether the last import that finished failed, so the window's status doesn't say "Up to date" after it.
+    private(set) var lastImportFailed = false
+
+    /// Whether CloudKit is importing changes from iCloud right now: what the window's "Syncing" status shows.
+    var isImporting: AnyPublisher<Bool, Never> {
+        $eventsInProgress
+            .map { $0.values.contains(.import) }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
     @Published private(set) var uploadBacklog: UploadBacklog
     @Published var uploadAlert: UploadAlert?
 
@@ -390,7 +400,12 @@ final class CloudSyncStatus: ObservableObject {
             return
         }
 
-        eventsInProgress[event.identifier] = nil
+        if event.type == .import {
+            lastImportFailed = !event.succeeded
+        }
+
+        // Last, so whoever watches progress already sees how the import ended.
+        defer { eventsInProgress[event.identifier] = nil }
 
         if event.succeeded {
             problems[event.type] = nil
@@ -471,6 +486,19 @@ final class CloudSyncStatus: ObservableObject {
 
     static func isNetworkError(_ error: Error) -> Bool {
         cloudKitErrorCodes(in: error).contains { $0 == .networkUnavailable || $0 == .networkFailure }
+    }
+
+    /// CloudKit codes that are not Dime's to fix: a full iCloud, which "iCloud uploads stalled" already reports
+    /// with `reason` quota, and a busy or rate-limited server, which CloudKit retries by itself.
+    private static let waitingCloudKitErrorCodes: Set<CKError.Code> = [
+        .quotaExceeded, .serviceUnavailable, .requestRateLimited, .zoneBusy, .networkUnavailable, .networkFailure
+    ]
+
+    /// Every CloudKit code in the error, partial failures included, is one of `waitingCloudKitErrorCodes`.
+    /// A partial failure (CKError 2) with no per-record codes says nothing, so it doesn't count.
+    static func isWaitingOnICloud(_ error: Error) -> Bool {
+        let codes = cloudKitErrorCodes(in: error).filter { $0 != .partialFailure }
+        return !codes.isEmpty && codes.allSatisfy(waitingCloudKitErrorCodes.contains)
     }
 
     // NSPersistentCloudKitContainer wraps CloudKit errors in its own errors and in per-record partial failures.
@@ -568,6 +596,8 @@ class DataController: ObservableObject {
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
     static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
+    /// Transactions the person deleted on this device since the newest pre-migration copy was read into a backup.
+    static let deletedSinceCopyKey = "integrity.transactionsDeletedSinceCopy"
     private static let transactionsAtLastLoadKey = "integrity.transactionsAtLastLoad"
     private static let deletedSinceLastLoadKey = "integrity.transactionsDeletedSinceLastLoad"
 
@@ -1452,6 +1482,7 @@ class DataController: ObservableObject {
 
     private func cloudKitEventStarted(_ event: NSPersistentCloudKitContainer.Event) {
         DataIntegrityLog.breadcrumb("CloudKit event started", tokens: ["type": Self.cloudKitEventToken(event.type)])
+        MainThreadActivity.cloudKitEventStarted(event.identifier, type: Self.cloudKitEventToken(event.type))
 
         guard Self.countsTransactions(around: event) else {
             return
@@ -1471,6 +1502,7 @@ class DataController: ObservableObject {
 
     private func cloudKitEventFinished(_ event: NSPersistentCloudKitContainer.Event) {
         let type = Self.cloudKitEventToken(event.type)
+        MainThreadActivity.cloudKitEventFinished(event.identifier)
         cloudKitEventsInProgress.remove(event.identifier)
         let transactionsBefore = transactionCountAtCloudKitEventStart.removeValue(forKey: event.identifier)
 
@@ -1486,6 +1518,10 @@ class DataController: ObservableObject {
             let nsError = error as NSError
             let networkError = CloudSyncStatus.isNetworkError(error)
             let expected = nsError.domain == NSCocoaErrorDomain && Self.expectedCloudKitErrorCodes.contains(nsError.code)
+            // A full iCloud (CKError 25 in a partial failure) and a busy server (CKError 6) made up most
+            // "CloudKit sync failed" events (DIME-IOS-2Z, DIME-IOS-15, DIME-IOS-3K, DIME-IOS-3P). They stay
+            // breadcrumbs; a full iCloud is still reported by the upload backlog.
+            let waitingOnICloud = CloudSyncStatus.isWaitingOnICloud(error)
             logger.error("CloudKit event failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
             numbers["code"] = nsError.code
 
@@ -1496,11 +1532,14 @@ class DataController: ObservableObject {
                 tokens["partialCodes"] = partialCodes
             }
 
-            let flags = ["network": networkError, "succeeded": false, "expected": expected, "storeLoaded": isStoreLoaded]
+            let flags = ["network": networkError, "succeeded": false, "expected": expected, "waiting": waitingOnICloud, "storeLoaded": isStoreLoaded]
             DataIntegrityLog.breadcrumb("CloudKit event failed", numbers: numbers, flags: flags, tokens: tokens)
 
             if !networkError, !expected {
                 lastSyncFailure = Date()
+            }
+
+            if !networkError, !expected, !waitingOnICloud {
                 DataIntegrityLog.captureOnce(
                     key: "ck.sync-failed",
                     message: "CloudKit sync failed",
@@ -1820,10 +1859,12 @@ class DataController: ObservableObject {
             }
 
             if !self.recurringGate.isOpen, self.isOnline, self.isCloudKitSyncEnabled {
-                // People see the sync status for this long, and what's on screen may not be everything yet.
-                DataIntegrityLog.captureOnce(
-                    key: "import-slow",
-                    message: "No iCloud import finished within a minute while online",
+                // People see the sync status for this long, and what's on screen may not be everything yet. A
+                // breadcrumb rather than an event: iOS often runs no import at all when nothing changed in iCloud,
+                // so this came from thousands of healthy devices once per build (DIME-IOS-2J, DIME-IOS-3E). It
+                // still shows beside any sync or data-loss event that follows.
+                DataIntegrityLog.breadcrumb(
+                    "No iCloud import finished within a minute while online",
                     flags: ["storeLoaded": self.isStoreLoaded]
                 )
             }
@@ -1910,7 +1951,7 @@ class DataController: ObservableObject {
         // Deletes made here, one at a time or many, so the integrity checks don't read them as data loss
         // (DIME-IOS-G was someone deleting ten transactions by hand).
         if deletedTransactions > 0, let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime") {
-            for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey] {
+            for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey, Self.deletedSinceCopyKey] {
                 defaults.set(defaults.integer(forKey: key) + deletedTransactions, forKey: key)
             }
         }
@@ -1930,7 +1971,9 @@ class DataController: ObservableObject {
         }
 
         do {
-            try context.save()
+            try MainThreadActivity.run("save", entity: nil, file: #fileID, function: #function) {
+                try context.save()
+            }
             WidgetCenter.shared.reloadAllTimelines()
             syncStatus.noteLocalChange()
 
@@ -2001,6 +2044,11 @@ class DataController: ObservableObject {
             container.viewContext.delete(counterpart)
         }
 
+        // A payment towards a debt takes the interest logged with it.
+        if !transaction.isGone, transaction.isTransfer {
+            deleteInterestCharges(forTransfer: transaction.transferID)
+        }
+
         delete(transaction)
     }
 
@@ -2034,26 +2082,88 @@ class DataController: ObservableObject {
             return false
         }
 
-        while occurrenceDate < startOfTomorrow {
-            guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else {
-                break
-            }
+        if transaction.isTransfer {
+            // A CloudKit import can deliver the legs separately. Wait for the pair before advancing either.
+            guard let counterpart = transaction.transferCounterpart, counterpart.income != transaction.income else { return false }
+            let incoming = transaction.income ? transaction : counterpart
+            let outgoing = transaction.income ? counterpart : transaction
+            return catchUpTransfer(incoming: incoming, outgoing: outgoing, before: startOfTomorrow, inserted: inserted)
+        }
 
-            inserted(insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow))
+        while occurrenceDate < startOfTomorrow {
+            guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else { break }
+            let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow)
+            inserted(occurrence)
             occurrenceDate = followingDate
         }
 
         transaction.recurringType = 0
+        save()
+        return true
+    }
+
+    private func catchUpTransfer(incoming: Transaction, outgoing: Transaction, before end: Date, inserted: (Transaction) -> Void) -> Bool {
+        guard incoming.recurringType > 0, outgoing.recurringType > 0 else { return false }
+        var source = outgoing
+        var destination = incoming
+        let converter = currencyConverter
+        var date = incoming.nextTransactionDate
+
+        while date < end {
+            guard let next = destination.recurrenceDate(after: date), next > date else { break }
+            if let account = incoming.account, account.isGoal || account.isDebt {
+                // Include earlier payments, their interest and any other charges since the last installment.
+                guard let balance = account.recordedBalance(using: converter, asOf: date),
+                      balance.report.isComplete,
+                      converter.convert(incoming.amount, from: incoming.currencyCode, on: date) != nil
+                else { break } // The latest complete pair still carries the schedule for a later retry.
+                if Self.isDone(account, atBalance: balance.value) {
+                    source.recurringType = 0
+                    destination.recurringType = 0
+                    break
+                }
+            }
+
+            let newSource = insertOccurrence(of: source, on: date, carriesRecurrence: true)
+            let newDestination = insertOccurrence(of: destination, on: date, carriesRecurrence: true)
+            if let seed = incoming.transferID {
+                let id = Self.occurrenceTransferID(of: seed, on: date)
+                newSource.transferID = id
+                newDestination.transferID = id
+            }
+            source.recurringType = 0
+            destination.recurringType = 0
+            inserted(newSource)
+            inserted(newDestination)
+            logInterest(forPayment: newDestination, using: converter)
+            source = newSource
+            destination = newDestination
+            date = next
+        }
 
         save()
+        return incoming.recurringType == 0
+    }
 
-        return true
+    /// Whether a goal is reached, or a debt paid off, at this balance, so repeating transfers into it stop.
+    /// A monthly goal never is: it starts again each month.
+    static func isDone(_ account: Account, atBalance balance: Double) -> Bool {
+        if account.isGoal {
+            return !account.repeatsMonthly && account.targetAmount > 0 && balance >= account.targetAmount - 0.005
+        }
+        if account.isDebt {
+            return -balance < 0.005
+        }
+        return false
     }
 
     private func insertOccurrence(of transaction: Transaction, on date: Date, carriesRecurrence: Bool) -> Transaction {
         let occurrence = Transaction(context: container.viewContext)
         occurrence.note = transaction.wrappedNote
-        occurrence.category = transaction.category
+        // Each leg of a recurring transfer logs its own occurrence; the two pair up under an id worked out
+        // from the transfer and the date, so neither leg has to wait for the other to sync.
+        occurrence.transferID = transaction.transferID.map { Self.occurrenceTransferID(of: $0, on: date) }
+        occurrence.category = transaction.isTransfer ? nil : transaction.category
         occurrence.account = transaction.account
         occurrence.amount = transaction.wrappedAmount
         // A missing currency would follow later changes of the main currency, so new rows always name one.
@@ -2079,9 +2189,38 @@ class DataController: ObservableObject {
         }
 
         // Queued for a category once it's saved, unless the user left the recurring one without a category.
-        autoCategoryQueue.addOccurrence(occurrence, of: transaction)
+        if !occurrence.isTransfer {
+            autoCategoryQueue.addOccurrence(occurrence, of: transaction)
+        }
 
         return occurrence
+    }
+
+    /// The transfer id both legs of a recurring transfer's occurrence on `date` share. The same on every
+    /// device, so legs logged separately, even on different devices, still make one transfer.
+    static func occurrenceTransferID(of transferID: UUID, on date: Date) -> UUID {
+        let seed = "\(transferID.uuidString)|\(Int64(date.timeIntervalSinceReferenceDate.rounded()))"
+        var bytes = Array(SHA256.hash(data: Data(seed.utf8)).prefix(16))
+        // Marked as a name-based UUID (version 5 layout, RFC 4122 variant).
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+
+    /// Stops a transaction recurring, and both legs of a recurring transfer, so neither keeps logging its side.
+    func stopRecurring(_ transaction: Transaction) {
+        guard !transaction.isGone else {
+            return
+        }
+
+        transaction.recurringType = 0
+
+        if let counterpart = transaction.transferCounterpart, !counterpart.isGone {
+            counterpart.recurringType = 0
+        }
+
+        save()
     }
 
     func updateRecurringTransactions() {
@@ -2093,7 +2232,7 @@ class DataController: ObservableObject {
 
         var loggedIDs = Set<UUID>()
 
-        for transaction in results(for: fetchRequestForRecurringTransactions()) {
+        for transaction in results(for: fetchRequestForRecurringTransactions(includingTransfers: true)) {
             // Sync could duplicate a recurring transaction under the same id. Once one copy has logged an
             // occurrence, retire the other copies instead of letting each of them log it again.
             if let id = transaction.id, loggedIDs.contains(id) {
@@ -2444,7 +2583,15 @@ class DataController: ObservableObject {
             let target = destination.account.flatMap {
                 !$0.isGone && $0 != account && $0.managedObjectContext === context ? $0 : nil
             }
-            legsToDelete = transfersCollapsing(from: account, to: AccountChoice(target))
+            if account.isGoal || account.isDebt {
+                // Money put into a goal, or paid towards a debt, goes back to where it came from, whichever account
+                // that was: as the delete sheet says. Moved to Main instead, it left the other account for good.
+                legsToDelete = (account.transactions as? Set<Transaction> ?? []).filter { leg in
+                    !leg.isGone && leg.isTransfer
+                }
+            } else {
+                legsToDelete = transfersCollapsing(from: account, to: AccountChoice(target))
+            }
 
             for transaction in transactions where !transaction.isGone {
                 transaction.account = target
@@ -2463,6 +2610,8 @@ class DataController: ObservableObject {
         // Collect both legs before deleting either. Save the account and its contents together.
         let transactionsToDelete = Set(legsToDelete + legsToDelete.compactMap { $0.transferCounterpart })
         for transaction in transactionsToDelete where !transaction.isGone {
+            // A debt's payments that go take the interest logged with them.
+            deleteInterestCharges(forTransfer: transaction.transferID)
             context.delete(transaction)
         }
 
@@ -2501,11 +2650,21 @@ class DataController: ObservableObject {
     /// With `editing`, that transaction becomes one of the legs: a transfer keeps its id, an ordinary transaction
     /// becomes the outgoing leg of a new transfer. A missing other leg is recreated, so a transfer that lost
     /// its other half ends up whole again.
+    ///
+    /// A recurring transfer repeats on both legs, and occurrences already due are logged straight away, each
+    /// as a transfer of its own and told to `inserted`.
     @discardableResult
-    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String) -> (outgoing: Transaction, incoming: Transaction) {
+    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
         let context = container.viewContext
         let transferID = leg?.transferID ?? UUID()
         let counterpart = leg?.transferCounterpart
+
+        // The payment as it was, for the interest logged with it.
+        let previousPayment: (account: Account?, amount: Double, currencyCode: String?, date: Date?)? = {
+            guard let leg, leg.isTransfer, let paid = leg.income ? leg : counterpart else { return nil }
+            return (paid.account, paid.amount, paid.currencyCode, paid.date)
+        }()
+        let hadInterest = leg?.transferID.map { !interestCharges(forTransfer: $0).isEmpty } ?? false
 
         let outgoing: Transaction
         let incoming: Transaction
@@ -2542,12 +2701,36 @@ class DataController: ObservableObject {
             transaction.currencyCode = currencyCode
             setDate(date, on: transaction)
 
-            // Transfers don't repeat: the legs would each log their own occurrences.
-            transaction.recurringType = 0
-            transaction.recurringCoefficient = 1
-            transaction.onceRecurring = false
+            // Both legs carry the recurrence, and each logs its own side of every occurrence.
+            transaction.recurringType = Int16(repeatType)
+            transaction.recurringCoefficient = Int16(max(1, repeatCoefficient))
+            transaction.onceRecurring = repeatType > 0
         }
 
+        // An edit that moves the payment, or changes how much or when, works its interest out again: the old
+        // charge stayed in the debt it was first paid to, at the old amount. A payment that now goes to a debt for
+        // the first time is logged with interest, as a new one is. An edit of only the note leaves it, even when
+        // the person deleted the interest themselves.
+        var logsInterest = leg == nil
+        if leg != nil {
+            let paymentChanged = previousPayment.map {
+                $0.account != incoming.account || $0.amount != amount || $0.currencyCode != currencyCode || $0.date != incoming.date
+            } ?? true
+
+            if paymentChanged {
+                if hadInterest {
+                    deleteInterestCharges(forTransfer: transferID)
+                }
+                logsInterest = hadInterest || previousPayment?.account != incoming.account
+            }
+        }
+
+        if logsInterest {
+            logInterest(forPayment: incoming)
+        }
+        if repeatType > 0 {
+            updateRecurringTransaction(transaction: incoming, inserted: inserted)
+        }
         save()
 
         return (outgoing, incoming)
@@ -2559,6 +2742,7 @@ class DataController: ObservableObject {
             container.viewContext.delete(counterpart)
         }
 
+        deleteInterestCharges(forTransfer: leg.transferID)
         leg.transferID = nil
     }
 
@@ -2573,10 +2757,12 @@ class DataController: ObservableObject {
 
     // fetching
 
-    // Transfers never repeat, but a leg could reach here from an older backup or a bad sync; it must not log copies.
-    func fetchRequestForRecurringTransactions() -> NSFetchRequest<Transaction> {
+    /// Transactions that still repeat. Recurring transfers are only logged, never counted as charges, so they're
+    /// left out unless `includingTransfers`.
+    func fetchRequestForRecurringTransactions(includingTransfers: Bool = false) -> NSFetchRequest<Transaction> {
         let itemRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        itemRequest.predicate = TransferPredicate.excluding(NSPredicate(format: "%K > %i", #keyPath(Transaction.recurringType), 0))
+        let recurring = NSPredicate(format: "%K > %i", #keyPath(Transaction.recurringType), 0)
+        itemRequest.predicate = includingTransfers ? recurring : TransferPredicate.excluding(recurring)
         return itemRequest
     }
 
@@ -3063,8 +3249,8 @@ class DataController: ObservableObject {
 
     // Only the app fetches rates; the widgets and intents read what it cached. Without foreign transactions
     // nothing is fetched unless `force` is set.
-    func refreshExchangeRates(force: Bool = false) {
-        let dates = foreignCurrencyDates()
+    func refreshExchangeRates(force: Bool = false, including extraDates: [Date] = []) {
+        let dates = foreignCurrencyDates() + extraDates
 
         guard force || !dates.isEmpty else {
             return
@@ -3075,6 +3261,7 @@ class DataController: ObservableObject {
 
             if result.addedDays > 0 {
                 DispatchQueue.main.async {
+                    self.updateRecurringTransactionsIfReady()
                     self.objectWillChange.send()
                     WidgetCenter.shared.reloadAllTimelines()
                 }
@@ -3183,6 +3370,12 @@ class DataController: ObservableObject {
             summary.balances[key] = inAccount.total(using: converter, signed: true)
         }
 
+        // What a goal held, or a debt owed, before Dime knew of it, as its own page counts it.
+        for (key, starting) in startingBalances(in: context) {
+            summary.balances[key, default: MoneyTotal()].value += starting
+            summary.total.value += starting
+        }
+
         let recent = results(for: fetchRequestForLogViewIncludingTransfers(type: type, optionalIncome: nil), in: context)
 
         summary.totalChange = recent.total(using: converter, signed: true)
@@ -3192,6 +3385,39 @@ class DataController: ObservableObject {
         }
 
         return summary
+    }
+
+    /// Each account's starting balance, keyed like `AccountBalancesSummary.balances`: what a goal already held or a
+    /// debt owed when it was added. Accounts without one are left out.
+    func startingBalances(in context: NSManagedObjectContext) -> [String: Double] {
+        let request: NSFetchRequest<Account> = Account.fetchRequest()
+        request.predicate = NSPredicate(format: "startingBalance != 0")
+        var balances: [String: Double] = [:]
+        for account in results(for: request, in: context) where !account.isDeleted && abs(account.startingBalance) >= 0.005 {
+            balances[AccountChoice.account(account).key, default: 0] += account.startingBalance
+        }
+        return balances
+    }
+
+    /// Every account's balance up to now, keyed like `AccountBalancesSummary.balances`, worked out on a
+    /// background context. The account picker shows these beside each account.
+    func loadAccountBalances() async -> [String: MoneyTotal] {
+        await withCheckedContinuation { continuation in
+            container.performBackgroundTask { context in
+                let converter = self.currencyConverter
+                let everything: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+                everything.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
+                everything.relationshipKeyPathsForPrefetching = ["account"]
+                let transactions = self.results(for: everything, in: context)
+
+                let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
+                var balances = byAccount.mapValues { $0.total(using: converter, signed: true) }
+                for (key, starting) in self.startingBalances(in: context) {
+                    balances[key, default: MoneyTotal()].value += starting
+                }
+                continuation.resume(returning: balances)
+            }
+        }
     }
 
     /// `accountBalancesSummary` worked out on a background context, like `loadLogInsightsSummary`.
@@ -3575,7 +3801,7 @@ class DataController: ObservableObject {
         let endPredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
         let incomePredicate = NSPredicate(format: "income = %d", false)
 
-        let predicates = [startPredicate, endPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate].compactMap { $0 }
+        let predicates = [startPredicate, endPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate]
 
         itemRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
 
@@ -3590,7 +3816,7 @@ class DataController: ObservableObject {
         let categoryPredicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.category), budget.category!)
         let incomePredicate = NSPredicate(format: "income = %d", false)
 
-        let predicates = [startPredicate, endPredicate, categoryPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate].compactMap { $0 }
+        let predicates = [startPredicate, endPredicate, categoryPredicate, incomePredicate, TransferPredicate.excluded] + [budget.accountPredicate]
 
         itemRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
 
@@ -4367,7 +4593,7 @@ extension Transaction {
 }
 
 extension NSManagedObjectContext {
-    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction"]
+    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account"]
 
     /// A save in any context that changed Dime's records, delivered on the main queue.
     ///
@@ -5563,6 +5789,7 @@ extension DataController {
             // `-demoAccounts none` leaves everything in Main, as for someone updating from before accounts.
             if !ProcessInfo.processInfo.arguments.contains("-demoAccounts") {
                 seedDemoAccounts(groceries: groceries, shopping: shopping, coffee: coffee, firstOfMonth: firstOfMonth)
+                seedDemoGoals(firstOfMonth: firstOfMonth)
             }
             seedDemoBudgets(food: food, groceries: groceries, coffee: coffee, shopping: shopping, health: health)
 
@@ -5644,6 +5871,88 @@ extension DataController {
             let key = [card, cash, savings, checking, emergency, travel, investments].first { $0.wrappedName == arguments[index + 1] }?.key ?? ""
             UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(key, forKey: "insightsAccount")
         }
+    }
+
+    /// Goals and debts in every state the Budget tab shows: a trip on track for its deadline and saved into every
+    /// month by a repeating transfer, an emergency fund without a deadline, a monthly investing goal halfway through
+    /// this month, a reached laptop goal and one marked done; a car loan with a rate and monthly payments, a card
+    /// owing a balance, and one paid off. Savings stays an everyday account, to convert. `-demoGoals none` leaves
+    /// them all out.
+    private func seedDemoGoals(firstOfMonth: Date) {
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-demoGoals"), index + 1 < arguments.count, arguments[index + 1] == "none" {
+            return
+        }
+
+        let calendar = Calendar.current
+        let now = Date.now
+        let currencyCode = currencyConverter.mainCurrency
+
+        func date(monthsAgo: Int, day: Int, hour: Int = 9) -> Date? {
+            guard let month = calendar.date(byAdding: .month, value: -monthsAgo, to: firstOfMonth),
+                  let dayOfMonth = calendar.date(byAdding: .day, value: day - 1, to: month),
+                  let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: dayOfMonth),
+                  date < now
+            else { return nil }
+            return date
+        }
+
+        /// A transfer from Main on `day` of each month, the latest repeating monthly when `repeats`.
+        @discardableResult
+        func monthly(_ amount: Double, into account: Account, months: [Int], day: Int, repeats: Bool = false) -> [(outgoing: Transaction, incoming: Transaction)] {
+            var legs: [(outgoing: Transaction, incoming: Transaction)] = []
+            for monthsAgo in months.sorted(by: >) {
+                guard let date = date(monthsAgo: monthsAgo, day: day) else { continue }
+                let transfer = saveTransfer(from: .main, to: .account(account), amount: DemoLocale.amount(amount), currencyCode: currencyCode, date: date, note: "")
+                legs.append(transfer)
+            }
+            // Both legs of the latest carry the repeat on, as a repeating transfer's do.
+            if repeats, let latest = legs.last {
+                for leg in [latest.outgoing, latest.incoming] {
+                    leg.recurringType = 3
+                    leg.recurringCoefficient = 1
+                    leg.onceRecurring = true
+                }
+            }
+            return legs
+        }
+
+        let deadline = calendar.date(byAdding: .month, value: 7, to: firstOfMonth) ?? now
+
+        let trip = addGoal(named: "Japan trip", symbol: "airplane", target: DemoLocale.amount(3_000), repeatsMonthly: false, deadline: deadline, alreadySaved: DemoLocale.amount(600))
+        monthly(300, into: trip, months: [0, 1, 2, 3], day: 2, repeats: true)
+        if let flights = date(monthsAgo: 0, day: 1, hour: 18) ?? date(monthsAgo: 1, day: 20, hour: 18) {
+            _ = insertTransaction(note: "Flights to Tokyo", category: nil, income: false, amount: DemoLocale.amount(420), currencyCode: currencyCode, account: trip, date: flights)
+        }
+        SavingsReminders.set(2, for: trip)
+
+        let emergency = addGoal(named: "Emergency fund", symbol: "umbrella", target: DemoLocale.amount(6_000), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(2_500))
+        monthly(250, into: emergency, months: [0, 1, 2, 3], day: 2)
+
+        let investing = addGoal(named: "Investing", symbol: "chart.line.uptrend.xyaxis", target: DemoLocale.amount(300), repeatsMonthly: true, deadline: nil, alreadySaved: DemoLocale.amount(2_100))
+        monthly(300, into: investing, months: [1, 2, 3], day: 1)
+        if let thisMonth = date(monthsAgo: 0, day: 1, hour: 10) {
+            saveTransfer(from: .main, to: .account(investing), amount: DemoLocale.amount(150), currencyCode: currencyCode, date: thisMonth, note: "")
+        }
+
+        addGoal(named: "New laptop", symbol: "star", target: DemoLocale.amount(1_200), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(950))
+
+        addGoal(named: "Concert tickets", symbol: "gift", target: DemoLocale.amount(250), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(250))
+
+        let car = addDebt(named: "Car loan", symbol: "car", owed: DemoLocale.amount(7_480), yearlyRate: 6.9, payment: DemoLocale.amount(310))
+        car.targetAmount = DemoLocale.amount(12_000)
+        monthly(310, into: car, months: [0, 1, 2], day: 15, repeats: true)
+        SavingsReminders.set(15, for: car)
+
+        let visa = addDebt(named: "Visa", symbol: "creditcard", owed: DemoLocale.amount(1_340), yearlyRate: 0, payment: 0)
+        if let hotel = date(monthsAgo: 0, day: 1, hour: 21) ?? date(monthsAgo: 1, day: 25, hour: 21) {
+            _ = insertTransaction(note: "Hotel", category: nil, income: false, amount: DemoLocale.amount(180), currencyCode: currencyCode, account: visa, date: hotel)
+        }
+
+        let phone = addDebt(named: "Phone", symbol: "iphone", owed: 0, yearlyRate: 0, payment: 0)
+        phone.targetAmount = DemoLocale.amount(900)
+
+        save()
     }
 
     /// Budgets sized from the seeded spending so each lands in a known state: overall and Food on track,
@@ -5730,10 +6039,48 @@ extension DataController {
     /// and its context kept the values it had read, while the app changed them: a widget's net total stayed
     /// wrong after entries were added or edited, until the extension happened to be stopped (support, Dec 3).
     func refreshRecordsForWidget() {
+        openStoreMigratedSinceLaunch()
+
         let context = container.viewContext
         context.performAndWait {
             context.stalenessInterval = 0
             context.refreshAllObjects()
+        }
+    }
+
+    /// In a widget: opens the store when it couldn't be opened earlier in this process because the app hadn't
+    /// migrated it yet. A widget started at the same moment as the app after an update found the file waiting for
+    /// its migration, and iOS keeps a widget's process for a long time, so every timeline it built afterwards, the
+    /// one the app asks for once it has migrated included, read an empty store: widgets that "stopped syncing" after
+    /// updating, with no transactions and no Log button, until the process was ended. Nothing is written here.
+    func openStoreMigratedSinceLaunch() {
+        guard isAppExtension, !isStoreLoaded, storeActivity == .ready,
+              let storeURL = container.persistentStoreDescriptions.first?.url, storeURL.path != "/dev/null",
+              !StoreSnapshot.needsMigration(storeAt: storeURL, to: container.managedObjectModel)
+        else {
+            return
+        }
+
+        let open = {
+            // Another timeline may have opened it while this one waited.
+            guard !self.isStoreLoaded else {
+                return
+            }
+
+            if let error = self.loadStore() {
+                self.storeFailedToLoad(error)
+                return
+            }
+
+            DataIntegrityLog.breadcrumb("store opened after the app migrated it", persist: true)
+            self.storeLoadFailure = nil
+        }
+
+        // State here is read and written on the main thread. Timelines are built on a queue of WidgetKit's.
+        if Thread.isMainThread {
+            open()
+        } else {
+            DispatchQueue.main.sync(execute: open)
         }
     }
 

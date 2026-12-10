@@ -81,6 +81,17 @@ extension View {
         }
     }
 
+    /// The frosted glass, with its dividing line, that an editor open in a `bottomBar` sits on, such as the budget
+    /// editor's number pad. Left to `.automatic`, iOS gives the simulator this glass while a picker is open but a device
+    /// the soft fade, under which the sentence shows above the keys. Goes on the scroll view under the bar.
+    @ViewBuilder func bottomEditorGlass(_ isShown: Bool) -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(isShown ? .hard : .automatic, for: .bottom)
+        } else {
+            self
+        }
+    }
+
     @ViewBuilder func tabHeader<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         if #available(iOS 26.0, *) {
             safeAreaBar(edge: .top, spacing: 0, content: content)
@@ -104,6 +115,10 @@ private struct TabBarTopKey: EnvironmentKey {
     static let defaultValue: CGFloat? = nil
 }
 
+private struct WindowSafeAreaBottomKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
 private struct FloatingBarClearanceKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
@@ -112,6 +127,11 @@ extension EnvironmentValues {
     var tabBarTop: CGFloat? {
         get { self[TabBarTopKey.self] }
         set { self[TabBarTopKey.self] = newValue }
+    }
+
+    var windowSafeAreaBottom: CGFloat? {
+        get { self[WindowSafeAreaBottomKey.self] }
+        set { self[WindowSafeAreaBottomKey.self] = newValue }
     }
 
     var floatingBarClearance: CGFloat {
@@ -128,7 +148,10 @@ private struct TabBarClearanceModifier: ViewModifier {
     @State private var contentBottom: CGFloat?
 
     private var clearance: CGFloat {
-        guard let tabBarTop, let contentBottom else { return floatingBarClearance }
+        guard let tabBarTop, let contentBottom else {
+            // Without a bottom tab bar (the Duo's side bar), keep the same gap between the content and a floating bar.
+            return floatingBarClearance > 0 ? floatingBarClearance + Self.gap : 0
+        }
         return max(0, contentBottom - tabBarTop) + Self.gap + floatingBarClearance
     }
 
@@ -168,18 +191,27 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
     let bar: Bar
 
     @Environment(\.tabBarTop) private var tabBarTop
+    @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
     @State private var containerBottom: CGFloat?
     @State private var containerWidth: CGFloat?
     @State private var barHeight: CGFloat = 0
 
-    private var bottomPadding: CGFloat {
-        guard let tabBarTop, let containerBottom else { return Self.gap }
-        return max(0, containerBottom - tabBarTop) + Self.gap
+    private var distanceToAnchor: CGFloat {
+        // On the Duo, the tabs can extend into the safe area by different amounts.
+        guard let anchor = tabBarTop ?? windowSafeAreaBottom, let containerBottom else { return 0 }
+        return containerBottom - anchor
+    }
+
+    private var scrollClearance: CGFloat {
+        guard barHeight > 0 else { return 0 }
+        // tabBarClearance already reserves the space below a visible bottom tab bar.
+        let safeAreaClearance = tabBarTop == nil ? max(0, distanceToAnchor) : 0
+        return barHeight + Self.gap + safeAreaClearance
     }
 
     func body(content: Content) -> some View {
         content
-            .environment(\.floatingBarClearance, barHeight > 0 ? barHeight + Self.gap : 0)
+            .environment(\.floatingBarClearance, scrollClearance)
             .overlay(alignment: .bottom) {
                 ZStack(alignment: .bottom) {
                     GeometryReader { proxy in
@@ -204,8 +236,8 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
                                     .onChange(of: proxy.size.height) { barHeight = $0 }
                             }
                         }
-                        .padding(.bottom, bottomPadding)
-                        .animation(.easeOut(duration: 0.25), value: bottomPadding)
+                        .padding(.bottom, distanceToAnchor + Self.gap)
+                        .animation(.easeOut(duration: 0.25), value: distanceToAnchor)
                 }
             }
     }
@@ -241,8 +273,11 @@ private struct EmptyStateLabel: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            // A fixed box, so the title sits at the same height whatever the symbol's shape: the Plan tab's pages
+            // switch between a pie, a target and a card in place.
             Image(systemName: systemImage)
                 .font(.system(size: iconSize, weight: .regular))
+                .frame(width: iconSize * 1.5, height: iconSize * 1.2)
                 .accessibilityHidden(true)
 
             Text(title)
@@ -382,7 +417,6 @@ struct GlassSheetHeader: View {
             Spacer()
         }
         .frame(height: 44)
-        .dataStatusRow()
         .overlay {
             title
                 .font(.app(.title3, weight: .semibold))
@@ -419,7 +453,6 @@ struct TabHeader<Trailing: View>: View {
             trailing
         }
         .frame(maxWidth: .infinity, minHeight: 44)
-        .dataStatusRow()
         .padding(.horizontal, 30)
         .padding(.top, 20)
         .padding(.bottom, 12)
@@ -514,17 +547,46 @@ extension Popover.Attributes {
 struct GlassPopoverMenu<Content: View>: View {
     let content: Content
 
+    /// The rows' natural size, measured while they're laid out without a scroll view.
+    @State private var naturalSize: CGSize?
+
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
+    /// A long list (many accounts or categories) would run off the screen with no way to reach its lower rows,
+    /// so past this height the rows scroll. Half the screen leaves room wherever the menu is anchored.
+    static var maximumHeight: CGFloat {
+        UIScreen.main.bounds.height * 0.5
+    }
+
     var body: some View {
+        Group {
+            if let naturalSize, naturalSize.height > Self.maximumHeight {
+                ScrollView(.vertical, showsIndicators: false) {
+                    rows
+                }
+                .frame(width: naturalSize.width, height: Self.maximumHeight)
+            } else {
+                rows
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { naturalSize = proxy.size }
+                                .onChange(of: proxy.size) { naturalSize = $0 }
+                        }
+                    }
+            }
+        }
+        .glassPopoverBackground()
+    }
+
+    private var rows: some View {
         VStack(spacing: 0) {
             content
         }
         .padding(.vertical, 4)
-        .fixedSize(horizontal: true, vertical: false)
-        .glassPopoverBackground()
+        .fixedSize(horizontal: true, vertical: true)
     }
 }
 
@@ -1012,33 +1074,6 @@ private struct StepperChevronButtonStyle: ButtonStyle {
     }
 }
 
-struct GlassToast: View {
-    let title: String
-    let systemImage: String
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 6.5) {
-            Image(systemName: systemImage)
-                .font(.app(.subheadline, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-
-            Text(LocalizedStringKey(title))
-                .font(.app(.body, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .lineLimit(1)
-        }
-        .foregroundColor(color)
-        .padding(.horizontal, 14)
-        .frame(height: 40)
-        .background(Capsule().fill(color.opacity(0.12)))
-        .glassBackground(in: Capsule(), tint: color.opacity(0.25), interactive: false, fallback: color.opacity(0.23))
-        .overlay(Capsule().strokeBorder(color.opacity(0.3), lineWidth: 1))
-        .frame(maxWidth: 280)
-        .transition(AnyTransition.opacity.combined(with: .move(edge: .top)))
-    }
-}
-
 struct SectionHeaderButton: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -1113,6 +1148,7 @@ struct GlassSegmentedPicker<Value: Hashable>: View {
 struct GlassDatePicker: View {
     @Binding var selection: Date
     let range: ClosedRange<Date>?
+    let highlightedRange: ClosedRange<Date>?
     let showsTime: Bool
     let visibleWeeks: Int
     /// Called after a day is tapped, even when it was already chosen. Time changes don't call it.
@@ -1124,7 +1160,13 @@ struct GlassDatePicker: View {
 
     @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 18.5
 
+    private static var weekdayHeaderHeight: CGFloat { 20 }
     static var rowHeight: CGFloat { 46 }
+
+    static func calendarHeight(visibleWeeks: Int) -> CGFloat {
+        weekdayHeaderHeight + labelOverhang + rowHeight * CGFloat(visibleWeeks)
+    }
+
     /// Room above the top row for a month name that sits on that row's top edge.
     static var labelOverhang: CGFloat { 5 }
     /// Lines the time row's text up with the numerals in the calendar's outer columns.
@@ -1133,12 +1175,14 @@ struct GlassDatePicker: View {
     init(
         selection: Binding<Date>,
         in range: ClosedRange<Date>? = nil,
+        highlightedRange: ClosedRange<Date>? = nil,
         showsTime: Bool = false,
         visibleWeeks: Int = 6,
         onPick: @escaping () -> Void = {}
     ) {
         _selection = selection
         self.range = range
+        self.highlightedRange = highlightedRange
         self.showsTime = showsTime
         self.visibleWeeks = visibleWeeks
         self.onPick = onPick
@@ -1197,7 +1241,7 @@ struct GlassDatePicker: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 20)
+        .frame(height: Self.weekdayHeaderHeight)
         .accessibilityHidden(true)
     }
 
@@ -1216,7 +1260,7 @@ struct GlassDatePicker: View {
             .frame(height: Self.labelOverhang + Self.rowHeight * CGFloat(visibleWeeks))
             .snapsToRows(height: Self.rowHeight)
             .onAppear {
-                reader.scrollTo(Self.startOfWeek(selection, calendar), anchor: .bottom)
+                reader.scrollTo(Self.startOfWeek(highlightedRange?.upperBound ?? selection, calendar), anchor: .bottom)
             }
         }
     }
@@ -1240,7 +1284,10 @@ struct GlassDatePicker: View {
 
     func dayCell(_ day: Date) -> some View {
         let number = calendar.component(.day, from: day)
-        let isSelected = calendar.isDate(day, inSameDayAs: selection)
+        let isStart = highlightedRange.map { calendar.isDate(day, inSameDayAs: $0.lowerBound) } ?? false
+        let isEnd = highlightedRange.map { calendar.isDate(day, inSameDayAs: $0.upperBound) } ?? false
+        let inRange = highlightedRange?.contains(calendar.startOfDay(for: day)) ?? false
+        let isSelected = highlightedRange == nil ? calendar.isDate(day, inSameDayAs: selection) : isStart || isEnd
         let isToday = calendar.isDateInToday(day)
         let enabled = Self.isSelectable(day, range, calendar)
 
@@ -1252,6 +1299,14 @@ struct GlassDatePicker: View {
             .frame(height: Self.rowHeight)
             // Leaves `labelOverhang` clear above and below, where month names sit on the row edges.
             .background {
+                if inRange && !(isStart && isEnd) {
+                    GeometryReader { proxy in
+                        Rectangle()
+                            .fill(Color.PrimaryText.opacity(0.12))
+                            .frame(width: isSelected ? proxy.size.width / 2 : proxy.size.width, height: 36)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isStart ? .trailing : .leading)
+                    }
+                }
                 Circle()
                     .fill(Color.DarkBackground)
                     .frame(width: 36, height: 36)
@@ -1273,7 +1328,8 @@ struct GlassDatePicker: View {
         .disabled(!enabled)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected || inRange ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { pick(day) }
     }
 
     /// The name above the 1st: the short month name, or the year where a new year starts.
@@ -1286,6 +1342,7 @@ struct GlassDatePicker: View {
     }
 
     func pick(_ day: Date) {
+        guard Self.isSelectable(day, range, calendar) else { return }
         let time = calendar.dateComponents([.hour, .minute, .second], from: selection)
         guard var date = calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: time.second ?? 0, of: day) else { return }
         if let range {

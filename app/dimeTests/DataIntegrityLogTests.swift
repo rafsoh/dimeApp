@@ -284,4 +284,71 @@ final class DataIntegrityLogTests: XCTestCase {
         XCTAssertFalse(summary.chain.contains("coffee"))
         XCTAssertFalse(summary.chain.contains("12.50"))
     }
+
+    // MARK: Main-thread activity
+
+    func testMainThreadActivityNotesWorkWhileItRunsAndPutsBackWhatItInterrupted() {
+        XCTAssertTrue(Thread.isMainThread)
+        let before = MainThreadActivity.snapshot()
+
+        MainThreadActivity.run("fetch", entity: "Transaction", file: "dime/LogView.swift", function: "body") {
+            let outer = MainThreadActivity.snapshot()
+            XCTAssertEqual(outer.operation, "fetch")
+            XCTAssertEqual(outer.entity, "Transaction")
+            XCTAssertEqual(outer.function, "body")
+            XCTAssertNotNil(outer.since)
+
+            MainThreadActivity.run("count", entity: "Category", file: "dime/BudgetView.swift", function: "load()") {
+                XCTAssertEqual(MainThreadActivity.snapshot().operation, "count")
+                XCTAssertEqual(MainThreadActivity.snapshot().entity, "Category")
+            }
+
+            XCTAssertEqual(MainThreadActivity.snapshot().operation, "fetch")
+            XCTAssertEqual(MainThreadActivity.snapshot().entity, "Transaction")
+        }
+
+        XCTAssertEqual(MainThreadActivity.snapshot().operation, before.operation)
+        XCTAssertEqual(MainThreadActivity.snapshot().entity, before.entity)
+    }
+
+    func testMainThreadActivityLeavesWorkOffTheMainThreadOut() {
+        let done = expectation(description: "background work ran")
+        DispatchQueue.global().async {
+            let result = MainThreadActivity.run("save", entity: nil, file: "dime/DataController.swift", function: "save()") {
+                MainThreadActivity.snapshot().operation
+            }
+            XCTAssertNotEqual(result, "save")
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 5)
+    }
+
+    func testMainThreadActivityRethrows() {
+        struct Failure: Error {}
+        XCTAssertThrowsError(try MainThreadActivity.run("save", entity: nil, file: "f", function: "g") { throw Failure() })
+        XCTAssertNotEqual(MainThreadActivity.snapshot().operation, "save")
+    }
+
+    func testMainThreadActivityTracksCloudKitEventsInFlight() {
+        let importID = UUID()
+        let exportID = UUID()
+        MainThreadActivity.cloudKitEventStarted(importID, type: "import")
+        MainThreadActivity.cloudKitEventStarted(exportID, type: "export")
+        XCTAssertEqual(MainThreadActivity.snapshot().cloudKit, ["export", "import"])
+
+        MainThreadActivity.cloudKitEventFinished(importID)
+        XCTAssertEqual(MainThreadActivity.snapshot().cloudKit, ["export"])
+        MainThreadActivity.cloudKitEventFinished(exportID)
+        XCTAssertEqual(MainThreadActivity.snapshot().cloudKit, [])
+    }
+
+    func testHangTagsFallBackWhenTheReportLacksAField() {
+        let tags = HangWatchdog.tags(from: ["runLoop": "asleep", "paused": "false", "operation": "fetch:Transaction"])
+        XCTAssertEqual(tags["hang.runloop"], "asleep")
+        XCTAssertEqual(tags["hang.paused"], "false")
+        XCTAssertEqual(tags["hang.operation"], "fetch:Transaction")
+        XCTAssertEqual(tags["hang.cloudkit"], "none")
+        XCTAssertEqual(tags["hang.screen"], "unknown")
+        XCTAssertEqual(Set(tags.keys), Set(HangWatchdog.tagKeys))
+    }
 }

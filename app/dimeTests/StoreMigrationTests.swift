@@ -169,6 +169,56 @@ final class StoreMigrationTests: XCTestCase {
         XCTAssertTrue(backups.list().isEmpty)
     }
 
+    func testAMissingPreMigrationCopySaysSo() {
+        let backups = BackupStore(directory: directory.appendingPathComponent("MissingBackups", isDirectory: true))
+        let snapshot = directory.appendingPathComponent("Main-1700000000.sqlite")
+
+        XCTAssertThrowsError(try backups.writeBackup(fromSnapshotAt: snapshot, createdAt: .now, mainCurrency: nil)) { error in
+            guard case StoreSnapshot.SnapshotError.missingFile = error else {
+                return XCTFail("Expected missingFile, got \(error)")
+            }
+        }
+    }
+
+    func testAnUnreadablePreMigrationCopyReportsWhy() throws {
+        let backups = BackupStore(directory: directory.appendingPathComponent("UnreadableBackups", isDirectory: true))
+        let snapshot = directory.appendingPathComponent("Main-1700000001.sqlite")
+        try Data("not a database".utf8).write(to: snapshot)
+
+        XCTAssertThrowsError(try backups.writeBackup(fromSnapshotAt: snapshot, createdAt: .now, mainCurrency: nil)) { error in
+            XCTAssertFalse(error is StoreSnapshot.SnapshotError, "The read error should come through, not a model mismatch")
+        }
+    }
+
+    // An empty file left where a copy should be has nothing to recover, so it isn't a failed read (DIME-IOS-6G).
+    func testAnEmptyPreMigrationCopyIsReadAsHoldingNothing() throws {
+        let backups = BackupStore(directory: directory.appendingPathComponent("EmptyFileBackups", isDirectory: true))
+        let snapshot = directory.appendingPathComponent("Main-1700000002.sqlite")
+        try Data().write(to: snapshot)
+
+        XCTAssertNil(try backups.writeBackup(fromSnapshotAt: snapshot, createdAt: .now, mainCurrency: nil))
+        XCTAssertTrue(backups.list().isEmpty)
+    }
+
+    // The copy kept before the latest update is the one compared, not the fullest of every update (DIME-IOS-6A).
+    func testTheNewestPreMigrationCopyIsTheOneCompared() {
+        let folder = directory.appendingPathComponent("Copies", isDirectory: true)
+        let old = BackupSummary(url: folder.appendingPathComponent("backup-1600000000-2010.json"), createdAt: Date(timeIntervalSince1970: 1_600_000_000), transactionCount: 2010)
+        let newest = BackupSummary(url: folder.appendingPathComponent("backup-1700000000-28.json"), createdAt: Date(timeIntervalSince1970: 1_700_000_000), transactionCount: 28)
+        let regular = BackupSummary(url: folder.appendingPathComponent("backup-1800000000-28.json"), createdAt: Date(timeIntervalSince1970: 1_800_000_000), transactionCount: 28)
+        let copies: Set<String> = [old.url.lastPathComponent, newest.url.lastPathComponent]
+
+        XCTAssertEqual(BackupManager.newestPreMigrationCopy(in: [regular, newest, old], fromCopies: copies), newest)
+        XCTAssertNil(BackupManager.newestPreMigrationCopy(in: [regular], fromCopies: copies))
+    }
+
+    func testFailedCopyReadsCountOnlyForTheirBuild() {
+        XCTAssertEqual(BackupManager.failedAttempts(nil, build: "3.1.4+23"), 0)
+        XCTAssertEqual(BackupManager.failedAttempts("3.1.4+23:2", build: "3.1.4+23"), 2)
+        XCTAssertEqual(BackupManager.failedAttempts("3.1.3+32:3", build: "3.1.4+23"), 0)
+        XCTAssertEqual(BackupManager.failedAttempts("garbage", build: "3.1.4+23"), 0)
+    }
+
     // Models 2 onward have MainBudget; model 3 added a currency to transactions, model 4 one to templates,
     // and model 5 rollover to both budget entities.
     private var modelTwo: NSManagedObjectModel? {
@@ -188,7 +238,12 @@ final class StoreMigrationTests: XCTestCase {
     }
 
     private var modelSix: NSManagedObjectModel? {
-        earlierModels.first { $0.entitiesByName["Account"] != nil }
+        earlierModels.first { $0.entitiesByName["Account"] != nil && $0.entitiesByName["Account"]?.attributesByName["symbol"] == nil }
+    }
+
+    // Model 7 gave accounts an icon; model 8 made goals and debts kinds of account.
+    private var modelSeven: NSManagedObjectModel? {
+        earlierModels.first { $0.entitiesByName["Account"]?.attributesByName["symbol"] != nil && $0.entitiesByName["Account"]?.attributesByName["kind"] == nil }
     }
 
     func testModelThreeOnlyAddsAnOptionalCurrencyToTransactions() throws {
@@ -227,12 +282,12 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
-    /// Models 6 and 7 add accounts and transfers. Older app versions keep syncing every field they know, a
+    /// Models 6 to 8 add accounts and transfers. Older app versions keep syncing every field they know, a
     /// transaction they write has no account (so it's in Main), and nothing about accounts can ever delete a transaction.
     func testCurrentModelOnlyAddsAccountsAndTransfers() throws {
         let previous = try XCTUnwrap(modelFive)
         let added: [String: Set<String>] = [
-            "Transaction": ["account", "transferID"],
+            "Transaction": ["account", "transferID", "splitID"],
             "TemplateTransaction": ["account"],
             "Budget": ["accountScope"],
             "MainBudget": ["accountScope"]
@@ -278,13 +333,14 @@ final class StoreMigrationTests: XCTestCase {
     /// ran it, so model 6 stays exactly as they had it and their stores still open.
     func testModelSevenOnlyAddsAnOptionalIconToAccounts() throws {
         let previous = try XCTUnwrap(modelSix)
-        XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys))
+        let model = try XCTUnwrap(modelSeven)
+        XCTAssertEqual(Set(model.entitiesByName.keys), Set(previous.entitiesByName.keys))
 
-        for (name, entity) in currentModel.entitiesByName where name != "Account" {
+        for (name, entity) in model.entitiesByName where name != "Account" {
             XCTAssertEqual(entity.versionHash, previous.entitiesByName[name]?.versionHash, "\(name) changed")
         }
 
-        let account = try XCTUnwrap(currentModel.entitiesByName["Account"])
+        let account = try XCTUnwrap(model.entitiesByName["Account"])
         let previousAccount = try XCTUnwrap(previous.entitiesByName["Account"])
         XCTAssertEqual(Set(account.propertiesByName.keys), Set(previousAccount.propertiesByName.keys).union(["symbol"]))
 
@@ -293,6 +349,69 @@ final class StoreMigrationTests: XCTestCase {
         }
 
         XCTAssertTrue(try XCTUnwrap(account.attributesByName["symbol"]).isOptional)
+    }
+
+    /// Model 8 makes goals and debts kinds of account, and links a debt's interest to its payment. Every field is
+    /// optional with a default that leaves an account everyday, so older versions keep syncing what they know.
+    func testModelEightOnlyAddsGoalsAndDebts() throws {
+        let previous = try XCTUnwrap(modelSeven)
+        XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys))
+
+        let added: [String: Set<String>] = [
+            "Account": ["kind", "targetAmount", "targetDate", "repeatsMonthly", "startingBalance", "interestRate", "paymentAmount", "closedAt"],
+            "Transaction": ["splitID"]
+        ]
+
+        for (name, entity) in currentModel.entitiesByName {
+            let previousEntity = try XCTUnwrap(previous.entitiesByName[name])
+            let newProperties = added[name] ?? []
+            XCTAssertEqual(Set(entity.propertiesByName.keys), Set(previousEntity.propertiesByName.keys).union(newProperties), "\(name)")
+
+            for (property, description) in previousEntity.propertiesByName {
+                XCTAssertEqual(entity.propertiesByName[property]?.versionHash, description.versionHash, "\(name).\(property) changed")
+            }
+
+            for property in newProperties {
+                XCTAssertTrue(try XCTUnwrap(entity.propertiesByName[property]).isOptional, "\(name).\(property) isn't optional")
+            }
+
+            if newProperties.isEmpty {
+                XCTAssertEqual(entity.versionHash, previousEntity.versionHash, "\(name) changed")
+            }
+        }
+
+        let account = try XCTUnwrap(currentModel.entitiesByName["Account"])
+        XCTAssertEqual(account.attributesByName["kind"]?.defaultValue as? Int16, AccountKind.everyday.rawValue)
+        XCTAssertEqual(account.attributesByName["startingBalance"]?.defaultValue as? Double, 0)
+        XCTAssertEqual(account.attributesByName["repeatsMonthly"]?.defaultValue as? Bool, false)
+    }
+
+    /// A model 7 store's accounts stay everyday accounts with what's in them.
+    func testModelSevenStoreKeepsItsAccountsEveryday() throws {
+        let model = try XCTUnwrap(modelSeven)
+        let storeURL = directory.appendingPathComponent("seven", isDirectory: true).appendingPathComponent("Main.sqlite")
+        try FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        let context = try openStore(at: storeURL, model: model)
+        let account = NSEntityDescription.insertNewObject(forEntityName: "Account", into: context)
+        set(account, ["id": UUID(), "name": "Savings", "order": Int64(0), "symbol": "building.columns"])
+        let spend = NSEntityDescription.insertNewObject(forEntityName: "Transaction", into: context)
+        set(spend, ["id": UUID(), "amount": 20.0, "note": "Fee", "date": Date(timeIntervalSinceReferenceDate: 700_000_000), "income": false, "account": account])
+        try context.save()
+        try close(context)
+
+        let migrated = try openStore(at: storeURL, model: currentModel)
+        defer { try? close(migrated) }
+
+        let accounts = try migrated.fetch(NSFetchRequest<NSManagedObject>(entityName: "Account"))
+        XCTAssertEqual(accounts.count, 1)
+        XCTAssertEqual(accounts.first?.value(forKey: "kind") as? Int16, AccountKind.everyday.rawValue)
+        XCTAssertEqual(accounts.first?.value(forKey: "startingBalance") as? Double, 0)
+        XCTAssertNil(accounts.first?.value(forKey: "closedAt"))
+
+        let transactions = try migrated.fetch(NSFetchRequest<NSManagedObject>(entityName: "Transaction"))
+        XCTAssertEqual(transactions.count, 1)
+        XCTAssertNil(transactions.first?.value(forKey: "splitID"))
     }
 
     /// A model 6 store keeps its accounts, what's in them and its transfers on the way to the current model.

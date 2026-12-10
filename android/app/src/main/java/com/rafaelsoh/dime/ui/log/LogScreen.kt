@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,11 +21,14 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -54,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -92,7 +97,11 @@ import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
 import com.rafaelsoh.dime.ui.components.GlassPopoverRow
 import com.rafaelsoh.dime.ui.components.GlassSegmentedPicker
-import com.rafaelsoh.dime.ui.components.GlassStepperCapsule
+import com.rafaelsoh.dime.domain.Periods
+import com.rafaelsoh.dime.domain.TimeFrame
+import com.rafaelsoh.dime.domain.title
+import com.rafaelsoh.dime.ui.components.DatePeriodBar
+import com.rafaelsoh.dime.ui.components.DatePeriodMenu
 import com.rafaelsoh.dime.ui.components.PopoverIcon
 import com.rafaelsoh.dime.ui.components.RowAction
 import com.rafaelsoh.dime.ui.components.TransactionRow
@@ -107,6 +116,7 @@ import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.theme.hexColor
 import com.rafaelsoh.dime.ui.transaction.CategoryPickerSheet
+import com.rafaelsoh.dime.ui.transaction.GlassDatePicker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -178,21 +188,29 @@ fun LogContent(
 
         var deletion by remember { mutableStateOf<Deletion?>(null) }
         val actions = remember(onEdit, onDelete, onStopRepeating) { RowActions(onEdit, onDelete, onStopRepeating, ask = { deletion = it }) }
-        val top = topEdge + HEADER_HEIGHT
+        val headerBottom = topEdge + HEADER_HEIGHT
+        val top = headerBottom + 12.dp
         // The filter's bar floats over the tab bar, so the list scrolls clear of it too.
         val listBottom = bottom + if (filter in BarFilters) 56.dp else 0.dp
 
-        LazyColumn(contentPadding = PaddingValues(top = top, bottom = listBottom), modifier = Modifier.fillMaxSize().imePadding().glassSource()) {
+        if (searching && (state.query.isBlank() || state.days.isEmpty())) {
+            val searchInsets = WindowInsets.ime.union(WindowInsets(bottom = bottom))
+            val title = if (state.query.isBlank()) {
+                t("Search by note, category, amount or date")
+            } else {
+                "No results for “${state.query.trim()}”"
+            }
+            EmptyStateView(
+                R.drawable.ic_search,
+                title,
+                Modifier.padding(top = headerBottom).windowInsetsPadding(searchInsets).glassSource(),
+            )
+        } else LazyColumn(
+            contentPadding = PaddingValues(top = top, bottom = listBottom),
+            modifier = Modifier.fillMaxSize().imePadding().glassSource(),
+        ) {
             if (searching) {
-                when {
-                    state.query.isBlank() -> item(key = "search-prompt") {
-                        EmptyStateView(R.drawable.ic_search, t("Search by note, category, amount or date"), Modifier.fillParentMaxSize().padding(bottom = top))
-                    }
-                    state.days.isEmpty() -> item(key = "search-empty") {
-                        EmptyStateView(R.drawable.ic_search, "No results for “${state.query.trim()}”", Modifier.fillParentMaxSize().padding(bottom = top))
-                    }
-                    else -> logDays(state, actions)
-                }
+                logDays(state, actions)
                 return@LazyColumn
             }
 
@@ -236,7 +254,7 @@ fun LogContent(
             visible = !searching && filter in BarFilters,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottom - 24.dp + 12.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom - 24.dp + 12.dp),
         ) {
             FilterBar(state, onFilter)
         }
@@ -244,16 +262,14 @@ fun LogContent(
 }
 
 /** The filters with controls over the tab bar. */
-private val BarFilters = setOf(LogFilterType.Type, LogFilterType.Day, LogFilterType.Week, LogFilterType.Month, LogFilterType.Category, LogFilterType.Account)
+private val BarFilters = setOf(LogFilterType.Type, LogFilterType.Date, LogFilterType.Category, LogFilterType.Account)
 
 /** What a filter's menu row and header tag say, by iOS's keys. */
 private val LogFilterType.menuTitle
     get() = when (this) {
         LogFilterType.All -> t("all entries")
         LogFilterType.Type -> t("by type")
-        LogFilterType.Day -> t("by day")
-        LogFilterType.Week -> t("by week")
-        LogFilterType.Month -> t("by month")
+        LogFilterType.Date -> t("by date")
         LogFilterType.Category -> t("by category")
         LogFilterType.Account -> t("by account")
         LogFilterType.Recurring -> t("recurring")
@@ -264,9 +280,7 @@ private val LogFilterType.tag
     get() = when (this) {
         LogFilterType.All -> ""
         LogFilterType.Type -> t("filter-tag-type")
-        LogFilterType.Day -> t("filter-tag-day")
-        LogFilterType.Week -> t("filter-tag-week")
-        LogFilterType.Month -> t("filter-tag-month")
+        LogFilterType.Date -> t("by date")
         LogFilterType.Category -> t("filter-tag-category")
         LogFilterType.Account -> t("filter-tag-account")
         LogFilterType.Recurring -> t("filter-tag-recurring")
@@ -278,23 +292,13 @@ private val LogFilterType.tag
 private fun FilterIcon(type: LogFilterType) = when (type) {
     LogFilterType.All -> PopoverIcon(R.drawable.ic_sf_square_text_square_fill)
     LogFilterType.Type -> PopoverIcon(R.drawable.ic_sf_centsign_circle)
-    LogFilterType.Day -> LetterSquare("D")
-    LogFilterType.Week -> LetterSquare("W")
-    LogFilterType.Month -> LetterSquare("M")
+    LogFilterType.Date -> PopoverIcon(R.drawable.ic_sf_calendar)
     LogFilterType.Category -> PopoverIcon(R.drawable.ic_sf_circle_grid_2x2_fill)
     LogFilterType.Account -> PopoverIcon(R.drawable.ic_account_wallet_bifold_fill)
     LogFilterType.Recurring -> Box(Modifier.size(19.dp).background(Dime.colors.subtitleText, CircleShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(R.drawable.ic_sf_repeat), null, tint = Dime.colors.primaryBackground, modifier = Modifier.size(11.dp))
     }
     LogFilterType.Upcoming -> PopoverIcon(R.drawable.ic_sf_sun_min_fill)
-}
-
-/** SF Symbols' `d.square.fill` and its siblings: a letter cut out of a rounded square. */
-@Composable
-private fun LetterSquare(letter: String) {
-    Box(Modifier.size(18.dp).background(Dime.colors.subtitleText, RoundedCornerShape(4.5.dp)), contentAlignment = Alignment.Center) {
-        Text(letter, style = appFont(12, FontWeight.Bold), color = Dime.colors.primaryBackground)
-    }
 }
 
 /** iOS's empty state for a filter that shows nothing. */
@@ -304,9 +308,13 @@ private fun filterEmptyState(state: LogState): Pair<Int, String> = when (state.f
         EntryKind.Income -> "No income logs"
         EntryKind.Transfer -> "No transfer logs"
     }
-    LogFilterType.Day -> R.drawable.ic_sf_calendar to "No logs on this day"
-    LogFilterType.Week -> R.drawable.ic_sf_calendar to "No logs this week"
-    LogFilterType.Month -> R.drawable.ic_sf_calendar to "No logs this month"
+    LogFilterType.Date -> R.drawable.ic_sf_calendar to when (state.filter.dateFrame) {
+        TimeFrame.Day -> t("No logs on this day")
+        TimeFrame.Week -> t("No logs this week")
+        TimeFrame.Month -> t("No logs this month")
+        TimeFrame.Year -> t("No logs this year")
+        null -> t("No logs yet")
+    }
     LogFilterType.Category -> R.drawable.ic_sf_square_grid_2x2 to "No logs in this category"
     LogFilterType.Account -> R.drawable.ic_sf_tray to t("No logs in this account")
     LogFilterType.Recurring -> R.drawable.ic_sf_repeat to "No recurring logs"
@@ -458,13 +466,87 @@ private fun FilterMenu(current: LogFilterType, onSelect: (LogFilterType) -> Unit
     }
 }
 
+private val logDateFrames = TimeFrame.entries + listOf(null)
+
+@Composable
+private fun CustomDatePicker(
+    dates: ClosedRange<LocalDate>,
+    allowedDays: ClosedRange<LocalDate>,
+    firstWeekday: Int,
+    onSelect: (ClosedRange<LocalDate>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var firstPick by remember { mutableStateOf<LocalDate?>(null) }
+    val close = {
+        expanded = false
+        firstPick = null
+    }
+    BackHandler(enabled = expanded, onBack = close)
+    val colors = Dime.colors
+    val shape = RoundedCornerShape(if (expanded) 28.dp else 22.dp)
+    val fullFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+    val end = dates.endInclusive.format(fullFormat)
+    val startFormat = if (dates.start.year == dates.endInclusive.year) DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) else fullFormat
+    val title = if (dates.start == dates.endInclusive) end else t("%@ – %@", dates.start.format(startFormat), end)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .widthIn(max = if (expanded) 326.dp else 288.dp)
+            .background(colors.primaryBackground, shape)
+            .glass(shape),
+    ) {
+        if (expanded) {
+            GlassDatePicker(
+                selection = (firstPick ?: dates.endInclusive).atStartOfDay(),
+                today = allowedDays.endInclusive,
+                firstWeekday = firstWeekday,
+                onSelect = { selected ->
+                    val date = selected.toLocalDate()
+                    val first = firstPick
+                    if (first == null) {
+                        firstPick = date
+                    } else {
+                        onSelect(minOf(first, date)..maxOf(first, date))
+                        close()
+                    }
+                },
+                onPick = {},
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                visibleWeeks = if (LocalConfiguration.current.screenHeightDp < 450) 2 else 4,
+                days = allowedDays,
+                showsTime = false,
+                highlightedRange = firstPick?.let { it..it } ?: dates,
+            )
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth().height(44.dp).clip(shape)
+                .clickable(role = Role.Button) {
+                    if (expanded) close() else expanded = true
+                }
+                .padding(horizontal = 12.dp),
+        ) {
+            Text(
+                title,
+                style = appFont(17, FontWeight.SemiBold),
+                color = colors.primaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /** The filter's own controls, over the tab bar: iOS's `supplementalFilterRow`. */
 @Composable
 private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> Unit) {
     val colors = Dime.colors
     val filter = state.filter
     var picking by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    val horizontalPadding = if (filter.type == LogFilterType.Date) 0.dp else 16.dp
+    Box(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding), contentAlignment = Alignment.Center) {
         when (filter.type) {
             LogFilterType.Type -> GlassSegmentedPicker(
                 filter.kind,
@@ -473,31 +555,42 @@ private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> U
                 modifier = Modifier.background(colors.primaryBackground, CircleShape),
                 segmentPadding = 12.dp,
             )
-            LogFilterType.Day, LogFilterType.Week, LogFilterType.Month -> state.step?.let { step ->
-                val (title, unit) = when (filter.type) {
-                    LogFilterType.Day -> DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()).format(step.start) to "day"
-                    LogFilterType.Week -> {
-                        val format = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
-                        "${format.format(step.start)} - ${format.format(step.start.plusDays(6))}" to "week"
-                    }
-                    else -> DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()).format(step.start) to "month"
+            LogFilterType.Date -> state.step?.let { step ->
+                val dateFrame = filter.dateFrame
+                val changeFrame: (TimeFrame?) -> Unit = { frame ->
+                    if (frame != dateFrame) onFilter { it.copy(dateFrame = frame, dateStart = null) }
                 }
-                GlassStepperCapsule(title, "Previous $unit", "Next $unit", step.hasPrevious, step.hasNext, onStep = { by ->
-                    val shifted: (LocalDate) -> LocalDate = { date ->
-                        when (filter.type) {
-                            LogFilterType.Day -> date.plusDays(by.toLong())
-                            LogFilterType.Week -> date.plusWeeks(by.toLong())
-                            else -> date.plusMonths(by.toLong())
-                        }
+                if (dateFrame != null) {
+                    DatePeriodBar(
+                        selection = dateFrame,
+                        options = logDateFrames,
+                        title = step.period.title(dateFrame),
+                        hasPrevious = step.hasPrevious,
+                        hasNext = step.hasNext,
+                        onStep = { offset ->
+                            val start = Periods.shifted(step.period, dateFrame, offset.toLong()).start
+                            onFilter { it.copy(dateStart = start) }
+                        },
+                        onTimeFrame = changeFrame,
+                    )
+                } else {
+                    val dates = step.period.start..step.period.end.minusDays(1)
+                    val allowedDays = requireNotNull(state.datePickerDays)
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    ) {
+                        DatePeriodMenu(null, logDateFrames, changeFrame)
+                        CustomDatePicker(
+                            dates = dates,
+                            allowedDays = allowedDays,
+                            firstWeekday = state.options.periods.firstWeekday,
+                            onSelect = { onFilter { filter -> filter.copy(customDates = it) } },
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                     }
-                    onFilter {
-                        when (it.type) {
-                            LogFilterType.Day -> it.copy(day = shifted(step.start))
-                            LogFilterType.Week -> it.copy(week = shifted(step.start))
-                            else -> it.copy(month = shifted(step.start))
-                        }
-                    }
-                })
+                }
             }
             LogFilterType.Category -> {
                 val slice = state.categorySlice ?: CategorySlice(null, false)
@@ -598,8 +691,8 @@ private fun LazyListScope.upcomingRows(state: LogState, actions: RowActions) {
     }
 }
 
-/** The header bar: 20 points below the status bar, 44 tall, and 12 above the list. */
-private val HEADER_HEIGHT: Dp = 20.dp + 44.dp + 12.dp
+/** The header bar: 20 points below the status bar and 44 tall. */
+private val HEADER_HEIGHT: Dp = 20.dp + 44.dp
 
 /** What a row's long press, swipe and confirmation do. */
 private class RowActions(

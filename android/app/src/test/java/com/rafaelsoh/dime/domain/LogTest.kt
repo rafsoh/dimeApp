@@ -95,18 +95,58 @@ class LogTest {
         assertEquals(listOf("TR-out"), shown(EntryKind.Transfer))
     }
 
-    @Test fun dayWeekAndMonthFiltersStartAtTheLatestLoggedAndStepNoFurther() {
+    @Test fun dateFilterStartsAtTheLatestAvailablePeriodAndStepsNoFurther() {
         val rows = listOf(tx("jan", "1", "2025-01-20T10:00"), tx("feb", "2", "2025-02-03T10:00"), tx("later", "3", "2025-03-01T10:00"))
-        val month = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Month))
-        assertEquals(LogStep(day("2025-02-01"), hasPrevious = true, hasNext = false), month.step)
+        val month = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Month))
+        assertEquals(LogStep(Period(day("2025-02-01"), day("2025-03-01")), hasPrevious = true, hasNext = false), month.step)
         assertEquals(listOf("feb"), month.days.flatMap { d -> d.transactions.map { it.id } })
 
-        val january = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Month, month = day("2025-01-01")))
-        assertEquals(LogStep(day("2025-01-01"), hasPrevious = false, hasNext = true), january.step)
+        val january = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Month, dateStart = day("2025-01-01")))
+        assertEquals(LogStep(Period(day("2025-01-01"), day("2025-02-01")), hasPrevious = false, hasNext = true), january.step)
 
-        val today = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Day))
-        assertEquals(LogStep(day("2025-02-11"), hasPrevious = true, hasNext = false), today.step)
+        val today = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Date))
+        assertEquals(LogStep(Period(day("2025-02-11"), day("2025-02-12")), hasPrevious = true, hasNext = false), today.step)
         assertEquals(true, today.days.isEmpty())
+    }
+
+    @Test fun yearFilterUsesCalendarYearsAndExcludesFutureTransactions() {
+        val rows = listOf(
+            tx("previous", "1", "2024-12-31T23:59"),
+            tx("start", "2", "2025-01-01T00:00"),
+            tx("future", "3", "2025-03-01T10:00"),
+        )
+        val year = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Year)
+        fun state(filter: LogFilter) = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = filter)
+
+        val current = state(year)
+        assertEquals(LogStep(Period(day("2025-01-01"), day("2026-01-01")), hasPrevious = true, hasNext = false), current.step)
+        assertEquals(listOf("start"), current.days.flatMap { it.transactions.map { tx -> tx.id } })
+
+        val previous = state(year.copy(dateStart = day("2024-01-01")))
+        assertEquals(LogStep(Period(day("2024-01-01"), day("2025-01-01")), hasPrevious = false, hasNext = true), previous.step)
+        assertEquals(listOf("previous"), previous.days.flatMap { it.transactions.map { tx -> tx.id } })
+    }
+
+    @Test fun customDateRangeIncludesBothEndpoints() {
+        val rows = listOf(
+            tx("before", "1", "2025-01-30T23:59"),
+            tx("first", "2", "2025-01-31T00:00"),
+            tx("last", "3", "2025-02-02T23:59"),
+            tx("after", "4", "2025-02-03T00:00"),
+            tx("future", "5", "2025-02-11T23:00"),
+        )
+        val custom = LogFilter(LogFilterType.Date, dateFrame = null)
+        fun state(filter: LogFilter) = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = filter)
+
+        val default = state(custom)
+        assertEquals(Period(day("2025-01-29"), day("2025-02-12")), default.step?.period)
+        assertEquals(listOf("after", "last", "first", "before"), default.days.flatMap { it.transactions.map { tx -> tx.id } })
+
+        val range = state(custom.copy(customDates = day("2025-01-31")..day("2025-02-02")))
+        assertEquals(listOf("last", "first"), range.days.flatMap { it.transactions.map { tx -> tx.id } })
+
+        val single = state(custom.copy(customDates = day("2025-02-02")..day("2025-02-02")))
+        assertEquals(listOf("last"), single.days.flatMap { it.transactions.map { tx -> tx.id } })
     }
 
     @Test fun daysAreNewestFirstWithSignedTotals() {

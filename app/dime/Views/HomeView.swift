@@ -9,13 +9,20 @@ import ConfettiSwiftUI
 import Foundation
 import SwiftUI
 
-class OverallToastPresenter: ObservableObject {
-    @Published var showToast: Bool = false
-}
-
 enum DeletionType {
     case instant
     case prompt
+}
+
+extension Binding where Value == Transaction? {
+    /// Reads as nil once the transaction is deleted, here or by sync from another device, so a transaction sheet
+    /// bound to it closes rather than staying open on, or opening again for, a transaction that's gone.
+    var unlessDeleted: Binding<Transaction?> {
+        Binding(
+            get: { wrappedValue.flatMap { $0.isGone ? nil : $0 } },
+            set: { wrappedValue = $0 }
+        )
+    }
 }
 
 class OverallTransactionManager: ObservableObject {
@@ -28,7 +35,6 @@ class OverallTransactionManager: ObservableObject {
 struct HomeView: View {
     @EnvironmentObject var appLockVM: AppLockViewModel
 
-    @StateObject var toastPresenter = OverallToastPresenter()
     @StateObject var transactionManager = OverallTransactionManager()
     @ObservedObject var dataController = DataController.shared
 
@@ -113,10 +119,10 @@ struct HomeView: View {
             .instantTabSwitching()
     }
 
-    private func legacyTab<Content: View>(_ name: String, @ViewBuilder content: () -> Content) -> some View {
+    private func legacyTab<Content: View>(_ name: String, title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         tabContent(content)
             .tabItem {
-                Label(LocalizedStringKey(name), image: name)
+                Label(LocalizedStringKey(title ?? name), image: name)
             }
             .tag(name)
     }
@@ -143,7 +149,8 @@ struct HomeView: View {
             TabView(selection: tabSelection) {
                 Tab("Log", image: "Log", value: "Log") { tabContent { logTab } }
                 Tab("Insights", image: "Insights", value: "Insights") { tabContent { insightsTab } }
-                Tab("Budget", image: "Budget", value: "Budget") { tabContent { budgetTab } }
+                // Budgets, goals and debts: shown as Plan, but still "Budget" inside, for the saved tab and links.
+                Tab("Plan", image: "Budget", value: "Budget") { tabContent { budgetTab } }
                 Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
 
                 // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
@@ -157,7 +164,7 @@ struct HomeView: View {
             TabView(selection: tabSelection) {
                 legacyTab("Log") { logTab }
                 legacyTab("Insights") { insightsTab }
-                legacyTab("Budget") { budgetTab }
+                legacyTab("Budget", title: "Plan") { budgetTab }
                 legacyTab("Settings") { SettingsView() }
             }
         }
@@ -186,6 +193,11 @@ struct HomeView: View {
         }
     }
 
+    private func showPlan(_ section: PlanSection) {
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(section.rawValue, forKey: "planSection")
+        currentTab = "Budget"
+    }
+
     private func open(_ url: URL) {
         switch url.host {
         case "newExpense":
@@ -197,6 +209,9 @@ struct HomeView: View {
             currentTab = "Insights"
         case "budget":
             currentTab = "Budget"
+        case "goals", "debts":
+            // The goal and debt widgets open their page of the Budget tab.
+            showPlan(url.host == "goals" ? .goals : .debts)
         case "quickAdd":
             currentTab = "Settings"
         default:
@@ -212,7 +227,6 @@ struct HomeView: View {
                 .background {
                     DeleteTransactionAlert()
                 }
-                .environmentObject(toastPresenter)
                 .environmentObject(transactionManager)
                 .environment(\.tabBarTop, usesVerticalBar || tabBarManager.hideTab ? nil : tabBarTop)
                 .environment(\.usesVerticalBar, usesVerticalBar)
@@ -258,19 +272,25 @@ struct HomeView: View {
                 .transition(.opacity)
             }
         }
-        .toast(isPresenting: $toastPresenter.showToast, duration: 4, tapToDismiss: true, offsetY: 12, alert: {
-            AlertToast(displayMode: .hud, type: .systemImage("checkmark.circle.fill", Color.IncomeGreen), title: "Image Saved", subTitle: "Check it out in Photos")
-        })
-        .diagnosedSheet("editTransaction", item: $transactionManager.toEdit, onDismiss: {
+        .diagnosedSheet("editTransaction", item: $transactionManager.toEdit.unlessDeleted, onDismiss: {
             transactionManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
         }
         .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
+        .onAppear {
+            MainThreadActivity.setScreen(currentTab)
+        }
+        .onChange(of: currentTab) { tab in
+            MainThreadActivity.setScreen(tab)
+        }
         .onChange(of: appLockVM.isAppUnLocked) { unlocked in
             guard unlocked, let pendingURL else { return }
             self.pendingURL = nil
             open(pendingURL)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: SavingsIntro.showGoals)) { _ in
+            showPlan(.goals)
         }
         .onOpenURL { url in
             if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
@@ -289,6 +309,12 @@ struct HomeView: View {
             }
         }
         #if DEBUG
+        .overlay(alignment: .topLeading) {
+            if UITestProbe.isEnabled {
+                UITestProbeLabel(editPending: transactionManager.toEdit != nil)
+                    .padding(.leading, 4)
+            }
+        }
         .onAppear {
             // Accounts screenshots. Remove before merging, with the rest of the accounts launch arguments.
             // `-insightsTab` and `-insightsAccount <name>` (see seedDemoAccounts) start on the Insights tab.
@@ -309,6 +335,10 @@ struct HomeView: View {
             // `-screenshotTab Log|Insights|Budget|Settings` on that tab, and `-screenshotAdd` opens a filled-in
             // add screen (see TransactionView), for screenshots.
             if arguments.contains("-budgetTab") || arguments.contains("-budgetSheet") || arguments.contains("-budgetEdit") {
+                currentTab = "Budget"
+            }
+            // `-planSection goals|debts` (see PlanScreenshot) starts on the Budget tab too.
+            if arguments.contains("-planSection") {
                 currentTab = "Budget"
             }
             if let index = arguments.firstIndex(of: "-screenshotTab"), index + 1 < arguments.count {

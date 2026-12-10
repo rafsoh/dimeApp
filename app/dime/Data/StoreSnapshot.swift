@@ -15,6 +15,8 @@ enum StoreSnapshot {
         /// Too little free space for a copy and the migration after it. Copying would only use up the
         /// space the migration needs, and a migration that runs out of space can't open the store at all.
         case notEnoughSpace
+        /// The copy's file is gone. Added last, so the codes reports already carry keep their meaning.
+        case missingFile
     }
 
     /// Room for a copy of the store and its write-ahead log, and as much again for the migration.

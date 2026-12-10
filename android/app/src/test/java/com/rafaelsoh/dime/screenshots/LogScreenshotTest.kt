@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import com.rafaelsoh.dime.data.db.Transaction
+import com.rafaelsoh.dime.domain.TimeFrame
 import com.rafaelsoh.dime.ui.home.CustomTabBar
 import com.rafaelsoh.dime.ui.home.Tab
 import com.rafaelsoh.dime.ui.log.LogContent
@@ -19,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -40,7 +44,7 @@ class LogScreenshotTest {
         val scheme = mutableStateOf(ColourScheme.Light)
         compose.setContent {
             CompositionLocalProvider(LocalGlassBlurEnabled provides false) {
-                DimeTheme(scheme.value) { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Week)) }
+                DimeTheme(scheme.value) { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Week)) }
             }
         }
         compose.onNodeWithContentDescription("Filter").performClick()
@@ -51,9 +55,52 @@ class LogScreenshotTest {
         }
     }
 
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun customRangePicker() {
+        val filter = mutableStateOf(LogFilter(LogFilterType.Date))
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassBlurEnabled provides false) {
+                DimeTheme(ColourScheme.Light) {
+                    Log(Samples.transactions, filter = filter.value, onFilter = { filter.value = it(filter.value) })
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Time frame").performClick()
+        compose.onNodeWithText("custom").performClick()
+        compose.onNodeWithText("29 Jan – 11 Feb 2025").performClick()
+        compose.onNodeWithText("From").assertDoesNotExist()
+        compose.onNodeWithText("To").assertDoesNotExist()
+        captureScreenRoboImage("build/screenshots/log-custom-range-picker-light.png")
+
+        val dateLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+        val later = Samples.TODAY.minusDays(1)
+        val earlier = Samples.TODAY.minusDays(4)
+        val laterCell = compose.onNodeWithContentDescription(later.format(dateLabel))
+        val earlierCell = compose.onNodeWithContentDescription(earlier.format(dateLabel))
+
+        laterCell.performClick()
+        earlierCell.performClick()
+        check(filter.value.customDates == earlier..later)
+        laterCell.assertDoesNotExist()
+
+        compose.onNodeWithText("7 Feb – 10 Feb 2025").performClick()
+        earlierCell.performClick()
+        earlierCell.performClick()
+        check(filter.value.customDates == earlier..earlier)
+        compose.onNodeWithText("7 Feb 2025").assertExists()
+    }
+
     /** The log under the tab bar, as on the home screen. */
     @Composable
-    private fun Log(transactions: List<Transaction>, options: LogOptions = LogOptions(), filter: LogFilter = LogFilter(), query: String = "", searching: Boolean = false) = Box {
+    private fun Log(
+        transactions: List<Transaction>,
+        options: LogOptions = LogOptions(),
+        filter: LogFilter = LogFilter(),
+        query: String = "",
+        searching: Boolean = false,
+        onFilter: ((LogFilter) -> LogFilter) -> Unit = {},
+    ) = Box {
         LogContent(
             state = logState(transactions, Samples.categories, Samples.accounts, options, rates = null, now = Samples.NOW, zone = Samples.ZONE, query = query, filter = filter),
             startsSearching = searching,
@@ -62,6 +109,7 @@ class LogScreenshotTest {
             onStopRepeating = {},
             onTimeFrame = {},
             onTotal = {},
+            onFilter = onFilter,
         )
         CustomTabBar(Tab.Log, onSelect = {}, onAdd = {}, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -95,5 +143,5 @@ class LogScreenshotTest {
     fun byAccount() = screenshot("log-filter-account") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Account, accountId = Samples.savings.id)) }
 
     @Test
-    fun byMonth() = screenshot("log-filter-month") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Month)) }
+    fun byMonth() = screenshot("log-filter-month") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Month)) }
 }

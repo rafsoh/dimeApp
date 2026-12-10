@@ -1,0 +1,636 @@
+//
+//  GoalsTests.swift
+//  dimeTests
+//
+//  Goals and debts are accounts. Putting money in or paying off is a transfer, so it never counts as spending or
+//  income; spending from a goal counts as spending but not against a budget; a payment towards a debt with a
+//  rate pays that month's interest first.
+//
+
+import CoreData
+@testable import dime
+import XCTest
+
+final class GoalsTests: XCTestCase {
+    private let dataController = DataController.shared
+    private var inserted: [NSManagedObject] = []
+    private var mainCurrency: String!
+
+    private var context: NSManagedObjectContext {
+        dataController.container.viewContext
+    }
+
+    private var converter: CurrencyConverter {
+        dataController.currencyConverter
+    }
+
+    override func setUpWithError() throws {
+        mainCurrency = CurrencyConverter.mainCurrency(in: UserDefaults(suiteName: CurrencyConverter.appGroup))
+    }
+
+    override func tearDownWithError() throws {
+        for object in inserted where !object.isDeleted && object.managedObjectContext != nil {
+            context.delete(object)
+        }
+        inserted = []
+        try context.save()
+    }
+
+    // MARK: - Helpers
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+    }
+
+    private func goal(target: Double = 3_000, alreadySaved: Double = 0) -> Account {
+        let account = dataController.addGoal(named: "Trip \(UUID().uuidString.prefix(6))", symbol: "airplane", target: target, repeatsMonthly: false, deadline: nil, alreadySaved: alreadySaved)
+        inserted.append(account)
+        return account
+    }
+
+    private func debt(owed: Double, rate: Double = 0, payment: Double = 0) -> Account {
+        let account = dataController.addDebt(named: "Loan \(UUID().uuidString.prefix(6))", symbol: "car", owed: owed, yearlyRate: rate, payment: payment)
+        inserted.append(account)
+        return account
+    }
+
+    @discardableResult
+    private func spend(_ amount: Double, in account: Account?) -> Transaction {
+        let transaction = dataController.insertTransaction(note: "Test", category: nil, income: false, amount: amount, currencyCode: mainCurrency, account: account, date: Date.now.addingTimeInterval(-60))
+        inserted.append(transaction)
+        try? context.save()
+        return transaction
+    }
+
+    @discardableResult
+    private func transfer(_ amount: Double, from: AccountChoice, to: AccountChoice) -> (outgoing: Transaction, incoming: Transaction) {
+        let legs = dataController.saveTransfer(from: from, to: to, amount: amount, currencyCode: mainCurrency, date: Date.now.addingTimeInterval(-60), note: "")
+        inserted.append(legs.outgoing)
+        inserted.append(legs.incoming)
+        return legs
+    }
+
+    // MARK: - Goal maths
+
+    func testPerMonthCountsTheMonthsUntilTheDeadline() {
+        let progress = GoalProgress(saved: 500, target: 3_000, deadline: date(2027, 6, 1), repeatsMonthly: false, savedThisMonth: 0, now: date(2026, 11, 28))
+
+        XCTAssertEqual(progress.monthsLeft, 7)
+        XCTAssertEqual(try XCTUnwrap(progress.perMonth), 2_500 / 7, accuracy: 0.0001)
+        XCTAssertEqual(progress.share, 500 / 3_000, accuracy: 0.0001)
+        XCTAssertFalse(progress.isReached)
+        XCTAssertFalse(progress.isOverdue)
+    }
+
+    func testADeadlineThisMonthLeavesOneMonth() {
+        let progress = GoalProgress(saved: 0, target: 300, deadline: date(2026, 11, 30), repeatsMonthly: false, savedThisMonth: 0, now: date(2026, 11, 28))
+
+        XCTAssertEqual(progress.monthsLeft, 1)
+        XCTAssertEqual(progress.perMonth, 300)
+    }
+
+    func testAPassedDeadlineIsOverdueWithNoMonthlyAmount() {
+        let progress = GoalProgress(saved: 100, target: 300, deadline: date(2026, 10, 1), repeatsMonthly: false, savedThisMonth: 0, now: date(2026, 11, 28))
+
+        XCTAssertNil(progress.monthsLeft)
+        XCTAssertNil(progress.perMonth)
+        XCTAssertTrue(progress.isOverdue)
+        XCTAssertEqual(progress.remaining, 200)
+    }
+
+    func testTheDeadlineDayItselfIsStillInTime() {
+        let deadline = date(2026, 11, 28)
+        let progress = GoalProgress(saved: 100, target: 300, deadline: deadline, repeatsMonthly: false, savedThisMonth: 0, now: deadline.addingTimeInterval(11 * 60 * 60))
+
+        XCTAssertFalse(progress.isOverdue)
+        XCTAssertEqual(progress.monthsLeft, 1)
+        XCTAssertEqual(progress.perMonth, 200)
+
+        let dayAfter = GoalProgress(saved: 100, target: 300, deadline: deadline, repeatsMonthly: false, savedThisMonth: 0, now: deadline.addingTimeInterval(13 * 60 * 60))
+        XCTAssertTrue(dayAfter.isOverdue)
+        XCTAssertNil(dayAfter.monthsLeft)
+    }
+
+    func testAReachedGoalStaysFullAndNeedsNothingMore() {
+        let progress = GoalProgress(saved: 3_200, target: 3_000, deadline: date(2027, 6, 1), repeatsMonthly: false, savedThisMonth: 0, now: date(2026, 11, 28))
+
+        XCTAssertTrue(progress.isReached)
+        XCTAssertEqual(progress.share, 1)
+        XCTAssertEqual(progress.remaining, 0)
+        XCTAssertNil(progress.perMonth)
+        XCTAssertFalse(progress.isOverdue)
+    }
+
+    func testAMonthlyGoalFillsWithThisMonthOnly() {
+        let progress = GoalProgress(saved: 2_400, target: 300, deadline: nil, repeatsMonthly: true, savedThisMonth: 150, now: date(2026, 11, 28))
+
+        XCTAssertEqual(progress.share, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(progress.remaining, 150)
+        XCTAssertFalse(progress.isReached)
+        XCTAssertNil(progress.monthsLeft)
+    }
+
+    // MARK: - Debt maths
+
+    func testWithoutInterestPaymentsDivideTheDebt() throws {
+        let projection = try XCTUnwrap(DebtProjection.make(owed: 1_000, yearlyRate: 0, payment: 300))
+
+        XCTAssertEqual(projection.months, 4)
+        XCTAssertEqual(projection.interest, 0)
+    }
+
+    func testInterestLengthensTheDebt() throws {
+        let projection = try XCTUnwrap(DebtProjection.make(owed: 6_900, yearlyRate: 6.9, payment: 310))
+        let withoutInterest = try XCTUnwrap(DebtProjection.make(owed: 6_900, yearlyRate: 0, payment: 310))
+
+        XCTAssertEqual(projection.months, 24)
+        XCTAssertGreaterThan(projection.months, withoutInterest.months)
+        XCTAssertEqual(projection.interest, 510, accuracy: 30)
+    }
+
+    func testAPaymentBelowTheInterestNeverEnds() {
+        XCTAssertNil(DebtProjection.make(owed: 10_000, yearlyRate: 24, payment: 200))
+        XCTAssertNil(DebtProjection.make(owed: 1_000, yearlyRate: 5, payment: 0))
+    }
+
+    func testNothingOwedIsAlreadyPaidOff() {
+        XCTAssertEqual(DebtProjection.make(owed: 0, yearlyRate: 5, payment: 0), DebtProjection(months: 0, interest: 0))
+    }
+
+    func testMonthlyInterestIsToTheCent() {
+        XCTAssertEqual(DebtProjection.monthlyInterest(owed: 6_900, yearlyRate: 6.9), 39.68)
+        XCTAssertEqual(DebtProjection.monthlyInterest(owed: 6_900, yearlyRate: 0), 0)
+    }
+
+    func testPaidShareFollowsWhatWasBorrowed() {
+        let status = DebtStatus(owed: 6_900, borrowed: 12_000, yearlyRate: 0, payment: 0)
+        XCTAssertEqual(status.paidShare, 5_100 / 12_000, accuracy: 0.0001)
+        XCTAssertFalse(status.isPaidOff)
+        XCTAssertTrue(DebtStatus(owed: 0, borrowed: 12_000, yearlyRate: 0, payment: 0).isPaidOff)
+    }
+
+    // MARK: - Goals in the store
+
+    func testAGoalsBalanceIsWhatWasSavedPlusWhatWentInLessWhatWasSpent() {
+        let trip = goal(alreadySaved: 500)
+        transfer(200, from: .main, to: .account(trip))
+        spend(120, in: trip)
+
+        XCTAssertEqual(trip.balance(using: converter).value, 580, accuracy: 0.0001)
+        XCTAssertEqual(trip.goalProgress(using: converter).saved, 580, accuracy: 0.0001)
+    }
+
+    func testPuttingMoneyIntoAGoalIsNotSpending() {
+        let before = dataController.getLogViewTotalSpent(type: 3)
+        let trip = goal()
+        transfer(250, from: .main, to: .account(trip))
+
+        XCTAssertEqual(dataController.getLogViewTotalSpent(type: 3), before, accuracy: 0.0001)
+    }
+
+    func testSpendingFromAGoalLeavesBudgetsAlone() throws {
+        let budget = MainBudget(context: context)
+        budget.amount = 1_000
+        budget.type = 3
+        budget.startDate = Calendar.current.date(byAdding: .day, value: -2, to: Date.now)
+        inserted.append(budget)
+        try context.save()
+
+        let before = dataController.budgetLeftover(overallBudget: budget).value
+        let trip = goal()
+        transfer(400, from: .main, to: .account(trip))
+        let flights = spend(300, in: trip)
+
+        XCTAssertEqual(dataController.budgetLeftover(overallBudget: budget).value, before, accuracy: 0.0001)
+        XCTAssertFalse(budget.accountPredicate.evaluate(with: flights))
+
+        let groceries = spend(40, in: nil)
+        XCTAssertTrue(budget.accountPredicate.evaluate(with: groceries))
+        XCTAssertEqual(dataController.budgetLeftover(overallBudget: budget).value, before - 40, accuracy: 0.0001)
+    }
+
+    func testDeletingAGoalReturnsWhatWentIn() {
+        let trip = goal()
+        let legs = transfer(200, from: .main, to: .account(trip))
+
+        dataController.deleteAccount(trip)
+
+        XCTAssertTrue(legs.outgoing.isGone)
+        XCTAssertTrue(legs.incoming.isGone)
+    }
+
+    func testDeletingAGoalReturnsMoneyToTheAccountItCameFrom() {
+        let savings = dataController.addAccount(named: "Savings \(UUID().uuidString.prefix(6))", symbol: "banknote")
+        inserted.append(savings)
+        let trip = goal()
+        let legs = transfer(200, from: .account(savings), to: .account(trip))
+        let flights = spend(50, in: trip)
+
+        dataController.deleteAccount(trip)
+
+        // Not a transfer from Savings to Main: the money never left Savings.
+        XCTAssertTrue(legs.outgoing.isGone)
+        XCTAssertTrue(legs.incoming.isGone)
+        XCTAssertEqual(savings.balance(using: converter).value, 0, accuracy: 0.0001)
+        // Spending from it stays, in Main.
+        XCTAssertFalse(flights.isGone)
+        XCTAssertNil(flights.account)
+    }
+
+    func testGoalsAndDebtsAreDoneOnceReachedOrPaidOff() {
+        let trip = goal(target: 300)
+        XCTAssertFalse(trip.isDone(using: converter))
+
+        transfer(300, from: .main, to: .account(trip))
+        XCTAssertTrue(trip.isDone(using: converter))
+
+        // Taking money out moves it back.
+        transfer(50, from: .account(trip), to: .main)
+        XCTAssertFalse(trip.isDone(using: converter))
+
+        let loan = debt(owed: 200)
+        XCTAssertFalse(loan.isDone(using: converter))
+        transfer(200, from: .main, to: .account(loan))
+        XCTAssertTrue(loan.isDone(using: converter))
+    }
+
+    func testMonthlyGoalsAreNeverDone() {
+        let investing = dataController.addGoal(named: "Investing \(UUID().uuidString.prefix(6))", symbol: "chart.line.uptrend.xyaxis", target: 100, repeatsMonthly: true, deadline: nil, alreadySaved: 0)
+        inserted.append(investing)
+        transfer(100, from: .main, to: .account(investing))
+
+        XCTAssertTrue(investing.goalProgress(using: converter).isReached)
+        XCTAssertFalse(investing.isDone(using: converter))
+    }
+
+    func testGoalsAndDebtsAreNotEverydayAccounts() throws {
+        let trip = goal()
+        let loan = debt(owed: 1_000)
+        let request: NSFetchRequest<Account> = Account.fetchRequest()
+        request.predicate = AccountKind.everyday.predicate
+        let everyday = try context.fetch(request)
+
+        XCTAssertFalse(everyday.contains(trip))
+        XCTAssertFalse(everyday.contains(loan))
+        XCTAssertTrue(Account.budgetablePredicate.evaluate(with: loan))
+        XCTAssertFalse(Account.budgetablePredicate.evaluate(with: trip))
+    }
+
+    // MARK: - Repeating transfers
+
+    /// Every transaction in an account and the other leg of each transfer, so the test can clean them up.
+    private func adoptTransactions(in account: Account) -> [Transaction] {
+        let legs = (account.transactions as? Set<Transaction> ?? []).sorted { $0.wrappedDate < $1.wrappedDate }
+        for leg in legs {
+            inserted.append(leg)
+            if let other = leg.transferCounterpart {
+                inserted.append(other)
+            }
+        }
+        return legs
+    }
+
+    func testARepeatingTransferLogsBothLegsOfEachOccurrence() throws {
+        let trip = goal(target: 10_000)
+        let start = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -20, to: Date.now))
+        dataController.saveTransfer(from: .main, to: .account(trip), amount: 100, currencyCode: mainCurrency, date: start, note: "Saving", repeatType: 1, repeatCoefficient: 7)
+
+        let legs = adoptTransactions(in: trip)
+
+        // The first, then one 7 and one 14 days later.
+        XCTAssertEqual(legs.count, 3)
+        XCTAssertEqual(trip.balance(using: converter).value, 300, accuracy: 0.0001)
+        XCTAssertEqual(Set(legs.compactMap(\.transferID)).count, 3)
+
+        let outgoing = legs.compactMap(\.transferCounterpart)
+        XCTAssertEqual(outgoing.count, 3)
+        XCTAssertTrue(outgoing.allSatisfy { $0.account == nil && !$0.income })
+        // Both legs repeat, and each logs its own side: only the latest occurrence's legs carry the repeat on.
+        XCTAssertEqual(outgoing.filter { $0.recurringType > 0 }.count, 1)
+        XCTAssertEqual(legs.filter { $0.recurringType > 0 }.count, 1)
+        XCTAssertEqual(outgoing.last?.recurringType, 1)
+        XCTAssertEqual(legs.last?.recurringType, 1)
+    }
+
+    func testARepeatingTransferStopsOnceTheGoalIsReached() throws {
+        let trip = goal(target: 200)
+        let start = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -20, to: Date.now))
+        dataController.saveTransfer(from: .main, to: .account(trip), amount: 100, currencyCode: mainCurrency, date: start, note: "", repeatType: 1, repeatCoefficient: 7)
+
+        let legs = adoptTransactions(in: trip)
+
+        XCTAssertEqual(legs.count, 2)
+        XCTAssertEqual(trip.balance(using: converter).value, 200, accuracy: 0.0001)
+        // Both legs stopped on the same occurrence, so nothing was left with only one side.
+        let outgoing = legs.compactMap(\.transferCounterpart)
+        XCTAssertEqual(outgoing.count, 2)
+        XCTAssertTrue((legs + outgoing).allSatisfy { $0.recurringType == 0 })
+    }
+
+    func testARepeatingPaymentStopsOnceTheDebtIsPaidOff() throws {
+        let loan = debt(owed: 150)
+        let start = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -20, to: Date.now))
+        dataController.saveTransfer(from: .main, to: .account(loan), amount: 100, currencyCode: mainCurrency, date: start, note: "", repeatType: 1, repeatCoefficient: 7)
+
+        let legs = adoptTransactions(in: loan)
+
+        // 150 owed: the first payment and one more pay it off, and the third isn't logged.
+        XCTAssertEqual(legs.count, 2)
+        XCTAssertTrue(loan.debtStatus(using: converter).isPaidOff)
+        XCTAssertTrue((legs + legs.compactMap(\.transferCounterpart)).allSatisfy { $0.recurringType == 0 })
+    }
+
+    func testRepeatingTransfersAreNotCharges() throws {
+        let trip = goal()
+        let legs = transfer(50, from: .main, to: .account(trip))
+        legs.outgoing.recurringType = 3
+        legs.outgoing.recurringCoefficient = 1
+        try context.save()
+
+        XCTAssertTrue(dataController.results(for: dataController.fetchRequestForRecurringTransactions(includingTransfers: true)).contains(legs.outgoing))
+        XCTAssertFalse(InsightsRecurringCharge.make(dataController).contains { $0.transaction == legs.outgoing })
+    }
+
+    // MARK: - Converting accounts
+
+    func testMakingACardADebtOwesWhatWasSpentOnIt() {
+        let card = dataController.addAccount(named: "Card \(UUID().uuidString.prefix(6))")
+        inserted.append(card)
+        spend(120, in: card)
+        spend(30, in: card)
+        transfer(50, from: .main, to: .account(card))
+
+        dataController.convertAccount(card, to: .debt)
+
+        XCTAssertTrue(card.isDebt)
+        XCTAssertEqual(card.debtStatus(using: converter).owed, 100, accuracy: 0.0001)
+        XCTAssertEqual(card.targetAmount, 100, accuracy: 0.0001)
+        XCTAssertEqual(dataController.entryCounts(in: card).expenses, 2)
+        XCTAssertEqual(dataController.entryCounts(in: card).income, 0)
+
+        dataController.convertAccount(card, to: .everyday)
+        XCTAssertEqual(card.accountKind, .everyday)
+        XCTAssertEqual(card.transactionCount, 3)
+    }
+
+    func testMakingSavingsAGoalStartsWithWhatsInIt() {
+        let savings = dataController.addAccount(named: "Savings \(UUID().uuidString.prefix(6))")
+        inserted.append(savings)
+        transfer(500, from: .main, to: .account(savings))
+
+        dataController.convertAccount(savings, to: .goal)
+        let progress = savings.goalProgress(using: converter)
+
+        XCTAssertTrue(savings.isGoal)
+        XCTAssertEqual(progress.saved, 500, accuracy: 0.0001)
+        XCTAssertFalse(progress.hasTarget)
+    }
+
+    // MARK: - Debts in the store
+
+    func testADebtStartsAtWhatsOwedAndPaymentsBringItDown() {
+        let loan = debt(owed: 1_000)
+        XCTAssertEqual(loan.debtStatus(using: converter).owed, 1_000, accuracy: 0.0001)
+
+        transfer(300, from: .main, to: .account(loan))
+        let status = loan.debtStatus(using: converter)
+
+        XCTAssertEqual(status.owed, 700, accuracy: 0.0001)
+        XCTAssertEqual(status.paidShare, 0.3, accuracy: 0.0001)
+    }
+
+    func testAPaymentWithARatePaysTheMonthsInterestFirst() throws {
+        let before = dataController.getLogViewTotalSpent(type: 3)
+        let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
+        let legs = transfer(310, from: .main, to: .account(loan))
+
+        let id = try XCTUnwrap(legs.incoming.transferID)
+        let charge = try XCTUnwrap(dataController.interestCharges(forTransfer: id).first)
+        inserted.append(charge)
+
+        XCTAssertEqual(charge.amount, 39.68, accuracy: 0.0001)
+        XCTAssertEqual(charge.account, loan)
+        XCTAssertEqual(charge.splitID, legs.incoming.transferID)
+        XCTAssertEqual(loan.debtStatus(using: converter).owed, 6_900 - 310 + 39.68, accuracy: 0.0001)
+        XCTAssertEqual(dataController.getLogViewTotalSpent(type: 3), before + 39.68, accuracy: 0.0001)
+
+        // Logged once per payment.
+        XCTAssertNil(dataController.logInterest(forPayment: legs.incoming))
+
+        // Deleting the payment takes its interest with it.
+        dataController.deleteTransaction(legs.outgoing)
+        XCTAssertTrue(charge.isGone)
+        XCTAssertEqual(loan.debtStatus(using: converter).owed, 6_900, accuracy: 0.0001)
+    }
+
+    func testMovingAPaymentToAnotherDebtMovesItsInterest() throws {
+        let car = debt(owed: 6_900, rate: 6.9, payment: 310)
+        let card = debt(owed: 1_200, rate: 24, payment: 100)
+        let legs = transfer(310, from: .main, to: .account(car))
+        let id = try XCTUnwrap(legs.incoming.transferID)
+        let charge = try XCTUnwrap(dataController.interestCharges(forTransfer: id).first)
+
+        let edited = dataController.saveTransfer(editing: legs.incoming, from: .main, to: .account(card), amount: 310, currencyCode: mainCurrency, date: legs.incoming.wrappedDate, note: "")
+        let transferID = try XCTUnwrap(edited.incoming.transferID)
+        let charges = dataController.interestCharges(forTransfer: transferID)
+        inserted.append(contentsOf: charges)
+
+        // The car loan owes what it did before the payment; the card's interest is worked out from its own rate.
+        XCTAssertTrue(charge.isGone)
+        XCTAssertEqual(car.debtStatus(using: converter).owed, 6_900, accuracy: 0.0001)
+        XCTAssertEqual(charges.count, 1)
+        XCTAssertEqual(charges.first?.account, card)
+        XCTAssertEqual(charges.first?.amount ?? 0, 24.0, accuracy: 0.0001)
+
+        // Changing only the note leaves the interest as it is.
+        dataController.saveTransfer(editing: edited.incoming, from: .main, to: .account(card), amount: 310, currencyCode: mainCurrency, date: edited.incoming.wrappedDate, note: "Card")
+        XCTAssertEqual(dataController.interestCharges(forTransfer: transferID), charges)
+    }
+
+    func testAPaymentWithoutARateLogsNoInterest() {
+        let loan = debt(owed: 500)
+        let legs = transfer(100, from: .main, to: .account(loan))
+
+        XCTAssertNil(dataController.logInterest(forPayment: legs.incoming))
+    }
+
+    func testMetadataEditsPreserveSyncedPaymentsAndOverpaymentCredits() {
+        let loan = debt(owed: 100)
+        for payment in [40.0, 80.0] {
+            transfer(payment, from: .main, to: .account(loan))
+            let balance = loan.balance(using: converter).value
+            dataController.updateDebt(loan, name: "Renamed", symbol: "car", owed: nil, yearlyRate: 5, payment: 50)
+            XCTAssertEqual(loan.balance(using: converter).value, balance)
+            XCTAssertEqual(loan.targetAmount, 100)
+        }
+        // The first edit gave it a 5% rate, so the second payment paid a month's interest on the 60 still owed
+        // first: 0.25, logged with it.
+        XCTAssertEqual(loan.balance(using: converter).value, 20 - 0.25, accuracy: 0.0001)
+    }
+
+    func testCatchUpCountsInterestBeforeDecidingToStop() throws {
+        let loan = debt(owed: 200, rate: 12, payment: 100)
+        let start = try XCTUnwrap(Calendar.current.date(byAdding: .month, value: -4, to: .now))
+        dataController.saveTransfer(from: .main, to: .account(loan), amount: 100, currencyCode: mainCurrency, date: start, note: "", repeatType: 3)
+        let transactions = adoptTransactions(in: loan)
+        let payments = transactions.filter(\.isTransfer)
+        XCTAssertEqual(payments.count, 3)
+        XCTAssertEqual(payments.compactMap(\.transferCounterpart).count, 3)
+        XCTAssertEqual(transactions.filter { !$0.isTransfer }.count, 3)
+        XCTAssertTrue(loan.debtStatus(using: converter).isPaidOff)
+        XCTAssertTrue(payments.allSatisfy { $0.recurringType == 0 })
+    }
+
+    func testForeignPaymentPostsInterestOnceWhenRateIsAvailable() throws {
+        struct Rates: ExchangeRateProviding {
+            func unitsPerDollar(of code: String, on date: Date) -> Double? {
+                code == "ZZZ" ? 10 : nil
+            }
+        }
+        let loan = debt(owed: 1_000, rate: 12)
+        let paymentDate = Date.now.addingTimeInterval(-60)
+        XCTAssertFalse(dataController.canPricePayment(to: loan, currency: "ZZZ", on: paymentDate))
+        let legs = dataController.saveTransfer(from: .main, to: .account(loan), amount: 1_000, currencyCode: "ZZZ", date: paymentDate, note: "")
+        inserted += [legs.incoming, legs.outgoing]
+        let id = try XCTUnwrap(legs.incoming.transferID)
+        XCTAssertNil(dataController.logInterest(forPayment: legs.incoming))
+        XCTAssertTrue(dataController.interestCharges(forTransfer: id).isEmpty)
+
+        let withRate = CurrencyConverter(mainCurrency: "USD", rates: Rates())
+        let charge = try XCTUnwrap(dataController.logInterest(forPayment: legs.incoming, using: withRate))
+        inserted.append(charge)
+        try context.save()
+        XCTAssertEqual(charge.amount, 10, accuracy: 0.0001)
+        XCTAssertEqual(charge.currencyCode, "USD")
+        XCTAssertNil(dataController.logInterest(forPayment: legs.incoming, using: withRate))
+    }
+
+    func testInsightsKeepsTransfersWithZeroNet() {
+        let trip = goal()
+        transfer(100, from: .main, to: .account(trip))
+        transfer(100, from: .account(trip), to: .main)
+        let start = Date.now.addingTimeInterval(-3_600)
+        let period = InsightsPeriod(type: 0, start: start)
+        let overview = InsightsOverview.make(dataController, period: period, dates: [start], previousDates: [], previousCutoff: start, selection: .account(trip))
+        XCTAssertEqual(overview.transfersNet, 0)
+        XCTAssertEqual(overview.transfers.count, 2)
+        XCTAssertTrue(overview.hasTransfers)
+    }
+
+    func testInsightsNetWorthAcrossEveryAccountMatchesTheLog() {
+        let start = Date.now.addingTimeInterval(-3_600)
+        let period = InsightsPeriod(type: 0, start: start)
+        let before = InsightsOverview.make(dataController, period: period, dates: [start], previousDates: [], previousCutoff: start, selection: nil)
+
+        let trip = goal(target: 3_000, alreadySaved: 600)
+        _ = debt(owed: 1_000)
+        transfer(100, from: .main, to: .account(trip))
+        spend(50, in: nil)
+
+        let after = InsightsOverview.make(dataController, period: period, dates: [start], previousDates: [], previousCutoff: start, selection: nil)
+        // 600 already saved, less 1,000 owed, less 50 spent; the transfer only moved money.
+        XCTAssertEqual(after.endBalance - before.endBalance, -450, accuracy: 0.001)
+        XCTAssertEqual(after.balanceLine.last ?? 0, after.endBalance, accuracy: 0.001)
+        // Transfers are one account's: across every account their sides cancel, so none are listed.
+        XCTAssertFalse(after.hasTransfers)
+    }
+
+    func testMarchComparisonEndsBeforeAnyMarchTransactions() {
+        let march = Calendar.current.startOfDay(for: date(2026, 3, 1))
+        let period = InsightsPeriod(type: 2, start: march)
+        XCTAssertEqual(period.previousComparisonEnd(now: date(2026, 3, 31)), march)
+        XCTAssertEqual(period.previousComparisonEnd(now: date(2026, 3, 10)), date(2026, 2, 10))
+    }
+
+    func testQuarterIsACalendarQuarterOfThirteenWeeks() {
+        let start = InsightsPeriod.start(containing: date(2026, 8, 15), type: InsightsPeriod.quarterType, firstDayOfMonth: 15)
+        let quarter = InsightsPeriod(type: InsightsPeriod.quarterType, start: start)
+        let calendar = Calendar.current
+        XCTAssertEqual(quarter.start, calendar.startOfDay(for: date(2026, 7, 1)))
+        XCTAssertEqual(quarter.end, calendar.startOfDay(for: date(2026, 10, 1)))
+        XCTAssertEqual(quarter.shifted(by: -1).start, calendar.startOfDay(for: date(2026, 4, 1)))
+        XCTAssertTrue(quarter.comparesWithPrevious)
+
+        // July to September is 92 days: twelve weeks, then the last one takes the day left over.
+        let days = quarter.dataDates
+        XCTAssertEqual(days.count, 92)
+        let bars = quarter.barRanges(for: days)
+        XCTAssertEqual(bars.count, 13)
+        XCTAssertEqual(bars.last?.count, 8)
+
+        // January to March 2026 is 90 days: the thirteenth week is six days long.
+        let first = InsightsPeriod(type: InsightsPeriod.quarterType, start: calendar.startOfDay(for: date(2026, 1, 1)))
+        let firstBars = first.barRanges(for: first.dataDates)
+        XCTAssertEqual(firstBars.count, 13)
+        XCTAssertEqual(firstBars.last?.count, 6)
+        XCTAssertEqual(first.chartValues(Array(repeating: 1, count: 90)).reduce(0, +), 90)
+    }
+
+    func testCustomRangeBarsGrowWithItsLength() {
+        let calendar = Calendar.current
+        func custom(_ from: Date, _ to: Date) -> InsightsPeriod {
+            InsightsPeriod.custom(from...to)
+        }
+
+        let fortnight = custom(date(2026, 3, 1), date(2026, 3, 14))
+        XCTAssertEqual(fortnight.dayCount, 14)
+        XCTAssertEqual(fortnight.barUnit, .day)
+        XCTAssertFalse(fortnight.comparesWithPrevious)
+        XCTAssertEqual(fortnight.end, calendar.startOfDay(for: date(2026, 3, 15)))
+
+        let twoMonths = custom(date(2026, 3, 1), date(2026, 4, 29))
+        XCTAssertEqual(twoMonths.barUnit, .week)
+        XCTAssertEqual(twoMonths.barRanges(for: twoMonths.dataDates).count, 9)
+
+        let year = custom(date(2025, 6, 10), date(2026, 6, 9))
+        XCTAssertEqual(year.barUnit, .month)
+        XCTAssertTrue(year.countsMonths)
+        // June 2025 from the 10th, then a month at a time to June 2026.
+        XCTAssertEqual(year.dataDates.count, 13)
+        XCTAssertEqual(year.dataDates.first, calendar.startOfDay(for: date(2025, 6, 10)))
+
+        let years = custom(date(2023, 6, 1), date(2026, 5, 31))
+        XCTAssertEqual(years.barUnit, .year)
+        XCTAssertEqual(years.barRanges(for: years.dataDates).count, 4)
+        XCTAssertEqual(years.chartAverage(10), 120)
+    }
+
+    func testEditingWhatsOwedKeepsThePayments() {
+        let loan = debt(owed: 1_000)
+        transfer(200, from: .main, to: .account(loan))
+
+        dataController.updateDebt(loan, name: loan.wrappedName, symbol: "car", owed: 900, yearlyRate: 0, payment: 0)
+
+        XCTAssertEqual(loan.debtStatus(using: converter).owed, 900, accuracy: 0.0001)
+        XCTAssertEqual(loan.transactionCount, 1)
+        // Owing 100 more than Dime knew of; the 200 paid off stays paid off.
+        XCTAssertEqual(loan.targetAmount, 1_100, accuracy: 0.0001)
+        XCTAssertEqual(loan.debtStatus(using: converter).paidShare, 200.0 / 1_100, accuracy: 0.0001)
+    }
+
+    func testLogBalancesCountWhatAGoalAndADebtStartedWith() {
+        let context = dataController.container.viewContext
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+
+        let trip = goal(target: 3_000, alreadySaved: 600)
+        let loan = debt(owed: 1_000)
+        transfer(100, from: .main, to: .account(trip))
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+
+        XCTAssertEqual(after.balance(of: .account(trip)).value, trip.balance(using: converter).value, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(trip)).value, 700, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(loan)).value, -1_000, accuracy: 0.001)
+        // 600 already saved, less 1,000 owed; the transfer only moved money.
+        XCTAssertEqual(after.total.value - before.total.value, -400, accuracy: 0.001)
+    }
+
+    func testCorrectingADebtTypedTooHighLowersWhatWasBorrowed() {
+        let loan = debt(owed: 10_000)
+
+        dataController.updateDebt(loan, name: loan.wrappedName, symbol: "car", owed: 1_000, yearlyRate: 0, payment: 0)
+
+        XCTAssertEqual(loan.targetAmount, 1_000, accuracy: 0.0001)
+        XCTAssertEqual(loan.debtStatus(using: converter).paidShare, 0, accuracy: 0.0001)
+    }
+}

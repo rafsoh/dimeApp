@@ -38,6 +38,16 @@
                ReferencedContainer = "container:dime.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E6D1A0052F40000100C0FFEE"
+               BuildableName = "dimeUITests.xctest"
+               BlueprintName = "dimeUITests"
+               ReferencedContainer = "container:dime.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
          <CommandLineArgument

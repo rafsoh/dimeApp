@@ -8,12 +8,14 @@ import Foundation
 enum StartupIntro: Identifiable {
     case accounts
     case autoCategorise
+    case savings
     case whatsNew([WhatsNewRelease])
 
     var id: String {
         switch self {
         case .accounts: return "accounts"
         case .autoCategorise: return "autoCategorise"
+        case .savings: return "savings"
         case .whatsNew: return "whatsNew"
         }
     }
@@ -33,6 +35,8 @@ enum StartupIntro: Identifiable {
             AccountsIntro.markSeen()
         case .autoCategorise:
             Self.defaults.set(true, forKey: Self.autoCategoriseSeenKey)
+        case .savings:
+            SavingsIntro.markSeen()
         case .whatsNew:
             WhatsNew.markSeen()
         }
@@ -56,6 +60,7 @@ final class StartupIntroQueue {
         accountsSeen: Bool,
         autoCategoriseSeen: Bool,
         supportsAutoCategorise: @autoclosure () -> Bool,
+        savingsSeen: Bool,
         unseenReleases: @autoclosure () -> [WhatsNewRelease],
         forcedIntro: StartupIntro? = nil
     ) -> StartupIntro? {
@@ -68,6 +73,8 @@ final class StartupIntroQueue {
             intro = .accounts
         } else if !autoCategoriseSeen, appVersion == "3.1.1", supportsAutoCategorise() {
             intro = .autoCategorise
+        } else if !savingsSeen, appVersion.compare("3.2", options: .numeric) != .orderedAscending {
+            intro = .savings
         } else {
             let releases = unseenReleases()
             guard !releases.isEmpty else { return nil }

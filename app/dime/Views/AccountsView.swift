@@ -68,60 +68,91 @@ struct AccountIconGrid: View {
     let selection: String
     let onPick: (String) -> Void
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
+    var body: some View {
+        PickerKeyGrid(items: AccountIcons.all) { symbol in
+            let isSelected = symbol == selection
+
+            Button {
+                onPick(symbol)
+            } label: {
+                Image(systemName: AccountIcons.displayable(symbol))
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
+                    .frame(width: 46, height: 46)
+                    .background(Circle().fill(isSelected ? Color.DarkBackground : Color.PrimaryText.opacity(0.06)))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PickerKeyButtonStyle())
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        }
+    }
+}
+
+/// Six keys to a row. Laid out eagerly rather than lazily: a lazy grid recycled its keys as the selection
+/// changed, which showed as flicker.
+struct PickerKeyGrid<Item: Hashable, Key: View>: View {
+    let items: [Item]
+    var columns = 6
+    @ViewBuilder let key: (Item) -> Key
+
+    private var rows: [[Item]] {
+        stride(from: 0, to: items.count, by: columns).map { Array(items[$0 ..< min($0 + columns, items.count)]) }
+    }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(AccountIcons.all, id: \.self) { symbol in
-                let isSelected = symbol == selection
-
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    onPick(symbol)
-                } label: {
-                    Image(systemName: AccountIcons.displayable(symbol))
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
-                        .frame(width: 46, height: 46)
-                        .background(Circle().fill(isSelected ? Color.DarkBackground : Color.PrimaryText.opacity(0.06)))
-                        .contentShape(Circle())
+        VStack(spacing: 10) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 10) {
+                    ForEach(row, id: \.self) { item in
+                        key(item)
+                            .frame(maxWidth: .infinity)
+                    }
+                    // A short last row keeps its keys under the ones above.
+                    ForEach(row.count ..< columns, id: \.self) { _ in
+                        Color.clear
+                            .frame(maxWidth: .infinity, maxHeight: 1)
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
     }
 }
 
-/// The icons as a keyboard. The account editor's icon tile takes focus with it, the way the category editor's
-/// emoji tile brings up the emoji keyboard: moving between the tile and the name swaps one keyboard for the
-/// other in place, so the sheet above them never moves.
-struct AccountIconKeyboard: UIViewRepresentable {
+/// A grid of choices shown in place of the keyboard, the way the category editor's emoji tile brings up the
+/// emoji keyboard: a tile takes focus with it, and moving between the tile and a text field swaps one keyboard
+/// for the other in place, so the sheet above them never moves. The account editor picks icons with it, and
+/// the category editor colours.
+struct PickerKeyboard<Value: Hashable, Grid: View>: UIViewRepresentable {
     @Binding var isActive: Bool
-    let selection: String
-    let onPick: (String) -> Void
+    let selection: Value
+    let onPick: (Value) -> Void
+    /// The grid, given what's selected and what to call when something is picked.
+    let grid: (_ selection: Value, _ pick: @escaping (Value) -> Void) -> Grid
 
-    /// Used until the name's keyboard has been seen, such as with a hardware keyboard.
-    static let fallbackHeight: CGFloat = 270
-    /// Four rows of icons.
-    static let minimumHeight: CGFloat = 240
+    init(isActive: Binding<Bool>, selection: Value, onPick: @escaping (Value) -> Void, @ViewBuilder grid: @escaping (_ selection: Value, _ pick: @escaping (Value) -> Void) -> Grid) {
+        _isActive = isActive
+        self.selection = selection
+        self.onPick = onPick
+        self.grid = grid
+    }
 
     final class Coordinator {
         var isActive: Binding<Bool>
-        var hosting: UIHostingController<AccountIconKeyboardContent>?
-        weak var host: AccountIconKeyboardHost?
-        /// How tall the name's keyboard is, so the icons can be as tall and the sheet above them stays put.
+        let model: PickerKeyboardModel<Value, Grid>
+        var hosting: UIHostingController<PickerKeyboardContent<Value, Grid>>?
+        weak var host: PickerKeyboardHost?
+        /// How tall the text field's keyboard is, so the grid can be as tall and the sheet above it stays put.
         private var textKeyboardHeight: CGFloat?
-        /// What the system adds below a custom keyboard, such as room for the home indicator. Measured the first
-        /// time the icons show.
-        private static var systemPadding: CGFloat?
         private var observer: NSObjectProtocol?
-        /// Whether the icons' height was already corrected while they show. Reloading the input views posts
+        /// Whether the grid's height was already corrected while it shows. Reloading the input views posts
         /// another frame change, and correcting on each one fed back into itself and hung the app (DIME-IOS-2M).
         private var correctedWhileShowing = false
+        /// Whether the grid was on at the last update, so it takes focus only when switched on.
+        var wasActive = false
 
-        init(isActive: Binding<Bool>) {
+        init(isActive: Binding<Bool>, model: PickerKeyboardModel<Value, Grid>) {
             self.isActive = isActive
+            self.model = model
             observer = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak self] notification in
                 guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
                 self?.keyboardWillChange(to: frame.height)
@@ -136,48 +167,53 @@ struct AccountIconKeyboard: UIViewRepresentable {
 
         func focusChanged(_ focused: Bool) {
             correctedWhileShowing = false
+            // Losing focus leaves wasActive on until the sheet turns the grid off, so an update in between, which
+            // still reads the grid as on, doesn't take focus back (see updateUIView).
+            if focused {
+                wasActive = true
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.isActive.wrappedValue != focused else { return }
                 self.isActive.wrappedValue = focused
             }
         }
 
-        /// Makes the icons as tall as the name's keyboard, before they show.
-        func sizeIcons() {
-            guard let host, let keyboard = host.iconKeyboard else { return }
-            let padding = Self.systemPadding ?? host.window?.safeAreaInsets.bottom ?? 0
-            let height = iconsHeight(padding: padding)
+        /// Makes the grid as tall as the text field's keyboard, before it shows.
+        func sizeGrid() {
+            guard let host, let keyboard = host.gridKeyboard else { return }
+            let padding = PickerKeyboardMetrics.systemPadding ?? host.window?.safeAreaInsets.bottom ?? 0
+            let height = gridHeight(padding: padding)
 
             if keyboard.frame.height != height {
                 keyboard.frame.size.height = height
             }
         }
 
-        private func iconsHeight(padding: CGFloat) -> CGFloat {
-            // A hardware keyboard leaves only a short bar, which the icons can't fit in.
+        private func gridHeight(padding: CGFloat) -> CGFloat {
+            // A hardware keyboard leaves only a short bar, which the grid can't fit in.
             guard let textKeyboardHeight, textKeyboardHeight >= 200 else {
-                return AccountIconKeyboard.fallbackHeight
+                return PickerKeyboardMetrics.fallbackHeight
             }
-            return max(AccountIconKeyboard.minimumHeight, (textKeyboardHeight - padding).rounded())
+            return max(PickerKeyboardMetrics.minimumHeight, (textKeyboardHeight - padding).rounded())
         }
 
         private func keyboardWillChange(to height: CGFloat) {
-            guard height > 0, let host, let keyboard = host.iconKeyboard else { return }
+            guard height > 0, let host, let keyboard = host.gridKeyboard else { return }
 
             guard host.isFirstResponder else {
                 textKeyboardHeight = height
                 return
             }
 
-            // The icons are showing: learn what the system added below them, and if the guess was off, correct it
+            // The grid is showing: learn what the system added below it, and if the guess was off, correct it
             // once. Only once: the reload below posts another frame change.
             guard !correctedWhileShowing else { return }
             correctedWhileShowing = true
 
             let padding = height - keyboard.frame.height
             guard padding >= 0, padding < 200 else { return }
-            Self.systemPadding = padding
-            let corrected = iconsHeight(padding: padding)
+            PickerKeyboardMetrics.systemPadding = padding
+            let corrected = gridHeight(padding: padding)
 
             if abs(corrected - keyboard.frame.height) > 1 {
                 keyboard.frame.size.height = corrected
@@ -187,18 +223,29 @@ struct AccountIconKeyboard: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(isActive: $isActive)
+        let model = PickerKeyboardModel(selection: selection, colorScheme: .light, onPick: onPick, grid: grid)
+        return Coordinator(isActive: $isActive, model: model)
     }
 
-    func makeUIView(context: Context) -> AccountIconKeyboardHost {
-        let host = AccountIconKeyboardHost()
-        let hosting = UIHostingController(rootView: AccountIconKeyboardContent(selection: selection, colorScheme: context.environment.colorScheme, onPick: onPick))
+    func makeUIView(context: Context) -> PickerKeyboardHost {
+        let host = PickerKeyboardHost()
+        let model = context.coordinator.model
+        model.colorScheme = context.environment.colorScheme
+
+        // The hosting controller's view is made once and redraws itself from the model. Handing it a new root
+        // view on every update of the sheet redrew the whole grid each time, so it flickered and lagged behind
+        // what was picked.
+        let hosting = UIHostingController(rootView: PickerKeyboardContent(model: model))
         hosting.view.backgroundColor = .clear
         hosting.view.translatesAutoresizingMaskIntoConstraints = false
+        if #available(iOS 16.4, *) {
+            // The keyboard's window has its own safe area, which moved the grid as the keyboard slid in.
+            hosting.safeAreaRegions = []
+        }
 
         // Drawn on the keyboard's own background, like the emoji keyboard.
-        // The system sets the width; the height is the name's keyboard's, once that's known (see Coordinator).
-        let keyboard = UIInputView(frame: CGRect(x: 0, y: 0, width: 320, height: Self.fallbackHeight), inputViewStyle: .keyboard)
+        // The system sets the width; the height is the text field's keyboard's, once that's known (see Coordinator).
+        let keyboard = UIInputView(frame: CGRect(x: 0, y: 0, width: 320, height: PickerKeyboardMetrics.fallbackHeight), inputViewStyle: .keyboard)
         keyboard.allowsSelfSizing = false
         keyboard.addSubview(hosting.view)
         NSLayoutConstraint.activate([
@@ -208,7 +255,7 @@ struct AccountIconKeyboard: UIViewRepresentable {
             hosting.view.bottomAnchor.constraint(equalTo: keyboard.bottomAnchor)
         ])
 
-        host.iconKeyboard = keyboard
+        host.gridKeyboard = keyboard
         host.onFocusChange = { [weak coordinator = context.coordinator] focused in
             coordinator?.focusChanged(focused)
         }
@@ -217,43 +264,127 @@ struct AccountIconKeyboard: UIViewRepresentable {
         return host
     }
 
-    func updateUIView(_ host: AccountIconKeyboardHost, context: Context) {
+    func updateUIView(_ host: PickerKeyboardHost, context: Context) {
         let coordinator = context.coordinator
         coordinator.isActive = $isActive
-        coordinator.hosting?.rootView = AccountIconKeyboardContent(selection: selection, colorScheme: context.environment.colorScheme, onPick: onPick)
 
-        // The keyboard has its own window, which doesn't follow the app's appearance setting.
-        let style: UIUserInterfaceStyle = context.environment.colorScheme == .dark ? .dark : .light
-        if host.iconKeyboard?.overrideUserInterfaceStyle != style {
-            host.iconKeyboard?.overrideUserInterfaceStyle = style
+        // Only what changed reaches the grid, and after this update, since the grid is drawn apart from the sheet.
+        let model = coordinator.model
+        model.onPick = onPick
+        model.grid = grid
+        let selection = selection
+        let colorScheme = context.environment.colorScheme
+        DispatchQueue.main.async {
+            model.update(selection: selection, colorScheme: colorScheme)
         }
 
-        if isActive, !host.isFirstResponder {
-            DispatchQueue.main.async { [weak coordinator] in
-                guard !host.isFirstResponder else { return }
-                coordinator?.sizeIcons()
+        // The keyboard has its own window, which doesn't follow the app's appearance setting.
+        let style: UIUserInterfaceStyle = colorScheme == .dark ? .dark : .light
+        if host.gridKeyboard?.overrideUserInterfaceStyle != style {
+            host.gridKeyboard?.overrideUserInterfaceStyle = style
+        }
 
-                // If the icons can't take focus, the tile goes back to unfocused, so tapping it tries again.
+        // Focus is taken only when the grid is switched on, never because it still reads as on. When a text field
+        // takes focus from the grid, the grid only reads as off once focusChanged has run, and an update of the
+        // sheet before then (such as the field showing that it has focus) took the focus straight back: the
+        // keyboards flickered and the field was left without focus.
+        let switchedOn = isActive && !coordinator.wasActive
+        coordinator.wasActive = isActive
+
+        if switchedOn, !host.isFirstResponder {
+            DispatchQueue.main.async { [weak coordinator] in
+                // Still wanted: a text field may have been tapped since.
+                guard let coordinator, coordinator.isActive.wrappedValue, !host.isFirstResponder else { return }
+                coordinator.sizeGrid()
+
+                // If the grid can't take focus, the tile goes back to unfocused, so tapping it tries again.
                 if !host.becomeFirstResponder() {
-                    coordinator?.focusChanged(false)
+                    coordinator.focusChanged(false)
                 }
             }
         } else if !isActive, host.isFirstResponder {
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak coordinator] in
+                guard coordinator?.isActive.wrappedValue == false, host.isFirstResponder else { return }
                 _ = host.resignFirstResponder()
             }
         }
     }
 }
 
-/// A text field whose keyboard is the icons. It has no size, draws nothing and takes no text.
+/// Sizes shared by every picker keyboard.
+enum PickerKeyboardMetrics {
+    /// Used until a text field's keyboard has been seen, such as with a hardware keyboard.
+    static let fallbackHeight: CGFloat = 270
+    /// Four rows of choices.
+    static let minimumHeight: CGFloat = 240
+    /// What the system adds below a custom keyboard, such as room for the home indicator. Measured the first
+    /// time a grid shows.
+    static var systemPadding: CGFloat?
+}
+
+/// What a picker keyboard shows. A pick is shown here at once, without waiting for the sheet to pass it back.
+final class PickerKeyboardModel<Value: Hashable, Grid: View>: ObservableObject {
+    @Published private(set) var selection: Value
+    @Published var colorScheme: ColorScheme
+    var onPick: (Value) -> Void
+    var grid: (Value, @escaping (Value) -> Void) -> Grid
+    private let feedback = UISelectionFeedbackGenerator()
+
+    init(selection: Value, colorScheme: ColorScheme, onPick: @escaping (Value) -> Void, grid: @escaping (Value, @escaping (Value) -> Void) -> Grid) {
+        self.selection = selection
+        self.colorScheme = colorScheme
+        self.onPick = onPick
+        self.grid = grid
+    }
+
+    func update(selection: Value, colorScheme: ColorScheme) {
+        if self.selection != selection {
+            self.selection = selection
+        }
+        if self.colorScheme != colorScheme {
+            self.colorScheme = colorScheme
+        }
+    }
+
+    func pick(_ value: Value) {
+        feedback.selectionChanged()
+        if selection != value {
+            selection = value
+        }
+        onPick(value)
+    }
+}
+
+struct PickerKeyboardContent<Value: Hashable, Grid: View>: View {
+    @ObservedObject var model: PickerKeyboardModel<Value, Grid>
+
+    var body: some View {
+        model.grid(model.selection, model.pick)
+            .padding(.horizontal, 16)
+            .padding(.top, 18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .environment(\.colorScheme, model.colorScheme)
+    }
+}
+
+/// A key in a picker keyboard. It shrinks a little while pressed rather than fading, so the selection drawn on it
+/// never flickers.
+struct PickerKeyButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// A text field whose keyboard is a picker's grid. It has no size, draws nothing and takes no text.
 ///
 /// It's a text field rather than a plain view with an input view: the sheet only rises above the keyboard of
-/// a text field, and with a plain view the icons covered the sheet.
-final class AccountIconKeyboardHost: UITextField, UITextFieldDelegate {
-    var iconKeyboard: UIView? {
+/// a text field, and with a plain view the grid covered the sheet.
+final class PickerKeyboardHost: UITextField, UITextFieldDelegate {
+    var gridKeyboard: UIView? {
         didSet {
-            inputView = iconKeyboard
+            inputView = gridKeyboard
         }
     }
 
@@ -269,7 +400,7 @@ final class AccountIconKeyboardHost: UITextField, UITextFieldDelegate {
         autocorrectionType = .no
         spellCheckingType = .no
         autocapitalizationType = .none
-        // No undo, redo and paste bar above the icons on iPad.
+        // No undo, redo and paste bar above the grid on iPad.
         inputAssistantItem.leadingBarButtonGroups = []
         inputAssistantItem.trailingBarButtonGroups = []
         isAccessibilityElement = false
@@ -315,20 +446,6 @@ final class AccountIconKeyboardHost: UITextField, UITextFieldDelegate {
             onFocusChange?(false)
         }
         return resigned
-    }
-}
-
-struct AccountIconKeyboardContent: View {
-    let selection: String
-    let colorScheme: ColorScheme
-    let onPick: (String) -> Void
-
-    var body: some View {
-        AccountIconGrid(selection: selection, onPick: onPick)
-            .padding(.horizontal, 16)
-            .padding(.top, 18)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .environment(\.colorScheme, colorScheme)
     }
 }
 
@@ -433,7 +550,8 @@ struct AccountsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.finishOnboarding) private var finishOnboarding
 
-    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
+    /// Everyday accounts. Goals and debts are on the Budget tab.
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: AccountKind.everyday.predicate) private var accounts: FetchedResults<Account>
 
     /// Redraws Main's row when it's renamed or given another icon, here or on another device.
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
@@ -442,6 +560,8 @@ struct AccountsView: View {
     @State private var isReordering = false
     @State private var editing: AccountEditorSheet.Target?
     @State private var toDelete: Account?
+    @State private var showsMainDeleteAlert = false
+    @State private var conversion: AccountConversion?
 
     var body: some View {
         switch mode {
@@ -467,7 +587,6 @@ struct AccountsView: View {
                         .hiddenInSideBar()
                     }
                     .frame(height: 44)
-                    .dataStatusRow()
                     .overlay {
                         CategoryEditorTitle(title: "Accounts")
                     }
@@ -565,9 +684,13 @@ struct AccountsView: View {
                 AccountEditorSheet(target: target)
                     .environmentObject(dataController)
             }
+            .sheet(item: $conversion) { conversion in
+                AccountConversionSheet(conversion: conversion) {}
+            }
             .diagnosedSheet("deleteAccount", item: $toDelete) { account in
                 DeleteAccountSheet(account: account, dataController: dataController)
             }
+            .modifier(MainAccountDeleteAlert(isPresented: $showsMainDeleteAlert))
             #if DEBUG
             .onAppear {
                 // Screenshots, removed with the other accounts launch arguments: `-accountEditor new|typed|edit|icons`
@@ -601,6 +724,15 @@ struct AccountsView: View {
                     .onTapGesture {
                         editing = .edit(.main)
                     }
+                    // Main can't be deleted, but its row still answers the swipe, with an alert that says why.
+                    .swipeActions(edge: .trailing) {
+                        Button {
+                            showsMainDeleteAlert = true
+                        } label: {
+                            Image(systemName: "trash.fill")
+                        }
+                        .tint(Color.AlertRed)
+                    }
                     .swipeActions(edge: .leading) {
                         Button {
                             editing = .edit(.main)
@@ -630,6 +762,31 @@ struct AccountsView: View {
                                 Image(systemName: "pencil")
                             }
                             .tint(Color("Yellow"))
+                        }
+                        .contextMenu {
+                            Button {
+                                editing = .edit(.account(account))
+                            } label: {
+                                Label("Edit Account", systemImage: "pencil")
+                            }
+
+                            Button {
+                                conversion = AccountConversion(account: account, kind: .goal)
+                            } label: {
+                                Label("Make It a Goal", systemImage: "target")
+                            }
+
+                            Button {
+                                conversion = AccountConversion(account: account, kind: .debt)
+                            } label: {
+                                Label("Make It a Debt", systemImage: "creditcard")
+                            }
+
+                            Button(role: .destructive) {
+                                toDelete = account
+                            } label: {
+                                Label("Delete Account", systemImage: "trash")
+                            }
                         }
                 }
                 .onMove { source, destination in
@@ -842,8 +999,6 @@ struct AccountEditorSheet: View {
     @State private var showingIcons = false
     /// Raised after an icon is picked, so the name's keyboard comes back in place of the icons.
     @State private var nameFocusRequest = 0
-    @State private var toastTitle = ""
-    @State private var showToast = false
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {
         self.target = target
@@ -892,13 +1047,8 @@ struct AccountEditorSheet: View {
                 Spacer()
             }
             .frame(height: 44)
-            .dataStatusRow()
             .overlay {
-                if showToast {
-                    GlassToast(title: toastTitle, systemImage: "character.cursor.ibeam", color: Color.AlertRed)
-                } else {
-                    CategoryEditorTitle(title: editingChoice == nil ? "New Account" : "Edit Account")
-                }
+                CategoryEditorTitle(title: editingChoice == nil ? "New Account" : "Edit Account")
             }
 
             Spacer(minLength: 16)
@@ -924,14 +1074,6 @@ struct AccountEditorSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheetBackground()
-        .animation(.easeOut(duration: 0.2), value: showToast)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         #if DEBUG
         .onAppear {
             // `-accountEditor typed` types a name, and `-accountEditor icons` shows the icons (see AccountsView).
@@ -966,6 +1108,7 @@ struct AccountEditorSheet: View {
                 .font(.system(size: 38, weight: .medium))
                 .foregroundColor(Color.PrimaryText)
                 .frame(width: 96, height: 96)
+                .animation(.easeOut(duration: 0.15), value: symbol)
                 .glassField(in: shape, isFocused: showingIcons)
                 .contentShape(shape)
         }
@@ -973,10 +1116,8 @@ struct AccountEditorSheet: View {
         .accessibilityLabel(Text("Icon"))
         .background {
             // Takes focus from the name, which swaps the keyboard for the icons; tapping the name swaps back.
-            AccountIconKeyboard(isActive: $showingIcons, selection: symbol) { picked in
-                withAnimation(.easeOut(duration: 0.15)) {
-                    pickedSymbol = picked
-                }
+            PickerKeyboard(isActive: $showingIcons, selection: symbol, onPick: { picked in
+                pickedSymbol = picked
                 // There's one icon to pick, so once the choice has shown the icons give way to the name's
                 // keyboard. People expected the icons to close after a pick.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
@@ -984,6 +1125,8 @@ struct AccountEditorSheet: View {
                         nameFocusRequest += 1
                     }
                 }
+            }) { selection, pick in
+                AccountIconGrid(selection: selection, onPick: pick)
             }
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
@@ -1004,12 +1147,10 @@ struct AccountEditorSheet: View {
 
         switch dataController.accountNameCheck(name, editing: editingChoice) {
         case .missingName:
-            toastTitle = String(localized: "Missing Name")
-            showToast = true
+            Toasts.shared.showProblem("Missing Name", systemImage: "character.cursor.ibeam")
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .duplicateName:
-            toastTitle = String(localized: "Duplicate Name")
-            showToast = true
+            Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .none:
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -1039,13 +1180,18 @@ struct AccountPickerSheet: View {
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dismiss) private var dismiss
 
+    /// Every account: everyday ones, then goals and debts under their own headings.
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
-    @FetchRequest private var balanceTransactions: FetchedResults<Transaction>
+    /// Each account's balance, worked out off the main thread. Nil until the first load.
+    @State private var loadedBalances: [String: MoneyTotal]?
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainSymbol = ""
     @AppStorage("showCents", store: CurrencyConverter.appGroupDefaults) private var showCents = true
 
     @State private var showEditAccounts = false
+    @State private var editing: AccountEditorSheet.Target?
+    @State private var toDelete: Account?
+    @State private var showsMainDeleteAlert = false
 
     /// Picks one account; with `allowsAll`, nil stands for every account.
     init(title: LocalizedStringKey, selection: Binding<AccountChoice?>, allowsAll: Bool = false, showsBalances: Bool = false) {
@@ -1053,30 +1199,41 @@ struct AccountPickerSheet: View {
         _selection = selection
         self.allowsAll = allowsAll
         self.showsBalances = showsBalances
-        _balanceTransactions = FetchRequest(
-            sortDescriptors: [SortDescriptor(\.date)],
-            predicate: showsBalances
-                ? NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
-                : NSPredicate(value: false)
-        )
     }
 
     var choices: [AccountChoice] {
-        [.main] + accounts.map(AccountChoice.account)
+        [.main] + accounts.filter { $0.accountKind == .everyday }.map(AccountChoice.account)
+    }
+
+    var goals: [AccountChoice] {
+        accounts.filter(\.isGoal).map(AccountChoice.account)
+    }
+
+    var debts: [AccountChoice] {
+        accounts.filter(\.isDebt).map(AccountChoice.account)
     }
 
     private var rowCount: Int {
-        choices.count + (allowsAll ? 1 : 0)
+        // A heading is about as tall as a row.
+        choices.count + goals.count + debts.count + (allowsAll ? 1 : 0) + (goals.isEmpty ? 0 : 1) + (debts.isEmpty ? 0 : 1)
     }
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            content
+            loadingContent
                 .presentationDetents(detents)
                 .presentationDragIndicator(.hidden)
         } else {
-            content
+            loadingContent
         }
+    }
+
+    private var loadingContent: some View {
+        content
+            .task {
+                guard showsBalances else { return }
+                loadedBalances = await dataController.loadAccountBalances()
+            }
     }
 
     @available(iOS 16.0, *)
@@ -1089,23 +1246,77 @@ struct AccountPickerSheet: View {
     private var content: some View {
         let balances = balancesByAccount
 
-        return ScrollView(showsIndicators: false) {
-            VStack(spacing: 8) {
-                if allowsAll {
-                    row(Text("All Accounts"), symbol: "rectangle.stack", isSelected: isAllSelected) {
-                        selectAll()
-                    }
-                }
+        // A list, not a stack, so everyday accounts can be swiped to edit or delete, as in Settings › Accounts.
+        let list = List {
+            gap(8)
 
-                ForEach(choices) { choice in
-                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice), balance: balances[choice]) {
-                        select(choice)
+            if allowsAll {
+                row(Text("All Accounts"), symbol: "rectangle.stack", isSelected: isAllSelected) {
+                    selectAll()
+                }
+                .pickerListRow()
+            }
+
+            ForEach(choices) { choice in
+                row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice), balance: balances[choice]) {
+                    select(choice)
+                }
+                .pickerListRow()
+                .swipeActions(edge: .trailing) {
+                    Button {
+                        delete(choice)
+                    } label: {
+                        Image(systemName: "trash.fill")
                     }
+                    .tint(Color.AlertRed)
+                }
+                .swipeActions(edge: .leading) {
+                    Button {
+                        editing = .edit(choice)
+                    } label: {
+                        Image(systemName: "pencil")
+                    }
+                    .tint(Color("Yellow"))
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 16)
+
+            if !goals.isEmpty {
+                sectionTitle("Goals")
+                    .pickerListRow()
+
+                ForEach(goals) { choice in
+                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice)) {
+                        select(choice)
+                    }
+                    .pickerListRow()
+                }
+            }
+
+            if !debts.isEmpty {
+                sectionTitle("Debts")
+                    .pickerListRow()
+
+                ForEach(debts) { choice in
+                    row(Text(choice.name), symbol: choice.symbol, isSelected: isSelected(choice)) {
+                        select(choice)
+                    }
+                    .pickerListRow()
+                }
+            }
+
+            gap(12)
+        }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+
+        return Group {
+            if #available(iOS 16.0, *) {
+                list
+                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.hidden)
+            } else {
+                list
+            }
         }
         .tabHeader {
             HStack {
@@ -1123,7 +1334,6 @@ struct AccountPickerSheet: View {
                 .hiddenInSideBar()
             }
             .frame(height: 44)
-            .dataStatusRow()
             .overlay {
                 CategoryEditorTitle(title: title)
             }
@@ -1137,6 +1347,14 @@ struct AccountPickerSheet: View {
             AccountsView(mode: .picker)
                 .environmentObject(dataController)
         }
+        .diagnosedSheet("editAccount", item: $editing) { target in
+            AccountEditorSheet(target: target)
+                .environmentObject(dataController)
+        }
+        .diagnosedSheet("deleteAccount", item: $toDelete) { account in
+            DeleteAccountSheet(account: account, dataController: dataController)
+        }
+        .modifier(MainAccountDeleteAlert(isPresented: $showsMainDeleteAlert))
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
             ToolbarItem(placement: .topBarTrailing) {
@@ -1149,47 +1367,71 @@ struct AccountPickerSheet: View {
         }
     }
 
+    /// Space above the first row and below the last, which the list can't pad on iOS 15 and 16.
+    private func gap(_ height: CGFloat) -> some View {
+        Color.clear
+            .frame(height: height)
+            .pickerListRow(vertical: 0)
+            .accessibilityHidden(true)
+    }
+
+    private func delete(_ choice: AccountChoice) {
+        if let account = choice.account {
+            toDelete = account
+        } else {
+            showsMainDeleteAlert = true
+        }
+    }
+
+    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.app(.subheadline, weight: .semibold))
+            .foregroundColor(Color.SubtitleText)
+            .textCase(.uppercase)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 2)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Fetching and grouping every transaction here, on each redraw of the sheet, held the main thread for over
+    /// 13 seconds with a large book (DIME-IOS-3A). The totals now come from a background context.
     private var balancesByAccount: [AccountChoice: String] {
-        guard showsBalances else { return [:] }
+        guard showsBalances, let loadedBalances else { return [:] }
 
         let converter = dataController.currencyConverter
-        let transactionsByAccount = Dictionary(grouping: balanceTransactions) { AccountChoice($0.account) }
         return Dictionary(uniqueKeysWithValues: choices.map { choice in
-            let total = (transactionsByAccount[choice] ?? []).total(using: converter, signed: true)
+            let total = loadedBalances[choice.key] ?? MoneyTotal()
             let amount = MoneyFormatter.string(total.value, currencyCode: converter.mainCurrency, showCents: showCents)
             return (choice, total.report.marking(amount))
         })
     }
 
+    @ViewBuilder
     private func row(_ name: Text, symbol: String, isSelected: Bool, balance: String? = nil, action: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let primary = isSelected ? Color.PrimaryBackground : Color.PrimaryText
+        let secondary = isSelected ? Color.PrimaryBackground.opacity(0.75) : Color.SubtitleText
 
-        return Button(action: action) {
+        let button = Button(action: action) {
             HStack(spacing: 12) {
                 AccountIconView(symbol: symbol)
                     .font(.app(.body, weight: .semibold))
-                    .foregroundColor(Color.SubtitleText)
+                    .foregroundColor(secondary)
                     .frame(width: 24)
 
                 name
                     .font(.app(.body, weight: .semibold))
                     .lineLimit(1)
-                    .foregroundColor(Color.PrimaryText)
+                    .foregroundColor(primary)
 
                 Spacer(minLength: 8)
-
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.app(.body, weight: .bold))
-                        .foregroundColor(Color.PrimaryText)
-                        .transition(.scale.combined(with: .opacity))
-                        .accessibilityHidden(true)
-                }
 
                 if let balance {
                     Text(balance)
                         .font(.app(.subheadline, weight: .semibold))
-                        .foregroundColor(Color.SubtitleText)
+                        .foregroundColor(secondary)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -1201,8 +1443,13 @@ struct AccountPickerSheet: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .glassBackground(in: shape, tint: isSelected ? Color.PrimaryText.opacity(0.16) : Color.glassTint, fallback: isSelected ? Color.PrimaryText.opacity(0.12) : Color.SecondaryBackground)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+
+        if isSelected {
+            button.background(Color.PrimaryText, in: shape)
+        } else {
+            button.glassBackground(in: shape, tint: Color.glassTint)
+        }
     }
 
     private var isAllSelected: Bool {
@@ -1229,6 +1476,35 @@ struct AccountPickerSheet: View {
             selection = choice
             dismiss()
         }
+    }
+}
+
+private extension View {
+    /// A picker row in a plain list: no background or separator, and half the old stack's spacing on each side.
+    func pickerListRow(vertical: CGFloat = 4) -> some View {
+        listRowInsets(EdgeInsets(top: vertical, leading: 20, bottom: vertical, trailing: 20))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}
+
+/// Main holds every transaction not in another account, so it can't be deleted. Its row still answers the swipe
+/// to delete, with this alert, so the swipe doesn't seem broken.
+private struct MainAccountDeleteAlert: ViewModifier {
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .alert(Text("Can't Delete \(MainAccount.name)"), isPresented: $isPresented) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Transactions not in another account are in \(MainAccount.name). You can rename \(MainAccount.name), but not delete it.")
+            }
+            .onChange(of: isPresented) { presented in
+                if presented {
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                }
+            }
     }
 }
 
@@ -1284,7 +1560,8 @@ private struct DeleteAccountSheet: View {
     @State private var deleting = false
 
     private var destinations: [AccountChoice] {
-        [.main] + accounts.filter { $0 != account && !$0.isGone }.map(AccountChoice.account)
+        // Everyday spending and income don't belong in a goal or a debt.
+        [.main] + accounts.filter { $0 != account && !$0.isGone && $0.accountKind == .everyday }.map(AccountChoice.account)
     }
 
     private var destination: AccountChoice {

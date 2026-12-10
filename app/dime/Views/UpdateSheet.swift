@@ -135,7 +135,6 @@ struct WhatsNewSheet: View {
     private var statusRow: some View {
         Color.clear
             .frame(height: 44)
-            .dataStatusRow()
             .padding(.top, 20)
             .allowsHitTesting(false)
             .accessibilityHidden(true)

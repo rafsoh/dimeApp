@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +16,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -26,11 +31,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.domain.TimeFrame
+import com.rafaelsoh.dime.t
+import java.util.Locale
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 
@@ -89,5 +98,66 @@ private fun Chevron(@DrawableRes icon: Int, description: String, enabled: Boolea
     ) {
         // The symbol is .subheadline semibold.
         Icon(painterResource(icon), contentDescription = null, tint = Dime.colors.primaryText, modifier = Modifier.size(8.dp, 14.dp))
+    }
+}
+
+/** The calendar menu and period stepper shared by Log and Insights. */
+@Composable
+internal fun DatePeriodBar(
+    selection: TimeFrame,
+    options: List<TimeFrame?>,
+    title: String,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    onStep: (Int) -> Unit,
+    onTimeFrame: (TimeFrame?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val unit = selection.name.lowercase(Locale.ROOT)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) {
+        DatePeriodMenu(selection, options, onTimeFrame)
+        GlassStepperCapsule(
+            title,
+            t("Previous $unit"),
+            t("Next $unit"),
+            hasPrevious,
+            hasNext,
+            onStep,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+/** A null selection is Log's custom range. */
+@Composable
+internal fun DatePeriodMenu(
+    selection: TimeFrame?,
+    options: List<TimeFrame?>,
+    onTimeFrame: (TimeFrame?) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    fun label(frame: TimeFrame?) = t(frame?.name?.lowercase(Locale.ROOT) ?: "custom")
+    Box {
+        GlassIconButton(
+            R.drawable.ic_sf_calendar,
+            t("Time frame"),
+            { menuOpen = true },
+            Modifier.background(Dime.colors.primaryBackground, CircleShape)
+                .semantics { stateDescription = label(selection) },
+        )
+        if (menuOpen) {
+            GlassPopoverMenu(onDismiss = { menuOpen = false }, alignment = Alignment.Start, above = true) {
+                options.forEach { frame ->
+                    GlassPopoverRow(label(frame), selected = frame == selection, onClick = {
+                        menuOpen = false
+                        onTimeFrame(frame)
+                    })
+                }
+            }
+        }
     }
 }

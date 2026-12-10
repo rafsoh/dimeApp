@@ -9,11 +9,13 @@ A pull request that wants screenshots of its feature lists them in a fenced bloc
     ```
 
 Each line is `name: launch arguments`. The app is relaunched with those arguments for every shot.
-`open <url>` launches the app, then opens the link. Lines starting with # are ignored.
+`open <url>` launches the app, then opens the link. `@record <seconds> <launch arguments>` records the screen
+for that long instead, and saves each of the last bursts of change as a sheet of its frames, for an animation or
+a flicker a screenshot misses (see video_frames.swift). Lines starting with # are ignored.
 
 Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
-doesn't affect other devices.
+doesn't affect other devices. A line `@iphone-only` takes them on the regular iPhone alone, under their own names.
 
 The list lives only in the description, so it goes away with the pull request: nothing has to be
 reverted after testing, and later runs never take another feature's screenshots. Launch arguments
@@ -28,6 +30,7 @@ import glob
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -36,8 +39,21 @@ LAUNCH_WAIT = 8  # seconds for the app to settle before a screenshot
 LINK_WAIT = 4
 
 
-def simctl(*args, check=True):
-    return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, check=check)
+def simctl(*args, check=True, timeout=120):
+    """A simctl command, given up on after `timeout` seconds so one stuck simulator can't hang the job."""
+    try:
+        return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, check=check, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print(f"simctl {' '.join(args[:2])} timed out after {timeout}s", flush=True)
+        if check:
+            raise
+        return subprocess.CompletedProcess(args, 1, "", "timed out")
+
+
+def boot(device):
+    """Boots a simulator and waits for it, or returns False when it doesn't come up in time."""
+    simctl("boot", device, check=False, timeout=300)
+    return simctl("bootstatus", device, "-b", check=False, timeout=600).returncode == 0
 
 
 def snap(udid, path):
@@ -58,6 +74,37 @@ def snap(udid, path):
             os.remove(leftover)
     if best:
         os.replace(best, path)
+
+
+def record(device, bundle, name, seconds, args, out):
+    """`name: @record <seconds> <launch arguments>` records the screen from launch for that long, then saves each of
+    the last bursts of change as a sheet of its frames, <name>-burst<n>.png (see video_frames.swift)."""
+    video = os.path.join(out, f"{name}.mp4")
+    recorder = subprocess.Popen(
+        ["xcrun", "simctl", "io", device, "recordVideo", "--codec=h264", "--force", video],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    time.sleep(2)
+    if recorder.poll() is not None:
+        print(f"Recording {name} didn't start: {recorder.stderr.read().strip()}", flush=True)
+        return
+
+    simctl("launch", device, bundle, *args, check=False)
+    time.sleep(seconds)
+    recorder.send_signal(signal.SIGINT)
+    try:
+        recorder.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        recorder.kill()
+
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video_frames.swift")
+    try:
+        result = subprocess.run(["xcrun", "swift", script, video, os.path.join(out, name), "4"], capture_output=True, text=True, timeout=900)
+        print(result.stdout + result.stderr[-3000:], flush=True)
+    except subprocess.TimeoutExpired:
+        print(f"Reading the frames of {name} timed out", flush=True)
+    snap(device, os.path.join(out, f"{name}.png"))
+    print(f"Recorded {name}", flush=True)
 
 
 def requested_shots(body):
@@ -88,7 +135,19 @@ def main():
     os.makedirs(out, exist_ok=True)
     devices = [(udid, "")]
     body = os.environ.get("PR_BODY", "")
-    if re.search(r"^[ \t]*@also-iphone[ \t]*\r?$", body, re.M):
+    if re.search(r"^[ \t]*@iphone-only[ \t]*\r?$", body, re.M):
+        other = os.environ.get("SIM_OTHER_UDID")
+        if other:
+            # Shut the first simulator down, if it's still running, so the runner only has one to start.
+            simctl("shutdown", udid, check=False)
+            if boot(other):
+                devices = [(other, "")]
+            else:
+                print("The regular iPhone simulator didn't start; taking the shots on the first one instead.", flush=True)
+                boot(udid)
+        else:
+            print("No regular iPhone simulator; taking the shots on the first one instead.")
+    elif re.search(r"^[ \t]*@also-iphone[ \t]*\r?$", body, re.M):
         other = os.environ.get("SIM_OTHER_UDID")
         if other:
             devices.append((other, "-iphone"))
@@ -96,22 +155,28 @@ def main():
             print("No regular iPhone simulator to take the -iphone shots on.")
 
     for device, suffix in devices:
-        simctl("bootstatus", device, "-b")
-        simctl("install", device, app)
+        if not boot(device):
+            print(f"Simulator {device} didn't start; skipping its shots.", flush=True)
+            continue
+        simctl("install", device, app, timeout=300)
 
         for name, args in shots:
             simctl("terminate", device, bundle, check=False)
 
+            if args[:1] == ["@record"] and len(args) > 1:
+                record(device, bundle, name + suffix, float(args[1]), args[2:], out)
+                continue
+
             if args[:1] == ["open"] and len(args) > 1:
-                simctl("launch", device, bundle)
+                simctl("launch", device, bundle, check=False)
                 time.sleep(LINK_WAIT)
                 simctl("openurl", device, args[1], check=False)
             else:
-                simctl("launch", device, bundle, *args)
+                simctl("launch", device, bundle, *args, check=False)
 
             time.sleep(LAUNCH_WAIT)
             snap(device, os.path.join(out, f"{name}{suffix}.png"))
-            print(f"Took {name}{suffix}")
+            print(f"Took {name}{suffix}", flush=True)
 
         if device != udid:
             simctl("shutdown", device, check=False)

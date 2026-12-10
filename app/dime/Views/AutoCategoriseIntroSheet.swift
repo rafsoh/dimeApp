@@ -85,7 +85,6 @@ struct AutoCategoriseIntroSheet: View {
                     .hiddenInSideBar()
             }
             .frame(minHeight: 44)
-            .dataStatusRow()
             .padding(.horizontal, 20)
             .padding(.top, 20)
         }
@@ -93,7 +92,7 @@ struct AutoCategoriseIntroSheet: View {
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: AutoCategorizer.availabilityDidChange)) { _ in
             availability = AutoCategorizer.availability
         }
     }

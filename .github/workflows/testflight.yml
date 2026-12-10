@@ -94,16 +94,17 @@ jobs:
       - name: Install sentry-cli
         run: |
           set -euo pipefail
-          # getsentry/tools/sentry is the new `sentry` binary (0.51+), which
-          # does not provide `sentry-cli`. upload-dsyms.sh calls sentry-cli.
+          # From npm, pinned: Homebrew now refuses the getsentry/tools tap as untrusted, and its
+          # sentry-cli resolves to the new `sentry` binary, which does not provide `sentry-cli`.
+          # upload-dsyms.sh calls sentry-cli. 3.8.2 is the version the last good upload used.
           if ! command -v sentry-cli >/dev/null 2>&1; then
-            brew install getsentry/tools/sentry-cli
+            npm install --global --no-fund --no-audit @sentry/cli@3.8.2
           fi
           # GITHUB_PATH applies to later steps only. Export it here so the
           # version check runs in this step.
-          brew_bin="$(brew --prefix)/bin"
-          echo "$brew_bin" >> "$GITHUB_PATH"
-          PATH="${brew_bin}:$PATH"
+          npm_bin="$(npm prefix --global)/bin"
+          echo "$npm_bin" >> "$GITHUB_PATH"
+          PATH="${npm_bin}:$PATH"
           export PATH
           sentry-cli --version
 

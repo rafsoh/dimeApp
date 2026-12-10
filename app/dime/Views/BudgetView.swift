@@ -20,7 +20,6 @@ struct BudgetView: View {
     @Environment(\.managedObjectContext) var moc
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @ObservedObject var dataController = DataController.shared
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
 
     @AppStorage("budgetViewStyle", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var budgetRows: Bool = false
 
@@ -31,6 +30,12 @@ struct BudgetView: View {
     @State private var toDeleteMain: MainBudget?
     @State private var detail: BudgetDetailRoute?
     @State private var refreshID = UUID()
+
+    /// Budgets, goals or debts. Remembered, so the tab opens where it was left.
+    @AppStorage("planSection", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var section: PlanSection = .budgets
+    @State private var newSavings: SavingsEditorView.Target?
+    @State private var conversion: AccountConversion?
+    @State private var savingsDetail: Account?
 
     private let didSave = NSManagedObjectContext.recordsDidSave
 
@@ -52,8 +57,108 @@ struct BudgetView: View {
 
     var body: some View {
         Group {
+            switch section {
+            case .budgets:
+                budgetsPage
+            case .goals:
+                SavingsList(kind: .goal, detail: $savingsDetail)
+            case .debts:
+                SavingsList(kind: .debt, detail: $savingsDetail)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .tabHeader {
+            PlanHeader(section: $section) {
+                switch section {
+                case .budgets:
+                    newBudget = true
+                case .goals:
+                    newSavings = .new(.goal)
+                case .debts:
+                    newSavings = .new(.debt)
+                }
+            } onConvert: { picked in
+                conversion = picked
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .background(Color.PrimaryBackground)
+        .diagnosedSheet("savingsEditor", item: $newSavings) { target in
+            SavingsEditorView(target: target)
+        }
+        #if DEBUG
+        .onAppear {
+            switch PlanScreenshot.value(after: "-planSection") {
+            case "goals":
+                section = .goals
+            case "debts":
+                section = .debts
+            case "budgets":
+                section = .budgets
+            default:
+                break
+            }
+
+            let kind: AccountKind = section == .debts ? .debt : .goal
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                if let editor = PlanScreenshot.value(after: "-planEditor") {
+                    if editor == "new" {
+                        newSavings = .new(kind)
+                    } else if let account = PlanScreenshot.account(named: editor) {
+                        newSavings = .edit(account)
+                    }
+                }
+                if let account = PlanScreenshot.account(named: PlanScreenshot.value(after: "-planConvert")) {
+                    conversion = AccountConversion(account: account, kind: kind)
+                }
+            }
+        }
+        #endif
+        .sheet(item: $conversion) { conversion in
+            AccountConversionSheet(conversion: conversion) {
+                // Then straight on to its target, or its rate and payment.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    newSavings = .edit(conversion.account)
+                }
+            }
+        }
+        // The sheets go here, outside the header, as the budgets' always did: a sheet presented from under the
+        // header's bar takes on the bar's setup, and the editors' bottom bars lose their frosted edge.
+        .diagnosedSheet("newBudget", isPresented: $newBudget) {
+            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty)
+        }
+        .diagnosedSheet("editCategoryBudget", item: $toEdit) { budget in
+            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
+        }
+        .diagnosedSheet("editMainBudget", item: $toEditMain) { budget in
+            BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
+        }
+        .diagnosedSheet("deleteCategoryBudget", item: $toDelete) { budget in
+            DeleteBudgetAlert(title: "Delete the '\(budget.wrappedName)' budget?") {
+                delete(budget)
+            }
+        }
+        .diagnosedSheet("deleteMainBudget", item: $toDeleteMain) { budget in
+            DeleteBudgetAlert(title: "Delete your overall budget?") {
+                delete(budget)
+            }
+        }
+        .diagnosedSheet("budgetDetail", item: $detail) { route in
+            BudgetDetailSheet(route: route)
+                .environmentObject(dataController)
+        }
+        .sheet(item: $savingsDetail) { account in
+            SavingsDetailSheet(account: account)
+                .environmentObject(dataController)
+        }
+    }
+
+    /// The budgets. Their sheets are on the page, outside its header.
+
+    private var budgetsPage: some View {
+        Group {
             if budgets.isEmpty && mainBudget.isEmpty {
-                EmptyStateView(systemImage: "chart.bar", title: "No budgets yet")
+                EmptyStateView(systemImage: PlanSection.budgets.systemImage, title: "No budgets yet")
                     .tabBarClearance()
             } else {
                 ScrollView(showsIndicators: false) {
@@ -103,15 +208,6 @@ struct BudgetView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .tabHeader {
-            TabHeader("Budgets") {
-                GlassIconButton(systemName: "plus", accessibilityLabel: "New Budget") {
-                    newBudget = true
-                }
-            }
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .background(Color.PrimaryBackground)
         .onAppear {
             dataController.updateBudgetDates()
         }
@@ -140,30 +236,6 @@ struct BudgetView: View {
         #endif
         .onReceive(didSave) { _ in
             refreshID = UUID()
-        }
-        .diagnosedSheet("newBudget", isPresented: $newBudget) {
-            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty)
-        }
-        .diagnosedSheet("editCategoryBudget", item: $toEdit) { budget in
-            BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
-        }
-        .diagnosedSheet("editMainBudget", item: $toEditMain) { budget in
-            BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
-        }
-        .diagnosedSheet("deleteCategoryBudget", item: $toDelete) { budget in
-            DeleteBudgetAlert(title: "Delete the '\(budget.wrappedName)' budget?") {
-                delete(budget)
-            }
-        }
-        .diagnosedSheet("deleteMainBudget", item: $toDeleteMain) { budget in
-            DeleteBudgetAlert(title: "Delete your overall budget?") {
-                delete(budget)
-            }
-        }
-        .diagnosedSheet("budgetDetail", item: $detail) { route in
-            BudgetDetailSheet(route: route)
-                .environmentObject(dataController)
-                .environmentObject(toastPresenter)
         }
     }
 
@@ -311,22 +383,12 @@ struct BudgetCategoryTile: View {
                         }
                     }
 
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        // The word keeps its width and the amount scales down to fit, so a long word in
-                        // another language isn't cut short beside a big amount.
-                        BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter)
-
-                        Text(snapshot.resultWord)
-                            .font(.app(.body, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                            .layoutPriority(1)
-                    }
-                    .padding(.top, 10)
+                    BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter)
+                        .padding(.top, 10)
 
                     ConversionNote(report: spending.report)
 
-                    snapshot.tileStatus()
+                    snapshot.tileSubtitle()
                         .font(.app(.subheadline, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                         .lineLimit(1)
@@ -504,7 +566,7 @@ struct BudgetDetailSheet: View {
         .background {
             DeleteTransactionAlert()
         }
-        .diagnosedSheet("budgetEditTransaction", item: $sheetManager.toEdit, onDismiss: {
+        .diagnosedSheet("budgetEditTransaction", item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
@@ -561,7 +623,6 @@ struct BudgetDetailSheet: View {
             .hiddenInSideBar()
         }
         .frame(height: 44)
-        .dataStatusRow()
         .overlay {
             title
                 .font(.app(.title3, weight: .semibold))
@@ -638,7 +699,7 @@ struct BudgetDetailContent: View {
 
     @FetchRequest private var periodTransactions: FetchedResults<Transaction>
     @FetchRequest private var rolloverTransactions: FetchedResults<Transaction>
-    @SectionedFetchRequest<Date?, Transaction> private var list: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var list: FetchedResults<Transaction>
 
     let rollover: BudgetRollover?
 
@@ -649,7 +710,7 @@ struct BudgetDetailContent: View {
         let accounts = route.accountPredicate
         _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, category: route.category, accounts: accounts))
         _periodTransactions = FetchRequest(sortDescriptors: [SortDescriptor(\.date)], predicate: budgetPredicate(from: period.start, to: period.end, category: route.category, accounts: accounts))
-        _list = SectionedFetchRequest(sectionIdentifier: \.day, sortDescriptors: [
+        _list = FetchRequest(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: budgetPredicate(from: period.start, to: period.end, category: route.category, accounts: accounts))

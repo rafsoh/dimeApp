@@ -54,6 +54,9 @@ struct dimeApp: App {
         _dataController = StateObject(wrappedValue: dataController)
         _unlockManager = StateObject(wrappedValue: unlockManager)
 
+        // Asking Apple Intelligence whether it's available can block, so the answer is ready before a screen needs it.
+        AutoCategorizer.startCheckingAvailability()
+
         UITableView.appearance().backgroundColor = .clear
 
         #if DEBUG
@@ -110,7 +113,7 @@ enum PendingLaunchURL {
 }
 
 /// The window while the store opens: the app's background, so it reads as the launch screen continuing. What's
-/// happening is shown at the top of the window by `DataStatusToast`.
+/// happening is shown at the top of the screen by `DataStatusPresenter`.
 struct StoreOpeningView: View {
     var body: some View {
         Color.PrimaryBackground
@@ -121,10 +124,9 @@ struct StoreOpeningView: View {
     }
 }
 
-/// What the status at the top of the window says while Dime opens its data or brings it up to date with iCloud.
-/// It appears only when that lasts long enough to notice, so a quick launch shows nothing, and it never takes
-/// touches: it sits in its own window above sheets, where the person can see it whatever is open.
-final class DataStatusPresenter: ObservableObject {
+/// What the toast at the top of the screen says while Dime opens its data or brings it up to date with iCloud.
+/// It appears only when that lasts long enough to notice, so a quick launch shows nothing. Shown through `Toasts`.
+final class DataStatusPresenter {
     enum Status: Equatable {
         case opening
         case updating
@@ -162,6 +164,10 @@ final class DataStatusPresenter: ObservableObject {
             }
         }
 
+        var toast: ToastMessage {
+            ToastMessage(title, systemImage: systemImage, color: color, id: "data." + token)
+        }
+
         /// A token for breadcrumbs.
         var token: String {
             switch self {
@@ -177,7 +183,14 @@ final class DataStatusPresenter: ObservableObject {
 
     static let shared = DataStatusPresenter()
 
-    @Published private(set) var status: Status?
+    /// Shown as the lasting toast; a brief one, such as a missing amount, goes over it for its time.
+    private(set) var status: Status? {
+        didSet {
+            if status != oldValue {
+                Toasts.shared.setStatus(status?.toast)
+            }
+        }
+    }
 
     /// Quicker than this, and nothing is shown.
     private static let appearDelay: TimeInterval = 0.6
@@ -195,11 +208,15 @@ final class DataStatusPresenter: ObservableObject {
     private var toldSyncProblem = false
     private var cancellables: Set<AnyCancellable> = []
 
+    private let syncStatus: CloudSyncStatus
+
     init(dataController: DataController = .shared) {
-        Publishers.CombineLatest3(dataController.$storeActivity, dataController.$isWaitingForICloud, dataController.$isOnline)
+        syncStatus = dataController.syncStatus
+
+        Publishers.CombineLatest4(dataController.$storeActivity, dataController.$isWaitingForICloud, dataController.$isOnline, dataController.syncStatus.isImporting)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] activity, waiting, online in
-                self?.update(activity: activity, waitingForICloud: waiting, online: online)
+            .sink { [weak self] activity, waiting, online, importing in
+                self?.update(activity: activity, waitingForICloud: waiting, online: online, importing: importing)
             }
             .store(in: &cancellables)
 
@@ -212,7 +229,7 @@ final class DataStatusPresenter: ObservableObject {
             .store(in: &cancellables)
     }
 
-    private func update(activity: DataController.StoreActivity, waitingForICloud: Bool, online: Bool) {
+    private func update(activity: DataController.StoreActivity, waitingForICloud: Bool, online: Bool, importing: Bool) {
         if online {
             toldOffline = false
         }
@@ -224,12 +241,16 @@ final class DataStatusPresenter: ObservableObject {
         case .updating:
             next = .updating
         case .ready:
-            if !waitingForICloud {
-                next = nil
-            } else if !online {
+            // "Syncing" follows an import CloudKit is actually running. It used to follow the recurring gate,
+            // which closes at every launch and return to the foreground and waits for an import that iOS often
+            // never runs when nothing changed elsewhere: the status spun until its limit hid it, with no
+            // "Up to date".
+            if importing {
+                next = .syncing
+            } else if waitingForICloud, !online {
                 next = toldOffline ? nil : .offline
             } else {
-                next = .syncing
+                next = nil
             }
         }
 
@@ -250,8 +271,9 @@ final class DataStatusPresenter: ObservableObject {
         }
 
         guard let next else {
-            // Finished. When the person watched it sync, say so before going.
-            if status == .syncing {
+            // Finished. When the person watched it sync, say so before going, unless the import failed: the
+            // sync problem takes its place.
+            if status == .syncing, !syncStatus.lastImportFailed {
                 show(.synced)
                 hide(after: 1.5)
             } else if status != nil, status != .syncProblem, status != .offline {
@@ -296,9 +318,7 @@ final class DataStatusPresenter: ObservableObject {
             DataIntegrityLog.breadcrumb("status shown", tokens: ["status": next.token])
         }
 
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            status = next
-        }
+        status = next
 
         switch next {
         case .offline:
@@ -345,9 +365,7 @@ final class DataStatusPresenter: ObservableObject {
                 return
             }
 
-            withAnimation(.easeOut(duration: 0.25)) {
-                self.status = nil
-            }
+            self.status = nil
             self.shownAt = nil
 
             // Something still wanted, such as syncing after the problem was shown, gets its turn.
@@ -358,139 +376,6 @@ final class DataStatusPresenter: ObservableObject {
 
         pendingHide = work
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
-    }
-}
-
-private struct DataStatusBandWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
-/// Where the data status sits: centred on the header row of the screen or sheet on top, the row with the search
-/// button in the log, the close button and Expense picker in the add sheet, a sheet's title and close button.
-/// Each such row reports its frame in window coordinates with `dataStatusRow()`; the last to appear is on top.
-final class DataStatusLayout: ObservableObject {
-    static let shared = DataStatusLayout()
-
-    @Published private(set) var row: CGRect?
-
-    private var rows: [(id: UUID, frame: CGRect)] = []
-
-    func update(_ id: UUID, frame: CGRect) {
-        if let index = rows.firstIndex(where: { $0.id == id }) {
-            rows[index].frame = frame
-        } else {
-            rows.append((id, frame))
-        }
-        publish()
-    }
-
-    func remove(_ id: UUID) {
-        rows.removeAll { $0.id == id }
-        publish()
-    }
-
-    private func publish() {
-        // A row scrolled or animated off screen reports a frame above the window; it isn't one to line up with.
-        let top = rows.last { $0.frame.height > 0 && $0.frame.maxY > 0 }?.frame
-        if row != top {
-            row = top
-        }
-    }
-}
-
-private struct DataStatusRowModifier: ViewModifier {
-    @State private var id = UUID()
-
-    func body(content: Content) -> some View {
-        content.background(
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear {
-                        DataStatusLayout.shared.update(id, frame: proxy.frame(in: .global))
-                    }
-                    .onChange(of: proxy.frame(in: .global)) { frame in
-                        DataStatusLayout.shared.update(id, frame: frame)
-                    }
-                    .onDisappear {
-                        DataStatusLayout.shared.remove(id)
-                    }
-            }
-        )
-    }
-}
-
-extension View {
-    /// The header row the data status lines up with while this screen or sheet is on top. Put it on the 44-point
-    /// row itself, before any padding around it.
-    func dataStatusRow() -> some View {
-        modifier(DataStatusRowModifier())
-    }
-}
-
-/// The status at the top of the window, in the style of the glass toasts the entry screen shows for a missing amount.
-struct DataStatusToast: View {
-    @ObservedObject var presenter: DataStatusPresenter
-    @AppStorage("colourScheme", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var colourScheme: Int = 0
-    @State private var bandWidth: CGFloat = 0
-
-    /// Between the row's buttons: a 44-point button and its spacing on each side.
-    private var maxWidth: CGFloat {
-        guard bandWidth > 0 else {
-            return 320
-        }
-        return min(320, max(180, bandWidth - 2 * (44 + 12)))
-    }
-
-    var body: some View {
-        ZStack {
-            if let status = presenter.status {
-                HStack(spacing: 8) {
-                    if let systemImage = status.systemImage {
-                        Image(systemName: systemImage)
-                            .font(.app(.subheadline, weight: .semibold))
-                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    } else {
-                        ProgressView()
-                            .progressViewStyle(.circular)
-                            .tint(status.color)
-                            .controlSize(.small)
-                    }
-
-                    Text(status.title)
-                        .font(.app(.body, weight: .semibold))
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
-                .foregroundColor(status.color)
-                .padding(.horizontal, 14)
-                .frame(height: 40)
-                .background(Capsule().fill(status.color.opacity(0.12)))
-                .glassBackground(in: Capsule(), tint: status.color.opacity(0.25), interactive: false, fallback: Color.SecondaryBackground.opacity(0.95))
-                .overlay(Capsule().strokeBorder(status.color.opacity(0.3), lineWidth: 1))
-                .frame(maxWidth: maxWidth)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.updatesFrequently)
-                .transition(AnyTransition.opacity.combined(with: .move(edge: .top)))
-                .id(status.token)
-            }
-        }
-        // The window is a band centred on the header row, so centred here is centred on the row. The band sits
-        // inside the screen's top safe area on iPhones with one, which would otherwise push the toast down by it.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .ignoresSafeArea()
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: DataStatusBandWidthKey.self, value: proxy.size.width)
-            }
-        )
-        .onPreferenceChange(DataStatusBandWidthKey.self) { bandWidth = $0 }
-        .allowsHitTesting(false)
-        .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
     }
 }
 

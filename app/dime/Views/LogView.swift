@@ -13,6 +13,8 @@ import SwiftUI
 struct LogView: View {
     // Only tells whether there are any transactions, so their values aren't loaded.
     @FetchRequest(fetchRequest: Transaction.identifiersOnlyRequest) private var transactions: FetchedResults<Transaction>
+    @FetchRequest(fetchRequest: LogView.dateBoundaryRequest(ascending: true)) private var firstDatedTransaction: FetchedResults<Transaction>
+    @FetchRequest(fetchRequest: LogView.dateBoundaryRequest(ascending: false)) private var lastLoggedTransaction: FetchedResults<Transaction>
     @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
 
     @ObservedObject var dataController = DataController.shared
@@ -65,9 +67,59 @@ struct LogView: View {
     // filters
     @State var categoryFilter: CategorySlice?
     @State var accountFilter: AccountChoice = .main
-    @State var dateFilter = Date.now
-    @State var weekFilter = Date.now
-    @State var monthFilter = Date.now
+    @State private var showDateMenu = false
+    @State private var dateFrame = ChartTimeFrame.day
+    @State private var dateStart: Date?
+    @State private var customDates: ClosedRange<Date>?
+    @AppStorage("firstWeekday", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstWeekday = 0
+
+    private static func dateBoundaryRequest(ascending: Bool) -> NSFetchRequest<Transaction> {
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = ascending
+            ? NSPredicate(format: "%K != nil", #keyPath(Transaction.date))
+            : NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: ascending)]
+        request.fetchLimit = 1
+        return request
+    }
+
+    private var dateFrameSelection: Binding<ChartTimeFrame> {
+        Binding {
+            dateFrame
+        } set: { frame in
+            guard frame != dateFrame else { return }
+            dateStart = nil
+            dateFrame = frame
+        }
+    }
+
+    private func datePeriodBounds(type: Int) -> ClosedRange<Date> {
+        let now = Date.now
+        let latestDate = dateFrame == .day ? now : lastLoggedTransaction.first?.date ?? now
+        let latest = InsightsPeriod.start(containing: latestDate, type: type, firstDayOfMonth: 1)
+        guard let first = firstDatedTransaction.first?.date else { return latest...latest }
+        let earliest = InsightsPeriod.start(containing: first, type: type, firstDayOfMonth: 1)
+        return min(earliest, latest)...latest
+    }
+
+    private func selectedDatePeriod(type: Int, in bounds: ClosedRange<Date>) -> InsightsPeriod {
+        let start = dateStart ?? bounds.upperBound
+        return InsightsPeriod(type: type, start: min(max(start, bounds.lowerBound), bounds.upperBound))
+    }
+
+    private var customDateSelection: Binding<ClosedRange<Date>> {
+        Binding {
+            InsightsPeriod.customSelection(customDates)
+        } set: { customDates = $0 }
+    }
+
+    private var dateFilter: LogDateFilter? {
+        guard filter == .date else { return nil }
+        guard let type = dateFrame.periodType else { return .custom(customDateSelection.wrappedValue) }
+        let period = selectedDatePeriod(type: type, in: datePeriodBounds(type: type))
+        return dateFrame == .day ? .day(period.start) : .period(period)
+    }
+
     @State private var entryKind: EntryKind = .expense
 
     @Binding var launchSearch: Bool
@@ -85,7 +137,7 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, date: dateFilter, week: weekFilter, month: monthFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
+                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, dateFilter: dateFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
@@ -140,7 +192,6 @@ struct LogView: View {
                 headerRow
                     .padding(.horizontal, 25)
                     .frame(height: 44, alignment: .top)
-                    .dataStatusRow()
                     .padding(.top, topEdge + 20)
                 .padding(.bottom, 12)
             }
@@ -199,12 +250,8 @@ struct LogView: View {
                         filterTagView(text: "filter-tag-category")
                     case .account:
                         filterTagView(text: "filter-tag-account")
-                    case .day:
-                        filterTagView(text: "filter-tag-day")
-                    case .week:
-                        filterTagView(text: "filter-tag-week")
-                    case .month:
-                        filterTagView(text: "filter-tag-month")
+                    case .date:
+                        filterTagView(text: "by date")
                     case .recurring:
                         filterTagView(text: "filter-tag-recurring")
                     case .type:
@@ -250,11 +297,18 @@ struct LogView: View {
 
     var searchCapsule: some View {
         HStack(spacing: 0) {
-            Image(systemName: "magnifyingglass")
-                .font(.app(.body, weight: .semibold))
-                .foregroundColor(Color.PrimaryText)
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
+            // The icon is the button itself. A clear button laid over the glass capsule went unanswered for
+            // at least one person on iOS 26.3, leaving pull-down as the only way into search.
+            Button(action: startSearch) {
+                Image(systemName: "magnifyingglass")
+                    .font(.app(.body, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Search")
+            .accessibilityHidden(searchMode)
 
             ZStack(alignment: .leading) {
                 if searchQuery.isEmpty {
@@ -274,6 +328,7 @@ struct LogView: View {
                     .accessibilityLabel("Search")
             }
             .disabled(!searchMode)
+            .allowsHitTesting(searchMode)
             .opacity(searchFieldVisible ? 1 : 0)
 
             if searchMode && !searchQuery.isEmpty {
@@ -295,16 +350,6 @@ struct LogView: View {
         .frame(minWidth: 44, maxWidth: searchMode ? .infinity : 44, alignment: .leading)
         .clipShape(Capsule())
         .glassCapsule(interactive: false)
-        .overlay {
-            if !searchMode {
-                Button(action: startSearch) {
-                    Color.clear
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Search")
-            }
-        }
         .pullToSearchScale(pullToSearch)
     }
 
@@ -319,12 +364,35 @@ struct LogView: View {
             CategoryStepperView(categoryFilter: $categoryFilter)
         case .account:
             AccountFilterView(account: $accountFilter)
-        case .day:
-            DateStepperView(date: $dateFilter)
-        case .week:
-            WeekStepperView(showingDate: $weekFilter)
-        case .month:
-            MonthStepperView(showingDate: $monthFilter)
+        case .date:
+            Group {
+                if let type = dateFrame.periodType {
+                    let bounds = datePeriodBounds(type: type)
+                    DatePeriodBar(
+                        selection: dateFrameSelection,
+                        showMenu: $showDateMenu,
+                        options: ChartTimeFrame.logOptions,
+                        period: selectedDatePeriod(type: type, in: bounds),
+                        earliestStart: bounds.lowerBound,
+                        latestStart: bounds.upperBound,
+                        onSelectStart: { dateStart = $0 }
+                    )
+                } else {
+                    CustomDatePeriodBar(
+                        selection: dateFrameSelection,
+                        showMenu: $showDateMenu,
+                        options: ChartTimeFrame.logOptions,
+                        dates: customDateSelection,
+                        firstLoggedDate: firstDatedTransaction.first?.date,
+                        isSearching: searchMode
+                    )
+                }
+            }
+            .onChange(of: firstWeekday) { _ in dateStart = nil }
+            .onDisappear {
+                showDateMenu = false
+                dateStart = nil
+            }
         case .type:
             LogEntryKindPicker(selection: $entryKind, showsIncome: incomeTracking)
         case .all, .recurring, .upcoming:
@@ -450,9 +518,7 @@ struct LogListContent: View, Equatable {
     let filter: FilterType
     let category: CategorySlice?
     let account: AccountChoice
-    let date: Date
-    let week: Date
-    let month: Date
+    let dateFilter: LogDateFilter?
     let entryKind: EntryKind
     let showCents: Bool
     /// Insights and upcoming rows fetch in their bodies, so bump this on every store
@@ -465,7 +531,7 @@ struct LogListContent: View, Equatable {
                 LogInsightsView(showCents: showCents, dataVersion: dataVersion)
             }
 
-            TransactionsList(filter: filter, category: category, account: account, date: date, week: week, month: month, entryKind: entryKind)
+            TransactionsList(filter: filter, category: category, account: account, dateFilter: dateFilter, entryKind: entryKind)
                 .zIndex(0)
                 .padding(.horizontal, 20)
         }
@@ -841,8 +907,9 @@ private struct AccountBalanceCards: View {
     let currencyCode: String
     let showCents: Bool
 
-    /// The same for every card, whatever its amount, so the row stays even.
+    /// Keep card dimensions independent of the account icon and the fitted amount text.
     @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 132
+    @ScaledMetric(relativeTo: .title3) private var cardContentHeight: CGFloat = 44
     private let spacing: CGFloat = 8
     private let margin: CGFloat = 16
 
@@ -910,6 +977,7 @@ private struct AccountBalanceCards: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
+        .frame(height: cardContentHeight)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(width: cardWidth, alignment: .leading)
@@ -930,7 +998,7 @@ struct FilteredSearchView: View {
         }
     }
 
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     var searchQuery: String
 
@@ -944,7 +1012,7 @@ struct FilteredSearchView: View {
     }
 
     init(query: Query) {
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: query.predicate)
@@ -1103,13 +1171,134 @@ private struct LogEntryKindPicker: View {
     }
 }
 
+enum LogDateFilter: Equatable {
+    case day(Date)
+    case period(InsightsPeriod)
+    case custom(ClosedRange<Date>)
+}
+
+/// A custom range's dates, which open a calendar above them to pick its first and last days.
+struct CustomDateRangePicker: View {
+    @Binding var dates: ClosedRange<Date>
+    let firstLoggedDate: Date?
+    let isSearching: Bool
+
+    @State private var expanded = false
+    @State private var firstPick: Date?
+    @Environment(\.floatingBarWidth) private var floatingBarWidth
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var visibleWeeks: Int { verticalSizeClass == .compact ? 2 : 4 }
+    private var calendarPadding: CGFloat { 12 }
+
+    private var width: CGFloat {
+        let available = (floatingBarWidth ?? UIScreen.main.bounds.width) - 32
+        // Leave room for the calendar menu and the gap beside it.
+        return max(0, min(expanded ? 326 : 288, available - 44 - 8))
+    }
+
+    private var selectableDates: ClosedRange<Date> {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let fiveYearsAgo = calendar.date(byAdding: .year, value: -5, to: today) ?? today
+        let earliest = calendar.startOfDay(for: firstLoggedDate ?? today)
+        return min(earliest, fiveYearsAgo, dates.lowerBound)...today
+    }
+
+    private var calendarSelection: Binding<Date> {
+        Binding {
+            firstPick ?? dates.upperBound
+        } set: { date in
+            let day = Calendar.current.startOfDay(for: date)
+            if let firstPick {
+                dates = min(firstPick, day)...max(firstPick, day)
+                setExpanded(false)
+            } else {
+                firstPick = day
+            }
+        }
+    }
+
+    private func setExpanded(_ value: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
+            expanded = value
+        }
+        if !value { firstPick = nil }
+    }
+
+    private var title: String {
+        let calendar = Calendar.current
+        let end = CachedFormatter.date(template: "dMMMyyyy").string(from: dates.upperBound)
+        guard dates.lowerBound != dates.upperBound else { return end }
+        let template = calendar.isDate(dates.lowerBound, equalTo: dates.upperBound, toGranularity: .year) ? "dMMM" : "dMMMyyyy"
+        let start = CachedFormatter.date(template: template).string(from: dates.lowerBound)
+        return String(localized: "\(start) – \(end)")
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: expanded ? 28 : 22)
+        VStack(spacing: 0) {
+            // The disappearing calendar fades inside a viewport that shrinks with the glass.
+            ZStack(alignment: .bottom) {
+                if expanded {
+                    GlassDatePicker(
+                        selection: calendarSelection,
+                        in: selectableDates,
+                        highlightedRange: firstPick.map { $0...$0 } ?? dates,
+                        visibleWeeks: visibleWeeks
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, calendarPadding)
+                    .transition(reduceMotion ? .identity : .opacity.animation(.easeOut(duration: 0.1)))
+                }
+            }
+            .frame(height: expanded ? GlassDatePicker.calendarHeight(visibleWeeks: visibleWeeks) + 2 * calendarPadding : 0, alignment: .bottom)
+            .clipped()
+            .allowsHitTesting(expanded)
+            .accessibilityHidden(!expanded)
+
+            Button {
+                setExpanded(!expanded)
+            } label: {
+                // The chevron points where the calendar opens, and turns over to close it.
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.app(.body, weight: .semibold))
+                        .foregroundStyle(Color.PrimaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+
+                    // As the stepper's chevrons are drawn, for the other time frames.
+                    Image(systemName: "chevron.up")
+                        .font(.app(.subheadline, weight: .semibold))
+                        .foregroundStyle(Color.PrimaryText)
+                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(width: width)
+        .clipShape(shape)
+        .glassBackground(in: shape, tint: .glassTint, interactive: !expanded)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onChange(of: isSearching) { searching in
+            if searching { setExpanded(false) }
+        }
+    }
+}
+
 struct TransactionsList: View {
     var filter: FilterType
     var category: CategorySlice?
     var account: AccountChoice
-    var date: Date
-    var week: Date
-    var month: Date
+    var dateFilter: LogDateFilter?
     var entryKind: EntryKind
 
     @AppStorage("showUpcomingTransactions", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showUpcoming: Bool = true
@@ -1117,11 +1306,11 @@ struct TransactionsList: View {
 
     @ObservedObject var dataController = DataController.shared
 
-    @SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+    @FetchRequest<Transaction>(sortDescriptors: [
         SortDescriptor(\.day, order: .reverse),
         SortDescriptor(\.date, order: .reverse),
         SortDescriptor(\.note)
-    ], predicate: NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactions: SectionedFetchResults<Date?, Transaction>
+    ], predicate: NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactions: FetchedResults<Transaction>
 
     var body: some View {
         VStack {
@@ -1137,12 +1326,18 @@ struct TransactionsList: View {
                 FilteredCategoryView(category: category)
             case .account:
                 FilteredAccountView(account: account)
-            case .day:
-                FilteredDateView(date: date)
-            case .week:
-                FilteredInsightsView(startDate: week, type: 1)
-            case .month:
-                FilteredInsightsView(startDate: month, type: 2)
+            case .date:
+                switch dateFilter {
+                case let .day(date):
+                    FilteredDateView(date: date)
+                case let .period(period):
+                    FilteredPeriodView(period: period)
+                case let .custom(dates):
+                    let end = Calendar.current.date(byAdding: .day, value: 1, to: dates.upperBound) ?? .now
+                    FilteredPeriodView(start: dates.lowerBound, end: min(end, .now), emptyTitle: "No logs yet")
+                case nil:
+                    EmptyView()
+                }
             case .recurring:
                 FilteredRecurringView()
             case .type:
@@ -1155,7 +1350,7 @@ struct TransactionsList: View {
 }
 
 struct ListView: View {
-    @SectionedFetchRequest<Date?, Transaction> var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> var transactions: FetchedResults<Transaction>
     /// An account's own list counts its transfers in each day's total: money did leave or reach it.
     /// Everywhere else a transfer is neither spending nor income.
     var countsTransfers = false
@@ -1173,19 +1368,48 @@ struct ListView: View {
 
     @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
 
-    @EnvironmentObject var toastPresenter: OverallToastPresenter
 
     /// One day of the list as a plain value. SwiftUI's display-link thread lays out lazy stacks, and reading
-    /// SectionedFetchResults there trips its main-actor check (DIME-IOS-7/8/D), so the ForEach is given an
+    /// fetch results there trips their main-actor check (DIME-IOS-7/8/D), so the ForEach is given an
     /// array built here on the main thread instead.
     private struct DaySection: Identifiable {
         let id: Date?
         let transactions: [Transaction]
     }
 
+    /// The transactions split into days. Every list sorts by `day` first, so a day's transactions are next to
+    /// each other.
+    ///
+    /// This used to be a SectionedFetchRequest. Its sections could fall out of step with its objects while
+    /// CloudKit merged changes, and reading them then threw an NSRangeException from
+    /// `-[NSArray subarrayWithRange:]` (DIME-IOS-2B). Grouping here can't run past the end of the array.
+    private static func days(of transactions: FetchedResults<Transaction>) -> [DaySection] {
+        var days: [DaySection] = []
+        var current: [Transaction] = []
+        var currentDay: Date?
+
+        for transaction in transactions {
+            let day = transaction.day
+
+            if !current.isEmpty, day != currentDay {
+                days.append(DaySection(id: currentDay, transactions: current))
+                current = []
+            }
+
+            currentDay = day
+            current.append(transaction)
+        }
+
+        if !current.isEmpty {
+            days.append(DaySection(id: currentDay, transactions: current))
+        }
+
+        return days
+    }
+
     var body: some View {
         // Collects object references only; the dedupe and totals stay per visible day.
-        let days = transactions.map { DaySection(id: $0.id, transactions: Array($0)) }
+        let days = Self.days(of: transactions)
         let scans = showsReceiptScans ? receiptScanner.jobs : []
         let todayID = days.first.flatMap { day in day.id.flatMap { Calendar.current.isDateInToday($0) ? day.id : nil } }
 
@@ -1226,7 +1450,7 @@ struct ListView: View {
 
                             UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
 
-                            self.toastPresenter.showToast.toggle()
+                            Toasts.shared.show(.done("Image Saved"), for: 3)
                         } label: {
                             Label("Save as Photo", systemImage: "square.and.arrow.up")
                         }
@@ -1618,7 +1842,14 @@ struct SingleTransactionView: View {
             .scaleEffect(isPressed ? 0.98 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 10))
             .onTapGesture {
-                transactionManager.toEdit = transaction
+                #if DEBUG
+                UITestProbe.rowTapped()
+                #endif
+                // On the next main-queue turn, once the tap has been handled: set while it still was, the sheet
+                // now and then never showed and the item was cleared, so a tap opened nothing.
+                DispatchQueue.main.async {
+                    transactionManager.toEdit = transaction
+                }
             }
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 8, pressing: { pressing in
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
@@ -1628,8 +1859,7 @@ struct SingleTransactionView: View {
             .contextMenu {
                 if transaction.recurringType > 0 {
                     Button {
-                        transaction.recurringType = 0
-                        dataController.save()
+                        dataController.stopRecurring(transaction)
                     } label: {
                         Label("Stop Recurring", systemImage: "xmark")
                     }
@@ -1742,8 +1972,7 @@ struct SingleTransactionView: View {
             if future, transaction.wrappedDate < Date.now, transaction.recurringType > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                     withAnimation(.easeInOut(duration: 0.5)) {
-                        transaction.recurringType = 0
-                        dataController.save()
+                        dataController.stopRecurring(transaction)
                     }
                 }
             } else {
@@ -1913,8 +2142,7 @@ struct DeleteTransactionAlert: View {
 
                             if stopRecurring {
                                 withAnimation(.easeInOut(duration: 0.5)) {
-                                    unwrappedToDelete.recurringType = 0
-                                    dataController.save()
+                                    dataController.stopRecurring(unwrappedToDelete)
                                 }
                             } else {
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -1948,7 +2176,7 @@ struct BackgroundBlurView: UIViewRepresentable {
 }
 
 struct FilteredRecurringView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     var body: some View {
         if transactions.isEmpty {
@@ -1963,9 +2191,10 @@ struct FilteredRecurringView: View {
         let recurringPredicate = NSPredicate(format: "%K = %d", #keyPath(Transaction.onceRecurring), true)
         let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
 
-        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate, TransferPredicate.excluded])
+        // Recurring transfers too; the list shows each once.
+        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate])
 
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse),
             SortDescriptor(\.note, order: .reverse)
@@ -1974,7 +2203,7 @@ struct FilteredRecurringView: View {
 }
 
 struct FilteredTypeView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     let entryKind: EntryKind
 
@@ -1996,7 +2225,7 @@ struct FilteredTypeView: View {
     }
 
     init(entryKind: EntryKind) {
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: Self.predicate(for: entryKind, through: .now))
@@ -2017,7 +2246,7 @@ struct FilteredTypeView: View {
 }
 
 struct FilteredCategoryView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     var category: CategorySlice?
 
@@ -2037,12 +2266,12 @@ struct FilteredCategoryView: View {
 
             let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [categoryPredicate, datePredicate])
 
-            _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+            _transactions = FetchRequest<Transaction>(sortDescriptors: [
                 SortDescriptor(\.day, order: .reverse),
                 SortDescriptor(\.date, order: .reverse)
             ], predicate: andPredicate)
         } else {
-            _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+            _transactions = FetchRequest<Transaction>(sortDescriptors: [
                 SortDescriptor(\.day, order: .reverse),
                 SortDescriptor(\.date, order: .reverse)
             ])
@@ -2053,7 +2282,7 @@ struct FilteredCategoryView: View {
 }
 
 struct FilteredAccountView: View {
-    @SectionedFetchRequest<Date?, Transaction> private var transactions: SectionedFetchResults<Date?, Transaction>
+    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
     let account: AccountChoice
 
@@ -2071,7 +2300,7 @@ struct FilteredAccountView: View {
     init(account: AccountChoice) {
         let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
 
-        _transactions = SectionedFetchRequest<Date?, Transaction>(sectionIdentifier: \.day, sortDescriptors: [
+        _transactions = FetchRequest<Transaction>(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
         ], predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [account.predicate, datePredicate]))
@@ -2288,195 +2517,6 @@ struct CategoryStepperView: View {
 
     init(categoryFilter: Binding<CategorySlice?>?) {
         _categoryFilter = categoryFilter ?? Binding.constant(nil)
-    }
-}
-
-struct DateStepperView: View {
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day)
-    ]) private var transactions: FetchedResults<Transaction>
-
-    @Binding var date: Date
-    var endDate: Date {
-        if transactions.isEmpty {
-            return Date.now
-        } else {
-            return transactions[0].day ?? Date.now
-        }
-    }
-
-    let currentDate = Calendar.current.date(bySettingHour: 0, minute: 0, second: 0, of: Date.now) ?? Date.now
-
-    func dateString(_ date: Date) -> String {
-        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
-    }
-
-    func shifted(by days: Int) -> Date? {
-        guard let shifted = Calendar.current.date(byAdding: .day, value: days, to: date) else { return nil }
-        guard days == 0 || (shifted >= endDate && shifted <= currentDate) else { return nil }
-        return shifted
-    }
-
-    var body: some View {
-        GlassStepperCapsule(
-            accessibilityTitle: String(localized: "showing transactions on \(dateString(date))"),
-            previousLabel: "Previous day",
-            nextLabel: "Next day"
-        ) { offset in
-            shifted(by: offset).map(dateString)
-        } onStep: { offset in
-            if let shifted = shifted(by: offset) {
-                date = shifted
-            }
-        }
-        .onAppear {
-            date = currentDate
-        }
-    }
-}
-
-struct WeekStepperView: View {
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day)
-    ]) private var transactions: FetchedResults<Transaction>
-
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day, order: .reverse)
-    ], predicate: NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactionsReversed: FetchedResults<Transaction>
-
-    @Binding var showingDate: Date
-    var endDate: Date {
-        if transactions.isEmpty {
-            return Date.now
-        } else {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.firstWeekday = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstWeekday") ?? 0
-            calendar.minimumDaysInFirstWeek = 4
-
-            let date = transactions[0].day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: date)
-
-            return calendar.date(from: dateComponents) ?? Date.now
-        }
-    }
-
-    @State var startDate = Date.now
-
-    func dateString(_ weekStart: Date) -> String {
-        let dateFormatter = CachedFormatter.date(template: "dMMM")
-
-        let endComponents = DateComponents(day: 7, second: -1)
-        let endWeekDate = Calendar.current.date(byAdding: endComponents, to: weekStart) ?? Date.now
-
-        return String(localized: "\(dateFormatter.string(from: weekStart)) – \(dateFormatter.string(from: endWeekDate))")
-    }
-
-    func shifted(by weeks: Int) -> Date? {
-        guard let shifted = Calendar.current.date(byAdding: .day, value: 7 * weeks, to: showingDate) else { return nil }
-        guard weeks == 0 || (shifted >= endDate && shifted <= startDate) else { return nil }
-        return shifted
-    }
-
-    var accessibilityDateString: String {
-        let dateFormatter = CachedFormatter.date(template: "dMMM")
-
-        let endComponents = DateComponents(day: 7, second: -1)
-        let endWeekDate = Calendar.current.date(byAdding: endComponents, to: showingDate) ?? Date.now
-
-        return String(localized: "showing transactions from \(dateFormatter.string(from: showingDate)) to \(dateFormatter.string(from: endWeekDate))")
-    }
-
-    var body: some View {
-        GlassStepperCapsule(
-            accessibilityTitle: accessibilityDateString,
-            previousLabel: "Previous week",
-            nextLabel: "Next week"
-        ) { offset in
-            shifted(by: offset).map(dateString)
-        } onStep: { offset in
-            if let shifted = shifted(by: offset) {
-                showingDate = shifted
-            }
-        }
-        .onAppear {
-            var calendar = Calendar(identifier: .gregorian)
-
-            calendar.firstWeekday = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstWeekday") ?? 0
-            calendar.minimumDaysInFirstWeek = 4
-
-            // Every transaction can be in the future (upcoming or recurring), leaving none before now.
-            let date = transactionsReversed.first?.day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: date)
-
-            startDate = calendar.date(from: dateComponents) ?? Date.now
-
-            showingDate = startDate
-        }
-    }
-}
-
-struct MonthStepperView: View {
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day)
-    ]) private var transactions: FetchedResults<Transaction>
-
-    @FetchRequest(sortDescriptors: [
-        SortDescriptor(\.day, order: .reverse)
-    ], predicate: NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)) private var transactionsReversed: FetchedResults<Transaction>
-
-    @Binding var showingDate: Date
-    var endDate: Date {
-        if transactions.isEmpty {
-            return Date.now
-        } else {
-            let calendar = Calendar(identifier: .gregorian)
-
-            let date = transactions[0].day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.month, .year], from: date)
-
-            return calendar.date(from: dateComponents) ?? Date.now
-        }
-    }
-
-    @State var startDate = Date.now
-
-    func dateString(_ month: Date) -> String {
-        CachedFormatter.date(template: "MMMyyyy").string(from: month)
-    }
-
-    func shifted(by months: Int) -> Date? {
-        guard let shifted = Calendar.current.date(byAdding: .month, value: months, to: showingDate) else { return nil }
-        guard months == 0 || (shifted >= endDate && shifted <= startDate) else { return nil }
-        return shifted
-    }
-
-    var body: some View {
-        GlassStepperCapsule(
-            accessibilityTitle: String(localized: "showing transactions in \(dateString(showingDate))"),
-            previousLabel: "Previous month",
-            nextLabel: "Next month"
-        ) { offset in
-            shifted(by: offset).map(dateString)
-        } onStep: { offset in
-            if let shifted = shifted(by: offset) {
-                showingDate = shifted
-            }
-        }
-        .onAppear {
-            let calendar = Calendar(identifier: .gregorian)
-
-            // Every transaction can be in the future (upcoming or recurring), leaving none before now.
-            let date = transactionsReversed.first?.day ?? Date.now
-
-            let dateComponents = calendar.dateComponents([.month, .year], from: date)
-
-            startDate = calendar.date(from: dateComponents) ?? Date.now
-
-            showingDate = startDate
-        }
     }
 }
 

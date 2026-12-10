@@ -19,6 +19,7 @@ The widget and the intent extensions compile the same store-loading code, but th
 - Crash reports, watchdog terminations, and app hangs: stack traces, OS and device model, app version, and the in-memory breadcrumb trail.
 - One sampled performance trace in about ten launches (app start and view-controller class names). No Core Data, file, or network spans.
 - Data-integrity breadcrumbs and captured events. Values are counts, booleans, file sizes, and short tokens such as `import` or `NSCocoaErrorDomain`. See the list below.
+- For app hangs, what the main thread was doing: run loop state and mode, the Core Data operation and entity, the calling file and function, CloudKit events in flight, app state, tab and memory footprint. See [Diagnosing hangs](#diagnosing-hangs).
 
 No Sentry user is set. `sendDefaultPii` is false, and scope persistence is off. `beforeSend` removes the user, the HTTP request, the device name, and identifier-like context fields. `beforeBreadcrumb` drops automatic breadcrumbs other than app, device, and view-controller lifecycle, and it drops those too when the message is not a class or lifecycle name. Their data is removed except `screen`, the view controller's class name, which is kept when it reads as one (letters, `.`, `_`, `<`, `>`, `:`, `-` and spaces), so a crash with no app frames still says which screen was open.
 
@@ -47,7 +48,7 @@ These are the captured messages, in addition to ordinary crashes:
 | After iCloud is current, the store plus what the person deleted since the newest backup is under half that backup (and at least 10 were in the backup) | Transaction count is far below the newest backup |
 | A CloudKit import or setup ends with that same kind of drop, and it was not a bulk delete in the same moment. The event names the two history authors that deleted the most transactions since the event began, as `deleter1`/`deleter2` with `deleter1Count`/`deleter2Count`. (Until 3.1.3 these were `author1` and `author1Deletes`, which Sentry's scrubber replaced with `[Filtered]` because the key contains "auth".) | CloudKit sync reduced the transaction count |
 | CloudKit setup fails and leaves the store out of the coordinator; the app opens it again without iCloud for the rest of the launch | Store reopened without iCloud after CloudKit setup removed it |
-| Store load, the pre-migration snapshot, a context save, a backup, a restore, or a CloudKit event fails, other than for the network or with 134400 or 134419 | The caught error, domain and code only. Partial CloudKit failures add their per-record codes as `partialCodes`. |
+| Store load, the pre-migration snapshot, a context save, a backup, a restore, or a CloudKit event fails, other than for the network, with 134400 or 134419, or only because iCloud is full or busy (CKError 25, 6, 7 or 23, alone or inside a partial failure; a full iCloud is reported as "iCloud uploads stalled") | The caught error, domain and code only. Partial CloudKit failures add their per-record codes as `partialCodes`. |
 | The store failed to open, then opened on the second attempt a second later | Persistent store loaded on the second attempt |
 | A fetch, count, or history read fails, and the screen or widget would have shown nothing | Reading data failed in `<Type.function>` (see below) |
 | Changes made on this device haven't reached iCloud: iCloud is full, exports have failed for a day for a reason other than the network, or nothing has been exported for three days | iCloud uploads stalled (`reason` is `quota`, `failing` or `silent`; see "Uploads that don't reach iCloud") |
@@ -57,12 +58,11 @@ These are the captured messages, in addition to ordinary crashes:
 | Transactions went missing and no backup on the device has them. The person is told and asked to contact support rather than delete the app. | Transactions went missing and no backup on this device has them |
 | The iCloud account signed in now is not the one the last mirrored launch saw. The store opens without CloudKit, so CloudKit can't remove what it mirrored for the old account. | iCloud account changed since the last launch; sync paused to keep this device's data |
 | Opening the store (account check, pre-migration copy, migration, load) took 10 seconds or more | Opening the store took over 10 seconds |
-| Online with mirroring on, and no import finished within a minute of launch or of returning to the foreground | No iCloud import finished within a minute while online |
 | A pre-migration copy couldn't be turned into a backup (tried again next launch) | Reading a pre-migration copy failed |
 
 Captured events carry these values in the `data_integrity` context. A CloudKit event's kind (setup, import or export) is `eventType` there, because Sentry treats a context's `type` key as the kind of context and showed it as `default`; breadcrumbs keep `type`. Only the first eligible CloudKit sync failure on each device and build becomes an event. Later failures remain breadcrumbs. The event carries the top-level domain and code in the `sync.error` tag and the phase in `sync.operation`. Its fingerprint includes the phase, domain and code, so these events group separately from native crashes. It includes `chain`, the domain and code of each error under it.
 
-Breadcrumbs (not their own issues) also cover: migration start and the pre-migration snapshot from the store copy kept before migrating (including `pre-migration snapshot made by SQLite after Core Data refused`, when Core Data's copy failed and SQLite's online backup made it instead), store load counts, iCloud sync preference changes, the legacy iCloud setting being carried over, CloudKit event start and finish, CSV import counts, backup written or skipped, restore started and finished, erase-all, and a bulk delete (a category, or 10 or more transactions). The pre-migration count is an integer read from the old store with migration disabled.
+Breadcrumbs (not their own issues) also cover: no import finished within a minute of launch or of returning to the foreground while online with mirroring on (an event until 3.2; iOS often runs no import when nothing changed, so it came from healthy devices), migration start and the pre-migration snapshot from the store copy kept before migrating (including `pre-migration snapshot made by SQLite after Core Data refused`, when Core Data's copy failed and SQLite's online backup made it instead), store load counts, iCloud sync preference changes, the legacy iCloud setting being carried over, CloudKit event start and finish, CSV import counts, backup written or skipped, restore started and finished, erase-all, and a bulk delete (a category, or 10 or more transactions). The pre-migration count is an integer read from the old store with migration disabled.
 
 An out-of-space backup failure leaves a breadcrumb and a message in Settings › Backups. Automatic attempts can retry after an hour, and Back Up Now can retry immediately.
 
@@ -71,6 +71,20 @@ On the first launch after updating from 2.1.3, which kept no count, `Store empti
 The empty-store and below-backup issues are sent once per app version so a launch loop cannot drain the quota. Counts that can't be read are left out of these checks rather than read as 0; a failed read used to look like every row was gone.
 
 Counting happens on a background context, and only around CloudKit imports and setup. Exports follow every save, and counting on the main thread for each one waited on the store while CloudKit held it.
+
+## Diagnosing hangs
+
+Many app hangs arrive with no app frames, only `main` (DIME-IOS-9, DIME-IOS-A), and most show the main thread asleep in its run loop. That's either the whole process paused by iOS or the main queue waiting behind something not on the stack. `HangWatchdog` (in `SentryBootstrap.swift`, app only) tells these apart. A thread of its own asks the main thread to answer every half second. A run loop observer notes when the main run loop goes to sleep and wakes. `MainThreadActivity` (in `DataIntegrityLog.swift`) notes each fetch, count and save on the main thread, the CloudKit events in flight and the tab on screen. It sends no events of its own.
+
+- `main thread stalled` (breadcrumb, after 1, 4, 10 and 30 seconds without an answer): `waitedMs`; `runLoop` `asleep` or `awake`, `runLoopUnchangedMs` and `runLoopMode` (a system mode name, which shows a nested or modal run loop); `paused`; `operation` (`fetch:Transaction`, `count:Category`, `save`, or `none`), `operationMs` and `site` (the calling file and function, such as `LogView.swift:body`); `cloudKit` (`import`, `export`, `setup`, joined with `+`, or `none`); `appState`; `screen` (the tab); `memoryMB`, the app's footprint.
+- `main thread recovered` (breadcrumb): `ms`, `paused`, `operation`.
+- `process paused` (breadcrumb): the watchdog's own thread was stopped for `ms`, so iOS paused the process. `mainAnswerPending`, `appState`.
+
+While a stall lasts, and for 10 seconds after it, the scope carries the tags `hang.runloop`, `hang.paused`, `hang.operation`, `hang.cloudkit`, `hang.appstate` and `hang.screen`. `beforeSend` sets them on every app hang event, with the stall in the `main_thread` context, and `hang.watchdog`: `seen`, or `none` when the watchdog noted no stall. A fatal hang is sent at the next launch, so the stall is also kept in the app's own defaults while it lasts and read back then. A fatal hang with `hang.watchdog:none` ended with the process paused or killed before the main thread had been unanswered for a second.
+
+A hang with no app frames besides `main` is grouped by `app-hang-without-app-frames`, its kind (`fatal`, `full`, `partial`), `paused` or the run loop's state, and the operation, rather than all under `dimeApp.$main`.
+
+To find out what a hang was doing, search by these tags: `hang.paused:true` hangs are iOS pausing the process; `hang.runloop:asleep hang.paused:false` is the main queue held up while the main thread waits; `hang.operation:fetch:Transaction` is a main-thread fetch.
 
 ## Uploads that don't reach iCloud
 
@@ -140,6 +154,10 @@ Before migrating, the app copies the store only when the volume has room for the
 A store that fails to load no longer crashes the app. The app retries after 0.5, 1, 2 and 4 seconds while it opens the store in the background (not when the device is out of space), and if that fails too it shows a screen that says the data is still on the device, with Try Again and Contact Support, and the error's domain and code. Nothing is changed or deleted. The app tries again by itself when the device is unlocked and when Dime returns to the foreground (`retrying a store that failed to open`, with `trigger`). `Persistent store failed to load` is sent once per launch for each domain and code, with `protectedData` saying whether the device's protected files were readable; repeats are breadcrumbs. DIME-IOS-2S (3.1 (8), NSCocoaErrorDomain 256 with the file present and space free) opened on a retry a second later on one iPhone and failed three taps of Try Again on another. If the failure is the device running out of storage (SQLite code 13, a file write out of space, or ENOSPC anywhere in the error chain), the screen says so and asks the person to free up space first. Only the app migrates the store: the widget and intents extensions open it without migration, so they can't race the app (the cause of `NSMigrationError` 134110 on the first launch after an update) or be stopped partway through by their memory limit. Until the app has migrated the file, an extension leaves it closed and its widgets show nothing; the app reloads them once the migration finishes.
 
 Sheet presentation breadcrumbs record fixed route names as SwiftUI requests sheet content, before it lays out the sheet. They contain no names or IDs from the selected record.
+
+## Tip jar
+
+The tip jar uses StoreKit 2 (`Product.purchase()`), so every tap ends in a result that is recorded. Breadcrumbs mark products loading (`loaded` and `requested` counts, or the error's domain and code), a purchase starting (`product`, `canMakePayments`), and it being cancelled, pending or completed (`source` is `purchase` or `updates`). A purchase that throws is captured as **Tip purchase failed**, and a transaction that fails Apple's verification as **Tip transaction failed verification**, each with the product id and the error's domain and code only. No price, Apple ID or receipt is sent.
 
 ## Uploading dSYMs
 

@@ -71,8 +71,8 @@ struct TransactionView: View {
             let becomesTransfer = kind == .transfer
 
             if becomesTransfer && !isTransfer {
-                // Transfers don't repeat, and go somewhere other than where they come from.
-                repeatType = 0
+                // A transfer goes somewhere other than where it comes from. It can repeat, such as saving
+                // towards a goal or paying off a debt every month.
                 if transferTo == nil || transferTo == account {
                     transferTo = defaultTransferDestination
                 }
@@ -106,10 +106,6 @@ struct TransactionView: View {
 
     @State var showingDatePicker = false
 
-    // toasts
-    @State var showToast = false
-    @State var toastTitle = ""
-    @State var toastImage = ""
 
     // shaking category error
 
@@ -164,6 +160,8 @@ struct TransactionView: View {
 
     @State var toDelete: Transaction?
     @State var deleteMode = false
+    /// Set when the delete is confirmed; the sheet closes, then deletes once it's gone.
+    @State private var deleteConfirmed = false
 
     let numberArray = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
 
@@ -335,7 +333,7 @@ struct TransactionView: View {
 
                             Spacer()
 
-                            if !isTemplate && !isTransfer {
+                            if !isTemplate {
                                 RecurringMenu(
                                     repeatType: $repeatType, repeatCoefficient: $repeatCoefficient,
                                     showPicker: $showPicker, accessibilityLabel: repeatButtonAccessibility)
@@ -344,11 +342,8 @@ struct TransactionView: View {
                     }
                     .frame(height: 44)
                     .frame(maxWidth: .infinity)
-                    .dataStatusRow()
                     .overlay {
-                        if showToast {
-                            GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-                        } else if kindOptions.count > 1 && usesVerticalBar {
+                        if kindOptions.count > 1 && usesVerticalBar {
                             // The Duo's sheet has room for every choice side by side.
                             GlassSegmentedPicker(selection: kindSelection, options: kindOptions, segmentPadding: kindOptions.count > 2 ? 12 : 16)
                         } else if kindOptions.count > 1 {
@@ -545,24 +540,23 @@ struct TransactionView: View {
                     isPresented: $deleteMode,
                     title: isTemplate ? "Delete Template?" : (toEdit?.isTransfer == true ? "Delete Transfer?" : "Delete Expense?"),
                     message: isTemplate ? "Transactions you've logged with it stay as they are." : (toEdit?.isTransfer == true ? "Both of its accounts lose it. This action cannot be undone." : "This action cannot be undone."),
-                    onDismiss: { toDelete = nil }
-                ) {
-                    withAnimation {
-                        if let editedTemplate {
-                            dataController.deleteQuickAddTemplate(editedTemplate)
-                        } else if let itemToDelete = toDelete {
-                            // Deletes both legs of a transfer.
-                            dataController.deleteTransaction(itemToDelete)
+                    onDismiss: {
+                        // One sheet at a time: this sheet only closes once the confirmation is gone, and the
+                        // delete waits for it to close (onDisappear). Closing both at once and deleting under them
+                        // left the edit sheet's presenter out of step, and it opened again, empty, then closed.
+                        if deleteConfirmed {
+                            dismiss()
+                        } else {
+                            toDelete = nil
                         }
                     }
-
-                    dismiss()
+                ) {
+                    deleteConfirmed = true
                 }
             }
         }
         .readsVerticalBar($usesVerticalBar)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .ignoresSafeArea(.keyboard, edges: .all)
         .frame(maxHeight: .infinity)
         .background(Color.PrimaryBackground)
@@ -570,12 +564,19 @@ struct TransactionView: View {
         .modifier(SwipeDownToDismiss(isLocked: hasUnsavedInput, isDragging: $isDismissDragging))
         .interactiveDismissDisabled(hasUnsavedInput)
         .modifier(TransactionSheetPresentation())
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
+        .onDisappear {
+            guard deleteConfirmed else { return }
+            deleteConfirmed = false
+
+            withAnimation {
+                if let editedTemplate {
+                    dataController.deleteQuickAddTemplate(editedTemplate)
+                } else if let itemToDelete = toDelete {
+                    // Deletes both legs of a transfer.
+                    dataController.deleteTransaction(itemToDelete)
                 }
             }
+            toDelete = nil
         }
         .onChange(of: income) { newValue in
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -598,6 +599,7 @@ struct TransactionView: View {
         .onAppear {
             #if DEBUG
             runScreenshotStep()
+            UITestProbe.transactionSheetAppeared()
             #endif
 
             DispatchQueue.main.async {
@@ -733,6 +735,12 @@ struct TransactionView: View {
             note = "Groceries"
         }
 
+        // `-entryRepeat monthly` shows a transfer or expense repeating every month.
+        if value(after: "-entryRepeat") == "monthly" {
+            repeatType = 3
+            repeatCoefficient = 1
+        }
+
         if value(after: "-entrySheet") == "account" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 accountPicker = isTransfer ? .to : .account
@@ -756,6 +764,11 @@ struct TransactionView: View {
     }
 
     var hasUnsavedInput: Bool {
+        // Once deleted, its fields read as empty, which would look like changes and lock the sheet while it closes.
+        if toEdit?.isGone == true || editedTemplate?.isGone == true {
+            return false
+        }
+
         if let editedTemplate {
             return price != editedTemplate.wrappedAmount
                 || note != editedTemplate.wrappedNote
@@ -834,10 +847,17 @@ struct TransactionView: View {
         }
     }
 
+    /// Whether saving makes a new payment to `debt`, or changes where, how much, in what or when an edited one pays:
+    /// the cases `saveTransfer` works the interest out for.
+    func paymentChanges(to debt: Account, currency: String) -> Bool {
+        guard let toEdit, toEdit.isTransfer, let payment = toEdit.income ? toEdit : toEdit.transferCounterpart else {
+            return true
+        }
+        return payment.account != debt || payment.amount != price || payment.currencyCode != currency || payment.date != date
+    }
+
     func showCalculatorError(_ failure: CalculatorExpression.Failure) {
-        toastImage = failure.systemImage
-        toastTitle = failure.title
-        showToast = true
+        Toasts.shared.showProblem(failure.title, systemImage: failure.systemImage)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
     }
 
@@ -1151,9 +1171,7 @@ struct TransactionView: View {
         }
 
         if price == 0 {
-            toastImage = "centsign.circle"
-            toastTitle = "Missing Amount"
-            showToast = true
+            Toasts.shared.showProblem("Missing Amount", systemImage: "centsign.circle")
             generator.notificationOccurred(.error)
             return
         }
@@ -1170,9 +1188,7 @@ struct TransactionView: View {
         }
 
         guard let saveContext = targetContext else {
-            toastImage = "trash"
-            toastTitle = isTemplate ? "Template Was Deleted" : "Expense Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem(isTemplate ? "Template Was Deleted" : "Expense Was Deleted", systemImage: "trash")
             generator.notificationOccurred(.error)
             return
         }
@@ -1189,18 +1205,14 @@ struct TransactionView: View {
                 transferTo = nil
             }
 
-            toastImage = AccountSymbol.outline
-            toastTitle = "Account Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem("Account Was Deleted", systemImage: AccountSymbol.outline)
             generator.notificationOccurred(.error)
             return
         }
 
         if !isTransfer, let chosen = category, chosen.isDeleted || chosen.managedObjectContext !== saveContext {
             category = nil
-            toastImage = "tray"
-            toastTitle = "Category Was Deleted"
-            showToast = true
+            Toasts.shared.showProblem("Category Was Deleted", systemImage: "tray")
             generator.notificationOccurred(.error)
             return
         }
@@ -1209,13 +1221,21 @@ struct TransactionView: View {
 
         if isTransfer {
             guard let destination = transferTo, destination != account else {
-                toastImage = "arrow.left.arrow.right"
-                toastTitle = "Pick Two Accounts"
-                showToast = true
+                Toasts.shared.showProblem("Pick Two Accounts", systemImage: "arrow.left.arrow.right")
                 generator.notificationOccurred(.error)
                 return
             }
 
+            // Interest is only worked out for a new payment, or an edit that changes the payment itself: a note edit
+            // on a debt whose history has no rate yet still saves.
+            if let debt = destination.account, debt.isDebt, debt.interestRate > 0,
+               paymentChanges(to: debt, currency: chosenCurrency),
+               !dataController.canPricePayment(to: debt, currency: chosenCurrency, on: date) {
+                dataController.refreshExchangeRates(force: true, including: [date])
+                Toasts.shared.showProblem(String(localized: "No exchange rate yet"), systemImage: "arrow.triangle.2.circlepath")
+                generator.notificationOccurred(.error)
+                return
+            }
             generator.notificationOccurred(.success)
 
             let edited = toEdit
@@ -1223,6 +1243,8 @@ struct TransactionView: View {
             let amount = price
             let transferDate = date
             let transferNote = note
+            let transferRepeatType = repeatType
+            let transferRepeatCoefficient = repeatCoefficient
 
             // Edits wait for the sheet to start closing, like other edits, so the list animates the change.
             DispatchQueue.main.asyncAfter(deadline: .now() + (edited == nil ? 0 : 0.3)) {
@@ -1232,7 +1254,7 @@ struct TransactionView: View {
                 }
 
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote)
+                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient)
                 }
             }
 
@@ -1341,7 +1363,11 @@ struct TransactionView: View {
         }
 
         transaction.account = account.account
-        AccountPreferences.record(account)
+
+        // Spending from a goal is now and then; the next entry still opens on the usual account.
+        if account.account?.isGoal != true {
+            AccountPreferences.record(account)
+        }
 
         transaction.amount = price
 
@@ -1455,6 +1481,22 @@ struct TransactionView: View {
         }
 
         _account = State(initialValue: AccountPreferences.lastUsed(among: DataController.shared.accounts()))
+        toEdit = nil
+        template = nil
+    }
+
+    /// Opens on a transfer, such as money going into a goal or a payment towards a debt.
+    init(transferFrom from: AccountChoice, to destination: AccountChoice) {
+        _isTransfer = State(initialValue: true)
+        _account = State(initialValue: from)
+        _transferTo = State(initialValue: destination)
+        toEdit = nil
+        template = nil
+    }
+
+    /// Opens on an expense in an account, such as spending from a goal or a new charge on a debt.
+    init(expenseIn choice: AccountChoice) {
+        _account = State(initialValue: choice)
         toEdit = nil
         template = nil
     }
@@ -2180,3 +2222,49 @@ struct ButtonView: View {
             .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 }
+
+#if DEBUG
+/// For UI tests launched with `-uiTestProbe`: counts the times a transaction sheet has appeared, which HomeView
+/// shows in a corner label, so a test can tell a sheet that opened again by itself from one that opened once.
+final class UITestProbe: ObservableObject {
+    static let shared = UITestProbe()
+    static let isEnabled = ProcessInfo.processInfo.arguments.contains("-uiTestProbe")
+
+    @Published private(set) var transactionSheetAppearances = 0
+    /// Taps a transaction row's tap gesture answered, so a test can tell a tap that never arrived from a sheet
+    /// that didn't open for it.
+    @Published private(set) var rowTaps = 0
+
+    static func transactionSheetAppeared() {
+        guard isEnabled else { return }
+        shared.transactionSheetAppearances += 1
+    }
+
+    static func rowTapped() {
+        guard isEnabled else { return }
+        shared.rowTaps += 1
+    }
+}
+
+struct UITestProbeLabel: View {
+    @ObservedObject private var probe = UITestProbe.shared
+    /// Whether the transaction sheet's item is set, where the label sits beside that sheet's presenter.
+    var editPending: Bool?
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Text(verbatim: "\(probe.transactionSheetAppearances)")
+                .accessibilityIdentifier("transactionSheetAppearances")
+            Text(verbatim: "\(probe.rowTaps)")
+                .accessibilityIdentifier("transactionRowTaps")
+            if let editPending {
+                Text(verbatim: editPending ? "set" : "none")
+                    .accessibilityIdentifier("transactionToEdit")
+            }
+        }
+        .font(.system(size: 9))
+        .foregroundColor(.secondary)
+        .allowsHitTesting(false)
+    }
+}
+#endif

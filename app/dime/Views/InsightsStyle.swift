@@ -29,10 +29,15 @@ struct InsightsFormatter {
     }
 
     func rounded(_ amount: Double) -> String {
+        layout.string(roundedNumber(amount))
+    }
+
+    /// The whole number, without the currency symbol.
+    func roundedNumber(_ amount: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
-        return layout.string(formatter.string(from: NSNumber(value: amount.rounded())) ?? "0")
+        return formatter.string(from: NSNumber(value: amount.rounded())) ?? "0"
     }
 
     /// Short enough for a chart label. Compact notation and the currency-symbol position follow the locale.
@@ -43,6 +48,16 @@ struct InsightsFormatter {
             ? magnitude.formatted(.number.notation(.compactName).precision(.fractionLength(magnitude < 10_000 ? 1 : 0)))
             : magnitude.formatted(.number.precision(.fractionLength(0)))
         return layout.string(number, sign: amount < 0 ? "-" : "")
+    }
+
+    /// A bar's amount: no currency symbol and three digits at most, "456", "1.23K", "12.3K" (the locale's own
+    /// compact form; English writes a capital K).
+    func bar(_ amount: Double) -> String {
+        let magnitude = abs(amount).rounded()
+        let number = magnitude >= 1000
+            ? magnitude.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)))
+            : magnitude.formatted(.number.precision(.fractionLength(0)))
+        return (amount < 0 ? "-" : "") + number
     }
 }
 
@@ -80,9 +95,10 @@ struct InsightsAmountText: View {
     var sign: String = ""
     let formatter: InsightsFormatter
     let font: Font
+    var colour: Color = .PrimaryText
 
     var body: some View {
-        formatter.layout.text(formatter.number(amount), sign: sign)
+        formatter.layout.text(formatter.number(amount), sign: sign, numberColour: colour)
             .font(font)
             .lineLimit(1)
             .minimumScaleFactor(0.6)

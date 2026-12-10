@@ -37,7 +37,7 @@ jobs:
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 80
     # Write access only so the screenshots can be pushed to the ci-screenshots branch and shown on the pull request.
     permissions:
       contents: write
@@ -124,8 +124,39 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             > xcodebuild.log 2>&1 || status=$?
           # Print a readable summary; the full log is uploaded if the job fails.
-          grep -E "error:|Test Suite|Test Case.*(passed|failed)|\*\* (BUILD|TEST)" xcodebuild.log || true
+          grep -E "error:|Test Suite|Test Case.*(passed|failed)|\*\* (BUILD|TEST)|UITEST " xcodebuild.log || true
           if [ "$status" -ne 0 ]; then tail -80 xcodebuild.log; fi
+          exit "$status"
+
+      - name: Run the UI tests on a regular iPhone
+        # The tests above ran on the first iPhone, usually the iPhone Duo, whose sheets lay out differently
+        # (a toolbar in a navigation stack). The UI tests run again on a regular iPhone.
+        # Its own time limit, so a stuck simulator fails this step and keeps the job's logs, rather than
+        # running the job out of time (which keeps none).
+        # Also when the tests above failed, to see both devices; not when the job was cancelled.
+        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
+        timeout-minutes: 25
+        run: |
+          # The first iPhone is done with; two booted simulators on one runner made booting this one take
+          # minutes and its UI queries time out. The screenshots step boots the first one again if it needs it.
+          xcrun simctl shutdown "$SIM_UDID" || true
+          xcrun simctl boot "$SIM_OTHER_UDID" || true
+          xcrun simctl bootstatus "$SIM_OTHER_UDID" -b
+          {
+            xcodebuild test-without-building \
+              -project "$PROJECT" \
+              -scheme "$SCHEME" \
+              -destination "id=$SIM_OTHER_UDID" \
+              -derivedDataPath "$DERIVED_DATA" \
+              -clonedSourcePackagesDirPath .spm \
+              -only-testing:dimeUITests \
+              -resultBundlePath UITestResults-iPhone.xcresult \
+              CODE_SIGNING_ALLOWED=NO 2>&1
+            echo "xcodebuild exited with $?"
+          } | tee xcodebuild-iphone.log | grep --line-buffered -E "error:|Test Suite|Test Case|\*\* (BUILD|TEST)|xcodebuild exited|UITEST " || true
+          status=$(sed -n 's/^xcodebuild exited with //p' xcodebuild-iphone.log | tail -1)
+          status=${status:-1}
+          if [ "$status" -ne 0 ]; then tail -80 xcodebuild-iphone.log; fi
           exit "$status"
 
       - name: Take the pull request's screenshots
@@ -135,6 +166,8 @@ jobs:
         # A manual run takes the ones its screenshots input lists instead.
         if: (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '```ci-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.screenshots != '')
         continue-on-error: true
+        # Leaves time for the steps after it to save whatever shots were taken.
+        timeout-minutes: 25
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           RUN_SHOTS: ${{ inputs.screenshots }}
@@ -241,4 +274,6 @@ jobs:
           path: |
             xcodebuild.log
             TestResults.xcresult
+            xcodebuild-iphone.log
+            UITestResults-iPhone.xcresult
           if-no-files-found: ignore

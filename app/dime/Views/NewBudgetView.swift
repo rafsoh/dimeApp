@@ -67,12 +67,9 @@ struct BrandNewBudgetView: View {
 
     /// Which accounts the budget counts. Only offered once there's an account besides Main.
     @State private var accountScope: AccountScope
-    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: Account.budgetablePredicate) private var accounts: FetchedResults<Account>
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
 
-    @State private var showToast = false
-    @State private var toastTitle = ""
-    @State private var toastImage = ""
     @State private var errorTokens: Set<BudgetSentenceToken> = []
     @State private var shake = false
 
@@ -104,8 +101,11 @@ struct BrandNewBudgetView: View {
         Calendar.current.date(byAdding: .year, value: -1, to: Date.now)!
     }
 
+    /// The keypad's box: the height the pad gives itself, so it fills the box and sits 20 under the bar's top and 15 over
+    /// its bottom like the other pickers. The last keyboard's height, used before, could be taller than the pad and left
+    /// it floating with extra space above and below.
     var editorHeight: CGFloat {
-        CGFloat(savedKeyboardHeight)
+        CGFloat(KeyboardHeightCache.padHeight(fallback: savedKeyboardHeight))
     }
 
     /// Small phones open the yearly calendar in a sheet instead of inline.
@@ -134,6 +134,7 @@ struct BrandNewBudgetView: View {
                 .padding(.horizontal, 20)
             }
             .budgetScrollBounceBasedOnSize()
+            .bottomEditorGlass(activeEditor != nil)
         }
         .tabHeader {
             header
@@ -158,16 +159,8 @@ struct BrandNewBudgetView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(Color.PrimaryBackground)
         .modifier(TransactionSheetPresentation())
-        .animation(.easeOut(duration: 0.2), value: showToast)
         .animation(editorAnimation, value: activeEditor)
         .animation(.easeInOut(duration: 0.2), value: timeFrame)
-        .onChange(of: showToast) { newValue in
-            if newValue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    showToast = false
-                }
-            }
-        }
         .diagnosedSheet("budgetStartDate", isPresented: $showStartDateSheet) {
             BudgetStartDateSheet(date: $chosenDayYear, range: oneYearAgo ... Date.now)
         }
@@ -220,12 +213,6 @@ struct BrandNewBudgetView: View {
             Spacer()
         }
         .frame(height: 44)
-        .dataStatusRow()
-        .overlay {
-            if showToast {
-                GlassToast(title: toastTitle, systemImage: toastImage, color: Color.AlertRed)
-            }
-        }
     }
 
     var primaryButton: some View {
@@ -812,9 +799,7 @@ struct BrandNewBudgetView: View {
 
     private func flagError(title: String, image: String, tokens: Set<BudgetSentenceToken>) {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
-        toastTitle = title
-        toastImage = image
-        showToast = true
+        Toasts.shared.showProblem(title, systemImage: image)
 
         withAnimation(.easeOut(duration: 0.2)) {
             errorTokens = tokens
@@ -1210,7 +1195,7 @@ struct BrandNewBudgetView: View {
 
 // MARK: - Sentence token
 
-private struct SentenceTokenButton: View {
+struct SentenceTokenButton: View {
     let text: String
     let font: Font
     let foreground: Color
@@ -1276,14 +1261,14 @@ private struct SentenceTokenButton: View {
 // MARK: - Wrapping sentence layout
 
 @available(iOS 16.0, *)
-private struct KeepWithNext: LayoutValueKey {
+struct KeepWithNext: LayoutValueKey {
     static let defaultValue = false
 }
 
 /// Lays out words and tokens like wrapping text. A subview marked `KeepWithNext` moves to the next line
 /// together with the following subview, so a lead word ("on", "every") never ends a line without its token.
 @available(iOS 16.0, *)
-private struct SentenceFlowLayout: Layout {
+struct SentenceFlowLayout: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
 
@@ -1429,7 +1414,7 @@ private struct BudgetAccountGrid: View {
     let onSelectAll: () -> Void
 
     @ObservedObject var dataController = DataController.shared
-    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: Account.budgetablePredicate) private var accounts: FetchedResults<Account>
     // Read so renaming Main, or changing its icon, redraws its tile.
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainSymbol = ""
@@ -1528,7 +1513,7 @@ private struct BudgetTileStrip<Content: View>: View {
 
 /// The start-day editor for monthly budgets: the days 1 to 28 as plain numerals, with one filled circle on the chosen day.
 /// It stops at the 28th because not every month has later days.
-private struct BudgetDayGrid: View {
+struct BudgetDayGrid: View {
     @Binding var selection: Int
     let title: (Int) -> String
     let onPick: () -> Void
@@ -1573,12 +1558,20 @@ private struct BudgetDayGrid: View {
     }
 }
 
-private struct BudgetStartDateSheet: View {
+/// A calendar in a sheet, for phones too small to show it under a sentence: a budget's start date, or a goal's deadline.
+struct BudgetStartDateSheet: View {
     @Binding var date: Date
     let range: ClosedRange<Date>
+    var title: LocalizedStringKey = "Start Date"
 
     @Environment(\.dismiss) var dismiss
     @State private var contentHeight: CGFloat = 0
+
+    init(date: Binding<Date>, range: ClosedRange<Date>, title: LocalizedStringKey = "Start Date") {
+        _date = date
+        self.range = range
+        self.title = title
+    }
 
     var body: some View {
         if #available(iOS 16.0, *) {
@@ -1624,7 +1617,7 @@ private struct BudgetStartDateSheet: View {
             }
             .frame(height: 44)
             .overlay {
-                CategoryEditorTitle(title: "Start Date")
+                CategoryEditorTitle(title: title)
             }
 
             GlassDatePicker(selection: $date, in: range) {
@@ -1663,7 +1656,7 @@ private struct BudgetStartDateSheetHeightKey: PreferenceKey {
     }
 }
 
-private extension View {
+extension View {
     @ViewBuilder func budgetScrollBounceBasedOnSize() -> some View {
         if #available(iOS 16.4, *) {
             scrollBounceBehavior(.basedOnSize)

@@ -290,6 +290,28 @@ extension BudgetSnapshot {
         status == .ended ? String(localized: "\(period.name) · ended") : period.toGo
     }
 
+    /// A category tile's line under its amount, with the word for the amount at its start: "left for 5 days",
+    /// "over · resets Monday", "under in November".
+    func tileSubtitle() -> Text {
+        switch status {
+        case .onTrack, .abovePace, .fresh:
+            return Text(leftFor)
+        case .nearLimit:
+            return strong(leftFor)
+        case .over:
+            return Text(String(localized: "over · resets \(period.resetText)"))
+        case .ended:
+            return Text(isOver ? String(localized: "over in \(period.name)") : String(localized: "under in \(period.name)"))
+        }
+    }
+
+    private var leftFor: String {
+        if period.type == 1 {
+            return period.hoursLeft == 1 ? String(localized: "left for 1 hour") : String(localized: "left for \(period.hoursLeft) hours")
+        }
+        return period.daysLeft == 1 ? String(localized: "left for 1 day") : String(localized: "left for \(period.daysLeft) days")
+    }
+
     func tileStatus() -> Text {
         switch status {
         case .onTrack, .abovePace:
@@ -462,6 +484,8 @@ struct BudgetMeter: View {
                         Rectangle()
                             .fill(segment.colour)
                             .frame(width: max(0, width * min(segment.share, 1) - (visible.count > 1 ? Self.gap : 0)))
+                            // In a widget's tinted style the fill takes the accent and the track stays faint.
+                            .widgetAccent()
                     }
                     Rectangle()
                         .fill(Color.PrimaryText.opacity(0.12))

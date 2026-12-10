@@ -67,6 +67,15 @@ private struct AccountRecord: Codable {
     var dateCreated: Date?
     /// Missing from backups made before accounts had icons; those guess one from their name.
     var symbol: String?
+    /// Goals and debts. All missing from backups made before them, which restore as everyday accounts.
+    var kind: Int16?
+    var targetAmount: Double?
+    var targetDate: Date?
+    var repeatsMonthly: Bool?
+    var startingBalance: Double?
+    var interestRate: Double?
+    var paymentAmount: Double?
+    var closedAt: Date?
 }
 
 private struct CategoryRecord: Codable {
@@ -96,6 +105,8 @@ private struct TransactionRecord: Codable {
     /// Nil for Main.
     var accountRef: String?
     var transferID: UUID?
+    /// The payment a debt's interest was logged with.
+    var splitID: UUID?
 
     // Matches transactions from versions that didn't assign ids. Leaves out the currency so backups
     // written before it existed still match.
@@ -222,7 +233,7 @@ struct BackupStore {
                 CategoryRecord(ref: Self.reference(for: $0), id: $0.id, name: $0.name, emoji: $0.emoji, colour: $0.colour, income: $0.income, order: $0.order, dateCreated: $0.dateCreated)
             },
             transactions: transactions.map {
-                TransactionRecord(id: $0.id, note: $0.note, amount: $0.amount, date: $0.date, day: $0.day, month: $0.month, income: $0.income, onceRecurring: $0.onceRecurring, recurringType: $0.recurringType, recurringCoefficient: $0.recurringCoefficient, categoryRef: $0.category.map(Self.reference(for:)), currencyCode: $0.currencyCode, accountRef: $0.account?.key, transferID: $0.transferID)
+                TransactionRecord(id: $0.id, note: $0.note, amount: $0.amount, date: $0.date, day: $0.day, month: $0.month, income: $0.income, onceRecurring: $0.onceRecurring, recurringType: $0.recurringType, recurringCoefficient: $0.recurringCoefficient, categoryRef: $0.category.map(Self.reference(for:)), currencyCode: $0.currencyCode, accountRef: $0.account?.key, transferID: $0.transferID, splitID: $0.splitID)
             },
             budgets: budgets.map {
                 BudgetRecord(id: $0.id, amount: $0.amount, dateCreated: $0.dateCreated, green: $0.green, startDate: $0.startDate, type: $0.type, categoryRef: $0.category.map(Self.reference(for:)), rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
@@ -234,7 +245,7 @@ struct BackupStore {
                 TemplateRecord(id: $0.id, amount: $0.amount, income: $0.income, note: $0.note, order: $0.order, recurringCoefficient: $0.recurringCoefficient, recurringType: $0.recurringType, categoryRef: $0.category.map(Self.reference(for:)), currencyCode: $0.currencyCode, accountRef: $0.account?.key)
             },
             accounts: accounts.map {
-                AccountRecord(ref: $0.key, id: $0.id, name: $0.name, order: $0.order, dateCreated: $0.dateCreated, symbol: $0.symbol)
+                AccountRecord(ref: $0.key, id: $0.id, name: $0.name, order: $0.order, dateCreated: $0.dateCreated, symbol: $0.symbol, kind: $0.kind, targetAmount: $0.targetAmount, targetDate: $0.targetDate, repeatsMonthly: $0.repeatsMonthly, startingBalance: $0.startingBalance, interestRate: $0.interestRate, paymentAmount: $0.paymentAmount, closedAt: $0.closedAt)
             },
             mainAccountName: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.nameKey),
             mainAccountSymbol: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.symbolKey)
@@ -318,6 +329,14 @@ struct BackupStore {
             account.name = record.name
             account.symbol = record.symbol ?? record.name.map(AccountIcons.guess(for:))
             account.dateCreated = record.dateCreated
+            account.kind = record.kind ?? AccountKind.everyday.rawValue
+            account.targetAmount = record.targetAmount ?? 0
+            account.targetDate = record.targetDate
+            account.repeatsMonthly = record.repeatsMonthly ?? false
+            account.startingBalance = record.startingBalance ?? 0
+            account.interestRate = record.interestRate ?? 0
+            account.paymentAmount = record.paymentAmount ?? 0
+            account.closedAt = record.closedAt
             // After the store's own accounts, in the backup's order.
             account.order = nextAccountOrder + record.order
             accountsByRef[record.ref] = account
@@ -400,6 +419,7 @@ struct BackupStore {
             transaction.category = record.categoryRef.flatMap { categoriesByRef[$0] }
             transaction.account = record.accountRef.flatMap { accountsByRef[$0] }
             transaction.transferID = record.transferID
+            transaction.splitID = record.splitID
             result.transactions += 1
         }
 
@@ -497,13 +517,9 @@ extension BackupStore {
     /// Settings › Backups can bring back what it holds. People updating from 2.1.3 have no other copy: Dime only
     /// started writing backups in 3.0. Returns nil when the copy has no transactions. Not on the main thread.
     func writeBackup(fromSnapshotAt snapshotURL: URL, createdAt date: Date, mainCurrency: String?) throws -> BackupSummary? {
-        let models = StoreSnapshot.modelVersions()
-        guard let model = StoreSnapshot.sourceModel(forStoreAt: snapshotURL, among: models) else {
-            throw StoreSnapshot.SnapshotError.unknownSourceModel
-        }
-
         // Read from a scratch copy, so the kept copy is never opened for writing, and a write-ahead-log file
-        // doesn't need its shared-memory file to be opened.
+        // doesn't need its shared-memory file to be opened. That includes reading its model: the metadata used
+        // to be read from the kept copy itself, which failed with no error to show for it (DIME-IOS-2J).
         let fileManager = FileManager.default
         let scratch = fileManager.temporaryDirectory.appendingPathComponent("snapshot-\(UUID().uuidString).sqlite")
         let suffixes = ["", "-wal", "-shm"]
@@ -513,11 +529,27 @@ extension BackupStore {
             }
         }
 
+        guard fileManager.fileExists(atPath: snapshotURL.path) else {
+            throw StoreSnapshot.SnapshotError.missingFile
+        }
+
+        // An empty file holds nothing to recover. Left by a copy that never got written, it used to fail to read
+        // at every update (NSCocoaErrorDomain 134000 with 0 KB, DIME-IOS-6G), so it's read as a copy with no transactions.
+        if Self.isEmptyFile(snapshotURL), Self.isEmptyFile(URL(fileURLWithPath: snapshotURL.path + "-wal")) {
+            return nil
+        }
+
         for suffix in suffixes {
             let source = URL(fileURLWithPath: snapshotURL.path + suffix)
             if fileManager.fileExists(atPath: source.path) {
                 try fileManager.copyItem(at: source, to: URL(fileURLWithPath: scratch.path + suffix))
             }
+        }
+
+        // Thrown as is, so a report says why the copy can't be read rather than only that no model matched.
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(ofType: NSSQLiteStoreType, at: scratch)
+        guard let model = StoreSnapshot.modelVersions().first(where: { $0.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata) }) else {
+            throw StoreSnapshot.SnapshotError.unknownSourceModel
         }
 
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
@@ -546,6 +578,11 @@ extension BackupStore {
         }
 
         return try write(file, transactionCount: file.transactions.count, at: date)
+    }
+
+    /// No file, or one with no bytes.
+    private static func isEmptyFile(_ url: URL) -> Bool {
+        (((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0) == 0
     }
 
     fileprivate func write(_ file: BackupFile, transactionCount: Int, at date: Date) throws -> BackupSummary {
@@ -663,6 +700,10 @@ final class BackupManager: ObservableObject {
     private static let importedSnapshotsKey = "backups.importedSnapshots"
     /// File names of the backups written from those copies.
     private static let copyBackupsKey = "backups.fromPreMigrationCopies"
+    /// Failed reads of a copy, by file name, as "<build>:<count>". A copy that keeps failing is left alone for the
+    /// rest of that build rather than read again at every launch; the next build tries it afresh.
+    private static let snapshotFailuresKey = "backups.snapshotImportFailures"
+    private static let snapshotAttemptsPerBuild = 3
 
     private let dataController: DataController
     private let store: BackupStore
@@ -775,33 +816,51 @@ final class BackupManager: ObservableObject {
         }
     }
 
-    /// The copy kept before an update has far more transactions than the store. DIME-IOS-2G: on the first launch of
-    /// 3.1 (8), CloudKit setup with no iCloud account emptied stores of 920 and 179 transactions seconds after
-    /// their copies were made. A backup written after such a loss is newer and small, so the newest backup alone
-    /// never shows it.
+    /// The copy kept before the latest update has far more transactions than the store. DIME-IOS-2G: on the first
+    /// launch of 3.1 (8), CloudKit setup with no iCloud account emptied stores of 920 and 179 transactions seconds
+    /// after their copies were made. A backup written after such a loss is newer and small, so the newest backup
+    /// alone never shows it.
+    ///
+    /// Only the newest copy counts. The fullest of every copy ever kept compared today's store with one from
+    /// updates ago, and what the person deleted since was read as missing: on 3.2, devices whose 3.2 copy matched
+    /// their store (28 of 28) were told it was far below a 2.x copy of 2,010 (DIME-IOS-6A).
     private func offerPreMigrationCopy(currentCount: Int, backups: [BackupSummary]) {
         let fromCopies = Set(defaults?.stringArray(forKey: Self.copyBackupsKey) ?? [])
         let handled = defaults?.string(forKey: Self.handledBackupKey)
         let lastBulkDeletion = defaults?.object(forKey: DataController.lastBulkDeletionKey) as? Date
 
-        let copies = backups.filter { backup in
-            fromCopies.contains(backup.url.lastPathComponent) && backup.url.lastPathComponent != handled
-                && !(lastBulkDeletion.map { $0 > backup.createdAt } ?? false)
+        guard let copy = Self.newestPreMigrationCopy(in: backups, fromCopies: fromCopies),
+              copy.url.lastPathComponent != handled,
+              !(lastBulkDeletion.map { $0 > copy.createdAt } ?? false)
+        else {
+            return
         }
 
-        guard let copy = copies.max(by: { $0.transactionCount < $1.transactionCount }),
-              BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount, backupTransactionCount: copy.transactionCount)
-        else {
+        // What the person deleted on this device since the copy isn't missing. The counter started with 3.2.1, so
+        // when the copy is also the newest backup, the deletes since that backup are a floor.
+        var deletedSinceCopy = defaults?.integer(forKey: DataController.deletedSinceCopyKey) ?? 0
+        if copy == backups.first {
+            deletedSinceCopy = max(deletedSinceCopy, defaults?.integer(forKey: DataController.deletedSinceBackupKey) ?? 0)
+        }
+
+        guard BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount + deletedSinceCopy, backupTransactionCount: copy.transactionCount) else {
             return
         }
 
         DataIntegrityLog.captureOnce(
             key: "below-pre-migration-copy",
             message: "Transaction count is far below the copy kept before an update",
-            numbers: ["transactions": currentCount, "copyTransactions": copy.transactionCount, "backups": backups.count],
+            numbers: ["transactions": currentCount, "copyTransactions": copy.transactionCount, "backups": backups.count, "deletedSinceCopy": deletedSinceCopy],
             flags: ["cloudKit": dataController.isCloudKitSyncEnabled]
         )
         suggestedRestore = SuggestedRestore(backup: copy, currentTransactionCount: currentCount)
+    }
+
+    /// The backup made from the copy kept before the latest update, when there is one.
+    static func newestPreMigrationCopy(in backups: [BackupSummary], fromCopies: Set<String>) -> BackupSummary? {
+        backups
+            .filter { fromCopies.contains($0.url.lastPathComponent) }
+            .max { $0.createdAt < $1.createdAt }
     }
 
     /// The store saw transactions go (at load, in a sync, or while not synced) and the newest backup doesn't cover
@@ -860,8 +919,21 @@ final class BackupManager: ObservableObject {
             return
         }
 
+        #if os(iOS)
+        // Launched in the background while the iPhone is locked (a sync push, say), the copies can't be read.
+        // That isn't a failure, so wait for a launch that can.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            return
+        }
+        #endif
+
         let imported = Set(defaults?.stringArray(forKey: Self.importedSnapshotsKey) ?? [])
-        let pending = StoreSnapshot.list(in: StoreSnapshot.directory(forStoreAt: storeURL)).filter { !imported.contains($0.lastPathComponent) }
+        let build = Self.currentBuild
+        let failures = defaults?.dictionary(forKey: Self.snapshotFailuresKey) as? [String: String] ?? [:]
+        let pending = StoreSnapshot.list(in: StoreSnapshot.directory(forStoreAt: storeURL)).filter {
+            !imported.contains($0.lastPathComponent)
+                && Self.failedAttempts(failures[$0.lastPathComponent], build: build) < Self.snapshotAttemptsPerBuild
+        }
 
         guard !pending.isEmpty else {
             return
@@ -871,6 +943,7 @@ final class BackupManager: ObservableObject {
 
         DispatchQueue.global(qos: .utility).async { [store] in
             var done: [String] = []
+            var failed: [String] = []
             var written: [BackupSummary] = []
 
             for snapshot in pending {
@@ -881,10 +954,18 @@ final class BackupManager: ObservableObject {
                         }
                         done.append(snapshot.lastPathComponent)
                     } catch {
-                        // Tried again at the next launch; reported once per version.
+                        failed.append(snapshot.lastPathComponent)
+                        // Tried again at the next launch, a few times per build; reported once per version.
+                        let wal = URL(fileURLWithPath: snapshot.path + "-wal")
                         DataIntegrityLog.captureOnce(
                             key: "snapshot-import-failed",
                             message: "Reading a pre-migration copy failed",
+                            numbers: [
+                                "kilobytes": Self.fileSize(of: snapshot) / 1024,
+                                "walKilobytes": Self.fileSize(of: wal) / 1024,
+                                "copies": pending.count,
+                                "modelVersions": StoreSnapshot.modelVersions().count
+                            ],
                             chainOf: error
                         )
                     }
@@ -892,9 +973,21 @@ final class BackupManager: ObservableObject {
             }
 
             DispatchQueue.main.async {
+                var failures = self.defaults?.dictionary(forKey: Self.snapshotFailuresKey) as? [String: String] ?? [:]
+                for name in failed {
+                    failures[name] = "\(build):\(Self.failedAttempts(failures[name], build: build) + 1)"
+                }
+                for name in done {
+                    failures[name] = nil
+                }
+                self.defaults?.set(failures, forKey: Self.snapshotFailuresKey)
                 self.defaults?.set(Array(imported.union(done)), forKey: Self.importedSnapshotsKey)
                 let copyBackups = Set(self.defaults?.stringArray(forKey: Self.copyBackupsKey) ?? []).union(written.map(\.url.lastPathComponent))
                 self.defaults?.set(Array(copyBackups), forKey: Self.copyBackupsKey)
+                if !written.isEmpty {
+                    // The newest copy now leaves out what was deleted before it.
+                    self.defaults?.set(0, forKey: DataController.deletedSinceCopyKey)
+                }
                 DataIntegrityLog.breadcrumb(
                     "pre-migration copies read",
                     numbers: ["copies": pending.count, "backups": written.count, "mostTransactions": written.map(\.transactionCount).max() ?? 0],
@@ -907,6 +1000,24 @@ final class BackupManager: ObservableObject {
                 }
             }
         }
+    }
+
+    private static var currentBuild: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "?")+\(info?["CFBundleVersion"] as? String ?? "?")"
+    }
+
+    /// Failed reads recorded in `build`, from an entry written as "<build>:<count>". An entry from another build counts as none.
+    static func failedAttempts(_ entry: String?, build: String) -> Int {
+        guard let entry, let separator = entry.lastIndex(of: ":"), entry[..<separator] == build else {
+            return 0
+        }
+
+        return Int(entry[entry.index(after: separator)...]) ?? 0
+    }
+
+    private static func fileSize(of url: URL) -> Int {
+        ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
     }
 
     /// From the copy's name, Main-<seconds>.sqlite, or else the file's creation date.
