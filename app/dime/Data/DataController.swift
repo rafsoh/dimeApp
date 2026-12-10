@@ -596,6 +596,8 @@ class DataController: ObservableObject {
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
     static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
+    /// Transactions the person deleted on this device since the newest pre-migration copy was read into a backup.
+    static let deletedSinceCopyKey = "integrity.transactionsDeletedSinceCopy"
     private static let transactionsAtLastLoadKey = "integrity.transactionsAtLastLoad"
     private static let deletedSinceLastLoadKey = "integrity.transactionsDeletedSinceLastLoad"
 
@@ -1949,7 +1951,7 @@ class DataController: ObservableObject {
         // Deletes made here, one at a time or many, so the integrity checks don't read them as data loss
         // (DIME-IOS-G was someone deleting ten transactions by hand).
         if deletedTransactions > 0, let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime") {
-            for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey] {
+            for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey, Self.deletedSinceCopyKey] {
                 defaults.set(defaults.integer(forKey: key) + deletedTransactions, forKey: key)
             }
         }
@@ -6037,10 +6039,48 @@ extension DataController {
     /// and its context kept the values it had read, while the app changed them: a widget's net total stayed
     /// wrong after entries were added or edited, until the extension happened to be stopped (support, Dec 3).
     func refreshRecordsForWidget() {
+        openStoreMigratedSinceLaunch()
+
         let context = container.viewContext
         context.performAndWait {
             context.stalenessInterval = 0
             context.refreshAllObjects()
+        }
+    }
+
+    /// In a widget: opens the store when it couldn't be opened earlier in this process because the app hadn't
+    /// migrated it yet. A widget started at the same moment as the app after an update found the file waiting for
+    /// its migration, and iOS keeps a widget's process for a long time, so every timeline it built afterwards, the
+    /// one the app asks for once it has migrated included, read an empty store: widgets that "stopped syncing" after
+    /// updating, with no transactions and no Log button, until the process was ended. Nothing is written here.
+    func openStoreMigratedSinceLaunch() {
+        guard isAppExtension, !isStoreLoaded, storeActivity == .ready,
+              let storeURL = container.persistentStoreDescriptions.first?.url, storeURL.path != "/dev/null",
+              !StoreSnapshot.needsMigration(storeAt: storeURL, to: container.managedObjectModel)
+        else {
+            return
+        }
+
+        let open = {
+            // Another timeline may have opened it while this one waited.
+            guard !self.isStoreLoaded else {
+                return
+            }
+
+            if let error = self.loadStore() {
+                self.storeFailedToLoad(error)
+                return
+            }
+
+            DataIntegrityLog.breadcrumb("store opened after the app migrated it", persist: true)
+            self.storeLoadFailure = nil
+        }
+
+        // State here is read and written on the main thread. Timelines are built on a queue of WidgetKit's.
+        if Thread.isMainThread {
+            open()
+        } else {
+            DispatchQueue.main.sync(execute: open)
         }
     }
 

@@ -533,6 +533,12 @@ extension BackupStore {
             throw StoreSnapshot.SnapshotError.missingFile
         }
 
+        // An empty file holds nothing to recover. Left by a copy that never got written, it used to fail to read
+        // at every update (NSCocoaErrorDomain 134000 with 0 KB, DIME-IOS-6G), so it's read as a copy with no transactions.
+        if Self.isEmptyFile(snapshotURL), Self.isEmptyFile(URL(fileURLWithPath: snapshotURL.path + "-wal")) {
+            return nil
+        }
+
         for suffix in suffixes {
             let source = URL(fileURLWithPath: snapshotURL.path + suffix)
             if fileManager.fileExists(atPath: source.path) {
@@ -572,6 +578,11 @@ extension BackupStore {
         }
 
         return try write(file, transactionCount: file.transactions.count, at: date)
+    }
+
+    /// No file, or one with no bytes.
+    private static func isEmptyFile(_ url: URL) -> Bool {
+        (((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0) == 0
     }
 
     fileprivate func write(_ file: BackupFile, transactionCount: Int, at date: Date) throws -> BackupSummary {
@@ -805,33 +816,51 @@ final class BackupManager: ObservableObject {
         }
     }
 
-    /// The copy kept before an update has far more transactions than the store. DIME-IOS-2G: on the first launch of
-    /// 3.1 (8), CloudKit setup with no iCloud account emptied stores of 920 and 179 transactions seconds after
-    /// their copies were made. A backup written after such a loss is newer and small, so the newest backup alone
-    /// never shows it.
+    /// The copy kept before the latest update has far more transactions than the store. DIME-IOS-2G: on the first
+    /// launch of 3.1 (8), CloudKit setup with no iCloud account emptied stores of 920 and 179 transactions seconds
+    /// after their copies were made. A backup written after such a loss is newer and small, so the newest backup
+    /// alone never shows it.
+    ///
+    /// Only the newest copy counts. The fullest of every copy ever kept compared today's store with one from
+    /// updates ago, and what the person deleted since was read as missing: on 3.2, devices whose 3.2 copy matched
+    /// their store (28 of 28) were told it was far below a 2.x copy of 2,010 (DIME-IOS-6A).
     private func offerPreMigrationCopy(currentCount: Int, backups: [BackupSummary]) {
         let fromCopies = Set(defaults?.stringArray(forKey: Self.copyBackupsKey) ?? [])
         let handled = defaults?.string(forKey: Self.handledBackupKey)
         let lastBulkDeletion = defaults?.object(forKey: DataController.lastBulkDeletionKey) as? Date
 
-        let copies = backups.filter { backup in
-            fromCopies.contains(backup.url.lastPathComponent) && backup.url.lastPathComponent != handled
-                && !(lastBulkDeletion.map { $0 > backup.createdAt } ?? false)
+        guard let copy = Self.newestPreMigrationCopy(in: backups, fromCopies: fromCopies),
+              copy.url.lastPathComponent != handled,
+              !(lastBulkDeletion.map { $0 > copy.createdAt } ?? false)
+        else {
+            return
         }
 
-        guard let copy = copies.max(by: { $0.transactionCount < $1.transactionCount }),
-              BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount, backupTransactionCount: copy.transactionCount)
-        else {
+        // What the person deleted on this device since the copy isn't missing. The counter started with 3.2.1, so
+        // when the copy is also the newest backup, the deletes since that backup are a floor.
+        var deletedSinceCopy = defaults?.integer(forKey: DataController.deletedSinceCopyKey) ?? 0
+        if copy == backups.first {
+            deletedSinceCopy = max(deletedSinceCopy, defaults?.integer(forKey: DataController.deletedSinceBackupKey) ?? 0)
+        }
+
+        guard BackupStore.looksLikeDataLoss(currentTransactionCount: currentCount + deletedSinceCopy, backupTransactionCount: copy.transactionCount) else {
             return
         }
 
         DataIntegrityLog.captureOnce(
             key: "below-pre-migration-copy",
             message: "Transaction count is far below the copy kept before an update",
-            numbers: ["transactions": currentCount, "copyTransactions": copy.transactionCount, "backups": backups.count],
+            numbers: ["transactions": currentCount, "copyTransactions": copy.transactionCount, "backups": backups.count, "deletedSinceCopy": deletedSinceCopy],
             flags: ["cloudKit": dataController.isCloudKitSyncEnabled]
         )
         suggestedRestore = SuggestedRestore(backup: copy, currentTransactionCount: currentCount)
+    }
+
+    /// The backup made from the copy kept before the latest update, when there is one.
+    static func newestPreMigrationCopy(in backups: [BackupSummary], fromCopies: Set<String>) -> BackupSummary? {
+        backups
+            .filter { fromCopies.contains($0.url.lastPathComponent) }
+            .max { $0.createdAt < $1.createdAt }
     }
 
     /// The store saw transactions go (at load, in a sync, or while not synced) and the newest backup doesn't cover
@@ -955,6 +984,10 @@ final class BackupManager: ObservableObject {
                 self.defaults?.set(Array(imported.union(done)), forKey: Self.importedSnapshotsKey)
                 let copyBackups = Set(self.defaults?.stringArray(forKey: Self.copyBackupsKey) ?? []).union(written.map(\.url.lastPathComponent))
                 self.defaults?.set(Array(copyBackups), forKey: Self.copyBackupsKey)
+                if !written.isEmpty {
+                    // The newest copy now leaves out what was deleted before it.
+                    self.defaults?.set(0, forKey: DataController.deletedSinceCopyKey)
+                }
                 DataIntegrityLog.breadcrumb(
                     "pre-migration copies read",
                     numbers: ["copies": pending.count, "backups": written.count, "mostTransactions": written.map(\.transactionCount).max() ?? 0],

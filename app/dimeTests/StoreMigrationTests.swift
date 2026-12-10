@@ -190,6 +190,28 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    // An empty file left where a copy should be has nothing to recover, so it isn't a failed read (DIME-IOS-6G).
+    func testAnEmptyPreMigrationCopyIsReadAsHoldingNothing() throws {
+        let backups = BackupStore(directory: directory.appendingPathComponent("EmptyFileBackups", isDirectory: true))
+        let snapshot = directory.appendingPathComponent("Main-1700000002.sqlite")
+        try Data().write(to: snapshot)
+
+        XCTAssertNil(try backups.writeBackup(fromSnapshotAt: snapshot, createdAt: .now, mainCurrency: nil))
+        XCTAssertTrue(backups.list().isEmpty)
+    }
+
+    // The copy kept before the latest update is the one compared, not the fullest of every update (DIME-IOS-6A).
+    func testTheNewestPreMigrationCopyIsTheOneCompared() {
+        let folder = directory.appendingPathComponent("Copies", isDirectory: true)
+        let old = BackupSummary(url: folder.appendingPathComponent("backup-1600000000-2010.json"), createdAt: Date(timeIntervalSince1970: 1_600_000_000), transactionCount: 2010)
+        let newest = BackupSummary(url: folder.appendingPathComponent("backup-1700000000-28.json"), createdAt: Date(timeIntervalSince1970: 1_700_000_000), transactionCount: 28)
+        let regular = BackupSummary(url: folder.appendingPathComponent("backup-1800000000-28.json"), createdAt: Date(timeIntervalSince1970: 1_800_000_000), transactionCount: 28)
+        let copies: Set<String> = [old.url.lastPathComponent, newest.url.lastPathComponent]
+
+        XCTAssertEqual(BackupManager.newestPreMigrationCopy(in: [regular, newest, old], fromCopies: copies), newest)
+        XCTAssertNil(BackupManager.newestPreMigrationCopy(in: [regular], fromCopies: copies))
+    }
+
     func testFailedCopyReadsCountOnlyForTheirBuild() {
         XCTAssertEqual(BackupManager.failedAttempts(nil, build: "3.1.4+23"), 0)
         XCTAssertEqual(BackupManager.failedAttempts("3.1.4+23:2", build: "3.1.4+23"), 2)
