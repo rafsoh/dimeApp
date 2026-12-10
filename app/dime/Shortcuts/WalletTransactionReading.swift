@@ -39,6 +39,17 @@ struct WalletTransactionReading: Equatable {
         self.init(amount: number.value, isRefund: number.negative, currencyCode: currencyCode)
     }
 
+    /// Whether Wallet handed over no amount at all: blank text, or a zero such as "$0.00". Text with no digits
+    /// in it, such as "Amount", is a setup mistake instead.
+    static func isMissingAmount(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return true
+        }
+
+        return number(in: trimmed, fractionDigits: nil)?.value == 0
+    }
+
     // MARK: Currency
 
     /// Symbols that name a single currency. "$", "¥", "kr" and "R" are left out: several currencies use them.

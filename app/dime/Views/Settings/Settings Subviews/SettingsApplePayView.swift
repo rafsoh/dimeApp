@@ -38,20 +38,38 @@ struct SettingsApplePayView: View {
             SettingsSectionHeader("Set It Up")
 
             VStack(spacing: 12) {
-                ApplePayStep(number: 1, title: "Open the Automation tab", text: "In the Shortcuts app, go to Automation and tap +.") {
-                    AutomationTabMock()
-                }
+                if let link = ApplePayShortcut.link {
+                    ApplePayStep(number: 1, title: "Add Dime's shortcut", text: "It has the payment's details connected already, so there's nothing to wire up.") {
+                        AddShortcutMock(link: link)
+                    }
 
-                ApplePayStep(number: 2, title: "Choose Transaction", text: "Pick the cards to watch, choose Run Immediately, then tap Next.") {
-                    TransactionTriggerMock()
-                }
+                    ApplePayStep(number: 2, title: "Start a Transaction automation", text: "In Shortcuts, open Automation, tap +, then choose Transaction.") {
+                        StartAutomationMock()
+                    }
 
-                ApplePayStep(number: 3, title: "Add Dime's action", text: "Tap New Blank Automation, search for Dime, and add Log Apple Pay Transaction.") {
-                    AddActionMock()
-                }
+                    ApplePayStep(number: 3, title: "Run it without asking", text: "Keep any of your cards, or pick some. Choose Run Immediately, then tap Next.") {
+                        RunImmediatelyMock()
+                    }
 
-                ApplePayStep(number: 4, title: "Connect the details", text: "Tap Amount and choose Shortcut Input, then tap it again and pick Amount. Do the same for Merchant and Card.") {
-                    ConnectDetailsMock()
+                    ApplePayStep(number: 4, title: "Pick Dime's shortcut", text: "Under My Shortcuts, choose Log Apple Pay in Dime.") {
+                        PickShortcutMock()
+                    }
+                } else {
+                    ApplePayStep(number: 1, title: "Start a Transaction automation", text: "In Shortcuts, open Automation, tap +, then choose Transaction.") {
+                        StartAutomationMock()
+                    }
+
+                    ApplePayStep(number: 2, title: "Run it without asking", text: "Keep any of your cards, or pick some. Choose Run Immediately, then tap Next.") {
+                        RunImmediatelyMock()
+                    }
+
+                    ApplePayStep(number: 3, title: "Add Dime's action", text: "Tap New Blank Automation, search for Dime, and add Log Apple Pay Transaction.") {
+                        AddActionMock()
+                    }
+
+                    ApplePayStep(number: 4, title: "Connect the details", text: "Tap Amount and choose Shortcut Input, then tap it again and pick Amount. Do the same for Merchant and Card.") {
+                        ConnectDetailsMock()
+                    }
                 }
 
                 ApplePayStep(number: 5, title: "Pay as usual", text: "From now on, each Apple Pay payment lands in Dime a moment later, with the merchant as its note.") {
@@ -245,7 +263,17 @@ private extension View {
 // MARK: - Mock pieces
 
 private enum MockMetrics {
-    static let height: CGFloat = 200
+    static let height: CGFloat = 220
+}
+
+/// Dime's ready-made shortcut for the automation: Log Apple Pay Transaction with the Shortcut Input's Amount,
+/// Merchant and Card or Pass connected. Until its iCloud link is set, the guide shows how to add the action by hand.
+enum ApplePayShortcut {
+    /// The shortcut's name, as shared. Not translated: it's the name the shortcut keeps once added.
+    static let name = "Log Apple Pay in Dime"
+
+    /// The shortcut's iCloud link, https://www.icloud.com/shortcuts/…
+    static let link: URL? = nil
 }
 
 /// A cut-out of an iPhone screen in the system's colours, as the Shortcuts app draws them.
@@ -491,165 +519,307 @@ private struct ApplePayHero: View {
     }
 }
 
-// MARK: - Step 1
 
-/// Shortcuts' tabs: Automation is picked, then +.
+// MARK: - Shortcuts chrome
+
+/// Pieces of the Shortcuts app as iOS 26 draws it: Liquid Glass buttons and tab bar floating over inset lists with
+/// large corners. Older systems get the same shapes, filled.
 @available(iOS 17.0, *)
-private struct AutomationTabMock: View {
-    var body: some View {
-        MockLoop(durations: [1.0, 1.2, 1.4, 1.4]) { phase in
-            MockScreen {
-                VStack(spacing: 0) {
-                    HStack {
-                        Text(phase >= 2 ? LocalizedStringKey("Automation") : LocalizedStringKey("Shortcuts"))
-                            .font(.system(size: 22, weight: .bold))
-                            .foregroundColor(.primary)
-                            .contentTransition(.opacity)
-
-                        Spacer()
-
-                        Image(systemName: "plus")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(Color(uiColor: .systemBlue))
-                            .frame(width: 32, height: 32)
-                            .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
-                            .opacity(phase >= 2 ? 1 : 0)
-                            .touched(phase == 2)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 14)
-
-                    Group {
-                        if phase >= 3 {
-                            VStack(spacing: 6) {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 18, weight: .semibold))
-                                    .foregroundColor(Color(uiColor: .systemBlue))
-                                Text("New Automation")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundColor(.primary)
-                            }
-                            .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        } else {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                                ForEach(0 ..< 4, id: \.self) { index in
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill([Color(uiColor: .systemOrange), Color(uiColor: .systemTeal), Color(uiColor: .systemPink), Color(uiColor: .systemIndigo)][index].opacity(phase >= 2 ? 0 : 0.8))
-                                        .frame(height: 34)
-                                }
-                            }
-                            .padding(.horizontal, 14)
-                            .transition(.opacity)
-                        }
-                    }
-                    .frame(maxHeight: .infinity)
-
-                    tabBar(phase)
-                }
-            }
-        }
-    }
-
-    private func tabBar(_ phase: Int) -> some View {
-        HStack(spacing: 0) {
-            tab("square.stack.fill", "Shortcuts", selected: phase < 2)
-            tab("checkmark.circle.fill", "Automation", selected: phase >= 2)
-                .touched(phase == 1)
-            tab("square.grid.2x2.fill", "Gallery", selected: false)
-        }
-        .padding(.vertical, 8)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-    }
-
-    private func tab(_ symbol: String, _ title: LocalizedStringKey, selected: Bool) -> some View {
-        VStack(spacing: 2) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-            Text(title)
-                .font(.system(size: 9, weight: .medium))
-        }
-        .foregroundColor(selected ? Color(uiColor: .systemBlue) : .secondary)
-        .frame(maxWidth: .infinity)
+private extension View {
+    func mockGlass<S: Shape>(in shape: S) -> some View {
+        glassBackground(in: shape, interactive: false, fallback: Color(uiColor: .secondarySystemGroupedBackground))
     }
 }
 
-// MARK: - Step 2
-
-/// The Transaction trigger is picked, its cards shown, and Run Immediately chosen.
+/// A round toolbar button, such as + or Back.
 @available(iOS 17.0, *)
-private struct TransactionTriggerMock: View {
+private struct MockGlassCircle: View {
+    let symbol: String
+    var tint: Color = .primary
+
     var body: some View {
-        MockLoop(durations: [1.0, 1.0, 1.0, 1.2, 1.0, 1.4]) { phase in
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundColor(tint)
+            .frame(width: 32, height: 32)
+            .mockGlass(in: Circle())
+    }
+}
+
+/// An inset grouped section, as Shortcuts' lists draw them.
+@available(iOS 17.0, *)
+private struct MockSection<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0, content: content)
+            .background(Color(uiColor: .secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+/// A row's divider, inset past its icon.
+@available(iOS 17.0, *)
+private struct MockDivider: View {
+    var inset: CGFloat = 46
+
+    var body: some View {
+        Divider().padding(.leading, inset)
+    }
+}
+
+/// Lays its views out like words in a sentence, wrapping onto a new line when one doesn't fit.
+@available(iOS 17.0, *)
+private struct MockFlow: Layout {
+    var spacing: CGFloat = 5
+    var lineSpacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var widest: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                y += rowHeight + lineSpacing
+                x = 0
+                rowHeight = 0
+            }
+            widest = max(widest, x + size.width)
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+
+        return CGSize(width: proposal.width ?? widest, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX {
+                y += rowHeight + lineSpacing
+                x = bounds.minX
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}
+
+// MARK: - Step: start a Transaction automation
+
+/// Shortcuts opens on its library; Automation is picked, then +, then Transaction in the New Automation sheet.
+@available(iOS 17.0, *)
+private struct StartAutomationMock: View {
+    var body: some View {
+        MockLoop(durations: [1.0, 0.8, 0.9, 0.7, 1.0, 1.5]) { phase in
             MockScreen {
-                ZStack {
-                    if phase < 2 {
-                        triggers(phase)
-                            .transition(.move(edge: .leading).combined(with: .opacity))
-                    } else {
-                        options(phase)
-                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                ZStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text(phase >= 2 ? LocalizedStringKey("Automation") : LocalizedStringKey("Shortcuts"))
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundColor(.primary)
+                                .contentTransition(.opacity)
+
+                            Spacer()
+
+                            MockGlassCircle(symbol: "plus")
+                                .opacity(phase >= 2 ? 1 : 0)
+                                .touched(phase == 3)
+                        }
+
+                        if phase >= 2 {
+                            MockSection {
+                                existingAutomation(symbol: "alarm.fill", tint: Color(uiColor: .systemOrange), title: "Alarm")
+                                MockDivider()
+                                existingAutomation(symbol: "clock.fill", tint: Color(uiColor: .systemBlue), title: "Time of Day")
+                            }
+                            .transition(.opacity)
+                        } else {
+                            library
+                                .transition(.opacity)
+                        }
+
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+
+                    tabBar(phase)
+                        .padding(.bottom, 10)
+
+                    if phase >= 4 {
+                        Color.black.opacity(0.18)
+                            .transition(.opacity)
+
+                        triggerSheet(phase)
+                            .transition(.move(edge: .bottom))
                     }
                 }
             }
         }
     }
 
-    private func triggers(_ phase: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(spacing: 0) {
-                MockRow(symbol: "clock.fill", tint: Color(uiColor: .systemBlue), title: "Time of Day")
-                Divider().padding(.leading, 46)
-                MockRow(symbol: "alarm.fill", tint: Color(uiColor: .systemOrange), title: "Alarm")
-                Divider().padding(.leading, 46)
-                MockRow(symbol: "wallet.pass.fill", tint: Color(uiColor: .systemGreen), title: "Transaction", highlighted: phase == 1)
-                    .touched(phase == 1)
-                Divider().padding(.leading, 46)
-                MockRow(symbol: "wifi", tint: Color(uiColor: .systemIndigo), title: LocalizedStringKey("Wi-Fi"))
+    /// The Shortcuts tab: a grid of coloured shortcut tiles.
+    private var library: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(0 ..< 4, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill([Color(uiColor: .systemOrange), Color(uiColor: .systemTeal), Color(uiColor: .systemPink), Color(uiColor: .systemIndigo)][index].gradient)
+                    .frame(height: 40)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .padding(12)
     }
 
-    private func options(_ phase: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(hex: "3A3F58"), Color(hex: "12141C")], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 30, height: 20)
+    private func existingAutomation(symbol: String, tint: Color, title: LocalizedStringKey) -> some View {
+        MockRow(symbol: symbol, tint: tint, title: title)
+    }
 
-                Text("When I tap any of my cards")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-
-                Spacer(minLength: 0)
+    /// The floating Liquid Glass tab bar, with Search on its own.
+    private func tabBar(_ phase: Int) -> some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                tab("square.stack.fill", "Shortcuts", selected: phase < 2)
+                tab("checkmark.circle.fill", "Automation", selected: phase >= 2)
+                    .touched(phase == 1)
+                tab("square.grid.2x2.fill", "Gallery", selected: false)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 38)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(3)
+            .mockGlass(in: Capsule())
 
-            VStack(spacing: 0) {
-                choice("Run After Confirmation", selected: phase < 4)
-                Divider().padding(.leading, 12)
-                choice("Run Immediately", selected: phase >= 4)
-                    .touched(phase == 3)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            MockGlassCircle(symbol: "magnifyingglass", tint: .secondary)
+                .scaleEffect(1.15)
+        }
+    }
 
-            HStack {
-                Spacer()
-                Text("Next")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Color(uiColor: .systemBlue))
-                    .padding(.horizontal, 14)
-                    .frame(height: 30)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+    private func tab(_ symbol: String, _ title: LocalizedStringKey, selected: Bool) -> some View {
+        VStack(spacing: 1) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+            Text(title)
+                .font(.system(size: 8, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundColor(selected ? Color(uiColor: .systemBlue) : .primary)
+        .frame(width: 58, height: 34)
+        .background(Color.primary.opacity(selected ? 0.08 : 0), in: Capsule())
+    }
+
+    /// The New Automation sheet, listing the triggers.
+    private func triggerSheet(_ phase: Int) -> some View {
+        VStack(spacing: 8) {
+            Capsule()
+                .fill(Color.secondary.opacity(0.4))
+                .frame(width: 32, height: 4)
+                .padding(.top, 6)
+
+            Text("New Automation")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.primary)
+
+            MockSection {
+                MockRow(symbol: "clock.fill", tint: Color(uiColor: .systemBlue), title: "Time of Day")
+                MockDivider()
+                MockRow(symbol: "wallet.pass.fill", tint: Color.black, title: "Transaction", highlighted: phase == 5)
                     .touched(phase == 5)
             }
+            .padding(.horizontal, 10)
         }
-        .padding(12)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background(Color(uiColor: .systemGroupedBackground), in: UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous))
+    }
+}
+
+// MARK: - Step: run it without asking
+
+/// The Transaction trigger's options: Run Immediately is chosen, then Next.
+@available(iOS 17.0, *)
+private struct RunImmediatelyMock: View {
+    var body: some View {
+        MockLoop(durations: [1.0, 0.8, 1.0, 1.3]) { phase in
+            MockScreen {
+                VStack(spacing: 8) {
+                    HStack {
+                        MockGlassCircle(symbol: "chevron.backward")
+
+                        Spacer()
+
+                        Text("Transaction")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.primary)
+
+                        Spacer()
+
+                        Text("Next")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Color(uiColor: .systemBlue))
+                            .padding(.horizontal, 12)
+                            .frame(height: 32)
+                            .mockGlass(in: Capsule())
+                            .touched(phase == 3)
+                    }
+
+                    MockSection {
+                        HStack(spacing: 10) {
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .fill(LinearGradient(colors: [Color(hex: "3A3F58"), Color(hex: "12141C")], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: 30, height: 20)
+
+                            Text("When I tap any of my cards")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                    }
+
+                    MockSection {
+                        choice("Run Immediately", selected: phase >= 2)
+                            .touched(phase == 1)
+                        MockDivider(inset: 12)
+                        choice("Run After Confirmation", selected: phase < 2)
+                        MockDivider(inset: 12)
+                        HStack {
+                            Text("Notify When Run")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+
+                            Spacer(minLength: 0)
+
+                            Capsule()
+                                .fill(Color(uiColor: .systemGreen))
+                                .frame(width: 36, height: 22)
+                                .overlay(alignment: .trailing) {
+                                    Circle().fill(.white).frame(width: 18, height: 18).padding(2)
+                                }
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+            }
+        }
     }
 
     private func choice(_ title: LocalizedStringKey, selected: Bool) -> some View {
@@ -657,6 +827,8 @@ private struct TransactionTriggerMock: View {
             Text(title)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
 
             Spacer(minLength: 0)
 
@@ -668,14 +840,73 @@ private struct TransactionTriggerMock: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(height: 36)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
+        .frame(height: 34)
     }
 }
 
-// MARK: - Step 3
+// MARK: - Step: pick Dime's shortcut
 
-/// Searching actions for Dime and adding Log Apple Pay Transaction.
+/// After Next, Shortcuts offers your shortcuts: Dime's is picked.
+@available(iOS 17.0, *)
+private struct PickShortcutMock: View {
+    var body: some View {
+        MockLoop(durations: [1.2, 1.6]) { phase in
+            MockScreen {
+                VStack(alignment: .leading, spacing: 10) {
+                    MockSection {
+                        HStack(spacing: 8) {
+                            Image(systemName: "plus.circle.fill")
+                            Text("New Blank Automation")
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Color(uiColor: .systemBlue))
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+
+                    Text("My Shortcuts")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.secondary)
+                        .padding(.leading, 4)
+
+                    HStack(spacing: 8) {
+                        tile(highlighted: phase == 1) {
+                            DimeIcon(size: 22)
+                            Text(verbatim: ApplePayShortcut.name)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(.white)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
+                        .touched(phase == 1)
+
+                        tile(highlighted: false) {
+                            Image(systemName: "house.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(.white)
+                            Spacer(minLength: 0)
+                        }
+                        .opacity(0.5)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+            }
+        }
+    }
+
+    private func tile<Content: View>(highlighted: Bool, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6, content: content)
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
+            .background(Color(uiColor: .systemTeal).gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .scaleEffect(highlighted ? 0.96 : 1)
+    }
+}
+
+// MARK: - Step: add Dime's action
+
+/// New Blank Automation, then Dime found in the action search and Log Apple Pay Transaction added.
 @available(iOS 17.0, *)
 private struct AddActionMock: View {
     private let typing = Array("Dime")
@@ -685,22 +916,30 @@ private struct AddActionMock: View {
             MockScreen {
                 VStack(alignment: .leading, spacing: 10) {
                     if phase == 0 {
-                        Text("New Blank Automation")
-                            .font(.system(size: 14, weight: .semibold))
+                        MockSection {
+                            HStack(spacing: 8) {
+                                Image(systemName: "plus.circle.fill")
+                                Text("New Blank Automation")
+                            }
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(Color(uiColor: .systemBlue))
-                            .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .touched(true)
-                            .padding(.top, 50)
-                            .transition(.opacity)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                        }
+                        .touched(true)
+                        .padding(.top, 40)
+                        .transition(.opacity)
+
+                        Spacer(minLength: 0)
                     } else {
-                        search(String(typing.prefix(min(phase, typing.count))))
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        Spacer(minLength: 0)
 
                         if phase >= 5 {
                             results(phase)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
+
+                        search(String(typing.prefix(min(phase, typing.count))))
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .padding(12)
@@ -708,6 +947,7 @@ private struct AddActionMock: View {
         }
     }
 
+    /// The action search, a glass field at the bottom as in iOS 26.
     private func search(_ text: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
@@ -724,27 +964,27 @@ private struct AddActionMock: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 10)
-        .frame(height: 34)
-        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .mockGlass(in: Capsule())
     }
 
     private func results(_ phase: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 DimeIcon(size: 18)
-                Text("Dime")
+                Text(verbatim: "Dime")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.secondary)
             }
+            .padding(.leading, 4)
 
-            VStack(spacing: 0) {
+            MockSection {
                 action("New Transaction", highlighted: false)
-                Divider().padding(.leading, 40)
+                MockDivider(inset: 42)
                 action("Log Apple Pay Transaction", highlighted: phase == 6)
                     .touched(phase == 6)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
 
@@ -759,106 +999,200 @@ private struct AddActionMock: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10)
-        .frame(height: 38)
-        .background(highlighted ? Color(uiColor: .systemGray4) : Color(uiColor: .secondarySystemGroupedBackground))
+        .frame(height: 36)
+        .background(highlighted ? Color(uiColor: .systemGray4) : .clear)
     }
 }
 
-// MARK: - Step 4
+// MARK: - Step: connect the details
 
-/// The action's fields filled in from the Wallet transaction: Amount, Merchant and Card or Pass.
+/// The action as Shortcuts shows it, a sentence with blanks: Amount is tapped, Shortcut Input chosen from the
+/// variable bar, then its Amount; Merchant and, under Show More, Card follow.
 @available(iOS 17.0, *)
 private struct ConnectDetailsMock: View {
+    private enum Part: Hashable {
+        case text(String)
+        case amount
+        case merchant
+    }
+
+    /// The action's summary in the user's language, split around its two blanks.
+    private static let parts: [Part] = {
+        var rest = Substring(String(localized: "Log ${amount} at ${merchant}"))
+        var parts: [Part] = []
+
+        while !rest.isEmpty {
+            let found = [
+                rest.range(of: "${amount}").map { ($0, Part.amount) },
+                rest.range(of: "${merchant}").map { ($0, Part.merchant) },
+            ]
+            .compactMap { $0 }
+            .min { $0.0.lowerBound < $1.0.lowerBound }
+
+            guard let found else {
+                let text = rest.trimmingCharacters(in: .whitespaces)
+                if !text.isEmpty {
+                    parts.append(.text(text))
+                }
+                break
+            }
+
+            let before = rest[..<found.0.lowerBound].trimmingCharacters(in: .whitespaces)
+            if !before.isEmpty {
+                parts.append(.text(before))
+            }
+            parts.append(found.1)
+            rest = rest[found.0.upperBound...]
+        }
+
+        return parts
+    }()
+
     var body: some View {
-        MockLoop(durations: [0.9, 1.0, 1.2, 1.0, 0.9, 0.9, 1.8]) { phase in
+        MockLoop(durations: [0.9, 0.8, 1.0, 0.7, 1.1, 0.8, 0.9, 1.9]) { phase in
             MockScreen {
-                actionCard(phase)
-                    .overlay(alignment: .topTrailing) {
-                        if phase == 2 || phase == 3 {
-                            menu(picking: phase == 3)
-                                .offset(y: 62)
-                                .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
+                ZStack(alignment: .bottom) {
+                    VStack(spacing: 0) {
+                        actionBlock(phase)
+                            .overlay(alignment: .topLeading) {
+                                if phase == 4 {
+                                    properties
+                                        .offset(x: 30, y: 58)
+                                        .transition(.scale(scale: 0.9, anchor: .topLeading).combined(with: .opacity))
+                                }
+                            }
+                            .padding(12)
+
+                        Spacer(minLength: 0)
+                    }
+
+                    if phase == 2 {
+                        variableBar
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 10)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+            }
+        }
+    }
+
+    private func actionBlock(_ phase: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                DimeIcon(size: 22)
+
+                MockFlow().callAsFunction {
+                    ForEach(Array(Self.parts.enumerated()), id: \.offset) { _, part in
+                        switch part {
+                        case let .text(text):
+                            Text(verbatim: text)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(.primary)
+                                .frame(height: 24)
+                        case .amount:
+                            token(placeholder: "Amount", value: amountValue(phase))
+                                .touched(phase == 1 || phase == 4)
+                        case .merchant:
+                            token(placeholder: "Merchant", value: phase >= 6 ? LocalizedStringKey("Merchant") : nil)
                         }
                     }
-                    .padding(12)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.secondary)
+                    .frame(width: 22, height: 22)
+                    .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                    .rotationEffect(.degrees(phase >= 7 ? 180 : 0))
+                    .touched(phase == 6)
+            }
+
+            if phase >= 7 {
+                Divider()
+
+                HStack {
+                    Text("Card")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.primary)
+                    Spacer(minLength: 8)
+                    token(placeholder: "Card", value: "Card or Pass")
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
+        .padding(12)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private func actionCard(_ phase: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                DimeIcon(size: 20)
-                Text("Log Apple Pay Transaction")
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .padding(.bottom, 2)
-
-            field("Amount", value: phase >= 4 ? LocalizedStringKey("Amount") : (phase >= 2 ? LocalizedStringKey("Shortcut Input") : nil), touching: phase == 1)
-            Divider()
-            field("Merchant", value: phase >= 5 ? LocalizedStringKey("Merchant") : nil, touching: false)
-            Divider()
-            field("Card", value: phase >= 6 ? LocalizedStringKey("Card or Pass") : nil, touching: false)
+    /// Amount's blank: empty, then Shortcut Input, then the input's Amount.
+    private func amountValue(_ phase: Int) -> LocalizedStringKey? {
+        if phase >= 5 {
+            return "Amount"
         }
-        .font(.system(size: 13, weight: .semibold))
-        .padding(10)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        return phase >= 3 ? "Shortcut Input" : nil
     }
 
-    private func field(_ name: LocalizedStringKey, value: LocalizedStringKey?, touching: Bool) -> some View {
-        HStack {
-            Text(name)
-                .foregroundColor(.primary)
-            Spacer(minLength: 8)
-            slot(placeholder: name, value: value)
-                .touched(touching)
-        }
-        .frame(height: 24)
-    }
-
-    /// An empty field shows its name in grey; a connected one, the Wallet value in a blue pill.
+    /// A blank shows its name in faded blue; a filled one, the Wallet value as a variable pill.
     @ViewBuilder
-    private func slot(placeholder: LocalizedStringKey, value: LocalizedStringKey?) -> some View {
+    private func token(placeholder: LocalizedStringKey, value: LocalizedStringKey?) -> some View {
         if let value {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 Image(systemName: "wallet.pass.fill")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 15, height: 15)
+                    .background(Color.black, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 Text(value)
+                    .lineLimit(1)
             }
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: 13, weight: .semibold))
             .foregroundColor(Color(uiColor: .systemBlue))
-            .padding(.horizontal, 6)
-            .frame(height: 22)
-            .background(Color(uiColor: .systemBlue).opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .padding(.leading, 4)
+            .padding(.trailing, 7)
+            .frame(height: 24)
+            .background(Color(uiColor: .systemBlue).opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .transition(.scale(scale: 0.6).combined(with: .opacity))
         } else {
             Text(placeholder)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 6)
-                .frame(height: 22)
-                .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Color(uiColor: .systemBlue).opacity(0.55))
+                .padding(.horizontal, 7)
+                .frame(height: 24)
+                .background(Color(uiColor: .systemBlue).opacity(0.07), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
     }
 
-    /// The Shortcut Input's properties, as Shortcuts lists them.
-    private func menu(picking: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    /// The bar above the keyboard offering the automation's input.
+    private var variableBar: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "wallet.pass.fill")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: 18, height: 18)
+                .background(Color.black, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             Text("Shortcut Input")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.primary)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 34)
+        .mockGlass(in: Capsule())
+        .touched(true)
+    }
 
-            menuItem("Amount", highlighted: picking)
-                .touched(picking)
+    /// Shortcut Input's details, as Shortcuts lists them.
+    private var properties: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            menuItem("Amount", highlighted: true)
             menuItem("Merchant", highlighted: false)
             menuItem("Card or Pass", highlighted: false)
         }
-        .frame(width: 170, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.vertical, 4)
+        .frame(width: 150, alignment: .leading)
+        .mockGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
     }
 
@@ -866,9 +1200,53 @@ private struct ConnectDetailsMock: View {
         Text(title)
             .font(.system(size: 13, weight: .medium))
             .foregroundColor(.primary)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-            .background(highlighted ? Color(uiColor: .systemGray4) : .clear)
+            .background(highlighted ? Color.primary.opacity(0.08) : .clear)
+    }
+}
+
+// MARK: - Step: add Dime's shortcut
+
+/// Dime's shortcut as Shortcuts offers it from its link, with a button that opens it.
+@available(iOS 17.0, *)
+private struct AddShortcutMock: View {
+    let link: URL
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Spacer(minLength: 0)
+
+            HStack(spacing: 10) {
+                DimeIcon(size: 30)
+                Text(verbatim: ApplePayShortcut.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: 240, minHeight: 72)
+            .background(Color(uiColor: .systemTeal).gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+            Button {
+                openURL(link)
+            } label: {
+                Text("Add Shortcut")
+                    .font(.app(.body, weight: .semibold))
+                    .foregroundColor(Color.LightIcon)
+                    .frame(maxWidth: 240, minHeight: 44)
+                    .background(Color.DarkBackground, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(uiColor: .systemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

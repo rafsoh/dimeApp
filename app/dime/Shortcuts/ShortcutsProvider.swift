@@ -13,7 +13,12 @@ struct DimeShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: NewTransactionIntent(),
-            phrases: ["Log a new transaction in \(.applicationName)"],
+            // "Log an expense in Dime" or "Add income in Dime" fills in the type; Siri asks for the rest (#310).
+            phrases: [
+                "Log a new transaction in \(.applicationName)",
+                "Log an \(\.$income) in \(.applicationName)",
+                "Add \(\.$income) in \(.applicationName)",
+            ],
             systemImageName: "books.vertical.fill"
         )
         AppShortcut(

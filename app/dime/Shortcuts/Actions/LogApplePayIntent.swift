@@ -44,6 +44,11 @@ struct LogApplePayIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         guard let reading = WalletTransactionReading(text: amount) else {
+            // Wallet sometimes hands over a blank Amount, or 0, when the card's bank is slow to report the
+            // payment. Saying so, rather than logging nothing in silence, tells the user to add it by hand.
+            if WalletTransactionReading.isMissingAmount(amount) {
+                throw LogApplePayError.noAmount
+            }
             throw LogApplePayError.unreadableAmount(amount)
         }
 
@@ -53,6 +58,15 @@ struct LogApplePayIntent: AppIntent {
         let note = WalletTransactionReading.note(fromMerchant: merchant)
         // A negative amount is money back from the merchant.
         let income = reading.isRefund
+
+        // The same payment twice within a couple of minutes is one payment run twice: by an automation that
+        // fired again, or by an older automation still set up next to this one.
+        if let duplicateID = await dataController.recentApplePayDuplicate(note: note, amount: reading.amount, income: income, currencyCode: reading.currencyCode ?? dataController.currencyForNewTransaction()),
+           let duplicate = try? dataController.container.viewContext.existingObject(with: duplicateID) as? Transaction {
+            return .result(dialog: "Already saved.") {
+                ShortcutTransactionView(transaction: duplicate)
+            }
+        }
 
         // A chosen category wins; No Category means none. Otherwise the merchant's category from last time, so
         // the second coffee at the same café files itself. A category deleted since is treated as left empty.
@@ -98,9 +112,12 @@ struct LogApplePayIntent: AppIntent {
 @available(iOS 16.4, *)
 enum LogApplePayError: Swift.Error, CustomLocalizedStringResourceConvertible {
     case unreadableAmount(String)
+    case noAmount
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
+        case .noAmount:
+            return "Wallet didn't share this payment's amount, so Dime didn't log it. Add it in Dime instead."
         case let .unreadableAmount(text):
             return "Dime couldn't find an amount in “\(text)”. In the automation, tap Amount and choose the transaction's Amount."
         }
@@ -108,6 +125,25 @@ enum LogApplePayError: Swift.Error, CustomLocalizedStringResourceConvertible {
 }
 
 extension DataController {
+    /// Seconds within which the same Apple Pay payment counts as logged already.
+    static let applePayDuplicateWindow: TimeInterval = 120
+
+    /// A transaction logged in the last couple of minutes with the same note, amount, currency and direction.
+    func recentApplePayDuplicate(note: String, amount: Double, income: Bool, currencyCode: String) async -> NSManagedObjectID? {
+        await readInBackground { context in
+            let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+            request.predicate = TransferPredicate.excluding(NSPredicate(
+                format: "note ==[cd] %@ AND income == %@ AND amount > %@ AND amount < %@ AND currencyCode ==[c] %@ AND date >= %@",
+                note, NSNumber(value: income), NSNumber(value: amount - 0.005), NSNumber(value: amount + 0.005),
+                currencyCode, Date.now.addingTimeInterval(-Self.applePayDuplicateWindow) as NSDate
+            ))
+            request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+            request.fetchLimit = 1
+
+            return context.fetchReportingFailure(request).first?.objectID
+        }
+    }
+
     /// The category to log an Apple Pay payment under: the chosen one if it still exists, else the category of
     /// the latest transaction with the same note. Read in the background, like every Shortcuts lookup.
     func applePayCategory(chosen: UUID?, note: String, income: Bool) async -> NSManagedObjectID? {

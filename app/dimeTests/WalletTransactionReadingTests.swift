@@ -83,4 +83,17 @@ final class WalletTransactionReadingTests: XCTestCase {
         let accounts = ["Card", "Apple Card"]
         XCTAssertEqual(WalletTransactionReading.accountIndex(forCard: "My Apple Card", among: accounts), 1)
     }
+
+    func testBlankOrZeroAmountIsMissing() {
+        // Wallet sometimes hands over nothing, or 0, for a payment its bank hasn't reported yet.
+        XCTAssertNil(read(""))
+        XCTAssertNil(read("$0.00"))
+        XCTAssertTrue(WalletTransactionReading.isMissingAmount(""))
+        XCTAssertTrue(WalletTransactionReading.isMissingAmount("  "))
+        XCTAssertTrue(WalletTransactionReading.isMissingAmount("$0.00"))
+        XCTAssertTrue(WalletTransactionReading.isMissingAmount("0,00 €"))
+        // Text with no amount in it is a setup mistake, not a missing amount.
+        XCTAssertFalse(WalletTransactionReading.isMissingAmount("Amount"))
+        XCTAssertFalse(WalletTransactionReading.isMissingAmount("$4.50"))
+    }
 }
