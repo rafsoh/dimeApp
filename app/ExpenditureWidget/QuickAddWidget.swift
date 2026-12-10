@@ -122,6 +122,8 @@ struct QuickAddProvider: TimelineProvider {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let mainCurrency = CurrencyConverter.currentMainCurrency()
         let showCents = defaults?.object(forKey: "showCents") as? Bool ?? true
+        // After an update this process may have started before the app migrated the store.
+        DataController.shared.openStoreMigratedSinceLaunch()
 
         return DataController.shared.quickAddTemplates().prefix(TemplateTransaction.quickAddLimit).map { template in
             let amount = MoneyFormatter.string(template.amount, currencyCode: template.currencyCode ?? mainCurrency, showCents: showCents)
