@@ -221,6 +221,14 @@ struct ExpenditureWidgetEntryView: View {
         return entry.amount > 0 ? "+" : "−"
     }
 
+    /// "$326.45 spent this week", using the total and period picked in the widget's settings.
+    var totalLine: String {
+        String(localized: "\(entry.conversion.approximatePrefix)\(totalSign)\(formatter.string(abs(entry.amount))) \(typeText) \(periodText)")
+    }
+
+    /// Transaction rows under the total on the Lock Screen rectangle; the total takes the first of its three lines.
+    let rectangularRowCount = 2
+
     func amountText(_ transaction: HoldingTransaction) -> String {
         let sign = showExpenseOrIncomeSign && !transaction.transfer ? (transaction.income ? "+" : "-") : ""
 
@@ -234,7 +242,7 @@ struct ExpenditureWidgetEntryView: View {
     var body: some View {
         switch widgetFamily {
         case .accessoryInline:
-            Text(String(localized: "\(entry.conversion.approximatePrefix)\(totalSign)\(formatter.string(abs(entry.amount))) \(typeText) \(periodText)"))
+            Text(totalLine)
 
         case .accessoryRectangular:
             accessoryRectangle
@@ -330,32 +338,35 @@ struct ExpenditureWidgetEntryView: View {
     }
 
     var accessoryRectangle: some View {
-        Group {
-            if entry.transactions.isEmpty {
-                Text("No recent expenses")
-                    .font(.app(size: 13, weight: .semibold))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                GeometryReader { proxy in
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(entry.transactions.prefix(3).enumerated()), id: \.offset) { _, transaction in
-                            HStack(spacing: 3) {
-                                Text(transaction.note)
-                                    .fontWeight(.semibold)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+        GeometryReader { proxy in
+            VStack(alignment: .leading, spacing: 2) {
+                // The total the user picked (net, spent or earned, and its period), as on the inline size.
+                Text(totalLine)
+                    .font(.app(size: 15, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
 
-                                Text(amountText(transaction))
-                                    .lineLimit(1)
-                                    .layoutPriority(1)
-                            }
-                            .font(.app(size: rectangularFontSize(width: proxy.size.width)))
+                if entry.transactions.isEmpty {
+                    Text("No recent expenses")
+                        .font(.app(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                } else {
+                    ForEach(Array(entry.transactions.prefix(rectangularRowCount).enumerated()), id: \.offset) { _, transaction in
+                        HStack(spacing: 3) {
+                            Text(transaction.note)
+                                .fontWeight(.semibold)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+
+                            Text(amountText(transaction))
+                                .lineLimit(1)
+                                .layoutPriority(1)
                         }
+                        .font(.app(size: rectangularFontSize(width: proxy.size.width)))
                     }
-                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                 }
             }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }
         .accessoryWidgetBackground()
     }
@@ -365,7 +376,7 @@ struct ExpenditureWidgetEntryView: View {
         var fontSize: CGFloat = 15
 
         while fontSize > 12 {
-            let widest = entry.transactions.prefix(3).map {
+            let widest = entry.transactions.prefix(rectangularRowCount).map {
                 $0.note.widthOfRoundedString(size: fontSize, weight: .semibold) + amountText($0).widthOfRoundedString(size: fontSize, weight: .regular) + 8
             }.max() ?? 0
 
