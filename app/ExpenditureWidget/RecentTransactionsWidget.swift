@@ -275,7 +275,8 @@ struct ExpenditureWidgetEntryView: View {
                         .padding(.top, 16)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(entry.transactions.prefix(8).enumerated()), id: \.offset) { _, transaction in
+                        // Six rows, so the Log button always fits under them.
+                        ForEach(Array(entry.transactions.prefix(6).enumerated()), id: \.offset) { _, transaction in
                             row(transaction, tileSize: 26, font: .app(.subheadline, weight: .medium))
                         }
                     }
@@ -283,9 +284,7 @@ struct ExpenditureWidgetEntryView: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                 }
 
-                if entry.transactions.count < 5 {
-                    WidgetNewExpenseButton()
-                }
+                WidgetNewExpenseButton()
             }
             .dynamicTypeSize(...DynamicTypeSize.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

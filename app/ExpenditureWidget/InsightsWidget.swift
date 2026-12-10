@@ -498,8 +498,9 @@ struct InsightsWidgetCategories: View {
     let categories: [HoldingCategory]
     let income: Bool
 
+    /// Two rows, so the Log button always fits under them.
     private var top: [HoldingCategory] {
-        Array(categories.prefix(3))
+        Array(categories.prefix(2))
     }
 
     func colour(for category: HoldingCategory) -> String {
@@ -540,9 +541,7 @@ struct InsightsWidgetCategories: View {
                 .frame(maxHeight: .infinity, alignment: .top)
             }
 
-            if categories.count < 3 {
-                WidgetNewExpenseButton()
-            }
+            WidgetNewExpenseButton()
         }
     }
 
