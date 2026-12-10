@@ -254,15 +254,11 @@ struct ExpenditureWidgetEntryView: View {
                     .padding(.top, 10)
                     .frame(maxHeight: .infinity, alignment: .top)
                 }
-
-                if entry.transactions.count < 2 {
-                    WidgetNewExpenseButton()
-                }
             }
             .dynamicTypeSize(...DynamicTypeSize.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .budgetWidgetBackground()
-            .widgetURL(entry.transactions.count < 2 ? URL(string: "dimeapp://newExpense") : nil)
+            .widgetURL(entry.transactions.isEmpty ? URL(string: "dimeapp://newExpense") : nil)
 
         case .systemLarge:
             VStack(alignment: .leading, spacing: 0) {
@@ -282,10 +278,6 @@ struct ExpenditureWidgetEntryView: View {
                     .padding(.top, 8)
                     .frame(maxHeight: .infinity, alignment: .top)
                 }
-
-                if entry.transactions.count < 5 {
-                    WidgetNewExpenseButton()
-                }
             }
             .dynamicTypeSize(...DynamicTypeSize.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -296,11 +288,17 @@ struct ExpenditureWidgetEntryView: View {
         }
     }
 
+    /// The total, with a plus beside it that stays however many transactions there are.
     func header(amountFont: Font) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             InsightsCardTitle(verbatim: title)
 
-            InsightsAmountText(amount: abs(entry.amount), sign: entry.conversion.approximatePrefix + totalSign, formatter: formatter, font: amountFont)
+            HStack(spacing: 8) {
+                InsightsAmountText(amount: abs(entry.amount), sign: entry.conversion.approximatePrefix + totalSign, formatter: formatter, font: amountFont)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                WidgetNewExpenseCircle()
+            }
         }
     }
 
