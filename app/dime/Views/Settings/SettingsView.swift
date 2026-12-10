@@ -806,7 +806,7 @@ private struct TipOptionButton: View {
   }
 
   var title: String {
-    switch product.productIdentifier {
+    switch product.id {
     case "com.rafaelsoh.dime.smalltip":
       return String(localized: "☕ Coffee-Sized Tip")
     case "com.rafaelsoh.dime.mediumtip":
