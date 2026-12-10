@@ -42,6 +42,7 @@ struct LockBudgetWidgetEntryView: View {
         case .accessoryInline:
             if let budget = entry.budget, entry.isConfigured {
                 Text(String(localized: "\(budget.emoji ?? "") \(budget.conversion.approximatePrefix)\(BudgetFormatter.current.money(budget.snapshot.difference)) \(budget.amountWord)"))
+                    .widgetPrivate()
                     .widgetURL(budget.url)
             } else {
                 Text("Select budget in widget options")

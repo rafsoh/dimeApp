@@ -1162,3 +1162,6 @@
 "Goals & Debts" = "目標 & 借金";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "プランタブで、何かのために貯金したり借金を返したりできます。お金は振替で移すので、支出には含まれません。";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "目標は達成するまで貯まり、借金は完済するまで減っていきます。";
+"Widgets" = "ウィジェット";
+"Hide Amounts When Locked" = "ロック中は金額を隠す";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "iPhoneのロックを解除するまで、ロック画面とスタンバイのウィジェットで金額がぼかされます。";

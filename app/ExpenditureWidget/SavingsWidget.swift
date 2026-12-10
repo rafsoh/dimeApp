@@ -113,6 +113,7 @@ struct SavingsWidgetView: View {
             switch widgetFamily {
             case .accessoryInline:
                 Text("\(item.name) · \(formatter.money(item.amount)) \(item.word)")
+                    .widgetPrivate()
                     .widgetURL(item.url)
             case .accessoryCircular:
                 Gauge(value: item.share) {
@@ -134,11 +135,13 @@ struct SavingsWidgetView: View {
                         .foregroundColor(Color.SubtitleText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .widgetPrivate()
 
                     Gauge(value: item.share) {
                         Text(item.name)
                     }
                     .gaugeStyle(.accessoryLinear)
+                    .widgetAccent()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .widgetURL(item.url)
@@ -169,6 +172,7 @@ struct SavingsWidgetView: View {
                 Image(systemName: item.symbol)
                     .font(.app(.subheadline, weight: .semibold))
                     .foregroundColor(Color.SubtitleText)
+                    .widgetAccent()
 
                 Text(item.name)
                     .font(.app(.subheadline, weight: .semibold))
@@ -180,18 +184,21 @@ struct SavingsWidgetView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.app(.subheadline, weight: .semibold))
                         .foregroundColor(Color.IncomeGreen)
+                        .widgetAccent()
                 }
             }
 
             Spacer(minLength: 0)
 
             BudgetAmountText(amount: item.amount, font: .app(.title, weight: .semibold), formatter: formatter)
+                .widgetAmount()
 
             Text(item.status)
                 .font(.app(.subheadline, weight: .medium))
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .widgetPrivate()
 
             BudgetMeter(share: item.share, colour: item.colour, tick: nil, height: 10)
                 .padding(.top, 10)

@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "Στόχοι & Χρέη";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Αποταμιεύστε για κάτι ή ξεπληρώστε κάτι, κατευθείαν στην καρτέλα Σχέδιο. Τα χρήματα μπαίνουν με μεταφορά, οπότε δεν μετρούν ποτέ ως έξοδα.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ένας στόχος γεμίζει μέχρι να επιτευχθεί και ένα χρέος μειώνεται μέχρι να εξοφληθεί.";
+"Widgets" = "Widget";
+"Hide Amounts When Locked" = "Απόκρυψη ποσών όταν είναι κλειδωμένο";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Τα widget θολώνουν τα ποσά στην οθόνη κλειδώματος και στην Αναμονή μέχρι να ξεκλειδώσετε το iPhone.";

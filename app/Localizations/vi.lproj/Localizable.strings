@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "Mục tiêu & Khoản nợ";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Tiết kiệm cho một điều gì đó hoặc trả dần một khoản nợ, ngay trong tab Kế hoạch. Tiền được chuyển vào bằng chuyển khoản, nên không bao giờ bị tính là chi tiêu.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Mục tiêu đầy dần cho đến khi đạt được, và khoản nợ giảm dần cho đến khi trả xong.";
+"Widgets" = "Tiện ích";
+"Hide Amounts When Locked" = "Ẩn số tiền khi khóa";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Tiện ích làm mờ số tiền trên Màn hình khóa và Chế độ chờ cho đến khi bạn mở khóa iPhone.";

@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "เป้าหมาย & หนี้";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ออมเงินเพื่อบางสิ่งหรือผ่อนชำระหนี้ได้ในแท็บแผนเลย เงินจะเข้าไปด้วยการโอน จึงไม่ถูกนับเป็นรายจ่าย";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "เป้าหมายจะเต็มขึ้นจนกว่าจะถึง และหนี้จะลดลงจนกว่าจะชำระหมด";
+"Widgets" = "วิดเจ็ต";
+"Hide Amounts When Locked" = "ซ่อนจำนวนเงินเมื่อล็อก";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "วิดเจ็ตจะเบลอจำนวนเงินบนหน้าจอล็อกและในโหมดสแตนด์บายจนกว่าคุณจะปลดล็อก iPhone";

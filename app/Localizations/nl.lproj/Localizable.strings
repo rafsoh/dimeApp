@@ -1161,3 +1161,6 @@
 "Goals & Debts" = "Doelen & Schulden";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spaar voor iets of los iets af, gewoon op het tabblad Plan. Geld gaat erin via een overboeking, dus het telt nooit als uitgave.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Een doel loopt vol tot het bereikt is, en een schuld daalt tot hij is afbetaald.";
+"Widgets" = "Widgets";
+"Hide Amounts When Locked" = "Verberg bedragen indien vergrendeld";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgets vervagen bedragen op het toegangsscherm en in StandBy totdat je je iPhone ontgrendelt.";

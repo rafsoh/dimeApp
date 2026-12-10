@@ -243,6 +243,7 @@ struct ExpenditureWidgetEntryView: View {
         switch widgetFamily {
         case .accessoryInline:
             Text(totalLine)
+                .widgetPrivate()
 
         case .accessoryRectangular:
             accessoryRectangle
@@ -308,6 +309,7 @@ struct ExpenditureWidgetEntryView: View {
             InsightsCardTitle(verbatim: title)
 
             InsightsAmountText(amount: abs(entry.amount), sign: entry.conversion.approximatePrefix + totalSign, formatter: formatter, font: amountFont)
+                .widgetAmount()
         }
     }
 
@@ -332,6 +334,7 @@ struct ExpenditureWidgetEntryView: View {
             Text(amountText(transaction))
                 .foregroundColor(transaction.income ? Color.IncomeGreen : Color.PrimaryText)
                 .lineLimit(1)
+                .widgetAmount()
                 .layoutPriority(1)
         }
         .font(font)
@@ -345,6 +348,7 @@ struct ExpenditureWidgetEntryView: View {
                     .font(.app(size: 15, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .widgetPrivate()
 
                 if entry.transactions.isEmpty {
                     Text("No recent expenses")
@@ -360,6 +364,7 @@ struct ExpenditureWidgetEntryView: View {
 
                             Text(amountText(transaction))
                                 .lineLimit(1)
+                                .widgetPrivate()
                                 .layoutPriority(1)
                         }
                         .font(.app(size: rectangularFontSize(width: proxy.size.width)))

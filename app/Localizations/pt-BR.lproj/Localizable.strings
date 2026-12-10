@@ -1161,3 +1161,6 @@
 "Goals & Debts" = "Metas & Dívidas";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Guarde dinheiro para algo ou quite uma dívida, direto na aba Plano. O dinheiro entra por transferência, então nunca conta como gasto.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Uma meta enche até ser alcançada, e uma dívida diminui até ser quitada.";
+"Widgets" = "Widgets";
+"Hide Amounts When Locked" = "Ocultar valores quando bloqueado";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Os widgets desfocam os valores na Tela Bloqueada e no modo Em Espera até você desbloquear o iPhone.";

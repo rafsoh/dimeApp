@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "Matlamat & Hutang";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Menabung untuk sesuatu atau langsaikan hutang, terus di tab Pelan. Wang masuk melalui pindahan, jadi ia tidak pernah dikira sebagai perbelanjaan.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Matlamat terisi sehingga dicapai, dan hutang berkurang sehingga dilangsaikan.";
+"Widgets" = "Widget";
+"Hide Amounts When Locked" = "Sembunyikan Jumlah Semasa Dikunci";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widget mengaburkan jumlah pada Skrin Kunci dan dalam StandBy sehingga anda membuka kunci iPhone.";

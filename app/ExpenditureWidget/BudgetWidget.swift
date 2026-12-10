@@ -178,19 +178,21 @@ struct BudgetTileWidgetView: View {
 
                 if snapshot.isOver {
                     Spacer(minLength: 4)
-                    BudgetOverIcon()
+                    WidgetBudgetOverIcon()
                 }
             }
 
             Spacer(minLength: 0)
 
             BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter, prefix: budget.conversion.approximatePrefix)
+                .widgetAmount()
 
             Text(budget.amountWord)
                 .font(.app(.subheadline, weight: .medium))
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .widgetPrivate()
 
             if let statusLine = budget.statusLine {
                 statusLine
@@ -199,6 +201,7 @@ struct BudgetTileWidgetView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.top, 2)
+                    .widgetPrivate()
             }
 
             BudgetMeter(segments: budget.segments, tick: snapshot.showsTick ? snapshot.period.elapsed : nil, height: 10)
@@ -245,12 +248,14 @@ struct BudgetAccessoryRectangleView: View {
                 .foregroundColor(Color.SubtitleText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .widgetPrivate()
 
             if #available(iOS 16.0, *) {
                 Gauge(value: snapshot.share) {
                     Text("Percent Spent")
                 }
                 .gaugeStyle(.accessoryLinear)
+                .widgetAccent()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -315,6 +320,7 @@ struct WidgetEmojiTile: View {
                 Image(systemName: symbol)
                     .font(.app(size: size * 0.42, weight: .bold))
                     .foregroundColor(Color(hex: colour))
+                    .widgetAccent()
             } else {
                 Text(emoji)
                     .font(.system(size: size * 0.5))
@@ -330,19 +336,92 @@ struct WidgetEmojiTile: View {
 struct WidgetNewExpenseButton: View {
     var body: some View {
         Link(destination: URL(string: "dimeapp://newExpense")!) {
-            Label("widget-log-button", systemImage: "plus")
-                .font(.app(.subheadline, weight: .semibold))
-                .foregroundColor(Color.LightIcon)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.vertical, 7)
-                .frame(maxWidth: .infinity)
-                .background(Color.DarkBackground, in: Capsule())
+            WidgetTintReader { tinted in
+                Label("widget-log-button", systemImage: "plus")
+                    .font(.app(.subheadline, weight: .semibold))
+                    .foregroundColor(Color.LightIcon)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .widgetAccent()
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity)
+                    // Tinted styles draw by opacity, so a solid capsule would hide the label: it becomes a faint one.
+                    .background(tinted ? Color.PrimaryText.opacity(0.18) : Color.DarkBackground, in: Capsule())
+            }
         }
     }
 }
 
+/// The over-budget mark. Its white-on-red palette would be one solid circle in tinted styles, so there it's a plain symbol.
+struct WidgetBudgetOverIcon: View {
+    var body: some View {
+        WidgetTintReader { tinted in
+            if tinted {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.app(.body, weight: .semibold))
+                    .widgetAccent()
+                    .accessibilityLabel("Over budget")
+            } else {
+                BudgetOverIcon()
+            }
+        }
+    }
+}
+
+/// Whether widgets blur amounts while the iPhone is locked, on the Lock Screen and in StandBy.
+/// On unless it's turned off in Settings › Authentication.
+enum WidgetPrivacy {
+    static let key = "widgetsHideAmountsWhenLocked"
+
+    static var hidesAmounts: Bool {
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.object(forKey: key) as? Bool ?? true
+    }
+}
+
+/// Hands its content whether iOS is drawing the widget in one tint (the tinted and clear Home Screen styles).
+/// There every colour becomes white, kept only by its opacity, and backgrounds are removed.
+struct WidgetTintReader<Content: View>: View {
+    @ViewBuilder let content: (Bool) -> Content
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            WidgetRenderingModeReader(content: content)
+        } else {
+            content(false)
+        }
+    }
+}
+
+@available(iOS 16.0, *)
+private struct WidgetRenderingModeReader<Content: View>: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let content: (Bool) -> Content
+
+    var body: some View {
+        content(renderingMode == .accented)
+    }
+}
+
 extension View {
+    /// An amount: it takes the accent in tinted Home Screen styles and is blurred while locked.
+    func widgetAmount() -> some View {
+        widgetAccent().widgetPrivate()
+    }
+
+    /// Blurred on the Lock Screen and in StandBy until the iPhone is unlocked, unless the user turned that off.
+    func widgetPrivate() -> some View {
+        privacySensitive(WidgetPrivacy.hidesAmounts)
+    }
+
+    /// Takes the accent colour in tinted Home Screen styles, rather than the primary white.
+    @ViewBuilder func widgetAccent() -> some View {
+        if #available(iOS 16.0, *) {
+            widgetAccentable()
+        } else {
+            self
+        }
+    }
+
     @ViewBuilder func budgetWidgetBackground() -> some View {
         if #available(iOS 17.0, *) {
             containerBackground(for: .widget) { Color.PrimaryBackground }

@@ -1163,3 +1163,6 @@
 "Goals & Debts" = "יעדים & חובות";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "חסכו למשהו או החזירו חוב, ישירות בכרטיסייה תוכנית. הכסף נכנס בהעברה, כך שהוא אף פעם לא נחשב כהוצאה.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "יעד מתמלא עד שמגיעים אליו, וחוב יורד עד שהוא נפרע.";
+"Widgets" = "וידג׳טים";
+"Hide Amounts When Locked" = "הסתרת סכומים כשהמכשיר נעול";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "הווידג׳טים מטשטשים סכומים במסך הנעילה ובמצב ״המתנה״ עד שתבטל/י את נעילת ה‑iPhone.";

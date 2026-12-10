@@ -345,6 +345,7 @@ struct InsightsWidgetEntryView: View {
                     InsightsCardTitle(verbatim: title)
 
                     InsightsAmountText(amount: entry.amount, sign: entry.conversion.approximatePrefix, formatter: formatter, font: .app(.title2, weight: .semibold))
+                        .widgetAmount()
                         .padding(.top, 2)
 
                     WidgetBarChart(buckets: buckets, average: entry.average, colour: entry.income ? Color.IncomeGreen : Color.PrimaryText, formatter: formatter)
@@ -462,6 +463,7 @@ struct WidgetBarChart: View {
                 RoundedRectangle(cornerRadius: min(radius, valueHeight / 2), style: .continuous)
                     .fill(colour.opacity(dimmed ? 0.7 : 1))
                     .frame(height: valueHeight)
+                    .widgetAccent()
             }
         }
         .frame(maxWidth: .infinity)
@@ -479,15 +481,19 @@ struct WidgetBarChart: View {
                 .frame(height: 1)
                 .offset(y: averageY)
 
-            (Text("avg ") + Text(formatter.compact(average)).fontWeight(.semibold))
-                .font(.app(.caption2, weight: .medium))
-                .foregroundColor(Color.SubtitleText)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 5)
-                .frame(height: averageLabelHeight)
-                .background(Color.PrimaryBackground.opacity(0.9), in: Capsule())
-                .offset(y: labelY)
+            WidgetTintReader { tinted in
+                (Text("avg ") + Text(formatter.compact(average)).fontWeight(.semibold))
+                    .font(.app(.caption2, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .widgetPrivate()
+                    .padding(.horizontal, 5)
+                    .frame(height: averageLabelHeight)
+                    // Tinted styles turn this backing white, the same as the text on it, so there it's left out.
+                    .background(Color.PrimaryBackground.opacity(tinted ? 0 : 0.9), in: Capsule())
+            }
+            .offset(y: labelY)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }

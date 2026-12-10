@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "Mål & Gjeld";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spar til noe eller betal ned noe, rett i Plan-fanen. Penger går inn med en overføring, så de teller aldri som forbruk.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Et mål fylles opp til det er nådd, og en gjeld går ned til den er nedbetalt.";
+"Widgets" = "Widgeter";
+"Hide Amounts When Locked" = "Skjul beløp når låst";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Widgeter gjør beløp uskarpe på låseskjermen og i StandBy til du låser opp iPhonen.";

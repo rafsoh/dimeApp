@@ -1163,3 +1163,6 @@
 "Goals & Debts" = "लक्ष्य & कर्ज़";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "योजना टैब पर ही किसी चीज़ के लिए बचत करें या कोई कर्ज़ चुकाएँ। पैसा ट्रांसफ़र से जाता है, इसलिए वह कभी खर्च में नहीं गिना जाता।";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "लक्ष्य पूरा होने तक भरता है, और कर्ज़ चुकने तक घटता है।";
+"Widgets" = "विजेट";
+"Hide Amounts When Locked" = "लॉक होने पर राशि छिपाएँ";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "जब तक आप iPhone अनलॉक नहीं करते, विजेट लॉक स्क्रीन और स्टैंडबाय में राशियाँ धुंधली रखते हैं।";

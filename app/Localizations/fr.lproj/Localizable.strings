@@ -1167,3 +1167,6 @@
 "Goals & Debts" = "Objectifs & Dettes";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Mettez de côté pour un projet ou remboursez une dette, directement dans l'onglet Plan. L'argent y entre par virement, il ne compte donc jamais comme une dépense.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un objectif se remplit jusqu'à être atteint, et une dette diminue jusqu'à être remboursée.";
+"Widgets" = "Widgets";
+"Hide Amounts When Locked" = "Masquer les montants verrouillé";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Les widgets floutent les montants sur l'écran verrouillé et en mode En veille jusqu'à ce que vous déverrouilliez votre iPhone.";

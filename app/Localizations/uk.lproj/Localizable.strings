@@ -1164,3 +1164,6 @@
 "Goals & Debts" = "Цілі & Борги";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Заощаджуйте на щось або погашайте борг просто на вкладці «План». Гроші надходять переказом, тож ніколи не рахуються як витрати.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ціль заповнюється, доки її не досягнуто, а борг зменшується, доки його не погашено.";
+"Widgets" = "Віджети";
+"Hide Amounts When Locked" = "Приховувати суми при блокуванні";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Віджети розмивають суми на замкненому екрані та в режимі очікування, доки ви не розблокуєте iPhone.";

@@ -1163,3 +1163,6 @@
 "Goals & Debts" = "Cilji & Dolgovi";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Varčujte za nekaj ali odplačujte dolg, kar na zavihku Načrt. Denar pride tja s prenosom, zato se nikoli ne šteje kot poraba.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cilj se polni, dokler ga ne dosežete, dolg pa se manjša, dokler ni odplačan.";
+"Widgets" = "Pripomočki";
+"Hide Amounts When Locked" = "Skrij zneske, ko je zaklenjeno";
+"Widgets blur amounts on the Lock Screen and in StandBy until you unlock your iPhone." = "Pripomočki zameglijo zneske na zaklenjenem zaslonu in v načinu StandBy, dokler ne odklenete iPhona.";
