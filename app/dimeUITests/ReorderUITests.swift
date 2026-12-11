@@ -56,7 +56,7 @@ final class ReorderUITests: XCTestCase {
         let start = source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
 
-        start.press(forDuration: 1.0, thenDragTo: end, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: hold)
+        start.press(forDuration: 1.6, thenDragTo: end, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: hold)
         // The press returns once the finger lifts: the middle of the hold is the card up under the finger, with
         // the others moved aside.
         still("\(name)-held", at: Date().addingTimeInterval(-hold / 2))
@@ -98,6 +98,15 @@ final class ReorderUITests: XCTestCase {
         launch(["-planSection", "budgets"])
         Thread.sleep(forTimeInterval: 2)
 
+        // Holding without moving opens its menu, as before.
+        card("Groceries").press(forDuration: 1.2)
+        let menuShown = app.buttons["Edit"].waitForExistence(timeout: 5)
+        print("UITEST budget menu on hold: \(menuShown); trace: \(trace)")
+        XCTAssertTrue(menuShown, "Holding a budget didn't open its menu")
+        still("budgets-menu", at: Date())
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        Thread.sleep(forTimeInterval: 1)
+
         let food = card("Food")
         let shopping = card("Shopping")
         report("budgets before", food, shopping)
@@ -106,16 +115,11 @@ final class ReorderUITests: XCTestCase {
 
         drag(food, onto: shopping, name: "budgets")
         report("budgets after", card("Food"), card("Shopping"))
-        print("UITEST menu open after the drag: \(app.buttons["Edit"].exists); trace: \(app.staticTexts["reorderTrace"].firstMatch.label)")
-        if app.buttons["Edit"].exists {
-            // Close a menu the drag left open, so the next hold opens a fresh one.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
-        }
+        print("UITEST budget drag trace: \(trace)")
         XCTAssertTrue(comesBefore(card("Shopping"), card("Food")), "Food didn't move after Shopping")
+    }
 
-        // Holding without moving opens its menu, as before.
-        card("Groceries").press(forDuration: 1.2)
-        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 5), "Holding a budget didn't open its menu")
-        still("budgets-menu", at: Date())
+    private var trace: String {
+        app.staticTexts["reorderTrace"].firstMatch.label
     }
 }
