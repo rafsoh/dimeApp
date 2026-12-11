@@ -372,8 +372,26 @@ def load_default_locales(version_id):
 
 
 def load_default_territories():
-    rows = pages(f"/apps/{APP_ID}/availableTerritories", {"limit": 200})
-    return [row["id"] for row in rows if row.get("id")]
+    """Territory ids where the app is available. The retired availableTerritories route is gone."""
+    availability = call("GET", f"/apps/{APP_ID}/appAvailabilityV2").get("data") or {}
+    if isinstance(availability, list):
+        availability = availability[0] if availability else {}
+    availability_id = availability.get("id")
+    if not availability_id:
+        raise ApiError("GET", f"/apps/{APP_ID}/appAvailabilityV2", 200, "no appAvailability id")
+    rows = pages(
+        f"https://api.appstoreconnect.apple.com/v2/appAvailabilities/{availability_id}/territoryAvailabilities",
+        {"limit": 200},
+    )
+    territory_ids = []
+    for row in rows:
+        if (row.get("attributes") or {}).get("available") is False:
+            continue
+        territory = ((row.get("relationships") or {}).get("territory") or {}).get("data") or {}
+        territory_id = territory.get("id")
+        if territory_id and territory_id not in territory_ids:
+            territory_ids.append(territory_id)
+    return territory_ids
 
 
 def list_nominations(state):
@@ -429,13 +447,18 @@ def read_nomination(nomination_id):
         for item in (payload.get("included") or [])
         if item.get("type") == "territories"
     ]
-    relationship = (
-        ((record.get("relationships") or {}).get("supportedTerritories") or {}).get("data") or []
-    )
+    relationship = (record.get("relationships") or {}).get("supportedTerritories") or {}
     if not territories:
-        territories = [item.get("id") for item in relationship if item.get("id")]
+        territories = [item.get("id") for item in (relationship.get("data") or []) if item.get("id")]
+    related = (relationship.get("links") or {}).get("related")
+    if not territories and related:
+        linked = pages(related, {"limit": 200})
+        territories = [item.get("id") for item in linked if item.get("type") == "territories" and item.get("id")]
+        if not territories:
+            territories = [item.get("id") for item in linked if item.get("id")]
     print(f"supportedTerritories count={len(territories)}")
     print_nomination(record, "stored")
+    record["_territoryIds"] = territories
     return record
 
 
@@ -444,7 +467,7 @@ def submit_nomination(version_id):
         state = (record.get("attributes") or {}).get("state")
         if state == "SUBMITTED":
             print(f"Nomination name already SUBMITTED id={record.get('id')}. Not creating another.")
-            return read_nomination(record["id"])
+            return ensure_default_territories(read_nomination(record["id"]))
         print(f"Found DRAFT id={record.get('id')} with this name. Submitting that draft.")
         return update_and_submit(record["id"], version_id)
 
@@ -477,7 +500,37 @@ def submit_nomination(version_id):
     created = payload.get("data") or {}
     if not created.get("id"):
         sys.exit("::error::nomination create returned no id")
-    return read_nomination(created["id"])
+    return ensure_default_territories(read_nomination(created["id"]))
+
+
+def ensure_default_territories(record):
+    """The UI pre-selects every country where the app is sold. Fill that set when the API left it empty."""
+    existing = record.get("_territoryIds") or []
+    if existing:
+        print(f"Nomination already has {len(existing)} territories; leaving countries unchanged")
+        return record
+    territories = load_default_territories()
+    if not territories:
+        print("No available territories were returned; countries were left unset")
+        return record
+    nomination_id = record["id"]
+    print(f"SET nominations id={nomination_id} supportedTerritories count={len(territories)} (where the app is available)")
+    call(
+        "PATCH",
+        f"/nominations/{nomination_id}",
+        body={
+            "data": {
+                "type": "nominations",
+                "id": nomination_id,
+                "relationships": {
+                    "supportedTerritories": {
+                        "data": [{"type": "territories", "id": territory_id} for territory_id in territories]
+                    }
+                },
+            }
+        },
+    )
+    return read_nomination(nomination_id)
 
 
 def update_and_submit(nomination_id, version_id):
