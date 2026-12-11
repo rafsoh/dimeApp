@@ -19,13 +19,17 @@ App Store Connect resources, checked against Apple's current docs:
 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APP_ID, VERSION.
 The key, the issuer, and the signed token are never printed.
+Requests are sent only to api.appstoreconnect.apple.com and redirects are not followed.
+A version is released or edited only after a fresh read shows an allowed state.
 """
 
 import base64
 import json
 import os
+import re
 import sys
 import time
+import urllib.parse
 
 import jwt
 import requests
@@ -66,14 +70,111 @@ NOMINATION_FIELDS = (
     "deviceFamilies,locales,supplementalMaterialsUris,notes"
 )
 
+ASC_HOST = "api.appstoreconnect.apple.com"
+ALLOWED_METHODS = {"GET", "POST", "PATCH"}
+ALLOWED_PHASED_WRITES = {"INACTIVE", "ACTIVE"}
+VERSION_WRITE_STATES = REVIEW_STATES | {"PENDING_DEVELOPER_RELEASE"}
+UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+PATH_SEGMENT_RE = re.compile(r"[A-Za-z0-9._-]{1,200}")
+
+
+def redact(text):
+    """Strip keys, bearer tokens, and JWTs before anything is written to the log."""
+    if not text:
+        return ""
+    redacted = str(text)
+    for name in ("ASC_KEY_P8", "ASC_ISSUER_ID", "ASC_KEY_ID"):
+        secret = os.environ.get(name) or ""
+        if len(secret) >= 8:
+            redacted = redacted.replace(secret, "***")
+    redacted = re.sub(
+        r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
+        "***",
+        redacted,
+        flags=re.DOTALL,
+    )
+    redacted = re.sub(r"Bearer\s+[A-Za-z0-9._\-]+", "Bearer ***", redacted)
+    redacted = re.sub(r"eyJ[A-Za-z0-9_\-]+=*\.[A-Za-z0-9_\-]+=*\.[A-Za-z0-9_\-]+=*", "***", redacted)
+    # Response text is printed into the Actions log. A line that starts with :: is a workflow command.
+    redacted = re.sub(r"(?m)^(\s*)::", r"\1: :", redacted)
+    return redacted
+
+
+def require_uuid(value, label):
+    if not isinstance(value, str) or UUID_RE.fullmatch(value) is None:
+        sys.exit(f"::error::refusing {label} because its id is not a UUID")
+    return value
+
+
+def require_path_segment(value, label):
+    if not isinstance(value, str) or PATH_SEGMENT_RE.fullmatch(value) is None:
+        sys.exit(f"::error::refusing {label} because its id has unexpected characters")
+    return value
+
+
+def resource_path(path):
+    raw = str(path).split("?", 1)[0]
+    if raw.startswith("https://") or raw.startswith("http://"):
+        raw = urllib.parse.urlsplit(raw).path or ""
+    if raw.startswith("/v1/"):
+        raw = raw[3:]
+    elif raw.startswith("/v2/"):
+        raw = raw[3:]
+    return raw
+
+
+def asc_url(path):
+    if path.startswith("https://") or path.startswith("http://"):
+        url = path
+    else:
+        if not path.startswith("/"):
+            sys.exit("::error::refusing a relative App Store Connect path")
+        url = BASE + path
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or parts.hostname != ASC_HOST or parts.username or parts.password:
+        sys.exit("::error::refusing a request that is not to api.appstoreconnect.apple.com")
+    return url
+
+
+def request_attributes(body):
+    if body is None:
+        return {}
+    if not isinstance(body, dict):
+        sys.exit("::error::refusing a request body that is not an object")
+    data = body.get("data")
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        sys.exit("::error::refusing a request body whose data is not an object")
+    attributes = data.get("attributes")
+    if attributes is None:
+        return {}
+    if not isinstance(attributes, dict):
+        sys.exit("::error::refusing a request whose attributes are not an object")
+    return attributes
+
+
+def refuse_destructive_body(method, path, body):
+    attributes = request_attributes(body)
+    if attributes.get("archived") not in (None, False):
+        sys.exit("::error::refusing to archive a nomination")
+    if "phasedReleaseState" in attributes and attributes.get("phasedReleaseState") not in ALLOWED_PHASED_WRITES:
+        sys.exit("::error::refusing to set phasedReleaseState=" + str(attributes.get("phasedReleaseState")))
+    relative = resource_path(path)
+    if method == "PATCH" and "/appStoreVersions/" in relative:
+        if set(attributes) - {"releaseType"}:
+            sys.exit("::error::refusing to change version fields other than releaseType")
+        if attributes.get("releaseType") != "AFTER_APPROVAL":
+            sys.exit("::error::refusing to set releaseType to anything but AFTER_APPROVAL")
+
 
 class ApiError(Exception):
     def __init__(self, method, path, status, detail):
         self.method = method
-        self.path = path
+        self.path = resource_path(path)
         self.status = status
-        self.detail = detail
-        super().__init__(f"{method} {path} -> {status}\n{detail}")
+        self.detail = redact(detail)
+        super().__init__(f"{self.method} {self.path} -> {self.status}\n{self.detail}")
 
 
 def require_env():
@@ -83,20 +184,29 @@ def require_env():
 
 
 def token():
-    now = int(time.time())
-    return jwt.encode(
-        {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1000, "aud": "appstoreconnect-v1"},
-        os.environ["ASC_KEY_P8"],
-        algorithm="ES256",
-        headers={"kid": os.environ["ASC_KEY_ID"]},
-    )
+    try:
+        now = int(time.time())
+        signed = jwt.encode(
+            {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1000, "aud": "appstoreconnect-v1"},
+            os.environ["ASC_KEY_P8"],
+            algorithm="ES256",
+            headers={"kid": os.environ["ASC_KEY_ID"]},
+        )
+    except Exception as error:
+        sys.exit(f"::error::could not sign the App Store Connect token ({type(error).__name__}). The key was not printed.")
+    if isinstance(signed, bytes):
+        signed = signed.decode("ascii")
+    return signed
 
 
 S = requests.Session()
 
 
 def call(method, path, *, ok=(200, 201), params=None, body=None):
-    url = path if path.startswith("http") else BASE + path
+    if method not in ALLOWED_METHODS:
+        sys.exit(f"::error::refusing HTTP method {method}")
+    refuse_destructive_body(method, path, body)
+    url = asc_url(path)
     response = S.request(
         method,
         url,
@@ -104,9 +214,12 @@ def call(method, path, *, ok=(200, 201), params=None, body=None):
         params=params,
         json=body,
         timeout=60,
+        allow_redirects=False,
     )
+    shown = resource_path(path)
+    if 300 <= response.status_code < 400:
+        raise ApiError(method, shown, response.status_code, "redirects are not followed")
     if response.status_code not in ok:
-        shown = path.split("?", 1)[0]
         raise ApiError(method, shown, response.status_code, response.text[:2000])
     if not response.text:
         return {}
@@ -139,15 +252,39 @@ def find_version():
         f"/apps/{APP_ID}/appStoreVersions",
         {"filter[versionString]": VERSION, "filter[platform]": "IOS", "limit": 20},
     )
+    rows = [
+        row
+        for row in rows
+        if (row.get("attributes") or {}).get("versionString") == VERSION
+        and (row.get("attributes") or {}).get("platform") == "IOS"
+    ]
     if not rows:
-        sys.exit(f"::error::version {VERSION} not found")
+        sys.exit(f"::error::iOS version {VERSION} not found. Nothing was changed.")
     print(f"Found {len(rows)} iOS version(s) named {VERSION}")
     for row in rows:
         print("  " + version_summary(row))
     active = [row for row in rows if (row.get("attributes") or {}).get("appStoreState") != "REPLACED"]
     if len(active) != 1:
         sys.exit(f"::error::expected one current {VERSION}; found {len(active)}. Nothing was changed.")
+    require_uuid(active[0].get("id"), "version")
     return active[0]
+
+
+def require_version_state(version_id, allowed, action):
+    """Re-read the version and refuse the write unless it is still this iOS version in an allowed state."""
+    require_uuid(version_id, "version")
+    payload = call("GET", f"/appStoreVersions/{version_id}")
+    version = payload.get("data") or {}
+    attributes = version.get("attributes") or {}
+    state = attributes.get("appStoreState")
+    version_string = attributes.get("versionString")
+    platform = attributes.get("platform")
+    if version.get("id") != version_id or version_string != VERSION or platform != "IOS" or state not in allowed:
+        sys.exit(
+            "::error::refusing to "
+            f"{action}: version={version_string} platform={platform} appStoreState={state}"
+        )
+    return version
 
 
 def phased_release(version_id):
@@ -179,6 +316,9 @@ def log_phased(record, label):
 
 
 def create_phased(version_id, state):
+    if state not in ALLOWED_PHASED_WRITES:
+        sys.exit(f"::error::refusing to set phasedReleaseState={state}")
+    require_version_state(version_id, VERSION_WRITE_STATES, "change the phased release")
     print(f"SET appStoreVersionPhasedReleases phasedReleaseState={state}")
     payload = call(
         "POST",
@@ -194,8 +334,11 @@ def create_phased(version_id, state):
     return payload.get("data")
 
 
-def patch_phased(record, state):
-    phased_id = record["id"]
+def patch_phased(record, state, version_id):
+    if state not in ALLOWED_PHASED_WRITES:
+        sys.exit(f"::error::refusing to set phasedReleaseState={state}")
+    require_version_state(version_id, VERSION_WRITE_STATES, "change the phased release")
+    phased_id = require_uuid(record.get("id"), "phased release")
     print(f"SET appStoreVersionPhasedReleases id={phased_id} phasedReleaseState={state}")
     payload = call(
         "PATCH",
@@ -226,10 +369,13 @@ def ensure_phased(version_id, state):
     if phased_state(existing) == "COMPLETE":
         print("phased release is already COMPLETE; left unchanged")
         return existing
-    return patch_phased(existing, state)
+    return patch_phased(existing, state, version_id)
 
 
 def set_release_type(version_id, release_type):
+    if release_type != "AFTER_APPROVAL":
+        sys.exit("::error::refusing to set releaseType to anything but AFTER_APPROVAL")
+    require_version_state(version_id, REVIEW_STATES, "set releaseType")
     print(f"SET appStoreVersions releaseType={release_type}")
     payload = call(
         "PATCH",
@@ -246,6 +392,7 @@ def set_release_type(version_id, release_type):
 
 
 def release_version(version_id):
+    require_version_state(version_id, {"PENDING_DEVELOPER_RELEASE"}, "release the version")
     print("SET appStoreVersionReleaseRequests (release this approved version)")
     return call(
         "POST",
@@ -269,7 +416,7 @@ def reread_version(version_id):
 
 def handle_version(version):
     """Return the version after the release step. Metadata, builds, and other versions are not written."""
-    version_id = version["id"]
+    version_id = require_uuid(version.get("id"), "version")
     attributes = version.get("attributes") or {}
     state = attributes.get("appStoreState")
     release_type = attributes.get("releaseType")
@@ -396,6 +543,7 @@ def load_default_territories():
     print(f"appAvailability id={availability_id}")
     if not availability_id:
         return []
+    availability_id = require_path_segment(availability_id, "app availability")
     url = f"https://api.appstoreconnect.apple.com/v2/appAvailabilities/{availability_id}/territoryAvailabilities"
     params = {"limit": 200, "include": "territory"}
     territory_ids = []
@@ -438,18 +586,16 @@ def load_default_territories():
 
 
 def list_nominations(state):
-    params = {
-        "filter[state]": state,
-        "filter[relatedApps]": APP_ID,
-        "limit": 200,
-        "fields[nominations]": NOMINATION_FIELDS,
-    }
-    try:
-        return pages("/nominations", params)
-    except ApiError as error:
-        print(f"list nominations filter relatedApps failed ({error.status}); listing {state} without it")
-        params.pop("filter[relatedApps]")
-        return pages("/nominations", params)
+    # Keep the app filter. Dropping it would let a same-named nomination on another app be updated.
+    return pages(
+        "/nominations",
+        {
+            "filter[state]": state,
+            "filter[relatedApps]": APP_ID,
+            "limit": 200,
+            "fields[nominations]": NOMINATION_FIELDS,
+        },
+    )
 
 
 def find_existing():
@@ -479,6 +625,7 @@ def print_nomination(record, label):
 
 
 def read_nomination(nomination_id):
+    nomination_id = require_uuid(nomination_id, "nomination")
     payload = call(
         "GET",
         f"/nominations/{nomination_id}",
@@ -556,7 +703,7 @@ def ensure_default_territories(record):
     if not territories:
         print("No available territories were returned; countries were left unset")
         return record
-    nomination_id = record["id"]
+    nomination_id = require_uuid(record.get("id"), "nomination")
     print(f"SET nominations id={nomination_id} supportedTerritories count={len(territories)} (where the app is available)")
     call(
         "PATCH",
@@ -579,6 +726,7 @@ def ensure_default_territories(record):
 
 
 def update_and_submit(nomination_id, version_id):
+    nomination_id = require_uuid(nomination_id, "nomination")
     attributes = nomination_attributes()
     body = {"data": {"type": "nominations", "id": nomination_id, "attributes": attributes}}
     try:
@@ -603,6 +751,8 @@ def check_limits():
 
 
 def main():
+    if APP_ID != "1635280255" or VERSION != "3.2.1":
+        sys.exit("::error::this script only acts on Dime 1635280255 version 3.2.1")
     require_env()
     check_limits()
     version = find_version()
@@ -629,4 +779,7 @@ if __name__ == "__main__":
         main()
     except ApiError as error:
         print(f"::error::{error}")
+        sys.exit(1)
+    except Exception as error:
+        print("::error::" + redact(f"{type(error).__name__}: {error}"))
         sys.exit(1)
