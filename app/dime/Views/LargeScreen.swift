@@ -5,6 +5,7 @@
 //  Layouts for wide screens: iPad, and the iPhone Duo unfolded.
 //
 
+import CoreData
 import SwiftUI
 
 /// How much room the app has beside its tabs, worked out once in HomeView from the window's width.
@@ -60,9 +61,9 @@ struct LargeScreenLayout: Equatable {
         isLarge && contentWidth >= 680
     }
 
-    /// The width of the pane beside the log that adds and edits transactions, or nil to use the sheet as on iPhone.
-    /// The log keeps at least an iPhone's width beside it.
-    var transactionPaneWidth: CGFloat? {
+    /// The width of the side page beside the log (a transaction's details) and beside Settings' list (its pages),
+    /// or nil where there isn't room for both: the log or list keeps at least an iPhone's width.
+    var detailPaneWidth: CGFloat? {
         guard isLarge else { return nil }
         let pane: CGFloat = contentWidth >= 1000 ? 400 : 360
         return contentWidth - pane >= 360 ? pane : nil
@@ -73,8 +74,8 @@ private struct LargeScreenLayoutKey: EnvironmentKey {
     static let defaultValue = LargeScreenLayout.compact
 }
 
-private struct DockedTransactionCloseKey: EnvironmentKey {
-    static let defaultValue: (() -> Void)? = nil
+private struct SelectsLogRowsKey: EnvironmentKey {
+    static let defaultValue = false
 }
 
 extension EnvironmentValues {
@@ -84,10 +85,10 @@ extension EnvironmentValues {
         set { self[LargeScreenLayoutKey.self] = newValue }
     }
 
-    /// Set when a transaction page sits in the pane beside the log rather than in a sheet: what closing it does.
-    var dockedTransactionClose: (() -> Void)? {
-        get { self[DockedTransactionCloseKey.self] }
-        set { self[DockedTransactionCloseKey.self] = newValue }
+    /// Whether tapping a row in the log selects it for the side page beside the log, rather than opening it to edit.
+    var selectsLogRows: Bool {
+        get { self[SelectsLogRowsKey.self] }
+        set { self[SelectsLogRowsKey.self] = newValue }
     }
 }
 
@@ -220,32 +221,6 @@ struct LargeScreenSidebar: View {
     }
 }
 
-/// Beside the log on wide screens: the transaction page that the iPhone shows as a sheet, docked. It's ready to add
-/// a new transaction, and picking one in the log opens it here to edit.
-struct DockedTransactionPane: View {
-    @EnvironmentObject var transactionManager: OverallTransactionManager
-    /// A new value starts a fresh page, after saving a new transaction or closing one being edited.
-    @Binding var newEntryID: UUID
-
-    var body: some View {
-        Group {
-            if let transaction = transactionManager.toEdit, !transaction.isGone {
-                TransactionView(toEdit: transaction)
-                    .id(transaction.objectID)
-            } else {
-                TransactionView(toEdit: nil)
-                    .id(newEntryID)
-            }
-        }
-        .environment(\.dockedTransactionClose, {
-            transactionManager.toEdit = nil
-            newEntryID = UUID()
-        })
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.PrimaryBackground.ignoresSafeArea())
-    }
-}
-
 extension View {
     /// Keeps the system's tab bar out of the way where the app shows its own sidebar: iPadOS floats one over the top
     /// of the page, which hiding UITabBar doesn't reach.
@@ -273,3 +248,308 @@ enum PlanGrid {
         return largeScreen.contentWidth >= 1000 ? 4 : 3
     }
 }
+
+// MARK: - Log
+
+/// The log, with a transaction's details on a side page beside it on wide screens. The side page stays while there's
+/// anything in the log, asking for a transaction to be picked until one is.
+struct LogSplitView<Log: View>: View {
+    let paneWidth: CGFloat?
+    let log: Log
+
+    /// Whether there's a transaction at all, without fetching them all.
+    @FetchRequest private var anyTransaction: FetchedResults<Transaction>
+
+    init(paneWidth: CGFloat?, @ViewBuilder log: () -> Log) {
+        self.paneWidth = paneWidth
+        self.log = log()
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+        request.fetchLimit = 1
+        _anyTransaction = FetchRequest(fetchRequest: request)
+    }
+
+    private var showsPane: Bool {
+        paneWidth != nil && !anyTransaction.isEmpty
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            log
+                .environment(\.selectsLogRows, showsPane)
+
+            if showsPane, let paneWidth {
+                Rectangle()
+                    .fill(Color.Outline)
+                    .frame(width: 1)
+                    .ignoresSafeArea()
+
+                TransactionDetailPane()
+                    .frame(width: paneWidth)
+            }
+        }
+        #if DEBUG
+        .modifier(SelectNewestForScreenshots(newest: anyTransaction.first))
+        #endif
+    }
+}
+
+/// The side page beside the log: the picked transaction's details, or a prompt to pick one.
+struct TransactionDetailPane: View {
+    @EnvironmentObject var transactionManager: OverallTransactionManager
+
+    var body: some View {
+        Group {
+            if let transaction = transactionManager.selected, !transaction.isGone {
+                TransactionDetailPage(transaction: transaction)
+                    .id(transaction.objectID)
+            } else {
+                VStack(spacing: 12) {
+                    Image(systemName: "list.bullet.rectangle.portrait")
+                        .font(.system(size: 34, weight: .medium))
+                        .foregroundColor(Color.GreyIcon)
+
+                    Text("Select a transaction")
+                        .font(.app(.body, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .background(Color.PrimaryBackground.ignoresSafeArea())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+}
+
+/// One transaction's details, laid out like the edit page it opens: its category and title, the amount, then
+/// what it's filed under. Edit opens the same sheet a tap opens on iPhone.
+struct TransactionDetailPage: View {
+    @ObservedObject var transaction: Transaction
+    @EnvironmentObject var transactionManager: OverallTransactionManager
+    @Environment(\.usesVerticalBar) private var usesVerticalBar
+
+    @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var showCents: Bool = true
+    @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var currency: String = Locale.current.currencyCode ?? "USD"
+
+    private var isFuture: Bool {
+        transaction.wrappedDate > Date.now
+    }
+
+    private var amountText: String {
+        let amount: String
+        if let code = transaction.currencyCode, code.uppercased() != currency.uppercased() {
+            amount = MoneyFormatter.string(transaction.amount, currencyCode: code, showCents: showCents)
+        } else {
+            amount = CachedFormatter.currency(currency, maximumFractionDigits: showCents ? 2 : 0).string(from: NSNumber(value: transaction.amount)) ?? "$0"
+        }
+
+        if transaction.isTransfer {
+            return amount
+        }
+        return (transaction.income ? "+" : "-") + amount
+    }
+
+    private var amountColour: Color {
+        transaction.income && !transaction.isTransfer ? Color.IncomeGreen : Color.PrimaryText
+    }
+
+    private var subtitle: String {
+        transaction.isTransfer ? transaction.accountName : "\(transaction.wrappedCategoryName) · \(transaction.accountName)"
+    }
+
+    /// How often it repeats, as Insights' recurring card says it. Nil when it doesn't.
+    private var cadence: String? {
+        guard transaction.recurringType > 0 else { return nil }
+        let interval = max(1, Int(transaction.recurringCoefficient))
+
+        if transaction.recurringType == 1 {
+            return interval == 1 ? String(localized: "Daily") : String(localized: "Every \(interval) days")
+        } else if transaction.recurringType == 2 {
+            return interval == 1 ? String(localized: "Weekly") : String(localized: "Every \(interval) weeks")
+        } else if interval == 12 {
+            return String(localized: "Yearly")
+        } else {
+            return interval == 1 ? String(localized: "Monthly") : String(localized: "Every \(interval) months")
+        }
+    }
+
+    private var dateText: String {
+        CachedFormatter.date(template: "EEEEdMMMMyyyy").string(from: transaction.wrappedDate)
+    }
+
+    private var timeText: String {
+        CachedFormatter.date(template: "jmm").string(from: transaction.wrappedDate)
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                // On the Duo the page has no buttons along its top: they sit at the bottom instead.
+                if !usesVerticalBar {
+                    HStack(spacing: 10) {
+                        Text(dateText)
+                            .font(.app(.subheadline, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+
+                        Spacer(minLength: 8)
+
+                        editButton
+                        deleteButton
+                    }
+                    .frame(height: 44)
+                    .padding(.bottom, 20)
+                }
+
+                HStack(spacing: 14) {
+                    EmojiLogView(transaction: transaction, future: isFuture, huge: true)
+                        .fixedSize()
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(transaction.displayTitle)
+                            .font(.app(.title2, weight: .semibold))
+                            .foregroundColor(Color.PrimaryText)
+                            .lineLimit(2)
+
+                        Text(subtitle)
+                            .font(.app(.subheadline, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(amountText)
+                        .font(.app(size: 44, weight: .medium))
+                        .foregroundColor(amountColour)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+
+                    if let converted = transaction.convertedAmountText(showCents: showCents) {
+                        Text(converted)
+                            .font(.app(.subheadline, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                    }
+                }
+                .padding(.top, 22)
+                .padding(.bottom, 24)
+
+                VStack(spacing: 0) {
+                    if !transaction.isTransfer {
+                        row("Category", value: transaction.wrappedCategoryName)
+                        divider
+                    }
+                    row("Account", value: transaction.accountName)
+                    divider
+                    if usesVerticalBar {
+                        row("Date", value: dateText)
+                        divider
+                    }
+                    row("Time", value: timeText)
+                    if let cadence {
+                        divider
+                        row("Frequency", value: cadence)
+                    }
+                    if !transaction.wrappedNote.trimmedForDisplay.isEmpty {
+                        divider
+                        row("Note", value: transaction.wrappedNote.trimmedForDisplay)
+                    }
+                }
+                .settingsSectionRows()
+
+                if usesVerticalBar {
+                    HStack(spacing: 10) {
+                        editButton
+                            .frame(maxWidth: .infinity)
+                        deleteButton
+                    }
+                    .padding(.top, 20)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 32)
+        }
+    }
+
+    private func row(_ title: LocalizedStringKey, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(title)
+                .font(.app(.body, weight: .medium))
+                .foregroundColor(Color.SubtitleText)
+
+            Spacer(minLength: 0)
+
+            Text(value)
+                .font(.app(.body, weight: .medium))
+                .foregroundColor(Color.PrimaryText)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.vertical, 13)
+        .frame(minHeight: .settingsRowHeight)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Color.Outline)
+            .frame(height: 1)
+    }
+
+    private var editButton: some View {
+        Button {
+            transactionManager.toEdit = transaction
+        } label: {
+            Text("Edit")
+                .font(.app(.body, weight: .semibold))
+                .foregroundColor(Color.PrimaryText)
+                .padding(.horizontal, 18)
+                .frame(height: 44)
+                .frame(maxWidth: usesVerticalBar ? CGFloat.infinity : nil)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .glassBackground(in: Capsule(), tint: .glassTint, fallback: Color.SecondaryBackground)
+        .keyboardShortcut("e", modifiers: .command)
+    }
+
+    private var deleteButton: some View {
+        GlassIconButton(
+            systemName: "trash.fill",
+            accessibilityLabel: "delete transaction",
+            foreground: Color.AlertRed,
+            tint: Color.AlertRed.opacity(0.2),
+            fallback: Color.AlertRed.opacity(0.23)
+        ) {
+            transactionManager.toDelete = transaction
+            transactionManager.future = isFuture
+            transactionManager.showPopup = true
+        }
+    }
+}
+
+#if DEBUG
+/// `-selectNewestTransaction` shows the newest transaction on the side page beside the log, for screenshots.
+private struct SelectNewestForScreenshots: ViewModifier {
+    let newest: Transaction?
+    @EnvironmentObject var transactionManager: OverallTransactionManager
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                guard ProcessInfo.processInfo.arguments.contains("-selectNewestTransaction") else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    if transactionManager.selected == nil {
+                        transactionManager.selected = newest
+                    }
+                }
+            }
+    }
+}
+#endif

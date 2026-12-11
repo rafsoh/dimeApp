@@ -171,11 +171,84 @@ struct SettingsView: View {
   @State private var debugTimeFramesPage = false
   #endif
 
+  // iPad and the unfolded Duo: the list and a page side by side, like the log and a transaction.
+  @Environment(\.largeScreen) private var largeScreen
+  @State private var selectedPage: SettingsPage = .notifications
+
   var body: some View {
-    if #available(iOS 16.0, *) {
-      NavigationStack { debugRoot }
+    if let paneWidth = largeScreen.detailPaneWidth {
+      HStack(spacing: 0) {
+        navigationContainer { debugRoot }
+          .frame(width: paneWidth)
+
+        Rectangle()
+          .fill(Color.Outline)
+          .frame(width: 1)
+          .ignoresSafeArea()
+
+        // Its own stack, so a page's own pages push inside the side page.
+        navigationContainer { selectedPage.destination }
+          .id(selectedPage)
+          .frame(maxWidth: .infinity)
+      }
     } else {
-      NavigationView { debugRoot }
+      navigationContainer { debugRoot }
+    }
+  }
+
+  @ViewBuilder
+  private func navigationContainer<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    if #available(iOS 16.0, *) {
+      NavigationStack { content() }
+    } else {
+      NavigationView { content() }
+        .navigationViewStyle(.stack)
+    }
+  }
+
+  /// A row that opens one of Settings' pages: pushed on iPhone, on the side page on a wide screen.
+  @ViewBuilder
+  private func pageLink<Label: View>(_ page: SettingsPage, @ViewBuilder label: () -> Label) -> some View {
+    if largeScreen.detailPaneWidth != nil {
+      let selected = selectedPage == page
+
+      Button {
+        selectedPage = page
+      } label: {
+        label()
+          .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+              .fill(Color.PrimaryText.opacity(0.07))
+              .padding(.horizontal, -8)
+              .opacity(selected ? 1 : 0)
+          }
+      }
+      .accessibilityAddTraits(selected ? .isSelected : [])
+    } else {
+      NavigationLink(destination: compactDestination(page)) {
+        label()
+      }
+    }
+  }
+
+  /// A page pushed on iPhone. The pages with their own bottom bar hide the tab bar while they're open.
+  @ViewBuilder
+  private func compactDestination(_ page: SettingsPage) -> some View {
+    switch page {
+    case .numberEntry, .categories, .accounts:
+      page.destination
+        .onAppear {
+          withAnimation(.easeOut.speed(1.5)) {
+            tabBarManager.navigationHideTab()
+          }
+        }
+        .onDisappear {
+          withAnimation(.easeOut.speed(1.5)) {
+            tabBarManager.navigationShowTab()
+          }
+        }
+    default:
+      page.destination
     }
   }
 
@@ -224,36 +297,24 @@ struct SettingsView: View {
 
             VStack(spacing: 0) {
 
-              NavigationLink(destination: SettingsNotificationsView()) {
+              pageLink(.notifications) {
                 SettingsRowView(
                   systemImage: "bell.fill", title: "Notifications", colour: 102,
                   optionalText: notificationString)
               }
 
-              NavigationLink(destination: SettingsCurrencyView()) {
+              pageLink(.currency) {
                 SettingsRowView(
                   systemImage: "coloncurrencysign.square.fill", title: "Primary Currency", colour: 103,
                   optionalText: currency)
               }
 
-              NavigationLink(destination: SettingsExchangeRatesView()) {
+              pageLink(.exchangeRates) {
                 SettingsRowView(
                   systemImage: "arrow.left.arrow.right.square.fill", title: "Exchange Rates", colour: 103)
               }
 
-              NavigationLink(
-                destination: SettingsNumberEntryView()
-                  .onAppear {
-                    withAnimation(.easeOut.speed(1.5)) {
-                      tabBarManager.navigationHideTab()
-                    }
-                  }
-                  .onDisappear {
-                    withAnimation(.easeOut.speed(1.5)) {
-                      tabBarManager.navigationShowTab()
-                    }
-                  }
-              ) {
+              pageLink(.numberEntry) {
                 SettingsRowView(
                   systemImage: "keyboard.fill", title: "Number Entry", colour: 104,
                   optionalText: numberEntryString)
@@ -266,7 +327,7 @@ struct SettingsView: View {
                   showCalculator.toggle()
                 })
 
-              NavigationLink(destination: SettingsAuthenticationView()) {
+              pageLink(.authentication) {
                 SettingsRowView(
                   systemImage: "faceid", title: "Authentication", colour: 105,
                   optionalText: authenticationString)
@@ -287,7 +348,7 @@ struct SettingsView: View {
                   }
                 })
 
-              NavigationLink(destination: SettingsWeekStartView()) {
+              pageLink(.timeFrames) {
                 SettingsRowView(systemImage: "calendar", title: "Time Frames", colour: 109)
               }
 
@@ -321,19 +382,19 @@ struct SettingsView: View {
             SettingsSectionHeader("Appearance")
 
             VStack(spacing: 0) {
-              NavigationLink(destination: SettingsAppearanceView()) {
+              pageLink(.theme) {
                 SettingsRowView(
                   systemImage: "circle.righthalf.filled", title: "Theme", colour: 100,
                   optionalText: colourSchemeString)
               }
 
-              NavigationLink(destination: SettingsFontView()) {
+              pageLink(.font) {
                 SettingsRowView(
                   systemImage: "textformat", title: "Font", colour: 130,
                   optionalText: (AppFont(rawValue: appFont) ?? .sfProRounded).displayName)
               }
 
-              NavigationLink(destination: SettingsAppIconView()) {
+              pageLink(.appIcon) {
                 SettingsRowView(
                   systemImage: "app.badge.fill", title: "App Icon", colour: 101,
                   optionalText: appIconString)
@@ -345,7 +406,7 @@ struct SettingsView: View {
                   showCents.toggle()
                 })
 
-              NavigationLink(destination: SettingsUpcomingView()) {
+              pageLink(.upcoming) {
                 SettingsRowView(
                   systemImage: "sun.min.fill", title: "Upcoming Logs", colour: 108,
                   optionalText: upcomingString)
@@ -382,51 +443,26 @@ struct SettingsView: View {
             SettingsSectionHeader("Data")
 
             VStack(spacing: 0) {
-              NavigationLink(
-                destination: SettingsCategoryView()
-                  .onAppear {
-                    withAnimation(.easeOut.speed(1.5)) {
-                      tabBarManager.navigationHideTab()
-                    }
-                  }
-                  .onDisappear {
-                    withAnimation(.easeOut.speed(1.5)) {
-                      tabBarManager.navigationShowTab()
-                    }
-                  }
-
-              ) {
+              pageLink(.categories) {
                 SettingsRowView(
                   systemImage: "rectangle.grid.2x2.fill", title: "Categories", colour: 110)
               }
 
-              NavigationLink(
-                destination: SettingsAccountsView()
-                  .onAppear {
-                    withAnimation(.easeOut.speed(1.5)) {
-                      tabBarManager.navigationHideTab()
-                    }
-                  }
-                  .onDisappear {
-                    withAnimation(.easeOut.speed(1.5)) {
-                      tabBarManager.navigationShowTab()
-                    }
-                  }
-              ) {
+              pageLink(.accounts) {
                 SettingsRowView(systemImage: AccountSymbol.filled, title: "Accounts", colour: 105)
               }
 
-              NavigationLink(destination: SettingsQuickAddView()) {
+              pageLink(.quickAdd) {
                 SettingsRowView(systemImage: "bolt.fill", title: "Quick Add", colour: 115)
               }
 
-              NavigationLink(destination: SettingsCloudView()) {
+              pageLink(.cloud) {
                 SettingsRowView(
                   systemImage: "icloud.fill", title: "iCloud Sync", colour: 111,
                   optionalText: iCloudString)
               }
 
-              NavigationLink(destination: SettingsBackupsView()) {
+              pageLink(.backups) {
                 SettingsRowView(
                   systemImage: "clock.arrow.circlepath", title: "Backups", colour: 106)
               }
@@ -445,7 +481,7 @@ struct SettingsView: View {
                   systemImage: "square.and.arrow.up.fill", title: "Export Data", colour: 113)
               }
 
-              NavigationLink(destination: SettingsEraseView()) {
+              pageLink(.erase) {
                 SettingsRowView(systemImage: "xmark.bin.fill", title: "Erase Data", colour: 114)
               }
             }
@@ -459,13 +495,13 @@ struct SettingsView: View {
 
             VStack(spacing: 0) {
 
-                NavigationLink(destination: SettingsHapticsView()) {
+                pageLink(.haptics) {
                   SettingsRowView(
                     systemImage: "hand.tap.fill", title: "Haptics", colour: 100,
                     optionalText: hapticString)
                 }
 
-              NavigationLink(destination: SettingsGoofyView()) {
+              pageLink(.featureLab) {
                 SettingsRowView(systemImage: "flame.fill", title: "Feature Lab", colour: 122)
               }
 
@@ -888,5 +924,37 @@ struct SettingsCategoryView: View {
   var body: some View {
     CategoryView(mode: .settings, income: false)
       .background(Color.PrimaryBackground)
+  }
+}
+
+/// The pages Settings' rows open.
+enum SettingsPage: String, Hashable {
+  case notifications, currency, exchangeRates, numberEntry, authentication, timeFrames
+  case theme, font, appIcon, upcoming
+  case categories, accounts, quickAdd, cloud, backups, erase
+  case haptics, featureLab
+
+  @ViewBuilder
+  var destination: some View {
+    switch self {
+    case .notifications: SettingsNotificationsView()
+    case .currency: SettingsCurrencyView()
+    case .exchangeRates: SettingsExchangeRatesView()
+    case .numberEntry: SettingsNumberEntryView()
+    case .authentication: SettingsAuthenticationView()
+    case .timeFrames: SettingsWeekStartView()
+    case .theme: SettingsAppearanceView()
+    case .font: SettingsFontView()
+    case .appIcon: SettingsAppIconView()
+    case .upcoming: SettingsUpcomingView()
+    case .categories: SettingsCategoryView()
+    case .accounts: SettingsAccountsView()
+    case .quickAdd: SettingsQuickAddView()
+    case .cloud: SettingsCloudView()
+    case .backups: SettingsBackupsView()
+    case .erase: SettingsEraseView()
+    case .haptics: SettingsHapticsView()
+    case .featureLab: SettingsGoofyView()
+    }
   }
 }
