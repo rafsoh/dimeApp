@@ -17,6 +17,8 @@ Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
 doesn't affect other devices. A line `@iphone-only` takes them on the regular iPhone alone, under their own names.
 A line `@also-ipad` takes every shot again on an iPad (SIM_IPAD_UDID), in portrait, saved as `<name>-ipad.png`.
+Add `@ipad-first` to take the iPad's shots before the iPhone's, for a change that's mostly about the iPad: a slow
+simulator can use up the step's time, and the device that goes second is the one skipped.
 
 The list lives only in the description, so it goes away with the pull request: nothing has to be
 reverted after testing, and later runs never take another feature's screenshots. Launch arguments
@@ -158,20 +160,23 @@ def main():
     if re.search(r"^[ \t]*@also-ipad[ \t]*\r?$", body, re.M):
         ipad = os.environ.get("SIM_IPAD_UDID")
         if ipad:
-            devices.append((ipad, "-ipad"))
+            if re.search(r"^[ \t]*@ipad-first[ \t]*\r?$", body, re.M):
+                devices.insert(0, (ipad, "-ipad"))
+            else:
+                devices.append((ipad, "-ipad"))
         else:
             print("No iPad simulator to take the -ipad shots on.")
 
     started = time.monotonic()
-    for device, suffix in devices:
-        if suffix == "-ipad":
+    for index, (device, suffix) in enumerate(devices):
+        if suffix == "-ipad" or index > 0:
             # Only one simulator at a time: with the Duo still running, booting the iPad beside it left the runner
             # unresponsive until the job's own time limit cancelled it, with no screenshots and no logs.
             simctl("shutdown", "all", check=False)
-            # Leave the step time to save the shots already taken, rather than starting a slow iPad boot late.
-            if time.monotonic() - started > 8 * 60:
-                print("Not enough time left for the iPad shots; skipping them.", flush=True)
-                continue
+        if index > 0 and time.monotonic() - started > 8 * 60:
+            # Leave the step time to save the shots already taken, rather than starting a slow boot late.
+            print(f"Not enough time left for the {suffix or 'first device'} shots; skipping them.", flush=True)
+            continue
         if not boot(device):
             print(f"Simulator {device} didn't start; skipping its shots.", flush=True)
             continue
@@ -195,7 +200,7 @@ def main():
             snap(device, os.path.join(out, f"{name}{suffix}.png"))
             print(f"Took {name}{suffix}", flush=True)
 
-        if device != udid:
+        if device != udid or index < len(devices) - 1:
             simctl("shutdown", device, check=False)
 
 
