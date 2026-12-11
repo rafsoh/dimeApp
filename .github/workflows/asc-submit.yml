@@ -1,0 +1,33 @@
+name: ASC Submit
+
+# Manual: attach a TestFlight build to an App Store version, set What's New, submit for review.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: App Store version, default: "3.2.1" }
+      build:   { description: Build number (CFBundleVersion), default: "46" }
+  # TEMPORARY: remove after the first run
+  push:
+    branches: [cursor/asc-submit-3-2-1]
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    if: github.repository == 'rafsoh/dimeApp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pyjwt cryptography requests
+      - name: Submit
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_ID: "1635280255"
+          VERSION: ${{ inputs.version || '3.2.1' }}
+          BUILD: ${{ inputs.build || '46' }}
+          WHATS_NEW_FILE: .github/scripts/whats_new_3.2.1.txt
+        run: python .github/scripts/asc_submit.py
