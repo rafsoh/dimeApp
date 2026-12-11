@@ -21,7 +21,7 @@ final class ReorderUITests: XCTestCase {
 
     private func launch(_ arguments: [String]) {
         app = XCUIApplication()
-        app.launchArguments = ["-demoData", "varied", "-skipOnboarding"] + arguments
+        app.launchArguments = ["-demoData", "varied", "-skipOnboarding", "-uiTestProbe"] + arguments
         app.launch()
     }
 
@@ -106,7 +106,7 @@ final class ReorderUITests: XCTestCase {
 
         drag(food, onto: shopping, name: "budgets")
         report("budgets after", card("Food"), card("Shopping"))
-        print("UITEST menu open after the drag: \(app.buttons["Edit"].exists)")
+        print("UITEST menu open after the drag: \(app.buttons["Edit"].exists); trace: \(app.staticTexts["reorderTrace"].firstMatch.label)")
         if app.buttons["Edit"].exists {
             // Close a menu the drag left open, so the next hold opens a fresh one.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()

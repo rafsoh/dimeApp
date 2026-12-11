@@ -260,6 +260,13 @@ private final class ReorderAnchorView: UIView {
     }
 }
 
+/// A step of a hold or drag, for UI tests (see UITestProbe).
+private func trace(_ event: @autoclosure () -> String) {
+    #if DEBUG
+    UITestProbe.reorder(event())
+    #endif
+}
+
 @MainActor
 private final class ReorderCoordinator: NSObject {
     var state: ReorderState
@@ -386,6 +393,7 @@ private final class ReorderCoordinator: NSObject {
         }
 
         session.order.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
+        trace("move")
         withAnimation(ReorderState.reflow) {
             state.session = session
         }
@@ -478,6 +486,7 @@ extension ReorderCoordinator: UIDragInteractionDelegate {
         }
 
         pending = ReorderState.Session(id: hit.id, group: group, order: order)
+        trace("items")
         let item = UIDragItem(itemProvider: NSItemProvider())
         item.localObject = hit.id
         return [item]
@@ -488,11 +497,13 @@ extension ReorderCoordinator: UIDragInteractionDelegate {
     }
 
     func dragInteraction(_: UIDragInteraction, previewForLifting item: UIDragItem, session _: UIDragSession) -> UITargetedDragPreview? {
+        trace("lift")
         guard let id = item.localObject as? NSManagedObjectID, let preview = preview(for: id, scale: 1.03) else { return nil }
         return UITargetedDragPreview(view: preview.view, parameters: preview.parameters, target: preview.target)
     }
 
     func dragInteraction(_: UIDragInteraction, sessionWillBegin _: UIDragSession) {
+        trace("begin")
         guard let pending else { return }
         committed = false
         lastHit = pending.id
@@ -520,7 +531,8 @@ extension ReorderCoordinator: UIDragInteractionDelegate {
         }
     }
 
-    func dragInteraction(_: UIDragInteraction, session _: UIDragSession, didEndWith _: UIDropOperation) {
+    func dragInteraction(_: UIDragInteraction, session _: UIDragSession, didEndWith operation: UIDropOperation) {
+        trace("end\(operation.rawValue)")
         commit()
         stopAutoscroll()
 
@@ -543,6 +555,9 @@ extension ReorderCoordinator: UIDropInteractionDelegate {
             return UIDropProposal(operation: .cancel)
         }
 
+        if dropSession !== session {
+            trace("over")
+        }
         dropSession = session
         reflow(at: session.location(in: window))
         updateAutoscroll(at: session.location(in: scrollView))
@@ -581,7 +596,16 @@ extension ReorderCoordinator: UIContextMenuInteractionDelegate {
             return nil
         }
 
+        trace("menu")
         return UIContextMenuConfiguration(identifier: hit.id, previewProvider: nil) { _ in menu }
+    }
+
+    func contextMenuInteraction(_: UIContextMenuInteraction, willDisplayMenuFor _: UIContextMenuConfiguration, animator _: UIContextMenuInteractionAnimating?) {
+        trace("shown")
+    }
+
+    func contextMenuInteraction(_: UIContextMenuInteraction, willEndFor _: UIContextMenuConfiguration, animator _: UIContextMenuInteractionAnimating?) {
+        trace("hidden")
     }
 
     func contextMenuInteraction(_: UIContextMenuInteraction, previewForHighlightingMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
