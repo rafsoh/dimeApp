@@ -212,16 +212,11 @@ struct SettingsView: View {
     if largeScreen.detailPaneWidth != nil {
       let selected = selectedPage == page
 
+      // No highlight on the open page's row: only the log marks what's beside it.
       Button {
         selectedPage = page
       } label: {
         label()
-          .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-              .fill(Color.PrimaryText.opacity(0.07))
-              .padding(.horizontal, -8)
-              .opacity(selected ? 1 : 0)
-          }
       }
       .accessibilityAddTraits(selected ? .isSelected : [])
     } else {
