@@ -379,6 +379,10 @@ final class HangWatchdog {
         lock.lock()
         appState = state
         lock.unlock()
+
+        if state == "background" || state == "foregrounding" {
+            MainThreadActivity.setInBackground(state == "background")
+        }
     }
 
     private func tick() {
@@ -400,6 +404,7 @@ final class HangWatchdog {
                 pingSentAt = nil
             }
             lock.unlock()
+            MainThreadActivity.processPaused()
             DataIntegrityLog.breadcrumb(
                 "process paused",
                 numbers: ["ms": Int(gap * 1000)],

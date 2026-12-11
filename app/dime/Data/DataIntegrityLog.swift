@@ -648,4 +648,33 @@ enum MainThreadActivity {
         defer { lock.unlock() }
         return current
     }
+
+    // MARK: Interruptions
+
+    /// When the app last went to or came back from the background, or iOS last paused the process, in system uptime.
+    private static var lastInterruption: TimeInterval = 0
+    private static var isInBackground = false
+
+    /// From the hang watchdog, when it finds every thread was stopped.
+    static func processPaused() {
+        lock.lock()
+        lastInterruption = ProcessInfo.processInfo.systemUptime
+        lock.unlock()
+    }
+
+    /// From the hang watchdog, as the app goes to or comes back from the background.
+    static func setInBackground(_ inBackground: Bool) {
+        lock.lock()
+        lastInterruption = ProcessInfo.processInfo.systemUptime
+        isInBackground = inBackground
+        lock.unlock()
+    }
+
+    /// Whether the app was in the background or paused at any time since `start`, a system uptime. Work timed
+    /// across that, such as opening the store, counts time nobody was waiting for it (DIME-IOS-6H).
+    static func wasInterrupted(since start: TimeInterval) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return isInBackground || lastInterruption >= start
+    }
 }
