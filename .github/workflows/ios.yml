@@ -225,7 +225,13 @@ jobs:
           git -C "$work" add -A
           git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Screenshots for #$PR at ${HEAD_SHA:0:7}" || true
-          git -C "$work" push -q origin ci-screenshots
+          # A big push can time out (HTTP 408), and another run may have pushed first: retry, catching up between tries.
+          for try in 1 2 3 4; do
+            git -C "$work" push -q origin ci-screenshots && break
+            [ "$try" = 4 ] && exit 1
+            sleep $((try * 15))
+            git -C "$work" pull -q --rebase origin ci-screenshots || true
+          done
           commit=$(git -C "$work" rev-parse HEAD)
 
           python3 - "$work/$folder" "$commit" > comment.md <<'PY'
@@ -280,7 +286,13 @@ jobs:
           git -C "$work" add -A
           git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Screenshots for run $RUN at ${GITHUB_SHA:0:7}" || true
-          git -C "$work" push -q origin ci-screenshots
+          # A big push can time out (HTTP 408), and another run may have pushed first: retry, catching up between tries.
+          for try in 1 2 3 4; do
+            git -C "$work" push -q origin ci-screenshots && break
+            [ "$try" = 4 ] && exit 1
+            sleep $((try * 15))
+            git -C "$work" pull -q --rebase origin ci-screenshots || true
+          done
           echo "Saved to ci-screenshots/$folder at $(git -C "$work" rev-parse HEAD)"
 
       - name: Upload logs and test results

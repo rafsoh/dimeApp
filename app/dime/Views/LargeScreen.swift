@@ -378,53 +378,55 @@ struct TransactionDetailPage: View {
     }
 
     private var dateText: String {
-        CachedFormatter.date(template: "EEEEdMMMMyyyy").string(from: transaction.wrappedDate)
+        CachedFormatter.date(template: "EEEdMMMyyyy").string(from: transaction.wrappedDate)
     }
 
     private var timeText: String {
         CachedFormatter.date(template: "jmm").string(from: transaction.wrappedDate)
     }
 
+    /// When it happened, under its name: "Fri, Dec 11, 2026 · 7:40 PM".
+    private var whenText: String {
+        "\(dateText) · \(timeText)"
+    }
+
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                // On the Duo the page has no buttons along its top: they sit at the bottom instead.
+                // On the iPad, editing and deleting sit along the top. The Duo's split view has no buttons
+                // there, so they sit at the bottom of the page instead.
                 if !usesVerticalBar {
                     HStack(spacing: 10) {
-                        Text(dateText)
-                            .font(.app(.subheadline, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-
-                        Spacer(minLength: 8)
-
+                        Spacer(minLength: 0)
                         editButton
                         deleteButton
                     }
-                    .frame(height: 44)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 12)
                 }
 
-                HStack(spacing: 14) {
+                HStack(alignment: .center, spacing: 14) {
                     EmojiLogView(transaction: transaction, future: isFuture, huge: true)
                         .fixedSize()
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(transaction.displayTitle)
                             .font(.app(.title2, weight: .semibold))
                             .foregroundColor(Color.PrimaryText)
                             .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        Text(subtitle)
+                        Text(whenText)
                             .font(.app(.subheadline, weight: .medium))
                             .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+
+                    Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(amountText)
                         .font(.app(size: 44, weight: .medium))
                         .foregroundColor(amountColour)
@@ -437,7 +439,7 @@ struct TransactionDetailPage: View {
                             .foregroundColor(Color.SubtitleText)
                     }
                 }
-                .padding(.top, 22)
+                .padding(.top, 24)
                 .padding(.bottom, 24)
 
                 VStack(spacing: 0) {
@@ -446,12 +448,6 @@ struct TransactionDetailPage: View {
                         divider
                     }
                     row("Account", value: transaction.accountName)
-                    divider
-                    if usesVerticalBar {
-                        row("Date", value: dateText)
-                        divider
-                    }
-                    row("Time", value: timeText)
                     if let cadence {
                         divider
                         row("Frequency", value: cadence)
@@ -466,14 +462,14 @@ struct TransactionDetailPage: View {
                 if usesVerticalBar {
                     HStack(spacing: 10) {
                         editButton
-                            .frame(maxWidth: .infinity)
                         deleteButton
                     }
-                    .padding(.top, 20)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 24)
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.top, 20)
+            .padding(.top, usesVerticalBar ? 28 : 16)
             .padding(.bottom, 32)
         }
     }
@@ -503,19 +499,9 @@ struct TransactionDetailPage: View {
     }
 
     private var editButton: some View {
-        Button {
+        GlassIconButton(systemName: "pencil", accessibilityLabel: "Edit") {
             transactionManager.toEdit = transaction
-        } label: {
-            Text("Edit")
-                .font(.app(.body, weight: .semibold))
-                .foregroundColor(Color.PrimaryText)
-                .padding(.horizontal, 18)
-                .frame(height: 44)
-                .frame(maxWidth: usesVerticalBar ? CGFloat.infinity : nil)
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .glassBackground(in: Capsule(), tint: .glassTint, fallback: Color.SecondaryBackground)
         .keyboardShortcut("e", modifiers: .command)
     }
 
