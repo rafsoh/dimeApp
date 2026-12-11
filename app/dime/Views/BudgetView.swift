@@ -41,7 +41,12 @@ struct BudgetView: View {
 
     private let didSave = NSManagedObjectContext.recordsDidSave
 
+    /// In the order they were dragged into, if they were, else their categories' order.
     private var orderedBudgets: [Budget] {
+        LocalOrder.sorted(categoryOrderedBudgets, list: "budgets")
+    }
+
+    private var categoryOrderedBudgets: [Budget] {
         budgets.sorted { lhs, rhs in
             let left = lhs.category?.order ?? Int64.max
             let right = rhs.category?.order ?? Int64.max
@@ -185,7 +190,7 @@ struct BudgetView: View {
                                         BudgetCategoryTile(budget: budget)
                                     }
                                     .buttonStyle(InsightsCardButtonStyle())
-                                    .reorderCell(budget.objectID, group: budget.category == nil ? nil : "budgets", cornerRadius: 22, state: reorder)
+                                    .reorderCell(budget.objectID, group: "budgets", cornerRadius: 22, state: reorder)
                                 }
                             }
                             .padding(.top, mainBudget.isEmpty ? 0 : 12)
@@ -197,7 +202,7 @@ struct BudgetView: View {
                     } menu: { id in
                         budgetMenu(id)
                     } commit: { _, ids in
-                        dataController.reorderBudgets(ids.compactMap { moc.object(with: $0) as? Budget })
+                        LocalOrder.save(ids.compactMap { moc.object(with: $0) as? Budget }, list: "budgets")
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
@@ -237,10 +242,9 @@ struct BudgetView: View {
         }
     }
 
-    /// The budgets in their order, or as a drag has them. One without a category stays at the end.
+    /// The budgets in their order, or as a drag has them.
     private var arrangedBudgets: [Budget] {
-        let ordered = orderedBudgets
-        return reorder.arranged(ordered.filter { $0.category != nil }, in: "budgets") + ordered.filter { $0.category == nil }
+        reorder.arranged(orderedBudgets, in: "budgets")
     }
 
     /// A budget's card as it's lifted to drag or for its menu.

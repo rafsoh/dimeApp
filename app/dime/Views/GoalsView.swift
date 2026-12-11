@@ -227,7 +227,8 @@ struct SavingsList: View {
     /// by itself, and back if money comes out of it or it's charged again.
     var split: (open: [Account], done: [Account]) {
         let converter = CurrencyConverter.current()
-        let shown = accounts.filter { !$0.isGone }
+        // In the order they were dragged into on this device, if they were.
+        let shown = LocalOrder.sorted(accounts.filter { !$0.isGone }, list: kind == .goal ? "goals" : "debts")
         var open: [Account] = []
         var done: [Account] = []
         for account in shown {
@@ -280,7 +281,7 @@ struct SavingsList: View {
                     .reorderContainer(reorder) { id in
                         (moc.object(with: id) as? Account).map { AnyView(SavingsTile(account: $0)) }
                     } commit: { _, ids in
-                        dataController.reorderAccounts(ids.compactMap { moc.object(with: $0) as? Account })
+                        LocalOrder.save(ids.compactMap { moc.object(with: $0) as? Account }, list: kind == .goal ? "goals" : "debts")
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
