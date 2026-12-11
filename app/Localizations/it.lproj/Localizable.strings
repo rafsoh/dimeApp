@@ -190,6 +190,7 @@
 "Saturday" = "Sabato";
 "Start of month" = "Inizio del mese";
 "%@ of month" = "%@ del mese";
+"Last day of month" = "Ultimo giorno del mese";
 "Set budget amount" = "Imposta l’importo del budget";
 "Feel free to edit this in the future." = "Potrai modificarlo quando vuoi.";
 "%@ SPENT" = "%@ SPESI";

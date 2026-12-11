@@ -191,6 +191,7 @@
 "Saturday" = "शनिवार";
 "Start of month" = "महिन्याची सुरुवात";
 "%@ of month" = "महिन्याचा दिवस: %@";
+"Last day of month" = "महिन्याचा शेवटचा दिवस";
 "Set budget amount" = "बजेटची रक्कम ठरवा";
 "Feel free to edit this in the future." = "तुम्ही हे नंतर कधीही बदलू शकता.";
 "%@ SPENT" = "%@ खर्च";

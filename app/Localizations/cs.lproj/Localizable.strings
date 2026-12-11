@@ -190,6 +190,7 @@
 "Saturday" = "Sobota";
 "Start of month" = "Začátek měsíce";
 "%@ of month" = "%@. den měsíce";
+"Last day of month" = "Poslední den měsíce";
 "Set budget amount" = "Nastav částku";
 "Feel free to edit this in the future." = "Později to klidně změníš.";
 "%@ SPENT" = "%@ UTRACENO";

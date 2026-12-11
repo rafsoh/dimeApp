@@ -190,6 +190,7 @@
 "Saturday" = "土曜日";
 "Start of month" = "月初";
 "%@ of month" = "毎月%@日";
+"Last day of month" = "毎月末日";
 "Set budget amount" = "予算額を設定";
 "Feel free to edit this in the future." = "あとからいつでも変更できます。";
 "%@ SPENT" = "%@ 使用済み";

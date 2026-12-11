@@ -190,6 +190,7 @@
 "Saturday" = "Zaterdag";
 "Start of month" = "Begin van de maand";
 "%@ of month" = "%@ van de maand";
+"Last day of month" = "Laatste dag van de maand";
 "Set budget amount" = "Stel het budgetbedrag in";
 "Feel free to edit this in the future." = "Je kunt dit later altijd aanpassen.";
 "%@ SPENT" = "%@ UITGEGEVEN";

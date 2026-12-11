@@ -191,6 +191,7 @@
 "Saturday" = "Thứ Bảy";
 "Start of month" = "Đầu tháng";
 "%@ of month" = "Ngày %@ của tháng";
+"Last day of month" = "Ngày cuối tháng";
 "Set budget amount" = "Đặt số tiền ngân sách";
 "Feel free to edit this in the future." = "Bạn có thể thay đổi bất cứ lúc nào.";
 "%@ SPENT" = "ĐÃ CHI %@";

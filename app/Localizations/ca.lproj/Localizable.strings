@@ -191,6 +191,7 @@
 "Saturday" = "Dissabte";
 "Start of month" = "Principi de mes";
 "%@ of month" = "%@ del mes";
+"Last day of month" = "Últim dia del mes";
 "Set budget amount" = "Indica l'import";
 "Feel free to edit this in the future." = "Ho pots canviar més endavant.";
 "%@ SPENT" = "%@ GASTAT";

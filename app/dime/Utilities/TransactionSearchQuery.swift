@@ -45,8 +45,7 @@ struct TransactionSearchQuery {
     }
 
     static func appMonthStartDay() -> Int {
-        let day = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstDayOfMonth") ?? 1
-        return (1 ... 28).contains(day) ? day : 1
+        monthStartDaySetting()
     }
 }
 
@@ -65,7 +64,7 @@ private struct Parser {
     init(now: Date, calendar: Calendar, monthStartDay: Int, locale: Locale) {
         self.now = now
         self.calendar = calendar
-        self.monthStartDay = min(max(monthStartDay, 1), 28)
+        self.monthStartDay = min(max(monthStartDay, 1), lastDayOfMonthStartDay)
         self.locale = locale
 
         let months = Self.monthNames(locale: locale)
@@ -519,14 +518,8 @@ private struct Parser {
     }
 
     private func customMonth(containing date: Date) -> TransactionSearchQuery.Range {
-        let dayStart = calendar.startOfDay(for: date)
-        var components = calendar.dateComponents([.year, .month], from: dayStart)
-        components.day = monthStartDay
-        let candidate = calendar.date(from: components) ?? dayStart
-        let start = dayStart < candidate
-            ? (calendar.date(byAdding: .month, value: -1, to: candidate) ?? candidate)
-            : candidate
-        let end = calendar.date(byAdding: .month, value: 1, to: start) ?? start
+        let start = calculateStartOfMonthPeriod(earliestDate: calendar.startOfDay(for: date), startOfMonthDay: monthStartDay, calendar: calendar)
+        let end = monthPeriodStart(after: start, startDay: monthStartDay, calendar: calendar)
         return TransactionSearchQuery.Range(start: start, end: end)
     }
 
@@ -552,8 +545,8 @@ private struct Parser {
 
     private func shiftMonth(_ range: TransactionSearchQuery.Range, by months: Int) -> TransactionSearchQuery.Range {
         TransactionSearchQuery.Range(
-            start: calendar.date(byAdding: .month, value: months, to: range.start) ?? range.start,
-            end: calendar.date(byAdding: .month, value: months, to: range.end) ?? range.end
+            start: monthPeriodStart(after: range.start, months: months, startDay: monthStartDay, calendar: calendar),
+            end: monthPeriodStart(after: range.end, months: months, startDay: monthStartDay, calendar: calendar)
         )
     }
 

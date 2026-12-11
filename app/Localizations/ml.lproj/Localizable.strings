@@ -191,6 +191,7 @@
 "Saturday" = "ശനി";
 "Start of month" = "മാസാരംഭം";
 "%@ of month" = "മാസത്തിലെ ദിവസം: %@";
+"Last day of month" = "മാസത്തിലെ അവസാന ദിവസം";
 "Set budget amount" = "ബജറ്റ് തുക നിശ്ചയിക്കുക";
 "Feel free to edit this in the future." = "ഇത് പിന്നീട് എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.";
 "%@ SPENT" = "%@ ചെലവ്";

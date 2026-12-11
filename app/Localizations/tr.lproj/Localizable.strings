@@ -190,6 +190,7 @@
 "Saturday" = "Cumartesi";
 "Start of month" = "Ay başı";
 "%@ of month" = "Ayın %@. günü";
+"Last day of month" = "Ayın son günü";
 "Set budget amount" = "Bütçe tutarını belirle";
 "Feel free to edit this in the future." = "Bunu daha sonra istediğin zaman değiştirebilirsin.";
 "%@ SPENT" = "%@ HARCANDI";
