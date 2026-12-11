@@ -236,6 +236,15 @@ struct ContentView: View {
                 adoptICloudCurrency(storingIfMissing: currency)
             }
 
+            #if DEBUG
+            // `-firstDayOfMonth <day>` sets the start of month, for screenshots: 31 is the last day of each month.
+            let launchArguments = ProcessInfo.processInfo.arguments
+            if let index = launchArguments.firstIndex(of: "-firstDayOfMonth"), index + 1 < launchArguments.count,
+               let day = Int(launchArguments[index + 1]) {
+                defaults.set(day, forKey: "firstDayOfMonth")
+            }
+            #endif
+
             dataController.refreshExchangeRates()
             MainCurrencyChangeManager.shared.resumeIfNeeded()
 

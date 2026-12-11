@@ -223,6 +223,12 @@ struct LogView: View {
                     accountFilter = .account(account)
                     filter = .account
                 }
+                // `-logDateFrame <frame>` opens the log filtered to the latest day, week, month or year.
+                if let index = arguments.firstIndex(of: "-logDateFrame"), index + 1 < arguments.count,
+                   let frame = ChartTimeFrame(rawValue: arguments[index + 1]), ChartTimeFrame.logOptions.contains(frame) {
+                    dateFrame = frame
+                    filter = .date
+                }
                 #endif
             }
             .onChange(of: incomeTracking) { _ in
