@@ -108,6 +108,23 @@ jobs:
             xcrun simctl list devices | grep "$OTHER"
             echo "SIM_OTHER_UDID=$OTHER" >> "$GITHUB_ENV"
           fi
+          # An iPad, for pull requests that ask for screenshots of the large-screen layouts too.
+          IPAD=$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          data = json.load(sys.stdin)["devices"]
+          def version(key):
+              m = re.search(r"\.iOS-(\d+)-(\d+)", key)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          for runtime in sorted(data, key=version, reverse=True):
+              pads = [d for d in data[runtime] if d["name"].startswith("iPad")]
+              pro = [d for d in pads if "Pro" in d["name"] and "11" in d["name"]]
+              if pads:
+                  print((pro or pads)[0]["udid"]); break
+          ')
+          if [ -n "$IPAD" ]; then
+            xcrun simctl list devices | grep "$IPAD"
+            echo "SIM_IPAD_UDID=$IPAD" >> "$GITHUB_ENV"
+          fi
           # Start it now, so it boots while the app builds instead of when the tests start.
           xcrun simctl boot "$UDID" || true
 

@@ -16,6 +16,7 @@ a flicker a screenshot misses (see video_frames.swift). Lines starting with # ar
 Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
 doesn't affect other devices. A line `@iphone-only` takes them on the regular iPhone alone, under their own names.
+A line `@also-ipad` takes every shot again on an iPad (SIM_IPAD_UDID), in portrait, saved as `<name>-ipad.png`.
 
 The list lives only in the description, so it goes away with the pull request: nothing has to be
 reverted after testing, and later runs never take another feature's screenshots. Launch arguments
@@ -153,6 +154,13 @@ def main():
             devices.append((other, "-iphone"))
         else:
             print("No regular iPhone simulator to take the -iphone shots on.")
+
+    if re.search(r"^[ \t]*@also-ipad[ \t]*\r?$", body, re.M):
+        ipad = os.environ.get("SIM_IPAD_UDID")
+        if ipad:
+            devices.append((ipad, "-ipad"))
+        else:
+            print("No iPad simulator to take the -ipad shots on.")
 
     for device, suffix in devices:
         if not boot(device):

@@ -18,6 +18,8 @@ struct TransactionView: View {
         dataController.container.viewContext
     }
     @Environment(\.dismiss) var dismiss
+    /// Set where the page sits in the pane beside the log on a wide screen rather than in a sheet.
+    @Environment(\.dockedTransactionClose) private var dockedClose
 
     @Environment(\.colorScheme) var colorScheme
 
@@ -318,6 +320,25 @@ struct TransactionView: View {
         }
     }
 
+    /// Closes the sheet, or in the pane beside the log, starts the pane over on a new transaction.
+    private func close() {
+        if let dockedClose {
+            dockedClose()
+        } else {
+            dismiss()
+        }
+    }
+
+    /// Whether the page's buttons belong in the Duo's side bar. Not in the pane beside the log: there the page keeps
+    /// its own header, as the pane isn't a sheet the side bar's buttons could close.
+    private var verticalBarBinding: Binding<Bool> {
+        Binding {
+            usesVerticalBar
+        } set: { active in
+            usesVerticalBar = active && dockedClose == nil
+        }
+    }
+
     var body: some View {
         sideBarNavigation {
             GeometryReader { proxy in
@@ -328,7 +349,7 @@ struct TransactionView: View {
                     HStack(spacing: 10) {
                         if !usesVerticalBar {
                             GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
-                                dismiss()
+                                close()
                             }
 
                             Spacer()
@@ -545,7 +566,7 @@ struct TransactionView: View {
                         // delete waits for it to close (onDisappear). Closing both at once and deleting under them
                         // left the edit sheet's presenter out of step, and it opened again, empty, then closed.
                         if deleteConfirmed {
-                            dismiss()
+                            close()
                         } else {
                             toDelete = nil
                         }
@@ -555,7 +576,12 @@ struct TransactionView: View {
                 }
             }
         }
-        .readsVerticalBar($usesVerticalBar)
+        .readsVerticalBar(verticalBarBinding)
+        .onAppear {
+            if dockedClose != nil {
+                usesVerticalBar = false
+            }
+        }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .ignoresSafeArea(.keyboard, edges: .all)
         .frame(maxHeight: .infinity)
@@ -1264,7 +1290,7 @@ struct TransactionView: View {
                 dataController.refreshExchangeRates()
             }
 
-            dismiss()
+            close()
             return
         }
 
@@ -1272,7 +1298,7 @@ struct TransactionView: View {
 
         if let template {
             saveTemplate(template, currencyCode: chosenCurrency)
-            dismiss()
+            close()
             return
         }
 
@@ -1347,7 +1373,7 @@ struct TransactionView: View {
                 AutoCategorizer.shared.categoriseIfNeeded([editedTransaction] + occurrences)
             }
 
-            dismiss()
+            close()
 
             return
         }
@@ -1406,7 +1432,7 @@ struct TransactionView: View {
             dataController.refreshExchangeRates()
         }
 
-        dismiss()
+        close()
     }
 
     /// Saves the page to a Quick Add template. The note is kept as typed: a blank one shows the category's name instead.
@@ -1541,7 +1567,7 @@ struct TransactionView: View {
     private var sideBarItems: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button {
-                dismiss()
+                close()
             } label: {
                 Label("Close", systemImage: "xmark")
             }

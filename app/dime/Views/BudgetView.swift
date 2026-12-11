@@ -19,6 +19,7 @@ struct BudgetView: View {
 
     @Environment(\.managedObjectContext) var moc
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.largeScreen) private var largeScreen
     @ObservedObject var dataController = DataController.shared
 
     @AppStorage("budgetViewStyle", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var budgetRows: Bool = false
@@ -51,7 +52,7 @@ struct BudgetView: View {
     }
 
     var columns: [GridItem] {
-        let count = budgetRows || dynamicTypeSize >= .xxLarge ? 1 : 2
+        let count = PlanGrid.columnCount(rows: budgetRows, dynamicTypeSize: dynamicTypeSize, largeScreen: largeScreen)
         return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
     }
 

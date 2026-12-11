@@ -1504,6 +1504,7 @@ struct InsightsDashboard: View {
     static let largestCardID = "largestCard"
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.largeScreen) private var largeScreen
 
     /// Every day or month, for the lines.
     var buckets: [InsightsBucket] { shown.buckets }
@@ -1522,30 +1523,51 @@ struct InsightsDashboard: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            if hasTiles {
-                // Net worth across every account; one account's balance in its place.
-                if selection != nil {
-                    balanceRow
-
-                    if let pace {
-                        InsightsPaceCard(pace: pace, formatter: formatter)
-                    }
-                } else {
-                    netWorthRow
+        if largeScreen.isWide {
+            // iPad and the unfolded Duo: the totals and chart on the left, what they're made of on the right.
+            HStack(alignment: .top, spacing: 16) {
+                VStack(spacing: 12) {
+                    summary
                 }
+                .frame(maxWidth: .infinity)
 
-                // A lone Spent card picks nothing: an account without income tracking or transfers skips the row.
-                if tiles.count > 1 {
-                    tileRow
+                VStack(spacing: 12) {
+                    cards
                 }
+                .frame(maxWidth: .infinity)
+            }
+        } else {
+            VStack(spacing: 12) {
+                summary
 
-                chartCard
+                cards
+            }
+        }
+    }
+
+    /// The totals and the chart, above the cards on iPhone.
+    @ViewBuilder
+    var summary: some View {
+        if hasTiles {
+            // Net worth across every account; one account's balance in its place.
+            if selection != nil {
+                balanceRow
+
+                if let pace {
+                    InsightsPaceCard(pace: pace, formatter: formatter)
+                }
             } else {
-                topCard
+                netWorthRow
             }
 
-            cards
+            // A lone Spent card picks nothing: an account without income tracking or transfers skips the row.
+            if tiles.count > 1 {
+                tileRow
+            }
+
+            chartCard
+        } else {
+            topCard
         }
     }
 
