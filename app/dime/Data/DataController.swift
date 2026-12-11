@@ -1015,6 +1015,7 @@ class DataController: ObservableObject {
     /// `storeActivity` meanwhile, and nothing reads the store until `finishOpeningStore` marks it ready.
     private func openStoreInBackground(storeURL: URL?, migrationNeeded: Bool) {
         let startedAt = Date()
+        let startedAtUptime = ProcessInfo.processInfo.systemUptime
         let wantsMirroring = isCloudKitSyncEnabled
 
         DataIntegrityLog.breadcrumb("opening the store", flags: ["migrationNeeded": migrationNeeded, "cloudKit": wantsMirroring])
@@ -1041,14 +1042,18 @@ class DataController: ObservableObject {
             let error = loadStoreRetrying(after: [0.5, 1, 2, 4])
 
             DispatchQueue.main.async {
-                self.finishOpeningStore(error: error, startedAt: startedAt)
+                self.finishOpeningStore(error: error, startedAt: startedAt, startedAtUptime: startedAtUptime)
             }
         }
     }
 
     /// Main thread. The store is open, or it failed to open and `storeLoadFailure` says why.
-    private func finishOpeningStore(error: NSError?, startedAt: Date) {
+    private func finishOpeningStore(error: NSError?, startedAt: Date, startedAtUptime: TimeInterval) {
         let milliseconds = Int(Date().timeIntervalSince(startedAt) * 1000)
+        // Every report of DIME-IOS-6H spent most of its minutes or hours with the app in the background or
+        // paused, or the phone asleep, which system uptime doesn't count. Nobody was waiting on that open.
+        let asleep = Date().timeIntervalSince(startedAt) - (ProcessInfo.processInfo.systemUptime - startedAtUptime) > 2
+        let interrupted = asleep || MainThreadActivity.wasInterrupted(since: startedAtUptime)
 
         if let error {
             storeFailedToLoad(error)
@@ -1057,10 +1062,10 @@ class DataController: ObservableObject {
         }
 
         let slow = milliseconds >= 10000
-        let flags = ["loaded": error == nil, "migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled]
+        let flags = ["loaded": error == nil, "migrationNeeded": migrationNeededAtLaunch, "cloudKit": isCloudKitSyncEnabled, "interrupted": interrupted]
         DataIntegrityLog.breadcrumb("store opened", numbers: ["ms": milliseconds], flags: flags, persist: slow)
 
-        if slow {
+        if slow && !interrupted {
             // Long enough that people close the app, or delete it, believing their data is gone.
             DataIntegrityLog.captureOnce(
                 key: "slow-store-open",

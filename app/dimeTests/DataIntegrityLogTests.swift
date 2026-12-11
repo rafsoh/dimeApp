@@ -311,6 +311,24 @@ final class DataIntegrityLogTests: XCTestCase {
         XCTAssertEqual(MainThreadActivity.snapshot().entity, before.entity)
     }
 
+    // Opening the store reports a slow open only if nothing paused it or sent the app away meanwhile (DIME-IOS-6H).
+    func testMainThreadActivityTellsAnInterruptedSpanFromAnUnbrokenOne() {
+        MainThreadActivity.setInBackground(false)
+        let start = ProcessInfo.processInfo.systemUptime + 0.001
+        Thread.sleep(forTimeInterval: 0.01)
+        XCTAssertFalse(MainThreadActivity.wasInterrupted(since: start))
+
+        MainThreadActivity.processPaused()
+        XCTAssertTrue(MainThreadActivity.wasInterrupted(since: start))
+
+        MainThreadActivity.setInBackground(true)
+        XCTAssertTrue(MainThreadActivity.wasInterrupted(since: ProcessInfo.processInfo.systemUptime + 60), "still in the background")
+
+        MainThreadActivity.setInBackground(false)
+        XCTAssertTrue(MainThreadActivity.wasInterrupted(since: start), "came back during the span")
+        XCTAssertFalse(MainThreadActivity.wasInterrupted(since: ProcessInfo.processInfo.systemUptime + 60))
+    }
+
     func testMainThreadActivityLeavesWorkOffTheMainThreadOut() {
         let done = expectation(description: "background work ran")
         DispatchQueue.global().async {
