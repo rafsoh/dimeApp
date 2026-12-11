@@ -1,12 +1,8 @@
 name: ASC Release and Nominate
 
-# The push trigger fires only for this branch, so the first push can release
-# 3.2.1 (or arm a phased auto-release) and submit one featuring nomination.
-# The follow-up commit removes `push` and leaves workflow_dispatch.
+# Manual only. A one-time push trigger on this branch already ran the job.
 # pull_request is not a trigger. This is a public repository.
 on:
-  push:
-    branches: [cursor/asc-release-nominate-3-2-1-dd53]
   workflow_dispatch:
 
 permissions:
