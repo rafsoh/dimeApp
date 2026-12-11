@@ -1664,6 +1664,12 @@ struct SingleTransactionView: View {
 
     @Environment(\.logAccount) private var logAccount
     @Environment(\.showsAccountNames) private var showsAccountNames
+    @Environment(\.selectsLogRows) private var selectsLogRows
+
+    /// Shown on the side page beside the log, on a wide screen.
+    var isSelected: Bool {
+        selectsLogRows && transactionManager.selected == transaction
+    }
 
     /// Apple Intelligence is picking a category for it.
     var isCategorising: Bool {
@@ -1844,7 +1850,7 @@ struct SingleTransactionView: View {
             .background {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Color.SettingsBackground)
-                    .opacity(isPressed ? 1 : 0)
+                    .opacity(isPressed || isSelected ? 1 : 0)
             }
             .autoCategoryGlimmer(isCategorising || isArrivingFromReceipt)
             .scaleEffect(isPressed ? 0.98 : 1)
@@ -1856,7 +1862,12 @@ struct SingleTransactionView: View {
                 // On the next main-queue turn, once the tap has been handled: set while it still was, the sheet
                 // now and then never showed and the item was cleared, so a tap opened nothing.
                 DispatchQueue.main.async {
-                    transactionManager.toEdit = transaction
+                    // Beside the side page, a tap shows the transaction there; Edit on it opens the sheet.
+                    if selectsLogRows {
+                        transactionManager.selected = transaction
+                    } else {
+                        transactionManager.toEdit = transaction
+                    }
                 }
             }
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 8, pressing: { pressing in
@@ -1895,6 +1906,7 @@ struct SingleTransactionView: View {
             .offset(x: offset)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("\(transaction.displayTitle), \(accessibilityAmount), Transaction Category: \(transaction.wrappedCategoryName), Transaction made at \(timeConverterAccessibilityLabel(date: transaction.wrappedDate))"))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityValue(isCategorising ? Text("Choosing a category") : Text(verbatim: ""))
         }
         .background {

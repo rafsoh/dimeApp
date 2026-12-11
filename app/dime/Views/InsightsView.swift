@@ -1529,15 +1529,18 @@ struct InsightsDashboard: View {
 
     var body: some View {
         if largeScreen.isWide {
-            // iPad and the unfolded Duo: the totals and chart on the left, what they're made of on the right.
+            // iPad and the unfolded Duo: the totals and chart on the left with the shorter cards under them, and
+            // what the period is made of on the right, so the two columns end at about the same height.
             HStack(alignment: .top, spacing: 16) {
                 VStack(spacing: 12) {
                     summary
+
+                    wideLeadingCards
                 }
                 .frame(maxWidth: .infinity)
 
                 VStack(spacing: 12) {
-                    cards
+                    wideTrailingCards
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -1573,6 +1576,54 @@ struct InsightsDashboard: View {
             chartCard
         } else {
             topCard
+        }
+    }
+
+    /// On a wide screen, the cards under the totals and chart: recurring charges, goals and debts.
+    @ViewBuilder
+    var wideLeadingCards: some View {
+        switch side {
+        case .transfers:
+            EmptyView()
+        case .spent, .income:
+            // Without the accounts card the other column is short, so recurring charges go there instead.
+            if !showsIncome, !recurring.isEmpty, accountTotals.count > 1 {
+                recurringCard
+            }
+
+            if !showsIncome || !hasTiles, let setAside {
+                setAsideCard(setAside)
+                    .id(Self.setAsideCardID)
+            }
+        }
+    }
+
+    /// On a wide screen, the column beside the totals: what the period is made of.
+    @ViewBuilder
+    var wideTrailingCards: some View {
+        switch side {
+        case .transfers:
+            if !overview.transfers.isEmpty {
+                transfersCard
+            }
+        case .spent, .income:
+            if !categories.isEmpty {
+                categoriesCard
+            }
+
+            if accountTotals.count > 1 {
+                accountsCard
+                    .id(Self.accountsCardID)
+            }
+
+            if !largest.isEmpty {
+                largestCard
+                    .id(Self.largestCardID)
+            }
+
+            if !showsIncome, !recurring.isEmpty, accountTotals.count <= 1 {
+                recurringCard
+            }
         }
     }
 

@@ -59,17 +59,20 @@ struct SettingsSubviewModifier: ViewModifier {
 struct SettingsPageHeader: ViewModifier {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.usesVerticalBar) private var usesVerticalBar
+    /// False for the page at the root of the side page beside Settings' list on a wide screen, which has nothing
+    /// to go back to: no back button there, and on the Duo no bar.
+    @Environment(\.isPresented) private var isPresented
 
     let title: LocalizedStringKey
 
     func body(content: Content) -> some View {
         content
             .tabHeader {
-                GlassSheetHeader(title: Text(title), showsBack: true, showsButton: !usesVerticalBar) {
+                GlassSheetHeader(title: Text(title), showsBack: true, showsButton: !usesVerticalBar && isPresented) {
                     dismiss()
                 }
             }
-            .settingsNavigationBar(hidden: !usesVerticalBar)
+            .settingsNavigationBar(hidden: !usesVerticalBar || !isPresented)
     }
 }
 

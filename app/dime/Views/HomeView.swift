@@ -30,6 +30,8 @@ class OverallTransactionManager: ObservableObject {
     @Published var toDelete: Transaction?
     @Published var showPopup: Bool = false
     @Published var future: Bool = false
+    /// The transaction on the side page beside the log, on iPad and the unfolded Duo.
+    @Published var selected: Transaction?
 }
 
 struct HomeView: View {
@@ -86,26 +88,13 @@ struct HomeView: View {
     // iPad and the unfolded Duo.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var windowWidth: CGFloat = 0
-    /// Starts the pane beside the log over on a new transaction.
-    @State private var newEntryID = UUID()
 
     private var largeScreen: LargeScreenLayout {
         LargeScreenLayout(windowWidth: windowWidth, isRegularWidth: horizontalSizeClass == .regular, usesVerticalBar: usesVerticalBar)
     }
 
-    /// Whether the log shows the transaction page beside it, in place of the add and edit sheets.
-    private var docksTransactions: Bool {
-        currentTab == "Log" && largeScreen.transactionPaneWidth != nil
-    }
-
-    /// Adding a transaction: the pane beside the log where it's showing, otherwise the sheet.
     private func startNewTransaction() {
-        if docksTransactions {
-            transactionManager.toEdit = nil
-            newEntryID = UUID()
-        } else {
-            addTransaction = true
-        }
+        addTransaction = true
     }
 
     // Feature Lab: the receipt camera, which grows out of the + button.
@@ -122,7 +111,7 @@ struct HomeView: View {
             currentTab
         } set: { tab in
             if tab == Self.addTab {
-                startNewTransaction()
+                addTransaction = true
             } else {
                 currentTab = tab
             }
@@ -154,20 +143,10 @@ struct HomeView: View {
     }
 
     private var logTab: some View {
-        HStack(spacing: 0) {
+        LogSplitView(paneWidth: largeScreen.detailPaneWidth) {
             LogView(topEdge: topEdge, launchSearch: $launchSearch)
                 .id(timeFrameID)
                 .ignoresSafeArea(.all, edges: .vertical)
-
-            if let paneWidth = largeScreen.transactionPaneWidth {
-                Rectangle()
-                    .fill(Color.Outline)
-                    .frame(width: 1)
-                    .ignoresSafeArea()
-
-                DockedTransactionPane(newEntryID: $newEntryID)
-                    .frame(width: paneWidth)
-            }
         }
     }
 
@@ -275,7 +254,7 @@ struct HomeView: View {
                     .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || tabBarManager.hideTab ? nil : tabBarTop)
                     .environment(\.usesVerticalBar, usesVerticalBar)
                     .environment(\.largeScreen, largeScreen)
-                    .addTransactionSheet(isPresented: docksTransactions ? .constant(false) : $addTransaction, counter: $counter)
+                    .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
             }
             .background {
                 GeometryReader { proxy in
@@ -326,8 +305,7 @@ struct HomeView: View {
                 .transition(.opacity)
             }
         }
-        // Beside the log on a wide screen, the pane edits the transaction instead.
-        .diagnosedSheet("editTransaction", item: docksTransactions ? Binding<Transaction?>.constant(nil) : $transactionManager.toEdit.unlessDeleted, onDismiss: {
+        .diagnosedSheet("editTransaction", item: $transactionManager.toEdit.unlessDeleted, onDismiss: {
             transactionManager.toEdit = nil
         }) { transaction in
             TransactionView(toEdit: transaction)
@@ -338,19 +316,6 @@ struct HomeView: View {
         }
         .onChange(of: currentTab) { tab in
             MainThreadActivity.setScreen(tab)
-
-            // A transaction left open in the pane beside the log would otherwise open as a sheet on the new tab.
-            if tab != "Log", largeScreen.transactionPaneWidth != nil {
-                transactionManager.toEdit = nil
-            }
-        }
-        .onChange(of: addTransaction) { adding in
-            // Links, quick actions and the Duo's + tab ask for the sheet; beside the log the pane takes it.
-            if adding, docksTransactions {
-                addTransaction = false
-                transactionManager.toEdit = nil
-                newEntryID = UUID()
-            }
         }
         .onChange(of: appLockVM.isAppUnLocked) { unlocked in
             guard unlocked, let pendingURL else { return }
