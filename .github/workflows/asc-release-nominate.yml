@@ -1,0 +1,35 @@
+name: ASC Release and Nominate
+
+# Manual only. A one-time push trigger on this branch already ran the job.
+# pull_request is not a trigger. This is a public repository.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asc-release-nominate-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  release-and-nominate:
+    if: github.repository == 'rafsoh/dimeApp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned App Store Connect libraries
+        run: >-
+          python -m pip install --quiet --require-hashes --only-binary=:all:
+          -r .github/scripts/requirements-asc.txt
+      - name: Release 3.2.1 and submit the featuring nomination
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_ID: "1635280255"
+          VERSION: "3.2.1"
+        run: python .github/scripts/asc_release_nominate.py
