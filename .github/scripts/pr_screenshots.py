@@ -162,7 +162,16 @@ def main():
         else:
             print("No iPad simulator to take the -ipad shots on.")
 
+    started = time.monotonic()
     for device, suffix in devices:
+        if suffix == "-ipad":
+            # Only one simulator at a time: with the Duo still running, booting the iPad beside it left the runner
+            # unresponsive until the job's own time limit cancelled it, with no screenshots and no logs.
+            simctl("shutdown", "all", check=False)
+            # Leave the step time to save the shots already taken, rather than starting a slow iPad boot late.
+            if time.monotonic() - started > 8 * 60:
+                print("Not enough time left for the iPad shots; skipping them.", flush=True)
+                continue
         if not boot(device):
             print(f"Simulator {device} didn't start; skipping its shots.", flush=True)
             continue
