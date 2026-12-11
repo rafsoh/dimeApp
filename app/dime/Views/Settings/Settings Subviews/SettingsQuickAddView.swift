@@ -104,15 +104,6 @@ struct SettingsQuickAddView: View {
           // On the section's own background, as the tile shows in place: its tint is see-through.
           AnyView(QuickAddTile(template: $0).background(Color.SettingsBackground, in: RoundedRectangle(cornerRadius: QuickAddTile.cornerRadius, style: .continuous)))
         }
-      } menu: { id in
-        guard let template = dataController.container.viewContext.object(with: id) as? TemplateTransaction, !template.isDeleted else { return nil }
-        return UIMenu(children: [
-          UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
-            withAnimation {
-              dataController.deleteQuickAddTemplate(template)
-            }
-          },
-        ])
       } commit: { _, ids in
         dataController.reorderQuickAddTemplates(ids.compactMap { dataController.container.viewContext.object(with: $0) as? TemplateTransaction })
       }

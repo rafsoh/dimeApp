@@ -1,7 +1,7 @@
 import XCTest
 
 /// Holding a budget, goal or Quick Add template and dragging it moves it to a new spot, and the cards around it
-/// make room. Holding without dragging still opens a budget's menu.
+/// make room. Holding the overall budget, which stays put, still opens its menu.
 ///
 /// Each drag also prints `UITEST still <name> <time>` for moments worth a full-size screenshot, which a pull
 /// request's `@uitest` screenshot line saves from its recording (see .github/scripts/pr_screenshots.py).
@@ -98,11 +98,11 @@ final class ReorderUITests: XCTestCase {
         launch(["-planSection", "budgets"])
         Thread.sleep(forTimeInterval: 2)
 
-        // Holding without moving opens its menu, as before.
-        card("Groceries").press(forDuration: 1.2)
+        // The overall budget stays put, so holding it still opens its menu.
+        card("Overall").press(forDuration: 1.2)
         let menuShown = app.buttons["Edit"].waitForExistence(timeout: 5)
-        print("UITEST budget menu on hold: \(menuShown); trace: \(trace)")
-        XCTAssertTrue(menuShown, "Holding a budget didn't open its menu")
+        print("UITEST overall budget menu on hold: \(menuShown); trace: \(trace)")
+        XCTAssertTrue(menuShown, "Holding the overall budget didn't open its menu")
         still("budgets-menu", at: Date())
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
         Thread.sleep(forTimeInterval: 1)

@@ -259,15 +259,10 @@ struct BudgetView: View {
         }
     }
 
-    /// Edit and Delete, on holding a budget.
+    /// Edit and Delete, on holding the overall budget. The others are held to drag them; their sheets edit
+    /// and delete them.
     private func budgetMenu(_ id: NSManagedObjectID) -> UIMenu? {
         switch moc.object(with: id) {
-        case let budget as Budget where !budget.isDeleted:
-            return editDeleteMenu {
-                toEdit = budget
-            } onDelete: {
-                toDelete = budget
-            }
         case let overall as MainBudget where !overall.isDeleted:
             return editDeleteMenu {
                 toEditMain = overall

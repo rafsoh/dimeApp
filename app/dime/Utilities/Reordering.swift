@@ -597,6 +597,9 @@ extension ReorderCoordinator: UIContextMenuInteractionDelegate {
     func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
         guard state.session == nil, let view = interaction.view, let window = view.window,
               let hit = cell(at: view.convert(location, to: window), draggable: false),
+              // A card that can be dragged has no menu on hold: with both, UIKit's menu takes the hold and the
+              // drag never starts. Its sheet has the same actions.
+              hit.cell.group == nil,
               let menu = state.menu(hit.id)
         else {
             return nil
