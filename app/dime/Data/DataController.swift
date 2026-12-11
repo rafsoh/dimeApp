@@ -2474,6 +2474,31 @@ class DataController: ObservableObject {
         save()
     }
 
+    /// Puts the templates in the order they were dragged into, numbered from 0.
+    func reorderQuickAddTemplates(_ ordered: [TemplateTransaction]) {
+        let templates = Self.placing(ordered, among: quickAddTemplates())
+
+        for (index, template) in templates.enumerated() where template.order != Int16(index) {
+            template.order = Int16(index)
+        }
+
+        save()
+    }
+
+    /// `all` with `ordered` put in that order in the spots they already take up among the rest, which stay where
+    /// they are. `all` unchanged if `ordered` isn't all in it.
+    static func placing<T: NSManagedObject>(_ ordered: [T], among all: [T]) -> [T] {
+        let members = Set(ordered.map(\.objectID))
+        let spots = all.indices.filter { members.contains(all[$0].objectID) }
+        guard spots.count == ordered.count, members.count == ordered.count else { return all }
+
+        var placed = all
+        for (spot, item) in zip(spots, ordered) {
+            placed[spot] = item
+        }
+        return placed
+    }
+
     /// Logs a transaction now with the template's details. It keeps no link to the template.
     @discardableResult
     func logQuickAddTemplate(_ template: TemplateTransaction) -> Transaction {
@@ -2636,6 +2661,41 @@ class DataController: ObservableObject {
 
         for (index, account) in ordered.enumerated() where account.order != Int64(index) {
             account.order = Int64(index)
+        }
+
+        save()
+    }
+
+    /// Puts goals or debts in the order they were dragged into on the Plan tab. They keep the spots they took up
+    /// among the other accounts, so the order of those doesn't change; all are numbered from 0 again.
+    func reorderAccounts(_ ordered: [Account]) {
+        let accounts = Self.placing(ordered, among: accounts())
+
+        for (index, account) in accounts.enumerated() where account.order != Int64(index) {
+            account.order = Int64(index)
+        }
+
+        save()
+    }
+
+    /// Puts budgets in the order they were dragged into. A budget's place follows its category's, so their
+    /// categories swap places among themselves, and the other categories stay where they are.
+    func reorderBudgets(_ ordered: [Budget]) {
+        let categories = ordered.compactMap(\.category)
+        guard categories.count == ordered.count, let income = categories.first?.income,
+              categories.allSatisfy({ $0.income == income })
+        else {
+            return
+        }
+
+        let request: NSFetchRequest<Category> = Category.fetchRequest()
+        request.predicate = NSPredicate(format: "income = %d", income)
+        let all = results(for: request).sorted {
+            ($0.order, $0.dateCreated ?? .distantPast) < ($1.order, $1.dateCreated ?? .distantPast)
+        }
+
+        for (index, category) in Self.placing(categories, among: all).enumerated() where category.order != Int64(index) {
+            category.order = Int64(index)
         }
 
         save()

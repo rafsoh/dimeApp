@@ -170,6 +170,7 @@
 		53A4148328B8DD8B008C30E7 /* IntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5313EC5F28ACE941000EAB0C /* IntentHandler.swift */; };
 		53A839BA28D33840006F227C /* UnlockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A839B928D33840006F227C /* UnlockManager.swift */; };
 		53A839C128D732E1006F227C /* TabBarHiding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A839C028D732E1006F227C /* TabBarHiding.swift */; };
+		A1B2C3D4E5F60718293A4B5D /* Reordering.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* Reordering.swift */; };
 		53B1D18C288ED7E500E28062 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 53B1D18B288ED7E400E28062 /* WidgetKit.framework */; };
 		53B1D18E288ED7E500E28062 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 53B1D18D288ED7E500E28062 /* SwiftUI.framework */; };
 		53B1D191288ED7E500E28062 /* ExpenditureWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B1D190288ED7E500E28062 /* ExpenditureWidget.swift */; };
@@ -276,6 +277,7 @@
 		D7C0E1A12F2B000500A1B2C3 /* NewExpenseControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E1A12F2B000400A1B2C3 /* NewExpenseControl.swift */; };
 		A11F091500000000000000FF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A11F09150000000000000000 /* InfoPlist.strings */; };
 		E6D1A0012F40000100C0FFEE /* DeleteTransactionSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */; };
+		A1B2C3D4E5F60718293A4B5F /* ReorderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -492,6 +494,7 @@
 		53A4147C28B7C70D008C30E7 /* AppVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersion.swift; sourceTree = "<group>"; };
 		53A839B928D33840006F227C /* UnlockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UnlockManager.swift; path = dime/Views/UnlockManager.swift; sourceTree = SOURCE_ROOT; };
 		53A839C028D732E1006F227C /* TabBarHiding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBarHiding.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* Reordering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reordering.swift; sourceTree = "<group>"; };
 		53B1D18A288ED7E400E28062 /* ExpenditureWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ExpenditureWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		53B1D18B288ED7E400E28062 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		53B1D18D288ED7E500E28062 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -724,6 +727,7 @@
 		A310C00000000000000000F2 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = Localizations/sv.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A310C00000000000000000F3 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/WidgetConfiguration.strings; sourceTree = "<group>"; };
 		E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteTransactionSheetUITests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReorderUITests.swift; sourceTree = "<group>"; };
 		E6D1A0032F40000100C0FFEE /* dimeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = dimeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -914,6 +918,7 @@
 			isa = PBXGroup;
 			children = (
 				53A839C028D732E1006F227C /* TabBarHiding.swift */,
+				A1B2C3D4E5F60718293A4B5C /* Reordering.swift */,
 				53A839B928D33840006F227C /* UnlockManager.swift */,
 				53326B2B2ADC3C8D0027C693 /* TestDragToAdd.swift */,
 				5327D2AF287C6AFB00F76ADF /* Authentication.swift */,
@@ -1183,6 +1188,7 @@
 			isa = PBXGroup;
 			children = (
 				E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */,
+				A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */,
 			);
 			path = dimeUITests;
 			sourceTree = "<group>";
@@ -1748,6 +1754,7 @@
 				53B9079B2AE818710001F496 /* RoundedTriangle.swift in Sources */,
 				533D1C3C2AE7BB6900894764 /* DynamicType.swift in Sources */,
 				53A839C128D732E1006F227C /* TabBarHiding.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5D /* Reordering.swift in Sources */,
 				53D6BDC32AF668E700F5728E /* DetailedBudgetViewTopBarButtons.swift in Sources */,
 				53E832E52B0A2CAF000CBBA0 /* InsightsSummaryBlock.swift in Sources */,
 				5327D2C9287C6B2500F76ADF /* SupportEmail.swift in Sources */,
@@ -1868,6 +1875,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E6D1A0012F40000100C0FFEE /* DeleteTransactionSheetUITests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5F /* ReorderUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

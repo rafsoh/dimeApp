@@ -7,7 +7,6 @@
 
 import CoreData
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct SettingsQuickAddView: View {
   @ObservedObject private var dataController = DataController.shared
@@ -18,8 +17,8 @@ struct SettingsQuickAddView: View {
 
   /// The template the editor is open for; `.new` adds one.
   @State private var editing: EditorItem?
-  /// The template being dragged to a new spot.
-  @State private var dragging: TemplateTransaction?
+  /// A template being dragged to a new spot.
+  @StateObject private var reorder = ReorderState()
 
   private struct EditorItem: Identifiable {
     let target: TransactionView.TemplateTarget
@@ -72,34 +71,14 @@ struct SettingsQuickAddView: View {
 
       // The templates laid out as the medium Quick Add widget shows them.
       LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-        ForEach(Array(templates.enumerated()), id: \.element.objectID) { index, template in
+        ForEach(reorder.arranged(Array(templates), in: "templates"), id: \.objectID) { template in
           Button {
             editing = EditorItem(target: .existing(template))
           } label: {
             QuickAddTile(template: template)
           }
           .buttonStyle(.plain)
-          .opacity(dragging == template ? 0.4 : 1)
-          .contextMenu {
-            Button(role: .destructive) {
-              withAnimation {
-                dataController.deleteQuickAddTemplate(template)
-              }
-            } label: {
-              Label("Delete", systemImage: "trash")
-            }
-          }
-          .onDrag {
-            dragging = template
-            return NSItemProvider(object: template.objectID.uriRepresentation().absoluteString as NSString)
-          }
-          .onDrop(of: [UTType.text], delegate: QuickAddDropDelegate(target: template, templates: Array(templates), dragging: $dragging, dataController: dataController))
-          .accessibilityAction(named: Text("Move Earlier")) {
-            move(index, by: -1)
-          }
-          .accessibilityAction(named: Text("Move Later")) {
-            move(index, by: 1)
-          }
+          .reorderCell(template.objectID, group: "templates", cornerRadius: QuickAddTile.cornerRadius, state: reorder)
         }
 
         ForEach(min(templates.count, TemplateTransaction.quickAddLimit) ..< TemplateTransaction.quickAddLimit, id: \.self) { _ in
@@ -119,6 +98,23 @@ struct SettingsQuickAddView: View {
           .buttonStyle(.plain)
           .accessibilityLabel(Text("New Template"))
         }
+      }
+      .reorderContainer(reorder) { id in
+        (dataController.container.viewContext.object(with: id) as? TemplateTransaction).map {
+          // On the section's own background, as the tile shows in place: its tint is see-through.
+          AnyView(QuickAddTile(template: $0).background(Color.SettingsBackground, in: RoundedRectangle(cornerRadius: QuickAddTile.cornerRadius, style: .continuous)))
+        }
+      } menu: { id in
+        guard let template = dataController.container.viewContext.object(with: id) as? TemplateTransaction, !template.isDeleted else { return nil }
+        return UIMenu(children: [
+          UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
+            withAnimation {
+              dataController.deleteQuickAddTemplate(template)
+            }
+          },
+        ])
+      } commit: { _, ids in
+        dataController.reorderQuickAddTemplates(ids.compactMap { dataController.container.viewContext.object(with: $0) as? TemplateTransaction })
       }
       .padding(12)
       .frame(maxWidth: .infinity)
@@ -159,21 +155,12 @@ struct SettingsQuickAddView: View {
       TransactionView(template: item.target)
     }
   }
-
-  /// Moves a template one spot earlier or later, for VoiceOver.
-  private func move(_ index: Int, by offset: Int) {
-    let destination = index + offset
-    guard templates.indices.contains(destination) else { return }
-
-    withAnimation {
-      dataController.moveQuickAddTemplates(fromOffsets: IndexSet(integer: index), toOffset: offset > 0 ? destination + 1 : destination)
-    }
-  }
 }
 
 /// A template as the Quick Add widget shows it: tinted with its category, with its emoji, name and amount.
 private struct QuickAddTile: View {
   static let height: CGFloat = 64
+  static let cornerRadius: CGFloat = 16
 
   let template: TemplateTransaction
 
@@ -219,42 +206,11 @@ private struct QuickAddTile: View {
     }
     .padding(.horizontal, 10)
     .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
-    .background(Color(hex: template.wrappedColour).opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
-    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background(Color(hex: template.wrappedColour).opacity(0.18), in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
+    .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
     .dynamicTypeSize(...DynamicTypeSize.xLarge)
     .accessibilityElement(children: .combine)
     .accessibilityHint(Text("Edits the template"))
-  }
-}
-
-/// Moves the dragged template into the spot it's dragged over, so the grid reorders as the finger moves.
-private struct QuickAddDropDelegate: DropDelegate {
-  let target: TemplateTransaction
-  let templates: [TemplateTransaction]
-  @Binding var dragging: TemplateTransaction?
-  let dataController: DataController
-
-  func dropEntered(info _: DropInfo) {
-    guard let dragging, dragging != target,
-          let from = templates.firstIndex(of: dragging),
-          let to = templates.firstIndex(of: target)
-    else {
-      return
-    }
-
-    withAnimation(.easeInOut(duration: 0.2)) {
-      dataController.moveQuickAddTemplates(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
-    }
-  }
-
-  func dropUpdated(info _: DropInfo) -> DropProposal? {
-    DropProposal(operation: .move)
-  }
-
-  func performDrop(info _: DropInfo) -> Bool {
-    dragging = nil
-    return true
   }
 }
 

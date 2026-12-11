@@ -31,6 +31,7 @@ struct BudgetView: View {
     @State private var toDeleteMain: MainBudget?
     @State private var detail: BudgetDetailRoute?
     @State private var refreshID = UUID()
+    @StateObject private var reorder = ReorderState()
 
     /// Budgets, goals or debts. Remembered, so the tab opens where it was left.
     @AppStorage("planSection", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var section: PlanSection = .budgets
@@ -171,37 +172,33 @@ struct BudgetView: View {
                                 BudgetOverallCard(budget: overall)
                             }
                             .buttonStyle(InsightsCardButtonStyle())
-                            .contextMenu {
-                                editDeleteMenu {
-                                    toEditMain = overall
-                                } onDelete: {
-                                    toDeleteMain = overall
-                                }
-                            }
+                            // Its menu, but it stays at the top.
+                            .reorderCell(overall.objectID, group: nil, cornerRadius: 22, state: reorder)
                         }
 
                         if !budgets.isEmpty {
                             LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(orderedBudgets, id: \.objectID) { budget in
+                                ForEach(arrangedBudgets, id: \.objectID) { budget in
                                     Button {
                                         detail = .category(budget)
                                     } label: {
                                         BudgetCategoryTile(budget: budget)
                                     }
                                     .buttonStyle(InsightsCardButtonStyle())
-                                    .contextMenu {
-                                        editDeleteMenu {
-                                            toEdit = budget
-                                        } onDelete: {
-                                            toDelete = budget
-                                        }
-                                    }
+                                    .reorderCell(budget.objectID, group: budget.category == nil ? nil : "budgets", cornerRadius: 22, state: reorder)
                                 }
                             }
                             .padding(.top, mainBudget.isEmpty ? 0 : 12)
                         }
                     }
                     .id(refreshID)
+                    .reorderContainer(reorder) { id in
+                        budgetPreview(id)
+                    } menu: { id in
+                        budgetMenu(id)
+                    } commit: { _, ids in
+                        dataController.reorderBudgets(ids.compactMap { moc.object(with: $0) as? Budget })
+                    }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
                 }
@@ -240,15 +237,49 @@ struct BudgetView: View {
         }
     }
 
-    func editDeleteMenu(onEdit: @escaping () -> Void, onDelete: @escaping () -> Void) -> some View {
-        Group {
-            Button(action: onEdit) {
-                Label("Edit", systemImage: "pencil")
-            }
-            Button(role: .destructive, action: onDelete) {
-                Label("Delete", systemImage: "trash")
-            }
+    /// The budgets in their order, or as a drag has them. One without a category stays at the end.
+    private var arrangedBudgets: [Budget] {
+        let ordered = orderedBudgets
+        return reorder.arranged(ordered.filter { $0.category != nil }, in: "budgets") + ordered.filter { $0.category == nil }
+    }
+
+    /// A budget's card as it's lifted to drag or for its menu.
+    private func budgetPreview(_ id: NSManagedObjectID) -> AnyView? {
+        switch moc.object(with: id) {
+        case let budget as Budget where !budget.isDeleted:
+            return AnyView(BudgetCategoryTile(budget: budget))
+        case let overall as MainBudget where !overall.isDeleted:
+            return AnyView(BudgetOverallCard(budget: overall))
+        default:
+            return nil
         }
+    }
+
+    /// Edit and Delete, on holding a budget.
+    private func budgetMenu(_ id: NSManagedObjectID) -> UIMenu? {
+        switch moc.object(with: id) {
+        case let budget as Budget where !budget.isDeleted:
+            return editDeleteMenu {
+                toEdit = budget
+            } onDelete: {
+                toDelete = budget
+            }
+        case let overall as MainBudget where !overall.isDeleted:
+            return editDeleteMenu {
+                toEditMain = overall
+            } onDelete: {
+                toDeleteMain = overall
+            }
+        default:
+            return nil
+        }
+    }
+
+    func editDeleteMenu(onEdit: @escaping () -> Void, onDelete: @escaping () -> Void) -> UIMenu {
+        UIMenu(children: [
+            UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil")) { _ in onEdit() },
+            UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in onDelete() },
+        ])
     }
 
     func delete(_ object: NSManagedObject) {

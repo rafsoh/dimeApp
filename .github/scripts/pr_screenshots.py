@@ -11,7 +11,10 @@ A pull request that wants screenshots of its feature lists them in a fenced bloc
 Each line is `name: launch arguments`. The app is relaunched with those arguments for every shot.
 `open <url>` launches the app, then opens the link. `@record <seconds> <launch arguments>` records the screen
 for that long instead, and saves each of the last bursts of change as a sheet of its frames, for an animation or
-a flicker a screenshot misses (see video_frames.swift). Lines starting with # are ignored.
+a flicker a screenshot misses (see video_frames.swift). `@uitest <test>` records a UI test as it runs, such as
+`@uitest dimeUITests/ReorderUITests/testDraggingAGoal`, for a gesture that launch arguments can't do: it saves
+sheets of its last bursts, and a full-size still for each `UITEST still <name> <unix time>` line the test prints,
+as <name>-<still name>.png (see video_stills.swift). Lines starting with # are ignored.
 
 Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
@@ -34,6 +37,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 LAUNCH_WAIT = 8  # seconds for the app to settle before a screenshot
@@ -108,6 +112,93 @@ def record(device, bundle, name, seconds, args, out):
     print(f"Recorded {name}", flush=True)
 
 
+def start_recording(device, video):
+    """Starts recording the screen. Returns the recorder and the time its video starts, or None if it didn't start."""
+    recorder = subprocess.Popen(
+        ["xcrun", "simctl", "io", device, "recordVideo", "--codec=h264", "--force", video],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    started = {"at": time.time() + 1}
+    seen = threading.Event()
+
+    def watch():
+        # simctl says when the first frame is being written; the video's time 0 is then.
+        for line in recorder.stderr:
+            if "Recording started" in line:
+                started["at"] = time.time()
+                seen.set()
+                return
+
+    threading.Thread(target=watch, daemon=True).start()
+    seen.wait(timeout=10)
+    time.sleep(0.5)
+    if recorder.poll() is not None:
+        return None, 0
+    return recorder, started["at"]
+
+
+def stop_recording(recorder):
+    recorder.send_signal(signal.SIGINT)
+    try:
+        recorder.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        recorder.kill()
+
+
+def contact_sheets(video, prefix, bursts):
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video_frames.swift")
+    try:
+        result = subprocess.run(["xcrun", "swift", script, video, prefix, str(bursts)], capture_output=True, text=True, timeout=900)
+        print(result.stdout + result.stderr[-3000:], flush=True)
+    except subprocess.TimeoutExpired:
+        print(f"Reading the frames of {prefix} timed out", flush=True)
+
+
+def record_uitest(device, name, test, out):
+    """`name: @uitest <test>` records the UI test as it runs on this simulator (see the module's description)."""
+    video = os.path.join(out, f"{name}.mp4")
+    recorder, started = start_recording(device, video)
+    if recorder is None:
+        print(f"Recording {name} didn't start", flush=True)
+        return
+
+    command = [
+        "xcodebuild", "test-without-building",
+        "-project", os.environ.get("PROJECT", "app/dime.xcodeproj"),
+        "-scheme", os.environ.get("SCHEME", "dime"),
+        "-destination", f"id={device}",
+        "-derivedDataPath", os.environ.get("DERIVED_DATA", "build"),
+        "-clonedSourcePackagesDirPath", ".spm",
+        f"-only-testing:{test}",
+        "CODE_SIGNING_ALLOWED=NO",
+    ]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=600)
+        log = result.stdout + result.stderr
+    except subprocess.TimeoutExpired as error:
+        log = (error.stdout or b"").decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+        print(f"{test} timed out", flush=True)
+    stop_recording(recorder)
+
+    for line in log.splitlines():
+        if re.search(r"error:|Test Case|\*\* TEST|UITEST ", line):
+            print(line, flush=True)
+
+    stills = []
+    for match in re.finditer(r"UITEST still ([A-Za-z0-9._-]+) ([0-9.]+)", log):
+        stills.append(f"{match.group(1)}={float(match.group(2)) - started:.2f}")
+    if stills:
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video_stills.swift")
+        try:
+            result = subprocess.run(["xcrun", "swift", script, video, os.path.join(out, name), *stills], capture_output=True, text=True, timeout=600)
+            print(result.stdout + result.stderr[-3000:], flush=True)
+        except subprocess.TimeoutExpired:
+            print(f"Saving the stills of {name} timed out", flush=True)
+
+    contact_sheets(video, os.path.join(out, name), 4)
+    print(f"Recorded {name}", flush=True)
+
+
 def requested_shots(body):
     match = re.search(r"```ci-screenshots[ \t]*\r?\n(.*?)```", body, re.S)
     if not match:
@@ -179,6 +270,10 @@ def main():
 
         for name, args in shots:
             simctl("terminate", device, bundle, check=False)
+
+            if args[:1] == ["@uitest"] and len(args) > 1:
+                record_uitest(device, name + suffix, args[1], out)
+                continue
 
             if args[:1] == ["@record"] and len(args) > 1:
                 record(device, bundle, name + suffix, float(args[1]), args[2:], out)
