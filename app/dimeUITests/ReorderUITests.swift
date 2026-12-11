@@ -41,6 +41,11 @@ final class ReorderUITests: XCTestCase {
         return a.minX < b.minX
     }
 
+    /// Where two cards are, and which buttons are on screen, for reading a failure from the log.
+    private func report(_ moment: String, _ first: XCUIElement, _ second: XCUIElement) {
+        print("UITEST \(moment): \(first.label) at \(first.frame); \(second.label) at \(second.frame)")
+    }
+
     private func still(_ name: String, at date: Date) {
         print("UITEST still \(name) \(date.timeIntervalSince1970)")
     }
@@ -74,20 +79,19 @@ final class ReorderUITests: XCTestCase {
     }
 
     func testDraggingAReachedGoal() {
-        launch(["-planSection", "goals"])
+        launch(["-planSection", "goals", "-demoSecondReachedGoal"])
         Thread.sleep(forTimeInterval: 2)
 
-        // Concert tickets and Investing are reached, so they're under Done.
+        // Both are reached, so they're under Done, Concert tickets first.
         let concert = card("Concert tickets")
-        let investing = card("Investing")
-        let first = comesBefore(concert, investing) ? concert : investing
-        let second = first == concert ? investing : concert
-        let firstLabel = first.label
+        let headphones = card("Headphones")
+        report("done before", concert, headphones)
+        XCTAssertTrue(comesBefore(concert, headphones), "Concert tickets should start before Headphones")
 
-        drag(first, onto: second, name: "done")
+        drag(concert, onto: headphones, name: "done")
 
-        let moved = app.buttons.matching(NSPredicate(format: "label == %@", firstLabel)).firstMatch
-        XCTAssertTrue(comesBefore(second, moved), "The reached goal didn't move")
+        report("done after", card("Concert tickets"), card("Headphones"))
+        XCTAssertTrue(comesBefore(card("Headphones"), card("Concert tickets")), "The reached goal didn't move")
     }
 
     func testDraggingABudgetAndItsMenu() {
@@ -96,10 +100,17 @@ final class ReorderUITests: XCTestCase {
 
         let food = card("Food")
         let shopping = card("Shopping")
+        report("budgets before", food, shopping)
         XCTAssertTrue(comesBefore(food, shopping))
         still("budgets-before", at: Date())
 
         drag(food, onto: shopping, name: "budgets")
+        report("budgets after", card("Food"), card("Shopping"))
+        print("UITEST menu open after the drag: \(app.buttons["Edit"].exists)")
+        if app.buttons["Edit"].exists {
+            // Close a menu the drag left open, so the next hold opens a fresh one.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        }
         XCTAssertTrue(comesBefore(card("Shopping"), card("Food")), "Food didn't move after Shopping")
 
         // Holding without moving opens its menu, as before.

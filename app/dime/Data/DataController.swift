@@ -5978,6 +5978,10 @@ extension DataController {
         addGoal(named: "New laptop", symbol: "star", target: DemoLocale.amount(1_200), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(950))
 
         addGoal(named: "Concert tickets", symbol: "gift", target: DemoLocale.amount(250), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(250))
+        // A second reached goal, for the UI test that drags one among those under Done (ReorderUITests).
+        if ProcessInfo.processInfo.arguments.contains("-demoSecondReachedGoal") {
+            addGoal(named: "Headphones", symbol: "headphones", target: DemoLocale.amount(200), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(200))
+        }
 
         let car = addDebt(named: "Car loan", symbol: "car", owed: DemoLocale.amount(7_480), yearlyRate: 6.9, payment: DemoLocale.amount(310))
         car.targetAmount = DemoLocale.amount(12_000)
