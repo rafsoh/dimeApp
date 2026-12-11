@@ -53,6 +53,14 @@ def simctl(*args, check=True, timeout=120):
         return subprocess.CompletedProcess(args, 1, "", "timed out")
 
 
+def install(device, app):
+    """Installs the app, restarting the simulator once if the first try hangs, as it has on a freshly booted iPad."""
+    if simctl("install", device, app, check=False, timeout=300).returncode == 0:
+        return True
+    simctl("shutdown", device, check=False)
+    return boot(device) and simctl("install", device, app, check=False, timeout=300).returncode == 0
+
+
 def boot(device):
     """Boots a simulator and waits for it, or returns False when it doesn't come up in time."""
     simctl("boot", device, check=False, timeout=300)
@@ -173,14 +181,17 @@ def main():
             # Only one simulator at a time: with the Duo still running, booting the iPad beside it left the runner
             # unresponsive until the job's own time limit cancelled it, with no screenshots and no logs.
             simctl("shutdown", "all", check=False)
-        if index > 0 and time.monotonic() - started > 8 * 60:
-            # Leave the step time to save the shots already taken, rather than starting a slow boot late.
+        # Shots are saved as they're taken, so this only stops a late, slow boot from using up the step's time.
+        if index > 0 and time.monotonic() - started > 15 * 60:
             print(f"Not enough time left for the {suffix or 'first device'} shots; skipping them.", flush=True)
             continue
         if not boot(device):
             print(f"Simulator {device} didn't start; skipping its shots.", flush=True)
             continue
-        simctl("install", device, app, timeout=300)
+        if not install(device, app):
+            print(f"Couldn't install the app on {device}; skipping its shots.", flush=True)
+            simctl("shutdown", device, check=False)
+            continue
 
         for name, args in shots:
             simctl("terminate", device, bundle, check=False)
