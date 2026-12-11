@@ -1,0 +1,5 @@
+New in Dime 3.2.1
+• Insights: look back by quarter or any custom period. The all-accounts card now shows your net worth.
+• Widgets: support for tinted Home Screen styles, amounts that stay hidden while your iPhone is locked, a Log button that always shows on medium and large widgets, and your chosen total on the Lock Screen Recent Transactions widget.
+• Swipe to edit or delete accounts in the account picker.
+• Fixes: transactions open on the first tap, tips always go through, and widgets refresh properly after an update.
