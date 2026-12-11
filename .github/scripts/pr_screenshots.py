@@ -16,6 +16,7 @@ a flicker a screenshot misses (see video_frames.swift). Lines starting with # ar
 Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
 doesn't affect other devices. A line `@iphone-only` takes them on the regular iPhone alone, under their own names.
+A line `@also-ipad` takes every shot again on an iPad (SIM_IPAD_UDID), in portrait, saved as `<name>-ipad.png`.
 
 The list lives only in the description, so it goes away with the pull request: nothing has to be
 reverted after testing, and later runs never take another feature's screenshots. Launch arguments
@@ -154,7 +155,23 @@ def main():
         else:
             print("No regular iPhone simulator to take the -iphone shots on.")
 
+    if re.search(r"^[ \t]*@also-ipad[ \t]*\r?$", body, re.M):
+        ipad = os.environ.get("SIM_IPAD_UDID")
+        if ipad:
+            devices.append((ipad, "-ipad"))
+        else:
+            print("No iPad simulator to take the -ipad shots on.")
+
+    started = time.monotonic()
     for device, suffix in devices:
+        if suffix == "-ipad":
+            # Only one simulator at a time: with the Duo still running, booting the iPad beside it left the runner
+            # unresponsive until the job's own time limit cancelled it, with no screenshots and no logs.
+            simctl("shutdown", "all", check=False)
+            # Leave the step time to save the shots already taken, rather than starting a slow iPad boot late.
+            if time.monotonic() - started > 8 * 60:
+                print("Not enough time left for the iPad shots; skipping them.", flush=True)
+                continue
         if not boot(device):
             print(f"Simulator {device} didn't start; skipping its shots.", flush=True)
             continue
