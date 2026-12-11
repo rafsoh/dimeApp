@@ -329,7 +329,7 @@ private final class ReorderCoordinator: NSObject {
     }
 
     /// The card drawn afresh at its size, clipped to its corners, with no shadow.
-    private func preview(for id: NSManagedObjectID, scale: CGFloat) -> (view: UIView, parameters: UIDragPreviewParameters, target: UIPreviewTarget)? {
+    private func preview(for id: NSManagedObjectID, scale: CGFloat) -> (view: UIView, parameters: UIDragPreviewParameters, target: UIDragPreviewTarget)? {
         guard let scrollView, let window = scrollView.window, let cell = state.cells[id], let rect = rect(for: id), let content = state.preview(id) else {
             return nil
         }
@@ -356,7 +356,7 @@ private final class ReorderCoordinator: NSObject {
         parameters.backgroundColor = .clear
         parameters.shadowPath = UIBezierPath()
 
-        let target = UIPreviewTarget(container: scrollView, center: CGPoint(x: rect.midX, y: rect.midY), transform: CGAffineTransform(scaleX: scale, y: scale))
+        let target = UIDragPreviewTarget(container: scrollView, center: CGPoint(x: rect.midX, y: rect.midY), transform: CGAffineTransform(scaleX: scale, y: scale))
         return (view, parameters, target)
     }
 
@@ -365,7 +365,7 @@ private final class ReorderCoordinator: NSObject {
         guard let scrollView, let id = item.localObject as? NSManagedObjectID, let rect = rect(for: id) else {
             return preview
         }
-        return preview.retargetedPreview(with: UIPreviewTarget(container: scrollView, center: CGPoint(x: rect.midX, y: rect.midY)))
+        return preview.retargetedPreview(with: UIDragPreviewTarget(container: scrollView, center: CGPoint(x: rect.midX, y: rect.midY)))
     }
 
     // MARK: Moving
@@ -410,7 +410,7 @@ private final class ReorderCoordinator: NSObject {
         lastHit = nil
         pending = nil
 
-        var transaction = Transaction()
+        var transaction = SwiftUI.Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             state.session = nil
