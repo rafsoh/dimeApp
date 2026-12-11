@@ -22,7 +22,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned App Store Connect libraries
-        run: python -m pip install --quiet --require-hashes --only-binary=:all: -r .github/scripts/requirements-asc.txt
+        run: >-
+          python -m pip install --quiet --require-hashes --only-binary=:all:
+          -r .github/scripts/requirements-asc.txt
       - name: Release 3.2.1 and submit the featuring nomination
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
