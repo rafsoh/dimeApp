@@ -6,9 +6,6 @@ on:
     inputs:
       version: { description: App Store version, default: "3.2.1" }
       build:   { description: Build number (CFBundleVersion), default: "46" }
-  # TEMPORARY: remove after the first run
-  push:
-    branches: [cursor/asc-submit-3-2-1]
 
 permissions:
   contents: read
