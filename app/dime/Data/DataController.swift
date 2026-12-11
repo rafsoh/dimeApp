@@ -746,7 +746,7 @@ class DataController: ObservableObject {
     private var recurringFallback: DispatchWorkItem?
     private var pathMonitor: NWPathMonitor?
 
-    init() {
+    private init() {
         #if DEBUG
         // Unit tests run inside the app, and must never open the simulator's real store.
         let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
