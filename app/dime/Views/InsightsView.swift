@@ -1586,7 +1586,8 @@ struct InsightsDashboard: View {
         case .transfers:
             EmptyView()
         case .spent, .income:
-            if !showsIncome, !recurring.isEmpty {
+            // Without the accounts card the other column is short, so recurring charges go there instead.
+            if !showsIncome, !recurring.isEmpty, accountTotals.count > 1 {
                 recurringCard
             }
 
@@ -1618,6 +1619,10 @@ struct InsightsDashboard: View {
             if !largest.isEmpty {
                 largestCard
                     .id(Self.largestCardID)
+            }
+
+            if !showsIncome, !recurring.isEmpty, accountTotals.count <= 1 {
+                recurringCard
             }
         }
     }
