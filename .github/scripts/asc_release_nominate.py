@@ -372,25 +372,51 @@ def load_default_locales(version_id):
 
 
 def load_default_territories():
-    """Territory ids where the app is available. The retired availableTerritories route is gone."""
+    """Territory ids where the app is available. availableTerritories was removed; use appAvailabilityV2."""
     availability = call("GET", f"/apps/{APP_ID}/appAvailabilityV2").get("data") or {}
     if isinstance(availability, list):
         availability = availability[0] if availability else {}
     availability_id = availability.get("id")
+    print(f"appAvailability id={availability_id}")
     if not availability_id:
-        raise ApiError("GET", f"/apps/{APP_ID}/appAvailabilityV2", 200, "no appAvailability id")
-    rows = pages(
-        f"https://api.appstoreconnect.apple.com/v2/appAvailabilities/{availability_id}/territoryAvailabilities",
-        {"limit": 200},
-    )
+        return []
+    url = f"https://api.appstoreconnect.apple.com/v2/appAvailabilities/{availability_id}/territoryAvailabilities"
+    params = {"limit": 200, "include": "territory"}
     territory_ids = []
-    for row in rows:
-        if (row.get("attributes") or {}).get("available") is False:
-            continue
-        territory = ((row.get("relationships") or {}).get("territory") or {}).get("data") or {}
-        territory_id = territory.get("id")
-        if territory_id and territory_id not in territory_ids:
-            territory_ids.append(territory_id)
+    row_count = 0
+    logged_sample = False
+    while url:
+        payload = call("GET", url, params=params)
+        params = None
+        rows = payload.get("data") or []
+        row_count += len(rows)
+        included_ids = [
+            item.get("id")
+            for item in (payload.get("included") or [])
+            if item.get("type") == "territories" and item.get("id")
+        ]
+        if rows and not logged_sample:
+            sample = rows[0]
+            attributes = sample.get("attributes") or {}
+            relationships = sample.get("relationships") or {}
+            print(
+                f"territoryAvailability sample id={sample.get('id')} available={attributes.get('available')} "
+                f"attributeKeys={sorted(attributes.keys())} relationshipKeys={sorted(relationships.keys())}"
+            )
+            logged_sample = True
+        linked_on_page = []
+        for row in rows:
+            if (row.get("attributes") or {}).get("available") is False:
+                continue
+            territory = ((row.get("relationships") or {}).get("territory") or {}).get("data") or {}
+            if territory.get("id"):
+                linked_on_page.append(territory["id"])
+        chosen = linked_on_page or included_ids
+        for territory_id in chosen:
+            if territory_id not in territory_ids:
+                territory_ids.append(territory_id)
+        url = (payload.get("links") or {}).get("next")
+    print(f"territoryAvailabilities rows={row_count} territoryIds={len(territory_ids)}")
     return territory_ids
 
 
