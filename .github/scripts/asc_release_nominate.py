@@ -21,6 +21,8 @@ Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APP_ID, VERSION.
 The key, the issuer, and the signed token are never printed.
 """
 
+import base64
+import json
 import os
 import sys
 import time
@@ -371,6 +373,20 @@ def load_default_locales(version_id):
     return locales
 
 
+def territory_code(value):
+    """Availability ids are base64 JSON {\"s\": app, \"t\": \"USA\"}. Nomination territories use the code."""
+    if not value or not value.startswith("eyJ"):
+        return value
+    try:
+        padded = value + "=" * (-len(value) % 4)
+        parsed = json.loads(base64.urlsafe_b64decode(padded))
+    except (ValueError, json.JSONDecodeError):
+        return value
+    if isinstance(parsed, dict) and parsed.get("t"):
+        return parsed["t"]
+    return value
+
+
 def load_default_territories():
     """Territory ids where the app is available. availableTerritories was removed; use appAvailabilityV2."""
     availability = call("GET", f"/apps/{APP_ID}/appAvailabilityV2").get("data") or {}
@@ -413,10 +429,11 @@ def load_default_territories():
                 linked_on_page.append(territory["id"])
         chosen = linked_on_page or included_ids
         for territory_id in chosen:
-            if territory_id not in territory_ids:
-                territory_ids.append(territory_id)
+            code = territory_code(territory_id)
+            if code and code not in territory_ids:
+                territory_ids.append(code)
         url = (payload.get("links") or {}).get("next")
-    print(f"territoryAvailabilities rows={row_count} territoryIds={len(territory_ids)}")
+    print(f"territoryAvailabilities rows={row_count} territoryIds={len(territory_ids)} sample={territory_ids[:5]}")
     return territory_ids
 
 
@@ -548,6 +565,8 @@ def ensure_default_territories(record):
             "data": {
                 "type": "nominations",
                 "id": nomination_id,
+                # Apple requires submitted or archived on every nomination update.
+                "attributes": {"submitted": True},
                 "relationships": {
                     "supportedTerritories": {
                         "data": [{"type": "territories", "id": territory_id} for territory_id in territories]
