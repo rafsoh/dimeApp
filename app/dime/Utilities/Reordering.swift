@@ -286,6 +286,10 @@ private final class ReorderCoordinator: NSObject {
     private var scrollSpeed: CGFloat = 0
     private weak var dropSession: UIDropSession?
 
+    /// The card drawn for a menu that's showing, in the scroll view over the card itself.
+    private var menuPreviewView: UIView?
+    private var menuPreviewParameters: UIDragPreviewParameters?
+
     init(state: ReorderState) {
         self.state = state
     }
@@ -313,6 +317,8 @@ private final class ReorderCoordinator: NSObject {
 
     func detach() {
         stopAutoscroll()
+        menuPreviewView?.removeFromSuperview()
+        menuPreviewView = nil
         if let scrollView {
             interactions.forEach(scrollView.removeInteraction)
         }
@@ -604,20 +610,52 @@ extension ReorderCoordinator: UIContextMenuInteractionDelegate {
         trace("shown")
     }
 
-    func contextMenuInteraction(_: UIContextMenuInteraction, willEndFor _: UIContextMenuConfiguration, animator _: UIContextMenuInteractionAnimating?) {
+    func contextMenuInteraction(_: UIContextMenuInteraction, willEndFor _: UIContextMenuConfiguration, animator: UIContextMenuInteractionAnimating?) {
         trace("hidden")
+        let shown = menuPreviewView
+        if let animator {
+            animator.addCompletion { [weak self] in
+                shown?.removeFromSuperview()
+                if self?.menuPreviewView === shown {
+                    self?.menuPreviewView = nil
+                }
+            }
+        } else {
+            shown?.removeFromSuperview()
+            menuPreviewView = nil
+        }
     }
 
     func contextMenuInteraction(_: UIContextMenuInteraction, previewForHighlightingMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        menuPreview(for: configuration)
+        trace("highlight")
+        return menuPreview(for: configuration)
     }
 
     func contextMenuInteraction(_: UIContextMenuInteraction, previewForDismissingMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
         menuPreview(for: configuration)
     }
 
+    /// The card drawn over itself in the scroll view: a menu's preview has to be in the window to lift from it,
+    /// and to hand over to a drag when the finger moves.
     private func menuPreview(for configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        guard let id = configuration.identifier as? NSManagedObjectID, let preview = preview(for: id, scale: 1) else { return nil }
-        return UITargetedPreview(view: preview.view, parameters: preview.parameters, target: preview.target)
+        guard let scrollView, let id = configuration.identifier as? NSManagedObjectID else { return nil }
+
+        let view: UIView
+        let parameters: UIDragPreviewParameters
+        if let shown = menuPreviewView, shown.superview === scrollView, let shownParameters = menuPreviewParameters {
+            view = shown
+            parameters = shownParameters
+        } else {
+            guard let preview = preview(for: id, scale: 1), let rect = rect(for: id) else { return nil }
+            menuPreviewView?.removeFromSuperview()
+            view = preview.view
+            view.frame = rect
+            view.isUserInteractionEnabled = false
+            scrollView.addSubview(view)
+            menuPreviewView = view
+            parameters = preview.parameters
+            menuPreviewParameters = parameters
+        }
+        return UITargetedPreview(view: view, parameters: parameters)
     }
 }
