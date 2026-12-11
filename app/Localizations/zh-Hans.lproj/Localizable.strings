@@ -190,6 +190,7 @@
 "Saturday" = "星期六";
 "Start of month" = "月初";
 "%@ of month" = "每月%@天";
+"Last day of month" = "每月最后一天";
 "Set budget amount" = "设置预算金额";
 "Feel free to edit this in the future." = "以后可以随时修改。";
 "%@ SPENT" = "已支出 %@";

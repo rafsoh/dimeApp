@@ -191,6 +191,7 @@
 "Saturday" = "Sabtu";
 "Start of month" = "Awal bulan";
 "%@ of month" = "Tanggal %@ tiap bulan";
+"Last day of month" = "Hari terakhir tiap bulan";
 "Set budget amount" = "Tetapkan jumlah anggaran";
 "Feel free to edit this in the future." = "Anda bisa mengubahnya kapan saja nanti.";
 "%@ SPENT" = "%@ TERPAKAI";

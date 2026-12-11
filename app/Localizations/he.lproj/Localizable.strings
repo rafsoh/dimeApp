@@ -190,6 +190,7 @@
 "Saturday" = "שבת";
 "Start of month" = "תחילת החודש";
 "%@ of month" = "ה-%@ בחודש";
+"Last day of month" = "היום האחרון בחודש";
 "Set budget amount" = "הגדר את הסכום";
 "Feel free to edit this in the future." = "אפשר לשנות את זה אחר כך.";
 "%@ SPENT" = "%@ הוצא";

@@ -190,6 +190,7 @@
 "Saturday" = "Sâmbătă";
 "Start of month" = "Începutul lunii";
 "%@ of month" = "%@ a lunii";
+"Last day of month" = "Ultima zi a lunii";
 "Set budget amount" = "Setează suma bugetului";
 "Feel free to edit this in the future." = "O poți modifica oricând.";
 "%@ SPENT" = "%@ CHELTUIT";

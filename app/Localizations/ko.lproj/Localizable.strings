@@ -190,6 +190,7 @@
 "Saturday" = "토요일";
 "Start of month" = "월초";
 "%@ of month" = "매월 %@ 날";
+"Last day of month" = "매월 마지막 날";
 "Set budget amount" = "예산 금액 설정";
 "Feel free to edit this in the future." = "나중에 언제든지 수정할 수 있습니다.";
 "%@ SPENT" = "%@ 지출";

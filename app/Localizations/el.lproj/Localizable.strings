@@ -191,6 +191,7 @@
 "Saturday" = "Σάββατο";
 "Start of month" = "Αρχή του μήνα";
 "%@ of month" = "%@ του μήνα";
+"Last day of month" = "Τελευταία ημέρα του μήνα";
 "Set budget amount" = "Όρισε το ποσό";
 "Feel free to edit this in the future." = "Μπορείς να το αλλάξεις όποτε θέλεις.";
 "%@ SPENT" = "%@ ΕΞΟΔΑ";

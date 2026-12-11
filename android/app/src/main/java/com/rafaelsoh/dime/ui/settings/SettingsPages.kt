@@ -56,6 +56,7 @@ import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.domain.AmountEntry
 import com.rafaelsoh.dime.domain.Currencies
+import com.rafaelsoh.dime.domain.LAST_DAY_OF_MONTH
 import com.rafaelsoh.dime.domain.Money
 import com.rafaelsoh.dime.domain.currency.RateSource
 import com.rafaelsoh.dime.t
@@ -225,9 +226,10 @@ internal fun TimeFramesPage(state: SettingsState, actions: SettingsActions, back
         }
         SectionHeader(t("Start of Month"), Modifier.padding(top = SectionSpacing))
         Section {
-            for (day in 1..28) {
-                val title = t("%@ of month", ordinal.format(arrayOf(day)).replace(".", ""))
-                OptionRow(title, state.values[Keys.firstDayOfMonth] == day, { choose { actions.set(Keys.firstDayOfMonth, day) } }, divider = day < 28)
+            // 1st to 28th, which every month has, then the last day, which months reach on different days.
+            for (day in (1..28) + LAST_DAY_OF_MONTH) {
+                val title = if (day == LAST_DAY_OF_MONTH) t("Last day of month") else t("%@ of month", ordinal.format(arrayOf(day)).replace(".", ""))
+                OptionRow(title, state.values[Keys.firstDayOfMonth] == day, { choose { actions.set(Keys.firstDayOfMonth, day) } }, divider = day != LAST_DAY_OF_MONTH)
             }
         }
     }

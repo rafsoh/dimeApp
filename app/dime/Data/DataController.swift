@@ -3921,7 +3921,9 @@ class DataController: ObservableObject {
             var nextDate = date
 
             let calendar = Calendar(identifier: .gregorian)
-            let range = calendar.range(of: .day, in: .month, for: iterativeDate)!
+            // A period starting on the 31st of January runs to 27 February: its own days, not January's.
+            let periodEnd = monthPeriodStart(after: date)
+            let range = 0 ..< max(1, Calendar.current.dateComponents([.day], from: date, to: periodEnd).day ?? 1)
 
             var dictionary = [Date: Double]()
             var totalForMonth = 0.0
@@ -3956,7 +3958,7 @@ class DataController: ObservableObject {
                 iterativeDate = nextDate
             }
 
-            let next = calendar.date(byAdding: .month, value: 1, to: date) ?? Date.now
+            let next = monthPeriodStart(after: date)
 
             if next > Date.now {
                 let numDays = Calendar.current.dateComponents([.day], from: date, to: Date.now)
@@ -4048,7 +4050,7 @@ class DataController: ObservableObject {
                 endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), next as CVarArg)
             }
         } else if type == 2 {
-            let next = calendar.date(byAdding: .month, value: 1, to: date) ?? Date.now
+            let next = monthPeriodStart(after: date)
 
 //            let endOfPeriod = calendar.date(byAdding: .day, value: -1, to: next) ?? Date.now
 //
@@ -4119,7 +4121,7 @@ class DataController: ObservableObject {
                 return (holdingSpent, holdingIncome, absoluteNet, positive, abs(net) / 7)
             }
         } else if type == 2 {
-            let next = calendar.date(byAdding: .month, value: 1, to: date) ?? Date.now
+            let next = monthPeriodStart(after: date)
 
             if next > Date.now {
                 let numDays = Calendar.current.dateComponents([.day], from: date, to: Date.now)
@@ -4680,31 +4682,53 @@ struct LineGraphDataPoint: Equatable {
     }
 }
 
-func getStartOfMonth(startDay: Int) -> Date {
-    let calendar = Calendar.current
+/// The start-of-month setting for months that start on their last day. A month too short for the day a setting asks
+/// for starts on its last day, so 31 is the last day of every month.
+let lastDayOfMonthStartDay = 31
 
-    guard startDay > 0 && startDay <= calendar.maximumRange(of: .day)!.upperBound else {
-        let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-        return calendar.date(from: dateComponents) ?? Date.now
-    }
-
-    let today = calendar.startOfDay(for: Date.now)
-    let currentDay = calendar.component(.day, from: today)
-
-    var startComponents = DateComponents()
-    startComponents.month = currentDay >= startDay ? 0 : -1
-
-    startComponents.day = startDay - currentDay
-
-    return calendar.date(byAdding: startComponents, to: today) ?? Date.now
+/// The start-of-month setting: 1 to 28, or `lastDayOfMonthStartDay`. Anything else counts as the 1st.
+func monthStartDaySetting() -> Int {
+    let day = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstDayOfMonth") ?? 1
+    return (1 ... lastDayOfMonthStartDay).contains(day) ? day : 1
 }
 
-func calculateStartOfMonthPeriod(earliestDate: Date, startOfMonthDay: Int) -> Date {
-    var components = Calendar.current.dateComponents([.year, .month, .day], from: earliestDate)
-    components.day = startOfMonthDay
+/// Day `startDay` of the month holding `date`, or that month's last day when it has fewer days.
+func monthPeriodStart(inMonthOf date: Date, startDay: Int, calendar: Calendar = .current) -> Date {
+    let first = calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? calendar.startOfDay(for: date)
+    let length = calendar.range(of: .day, in: .month, for: first)?.count ?? 28
+    let day = min(max(startDay, 1), length)
+    return calendar.date(byAdding: .day, value: day - 1, to: first) ?? first
+}
 
-    let startOfMonth = Calendar.current.date(from: components) ?? Date.now
-    return (earliestDate < startOfMonth) ? (Calendar.current.date(byAdding: .month, value: -1, to: startOfMonth) ?? Date.now) : startOfMonth
+/// The start of the month period `months` after the one starting at `start`.
+///
+/// Adding a month to the start date isn't enough once a period can start on a day some months don't have: the
+/// period after 28 Feb is 31 Mar under the last-day setting, not 28 Mar. A start on its month's last day keeps to the
+/// later day `startDay` asks for; any other start keeps its own day.
+func monthPeriodStart(after start: Date, months: Int = 1, startDay: Int = monthStartDaySetting(), calendar: Calendar = .current) -> Date {
+    let day = calendar.component(.day, from: start)
+    let length = calendar.range(of: .day, in: .month, for: start)?.count ?? 31
+    let anchor = day == length ? max(day, startDay) : day
+    let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
+    let month = calendar.date(byAdding: .month, value: months, to: first) ?? first
+    return monthPeriodStart(inMonthOf: month, startDay: anchor, calendar: calendar)
+}
+
+func getStartOfMonth(startDay: Int) -> Date {
+    guard (1 ... lastDayOfMonthStartDay).contains(startDay) else {
+        let calendar = Calendar.current
+        return calendar.date(from: calendar.dateComponents([.month, .year], from: Date.now)) ?? Date.now
+    }
+    return calculateStartOfMonthPeriod(earliestDate: Date.now, startOfMonthDay: startDay)
+}
+
+/// The start of the month period holding `earliestDate`, for months starting on `startOfMonthDay`.
+func calculateStartOfMonthPeriod(earliestDate: Date, startOfMonthDay: Int, calendar: Calendar = .current) -> Date {
+    let start = monthPeriodStart(inMonthOf: earliestDate, startDay: startOfMonthDay, calendar: calendar)
+    guard earliestDate < start else { return start }
+    let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
+    let lastMonth = calendar.date(byAdding: .month, value: -1, to: first) ?? first
+    return monthPeriodStart(inMonthOf: lastMonth, startDay: startOfMonthDay, calendar: calendar)
 }
 
 #if DEBUG

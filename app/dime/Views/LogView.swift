@@ -72,6 +72,7 @@ struct LogView: View {
     @State private var dateStart: Date?
     @State private var customDates: ClosedRange<Date>?
     @AppStorage("firstWeekday", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstWeekday = 0
+    @AppStorage("firstDayOfMonth", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstDayOfMonth = 1
 
     private static func dateBoundaryRequest(ascending: Bool) -> NSFetchRequest<Transaction> {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -96,9 +97,9 @@ struct LogView: View {
     private func datePeriodBounds(type: Int) -> ClosedRange<Date> {
         let now = Date.now
         let latestDate = dateFrame == .day ? now : lastLoggedTransaction.first?.date ?? now
-        let latest = InsightsPeriod.start(containing: latestDate, type: type, firstDayOfMonth: 1)
+        let latest = InsightsPeriod.start(containing: latestDate, type: type, firstDayOfMonth: firstDayOfMonth)
         guard let first = firstDatedTransaction.first?.date else { return latest...latest }
-        let earliest = InsightsPeriod.start(containing: first, type: type, firstDayOfMonth: 1)
+        let earliest = InsightsPeriod.start(containing: first, type: type, firstDayOfMonth: firstDayOfMonth)
         return min(earliest, latest)...latest
     }
 
@@ -221,6 +222,12 @@ struct LogView: View {
                    let account = accounts.first(where: { $0.wrappedName == arguments[index + 1] }) {
                     accountFilter = .account(account)
                     filter = .account
+                }
+                // `-logDateFrame <frame>` opens the log filtered to the latest day, week, month or year.
+                if let index = arguments.firstIndex(of: "-logDateFrame"), index + 1 < arguments.count,
+                   let frame = ChartTimeFrame(rawValue: arguments[index + 1]), ChartTimeFrame.logOptions.contains(frame) {
+                    dateFrame = frame
+                    filter = .date
                 }
                 #endif
             }
@@ -389,6 +396,7 @@ struct LogView: View {
                 }
             }
             .onChange(of: firstWeekday) { _ in dateStart = nil }
+            .onChange(of: firstDayOfMonth) { _ in dateStart = nil }
             .onDisappear {
                 showDateMenu = false
                 dateStart = nil

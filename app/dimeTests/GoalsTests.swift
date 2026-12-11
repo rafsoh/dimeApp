@@ -542,6 +542,33 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(period.previousComparisonEnd(now: date(2026, 3, 10)), date(2026, 2, 10))
     }
 
+    func testMonthsCanStartOnTheirLastDay() {
+        let calendar = Calendar.current
+        let lastDay = lastDayOfMonthStartDay
+        func start(_ date: Date) -> Date { calculateStartOfMonthPeriod(earliestDate: date, startOfMonthDay: lastDay) }
+        func day(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.startOfDay(for: date(year, month, day)) }
+
+        XCTAssertEqual(start(date(2025, 2, 10)), day(2025, 1, 31))
+        XCTAssertEqual(start(date(2025, 2, 28)), day(2025, 2, 28))
+        XCTAssertEqual(start(date(2024, 3, 15)), day(2024, 2, 29))
+        XCTAssertEqual(start(date(2025, 4, 29)), day(2025, 3, 31))
+
+        // Each period runs to the next month's last day, whatever this one's length.
+        XCTAssertEqual(monthPeriodStart(after: day(2025, 1, 31), startDay: lastDay), day(2025, 2, 28))
+        XCTAssertEqual(monthPeriodStart(after: day(2025, 2, 28), startDay: lastDay), day(2025, 3, 31))
+        XCTAssertEqual(monthPeriodStart(after: day(2025, 2, 28), months: -1, startDay: lastDay), day(2025, 1, 31))
+        XCTAssertEqual(monthPeriodStart(after: day(2025, 2, 28), months: -12, startDay: lastDay), day(2024, 2, 29))
+        // On the 28th, a period starting on 28 February stays on the 28th.
+        XCTAssertEqual(monthPeriodStart(after: day(2025, 2, 28), startDay: 28), day(2025, 3, 28))
+        XCTAssertEqual(monthPeriodStart(after: day(2025, 1, 15), startDay: 15), day(2025, 2, 15))
+
+        // A period starting on 31 January is the 28 days to 27 February.
+        let january = InsightsPeriod(type: 2, start: day(2025, 1, 31))
+        XCTAssertEqual(january.end, day(2025, 2, 28))
+        XCTAssertEqual(january.dayCount, 28)
+        XCTAssertEqual(january.shifted(by: -1).start, day(2024, 12, 31))
+    }
+
     func testQuarterIsACalendarQuarterOfThirteenWeeks() {
         let start = InsightsPeriod.start(containing: date(2026, 8, 15), type: InsightsPeriod.quarterType, firstDayOfMonth: 15)
         let quarter = InsightsPeriod(type: InsightsPeriod.quarterType, start: start)

@@ -2,6 +2,7 @@ package com.rafaelsoh.dime.domain
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
@@ -36,22 +37,30 @@ fun Period.title(frame: TimeFrame, locale: Locale = Locale.getDefault()): String
 data class PeriodSettings(
     /** iOS `firstWeekday`: 1 Sunday … 7 Saturday. */
     val firstWeekday: Int = 1,
-    /** iOS `firstDayOfMonth`: 1…28, the day each "month" starts on. */
+    /** iOS `firstDayOfMonth`: 1…28, or [LAST_DAY_OF_MONTH], the day each "month" starts on. */
     val firstDayOfMonth: Int = 1,
 ) {
     val weekStart: DayOfWeek get() = DayOfWeek.SUNDAY.plus((firstWeekday - 1).toLong().coerceIn(0, 6))
 }
 
+/** iOS `lastDayOfMonthStartDay`: the start-of-month setting for months that start on their last day. A month too short
+ * for the day a setting asks for starts on its last day, so 31 is the last day of every month. */
+const val LAST_DAY_OF_MONTH = 31
+
 object Periods {
+    /** Day [startDay] of [month], or its last day when it has fewer. */
+    private fun monthStart(month: YearMonth, startDay: Int): LocalDate = month.atDay(startDay.coerceIn(1, month.lengthOfMonth()))
+
     /** The day, week, month or year that contains [day]. */
     fun containing(day: LocalDate, frame: TimeFrame, settings: PeriodSettings = PeriodSettings()): Period = when (frame) {
         TimeFrame.Day -> Period(day, day.plusDays(1))
         TimeFrame.Week -> day.with(TemporalAdjusters.previousOrSame(settings.weekStart)).let { Period(it, it.plusWeeks(1)) }
         TimeFrame.Month -> {
-            val startDay = settings.firstDayOfMonth.coerceIn(1, 28)
-            val thisMonth = day.withDayOfMonth(startDay)
-            val start = if (day.dayOfMonth >= startDay) thisMonth else thisMonth.minusMonths(1)
-            Period(start, start.plusMonths(1))
+            val startDay = settings.firstDayOfMonth.takeIf { it in 1..LAST_DAY_OF_MONTH } ?: 1
+            val month = YearMonth.from(day)
+            val thisMonth = monthStart(month, startDay)
+            val start = if (day < thisMonth) monthStart(month.minusMonths(1), startDay) else thisMonth
+            Period(start, monthStart(YearMonth.from(start).plusMonths(1), startDay))
         }
         TimeFrame.Year -> day.withDayOfYear(1).let { Period(it, it.plusYears(1)) }
     }
@@ -60,7 +69,15 @@ object Periods {
     fun shifted(period: Period, frame: TimeFrame, count: Long): Period = when (frame) {
         TimeFrame.Day -> Period(period.start.plusDays(count), period.end.plusDays(count))
         TimeFrame.Week -> Period(period.start.plusWeeks(count), period.end.plusWeeks(count))
-        TimeFrame.Month -> Period(period.start.plusMonths(count), period.end.plusMonths(count))
+        TimeFrame.Month -> {
+            // Adding months to the dates would lose a day some months don't have: under the last-day setting the
+            // period after 31 Jan – 28 Feb is 28 Feb – 31 Mar, not 28 Feb – 28 Mar. A start on its month's last day
+            // keeps to the end's day when that's later.
+            val start = period.start
+            val anchor = if (start.dayOfMonth == start.lengthOfMonth()) maxOf(start.dayOfMonth, period.end.dayOfMonth) else start.dayOfMonth
+            val month = YearMonth.from(start).plusMonths(count)
+            Period(monthStart(month, anchor), monthStart(month.plusMonths(1), anchor))
+        }
         TimeFrame.Year -> Period(period.start.plusYears(count), period.end.plusYears(count))
     }
 }

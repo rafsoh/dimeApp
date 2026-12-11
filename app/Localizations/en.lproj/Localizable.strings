@@ -191,6 +191,7 @@
 "Saturday" = "Saturday";
 "Start of month" = "Start of month";
 "%@ of month" = "%@ of month";
+"Last day of month" = "Last day of month";
 "Set budget amount" = "Set budget amount";
 "Feel free to edit this in the future." = "Feel free to edit this in the future.";
 "%@ SPENT" = "%@ SPENT";

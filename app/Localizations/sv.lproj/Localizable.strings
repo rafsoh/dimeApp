@@ -191,6 +191,7 @@
 "Saturday" = "Lördag";
 "Start of month" = "Månadens början";
 "%@ of month" = "%@ i månaden";
+"Last day of month" = "Sista dagen i månaden";
 "Set budget amount" = "Ange budgetbelopp";
 "Feel free to edit this in the future." = "Du kan ändra det här senare.";
 "%@ SPENT" = "%@ SPENDERAT";

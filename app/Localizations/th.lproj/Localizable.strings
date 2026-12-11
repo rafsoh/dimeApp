@@ -191,6 +191,7 @@
 "Saturday" = "วันเสาร์";
 "Start of month" = "ต้นเดือน";
 "%@ of month" = "วัน%@ ของเดือน";
+"Last day of month" = "วันสุดท้ายของเดือน";
 "Set budget amount" = "ตั้งจำนวนงบประมาณ";
 "Feel free to edit this in the future." = "คุณแก้ไขได้ตลอดในภายหลัง";
 "%@ SPENT" = "จ่ายไป %@";

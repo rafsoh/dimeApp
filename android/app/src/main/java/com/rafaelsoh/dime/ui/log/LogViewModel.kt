@@ -162,7 +162,7 @@ fun logState(
         datePickerDays = minOf(start, firstLogged, today.minusYears(5))..today
         LogStep(Period(start, end.plusDays(1)), hasPrevious = false, hasNext = false)
     } else {
-        val settings = options.periods.copy(firstDayOfMonth = 1)
+        val settings = options.periods
         var firstLogged = today
         var lastLogged: LocalDate? = null
         for (transaction in transactions) {

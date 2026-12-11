@@ -190,6 +190,7 @@
 "Saturday" = "Szombat";
 "Start of month" = "Hónap eleje";
 "%@ of month" = "a hónap %@. napja";
+"Last day of month" = "A hónap utolsó napja";
 "Set budget amount" = "Add meg a keret összegét";
 "Feel free to edit this in the future." = "Később bármikor módosíthatod.";
 "%@ SPENT" = "%@ ELKÖLTVE";

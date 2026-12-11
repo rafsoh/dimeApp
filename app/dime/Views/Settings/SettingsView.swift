@@ -166,8 +166,9 @@ struct SettingsView: View {
   @EnvironmentObject var tabBarManager: TabBarManager
 
   #if DEBUG
-  // `-settingsPage authentication` opens that page, for screenshots.
+  // `-settingsPage authentication` or `-settingsPage timeFrames` opens that page, for screenshots.
   @State private var debugAuthenticationPage = false
+  @State private var debugTimeFramesPage = false
   #endif
 
   var body: some View {
@@ -182,20 +183,30 @@ struct SettingsView: View {
   private var debugRoot: some View {
     #if DEBUG
     root.background(
-      NavigationLink(isActive: $debugAuthenticationPage) {
-        SettingsAuthenticationView()
-      } label: {
-        EmptyView()
+      VStack {
+        NavigationLink(isActive: $debugAuthenticationPage) {
+          SettingsAuthenticationView()
+        } label: {
+          EmptyView()
+        }
+        NavigationLink(isActive: $debugTimeFramesPage) {
+          SettingsWeekStartView()
+        } label: {
+          EmptyView()
+        }
       }
       .hidden()
     )
     .onAppear {
       let arguments = ProcessInfo.processInfo.arguments
-      if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count,
-        arguments[index + 1] == "authentication"
-      {
+      if let index = arguments.firstIndex(of: "-settingsPage"), index + 1 < arguments.count {
+        let page = arguments[index + 1]
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-          debugAuthenticationPage = true
+          if page == "authentication" {
+            debugAuthenticationPage = true
+          } else if page == "timeFrames" {
+            debugTimeFramesPage = true
+          }
         }
       }
     }

@@ -191,6 +191,7 @@
 "Saturday" = "субота";
 "Start of month" = "Початок місяця";
 "%@ of month" = "%@-го числа";
+"Last day of month" = "Останній день місяця";
 "Set budget amount" = "Вкажіть суму бюджету";
 "Feel free to edit this in the future." = "Згодом це можна змінити.";
 "%@ SPENT" = "ВИТРАЧЕНО %@";

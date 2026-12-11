@@ -479,7 +479,9 @@ struct InsightsPeriod: Equatable {
     }
 
     var end: Date {
-        customEnd ?? Calendar.current.date(byAdding: component, value: step, to: start) ?? start
+        if let customEnd { return customEnd }
+        if type == 2 { return monthPeriodStart(after: start) }
+        return Calendar.current.date(byAdding: component, value: step, to: start) ?? start
     }
 
     var queryEnd: Date {
@@ -513,6 +515,9 @@ struct InsightsPeriod: Equatable {
                 start: calendar.date(byAdding: .day, value: days, to: start) ?? start,
                 customEnd: calendar.date(byAdding: .day, value: days, to: customEnd) ?? customEnd
             )
+        }
+        if type == 2 {
+            return InsightsPeriod(type: type, start: monthPeriodStart(after: start, months: value))
         }
         return InsightsPeriod(type: type, start: calendar.date(byAdding: component, value: value * step, to: start) ?? start)
     }

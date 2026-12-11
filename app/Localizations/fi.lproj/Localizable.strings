@@ -189,6 +189,7 @@
 "Saturday" = "Lauantai";
 "Start of month" = "Kuukauden alku";
 "%@ of month" = "kuukauden %@. päivä";
+"Last day of month" = "Kuukauden viimeinen päivä";
 "Set budget amount" = "Aseta budjetin summa";
 "Feel free to edit this in the future." = "Voit muuttaa tätä myöhemmin.";
 "%@ SPENT" = "%@ KÄYTETTY";

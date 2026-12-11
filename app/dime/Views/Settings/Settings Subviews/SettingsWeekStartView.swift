@@ -65,10 +65,11 @@ struct SettingsWeekStartView: View {
         SettingsSectionHeader("Start of Month")
 
         VStack(alignment: .leading, spacing: 0) {
-          ForEach(1..<29) { day in
+          // 1st to 28th, which every month has, then the last day, which months reach on different days.
+          ForEach(Array(1 ... 28) + [lastDayOfMonthStartDay], id: \.self) { day in
 
             HStack {
-              Text("\(getOrdinal(day)) of month")
+              Text(day == lastDayOfMonthStartDay ? String(localized: "Last day of month") : String(localized: "\(getOrdinal(day)) of month"))
                 .font(.app(.body))
                 .foregroundColor(Color.PrimaryText)
 
@@ -96,7 +97,7 @@ struct SettingsWeekStartView: View {
             }
             .id(day)
             .overlay(alignment: .bottom) {
-              if day < 28 {
+              if day != lastDayOfMonthStartDay {
                 Divider()
               }
             }

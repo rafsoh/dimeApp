@@ -191,6 +191,7 @@
 "Saturday" = "السبت";
 "Start of month" = "بداية الشهر";
 "%@ of month" = "%@ من الشهر";
+"Last day of month" = "آخر يوم في الشهر";
 "Set budget amount" = "حدد مبلغ الميزانية";
 "Feel free to edit this in the future." = "يمكنك تعديله لاحقًا متى شئت.";
 "%@ SPENT" = "أُنفق %@";
