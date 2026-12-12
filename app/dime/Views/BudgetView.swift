@@ -31,6 +31,7 @@ struct BudgetView: View {
     @State private var toDeleteMain: MainBudget?
     @State private var detail: BudgetDetailRoute?
     @State private var refreshID = UUID()
+    @StateObject private var reorder = ReorderState()
 
     /// Budgets, goals or debts. Remembered, so the tab opens where it was left.
     @AppStorage("planSection", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var section: PlanSection = .budgets
@@ -40,7 +41,12 @@ struct BudgetView: View {
 
     private let didSave = NSManagedObjectContext.recordsDidSave
 
+    /// In the order they were dragged into, if they were, else their categories' order.
     private var orderedBudgets: [Budget] {
+        LocalOrder.sorted(categoryOrderedBudgets, list: "budgets")
+    }
+
+    private var categoryOrderedBudgets: [Budget] {
         budgets.sorted { lhs, rhs in
             let left = lhs.category?.order ?? Int64.max
             let right = rhs.category?.order ?? Int64.max
@@ -171,6 +177,7 @@ struct BudgetView: View {
                                 BudgetOverallCard(budget: overall)
                             }
                             .buttonStyle(InsightsCardButtonStyle())
+                            // It stays at the top, so holding it opens its menu rather than dragging it.
                             .contextMenu {
                                 editDeleteMenu {
                                     toEditMain = overall
@@ -182,26 +189,25 @@ struct BudgetView: View {
 
                         if !budgets.isEmpty {
                             LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(orderedBudgets, id: \.objectID) { budget in
+                                ForEach(arrangedBudgets, id: \.objectID) { budget in
                                     Button {
                                         detail = .category(budget)
                                     } label: {
                                         BudgetCategoryTile(budget: budget)
                                     }
                                     .buttonStyle(InsightsCardButtonStyle())
-                                    .contextMenu {
-                                        editDeleteMenu {
-                                            toEdit = budget
-                                        } onDelete: {
-                                            toDelete = budget
-                                        }
-                                    }
+                                    .reorderCell(budget.objectID, group: "budgets", cornerRadius: 22, state: reorder)
                                 }
                             }
                             .padding(.top, mainBudget.isEmpty ? 0 : 12)
                         }
                     }
                     .id(refreshID)
+                    .reorderContainer(reorder) { id in
+                        budgetPreview(id)
+                    } commit: { _, ids in
+                        LocalOrder.save(ids.compactMap { moc.object(with: $0) as? Budget }, list: "budgets")
+                    }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
                 }
@@ -237,6 +243,21 @@ struct BudgetView: View {
         #endif
         .onReceive(didSave) { _ in
             refreshID = UUID()
+        }
+    }
+
+    /// The budgets in their order, or as a drag has them.
+    private var arrangedBudgets: [Budget] {
+        reorder.arranged(orderedBudgets, in: "budgets")
+    }
+
+    /// A budget's card as it's lifted to drag it.
+    private func budgetPreview(_ id: NSManagedObjectID) -> AnyView? {
+        switch moc.object(with: id) {
+        case let budget as Budget where !budget.isDeleted:
+            return AnyView(BudgetCategoryTile(budget: budget))
+        default:
+            return nil
         }
     }
 

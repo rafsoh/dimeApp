@@ -2244,6 +2244,14 @@ final class UITestProbe: ObservableObject {
         guard isEnabled else { return }
         shared.rowTaps += 1
     }
+
+    /// What a hold or drag on a reorderable card did, step by step, so a test can tell where one stopped.
+    @Published private(set) var reorderTrace = ""
+
+    static func reorder(_ event: String) {
+        guard isEnabled else { return }
+        shared.reorderTrace += (shared.reorderTrace.isEmpty ? "" : " ") + event
+    }
 }
 
 struct UITestProbeLabel: View {
@@ -2257,6 +2265,8 @@ struct UITestProbeLabel: View {
                 .accessibilityIdentifier("transactionSheetAppearances")
             Text(verbatim: "\(probe.rowTaps)")
                 .accessibilityIdentifier("transactionRowTaps")
+            Text(verbatim: probe.reorderTrace.isEmpty ? "-" : probe.reorderTrace)
+                .accessibilityIdentifier("reorderTrace")
             if let editPending {
                 Text(verbatim: editPending ? "set" : "none")
                     .accessibilityIdentifier("transactionToEdit")

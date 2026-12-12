@@ -208,6 +208,8 @@ struct SavingsList: View {
     /// takes on the bar's setup, and the sheet's own bottom bar then loses its frosted edge.
     @Binding var detail: Account?
     @State private var refreshID = UUID()
+    @StateObject private var reorder = ReorderState()
+    @Environment(\.managedObjectContext) private var moc
     private let didSave = NSManagedObjectContext.recordsDidSave
 
     init(kind: AccountKind, detail: Binding<Account?>) {
@@ -225,7 +227,8 @@ struct SavingsList: View {
     /// by itself, and back if money comes out of it or it's charged again.
     var split: (open: [Account], done: [Account]) {
         let converter = CurrencyConverter.current()
-        let shown = accounts.filter { !$0.isGone }
+        // In the order they were dragged into on this device, if they were.
+        let shown = LocalOrder.sorted(accounts.filter { !$0.isGone }, list: kind == .goal ? "goals" : "debts")
         var open: [Account] = []
         var done: [Account] = []
         for account in shown {
@@ -249,8 +252,8 @@ struct SavingsList: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if !lists.open.isEmpty {
                             LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(lists.open, id: \.objectID) { account in
-                                    tile(account)
+                                ForEach(reorder.arranged(lists.open, in: "open"), id: \.objectID) { account in
+                                    tile(account, group: "open")
                                 }
                             }
                         }
@@ -267,13 +270,19 @@ struct SavingsList: View {
                                 .accessibilityAddTraits(.isHeader)
 
                             LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(lists.done, id: \.objectID) { account in
-                                    tile(account)
+                                ForEach(reorder.arranged(lists.done, in: "done"), id: \.objectID) { account in
+                                    tile(account, group: "done")
                                 }
                             }
                         }
                     }
                     .id(refreshID)
+                    // Goals still going and those reached each keep their own order, as do debts.
+                    .reorderContainer(reorder) { id in
+                        (moc.object(with: id) as? Account).map { AnyView(SavingsTile(account: $0)) }
+                    } commit: { _, ids in
+                        LocalOrder.save(ids.compactMap { moc.object(with: $0) as? Account }, list: kind == .goal ? "goals" : "debts")
+                    }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
                 }
@@ -294,13 +303,14 @@ struct SavingsList: View {
         #endif
     }
 
-    func tile(_ account: Account) -> some View {
+    func tile(_ account: Account, group: String) -> some View {
         Button {
             detail = account
         } label: {
             SavingsTile(account: account)
         }
         .buttonStyle(InsightsCardButtonStyle())
+        .reorderCell(account.objectID, group: group, cornerRadius: 22, state: reorder)
     }
 }
 
