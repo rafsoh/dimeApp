@@ -75,8 +75,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.data.db.AccountKind
 import com.rafaelsoh.dime.domain.AccountIcons
 import com.rafaelsoh.dime.domain.icon
+import com.rafaelsoh.dime.domain.sameAccountName
 import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.category.HeaderButton
 import com.rafaelsoh.dime.ui.category.ReorderableRows
@@ -101,7 +103,6 @@ import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.transaction.GlassToast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.Normalizer
 
 // iOS AccountsView.swift: the accounts page, the account editor, the picker and the entry page's token.
 
@@ -277,19 +278,20 @@ interface AccountActions {
 private fun Accounts(mode: AccountsMode, onClose: () -> Unit) {
     val dao = dimeApp().dao
     val scope = rememberCoroutineScope()
-    val accounts by remember(dao) { dao.accounts() }.collectAsStateWithLifecycle(initialValue = null)
-    val actions = remember(dao) {
+    val allAccounts by remember(dao) { dao.accounts() }.collectAsStateWithLifecycle(initialValue = null)
+    val accounts = allAccounts?.filter { it.kind == AccountKind.Everyday }
+    val actions = remember(dao, allAccounts) {
         object : AccountActions {
             override fun save(account: Account) { scope.launch { dao.save(account) } }
             override fun delete(account: Account) { scope.launch { dao.delete(account) } }
             override fun reorder(accounts: List<Account>) { scope.launch { dao.reorderAccounts(accounts) } }
             override fun add(name: String) {
-                val last = accounts.orEmpty().maxOfOrNull { it.sortOrder } ?: 0L
+                val last = allAccounts.orEmpty().maxOfOrNull { it.sortOrder } ?: 0L
                 scope.launch { dao.save(Account(name = name, sortOrder = last + 1)) }
             }
         }
     }
-    accounts?.let { AccountsContent(it, actions, mode, onClose) }
+    accounts?.let { AccountsContent(it, actions, mode, onClose, allAccounts.orEmpty()) }
 }
 
 /** Who the editor is for: an account, or a new one when null. */
@@ -300,7 +302,10 @@ private data class AccountEditorTarget(val account: Account?)
  * a footer about Main, the suggestions not yet added, and New at the bottom.
  */
 @Composable
-fun AccountsContent(accounts: List<Account>, actions: AccountActions, mode: AccountsMode, onClose: () -> Unit = {}) {
+fun AccountsContent(
+    accounts: List<Account>, actions: AccountActions, mode: AccountsMode, onClose: () -> Unit = {},
+    allAccounts: List<Account> = accounts,
+) {
     val colors = Dime.colors
     val feedback = LocalHapticFeedback.current
     val main = accounts.firstOrNull { it.isMain } ?: Account(id = Account.MAIN_ID, name = t("Main"))
@@ -310,7 +315,7 @@ fun AccountsContent(accounts: List<Account>, actions: AccountActions, mode: Acco
     var deleting by remember { mutableStateOf<Account?>(null) }
     val top = if (mode == AccountsMode.Picker) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val suggestions = AccountIcons.suggestions.filter { suggestion -> accounts.none { it.name.sameName(suggestion) } }
+    val suggestions = AccountIcons.suggestions.filter { suggestion -> allAccounts.none { it.name.sameAccountName(suggestion) } }
 
     Box(Modifier.fillMaxSize().background(colors.primaryBackground)) {
         Column(
@@ -407,7 +412,7 @@ fun AccountsContent(accounts: List<Account>, actions: AccountActions, mode: Acco
     }
 
     editing?.let { target ->
-        AccountEditorSheet(target.account, accounts, onSave = actions::save, onDismiss = { editing = null })
+        AccountEditorSheet(target.account, allAccounts, onSave = actions::save, onDismiss = { editing = null })
     }
     deleting?.let { account ->
         ConfirmationSheet(
@@ -431,10 +436,7 @@ private fun RowScope.AccountRow(account: Account, deleting: Boolean = false) {
 }
 
 /** Names compare as iOS does: ignoring case and accents, and surrounding spaces. */
-private fun String.sameName(other: String): Boolean {
-    fun String.folded() = Normalizer.normalize(trim(), Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
-    return folded() == other.folded()
-}
+
 
 /**
  * iOS `AccountEditorSheet`: names a new account or renames one, laid out like the category editor: the title (or
@@ -480,7 +482,7 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
     fun save() {
         val isMain = editing?.isMain == true
         val missing = typed.isEmpty() && !isMain
-        val duplicate = typed.isNotEmpty() && accounts.any { it.id != editing?.id && it.name.sameName(typed) }
+        val duplicate = typed.isNotEmpty() && accounts.any { it.id != editing?.id && it.name.sameAccountName(typed) }
         if (missing || duplicate) {
             feedback.performHapticFeedback(HapticFeedbackType.Reject)
             problem = t(if (missing) "Missing Name" else "Duplicate Name")

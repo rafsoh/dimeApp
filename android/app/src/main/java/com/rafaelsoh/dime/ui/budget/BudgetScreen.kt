@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -33,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +64,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.ui.components.glassSource
-import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.data.db.Budget
 import com.rafaelsoh.dime.domain.BudgetLine
 import com.rafaelsoh.dime.domain.BudgetMoney
@@ -74,6 +73,9 @@ import com.rafaelsoh.dime.domain.overallLine
 import com.rafaelsoh.dime.domain.overallTrailing
 import com.rafaelsoh.dime.domain.resultWord
 import com.rafaelsoh.dime.domain.tileStatus
+import com.rafaelsoh.dime.ui.plan.PlanHeader
+import com.rafaelsoh.dime.ui.plan.PlanHeaderHeight
+import com.rafaelsoh.dime.ui.plan.PlanSection
 import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.ConversionNote
@@ -91,7 +93,12 @@ import kotlin.math.sqrt
 
 /** The Budget tab (iOS `BudgetView`). [onEdit] opens a transaction, by id, for editing. */
 @Composable
-fun BudgetScreen(onEdit: (String) -> Unit) {
+fun BudgetScreen(
+    onEdit: (String) -> Unit,
+    onSection: (PlanSection) -> Unit = {},
+    openId: String? = null,
+    onOpened: () -> Unit = {},
+) {
     val app = dimeApp()
     val viewModel = viewModel { BudgetViewModel(app.dao, app.settings, app.exchangeRates) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -100,12 +107,20 @@ fun BudgetScreen(onEdit: (String) -> Unit) {
             override fun editTransaction(id: String) = onEdit(id)
         }
     }
-    BudgetContent(state, actions)
+    LaunchedEffect(openId, state.loaded) {
+        if (openId != null && state.loaded) {
+            (listOfNotNull(state.overall) + state.budgets)
+                .firstOrNull { it.budget.id == openId || it.category?.name == openId }
+                ?.let { actions.open(it.budget) }
+            onOpened()
+        }
+    }
+    BudgetContent(state, actions, onSection)
 }
 
 /** The tab: the overall budget's card over a grid of category budgets, and the sheets they open. */
 @Composable
-fun BudgetContent(state: BudgetState, actions: BudgetActions) {
+fun BudgetContent(state: BudgetState, actions: BudgetActions, onSection: (PlanSection) -> Unit = {}) {
     val colors = Dime.colors
     val topEdge = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = tabBarClearance()
@@ -114,14 +129,14 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions) {
     Box(Modifier.fillMaxSize().background(colors.primaryBackground)) {
         when {
             !state.loaded -> Unit
-            state.isEmpty -> EmptyStateView(R.drawable.ic_sf_chart_bar, "No budgets yet", Modifier.padding(top = topEdge + HEADER_HEIGHT, bottom = bottom))
+            state.isEmpty -> EmptyStateView(R.drawable.ic_sf_chart_bar, "No budgets yet", Modifier.padding(top = topEdge + PlanHeaderHeight, bottom = bottom))
             else -> Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .glassSource()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = topEdge + HEADER_HEIGHT + 4.dp, bottom = bottom),
+                    .padding(start = 16.dp, end = 16.dp, top = topEdge + PlanHeaderHeight + 4.dp, bottom = bottom),
             ) {
                 state.overall?.let { card ->
                     BudgetButton(onClick = { actions.open(card.budget) }, onEdit = { actions.edit(card.budget) }, onDelete = { deleting = card.budget }) {
@@ -145,18 +160,8 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions) {
             }
         }
 
-        // iOS `TabHeader`, over a fade into what scrolls under it.
-        Column(Modifier.fillMaxWidth().headerFade()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = topEdge + 20.dp, start = 30.dp, end = 30.dp)
-                    .heightIn(min = 44.dp),
-            ) {
-                Text(t("Budgets"), style = appFont(28, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.weight(1f).semantics { heading() })
-                GlassIconButton(R.drawable.ic_sf_plus, t("New Budget"), actions::newBudget)
-            }
+        PlanHeader(topEdge, PlanSection.Budgets, onSection) {
+            GlassIconButton(R.drawable.ic_sf_plus, t("New Budget"), actions::newBudget)
         }
     }
 
@@ -175,9 +180,6 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions) {
         )
     }
 }
-
-/** The header bar: 20 points below the status bar, 44 tall, and 12 above the list. */
-private val HEADER_HEIGHT: Dp = 20.dp + 44.dp + 12.dp
 
 /** iOS `InsightsCard` in a button: pressing shrinks and shades it, and a long press offers Edit and Delete. */
 @Composable

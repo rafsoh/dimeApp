@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -20,8 +22,17 @@ import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
 import com.rafaelsoh.dime.ui.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
+    private var route by mutableStateOf<Uri?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        route = intent.data
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Edge to edge with transparent bars, like iOS; screens pad for the insets themselves.
         enableEdgeToEdge(
@@ -31,6 +42,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Recreated when the language changes, so this follows it.
         Strings.load(assets, resources.configuration.locales[0])
+        if (savedInstanceState == null) route = intent.data
         val app = application as DimeApplication
         val settings = app.settings
 
@@ -43,10 +55,20 @@ class MainActivity : ComponentActivity() {
 
             // The first launch shows onboarding over the app, as iOS's full-screen cover does.
             var welcome by rememberSaveable { mutableStateOf(false) }
-            LaunchedEffect(Unit) { if (settings.takeFirstLaunch()) welcome = true }
+            var savingsIntro by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                if (settings.takeFirstLaunch()) welcome = true
+                else if (route == null && !settings.flow(Keys.savingsIntroSeen).first()) {
+                    savingsIntro = true
+                    settings.set(Keys.savingsIntroSeen, true)
+                }
+            }
 
             DimeTheme(colourScheme = ColourScheme.fromRaw(scheme)) {
-                if (welcome) WelcomeScreen(onFinish = { welcome = false }) else HomeScreen()
+                if (welcome) WelcomeScreen(onFinish = { welcome = false }) else HomeScreen(
+                    route, onRouted = { route = null },
+                    savingsIntro = savingsIntro, onIntroClosed = { savingsIntro = false },
+                )
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.rafaelsoh.dime.data.backup
 
 import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.data.db.AccountKind
 import com.rafaelsoh.dime.data.db.Budget
 import com.rafaelsoh.dime.data.db.BudgetPeriod
 import com.rafaelsoh.dime.data.db.Category
@@ -38,7 +39,7 @@ fun backupOf(data: Snapshot, mainCurrency: String, createdAt: Instant, zone: Zon
                 day = local.atStartOfDay(zone).toInstant(), month = local.withDayOfMonth(1).atStartOfDay(zone).toInstant(),
                 income = it.income, onceRecurring = it.fromRepeat,
                 recurringType = it.repeat?.unit?.raw ?: 0, recurringCoefficient = it.repeat?.every ?: 0,
-                categoryRef = it.categoryId, currencyCode = it.currency, accountRef = accountRef(it.accountId), transferId = it.transferId,
+                categoryRef = it.categoryId, currencyCode = it.currency, accountRef = accountRef(it.accountId), transferId = it.transferId, splitId = it.splitId,
             )
         },
         budgets = data.budgets.filterNot { it.isOverall }.map {
@@ -63,7 +64,16 @@ fun backupOf(data: Snapshot, mainCurrency: String, createdAt: Instant, zone: Zon
             )
         },
         accounts = data.accounts.filterNot { it.isMain }.map {
-            AccountRecord(ref = it.id, id = it.id, name = it.name, order = it.sortOrder, dateCreated = it.createdAt, symbol = it.symbol.ifEmpty { null })
+            AccountRecord(
+                ref = it.id, id = it.id, name = it.name, order = it.sortOrder, dateCreated = it.createdAt,
+                symbol = it.symbol.ifEmpty { null }, kind = it.kind.raw.takeUnless { raw -> raw == 0 },
+                targetAmount = it.targetAmount.toDouble().takeUnless { amount -> amount == 0.0 },
+                targetDate = it.targetDate, repeatsMonthly = true.takeIf { _ -> it.repeatsMonthly },
+                startingBalance = it.startingBalance.toDouble().takeUnless { amount -> amount == 0.0 },
+                interestRate = it.interestRate.toDouble().takeUnless { rate -> rate == 0.0 },
+                paymentAmount = it.paymentAmount.toDouble().takeUnless { amount -> amount == 0.0 },
+                closedAt = it.closedAt,
+            )
         },
         mainAccountName = main?.name?.takeUnless { it == DEFAULT_MAIN_NAME },
         mainAccountSymbol = main?.symbol?.ifEmpty { null },
@@ -89,14 +99,23 @@ fun restoreRows(file: BackupFile, existing: Snapshot, mainCurrency: String): Sna
     // After this device's own accounts, in the backup's order. Main is always first, whatever its order.
     val nextOrder = (existing.accounts.filterNot { it.isMain }.maxOfOrNull { it.sortOrder } ?: -1) + 1
     for (record in file.accounts.orEmpty()) {
+        val kind = AccountKind.fromRaw(record.kind)
         val match = accounts.firstOrNull { record.id != null && it.id == record.id }
-            ?: accounts.firstOrNull { record.name != null && it.name.equals(record.name, ignoreCase = true) }
+            ?: accounts.firstOrNull { !it.isMain && it.kind == kind && record.name != null && it.name.equals(record.name, ignoreCase = true) }
         val account = match ?: Account(
             id = record.id ?: newId(),
             name = record.name.orEmpty(),
             symbol = record.symbol.orEmpty(),
             sortOrder = nextOrder + record.order,
             createdAt = record.dateCreated ?: Instant.EPOCH,
+            kind = kind,
+            targetAmount = decimal(record.targetAmount ?: 0.0),
+            targetDate = record.targetDate,
+            repeatsMonthly = record.repeatsMonthly ?: false,
+            startingBalance = decimal(record.startingBalance ?: 0.0),
+            interestRate = decimal(record.interestRate ?: 0.0),
+            paymentAmount = decimal(record.paymentAmount ?: 0.0),
+            closedAt = record.closedAt,
         ).also { added += it; accounts += it }
         accountIds[record.ref] = account.id
     }
@@ -145,6 +164,7 @@ fun restoreRows(file: BackupFile, existing: Snapshot, mainCurrency: String): Sna
             categoryId = record.categoryRef?.let(categoryIds::get),
             accountId = accountId(record.accountRef),
             transferId = record.transferId,
+            splitId = record.splitId,
             repeat = repeatOf(record.recurringType, record.recurringCoefficient),
             fromRepeat = record.onceRecurring,
         )

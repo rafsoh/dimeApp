@@ -2,6 +2,7 @@ package com.rafaelsoh.dime.domain
 
 import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.t
+import java.text.Normalizer
 
 /** iOS `AccountIcons`: SF Symbol names, stored as on iOS so backups keep them. */
 object AccountIcons {
@@ -50,3 +51,9 @@ object AccountIcons {
 
 /** iOS `wrappedSymbol`: its icon, or one guessed from its name. */
 val Account.icon: String get() = symbol.trim().ifEmpty { AccountIcons.guess(name) }
+
+
+internal fun String.sameAccountName(other: String): Boolean {
+    fun String.folded() = Normalizer.normalize(trim(), Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
+    return folded() == other.folded()
+}

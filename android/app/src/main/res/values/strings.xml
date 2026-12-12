@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dime</string>
+    <string name="widget_recent">Recent Transactions</string>
+    <string name="widget_insights">Insights</string>
+    <string name="widget_budget">Budget</string>
+    <string name="widget_lock_budget">Budget (Compact)</string>
+    <string name="widget_overall">Overall Budget</string>
+    <string name="widget_new_expense">New Expense</string>
+    <string name="widget_quick_add">Quick Add</string>
+    <string name="widget_savings">Goal or Debt</string>
+    <string name="shortcut_search">Search</string>
 </resources>

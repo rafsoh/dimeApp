@@ -68,6 +68,14 @@ data class AccountRecord(
     val order: Long,
     val dateCreated: AppleDate? = null,
     val symbol: String? = null,
+    val kind: Int? = null,
+    val targetAmount: Double? = null,
+    val targetDate: AppleDate? = null,
+    val repeatsMonthly: Boolean? = null,
+    val startingBalance: Double? = null,
+    val interestRate: Double? = null,
+    val paymentAmount: Double? = null,
+    val closedAt: AppleDate? = null,
 )
 
 @Serializable
@@ -99,6 +107,7 @@ data class TransactionRecord(
     /** Null for Main. */
     val accountRef: String? = null,
     @SerialName("transferID") val transferId: String? = null,
+    @SerialName("splitID") val splitId: String? = null,
 )
 
 @Serializable

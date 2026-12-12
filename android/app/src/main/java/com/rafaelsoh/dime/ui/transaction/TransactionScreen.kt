@@ -116,10 +116,10 @@ import java.util.TimeZone
  * closed.
  */
 @Composable
-fun TransactionScreen(editingId: String?, onDismiss: () -> Unit) {
+fun TransactionScreen(editingId: String?, onDismiss: () -> Unit, start: TransactionStart = TransactionStart()) {
     val app = dimeApp()
     // Scoped to this sheet, so each one starts afresh.
-    val viewModel = viewModel(rememberViewModelStoreOwner()) { TransactionViewModel(app.dao, app.settings, editingId) }
+    val viewModel = viewModel(rememberViewModelStoreOwner()) { TransactionViewModel(app.dao, app.settings, editingId, app.exchangeRates, start) }
     // Null for the moment the edited transaction takes to load.
     val state = viewModel.state.collectAsStateWithLifecycle().value ?: return
     TransactionContent(state, viewModel::edit, viewModel::save, viewModel::delete, onDismiss)
@@ -186,9 +186,7 @@ private fun TransactionPage(
             Row(Modifier.fillMaxWidth()) {
                 GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose)
                 Spacer(Modifier.weight(1f))
-                if (!state.isTransfer) {
-                    RepeatMenu(draft.repeat, onRepeatChange = { repeat -> onChange { it.copy(repeat = repeat) } }, onCustom = { open(Sheet.CustomRepeat) })
-                }
+                RepeatMenu(draft.repeat, onRepeatChange = { repeat -> onChange { it.copy(repeat = repeat) } }, onCustom = { open(Sheet.CustomRepeat) })
             }
             // Why a save was refused shows for 2 seconds after each refusal.
             var refused by remember { mutableStateOf(false) }
@@ -205,6 +203,7 @@ private fun TransactionPage(
                 label = "toast",
             ) { refused ->
                 when {
+                    state.saveError != null -> GlassToast(state.saveError, R.drawable.ic_sf_exclamationmark_circle_fill, colors.alertRed)
                     refused && state.refusedForAccounts -> GlassToast(t("Pick Two Accounts"), R.drawable.ic_sf_arrow_left_arrow_right, colors.alertRed)
                     refused -> GlassToast(t("Missing Amount"), R.drawable.ic_sf_centsign_circle, colors.alertRed)
                     state.kinds.size > 1 -> KindMenu(draft.kind, state.kinds, setKind)
@@ -281,14 +280,13 @@ private fun TransactionPage(
             Modifier.fillMaxWidth().padding(bottom = 4.dp),
             {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    date()
-                    separator()
+                    if (!state.templateMode) { date(); separator() }
                     if (draft.transfer) transfer() else { category(); separator(); accountToken() }
                 }
             },
             {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    date()
+                    if (!state.templateMode) date()
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (draft.transfer) transfer() else { category(); separator(); accountToken() }
                     }
@@ -296,7 +294,7 @@ private fun TransactionPage(
             },
             {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    date()
+                    if (!state.templateMode) date()
                     if (draft.transfer) transfer() else { category(); accountToken() }
                 }
             },

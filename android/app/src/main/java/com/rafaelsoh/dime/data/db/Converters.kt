@@ -15,6 +15,9 @@ class Converters {
     @TypeConverter fun repeatUnit(raw: Int): RepeatUnit = RepeatUnit.fromRaw(raw) ?: RepeatUnit.Day
     @TypeConverter fun raw(unit: RepeatUnit): Int = unit.raw
 
+    @TypeConverter fun accountKind(raw: Int): AccountKind = AccountKind.fromRaw(raw)
+    @TypeConverter fun raw(kind: AccountKind): Int = kind.raw
+
     @TypeConverter fun budgetPeriod(raw: Int): BudgetPeriod = BudgetPeriod.fromRaw(raw)
     @TypeConverter fun raw(period: BudgetPeriod): Int = period.raw
 

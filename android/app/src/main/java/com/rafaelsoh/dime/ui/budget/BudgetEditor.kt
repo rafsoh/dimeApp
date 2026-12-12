@@ -445,7 +445,7 @@ private fun Sentence(
 }
 
 /** iOS sets the sentence at title size, 27 points, semibold. */
-private val SentenceFont: TextStyle = appFont(27, FontWeight.SemiBold)
+internal val SentenceFont: TextStyle = appFont(27, FontWeight.SemiBold)
 
 /** A lead word and its token, which wrap to a new line together. */
 @Composable
@@ -458,7 +458,7 @@ private fun Clause(lead: String, token: @Composable () -> Unit) {
 
 /** iOS `SentenceTokenButton`: a glass capsule, outlined while its editor is open, red while flagged. */
 @Composable
-private fun SentenceToken(
+internal fun SentenceToken(
     text: String,
     foreground: Color,
     description: String,
@@ -469,6 +469,7 @@ private fun SentenceToken(
     shake: Float = 0f,
     enabled: Boolean = true,
     onClear: (() -> Unit)? = null,
+    clearLabel: String = t("Clear Amount"),
 ) {
     val colors = Dime.colors
     val accent = if (error) colors.alertRed else tint
@@ -506,7 +507,7 @@ private fun SentenceToken(
                     .width(38.dp)
                     .fillMaxHeight()
                     .clickable(role = Role.Button, onClick = onClear)
-                    .semantics { contentDescription = "Clear Amount" },
+                    .semantics { contentDescription = clearLabel },
             ) {
                 Icon(painterResource(R.drawable.ic_sf_xmark_circle_fill), contentDescription = null, tint = colors.subtitleText, modifier = Modifier.size(22.dp))
             }
@@ -571,7 +572,7 @@ private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onSelect: (o
 
 /** iOS `BudgetDayGrid`: a monthly budget's first day, 1 to 28, since not every month has later days. */
 @Composable
-private fun DayGrid(selection: Int, modifier: Modifier, onPick: (Int) -> Unit) {
+internal fun DayGrid(selection: Int, modifier: Modifier, dayTitle: (Int) -> String = { "the ${ordinal(it)}" }, onPick: (Int) -> Unit) {
     val colors = Dime.colors
     Column(modifier) {
         for (row in 0 until 4) {
@@ -586,7 +587,7 @@ private fun DayGrid(selection: Int, modifier: Modifier, onPick: (Int) -> Unit) {
                             .height(50.dp)
                             .clickable(role = Role.Button) { onPick(day) }
                             .semantics {
-                                contentDescription = "the ${ordinal(day)}"
+                                contentDescription = dayTitle(day)
                                 this.selected = selected
                             },
                     ) {
@@ -605,7 +606,7 @@ private fun DayGrid(selection: Int, modifier: Modifier, onPick: (Int) -> Unit) {
 
 /** iOS's white glass "Create Budget" or "Save" capsule. */
 @Composable
-private fun CreateButton(title: String, onClick: () -> Unit, modifier: Modifier) {
+internal fun CreateButton(title: String, onClick: () -> Unit, modifier: Modifier) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier

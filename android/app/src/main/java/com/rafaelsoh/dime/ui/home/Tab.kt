@@ -7,6 +7,6 @@ import com.rafaelsoh.dime.R
 enum class Tab(val title: String, @DrawableRes val icon: Int) {
     Log("Log", R.drawable.tab_log),
     Insights("Insights", R.drawable.tab_insights),
-    Budget("Budget", R.drawable.tab_budget),
+    Budget("Plan", R.drawable.tab_budget),
     Settings("Settings", R.drawable.tab_settings),
 }

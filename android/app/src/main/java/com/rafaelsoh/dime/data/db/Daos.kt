@@ -8,7 +8,12 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import com.rafaelsoh.dime.domain.Recurrence
+import com.rafaelsoh.dime.domain.currency.CurrencyConverter
+import com.rafaelsoh.dime.domain.ledgerBalance
+import com.rafaelsoh.dime.domain.monthlyDebtInterest
+import java.math.BigDecimal
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import androidx.room.Transaction as RoomTransaction
@@ -69,17 +74,60 @@ abstract class DimeDao {
         save(transaction.copy(accountId = accountId))
     }
 
+    @Query("SELECT * FROM accounts WHERE id = :id")
+    abstract suspend fun account(id: String): Account?
+
+    @Query("SELECT * FROM transactions WHERE accountId = :id AND date <= :asOf")
+    protected abstract suspend fun accountEntries(id: String, asOf: Instant): List<Transaction>
+
     @Query("SELECT id FROM accounts WHERE id = :id")
     protected abstract suspend fun existingAccountId(id: String): String?
 
-    /** Both legs of a transfer, which must share a transfer id. */
+    /** Both legs and any interest expense are committed together. */
     @RoomTransaction
-    open suspend fun saveTransfer(expense: Transaction, income: Transaction) {
-        require(expense.transferId != null && expense.transferId == income.transferId) { "Legs must share a transfer id" }
-        require(!expense.income && income.income) { "A transfer is an expense leg and an income leg" }
+    open suspend fun saveTransfer(
+        expense: Transaction,
+        income: Transaction,
+        converter: CurrencyConverter? = null,
+        interestNote: String = "Interest",
+    ): Boolean {
+        val id = requireNotNull(expense.transferId)
+        require(id == income.transferId && !expense.income && income.income && expense.accountId != income.accountId)
+        val debt = account(income.accountId) ?: return false
+        if (existingAccountId(expense.accountId) == null) return false
+
+        val previous = transfer(id).firstOrNull { it.income }
+        val repriced = previous == null || previous.accountId != income.accountId || previous.date != income.date ||
+            previous.currency != income.currency || previous.amount.compareTo(income.amount) != 0
+        if (repriced) {
+            var charge = BigDecimal.ZERO
+            val pricesInterest = previous == null || previous.accountId != income.accountId || hasInterest(id)
+            if (pricesInterest && debt.kind == AccountKind.Debt && debt.interestRate.signum() > 0) {
+                converter ?: return false
+                val entries = accountEntries(debt.id, income.date).filter { it.transferId != id && it.splitId != id }
+                val balance = debt.ledgerBalance(entries, converter, income.date)
+                val paid = converter.convert(income.amount, income.currency, income.date) ?: return false
+                if (!balance.report.isComplete) return false
+                charge = monthlyDebtInterest(-balance.value, debt.interestRate, converter.mainCurrency).min(paid)
+            }
+            deleteInterest(id)
+            if (charge.signum() > 0 && converter != null) {
+                save(Transaction(
+                    amount = charge, currency = converter.mainCurrency, income = false, date = income.date,
+                    note = interestNote, accountId = debt.id, splitId = id, fromRepeat = income.fromRepeat,
+                ))
+            }
+        }
         save(expense)
         save(income)
+        return true
     }
+
+    @Query("SELECT EXISTS (SELECT 1 FROM transactions WHERE splitId = :id)")
+    protected abstract suspend fun hasInterest(id: String): Boolean
+
+    @Query("DELETE FROM transactions WHERE splitId = :id")
+    protected abstract suspend fun deleteInterest(id: String)
 
     /** Saves [kept], one leg of a transfer made an expense or income, and deletes the other leg. */
     @RoomTransaction
@@ -99,7 +147,7 @@ abstract class DimeDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     protected abstract suspend fun deleteTransaction(id: String)
 
-    @Query("DELETE FROM transactions WHERE transferId = :transferId")
+    @Query("DELETE FROM transactions WHERE transferId = :transferId OR splitId = :transferId")
     protected abstract suspend fun deleteTransfer(transferId: String)
 
     /**
@@ -107,28 +155,40 @@ abstract class DimeDao {
      * The repeat moves to the newest occurrence, which logs the next one. Returns how many were logged.
      */
     @RoomTransaction
-    open suspend fun logDueRepeats(today: LocalDate, zone: ZoneId): Int {
+    open suspend fun logDueRepeats(
+        today: LocalDate,
+        zone: ZoneId,
+        converter: CurrencyConverter? = null,
+        interestNote: String = "Interest",
+    ): Int {
+        data class Occurrence(val sources: List<Transaction>, val day: LocalDate)
+        val occurrences = repeating().groupBy { it.transferId ?: it.id }.values.flatMap { sources ->
+            val source = sources.first()
+            val repeat = source.repeat ?: return@flatMap emptyList()
+            Recurrence.due(source.date.atZone(zone).toLocalDate(), repeat, today).map { Occurrence(sources, it) }
+        }.sortedBy { it.day }
+        val latest = mutableMapOf<String, List<Transaction>>()
+        val deferred = mutableSetOf<String>()
         var logged = 0
-        // A repeating transfer's two legs log together: each day's pair shares a new transfer id of its own.
-        val transferIds = mutableMapOf<Pair<String, LocalDate>, String>()
-        for (source in repeating()) {
-            val repeat = source.repeat ?: continue
-            val days = Recurrence.due(source.date.atZone(zone).toLocalDate(), repeat, today)
-            if (days.isEmpty()) continue
-
-            save(source.copy(repeat = null))
-            days.forEachIndexed { index, day ->
-                save(
-                    source.copy(
-                        id = newId(),
-                        date = day.atStartOfDay(zone).toInstant(),
-                        transferId = source.transferId?.let { transferIds.getOrPut(it to day, ::newId) },
-                        repeat = repeat.takeIf { index == days.lastIndex },
-                        fromRepeat = true,
-                    ),
-                )
+        for ((sources, day) in occurrences) {
+            val key = sources.first().id
+            if (key in deferred) continue
+            val transferId = sources.first().transferId?.let { newId() }
+            val rows = sources.map { source ->
+                source.copy(id = newId(), date = day.atStartOfDay(zone).toInstant(), transferId = transferId, fromRepeat = true)
             }
-            logged += days.size
+            val saved = if (transferId == null) {
+                save(rows.single())
+                true
+            } else {
+                val expense = rows.firstOrNull { !it.income }
+                val income = rows.firstOrNull { it.income }
+                expense != null && income != null && saveTransfer(expense, income, converter, interestNote)
+            }
+            if (saved) {
+                (latest.put(key, rows) ?: sources).forEach { save(it.copy(repeat = null)) }
+                logged += rows.size
+            } else deferred += key
         }
         return logged
     }
@@ -200,14 +260,67 @@ abstract class DimeDao {
         deleteAccount(account)
     }
 
+    /** Writes plan edits against the current ledger so a simultaneous payment is preserved. */
+    @RoomTransaction
+    open suspend fun saveSavings(
+        draft: Account,
+        existingId: String?,
+        openingOrOwed: BigDecimal?,
+        converter: CurrencyConverter,
+        asOf: Instant,
+    ): Boolean {
+        val current = existingId?.let { account(it) ?: return false }
+        if (current?.isMain == true || draft.isMain) return false
+        val balance = current?.ledgerBalance(accountEntries(current.id, asOf), converter, asOf)
+        val convertingToDebt = draft.kind == AccountKind.Debt && current?.kind != AccountKind.Debt
+        if ((convertingToDebt || (draft.kind == AccountKind.Debt && openingOrOwed != null)) &&
+            balance?.report?.isComplete == false
+        ) return false
+        val starting = current?.startingBalance ?: BigDecimal.ZERO
+        val owed = (balance?.value ?: BigDecimal.ZERO).negate()
+        val adjustment = openingOrOwed?.minus(owed) ?: BigDecimal.ZERO
+        val order = current?.sortOrder ?: ((allAccounts().maxOfOrNull { it.sortOrder } ?: 0) + 1)
+        val updated = draft.copy(sortOrder = order, createdAt = current?.createdAt ?: draft.createdAt)
+        save(when (draft.kind) {
+            AccountKind.Everyday -> updated.copy(startingBalance = starting)
+            AccountKind.Goal -> updated.copy(startingBalance = openingOrOwed ?: starting)
+            AccountKind.Debt -> updated.copy(
+                startingBalance = starting - adjustment,
+                targetAmount = if (convertingToDebt) (openingOrOwed ?: owed).max(BigDecimal.ZERO)
+                    else ((current?.targetAmount ?: BigDecimal.ZERO) + adjustment).max(openingOrOwed ?: BigDecimal.ZERO),
+            )
+        })
+        return true
+    }
+
     @Query("""
-        DELETE FROM transactions WHERE transferId IN (
+        DELETE FROM transactions WHERE (transferId IN (
             SELECT source.transferId FROM transactions AS source JOIN transactions AS destination
             ON source.transferId = destination.transferId
             WHERE source.accountId = :id AND destination.accountId = 'main'
-        )
+        ) OR splitId IN (
+            SELECT source.transferId FROM transactions AS source JOIN transactions AS destination
+            ON source.transferId = destination.transferId
+            WHERE source.accountId = :id AND destination.accountId = 'main'
+        ))
     """)
     protected abstract suspend fun deleteTransfersWithMain(id: String)
+
+    @RoomTransaction
+    open suspend fun deleteSavings(account: Account) {
+        if (this.account(account.id)?.kind !in listOf(AccountKind.Goal, AccountKind.Debt)) return
+        deleteSavingsEntries(account.id)
+        deleteAccount(account)
+    }
+
+    @Query("""
+        DELETE FROM transactions WHERE transferId IN (
+            SELECT transferId FROM transactions WHERE accountId = :id AND transferId IS NOT NULL
+        ) OR splitId IN (
+            SELECT transferId FROM transactions WHERE accountId = :id AND transferId IS NOT NULL
+        )
+    """)
+    protected abstract suspend fun deleteSavingsEntries(id: String)
 
     @Delete protected abstract suspend fun deleteAccount(account: Account)
 
@@ -222,8 +335,45 @@ abstract class DimeDao {
 
     // Quick Adds
 
+    @Query("SELECT id FROM categories WHERE id = :id")
+    protected abstract suspend fun existingCategoryId(id: String): String?
+
     @Upsert abstract suspend fun save(quickAdd: QuickAdd)
     @Delete abstract suspend fun delete(quickAdd: QuickAdd)
+
+    @Query("SELECT * FROM quick_adds WHERE id = :id")
+    abstract suspend fun quickAdd(id: String): QuickAdd?
+
+    @RoomTransaction
+    open suspend fun saveQuickAdd(template: QuickAdd): Boolean {
+        val templates = allQuickAdds()
+        val previous = templates.firstOrNull { it.id == template.id }
+        if (previous == null && templates.size >= QuickAdd.LIMIT) return false
+        val slot = previous?.sortOrder ?: (0 until QuickAdd.LIMIT).firstOrNull { slot -> templates.none { it.sortOrder == slot } }
+            ?: return false
+        val destination = existingAccountId(template.accountId) ?: Account.MAIN_ID
+        val category = template.categoryId?.let { existingCategoryId(it) }
+        save(template.copy(sortOrder = slot, accountId = destination, categoryId = category))
+        return true
+    }
+
+    @RoomTransaction
+    open suspend fun reorderQuickAdds(order: List<QuickAdd>) {
+        val remaining = allQuickAdds().sortedBy { it.sortOrder }.associateBy { it.id }
+        val orderedIds = (order.map { it.id } + remaining.keys).distinct()
+        orderedIds.mapNotNull(remaining::get).forEachIndexed { index, row -> save(row.copy(sortOrder = index)) }
+    }
+
+    /** Called from trusted widget PendingIntents. A deleted template is a no-op. */
+    @RoomTransaction
+    open suspend fun logQuickAdd(id: String): Boolean {
+        val template = quickAdd(id) ?: return false
+        save(Transaction(
+            amount = template.amount, currency = template.currency, income = template.income, date = now(),
+            note = template.note, categoryId = template.categoryId, accountId = template.accountId, repeat = template.repeat,
+        ))
+        return true
+    }
 
     // Everything
 

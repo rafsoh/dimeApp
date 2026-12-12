@@ -69,7 +69,7 @@ enum class Link { ReportBug, FeatureRequest, Rate, Share, FollowDime, FollowRafa
 
 /** The Settings tab (iOS `SettingsView`). [onCategories] and [onAccounts] push those pages. */
 @Composable
-fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit) {
+fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit, onQuickAdd: () -> Unit = {}) {
     val app = dimeApp()
     val context = LocalContext.current
     val viewModel = viewModel { SettingsViewModel(app.dao, app.settings, app.backups, app.exchangeRates, app.contentResolver) }
@@ -80,11 +80,12 @@ fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit) {
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importBackup(it) }
     val openCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importCsv(it) }
 
-    val actions = remember(viewModel, onCategories, onAccounts) {
+    val actions = remember(viewModel, onCategories, onAccounts, onQuickAdd) {
         object : SettingsActions {
             override fun <T> set(setting: Setting<T>, value: T) = viewModel.set(setting, value)
             override fun categories() = onCategories()
             override fun accounts() = onAccounts()
+            override fun quickAdd() = onQuickAdd()
             override suspend fun refreshRates() = viewModel.refreshRates()
             override fun backUpNow() = viewModel.backUpNow()
             override fun askToRestore(backup: BackupSummary) = viewModel.askToRestore(backup)
@@ -188,6 +189,7 @@ private fun SettingsList(state: SettingsState, onPage: (SettingsPage?) -> Unit, 
             SectionHeader(t("Data"), Modifier.padding(top = SectionSpacing))
             Section {
                 SettingsRow(R.drawable.ic_account_wallet_bifold_fill, IconColours.purple, t("Accounts"), actions::accounts)
+                SettingsRow(R.drawable.ic_sf_plus, IconColours.gold, t("Quick Add"), actions::quickAdd)
                 SettingsRow(R.drawable.ic_sf_square_grid_2x2_fill, IconColours.indigo, t("Categories"), actions::categories)
                 SettingsRow(R.drawable.ic_sf_clock_arrow_circlepath, IconColours.leaf, t("Backups"), { onPage(SettingsPage.Backups) })
                 SettingsRow(R.drawable.ic_sf_square_and_arrow_down, IconColours.sage, t("Import Data"), actions::importCsv)

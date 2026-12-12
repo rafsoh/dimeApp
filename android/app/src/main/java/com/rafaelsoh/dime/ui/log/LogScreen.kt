@@ -127,7 +127,7 @@ import java.util.TimeZone
 
 /** The Log tab (iOS `LogView`). [onEdit] opens a transaction, by id, for editing. */
 @Composable
-fun LogScreen(onEdit: (String) -> Unit) {
+fun LogScreen(onEdit: (String) -> Unit, startsSearching: Boolean = false) {
     val app = dimeApp()
     val viewModel = viewModel { LogViewModel(app.dao, app.settings, app.exchangeRates) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -140,6 +140,7 @@ fun LogScreen(onEdit: (String) -> Unit) {
         onTotal = { viewModel.setTotal(it) },
         onSearch = viewModel::search,
         onFilter = viewModel::setFilter,
+        startsSearching = startsSearching,
     )
 }
 
@@ -167,6 +168,7 @@ fun LogContent(
     val topEdge = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = tabBarClearance()
     var searching by rememberSaveable { mutableStateOf(startsSearching || state.query.isNotEmpty()) }
+    LaunchedEffect(startsSearching) { if (startsSearching) searching = true }
     val keyboard = LocalSoftwareKeyboardController.current
     val field = rememberTextFieldState(state.query)
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onSearch) }
