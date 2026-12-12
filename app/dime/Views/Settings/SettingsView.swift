@@ -178,9 +178,11 @@ struct SettingsView: View {
   var body: some View {
     if let paneWidth = largeScreen.detailPaneWidth {
       HStack(spacing: 0) {
-        navigationContainer { debugRoot }
-          // The list doesn't reach the window's trailing edge, so the Duo's side bar there mustn't inset it.
-          .ignoresSafeArea(.container, edges: .trailing)
+        // The list sits outside any navigation stack, like the log beside its transaction page: its rows open
+        // pages on the side page, so it never pushes anything. In a navigation stack it was inset on the trailing
+        // side by the width of the Duo's system bar, which UIKit passes to the stack's view controller although
+        // the list ends well before the bar, and which no SwiftUI safe area modifier undoes.
+        root
           .frame(width: paneWidth)
 
         Rectangle()
