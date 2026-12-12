@@ -98,15 +98,6 @@ final class ReorderUITests: XCTestCase {
         launch(["-planSection", "budgets"])
         Thread.sleep(forTimeInterval: 2)
 
-        // The overall budget stays put, so holding it still opens its menu.
-        card("Overall").press(forDuration: 1.2)
-        let menuShown = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Edit")).firstMatch.waitForExistence(timeout: 5)
-        print("UITEST overall budget menu on hold: \(menuShown); trace: \(trace)")
-        XCTAssertTrue(menuShown, "Holding the overall budget didn't open its menu")
-        still("budgets-menu", at: Date())
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
-        Thread.sleep(forTimeInterval: 1)
-
         let food = card("Food")
         let shopping = card("Shopping")
         report("budgets before", food, shopping)
@@ -117,6 +108,13 @@ final class ReorderUITests: XCTestCase {
         report("budgets after", card("Food"), card("Shopping"))
         print("UITEST budget drag trace: \(trace)")
         XCTAssertTrue(comesBefore(card("Shopping"), card("Food")), "Food didn't move after Shopping")
+
+        // The overall budget stays put, so holding it still opens its menu.
+        card("Overall").press(forDuration: 1.2)
+        let menuShown = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Edit")).firstMatch.waitForExistence(timeout: 5)
+        print("UITEST overall budget menu on hold: \(menuShown); trace: \(trace)")
+        XCTAssertTrue(menuShown, "Holding the overall budget didn't open its menu")
+        still("budgets-menu", at: Date())
     }
 
     private var trace: String {
