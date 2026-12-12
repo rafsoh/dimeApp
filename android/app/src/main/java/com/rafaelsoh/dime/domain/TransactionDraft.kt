@@ -35,14 +35,12 @@ data class TransactionDraft(
     }
 
     /**
-     * iOS `kindSelection`. Becoming a transfer stops it repeating and points it at the first of [accountIds] that
-     * isn't where it comes from.
+     * iOS `kindSelection`. Becoming a transfer points it at the first of [accountIds] that isn't where it comes from.
      */
     fun withKind(kind: EntryKind, accountIds: List<String>): TransactionDraft = when (kind) {
         EntryKind.Transfer -> if (transfer) this else copy(
             transfer = true,
             income = false,
-            repeat = null,
             transferTo = transferTo?.takeIf { it != accountId } ?: accountIds.firstOrNull { it != accountId },
         )
         else -> copy(transfer = false).withIncome(kind == EntryKind.Income)
@@ -112,6 +110,8 @@ data class TransactionDraft(
             note = note.trim(),
             accountId = if (income) transferTo!! else accountId,
             transferId = transferId,
+            repeat = repeat,
+            fromRepeat = original?.fromRepeat == true || repeat != null,
         )
         return leg(income = false) to leg(income = true)
     }
@@ -121,7 +121,7 @@ data class TransactionDraft(
         null -> !missingAmount || note.isNotBlank()
         else -> entry.amount.compareTo(original.amount) != 0 || note != original.note || date != original.date ||
             transfer != (original.transferId != null) || accountId != original.accountId || transferTo != originalTransferTo ||
-            (!transfer && (income != original.income || categoryId != original.categoryId || repeat != original.repeat))
+            repeat != original.repeat || (!transfer && (income != original.income || categoryId != original.categoryId))
     }
 
     companion object {

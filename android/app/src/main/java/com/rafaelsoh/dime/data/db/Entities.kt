@@ -36,6 +36,14 @@ fun BigDecimal.normalized(): BigDecimal = stripTrailingZeros().let { if (it.scal
 /** Now, at the millisecond precision the database stores, so a row reads back equal to what was saved. */
 fun now(): Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
 
+enum class AccountKind(val raw: Int) {
+    Everyday(0), Goal(1), Debt(2);
+
+    companion object {
+        fun fromRaw(raw: Int?) = entries.firstOrNull { it.raw == raw } ?: Everyday
+    }
+}
+
 @Entity(tableName = "accounts")
 data class Account(
     @PrimaryKey val id: String = newId(),
@@ -44,6 +52,14 @@ data class Account(
     val symbol: String = "",
     val sortOrder: Long = 0,
     val createdAt: Instant = now(),
+    @ColumnInfo(defaultValue = "0") val kind: AccountKind = AccountKind.Everyday,
+    @ColumnInfo(defaultValue = "'0'") val targetAmount: BigDecimal = BigDecimal.ZERO,
+    val targetDate: Instant? = null,
+    @ColumnInfo(defaultValue = "0") val repeatsMonthly: Boolean = false,
+    @ColumnInfo(defaultValue = "'0'") val startingBalance: BigDecimal = BigDecimal.ZERO,
+    @ColumnInfo(defaultValue = "'0'") val interestRate: BigDecimal = BigDecimal.ZERO,
+    @ColumnInfo(defaultValue = "'0'") val paymentAmount: BigDecimal = BigDecimal.ZERO,
+    val closedAt: Instant? = null,
 ) {
     val isMain get() = id == MAIN_ID
 
@@ -86,7 +102,7 @@ data class Repeat(val unit: RepeatUnit, val every: Int) {
         ForeignKey(Category::class, ["id"], ["categoryId"], onDelete = SET_NULL),
         ForeignKey(Account::class, ["id"], ["accountId"], onDelete = SET_DEFAULT),
     ],
-    indices = [Index("date"), Index("categoryId"), Index("accountId"), Index("transferId")],
+    indices = [Index("date"), Index("categoryId"), Index("accountId"), Index("transferId"), Index("splitId")],
 )
 data class Transaction(
     @PrimaryKey val id: String = newId(),
@@ -108,6 +124,8 @@ data class Transaction(
     @Embedded(prefix = "repeat_") val repeat: Repeat? = null,
     /** Logged by a repeating transaction rather than entered (iOS `onceRecurring`). */
     val fromRepeat: Boolean = false,
+    /** A debt interest expense shares its payment's transfer id, but is itself regular spending. */
+    val splitId: String? = null,
 )
 
 enum class BudgetPeriod(val raw: Int) {

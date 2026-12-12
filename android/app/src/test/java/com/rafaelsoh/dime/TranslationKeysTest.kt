@@ -17,6 +17,11 @@ class TranslationKeysTest {
         "This file is empty.", "This file isn't a Dime backup, or it's damaged.",
         "This backup is from a newer version of Dime. Update Dime, then try again.",
         "This isn't a file from Export Data.", "Line %lld of this file can't be read.", "%lld were already in Dime.",
+        "All four template slots are filled.",
+        "Average: %@",
+        "Some exchange rates are missing. Refresh them in Settings and try again.",
+        "Tap to log an expense.",
+        "This transfer couldn’t be saved. Check the accounts and exchange rates.",
     )
 
     /** iOS text that iOS itself doesn't translate yet, so it's English there too. */
@@ -29,6 +34,11 @@ class TranslationKeysTest {
         // The categories page.
         "Added %@", "Edited %@", "Duplicate Emoji", "Colour", "Edit Categories", "Emoji",
         "Filter",
+        "Suggestions",
+        "Trip",
+        "Automatic",
+        "Clear",
+        "Uncategorised",
     )
 
     @Test fun everyKeyIsTranslated() {

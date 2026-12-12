@@ -27,6 +27,7 @@ import com.rafaelsoh.dime.domain.logDays
 import com.rafaelsoh.dime.domain.reaches
 import com.rafaelsoh.dime.domain.rolloverNotice
 import com.rafaelsoh.dime.domain.scope
+import com.rafaelsoh.dime.domain.withoutGoalSpending
 import com.rafaelsoh.dime.domain.span
 import com.rafaelsoh.dime.t
 import kotlinx.coroutines.Dispatchers
@@ -132,13 +133,14 @@ fun budgetState(
     editing: Editing? = null,
 ): BudgetState {
     val converter = CurrencyConverter(options.currency, rates)
+    val counted = transactions.withoutGoalSpending(accounts)
     val byId = categories.associateBy { it.id }
     val accountIds = accounts.mapTo(HashSet()) { it.id }
     val budgeted = budgets.mapNotNull { budget -> budget.categoryId?.let { byId[it] } }.associateBy { it.id }
 
     fun card(budget: Budget, offset: Long = 0): BudgetCard? {
         val category = budget.categoryId?.let { byId[it] ?: return null }
-        val figures = budgetFigures(budget, transactions, budget.span(now, zone, offset), accountIds, converter)
+        val figures = budgetFigures(budget, counted, budget.span(now, zone, offset), accountIds, converter)
         val snapshot = figures.snapshot
         val segments = if (category != null) listOf(BudgetSegment("fill", snapshot.share, category.colour))
         else budgetSegments(figures.transactions, budgeted, snapshot.amount.max(snapshot.spent), converter)

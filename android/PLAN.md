@@ -195,6 +195,14 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - [ ] Settings toggle for `budgetViewStyle` (the one-column layout is already read)
 - [ ] Use the shared `GlassStepperCapsule` in Insights (it has its own near-copy)
 
+### Plan: Goals and debts
+- [x] Plan tab with a Budgets, Goals and Debts picker, progress tiles, and Done and Paid Off sections.
+- [x] Goal targets, deadlines, monthly progress, opening savings, transfers in and out, and transaction history.
+- [x] iOS-style goal and debt creation with a name and icon step, sentence tokens, the Dime keypad, calendar, reminder grid, and live projections.
+- [x] Debt balances, charges and payments, interest expenses linked to their payments, recurring transfers, and payoff projections.
+- [x] Edit, convert and delete plan accounts, with confirmations, monthly reminders, and the upgrade introduction.
+- [x] Room v1-to-v2 migration and iOS-format backup support for goal and debt fields and linked interest.
+
 ### Phase 6: Settings, categories, onboarding
 - [x] Settings, styled like iOS: currency (searchable), exchange rates, number entry, income tracking, time
       frames, theme, cents, upcoming logs, +/- symbol, haptics, Feature Lab (budget rows, time label), links,
@@ -212,7 +220,7 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
       swipe to edit or delete, suggestions, New, the name editor; also from the account picker's pencil
 - [x] Account icon picker (`AccountIconGrid`), in place of the keyboard as iOS: iOS's 24 icons as Material Symbols
       (`tools/material2vector.py`); a new account's icon follows its name until one is picked
-- [ ] App lock (BiometricPrompt), notifications and reminders, Quick Add templates, alternate app icons,
+- [ ] App lock (BiometricPrompt), general transaction notifications and reminders, alternate app icons,
       What's New, feature tips
 - [-] iCloud, Font, Tip Jar (StoreKit), Calculator, Animated Charts, Scan Receipts: not on Android for now
 
@@ -220,8 +228,12 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - [x] Localisation: the 28 iOS languages via `t()` with the iOS keys (`tools/strings2json.py`,
       `Strings.kt`); `TranslationKeysTest` rejects keys iOS doesn't have; per-app language setting. Text
       that iOS itself doesn't translate stays English on both
-- [ ] Deep links `dimeapp://...` (intent filter declared, not handled), home screen shortcuts
-- [ ] Glance widgets, App Shortcuts, the auto-categoriser, crash reporting
+- [x] Deep links for widget destinations and launcher shortcuts for New Expense and Search.
+- [x] Native app widgets for Recent Transactions, Insights, Budget, Compact Budget, Overall Budget, New Expense,
+      Quick Add, and Goal or Debt. Configurable widgets store their options separately.
+- [x] Quick Add templates in Settings with suggestions and reordering, plus a New Expense Quick Settings tile.
+- [ ] Verify widget placement, configuration, and live refresh on a physical Android launcher and lock-screen host.
+- [ ] Auto-categoriser and crash reporting
 
 ### Phase 8: Release
 - [x] Version 1.0.0; release signing from the building machine (`DIME_KEYSTORE` and friends, see
@@ -255,6 +267,8 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 | 2026-11-30 | minSdk 26 | Variable fonts and java.time |
 | 2026-11-30 | Screenshot tests on the JVM (Robolectric and Roborazzi) | No emulator in the cloud sandbox; also gives CI visual artifacts |
 | 2026-12-02 | Account icons are Material Symbols Rounded (weight 500, Apache 2.0), one per iOS SF Symbol, stored under the iOS names | SF Symbols can't ship; one consistent set beats hand-drawn stand-ins, and backups keep iOS's names |
+| 2026-12-11 | Native RemoteViews widgets and a Quick Settings tile | Android launchers host resizable AppWidgets. Keyguard hosts can offer compact variants where the platform supports them. |
+| 2026-12-11 | Goal and debt reminders use local monthly alarms and notification permission | Android delivers inexact alarms when the device allows, with separate settings per goal and debt. |
 | 2026-12-02 | Every page sheet is `DimePageSheet`: it stops 10 dp under the status bar like iOS's large sheets, and `expandable` opens it at half height (iOS `[.medium, .large]`) | Raw `ModalBottomSheet`s with zeroed insets ran under the status bar |
 
 ## Open questions for the maintainer
@@ -264,6 +278,10 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - Sentry on Android: yes or no?
 
 ## Progress log
+
+- 2026-12-11: Built out Android Plan with goals and debts, added native widgets, Quick Add templates, a Quick
+  Settings control, and the Room migration for savings and linked interest. Added ledger, migration, widget
+  layout and Plan screenshot coverage.
 
 - 2026-12-08: Centred Log search empty states between the search bar and keyboard, and fixed rounded ring caps
   in the Budget and Insights detail sheets.

@@ -123,6 +123,7 @@ internal fun GlassDatePicker(
     days: ClosedRange<LocalDate>? = null,
     showsTime: Boolean = true,
     highlightedRange: ClosedRange<LocalDate>? = null,
+    scrollBounds: ClosedRange<LocalDate>? = days.takeIf { highlightedRange != null },
 ) {
     val colors = Dime.colors
     val weekStart = PeriodSettings(firstWeekday = firstWeekday).weekStart
@@ -130,7 +131,6 @@ internal fun GlassDatePicker(
 
     val chosen = selection.toLocalDate()
     // Five years back and two ahead of today and the chosen day, worked out once so picking doesn't move the rows.
-    val scrollBounds = days.takeIf { highlightedRange != null }
     val weeks = remember(scrollBounds, weekStart) {
         val last = startOfWeek(scrollBounds?.endInclusive ?: maxOf(chosen, today).plusYears(2))
         val first = startOfWeek(scrollBounds?.start ?: minOf(chosen, today).minusYears(5))

@@ -3,6 +3,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".DimeApplication"
         android:allowBackup="true"
@@ -22,6 +25,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/dime_shortcuts" />
             <!-- Same deep links as iOS: dimeapp://newExpense, search, insights, budget, quickAdd -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -30,5 +34,85 @@
                 <data android:scheme="dimeapp" />
             </intent-filter>
         </activity>
+
+        <receiver android:name=".integration.RecentWidget" android:label="@string/widget_recent" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent" />
+        </receiver>
+
+        <receiver android:name=".integration.InsightsWidget" android:label="@string/widget_insights" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_insights" />
+        </receiver>
+
+        <receiver android:name=".integration.BudgetWidget" android:label="@string/widget_budget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_budget" />
+        </receiver>
+
+        <receiver android:name=".integration.LockBudgetWidget" android:label="@string/widget_lock_budget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_budget" />
+        </receiver>
+
+        <receiver android:name=".integration.OverallBudgetWidget" android:label="@string/widget_overall" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_overall" />
+        </receiver>
+
+        <receiver android:name=".integration.NewExpenseWidget" android:label="@string/widget_new_expense" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_new_expense" />
+        </receiver>
+
+        <receiver android:name=".integration.QuickAddWidget" android:label="@string/widget_quick_add" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_add" />
+        </receiver>
+
+        <receiver android:name=".integration.SavingsWidget" android:label="@string/widget_savings" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_savings" />
+        </receiver>
+
+        <activity android:name=".integration.WidgetConfigurationActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".integration.QuickAddReceiver" android:exported="false" />
+        <receiver android:name=".integration.SavingsReminderReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".integration.NewExpenseTile"
+            android:exported="true"
+            android:icon="@drawable/ic_sf_plus"
+            android:label="@string/widget_new_expense"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

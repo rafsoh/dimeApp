@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new_expense" android:icon="@drawable/ic_sf_plus"
+        android:shortcutShortLabel="@string/widget_new_expense">
+        <intent android:action="android.intent.action.VIEW" android:data="dimeapp://newExpense"
+            android:targetPackage="com.rafaelsoh.dime" android:targetClass="com.rafaelsoh.dime.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="search" android:icon="@drawable/ic_search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent android:action="android.intent.action.VIEW" android:data="dimeapp://search"
+            android:targetPackage="com.rafaelsoh.dime" android:targetClass="com.rafaelsoh.dime.MainActivity" />
+    </shortcut>
+</shortcuts>

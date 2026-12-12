@@ -27,6 +27,8 @@ private fun text(name: String, default: String) = Setting(stringPreferencesKey(n
  * same. Add keys as screens are ported.
  */
 object Keys {
+    val savingsReminderDays = text("savingsReminderDays", "")
+    val savingsIntroSeen = flag("savingsIntroSeen", false)
     val firstLaunch = flag("firstLaunch", true)
     /** The main currency, ISO 4217. */
     val currency = text("currency", runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrNull() ?: "USD")
@@ -81,6 +83,15 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit { it[setting.key] = value }
     }
 
+    suspend fun setSavingsReminder(accountId: String, day: Int?) {
+        context.dataStore.edit { prefs ->
+            val key = Keys.savingsReminderDays.key
+            val days = savingsReminderDays(prefs[key].orEmpty()).toMutableMap()
+            if (day != null && day in 1..28) days[accountId] = day else days.remove(accountId)
+            prefs[key] = days.entries.joinToString(",") { (id, value) -> "$id:$value" }
+        }
+    }
+
     /**
      * True on the first launch only (iOS `ContentView.onAppear`): it stores the first-launch defaults and clears
      * [Keys.firstLaunch] as it answers, so onboarding is offered once even if it's left unfinished.
@@ -91,6 +102,7 @@ class SettingsStore(private val context: Context) {
             first = prefs[Keys.firstLaunch.key] ?: Keys.firstLaunch.default
             if (first) {
                 prefs[Keys.firstLaunch.key] = false
+                prefs[Keys.savingsIntroSeen.key] = true
                 Keys.firstLaunchDefaults.forEach { prefs.pin(it) }
             }
         }
@@ -101,3 +113,10 @@ class SettingsStore(private val context: Context) {
         this[setting.key] = this[setting.key] ?: setting.default
     }
 }
+
+
+fun savingsReminderDays(stored: String): Map<String, Int> =
+    stored.split(',').mapNotNull { entry ->
+        val id = entry.substringBeforeLast(':')
+        entry.substringAfterLast(':').toIntOrNull()?.takeIf { it in 1..28 && id.isNotEmpty() }?.let { id to it }
+    }.toMap()

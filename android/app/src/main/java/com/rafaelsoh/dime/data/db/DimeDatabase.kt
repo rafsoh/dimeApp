@@ -5,12 +5,13 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.Instant
 
 @Database(
     entities = [Account::class, Category::class, Transaction::class, Budget::class, QuickAdd::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -22,12 +23,27 @@ abstract class DimeDatabase : RoomDatabase() {
 
         /** Schema changes need a Migration and a new exported schema in app/schemas; never destructive. */
         fun build(context: Context): DimeDatabase =
-            Room.databaseBuilder(context, DimeDatabase::class.java, FILE_NAME).addCallback(EnsureMain).build()
+            Room.databaseBuilder(context, DimeDatabase::class.java, FILE_NAME).addMigrations(AddSavings).addCallback(EnsureMain).build()
 
         fun inMemory(context: Context): DimeDatabase =
             Room.inMemoryDatabaseBuilder(context, DimeDatabase::class.java).addCallback(EnsureMain).build()
 
         fun mainAccount() = Account(id = Account.MAIN_ID, name = "Main", createdAt = Instant.EPOCH)
+    }
+
+    private object AddSavings : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE accounts ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN targetAmount TEXT NOT NULL DEFAULT '0'")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN targetDate INTEGER")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN repeatsMonthly INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN startingBalance TEXT NOT NULL DEFAULT '0'")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN interestRate TEXT NOT NULL DEFAULT '0'")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN paymentAmount TEXT NOT NULL DEFAULT '0'")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN closedAt INTEGER")
+            db.execSQL("ALTER TABLE transactions ADD COLUMN splitId TEXT")
+            db.execSQL("CREATE INDEX index_transactions_splitId ON transactions (splitId)")
+        }
     }
 
     /** Main exists from the start, and comes back if anything ever removes it. */
