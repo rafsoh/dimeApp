@@ -91,6 +91,7 @@ final class ReorderUITests: XCTestCase {
         drag(concert, onto: headphones, name: "done")
 
         report("done after", card("Concert tickets"), card("Headphones"))
+        print("UITEST done drag trace: \(trace)")
         XCTAssertTrue(comesBefore(card("Headphones"), card("Concert tickets")), "The reached goal didn't move")
     }
 

@@ -38,6 +38,10 @@ final class ReorderState: ObservableObject {
     fileprivate var preview: (NSManagedObjectID) -> AnyView? = { _ in nil }
     fileprivate var commit: (String, [NSManagedObjectID]) -> Void = { _, _ in }
 
+    /// The page's interactions, kept for as long as the page: when the page redraws its cards after a save, a
+    /// hold under way carries on rather than being cancelled by new interactions replacing the old.
+    fileprivate var interactions: AnyObject?
+
     /// The items in the order to show them: as they are, or as the drag has them while one is being dragged.
     func arranged<Item: NSManagedObject>(_ items: [Item], in group: String) -> [Item] {
         let ids = items.map(\.objectID)
@@ -221,7 +225,12 @@ private struct ReorderInstaller: UIViewRepresentable {
     let configure: (ReorderState) -> Void
 
     func makeCoordinator() -> ReorderCoordinator {
-        ReorderCoordinator(state: state)
+        if let existing = state.interactions as? ReorderCoordinator {
+            return existing
+        }
+        let coordinator = ReorderCoordinator(state: state)
+        state.interactions = coordinator
+        return coordinator
     }
 
     func makeUIView(context: Context) -> ReorderAnchorView {
@@ -238,8 +247,9 @@ private struct ReorderInstaller: UIViewRepresentable {
         context.coordinator.attach(from: view)
     }
 
-    static func dismantleUIView(_: ReorderAnchorView, coordinator: ReorderCoordinator) {
-        coordinator.detach()
+    static func dismantleUIView(_ view: ReorderAnchorView, coordinator: ReorderCoordinator) {
+        // Only when no newer anchor for the page has taken over, as one does when the page redraws.
+        coordinator.anchorRemoved(view)
     }
 }
 
@@ -282,8 +292,17 @@ private final class ReorderCoordinator: NSObject {
         self.state = state
     }
 
+    /// The anchor that last attached the interactions.
+    private weak var anchor: UIView?
+
+    func anchorRemoved(_ removed: UIView) {
+        guard anchor == nil || anchor === removed else { return }
+        detach()
+    }
+
     func attach(from anchor: UIView) {
         guard anchor.window != nil else { return }
+        self.anchor = anchor
 
         var view = anchor.superview
         while let current = view, !(current is UIScrollView) {
