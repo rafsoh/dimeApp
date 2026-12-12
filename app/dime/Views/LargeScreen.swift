@@ -278,6 +278,9 @@ struct LogSplitView<Log: View>: View {
         HStack(spacing: 0) {
             log
                 .environment(\.selectsLogRows, showsPane)
+                // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
+                // there mustn't inset it.
+                .ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
 
             if showsPane, let paneWidth {
                 Rectangle()
@@ -330,7 +333,6 @@ struct TransactionDetailPane: View {
 struct TransactionDetailPage: View {
     @ObservedObject var transaction: Transaction
     @EnvironmentObject var transactionManager: OverallTransactionManager
-    @Environment(\.usesVerticalBar) private var usesVerticalBar
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var showCents: Bool = true
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var currency: String = Locale.current.currencyCode ?? "USD"
@@ -393,17 +395,6 @@ struct TransactionDetailPage: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                // On the iPad, editing and deleting sit along the top. The Duo's split view has no buttons
-                // there, so they sit at the bottom of the page instead.
-                if !usesVerticalBar {
-                    HStack(spacing: 10) {
-                        Spacer(minLength: 0)
-                        editButton
-                        deleteButton
-                    }
-                    .padding(.bottom, 12)
-                }
-
                 HStack(alignment: .center, spacing: 14) {
                     EmojiLogView(transaction: transaction, future: isFuture, huge: true)
                         .fixedSize()
@@ -426,18 +417,27 @@ struct TransactionDetailPage: View {
                 }
                 .accessibilityElement(children: .combine)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(amountText)
-                        .font(.app(size: 44, weight: .medium))
-                        .foregroundColor(amountColour)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                // Editing and deleting sit beside the amount, the same on the iPad and the Duo, whose split view
+                // has no buttons along its top.
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(amountText)
+                            .font(.app(size: 44, weight: .medium))
+                            .foregroundColor(amountColour)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
 
-                    if let converted = transaction.convertedAmountText(showCents: showCents) {
-                        Text(converted)
-                            .font(.app(.subheadline, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
+                        if let converted = transaction.convertedAmountText(showCents: showCents) {
+                            Text(converted)
+                                .font(.app(.subheadline, weight: .medium))
+                                .foregroundColor(Color.SubtitleText)
+                        }
                     }
+
+                    Spacer(minLength: 8)
+
+                    editButton
+                    deleteButton
                 }
                 .padding(.top, 24)
                 .padding(.bottom, 24)
@@ -459,17 +459,9 @@ struct TransactionDetailPage: View {
                 }
                 .settingsSectionRows()
 
-                if usesVerticalBar {
-                    HStack(spacing: 10) {
-                        editButton
-                        deleteButton
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 24)
-                }
             }
             .padding(.horizontal, 24)
-            .padding(.top, usesVerticalBar ? 28 : 16)
+            .padding(.top, 28)
             .padding(.bottom, 32)
         }
     }
