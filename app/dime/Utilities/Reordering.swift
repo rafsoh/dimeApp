@@ -6,8 +6,8 @@
 //  templates. The cards around it make room as it moves, and it settles into its new spot when let go.
 //
 //  SwiftUI's own drag and drop can't take the shadow off the lifted card, and lifts a picture of the card as the
-//  button draws it while pressed: slightly shrunk, inside square corners. So the drag and the card's menu are
-//  UIKit interactions on the scroll view the cards are in, which draw the lifted card afresh, clipped to its
+//  button draws it while pressed: slightly shrunk, inside square corners. So the drag is a UIKit
+//  interaction on the scroll view the cards are in, which draws the lifted card afresh, clipped to its
 //  corners, with no shadow. The cards themselves stay SwiftUI buttons; taps and scrolling are untouched.
 //
 
@@ -36,7 +36,6 @@ final class ReorderState: ObservableObject {
 
     // Set by `reorderContainer` with each update, so they see the page as it is.
     fileprivate var preview: (NSManagedObjectID) -> AnyView? = { _ in nil }
-    fileprivate var menu: (NSManagedObjectID) -> UIMenu? = { _ in nil }
     fileprivate var commit: (String, [NSManagedObjectID]) -> Void = { _, _ in }
 
     /// The items in the order to show them: as they are, or as the drag has them while one is being dragged.
@@ -118,7 +117,7 @@ enum LocalOrder {
 /// A card as the drag sees it.
 struct ReorderFrame: Equatable {
     var frame: CGRect
-    /// nil for a card that has a menu but stays where it is.
+    /// nil for a card that stays where it is.
     var group: String?
     var cornerRadius: CGFloat
 }
@@ -132,17 +131,17 @@ private struct ReorderFramesKey: PreferenceKey {
 }
 
 extension View {
-    /// A card that can be dragged among the others of its `group`, or, with no group, one that only has a menu.
+    /// A card that can be dragged among the others of its `group`.
     /// `cornerRadius` is its card's, which the lifted card is clipped to.
     func reorderCell(_ id: NSManagedObjectID, group: String?, cornerRadius: CGFloat, state: ReorderState) -> some View {
         modifier(ReorderCellModifier(id: id, group: group, cornerRadius: cornerRadius, state: state))
     }
 
-    /// Lets the cards marked with `reorderCell` inside be dragged and given menus. Put it on the scroll view's
-    /// content. `preview` draws a card as it's lifted, `menu` is its menu if it has one, and `commit` saves a
+    /// Lets the cards marked with `reorderCell` inside be dragged. Put it on the scroll view's
+    /// content. `preview` draws a card as it's lifted, and `commit` saves a
     /// group's new order when a drag ends.
-    func reorderContainer(_ state: ReorderState, preview: @escaping (NSManagedObjectID) -> AnyView?, menu: @escaping (NSManagedObjectID) -> UIMenu? = { _ in nil }, commit: @escaping (String, [NSManagedObjectID]) -> Void) -> some View {
-        modifier(ReorderContainerModifier(state: state, preview: preview, menu: menu, commit: commit))
+    func reorderContainer(_ state: ReorderState, preview: @escaping (NSManagedObjectID) -> AnyView?, commit: @escaping (String, [NSManagedObjectID]) -> Void) -> some View {
+        modifier(ReorderContainerModifier(state: state, preview: preview, commit: commit))
     }
 }
 
@@ -196,7 +195,6 @@ private struct ReorderAccessibility: ViewModifier {
 private struct ReorderContainerModifier: ViewModifier {
     let state: ReorderState
     let preview: (NSManagedObjectID) -> AnyView?
-    let menu: (NSManagedObjectID) -> UIMenu?
     let commit: (String, [NSManagedObjectID]) -> Void
 
     /// The page's environment, so the lifted card is drawn in the same colours, text size and store.
@@ -216,14 +214,13 @@ private struct ReorderContainerModifier: ViewModifier {
         state.preview = { id in
             preview(id).map { AnyView($0.environment(\.self, environment)) }
         }
-        state.menu = menu
         state.commit = commit
     }
 }
 
 // MARK: - UIKit
 
-/// Finds the scroll view the cards are in and puts the drag, drop and menu interactions on it.
+/// Finds the scroll view the cards are in and puts the drag and drop interactions on it.
 private struct ReorderInstaller: UIViewRepresentable {
     let state: ReorderState
     let configure: (ReorderState) -> Void
@@ -286,10 +283,6 @@ private final class ReorderCoordinator: NSObject {
     private var scrollSpeed: CGFloat = 0
     private weak var dropSession: UIDropSession?
 
-    /// The card drawn for a menu that's showing, in the scroll view over the card itself.
-    private var menuPreviewView: UIView?
-    private var menuPreviewParameters: UIDragPreviewParameters?
-
     init(state: ReorderState) {
         self.state = state
     }
@@ -310,15 +303,12 @@ private final class ReorderCoordinator: NSObject {
         // Off by default on iPhone.
         drag.isEnabled = true
         let drop = UIDropInteraction(delegate: self)
-        let menu = UIContextMenuInteraction(delegate: self)
-        interactions = [drag, drop, menu]
+        interactions = [drag, drop]
         interactions.forEach(found.addInteraction)
     }
 
     func detach() {
         stopAutoscroll()
-        menuPreviewView?.removeFromSuperview()
-        menuPreviewView = nil
         if let scrollView {
             interactions.forEach(scrollView.removeInteraction)
         }
@@ -328,7 +318,7 @@ private final class ReorderCoordinator: NSObject {
 
     // MARK: Cards
 
-    /// The card at a point in the window: any card with a menu, or only those that can be dragged.
+    /// The card at a point in the window: any card, or only those that can be dragged.
     private func cell(at point: CGPoint, draggable: Bool) -> (id: NSManagedObjectID, cell: ReorderFrame)? {
         state.cells
             .first { $0.value.frame.contains(point) && (!draggable || $0.value.group != nil) }
@@ -590,75 +580,5 @@ extension ReorderCoordinator: UIDropInteractionDelegate {
         animator.addCompletion { [weak self] _ in
             self?.finish()
         }
-    }
-}
-
-extension ReorderCoordinator: UIContextMenuInteractionDelegate {
-    func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
-        guard state.session == nil, let view = interaction.view, let window = view.window,
-              let hit = cell(at: view.convert(location, to: window), draggable: false),
-              // A card that can be dragged has no menu on hold: with both, UIKit's menu takes the hold and the
-              // drag never starts. Its sheet has the same actions.
-              hit.cell.group == nil,
-              let menu = state.menu(hit.id)
-        else {
-            return nil
-        }
-
-        trace("menu")
-        return UIContextMenuConfiguration(identifier: hit.id, previewProvider: nil) { _ in menu }
-    }
-
-    func contextMenuInteraction(_: UIContextMenuInteraction, willDisplayMenuFor _: UIContextMenuConfiguration, animator _: UIContextMenuInteractionAnimating?) {
-        trace("shown")
-    }
-
-    func contextMenuInteraction(_: UIContextMenuInteraction, willEndFor _: UIContextMenuConfiguration, animator: UIContextMenuInteractionAnimating?) {
-        trace("hidden")
-        let shown = menuPreviewView
-        if let animator {
-            animator.addCompletion { [weak self] in
-                shown?.removeFromSuperview()
-                if self?.menuPreviewView === shown {
-                    self?.menuPreviewView = nil
-                }
-            }
-        } else {
-            shown?.removeFromSuperview()
-            menuPreviewView = nil
-        }
-    }
-
-    func contextMenuInteraction(_: UIContextMenuInteraction, previewForHighlightingMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        trace("highlight")
-        return menuPreview(for: configuration)
-    }
-
-    func contextMenuInteraction(_: UIContextMenuInteraction, previewForDismissingMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        menuPreview(for: configuration)
-    }
-
-    /// The card drawn over itself in the scroll view: a menu's preview has to be in the window to lift from it,
-    /// and to hand over to a drag when the finger moves.
-    private func menuPreview(for configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        guard let scrollView, let id = configuration.identifier as? NSManagedObjectID else { return nil }
-
-        let view: UIView
-        let parameters: UIDragPreviewParameters
-        if let shown = menuPreviewView, shown.superview === scrollView, let shownParameters = menuPreviewParameters {
-            view = shown
-            parameters = shownParameters
-        } else {
-            guard let preview = preview(for: id, scale: 1), let rect = rect(for: id) else { return nil }
-            menuPreviewView?.removeFromSuperview()
-            view = preview.view
-            view.frame = rect
-            view.isUserInteractionEnabled = false
-            scrollView.addSubview(view)
-            menuPreviewView = view
-            parameters = preview.parameters
-            menuPreviewParameters = parameters
-        }
-        return UITargetedPreview(view: view, parameters: parameters)
     }
 }

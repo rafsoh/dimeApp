@@ -177,8 +177,14 @@ struct BudgetView: View {
                                 BudgetOverallCard(budget: overall)
                             }
                             .buttonStyle(InsightsCardButtonStyle())
-                            // Its menu, but it stays at the top.
-                            .reorderCell(overall.objectID, group: nil, cornerRadius: 22, state: reorder)
+                            // It stays at the top, so holding it opens its menu rather than dragging it.
+                            .contextMenu {
+                                editDeleteMenu {
+                                    toEditMain = overall
+                                } onDelete: {
+                                    toDeleteMain = overall
+                                }
+                            }
                         }
 
                         if !budgets.isEmpty {
@@ -199,8 +205,6 @@ struct BudgetView: View {
                     .id(refreshID)
                     .reorderContainer(reorder) { id in
                         budgetPreview(id)
-                    } menu: { id in
-                        budgetMenu(id)
                     } commit: { _, ids in
                         LocalOrder.save(ids.compactMap { moc.object(with: $0) as? Budget }, list: "budgets")
                     }
@@ -247,38 +251,25 @@ struct BudgetView: View {
         reorder.arranged(orderedBudgets, in: "budgets")
     }
 
-    /// A budget's card as it's lifted to drag or for its menu.
+    /// A budget's card as it's lifted to drag it.
     private func budgetPreview(_ id: NSManagedObjectID) -> AnyView? {
         switch moc.object(with: id) {
         case let budget as Budget where !budget.isDeleted:
             return AnyView(BudgetCategoryTile(budget: budget))
-        case let overall as MainBudget where !overall.isDeleted:
-            return AnyView(BudgetOverallCard(budget: overall))
         default:
             return nil
         }
     }
 
-    /// Edit and Delete, on holding the overall budget. The others are held to drag them; their sheets edit
-    /// and delete them.
-    private func budgetMenu(_ id: NSManagedObjectID) -> UIMenu? {
-        switch moc.object(with: id) {
-        case let overall as MainBudget where !overall.isDeleted:
-            return editDeleteMenu {
-                toEditMain = overall
-            } onDelete: {
-                toDeleteMain = overall
+    func editDeleteMenu(onEdit: @escaping () -> Void, onDelete: @escaping () -> Void) -> some View {
+        Group {
+            Button(action: onEdit) {
+                Label("Edit", systemImage: "pencil")
             }
-        default:
-            return nil
+            Button(role: .destructive, action: onDelete) {
+                Label("Delete", systemImage: "trash")
+            }
         }
-    }
-
-    func editDeleteMenu(onEdit: @escaping () -> Void, onDelete: @escaping () -> Void) -> UIMenu {
-        UIMenu(children: [
-            UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil")) { _ in onEdit() },
-            UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in onDelete() },
-        ])
     }
 
     func delete(_ object: NSManagedObject) {

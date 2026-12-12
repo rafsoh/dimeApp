@@ -56,7 +56,7 @@ final class ReorderUITests: XCTestCase {
         let start = source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
 
-        start.press(forDuration: 1.6, thenDragTo: end, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: hold)
+        start.press(forDuration: 1.0, thenDragTo: end, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: hold)
         // The press returns once the finger lifts: the middle of the hold is the card up under the finger, with
         // the others moved aside.
         still("\(name)-held", at: Date().addingTimeInterval(-hold / 2))
@@ -100,7 +100,7 @@ final class ReorderUITests: XCTestCase {
 
         // The overall budget stays put, so holding it still opens its menu.
         card("Overall").press(forDuration: 1.2)
-        let menuShown = app.buttons["Edit"].waitForExistence(timeout: 5)
+        let menuShown = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Edit")).firstMatch.waitForExistence(timeout: 5)
         print("UITEST overall budget menu on hold: \(menuShown); trace: \(trace)")
         XCTAssertTrue(menuShown, "Holding the overall budget didn't open its menu")
         still("budgets-menu", at: Date())
