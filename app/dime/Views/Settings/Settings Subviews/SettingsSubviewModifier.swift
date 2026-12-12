@@ -67,7 +67,7 @@ struct SettingsPageHeader: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .tabHeader {
+            .tabHeader(hardEdge: !isPresented) {
                 GlassSheetHeader(title: Text(title), showsBack: true, showsButton: !usesVerticalBar && isPresented) {
                     dismiss()
                 }

@@ -179,6 +179,8 @@ struct SettingsView: View {
     if let paneWidth = largeScreen.detailPaneWidth {
       HStack(spacing: 0) {
         navigationContainer { debugRoot }
+          // The list doesn't reach the window's trailing edge, so the Duo's side bar there mustn't inset it.
+          .ignoresSafeArea(.container, edges: .trailing)
           .frame(width: paneWidth)
 
         Rectangle()

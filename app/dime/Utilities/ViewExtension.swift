@@ -92,10 +92,12 @@ extension View {
         }
     }
 
-    @ViewBuilder func tabHeader<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    /// `hardEdge` gives the bar a solid edge, for a side page whose short top inset leaves a soft edge too faint
+    /// to keep scrolled rows from showing through the title.
+    @ViewBuilder func tabHeader<Content: View>(hardEdge: Bool = false, @ViewBuilder content: () -> Content) -> some View {
         if #available(iOS 26.0, *) {
             safeAreaBar(edge: .top, spacing: 0, content: content)
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollEdgeEffectStyle(hardEdge ? .hard : .soft, for: .top)
         } else {
             safeAreaInset(edge: .top, spacing: 0) {
                 content()
