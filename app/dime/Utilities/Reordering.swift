@@ -38,6 +38,10 @@ final class ReorderState: ObservableObject {
     fileprivate var preview: (NSManagedObjectID) -> AnyView? = { _ in nil }
     fileprivate var commit: (String, [NSManagedObjectID]) -> Void = { _, _ in }
 
+    /// The page's interactions, kept for as long as the page: when the page redraws its cards after a save, a
+    /// hold under way carries on rather than being cancelled by new interactions replacing the old.
+    fileprivate var interactions: AnyObject?
+
     /// The items in the order to show them: as they are, or as the drag has them while one is being dragged.
     func arranged<Item: NSManagedObject>(_ items: [Item], in group: String) -> [Item] {
         let ids = items.map(\.objectID)
@@ -155,14 +159,9 @@ private struct ReorderCellModifier: ViewModifier {
         let lifted = state.session?.id == id
 
         content
-            // The card's spot stays as a soft blank while the card itself is up under the finger.
+            // While the card is up under the finger, its spot is left empty: nothing is drawn there, so the only
+            // card on screen is the one being dragged. The others still make room around the gap.
             .opacity(lifted ? 0 : 1)
-            .background {
-                if lifted {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(Color.PrimaryText.opacity(0.06))
-                }
-            }
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(key: ReorderFramesKey.self, value: [id: ReorderFrame(frame: proxy.frame(in: .global), group: group, cornerRadius: cornerRadius)])
@@ -226,7 +225,12 @@ private struct ReorderInstaller: UIViewRepresentable {
     let configure: (ReorderState) -> Void
 
     func makeCoordinator() -> ReorderCoordinator {
-        ReorderCoordinator(state: state)
+        if let existing = state.interactions as? ReorderCoordinator {
+            return existing
+        }
+        let coordinator = ReorderCoordinator(state: state)
+        state.interactions = coordinator
+        return coordinator
     }
 
     func makeUIView(context: Context) -> ReorderAnchorView {
@@ -243,8 +247,9 @@ private struct ReorderInstaller: UIViewRepresentable {
         context.coordinator.attach(from: view)
     }
 
-    static func dismantleUIView(_: ReorderAnchorView, coordinator: ReorderCoordinator) {
-        coordinator.detach()
+    static func dismantleUIView(_ view: ReorderAnchorView, coordinator: ReorderCoordinator) {
+        // Only when no newer anchor for the page has taken over, as one does when the page redraws.
+        coordinator.anchorRemoved(view)
     }
 }
 
@@ -287,8 +292,17 @@ private final class ReorderCoordinator: NSObject {
         self.state = state
     }
 
+    /// The anchor that last attached the interactions.
+    private weak var anchor: UIView?
+
+    func anchorRemoved(_ removed: UIView) {
+        guard anchor == nil || anchor === removed else { return }
+        detach()
+    }
+
     func attach(from anchor: UIView) {
         guard anchor.window != nil else { return }
+        self.anchor = anchor
 
         var view = anchor.superview
         while let current = view, !(current is UIScrollView) {
@@ -498,13 +512,29 @@ extension ReorderCoordinator: UIDragInteractionDelegate {
         return UITargetedDragPreview(view: preview.view, parameters: preview.parameters, target: preview.target)
     }
 
+    func dragInteraction(_: UIDragInteraction, willAnimateLiftWith animator: UIDragAnimating, session _: UIDragSession) {
+        // The card leaves its spot as it lifts, so nothing shows under the lifted one, even before it moves.
+        guard let pending, state.session == nil else { return }
+        committed = false
+        lastHit = pending.id
+        state.session = pending
+        animator.addCompletion { [weak self] position in
+            // Let go before it lifted all the way: the card goes back into its spot.
+            if position == .start {
+                self?.finish()
+            }
+        }
+    }
+
     func dragInteraction(_: UIDragInteraction, sessionWillBegin _: UIDragSession) {
         trace("begin")
         guard let pending else { return }
-        committed = false
-        lastHit = pending.id
         haptics.prepare()
-        state.session = pending
+        if state.session == nil {
+            committed = false
+            lastHit = pending.id
+            state.session = pending
+        }
     }
 
     func dragInteraction(_: UIDragInteraction, sessionIsRestrictedToDraggingApplication _: UIDragSession) -> Bool {
