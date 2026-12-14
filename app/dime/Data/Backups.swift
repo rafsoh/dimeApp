@@ -714,6 +714,10 @@ final class BackupManager: ObservableObject {
     private var recordsObserver: AnyCancellable?
     /// Records changed here or by sync since the newest backup was started. Main thread.
     private var changedSinceBackup = false
+    /// Copies kept before a migration are being turned into backups. Main thread.
+    private var isReadingPreMigrationCopies = false
+    /// A check for missing data waited for those copies. Main thread.
+    private var checkWaitingForCopies = false
 
     init(dataController: DataController, store: BackupStore = BackupStore(directory: BackupStore.defaultDirectory)) {
         self.dataController = dataController
@@ -779,6 +783,15 @@ final class BackupManager: ObservableObject {
     // when the store itself saw transactions go.
     func checkForMissingData() {
         guard suggestedRestore == nil, !isWorking else {
+            return
+        }
+
+        // On the launch that migrates, the copy just kept isn't a backup yet, so the newest copy and the newest
+        // backup are still the previous update's, and what the person deleted since read as missing: a store of 12
+        // that had just been copied was compared with an older copy of 43 (DIME-IOS-6A on 3.2.2). The check runs
+        // once the copies have been read.
+        guard !isReadingPreMigrationCopies else {
+            checkWaitingForCopies = true
             return
         }
 
@@ -940,6 +953,7 @@ final class BackupManager: ObservableObject {
         }
 
         let mainCurrency = defaults?.string(forKey: "currency")
+        isReadingPreMigrationCopies = true
 
         DispatchQueue.global(qos: .utility).async { [store] in
             var done: [String] = []
@@ -994,8 +1008,11 @@ final class BackupManager: ObservableObject {
                     persist: true
                 )
                 self.refreshList()
+                self.isReadingPreMigrationCopies = false
+                let checkWaited = self.checkWaitingForCopies
+                self.checkWaitingForCopies = false
 
-                if !written.isEmpty, self.dataController.isDataCurrentWithICloud || self.dataController.detectedLoss != nil {
+                if checkWaited || !written.isEmpty, self.dataController.isDataCurrentWithICloud || self.dataController.detectedLoss != nil {
                     self.checkForMissingData()
                 }
             }
