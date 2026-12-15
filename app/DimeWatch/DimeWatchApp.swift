@@ -34,19 +34,22 @@ struct DimeWatchApp: App {
 }
 
 final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
-    enum Page: Hashable { case amount, review, categories }
+    enum Page: Hashable { case amount, review, categories, accounts(destination: Bool) }
 
     @Published var path: [Page] = []
     @Published var amount = WatchAmount()
+    @Published private(set) var kind = WatchKind.expense
     @Published var selectedID: UUID?
+    @Published var account = "main"
+    @Published var toAccount: String?
     @Published private(set) var summary: WatchSummary?
-    @Published private(set) var saved: WatchExpense?
+    @Published private(set) var saved: WatchEntry?
     private(set) var undoUntil = Date.distantPast
     @Published private(set) var issue: String?
     @Published private(set) var pending: WatchRequest?
 
     private var retry: WatchRequest?
-    private var openExpense = false
+    private var openEntry = false
     private var activating = false
 
     #if DEBUG
@@ -56,19 +59,28 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         let model = WatchModel()
         model.isPreview = true
         let food = UUID()
+        let salary = UUID()
         model.summary = WatchSummary(
             currency: "USD", digits: 2, spent: 24, count: 3,
             segments: [.init(hex: "#279AF4", amount: 12), .init(hex: "#EC7A58", amount: 7), .init(hex: "#F3BF56", amount: 5)],
             budget: screen != "today" ? .init(period: 2, remaining: 146, spentShare: 0.51) : nil,
             categories: [.init(id: food, name: "Food", emoji: "🍔"), .init(id: UUID(), name: "Transport", emoji: "🚆"),
                          .init(id: UUID(), name: "Groceries", emoji: "🛒")],
-            suggestedID: food, approximate: false, missingRates: false
+            incomeCategories: [.init(id: salary, name: "Salary", emoji: "💼")],
+            accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold"),
+                       .init(id: "card", name: "Credit Card", symbol: "creditcard"),
+                       .init(id: "savings", name: "Savings", symbol: "banknote")],
+            suggestedID: food, suggestedIncomeID: salary, suggestedAccount: "main",
+            approximate: false, missingRates: false
         )
-        if ["amount", "review", "categories", "saved"].contains(screen) {
-            model.startExpense()
+        if ["amount", "review", "income", "transfer", "categories", "accounts", "saved"].contains(screen) {
+            model.startEntry()
             for key in "4.50" { model.amount.enter(String(key), digits: 2) }
             if screen != "amount" { model.path.append(.review) }
+            if screen == "income" { model.choose(.income) }
+            if screen == "transfer" { model.choose(.transfer) }
             if screen == "categories" { model.path.append(.categories) }
+            if screen == "accounts" { model.path.append(.accounts(destination: false)) }
             if screen == "saved" { model.save() }
         }
         return model
@@ -106,19 +118,53 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         saved = nil
         issue = nil
         retry = nil
-        openExpense = true
+        openEntry = true
         activate()
     }
 
-    func startExpense() {
+    func startEntry() {
         amount = WatchAmount()
+        kind = .expense
         selectedID = summary?.suggestedID
+        account = summary?.suggestedAccount ?? "main"
+        toAccount = nil
         path = [.amount]
     }
 
+    /// Switching type picks that type's usual category, and for a transfer a destination other than the source.
+    func choose(_ kind: WatchKind) {
+        guard let summary, kind != self.kind else { return }
+        self.kind = kind
+        switch kind {
+        case .expense: selectedID = summary.suggestedID
+        case .income: selectedID = summary.suggestedIncomeID
+        case .transfer:
+            selectedID = nil
+            toAccount = summary.accounts.first { $0.id != account }?.id
+        }
+    }
+
+    /// Picking the other side of a transfer swaps the two, so a transfer never goes from and to one account.
+    func pick(account key: String, destination: Bool) {
+        if destination {
+            if key == account { account = toAccount ?? account }
+            toAccount = key
+        } else {
+            if kind == .transfer && key == toAccount { toAccount = account }
+            account = key
+        }
+    }
+
+    var canSave: Bool {
+        guard let summary, amount.value(digits: summary.digits) != nil else { return false }
+        return kind != .transfer || toAccount.map { $0 != account } == true
+    }
+
     func save() {
-        guard let summary, amount.value(digits: summary.digits) != nil else { return }
-        send(.save(WatchExpense(id: UUID(), amount: amount, currency: summary.currency, categoryID: selectedID)))
+        guard let summary, canSave else { return }
+        send(.save(WatchEntry(id: UUID(), kind: kind, amount: amount, currency: summary.currency,
+                              categoryID: kind == .transfer ? nil : selectedID, account: account,
+                              toAccount: kind == .transfer ? toAccount : nil)))
     }
 
     func finish() {
@@ -126,7 +172,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         saved = nil
         retry = nil
         issue = nil
-        openExpense = false
+        openEntry = false
         activate()
     }
 
@@ -146,7 +192,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
             switch request {
             case .save(let entry):
                 path = []
-                undoUntil = Date().addingTimeInterval(WatchExpense.undoInterval)
+                undoUntil = Date().addingTimeInterval(WatchEntry.undoInterval)
                 saved = entry
             case .undo: finish()
             case .refresh: break
@@ -178,14 +224,20 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 issue = "Currency changed. Enter the amount again."
                 return
             }
-            if let selectedID, !value.categories.contains(where: { $0.id == selectedID }) {
+            let categories = kind == .income ? value.incomeCategories : value.categories
+            if let selectedID, !categories.contains(where: { $0.id == selectedID }) {
                 self.selectedID = nil
+            }
+            // An account deleted on the phone meanwhile: back to Main, or no destination for a transfer.
+            if !value.accounts.contains(where: { $0.id == account }) { account = "main" }
+            if let toAccount, toAccount == account || !value.accounts.contains(where: { $0.id == toAccount }) {
+                self.toAccount = nil
             }
             if let saved, saved.currency != value.currency { self.saved = nil }
             summary = value
-            if openExpense {
-                openExpense = false
-                startExpense()
+            if openEntry {
+                openEntry = false
+                startEntry()
             }
         case .saved(let deadline):
             guard case .save(let expense) = request else { return }
@@ -236,8 +288,7 @@ private struct WatchRoot: View {
                 .disabled(model.pending != nil)
         } else if let summary = model.summary {
             NavigationStack(path: $model.path) {
-                TodayView(summary: summary, add: model.startExpense)
-                    .navigationTitle("Dime")
+                TodayView(summary: summary, add: model.startEntry)
                     .navigationDestination(for: WatchModel.Page.self) { page in
                         switch page {
                         case .amount:
@@ -246,6 +297,8 @@ private struct WatchRoot: View {
                             Review(model: model, summary: summary)
                         case .categories:
                             Categories(model: model, summary: summary)
+                        case .accounts(let destination):
+                            Accounts(model: model, summary: summary, destination: destination)
                         }
                     }
             }

@@ -1,12 +1,18 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
+/// White on black for the main action, grey for the one beside it. Both the same height.
 struct PrimaryButton: ButtonStyle {
+    var secondary = false
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(.black)
-            .frame(maxWidth: .infinity, minHeight: 42)
-            .background(.white, in: Capsule())
+            .foregroundStyle(secondary ? Color.white : Color.black)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(secondary ? Color(white: 0.2) : Color.white, in: Capsule())
             .opacity(configuration.isPressed ? 0.65 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
     }
@@ -18,8 +24,30 @@ private extension WatchSummary {
     }
 
     func category(_ id: UUID?) -> String {
-        guard let item = categories.first(where: { $0.id == id }) else { return "No Category" }
+        guard let item = (categories + incomeCategories).first(where: { $0.id == id }) else { return "No Category" }
         return "\(item.emoji)  \(item.name)"
+    }
+
+    func account(_ key: String?) -> Account? {
+        accounts.first { $0.id == key }
+    }
+
+    func categories(for kind: WatchKind) -> [Category] {
+        kind == .income ? incomeCategories : categories
+    }
+}
+
+/// An account's SF Symbol, or a wallet where this watchOS lacks the one picked on the phone.
+private struct AccountIcon: View {
+    let symbol: String?
+
+    var body: some View {
+        #if canImport(UIKit)
+        let name = symbol.flatMap { UIImage(systemName: $0) == nil ? nil : $0 } ?? "wallet.bifold"
+        #else
+        let name = symbol ?? "wallet.bifold"
+        #endif
+        Image(systemName: name).frame(width: 22)
     }
 }
 
@@ -57,7 +85,7 @@ struct TodayView: View {
             } else if summary.approximate {
                 Text("Estimated totals").font(.caption2).foregroundStyle(.secondary)
             }
-            Button(action: add) { Label("Expense", systemImage: "plus") }
+            Button(action: add) { Label("Add", systemImage: "plus") }
                 .buttonStyle(PrimaryButton())
         }
         .padding(.horizontal, 4)
@@ -82,26 +110,26 @@ private struct BudgetArc: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             GeometryReader { geometry in
-                let radius = min(geometry.size.width / 2 - 6, geometry.size.height - 7)
+                let radius = min(geometry.size.width / 2 - 7, geometry.size.height - 8)
                 let arc = Path { path in
-                    path.addArc(center: CGPoint(x: geometry.size.width / 2, y: radius + 5),
+                    path.addArc(center: CGPoint(x: geometry.size.width / 2, y: radius + 6),
                                 radius: radius, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
                 }
-                let stroke = StrokeStyle(lineWidth: 9, lineCap: .round)
+                let stroke = StrokeStyle(lineWidth: 11, lineCap: .round)
                 arc.stroke(.white.opacity(0.18), style: stroke)
                 arc.trimmedPath(from: 0, to: max(0, budget.spentShare))
                     .stroke(budget.remaining < 0 ? Color.orange : Color.white, style: stroke)
             }
             VStack(spacing: 0) {
                 Text(summary.money(abs(budget.remaining)))
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
-                    .frame(maxWidth: 105)
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .frame(maxWidth: 120)
                 Text(caption).font(.footnote).foregroundStyle(.secondary)
             }
             .lineLimit(1).minimumScaleFactor(0.45)
             .padding(.horizontal, 16)
         }
-        .frame(height: 82)
+        .frame(height: 98)
         .accessibilityElement(children: .combine)
     }
 }
@@ -128,57 +156,142 @@ private struct SpendingBar: View {
     }
 }
 
+/// Edge to edge: the system back button and a ✓ share the top row with the clock, so the keys get the rest.
 struct Keypad: View {
     @ObservedObject var model: WatchModel
     let summary: WatchSummary
 
     private var separator: String { Locale.current.decimalSeparator ?? "." }
 
+    private var symbol: String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = summary.currency
+        return formatter.currencySymbol ?? summary.currency
+    }
+
     var body: some View {
-        VStack(spacing: 3) {
-            HStack(spacing: 4) {
-                Text(summary.currency).font(.caption2).foregroundStyle(.secondary)
+        VStack(spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(symbol).font(.system(size: 17, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
                 Text(model.amount.text.isEmpty ? "0" : model.amount.text.replacingOccurrences(of: ".", with: separator))
-                    .font(.title3.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
-                    .frame(maxWidth: .infinity)
-                Button { model.amount.delete() } label: {
-                    Image(systemName: "delete.left").frame(width: 38, height: 32).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Delete")
+                    .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(model.amount.text.isEmpty ? .secondary : .primary)
             }
-            ForEach(0..<4) { row in
-                HStack(spacing: 3) {
-                    ForEach(0..<3) { column in
-                        key(row * 3 + column)
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity)
+            // Up into the empty middle of the top bar, under the clock, to give the keys that height.
+            .padding(.top, -14)
+            .accessibilityElement(children: .combine)
+            Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+                ForEach(0..<4) { row in
+                    GridRow {
+                        ForEach(0..<3) { column in key(row * 3 + column) }
                     }
                 }
             }
         }
         .padding(.horizontal, 2)
-        .navigationTitle("Amount")
+        // The bottom corner keys are bare glyphs, so the rounded screen corners can't clip a key's shape.
+        .ignoresSafeArea(edges: .bottom)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    model.path.append(.review)
+                } label: {
+                    Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.black)
+                }
+                .accessibilityLabel("Continue")
+                .disabled(model.amount.value(digits: summary.digits) == nil)
+            }
+        }
     }
 
     private func key(_ index: Int) -> some View {
-        let label = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "→"][index]
-        let next = index == 11
-        let disabled = next ? model.amount.value(digits: summary.digits) == nil : label == "." && summary.digits == 0
+        let label = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"][index]
+        let bare = label == "." || label == "⌫"
         return Button {
-            if next {
-                model.path.append(.review)
+            if label == "⌫" {
+                model.amount.delete()
             } else {
                 model.amount.enter(label, digits: summary.digits)
             }
         } label: {
-            Text(label == "." ? separator : label)
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
-                .foregroundStyle(next ? .black : .white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(next ? Color.white : Color(white: 0.16), in: Capsule())
+            Group {
+                if label == "⌫" {
+                    Image(systemName: "delete.left").font(.system(size: 20, weight: .semibold))
+                } else {
+                    Text(label == "." ? separator : label)
+                        .font(.system(size: label == "." ? 30 : 24, weight: .semibold, design: .rounded))
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(bare ? Color.clear : Color(white: 0.17), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(next ? "Review expense" : label == "." ? "Decimal separator" : label)
-        .disabled(disabled)
+        .accessibilityLabel(label == "⌫" ? "Delete" : label == "." ? "Decimal separator" : label)
+        .disabled(label == "." && summary.digits == 0)
+    }
+}
+
+/// Expense, Income or Transfer. Transfer only shows once there is a second account to move money to.
+private struct KindPicker: View {
+    @ObservedObject var model: WatchModel
+    let summary: WatchSummary
+
+    private var kinds: [WatchKind] {
+        summary.accounts.count > 1 ? WatchKind.allCases : [.expense, .income]
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(kinds, id: \.self) { kind in
+                let selected = model.kind == kind
+                Button { model.choose(kind) } label: {
+                    Text(title(kind))
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(selected ? Color.black : Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .background(selected ? Color.white : Color(white: 0.2), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func title(_ kind: WatchKind) -> String {
+        switch kind {
+        case .expense: return "Expense"
+        case .income: return "Income"
+        case .transfer: return "Transfer"
+        }
+    }
+}
+
+/// A row that opens a picker: a small caption over what's picked.
+private struct PickerRow<Icon: View>: View {
+    let caption: String
+    let title: String
+    @ViewBuilder let icon: Icon
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                icon
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(caption).font(.caption2).foregroundStyle(.secondary)
+                    Text(title).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 
@@ -187,29 +300,50 @@ struct Review: View {
     let summary: WatchSummary
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            content
-            ScrollView { content }
+        ScrollView {
+            VStack(spacing: 6) {
+                Text(summary.money(model.amount.value(digits: summary.digits) ?? 0))
+                    .font(.system(size: 38, weight: .bold, design: .rounded))
+                    .foregroundStyle(model.kind == .income ? Color.green : Color.white)
+                    .lineLimit(1).minimumScaleFactor(0.4)
+                KindPicker(model: model, summary: summary)
+                if model.kind == .transfer {
+                    accountRow("From", key: model.account, destination: false)
+                    accountRow("To", key: model.toAccount, destination: true)
+                } else {
+                    PickerRow(caption: "Category", title: categoryName, icon: { EmptyView() }) {
+                        model.path.append(.categories)
+                    }
+                    if summary.accounts.count > 1 {
+                        accountRow("Account", key: model.account, destination: false)
+                    }
+                }
+                Button(model.pending == nil ? "Save" : "Saving…", action: model.save)
+                    .buttonStyle(PrimaryButton())
+                    .disabled(!model.canSave)
+                    .padding(.top, 2)
+            }
         }
-        .navigationTitle("Expense")
+        // Save without scrolling past the pickers. The button below stays for the full width tap.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: model.save) {
+                    Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.black)
+                }
+                .accessibilityLabel("Save")
+                .disabled(!model.canSave || model.pending != nil)
+            }
+        }
     }
 
-    private var content: some View {
-        VStack(spacing: 7) {
-            Text(summary.money(model.amount.value(digits: summary.digits) ?? 0))
-                .font(.system(size: 38, weight: .bold, design: .rounded))
-                .lineLimit(1).minimumScaleFactor(0.4)
-            Button {
-                model.path.append(.categories)
-            } label: {
-                HStack {
-                    Text(summary.category(model.selectedID)).lineLimit(1).minimumScaleFactor(0.7)
-                    Spacer()
-                    Image(systemName: "chevron.down").font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            Button(model.pending == nil ? "Save" : "Saving…", action: model.save)
-                .buttonStyle(PrimaryButton())
+    private var categoryName: String {
+        summary.category(model.selectedID)
+    }
+
+    private func accountRow(_ caption: String, key: String?, destination: Bool) -> some View {
+        let account = summary.account(key)
+        return PickerRow(caption: caption, title: account?.name ?? "Choose", icon: { AccountIcon(symbol: account?.symbol) }) {
+            model.path.append(.accounts(destination: destination))
         }
     }
 }
@@ -220,7 +354,7 @@ struct Categories: View {
 
     var body: some View {
         List {
-            ForEach(summary.categories) { item in row(item.id) }
+            ForEach(summary.categories(for: model.kind)) { item in row(item.id) }
             row(nil)
         }
         .navigationTitle("Category")
@@ -240,10 +374,46 @@ struct Categories: View {
     }
 }
 
+struct Accounts: View {
+    @ObservedObject var model: WatchModel
+    let summary: WatchSummary
+    let destination: Bool
+
+    private var selected: String? { destination ? model.toAccount : model.account }
+
+    var body: some View {
+        List(summary.accounts) { account in
+            Button {
+                model.pick(account: account.id, destination: destination)
+                model.path.removeLast()
+            } label: {
+                HStack {
+                    AccountIcon(symbol: account.symbol)
+                    Text(account.name).lineLimit(1)
+                    Spacer()
+                    if account.id == selected { Image(systemName: "checkmark") }
+                }
+            }
+        }
+        .navigationTitle(destination ? "To" : model.kind == .transfer ? "From" : "Account")
+    }
+}
+
 struct SavedView: View {
     @ObservedObject var model: WatchModel
     let summary: WatchSummary
-    let expense: WatchExpense
+    let expense: WatchEntry
+
+    private var detail: String {
+        let from = summary.account(expense.account)?.name ?? ""
+        switch expense.kind {
+        case .transfer:
+            return "\(from) → \(summary.account(expense.toAccount)?.name ?? "")"
+        case .expense, .income:
+            let category = summary.category(expense.categoryID)
+            return summary.accounts.count > 1 ? "\(category) · \(from)" : category
+        }
+    }
 
     var body: some View {
         ViewThatFits(in: .vertical) {
@@ -255,12 +425,15 @@ struct SavedView: View {
     private var content: some View {
         VStack(spacing: 5) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 38))
-            Text("\(summary.money(expense.amount.value(digits: summary.digits) ?? 0)) saved")
-                .font(.headline).lineLimit(1).minimumScaleFactor(0.5)
-            Text(summary.category(expense.categoryID))
-                .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-            HStack {
+                .font(.system(size: 40))
+            Text(summary.money(expense.amount.value(digits: summary.digits) ?? 0))
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .foregroundStyle(expense.kind == .income ? Color.green : Color.white)
+                .lineLimit(1).minimumScaleFactor(0.5)
+            Text(detail)
+                .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            HStack(spacing: 6) {
                 TimelineView(.explicit([Date(), model.undoUntil].sorted())) { timeline in
                     if timeline.date < model.undoUntil {
                         Button {
@@ -268,6 +441,7 @@ struct SavedView: View {
                         } label: {
                             if model.pending == nil { Text("Undo") } else { ProgressView() }
                         }
+                        .buttonStyle(PrimaryButton(secondary: true))
                     }
                 }
                 Button("Done", action: model.finish).buttonStyle(PrimaryButton())

@@ -39,8 +39,11 @@ final class WatchTests: XCTestCase {
     }
 
     func testRequestRoundTrip() throws {
-        let expense = WatchExpense(id: UUID(), amount: amount("4.50"), currency: "USD", categoryID: UUID())
-        for request in [WatchRequest.refresh, .save(expense), .undo(expense)] {
+        let expense = WatchEntry(id: UUID(), kind: .expense, amount: amount("4.50"), currency: "USD",
+                                 categoryID: UUID(), account: "main", toAccount: nil)
+        let transfer = WatchEntry(id: UUID(), kind: .transfer, amount: amount("20"), currency: "USD",
+                                  categoryID: nil, account: "main", toAccount: UUID().uuidString)
+        for request in [WatchRequest.refresh, .save(expense), .undo(expense), .save(transfer)] {
             let encoded = try JSONEncoder().encode(request)
             XCTAssertEqual(try JSONDecoder().decode(WatchRequest.self, from: encoded), request)
         }
@@ -52,7 +55,10 @@ final class WatchTests: XCTestCase {
                                    segments: [.init(hex: "#279AF4", amount: 24)],
                                    budget: .init(period: 2, remaining: 146, spentShare: 0.51),
                                    categories: [.init(id: id, name: "Food", emoji: "🍔")],
-                                   suggestedID: id, approximate: false, missingRates: false)
+                                   incomeCategories: [.init(id: UUID(), name: "Salary", emoji: "💼")],
+                                   accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold")],
+                                   suggestedID: id, suggestedIncomeID: nil, suggestedAccount: "main",
+                                   approximate: false, missingRates: false)
         let data = try JSONEncoder().encode(WatchReply.summary(summary))
         XCTAssertEqual(try JSONDecoder().decode(WatchReply.self, from: data), .summary(summary))
     }
@@ -63,7 +69,8 @@ final class WatchTests: XCTestCase {
         let controller = DataController.shared
         await controller.waitForStoreOpen()
         let context = controller.container.viewContext
-        let entry = WatchExpense(id: UUID(), amount: amount("42"), currency: controller.mainCurrency, categoryID: nil)
+        let entry = WatchEntry(id: UUID(), kind: .expense, amount: amount("42"), currency: controller.mainCurrency,
+                               categoryID: nil, account: "main", toAccount: nil)
         let lookup: NSFetchRequest<dime.Transaction> = dime.Transaction.fetchRequest()
         lookup.predicate = NSPredicate(format: "id == %@", entry.id as CVarArg)
         defer {
@@ -94,8 +101,87 @@ final class WatchTests: XCTestCase {
     func testStaleCategoryDoesNotSave() async {
         let controller = DataController.shared
         await controller.waitForStoreOpen()
-        let entry = WatchExpense(id: UUID(), amount: amount("42"), currency: controller.mainCurrency, categoryID: UUID())
+        let entry = WatchEntry(id: UUID(), kind: .expense, amount: amount("42"), currency: controller.mainCurrency,
+                               categoryID: UUID(), account: "main", toAccount: nil)
         XCTAssertEqual(controller.watchReply(to: .save(entry)), .changed)
+        let gone = WatchEntry(id: UUID(), kind: .income, amount: amount("42"), currency: controller.mainCurrency,
+                              categoryID: nil, account: UUID().uuidString, toAccount: nil)
+        XCTAssertEqual(controller.watchReply(to: .save(gone)), .changed)
+    }
+
+    @MainActor
+    func testIncomeGoesIntoChosenAccount() async throws {
+        let controller = DataController.shared
+        await controller.waitForStoreOpen()
+        let context = controller.container.viewContext
+        let card = Account(context: context)
+        card.id = UUID()
+        card.name = "Watch test card"
+        try context.save()
+        let entry = WatchEntry(id: UUID(), kind: .income, amount: amount("12.5"), currency: controller.mainCurrency,
+                               categoryID: nil, account: card.key, toAccount: nil)
+        let lookup: NSFetchRequest<dime.Transaction> = dime.Transaction.fetchRequest()
+        lookup.predicate = NSPredicate(format: "id == %@", entry.id as CVarArg)
+        defer {
+            for record in (try? context.fetch(lookup)) ?? [] { context.delete(record) }
+            context.delete(card)
+            controller.save()
+        }
+
+        guard case .saved = controller.watchReply(to: .save(entry)) else { return XCTFail("Expected a saved income") }
+        let saved = try XCTUnwrap(context.fetch(lookup).first)
+        XCTAssertTrue(saved.income)
+        XCTAssertFalse(saved.isTransfer)
+        XCTAssertEqual(saved.account, card)
+        XCTAssertEqual(saved.amount, 12.5)
+        XCTAssertEqual(controller.watchReply(to: .undo(entry)), .undone)
+        XCTAssertEqual(try context.count(for: lookup), 0)
+    }
+
+    @MainActor
+    func testTransferSavesBothLegsAndUndoesBoth() async throws {
+        let controller = DataController.shared
+        await controller.waitForStoreOpen()
+        let context = controller.container.viewContext
+        let savings = Account(context: context)
+        savings.id = UUID()
+        savings.name = "Watch test savings"
+        try context.save()
+        let entry = WatchEntry(id: UUID(), kind: .transfer, amount: amount("30"), currency: controller.mainCurrency,
+                               categoryID: nil, account: MainAccount.key, toAccount: savings.key)
+        let lookup: NSFetchRequest<dime.Transaction> = dime.Transaction.fetchRequest()
+        lookup.predicate = NSPredicate(format: "id == %@", entry.id as CVarArg)
+        var transferID: UUID?
+        defer {
+            if let transferID {
+                let legs: NSFetchRequest<dime.Transaction> = dime.Transaction.fetchRequest()
+                legs.predicate = NSPredicate(format: "transferID == %@", transferID as CVarArg)
+                for record in (try? context.fetch(legs)) ?? [] { context.delete(record) }
+            }
+            context.delete(savings)
+            controller.save()
+        }
+
+        let sameAccount = WatchEntry(id: UUID(), kind: .transfer, amount: amount("30"), currency: controller.mainCurrency,
+                                     categoryID: nil, account: savings.key, toAccount: savings.key)
+        XCTAssertEqual(controller.watchReply(to: .save(sameAccount)), .changed)
+
+        let first = controller.watchReply(to: .save(entry))
+        guard case .saved = first else { return XCTFail("Expected a saved transfer") }
+        XCTAssertEqual(controller.watchReply(to: .save(entry)), first)
+        let outgoing = try XCTUnwrap(context.fetch(lookup).first)
+        transferID = outgoing.transferID
+        XCTAssertFalse(outgoing.income)
+        XCTAssertNil(outgoing.account)
+        let incoming = try XCTUnwrap(outgoing.transferCounterpart)
+        XCTAssertTrue(incoming.income)
+        XCTAssertEqual(incoming.account, savings)
+        XCTAssertEqual(incoming.amount, 30)
+
+        XCTAssertEqual(controller.watchReply(to: .undo(entry)), .undone)
+        let legs: NSFetchRequest<dime.Transaction> = dime.Transaction.fetchRequest()
+        legs.predicate = NSPredicate(format: "transferID == %@", try XCTUnwrap(transferID) as CVarArg)
+        XCTAssertEqual(try context.count(for: legs), 0)
     }
     #endif
 }
