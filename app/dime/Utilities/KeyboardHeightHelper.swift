@@ -99,6 +99,13 @@ final class KeyboardHeightCache {
             .bounds.size
     }
 
+    /// Whether a sheet this wide floats as a card over the page, as on iPad, rather than rising from the bottom edge.
+    /// The keyboard then comes up apart from the sheet instead of over its bottom, so there's no pad for it to cover.
+    static func sheetFloats(width: CGFloat) -> Bool {
+        guard UIDevice.current.userInterfaceIdiom == .pad, let window = windowSize else { return false }
+        return width < window.width - 40
+    }
+
     private static func noteKeyboardKey(for size: CGSize) -> String {
         "noteKeyboard.\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
     }
@@ -173,5 +180,17 @@ struct KeyboardAwareModifier: ViewModifier {
 extension View {
     func keyboardAwareHeight(showToolbar: Bool) -> some View {
         ModifiedContent(content: self, modifier: KeyboardAwareModifier(showToolbar: showToolbar))
+    }
+
+    /// The number pad's height: the keyboard's, so the note's keyboard covers it exactly, or in a floating sheet, the
+    /// room the sheet has left, up to a comfortable size.
+    @ViewBuilder
+    func numberPadHeight(fillsSheet: Bool, showToolbar: Bool) -> some View {
+        if fillsSheet {
+            frame(maxHeight: 400)
+                .layoutPriority(1)
+        } else {
+            keyboardAwareHeight(showToolbar: showToolbar)
+        }
     }
 }
