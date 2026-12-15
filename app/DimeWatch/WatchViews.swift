@@ -180,6 +180,8 @@ struct Keypad: View {
             }
             .lineLimit(1).minimumScaleFactor(0.5)
             .frame(maxWidth: .infinity)
+            // Up into the empty middle of the top bar, under the clock, to give the keys that height.
+            .padding(.top, -14)
             .accessibilityElement(children: .combine)
             Grid(horizontalSpacing: 4, verticalSpacing: 4) {
                 ForEach(0..<4) { row in
@@ -197,7 +199,7 @@ struct Keypad: View {
                 Button {
                     model.path.append(.review)
                 } label: {
-                    Image(systemName: "checkmark").fontWeight(.bold)
+                    Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.black)
                 }
                 .accessibilityLabel("Continue")
                 .disabled(model.amount.value(digits: summary.digits) == nil)
@@ -259,6 +261,7 @@ private struct KindPicker: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .padding(.horizontal, 4)
     }
 
     private func title(_ kind: WatchKind) -> String {
@@ -319,6 +322,16 @@ struct Review: View {
                     .buttonStyle(PrimaryButton())
                     .disabled(!model.canSave)
                     .padding(.top, 2)
+            }
+        }
+        // Save without scrolling past the pickers. The button below stays for the full width tap.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: model.save) {
+                    Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.black)
+                }
+                .accessibilityLabel("Save")
+                .disabled(!model.canSave || model.pending != nil)
             }
         }
     }
