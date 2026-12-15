@@ -16,7 +16,10 @@ a flicker a screenshot misses (see video_frames.swift). `@uitest <test>` records
 sheets of its last bursts, and a full-size still for each `UITEST still <name> <unix time>` line the test prints,
 as <name>-<still name>.png (see video_stills.swift). Lines starting with # are ignored.
 
-Shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
+A line such as `1-watch: @watch budget` captures the Watch companion on a watchOS simulator
+using its debug preview data. Watch shots can be mixed with phone shots.
+
+Other shots are taken on the first iPhone simulator, usually the iPhone Duo. A line `@also-iphone` takes every
 shot a second time on a regular iPhone (SIM_OTHER_UDID), saved as `<name>-iphone.png`, to check a change
 doesn't affect other devices. A line `@iphone-only` takes them on the regular iPhone alone, under their own names.
 A line `@also-ipad` takes every shot again on an iPad (SIM_IPAD_UDID), in portrait, saved as `<name>-ipad.png`.
@@ -33,6 +36,7 @@ never through a shell.
 """
 
 import glob
+import json
 import os
 import re
 import shlex
@@ -225,6 +229,43 @@ def requested_shots(body):
     return shots
 
 
+def watch_device():
+    devices = json.loads(simctl("list", "devices", "available", "--json").stdout)["devices"]
+    watches = []
+    for runtime, entries in devices.items():
+        version = re.search(r"\.watchOS-(\d+)-(\d+)", runtime)
+        if version and int(version[1]) >= 10:
+            for device in entries:
+                watches.append((int(version[1]), int(version[2]), "46mm" in device["name"], device["udid"]))
+    return max(watches)[-1] if watches else None
+
+
+def watch_shots(app, shots, out):
+    """Use the watch product embedded in the iOS simulator build, without pairing or real data."""
+    simctl("shutdown", "all", check=False)
+    device = watch_device()
+    if not device:
+        print("Installing the watchOS simulator runtime", flush=True)
+        subprocess.run(["xcodebuild", "-downloadPlatform", "watchOS"], check=True, timeout=900)
+        device = watch_device()
+    if not device or not boot(device):
+        raise RuntimeError("No usable watchOS simulator")
+    watch_app = os.path.join(app, "Watch", "DimeWatch.app")
+    if not os.path.isdir(watch_app):
+        watch_app = os.path.join(os.path.dirname(os.path.dirname(app)), "Debug-watchsimulator", "DimeWatch.app")
+    print(f"Installing {watch_app} on {device}", flush=True)
+    simctl("install", device, watch_app)
+    bundle = "com.rafaelsoh.dime.watchkitapp"
+    for name, args in shots:
+        simctl("terminate", device, bundle, check=False)
+        simctl("launch", device, bundle, "-watchPreview", *args[1:])
+        time.sleep(LAUNCH_WAIT)
+        path = os.path.join(out, f"{name}.png")
+        snap(device, path)
+        print(f"Took {name} ({os.path.getsize(path)} bytes)", flush=True)
+    simctl("shutdown", device, check=False)
+
+
 def main():
     app, out = sys.argv[1], sys.argv[2]
     udid, bundle = os.environ["SIM_UDID"], os.environ["BUNDLE_ID"]
@@ -235,6 +276,12 @@ def main():
         return
 
     os.makedirs(out, exist_ok=True)
+    watch = [(name, args) for name, args in shots if args[:1] == ["@watch"]]
+    if watch:
+        watch_shots(app, watch, out)
+        shots = [(name, args) for name, args in shots if args[:1] != ["@watch"]]
+        if not shots:
+            return
     devices = [(udid, "")]
     body = os.environ.get("PR_BODY", "")
     if re.search(r"^[ \t]*@iphone-only[ \t]*\r?$", body, re.M):

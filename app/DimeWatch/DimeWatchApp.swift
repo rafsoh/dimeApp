@@ -4,7 +4,15 @@ import WatchKit
 
 @main
 struct DimeWatchApp: App {
-    @StateObject private var model = WatchModel()
+    @StateObject private var model: WatchModel = {
+        #if DEBUG && targetEnvironment(simulator)
+        let args = ProcessInfo.processInfo.arguments
+        if let index = args.firstIndex(of: "-watchPreview"), index + 1 < args.count {
+            return WatchModel.preview(screen: args[index + 1])
+        }
+        #endif
+        return WatchModel()
+    }()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -44,18 +52,25 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     #if DEBUG
     private var isPreview = false
 
-    static func preview(budget: Bool) -> WatchModel {
+    static func preview(screen: String) -> WatchModel {
         let model = WatchModel()
         model.isPreview = true
         let food = UUID()
         model.summary = WatchSummary(
             currency: "USD", digits: 2, spent: 24, count: 3,
             segments: [.init(hex: "#279AF4", amount: 12), .init(hex: "#EC7A58", amount: 7), .init(hex: "#F3BF56", amount: 5)],
-            budget: budget ? .init(period: 2, remaining: 146, spentShare: 0.51) : nil,
+            budget: screen != "today" ? .init(period: 2, remaining: 146, spentShare: 0.51) : nil,
             categories: [.init(id: food, name: "Food", emoji: "🍔"), .init(id: UUID(), name: "Transport", emoji: "🚆"),
                          .init(id: UUID(), name: "Groceries", emoji: "🛒")],
             suggestedID: food, approximate: false, missingRates: false
         )
+        if ["amount", "review", "categories", "saved"].contains(screen) {
+            model.startExpense()
+            for key in "4.50" { model.amount.enter(String(key), digits: 2) }
+            if screen != "amount" { model.path.append(.review) }
+            if screen == "categories" { model.path.append(.categories) }
+            if screen == "saved" { model.save() }
+        }
         return model
     }
     #endif
@@ -243,10 +258,10 @@ private struct WatchRoot: View {
 
 #if DEBUG
 #Preview("Weekly budget") {
-    WatchRoot(model: .preview(budget: true)).tint(.white).fontDesign(.rounded)
+    WatchRoot(model: .preview(screen: "budget")).tint(.white).fontDesign(.rounded)
 }
 
 #Preview("Daily spending") {
-    WatchRoot(model: .preview(budget: false)).tint(.white).fontDesign(.rounded)
+    WatchRoot(model: .preview(screen: "today")).tint(.white).fontDesign(.rounded)
 }
 #endif
