@@ -48,6 +48,7 @@ struct dimeApp: App {
         DataController.isProtectedDataAvailable = { UIApplication.shared.isProtectedDataAvailable }
 
         let dataController = DataController.shared
+        WatchBridge.shared.start()
 //        let dataController = DataController()
         let unlockManager = UnlockManager(dataController: dataController)
 

@@ -34,6 +34,14 @@ Dime is a 100% free, open-source personal finance tracker built with iOS design 
 - A gorgeous night theme for dark mode fanatics.
 - Informative home and lock screen widgets keep you updated at a glance.
 
+## Apple Watch
+
+The companion targets watchOS 10 and later. For a walkthrough without a paired phone, select the **DimeWatch** scheme and open the interactive previews in [DimeWatchApp.swift](app/DimeWatch/DimeWatchApp.swift). Both previews use sample data.
+
+To test with real data, run **dime** on the paired iPhone first, then **DimeWatch** on the watch. The phone must be reachable. If App Lock is enabled, keep Dime open and unlocked on the phone. The circular **New expense** complication opens the keypad.
+
+Expenses use the Main account and main currency. The watch waits for the phone to confirm each save. If a reply is lost, **Retry** reuses the transaction ID. **Undo** is available for five minutes on the confirmation screen.
+
 ## How to help
 
 - Please feel free to raise [issues](https://github.com/rafsoh/dimeApp/issues) for any inquiries, suggestions for improvements, or bugs you encounter.
