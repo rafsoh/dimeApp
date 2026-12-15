@@ -105,7 +105,7 @@ struct BrandNewBudgetView: View {
     /// its bottom like the other pickers. The last keyboard's height, used before, could be taller than the pad and left
     /// it floating with extra space above and below.
     var editorHeight: CGFloat {
-        CGFloat(KeyboardHeightCache.padHeight(fallback: savedKeyboardHeight))
+        KeyboardHeightCache.editorPadHeight(fallback: savedKeyboardHeight)
     }
 
     /// Small phones open the yearly calendar in a sheet instead of inline.
@@ -167,7 +167,7 @@ struct BrandNewBudgetView: View {
         #if DEBUG
         .onAppear {
             // Accounts screenshots, removed before merging: `-accountsBudget picker` opens the accounts editor,
-            // `categories` the category editor.
+            // `categories` the category editor, `amount` the number pad.
             let arguments = ProcessInfo.processInfo.arguments
             guard let index = arguments.firstIndex(of: "-accountsBudget"), index + 1 < arguments.count else { return }
 
@@ -177,6 +177,8 @@ struct BrandNewBudgetView: View {
                 opened = .accounts
             case "categories":
                 opened = .category
+            case "amount":
+                opened = .amount
             default:
                 opened = nil
             }

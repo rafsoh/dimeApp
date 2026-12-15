@@ -322,7 +322,7 @@ struct TransactionView: View {
         sideBarNavigation {
             GeometryReader { proxy in
                 let sideOcclusion = proxy.sideOcclusionInsets
-                let floats = KeyboardHeightCache.sheetFloats(width: proxy.size.width)
+                let floats = KeyboardHeightCache.sheetsFloat
 
                 VStack(spacing: 8) {
                     // income/expense picker

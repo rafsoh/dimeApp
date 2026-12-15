@@ -233,7 +233,7 @@ struct BudgetView: View {
                     }
                 case "edit", "picker":
                     toEditMain = mainBudget.first
-                case "new", "categories":
+                case "new", "categories", "amount":
                     newBudget = true
                 default:
                     break
