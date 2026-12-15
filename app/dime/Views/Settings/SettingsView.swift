@@ -667,10 +667,22 @@ struct SettingsView: View {
     let allScenes = UIApplication.shared.connectedScenes
     let scene = allScenes.first { $0.activationState == .foregroundActive }
 
-    if let windowScene = scene as? UIWindowScene {
-      windowScene.keyWindow?.rootViewController?.present(
-        activityView, animated: true, completion: nil)
+    guard let windowScene = scene as? UIWindowScene,
+          var presenter = windowScene.keyWindow?.rootViewController
+    else { return }
+    while let presented = presenter.presentedViewController, !presented.isBeingDismissed {
+      presenter = presented
     }
+
+    // On iPad the share sheet is a popover, and UIKit throws if it has nowhere
+    // to point (DIME-IOS-7W). Centre it in the presenting view with no arrow.
+    if let popover = activityView.popoverPresentationController {
+      popover.sourceView = presenter.view
+      popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
+      popover.permittedArrowDirections = []
+    }
+
+    presenter.present(activityView, animated: true, completion: nil)
   }
 
 }
