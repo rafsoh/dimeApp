@@ -49,7 +49,10 @@ final class IPadSheetUITests: XCTestCase {
         let zero = app.buttons["0"].firstMatch
         guard zero.waitForExistence(timeout: 30) else {
             // What was on screen instead, for reading the failure from the log.
-            print("UITEST \(name) without a pad: \(app.debugDescription)")
+            // One UITEST line per element: the screenshot step only keeps lines that start that way.
+            for line in app.debugDescription.split(separator: "\n") {
+                print("UITEST \(name) without a pad: \(line)")
+            }
             XCTFail("\(name): the number pad didn't open")
             return
         }
