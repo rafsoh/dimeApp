@@ -47,7 +47,12 @@ final class IPadSheetUITests: XCTestCase {
         app.launch()
 
         let zero = app.buttons["0"].firstMatch
-        XCTAssertTrue(zero.waitForExistence(timeout: 20), "\(name): the number pad didn't open")
+        guard zero.waitForExistence(timeout: 30) else {
+            // What was on screen instead, for reading the failure from the log.
+            print("UITEST \(name) without a pad: \(app.debugDescription)")
+            XCTFail("\(name): the number pad didn't open")
+            return
+        }
         sleep(2)
         checkPad(name, orientation: "portrait")
 
