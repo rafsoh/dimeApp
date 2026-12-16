@@ -36,7 +36,6 @@ struct GetInsightsIntent: AppIntent {
         let dataController = DataController.shared
         // Without a store every total would read as zero.
         try await dataController.requireLoadedStore()
-//        let dataController = DataController()
 
         let categories: [Category]
         let optionalIncome: Bool?

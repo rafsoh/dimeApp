@@ -55,6 +55,9 @@ jobs:
       - name: Check localizations
         run: python3 tools/check_localizations.py
 
+      - name: Check for a second data store
+        run: python3 tools/check_data_controller.py
+
       - name: Select newest Xcode
         # Use the newest stable Xcode on the image.
         run: |

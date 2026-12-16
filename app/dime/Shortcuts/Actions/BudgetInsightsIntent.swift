@@ -28,8 +28,6 @@ struct BudgetIntent: AppIntent {
             throw $budget.needsValueError()
         }
 
-//        let dataController = DataController()
-
         let dataController = DataController.shared
         // Without a store every total would read as zero.
         try await dataController.requireLoadedStore()

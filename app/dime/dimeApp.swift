@@ -48,7 +48,6 @@ struct dimeApp: App {
         DataController.isProtectedDataAvailable = { UIApplication.shared.isProtectedDataAvailable }
 
         let dataController = DataController.shared
-//        let dataController = DataController()
         let unlockManager = UnlockManager(dataController: dataController)
 
         _dataController = StateObject(wrappedValue: dataController)
