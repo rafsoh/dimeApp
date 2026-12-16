@@ -32,7 +32,8 @@ final class IPadSheetUITests: XCTestCase {
     }
 
     func testBudgetSheet() {
-        check("budget", ["-accountsBudget", "amount"])
+        // The Plan page reopens on the section it last showed, so ask for budgets: the goal sheet's shots leave it on goals.
+        check("budget", ["-planSection", "budgets", "-accountsBudget", "amount"])
     }
 
     func testGoalSheet() {
