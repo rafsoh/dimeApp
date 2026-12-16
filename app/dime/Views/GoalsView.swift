@@ -827,7 +827,7 @@ struct SavingsEditorView: View {
     /// its bottom like the other pickers. The last keyboard's height, used before, could be taller than the pad and left
     /// it floating with extra space above and below.
     var editorHeight: CGFloat {
-        CGFloat(KeyboardHeightCache.padHeight(fallback: savedKeyboardHeight))
+        KeyboardHeightCache.editorPadHeight(fallback: savedKeyboardHeight)
     }
 
     /// Small phones open the deadline's calendar in a sheet instead of inline, like the budget editor's start date.

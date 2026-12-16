@@ -513,7 +513,8 @@ struct TransactionDetailPage: View {
 }
 
 #if DEBUG
-/// `-selectNewestTransaction` shows the newest transaction on the side page beside the log, for screenshots.
+/// `-selectNewestTransaction` shows the newest transaction on the side page beside the log, and
+/// `-editNewestTransaction` opens it in the edit sheet too, for screenshots.
 private struct SelectNewestForScreenshots: ViewModifier {
     let newest: Transaction?
     @EnvironmentObject var transactionManager: OverallTransactionManager
@@ -521,10 +522,17 @@ private struct SelectNewestForScreenshots: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
-                guard ProcessInfo.processInfo.arguments.contains("-selectNewestTransaction") else { return }
+                let arguments = ProcessInfo.processInfo.arguments
+                let edits = arguments.contains("-editNewestTransaction")
+                guard edits || arguments.contains("-selectNewestTransaction") else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     if transactionManager.selected == nil {
                         transactionManager.selected = newest
+                    }
+                    if edits {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            transactionManager.toEdit = newest
+                        }
                     }
                 }
             }

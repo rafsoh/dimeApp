@@ -99,6 +99,26 @@ final class KeyboardHeightCache {
             .bounds.size
     }
 
+    /// Whether sheets float as a card over the page, as on an iPad in a regular-width window, rather than rising from
+    /// the bottom edge. The keyboard then comes up apart from the sheet instead of over its bottom, so a number pad
+    /// has no keyboard to line up with and is sized to the sheet instead.
+    static var sheetsFloat: Bool {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return false }
+        let window = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
+        return window?.traitCollection.horizontalSizeClass == .regular
+    }
+
+    /// The height of a number pad in a bottom editor, such as a goal's or a budget's, when sheets float: the keyboard's
+    /// height, which on iPad is most of the sheet, would leave little room for the page above it.
+    static let floatingEditorPadHeight: CGFloat = 340
+
+    /// A bottom editor's number pad height: the note keyboard's, or a fixed one when sheets float.
+    static func editorPadHeight(fallback: Double) -> CGFloat {
+        sheetsFloat ? floatingEditorPadHeight : CGFloat(padHeight(fallback: fallback))
+    }
+
     private static func noteKeyboardKey(for size: CGSize) -> String {
         "noteKeyboard.\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
     }
@@ -173,5 +193,17 @@ struct KeyboardAwareModifier: ViewModifier {
 extension View {
     func keyboardAwareHeight(showToolbar: Bool) -> some View {
         ModifiedContent(content: self, modifier: KeyboardAwareModifier(showToolbar: showToolbar))
+    }
+
+    /// The number pad's height: the keyboard's, so the note's keyboard covers it exactly, or when sheets float, the
+    /// room it's given, up to a comfortable size.
+    @ViewBuilder
+    func numberPadHeight(fillsSheet: Bool, showToolbar: Bool) -> some View {
+        if fillsSheet {
+            frame(maxHeight: 400)
+                .layoutPriority(1)
+        } else {
+            keyboardAwareHeight(showToolbar: showToolbar)
+        }
     }
 }
