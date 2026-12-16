@@ -3,6 +3,13 @@ import SwiftUI
 import UIKit
 #endif
 
+/// One shape for every control in the logging flow: keys, pickers, the type selector and buttons.
+enum Tile {
+    static let radius: CGFloat = 14
+    static let fill = Color(white: 0.17)
+    static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
+}
+
 /// White on black for the main action, grey for the one beside it. Both the same height.
 struct PrimaryButton: ButtonStyle {
     var secondary = false
@@ -12,7 +19,7 @@ struct PrimaryButton: ButtonStyle {
             .font(.headline)
             .foregroundStyle(secondary ? Color.white : Color.black)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(secondary ? Color(white: 0.2) : Color.white, in: Capsule())
+            .background(secondary ? Tile.fill : Color.white, in: Tile.shape)
             .opacity(configuration.isPressed ? 0.65 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
     }
@@ -28,6 +35,10 @@ private extension WatchSummary {
         return "\(item.emoji)  \(item.name)"
     }
 
+    func categoryItem(_ id: UUID?) -> Category? {
+        (categories + incomeCategories).first { $0.id == id }
+    }
+
     func account(_ key: String?) -> Account? {
         accounts.first { $0.id == key }
     }
@@ -37,17 +48,30 @@ private extension WatchSummary {
     }
 }
 
-/// An account's SF Symbol, or a wallet where this watchOS lacks the one picked on the phone.
-private struct AccountIcon: View {
-    let symbol: String?
+/// The same leading slot for a category's emoji and an account's symbol, so rows line up whichever they show.
+private struct RowIcon: View {
+    var emoji: String?
+    var symbol: String?
 
     var body: some View {
+        Group {
+            if let emoji, !emoji.isEmpty {
+                Text(emoji).font(.system(size: 19))
+            } else {
+                Image(systemName: resolvedSymbol).font(.system(size: 16, weight: .medium))
+            }
+        }
+        .frame(width: 26, height: 26)
+    }
+
+    /// An account's SF Symbol, or a wallet where this watchOS lacks the one picked on the phone. A tag for no category.
+    private var resolvedSymbol: String {
+        guard let symbol else { return "tag" }
         #if canImport(UIKit)
-        let name = symbol.flatMap { UIImage(systemName: $0) == nil ? nil : $0 } ?? "wallet.bifold"
+        return UIImage(systemName: symbol) == nil ? "wallet.bifold" : symbol
         #else
-        let name = symbol ?? "wallet.bifold"
+        return symbol
         #endif
-        Image(systemName: name).frame(width: 22)
     }
 }
 
@@ -227,7 +251,7 @@ struct Keypad: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(bare ? Color.clear : Color(white: 0.17), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .background(bare ? Color.clear : Tile.fill, in: Tile.shape)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -254,8 +278,8 @@ private struct KindPicker: View {
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(selected ? Color.black : Color.white)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .background(selected ? Color.white : Color(white: 0.2), in: Capsule())
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background(selected ? Color.white : Tile.fill, in: Tile.shape)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
@@ -284,14 +308,21 @@ private struct PickerRow<Icon: View>: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 icon
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(caption).font(.caption2).foregroundStyle(.secondary)
-                    Text(title).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(title).font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+            .background(Tile.fill, in: Tile.shape)
+            .contentShape(Tile.shape)
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -311,7 +342,9 @@ struct Review: View {
                     accountRow("From", key: model.account, destination: false)
                     accountRow("To", key: model.toAccount, destination: true)
                 } else {
-                    PickerRow(caption: "Category", title: categoryName, icon: { EmptyView() }) {
+                    let category = summary.categoryItem(model.selectedID)
+                    PickerRow(caption: "Category", title: category?.name ?? "No Category",
+                              icon: { RowIcon(emoji: category?.emoji) }) {
                         model.path.append(.categories)
                     }
                     if summary.accounts.count > 1 {
@@ -336,13 +369,9 @@ struct Review: View {
         }
     }
 
-    private var categoryName: String {
-        summary.category(model.selectedID)
-    }
-
     private func accountRow(_ caption: String, key: String?, destination: Bool) -> some View {
         let account = summary.account(key)
-        return PickerRow(caption: caption, title: account?.name ?? "Choose", icon: { AccountIcon(symbol: account?.symbol) }) {
+        return PickerRow(caption: caption, title: account?.name ?? "Choose", icon: { RowIcon(symbol: account?.symbol ?? "wallet.bifold") }) {
             model.path.append(.accounts(destination: destination))
         }
     }
@@ -365,8 +394,10 @@ struct Categories: View {
             model.selectedID = id
             model.path.removeLast()
         } label: {
-            HStack {
-                Text(summary.category(id))
+            let category = summary.categoryItem(id)
+            HStack(spacing: 8) {
+                RowIcon(emoji: category?.emoji)
+                Text(category?.name ?? "No Category").lineLimit(1)
                 Spacer()
                 if id == model.selectedID { Image(systemName: "checkmark") }
             }
@@ -387,8 +418,8 @@ struct Accounts: View {
                 model.pick(account: account.id, destination: destination)
                 model.path.removeLast()
             } label: {
-                HStack {
-                    AccountIcon(symbol: account.symbol)
+                HStack(spacing: 8) {
+                    RowIcon(symbol: account.symbol)
                     Text(account.name).lineLimit(1)
                     Spacer()
                     if account.id == selected { Image(systemName: "checkmark") }
