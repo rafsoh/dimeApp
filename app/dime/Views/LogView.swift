@@ -505,7 +505,7 @@ struct NumberView: AnimatableModifier {
                 Text(verbatim: sign + layout.prefix)
                     .foregroundColor(Color.SubtitleText) +
 
-                Text("\(number, specifier: showCents && hasCents ? "%.2f" : "%.0f")")
+                Text(verbatim: number.formatted(.number.precision(.fractionLength(showCents && hasCents ? 2 : 0))))
                     .foregroundColor(Color.PrimaryText) +
 
                 Text(verbatim: layout.suffix)
@@ -777,22 +777,9 @@ struct LogInsightsView: View {
 
             if totalSpent != 0 && totalIncome != 0 && displayType == 1 {
                 HStack {
-//                    if showCents {
-//                        Text("+\(totalIncome, specifier: "%.2f")")
-//                            .font(.app(size: 18, weight: .medium))
-//                            .foregroundColor(Color.IncomeGreen)
-//                            .lineLimit(1)
-//                    } else {
-//                        Text("+\(Int(floor(totalIncome)))")
-//                            .font(.app(size: 18, weight: .medium))
-//                            .foregroundColor(Color.IncomeGreen)
-//                            .lineLimit(1)
-//                    }
-
                     Text("+\(formatNumber(showCents: showCents, number: totalIncome))")
                         .font(.app(.title2, weight: .medium))
                         .minimumScaleFactor(0.5)
-//                        .font(.app(size: 18, weight: .medium))
                         .foregroundColor(Color.IncomeGreen)
                         .lineLimit(1)
 
@@ -804,21 +791,8 @@ struct LogInsightsView: View {
                     Text("-\(formatNumber(showCents: showCents, number: totalSpent))")
                         .font(.app(.title2, weight: .medium))
                         .minimumScaleFactor(0.5)
-//                        .font(.app(size: 18, weight: .medium))
                         .foregroundColor(Color.AlertRed)
                         .lineLimit(1)
-
-//                    if showCents {
-//                        Text("-\(totalSpent, specifier: "%.2f")")
-//                            .font(.app(size: 18, weight: .medium))
-//                            .foregroundColor(Color.AlertRed)
-//                            .lineLimit(1)
-//                    } else {
-//                        Text("-\(Int(floor(totalSpent)))")
-//                            .font(.app(size: 18, weight: .medium))
-//                            .foregroundColor(Color.AlertRed)
-//                            .lineLimit(1)
-//                    }
                 }
                 .padding(.bottom, 13)
             }
