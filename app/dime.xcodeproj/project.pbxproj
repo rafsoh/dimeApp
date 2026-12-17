@@ -278,6 +278,16 @@
 		A11F091500000000000000FF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A11F09150000000000000000 /* InfoPlist.strings */; };
 		E6D1A0012F40000100C0FFEE /* DeleteTransactionSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */; };
 		A1B2C3D4E5F60718293A4B5F /* ReorderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */; };
+		3CF230EDD9CA12B1509BD898 /* DimeWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B03E3B72859C60F144FE7D4 /* DimeWatchApp.swift */; };
+		2615C66A262F808383D5D189 /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82FDDCD8FDB2FA843C569642 /* WatchModels.swift */; };
+		F48BE4AFD2D7D7B39F291DD3 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4771830939EEF839CF47E6DF /* WatchViews.swift */; };
+		529B3CD51F151BC9C96C3BF1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E763FD1DCFF033686EE20492 /* Assets.xcassets */; };
+		7F1B11C714D6FD21251BA0A1 /* DimeWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 6222839873FB562AB09D75A0 /* DimeWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		141AD6F5F73BE9F85102578D /* WatchExpenseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FBF854E6A71B730DA55AB0A /* WatchExpenseWidget.swift */; };
+		71A86D91A31999E87FB1042E /* WatchExpense.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C3103E2CDF4FD8EF87BBD91E /* WatchExpense.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BF0E60D919B6FBD8808E25B7 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07314ADDEDBA4A27327F5D39 /* WatchBridge.swift */; };
+		4C545BBCAD13DF3D8244FBA1 /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82FDDCD8FDB2FA843C569642 /* WatchModels.swift */; };
+		03EA8D1FF5F5811FBC455733 /* WatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4555284479126E61093D049D /* WatchTests.swift */; };
 		C0FFEE0A1B2C3D4E5F600002 /* IPadSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */; };
 /* End PBXBuildFile section */
 
@@ -317,6 +327,20 @@
 			remoteGlobalIDString = 5327D282287C697400F76ADF;
 			remoteInfo = dime;
 		};
+		AB4D07BB60D8377FEE56B06D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5327D27B287C697400F76ADF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 630B755AE9930D6D26612AD6;
+			remoteInfo = DimeWatch;
+		};
+		24CD169BA630FD473A9C3ADF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5327D27B287C697400F76ADF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1C2964B6249E066EC2B906BA;
+			remoteInfo = WatchExpense;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -341,6 +365,28 @@
 			files = (
 			);
 			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		624C72D7BD493257204F87A5 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				7F1B11C714D6FD21251BA0A1 /* DimeWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		07C16E89AD9317F0D529D974 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				71A86D91A31999E87FB1042E /* WatchExpense.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -731,6 +777,17 @@
 		A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReorderUITests.swift; sourceTree = "<group>"; };
 		C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPadSheetUITests.swift; sourceTree = "<group>"; };
 		E6D1A0032F40000100C0FFEE /* dimeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = dimeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5B03E3B72859C60F144FE7D4 /* DimeWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DimeWatchApp.swift; sourceTree = "<group>"; };
+		82FDDCD8FDB2FA843C569642 /* WatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModels.swift; sourceTree = "<group>"; };
+		4771830939EEF839CF47E6DF /* WatchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchViews.swift; sourceTree = "<group>"; };
+		E763FD1DCFF033686EE20492 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F2A3480C36EB1E0B67705F85 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		3FBF854E6A71B730DA55AB0A /* WatchExpenseWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchExpenseWidget.swift; sourceTree = "<group>"; };
+		C77769173E01A388D2526957 /* WidgetInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WidgetInfo.plist; sourceTree = "<group>"; };
+		07314ADDEDBA4A27327F5D39 /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
+		4555284479126E61093D049D /* WatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTests.swift; sourceTree = "<group>"; };
+		6222839873FB562AB09D75A0 /* DimeWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DimeWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C3103E2CDF4FD8EF87BBD91E /* WatchExpense.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = WatchExpense.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -790,6 +847,18 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3985ADFD3199B66E5A073F14 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FDA150C2BBB7129FE527FF28 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -858,6 +927,8 @@
 				D63B20482D8728C300CAFB20 /* Localizable.stringsdict */,
 				53EB931028A65F670026BE28 /* ExpenditureWidgetExtension.entitlements */,
 				5327D285287C697400F76ADF /* dime */,
+				E977F2BD18576B76D4FAB753 /* WatchExpense */,
+				F109054E79A0C103FA368011 /* DimeWatch */,
 				53B1D18F288ED7E500E28062 /* ExpenditureWidget */,
 				5313EC5E28ACE941000EAB0C /* BudgetIntent */,
 				5313EC6928ACE941000EAB0C /* BudgetIntentUI */,
@@ -872,6 +943,8 @@
 			isa = PBXGroup;
 			children = (
 				5327D283287C697400F76ADF /* dime.app */,
+				C3103E2CDF4FD8EF87BBD91E /* WatchExpense.appex */,
+				6222839873FB562AB09D75A0 /* DimeWatch.app */,
 				53B1D18A288ED7E400E28062 /* ExpenditureWidgetExtension.appex */,
 				5313EC5B28ACE941000EAB0C /* BudgetIntent.appex */,
 				5313EC6628ACE941000EAB0C /* BudgetIntentUI.appex */,
@@ -890,6 +963,7 @@
 				53A4147828B6625D008C30E7 /* AppDelegate.swift */,
 				53A4147A28B66265008C30E7 /* SceneDelegate.swift */,
 				5327D286287C697400F76ADF /* dimeApp.swift */,
+				07314ADDEDBA4A27327F5D39 /* WatchBridge.swift */,
 				E6BEA1092D26000100A1B2C1 /* SentryBootstrap.swift */,
 				E6BEA10B2D26000100A1B2C1 /* PrivacyInfo.xcprivacy */,
 				5327D2DF287C6B7C00F76ADF /* DeviceModels.json */,
@@ -1171,6 +1245,7 @@
 				08D342B5C70E676C4D289814 /* CSVCurrencyTests.swift */,
 				F12ECAADBFE7E2534A89B6AA /* AutoCategorizerTests.swift */,
 				3106B6D937E24DD5B0B21394 /* StartupIntroQueueTests.swift */,
+				4555284479126E61093D049D /* WatchTests.swift */,
 				5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */,
 				E6BEA10E2D26000100A1B2C1 /* DataIntegrityLogTests.swift */,
 			);
@@ -1194,6 +1269,27 @@
 				C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */,
 			);
 			path = dimeUITests;
+			sourceTree = "<group>";
+		};
+		F109054E79A0C103FA368011 /* DimeWatch */ = {
+			isa = PBXGroup;
+			children = (
+				5B03E3B72859C60F144FE7D4 /* DimeWatchApp.swift */,
+				82FDDCD8FDB2FA843C569642 /* WatchModels.swift */,
+				4771830939EEF839CF47E6DF /* WatchViews.swift */,
+				E763FD1DCFF033686EE20492 /* Assets.xcassets */,
+				F2A3480C36EB1E0B67705F85 /* Info.plist */,
+			);
+			path = DimeWatch;
+			sourceTree = "<group>";
+		};
+		E977F2BD18576B76D4FAB753 /* WatchExpense */ = {
+			isa = PBXGroup;
+			children = (
+				3FBF854E6A71B730DA55AB0A /* WatchExpenseWidget.swift */,
+				C77769173E01A388D2526957 /* WidgetInfo.plist */,
+			);
+			path = WatchExpense;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1243,6 +1339,7 @@
 				5327D280287C697400F76ADF /* Frameworks */,
 				5327D281287C697400F76ADF /* Resources */,
 				53B1D19B288ED87000E28062 /* Embed Foundation Extensions */,
+				624C72D7BD493257204F87A5 /* Embed Watch Content */,
 				AE22D66A2AE62F4700F0A4F9 /* Run Script */,
 				D6A4DE1B2D6153C200F7F751 /* Embed Frameworks */,
 				E6BEA10D2D26000100A1B2C1 /* Upload Debug Symbols */,
@@ -1251,6 +1348,7 @@
 			);
 			dependencies = (
 				53B1D196288ED87000E28062 /* PBXTargetDependency */,
+				3B1DDE6C4015D89ED6D0914B /* PBXTargetDependency */,
 				5313EC7128ACE941000EAB0C /* PBXTargetDependency */,
 				5313EC7428ACE941000EAB0C /* PBXTargetDependency */,
 			);
@@ -1323,6 +1421,39 @@
 			productName = dimeUITests;
 			productReference = E6D1A0032F40000100C0FFEE /* dimeUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		630B755AE9930D6D26612AD6 /* DimeWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2B33CBB6EDD1632328D429F3 /* Build configuration list for PBXNativeTarget "DimeWatch" */;
+			buildPhases = (
+				66C32ED30481A71BEC8447D2 /* Sources */,
+				3985ADFD3199B66E5A073F14 /* Frameworks */,
+				A5248F03B687F67F82D35382 /* Resources */,
+				07C16E89AD9317F0D529D974 /* Embed App Extensions */,
+			);
+			buildRules = ();
+			dependencies = (
+				D6E628731BDB6FD797BAA1DB /* PBXTargetDependency */,
+			);
+			name = DimeWatch;
+			productName = DimeWatch;
+			productReference = 6222839873FB562AB09D75A0 /* DimeWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		1C2964B6249E066EC2B906BA /* WatchExpense */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3E5F1CE4660A4EBB0865F4D /* Build configuration list for PBXNativeTarget "WatchExpense" */;
+			buildPhases = (
+				EC9D7DF2A42D6301D4CAC85A /* Sources */,
+				FDA150C2BBB7129FE527FF28 /* Frameworks */,
+				E4076E2183FA9358DAA9A849 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = WatchExpense;
+			productName = WatchExpense;
+			productReference = C3103E2CDF4FD8EF87BBD91E /* WatchExpense.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -1419,6 +1550,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				1C2964B6249E066EC2B906BA /* WatchExpense */,
+				630B755AE9930D6D26612AD6 /* DimeWatch */,
 				5327D282287C697400F76ADF /* dime */,
 				53B1D189288ED7E400E28062 /* ExpenditureWidgetExtension */,
 				5313EC5A28ACE941000EAB0C /* BudgetIntent */,
@@ -1510,6 +1643,20 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A5248F03B687F67F82D35382 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				529B3CD51F151BC9C96C3BF1 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E4076E2183FA9358DAA9A849 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -1634,6 +1781,7 @@
 			files = (
 				0282B1BC151D564BA7E0C016 /* AutoCategorizerTests.swift in Sources */,
 				3094E98A62064ABFAE608383 /* StartupIntroQueueTests.swift in Sources */,
+				03EA8D1FF5F5811FBC455733 /* WatchTests.swift in Sources */,
 				47E69EBDA458EA10E57086BF /* ReceiptScannerTests.swift in Sources */,
 				F4343515FBB246810EB3B0D6 /* AccountsTests.swift in Sources */,
 				C37E568310B234A7AA810320 /* GoalsTests.swift in Sources */,
@@ -1796,6 +1944,8 @@
 				E7A1C0DE2B11000300D1E001 /* PullToSearch.swift in Sources */,
 				5362CF322A92750800244744 /* ImportDataView.swift in Sources */,
 				5327D287287C697400F76ADF /* dimeApp.swift in Sources */,
+				4C545BBCAD13DF3D8244FBA1 /* WatchModels.swift in Sources */,
+				BF0E60D919B6FBD8808E25B7 /* WatchBridge.swift in Sources */,
 				53A4147728B3B559008C30E7 /* WelcomeSheetView.swift in Sources */,
 				53D6BDD82AF73CFC00F5728E /* SettingsEraseView.swift in Sources */,
 				53D6BDD62AF73CE400F5728E /* SettingsUpcomingView.swift in Sources */,
@@ -1883,6 +2033,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		66C32ED30481A71BEC8447D2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3CF230EDD9CA12B1509BD898 /* DimeWatchApp.swift in Sources */,
+				2615C66A262F808383D5D189 /* WatchModels.swift in Sources */,
+				F48BE4AFD2D7D7B39F291DD3 /* WatchViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC9D7DF2A42D6301D4CAC85A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				141AD6F5F73BE9F85102578D /* WatchExpenseWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -1911,6 +2079,16 @@
 			isa = PBXTargetDependency;
 			target = 5327D282287C697400F76ADF /* dime */;
 			targetProxy = E6D1A0092F40000100C0FFEE /* PBXContainerItemProxy */;
+		};
+		3B1DDE6C4015D89ED6D0914B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 630B755AE9930D6D26612AD6 /* DimeWatch */;
+			targetProxy = AB4D07BB60D8377FEE56B06D /* PBXContainerItemProxy */;
+		};
+		D6E628731BDB6FD797BAA1DB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1C2964B6249E066EC2B906BA /* WatchExpense */;
+			targetProxy = 24CD169BA630FD473A9C3ADF /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -2618,6 +2796,100 @@
 			};
 			name = Release;
 		};
+		973DC906464034927E00F3A5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 5UNNTHMF44;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DimeWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dime;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 3.2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.dime.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		B551106C30CECD75D5B5A0A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 5UNNTHMF44;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DimeWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dime;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 3.2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.dime.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		7A14DF72B0E9769DAE53DFA6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 5UNNTHMF44;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WatchExpense/WidgetInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dime;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 3.2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.dime.watchkitapp.expense;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		0852C2B8D429EFE66C0FC73A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 5UNNTHMF44;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WatchExpense/WidgetInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dime;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 3.2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.dime.watchkitapp.expense;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -2680,6 +2952,24 @@
 			buildConfigurations = (
 				E6D1A00B2F40000100C0FFEE /* Debug */,
 				E6D1A00C2F40000100C0FFEE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2B33CBB6EDD1632328D429F3 /* Build configuration list for PBXNativeTarget "DimeWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				973DC906464034927E00F3A5 /* Debug */,
+				B551106C30CECD75D5B5A0A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A3E5F1CE4660A4EBB0865F4D /* Build configuration list for PBXNativeTarget "WatchExpense" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A14DF72B0E9769DAE53DFA6 /* Debug */,
+				0852C2B8D429EFE66C0FC73A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

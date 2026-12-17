@@ -1932,10 +1932,15 @@ class DataController: ObservableObject {
     }
 
     func save() {
+        _ = saveChanges()
+    }
+
+    /// Only a completed Core Data commit can be acknowledged to a remote caller.
+    func saveChanges() -> Bool {
         let context = container.viewContext
 
         guard context.hasChanges else {
-            return
+            return false
         }
 
         // Lets the backup check tell a deliberate bulk delete apart from data going missing.
@@ -1953,32 +1958,32 @@ class DataController: ObservableObject {
         let deletedTransactions = deletedCounts["Transaction"] ?? 0
         let deletedCategories = deletedCounts["Category"] ?? 0
 
-        // Deletes made here, one at a time or many, so the integrity checks don't read them as data loss
-        // (DIME-IOS-G was someone deleting ten transactions by hand).
-        if deletedTransactions > 0, let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime") {
-            for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey, Self.deletedSinceCopyKey] {
-                defaults.set(defaults.integer(forKey: key) + deletedTransactions, forKey: key)
-            }
-        }
-
-        if deletedCategories > 0 || deletedTransactions >= 10 {
-            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(Date.now, forKey: Self.lastBulkDeletionKey)
-            DataIntegrityLog.breadcrumb(
-                "bulk delete",
-                numbers: [
-                    "transactions": deletedTransactions,
-                    "categories": deletedCategories,
-                    "budgets": deletedCounts["Budget"] ?? 0,
-                    "mainBudgets": deletedCounts["MainBudget"] ?? 0,
-                    "templates": deletedCounts["TemplateTransaction"] ?? 0
-                ]
-            )
-        }
-
         do {
             try MainThreadActivity.run("save", entity: nil, file: #fileID, function: #function) {
                 try context.save()
             }
+            // Deletes made here, one at a time or many, so the integrity checks don't read them as data loss
+            // (DIME-IOS-G was someone deleting ten transactions by hand).
+            if deletedTransactions > 0, let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime") {
+                for key in [Self.deletedSinceLastLoadKey, Self.deletedSinceBackupKey, Self.deletedSinceCopyKey] {
+                    defaults.set(defaults.integer(forKey: key) + deletedTransactions, forKey: key)
+                }
+            }
+
+            if deletedCategories > 0 || deletedTransactions >= 10 {
+                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(Date.now, forKey: Self.lastBulkDeletionKey)
+                DataIntegrityLog.breadcrumb(
+                    "bulk delete",
+                    numbers: [
+                        "transactions": deletedTransactions,
+                        "categories": deletedCategories,
+                        "budgets": deletedCounts["Budget"] ?? 0,
+                        "mainBudgets": deletedCounts["MainBudget"] ?? 0,
+                        "templates": deletedCounts["TemplateTransaction"] ?? 0
+                    ]
+                )
+            }
+
             WidgetCenter.shared.reloadAllTimelines()
             syncStatus.noteLocalChange()
 
@@ -1986,6 +1991,7 @@ class DataController: ObservableObject {
             if saveFailure != nil {
                 saveFailure = nil
             }
+            return true
         } catch {
             let nsError = error as NSError
             let outOfSpace = DataIntegrityLog.isOutOfSpace(error)
@@ -2008,6 +2014,7 @@ class DataController: ObservableObject {
             if !isAppExtension, Thread.isMainThread, !isSaveFailureAcknowledged, saveFailure == nil {
                 saveFailure = SaveFailure(isOutOfSpace: outOfSpace)
             }
+            return false
         }
     }
 
@@ -2671,8 +2678,20 @@ class DataController: ObservableObject {
     /// as a transfer of its own and told to `inserted`.
     @discardableResult
     func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
+        let legs = stageTransfer(editing: leg, from: from, to: to, amount: amount, currencyCode: currencyCode,
+                                 date: date, note: note, repeatType: repeatType, repeatCoefficient: repeatCoefficient,
+                                 inserted: inserted)
+        save()
+        return legs
+    }
+
+    /// Build both legs and any interest in one context. The caller commits the complete change once.
+    func stageTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice,
+                       amount: Double, currencyCode: String, date: Date, note: String,
+                       repeatType: Int = 0, repeatCoefficient: Int = 1, newTransferID: UUID = UUID(),
+                       inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
         let context = container.viewContext
-        let transferID = leg?.transferID ?? UUID()
+        let transferID = leg?.transferID ?? newTransferID
         let counterpart = leg?.transferCounterpart
 
         // The payment as it was, for the interest logged with it.
@@ -2747,7 +2766,6 @@ class DataController: ObservableObject {
         if repeatType > 0 {
             updateRecurringTransaction(transaction: incoming, inserted: inserted)
         }
-        save()
 
         return (outgoing, incoming)
     }
