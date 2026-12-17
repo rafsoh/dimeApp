@@ -478,14 +478,89 @@ extension Transaction {
     }
 
     /// "Main → Savings", for a transfer.
+    ///
+    /// Log rows read this two or three times each while drawing. Every read used to fetch the other leg, a scan of
+    /// every transaction since `transferID` has no index, and a list of transfers held the main thread for seconds
+    /// (DIME-IOS-88). On the main thread it now looks the leg up in `TransferLegIndex`, built once per change.
     var transferTitle: String? {
-        guard let accounts = transferAccounts else {
+        guard isTransfer else {
             return nil
         }
+
+        let counterpart: Transaction?
+        if let indexed = TransferLegIndex.counterpart(of: self) {
+            counterpart = indexed
+        } else {
+            counterpart = transferCounterpart
+        }
+        let other = counterpart?.accountChoice
+        let accounts: (from: AccountChoice?, to: AccountChoice?) = income ? (other, accountChoice) : (accountChoice, other)
 
         let from = accounts.from?.name ?? "…"
         let to = accounts.to?.name ?? "…"
         return "\(from) → \(to)"
+    }
+}
+
+/// Every transfer leg in the view context, by transfer, for drawing transfer titles without a fetch per row.
+/// Thrown away whenever the context's objects change, and built again on the next read. Only the view context
+/// on the main thread uses it; saving, deleting and editing a transfer still fetch the other leg directly.
+final class TransferLegIndex {
+    private static let userInfoKey = "dime.transferLegIndex"
+
+    private var legs: [UUID: [NSManagedObjectID]]?
+    private var observer: NSObjectProtocol?
+
+    private init(context: NSManagedObjectContext) {
+        observer = NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextObjectsDidChange, object: context, queue: nil
+        ) { [weak self] _ in
+            self?.legs = nil
+        }
+    }
+
+    deinit {
+        if let observer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    /// `.some(leg)` with the other leg, or `.some(nil)` when it hasn't synced yet, for a transfer in a main-queue
+    /// context on the main thread. Plain nil everywhere else, where the caller fetches the leg itself.
+    static func counterpart(of transaction: Transaction) -> Transaction?? {
+        guard Thread.isMainThread, let transferID = transaction.transferID, let context = transaction.managedObjectContext,
+              context.concurrencyType == .mainQueueConcurrencyType else {
+            return nil
+        }
+
+        let index: TransferLegIndex
+        if let existing = context.userInfo[userInfoKey] as? TransferLegIndex {
+            index = existing
+        } else {
+            index = TransferLegIndex(context: context)
+            context.userInfo[userInfoKey] = index
+        }
+
+        let legs = index.legs ?? index.build(in: context)
+        guard let otherID = legs[transferID]?.first(where: { $0 != transaction.objectID }),
+              let other = try? context.existingObject(with: otherID) as? Transaction, !other.isGone else {
+            return .some(nil)
+        }
+        return .some(other)
+    }
+
+    private func build(in context: NSManagedObjectContext) -> [UUID: [NSManagedObjectID]] {
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSPredicate(format: "%K != nil", #keyPath(Transaction.transferID))
+
+        var built: [UUID: [NSManagedObjectID]] = [:]
+        for leg in context.fetchReportingFailure(request) {
+            guard let transferID = leg.transferID else { continue }
+            built[transferID, default: []].append(leg.objectID)
+        }
+
+        legs = built
+        return built
     }
 }
 

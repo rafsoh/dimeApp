@@ -109,8 +109,6 @@ struct TransactionView: View {
 
     // shaking category error
 
-    @ObservedObject var keyboardHeightHelper = KeyboardHeightHelper()
-
     @AppStorage(
         "firstTransactionViewLaunch", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
     var firstLaunch: Bool = true
