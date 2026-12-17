@@ -596,10 +596,14 @@ class DataController: ObservableObject {
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
     static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
-    /// Transactions the person deleted on this device since the newest pre-migration copy was read into a backup.
+    /// Transactions the person deleted on this device since the newest pre-migration copy was made. Reset when a
+    /// copy is made, not when it's read into a backup: reading can wait for a later launch (the iPhone was locked,
+    /// or the read failed), and deletes made in between were zeroed and read as missing (DIME-IOS-6A on 3.2.2).
     static let deletedSinceCopyKey = "integrity.transactionsDeletedSinceCopy"
     private static let transactionsAtLastLoadKey = "integrity.transactionsAtLastLoad"
     private static let deletedSinceLastLoadKey = "integrity.transactionsDeletedSinceLastLoad"
+    /// Erase All was used since the store was last loaded. `didEraseAllDataKey` stays set for good, so it can't say when.
+    private static let erasedSinceLastLoadKey = "integrity.erasedAllSinceLastLoad"
 
     /// iCloud said there's no account, or a restricted one, the last time it was asked.
     static var lastKnownICloudAccountIsUnavailable: Bool {
@@ -904,6 +908,8 @@ class DataController: ObservableObject {
 
             if let snapshot = try StoreSnapshot.snapshotIfMigrationNeeded(storeAt: storeURL, to: container.managedObjectModel, sourceModels: versions, in: snapshotDirectory, copiedBySQLite: copiedBySQLite) {
                 logger.notice("Saved the store before migrating it")
+                // The copy holds everything deleted before now, so only later deletes count against it.
+                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(0, forKey: Self.deletedSinceCopyKey)
                 let bytes = (try? snapshot.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
                 DataIntegrityLog.breadcrumb(
                     "pre-migration snapshot saved",
@@ -1909,6 +1915,7 @@ class DataController: ObservableObject {
     func deleteAll() {
         DataIntegrityLog.breadcrumb("erase all", numbers: integrityCounts())
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(true, forKey: Self.didEraseAllDataKey)
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(true, forKey: Self.erasedSinceLastLoadKey)
 
         let context = container.viewContext
         let fetchRequests: [NSFetchRequest<NSFetchRequestResult>] = [
@@ -1998,13 +2005,29 @@ class DataController: ObservableObject {
             logger.error("Saving the view context failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
 
             let summary = DataIntegrityLog.failureSummary(for: error)
+            // Named for what they are: "transactions": 0 on DIME-IOS-89 read as an emptied store, when it was the
+            // number of deletes in a save that a full iPhone refused.
             let numbers = [
-                "transactions": deletedTransactions,
-                "categories": deletedCategories,
+                "deletedTransactions": deletedTransactions,
+                "deletedCategories": deletedCategories,
                 "pendingObjects": context.insertedObjects.count + context.updatedObjects.count + context.deletedObjects.count
             ]
 
-            if reportedSaveFailures.insert("\(summary.domain).\(summary.code)").inserted {
+            if outOfSpace {
+                // A full device isn't a fault in Dime, and the person is told right away. Once per version is enough
+                // to see how often it happens; each launch on a full iPhone used to send another.
+                if reportedSaveFailures.insert("outOfSpace").inserted {
+                    DataIntegrityLog.breadcrumb("saving the view context failed: device storage full", numbers: numbers)
+                    DataIntegrityLog.captureOnce(
+                        key: "save-out-of-space",
+                        message: "Saving failed: device storage full",
+                        numbers: numbers,
+                        chainOf: error
+                    )
+                } else {
+                    DataIntegrityLog.breadcrumb("saving the view context failed again", numbers: numbers, flags: ["outOfSpace": true])
+                }
+            } else if reportedSaveFailures.insert("\(summary.domain).\(summary.code)").inserted {
                 DataIntegrityLog.capture(nsError, message: "Saving the view context failed", numbers: numbers, flags: ["outOfSpace": outOfSpace])
             } else {
                 DataIntegrityLog.breadcrumb("saving the view context failed again", numbers: numbers, flags: ["outOfSpace": outOfSpace])
@@ -4503,7 +4526,16 @@ class DataController: ObservableObject {
         let storedTransactionsAtLastLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int
         let transactionsAtLastLoad = storedTransactionsAtLastLoad ?? countsBeforeMigration?["transactions"]
         let deletedSinceLastLoad = defaults?.integer(forKey: Self.deletedSinceLastLoadKey) ?? 0
-        let emptyWithoutErase = counts["transactions"] == 0 && (transactionsAtLastLoad ?? 0) - deletedSinceLastLoad > 0
+        let erasedSinceLastLoad = defaults?.bool(forKey: Self.erasedSinceLastLoadKey) ?? false
+        // What went that the person didn't delete here. When they deleted most of it themselves, the few left over
+        // are far likelier their own deletes on another device, or rows an import removed, than a wipe: an iPad that
+        // had 160 at its last load, 159 deleted by hand since, and none now was reported as emptied, and as missing
+        // with no backup (DIME-IOS-8A and 8B on 3.2.2). A wipe takes everything, so at least half must be unexplained.
+        let unexplained = (transactionsAtLastLoad ?? 0) - deletedSinceLastLoad
+        let emptyWithoutErase = counts["transactions"] == 0
+            && !erasedSinceLastLoad
+            && unexplained > 0
+            && unexplained * 2 >= (transactionsAtLastLoad ?? 0)
         numbers["transactionsAtLastLoad"] = transactionsAtLastLoad
         numbers["deletedSinceLastLoad"] = deletedSinceLastLoad
         let firstLoadWithCount = storedTransactionsAtLastLoad == nil
@@ -4511,6 +4543,7 @@ class DataController: ObservableObject {
         if let transactions = counts["transactions"] {
             defaults?.set(transactions, forKey: Self.transactionsAtLastLoadKey)
             defaults?.set(0, forKey: Self.deletedSinceLastLoadKey)
+            defaults?.set(false, forKey: Self.erasedSinceLastLoadKey)
         }
 
         DataIntegrityLog.breadcrumb(
@@ -4522,6 +4555,7 @@ class DataController: ObservableObject {
                 "fileExists": facts.exists,
                 "syncPreferred": Self.isICloudSyncPreferred,
                 "erasedAll": erasedAll,
+                "erasedSinceLastLoad": erasedSinceLastLoad,
                 "countsReadable": counts["transactions"] != nil,
                 "firstLoadWithCount": firstLoadWithCount
             ],
