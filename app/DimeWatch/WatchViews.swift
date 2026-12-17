@@ -75,108 +75,84 @@ private struct RowIcon: View {
     }
 }
 
-struct TodayView: View {
+/// The home screen, like the phone's Log: an Add button, then the latest transactions by day.
+struct LogHome: View {
     let summary: WatchSummary
     let add: () -> Void
 
-    var body: some View {
-        ViewThatFits(in: .vertical) {
-            content
-            ScrollView { content }
+    private struct Day: Identifiable {
+        let id: Date
+        let items: [WatchSummary.Item]
+    }
+
+    private var days: [Day] {
+        let calendar = Calendar.current
+        let groups = Dictionary(grouping: summary.recent) { calendar.startOfDay(for: $0.date) }
+        return groups.keys.sorted(by: >).map { day in
+            Day(id: day, items: groups[day, default: []].sorted { $0.date > $1.date })
         }
     }
 
-    private var content: some View {
-        VStack(spacing: 6) {
-            if let budget = summary.budget {
-                BudgetArc(summary: summary, budget: budget)
-                Text("\(summary.money(summary.spent)) spent today")
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1).minimumScaleFactor(0.65)
-            } else {
-                Text("Spent today").foregroundStyle(.secondary)
-                Text(summary.money(summary.spent))
-                    .font(.system(size: 36, weight: .bold, design: .rounded))
-                    .lineLimit(1).minimumScaleFactor(0.45)
-                if summary.spent > 0 {
-                    SpendingBar(segments: summary.segments)
-                }
-                Text(summary.count == 1 ? "1 expense" : "\(summary.count) expenses")
-                    .foregroundStyle(.secondary).font(.footnote)
-            }
-            if summary.missingRates {
-                Text("Missing rates · Partial totals").font(.caption2).foregroundStyle(.orange)
-            } else if summary.approximate {
-                Text("Estimated totals").font(.caption2).foregroundStyle(.secondary)
-            }
+    var body: some View {
+        List {
             Button(action: add) { Label("Add", systemImage: "plus") }
                 .buttonStyle(PrimaryButton())
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+            if summary.recent.isEmpty {
+                Text("No transactions yet")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            }
+            ForEach(days) { group in
+                Section {
+                    ForEach(group.items) { LogRow(item: $0) }
+                } header: {
+                    Text(title(for: group.id))
+                }
+            }
         }
-        .padding(.horizontal, 4)
+    }
+
+    private func title(for day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return "Today" }
+        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        let sameYear = calendar.isDate(day, equalTo: Date(), toGranularity: .year)
+        return day.formatted(sameYear ? .dateTime.weekday(.abbreviated).day().month(.abbreviated)
+                                      : .dateTime.day().month(.abbreviated).year())
     }
 }
 
-private struct BudgetArc: View {
-    let summary: WatchSummary
-    let budget: WatchSummary.Budget
+/// One transaction: icon, title, and the amount in its own currency. Incomes get a plus, as on the phone.
+private struct LogRow: View {
+    let item: WatchSummary.Item
 
-    private var caption: String {
-        let period: String
-        switch budget.period {
-        case 1: period = "today"
-        case 2: period = "this week"
-        case 4: period = "this year"
-        default: period = "this month"
-        }
-        return budget.remaining < 0 ? "over " + period : "left " + period
+    private var amount: String {
+        let fraction = item.amount.rounded() == item.amount ? 0 : 2
+        let text = item.amount.formatted(.currency(code: item.currency).precision(.fractionLength(fraction)))
+        return item.income ? "+" + text : text
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            GeometryReader { geometry in
-                let radius = min(geometry.size.width / 2 - 7, geometry.size.height - 8)
-                let arc = Path { path in
-                    path.addArc(center: CGPoint(x: geometry.size.width / 2, y: radius + 6),
-                                radius: radius, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
-                }
-                let stroke = StrokeStyle(lineWidth: 11, lineCap: .round)
-                arc.stroke(.white.opacity(0.18), style: stroke)
-                arc.trimmedPath(from: 0, to: max(0, budget.spentShare))
-                    .stroke(budget.remaining < 0 ? Color.orange : Color.white, style: stroke)
+        HStack(spacing: 8) {
+            if item.transfer {
+                RowIcon(symbol: "arrow.left.arrow.right")
+            } else {
+                RowIcon(emoji: item.emoji)
             }
-            VStack(spacing: 0) {
-                Text(summary.money(abs(budget.remaining)))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .frame(maxWidth: 120)
-                Text(caption).font(.footnote).foregroundStyle(.secondary)
-            }
-            .lineLimit(1).minimumScaleFactor(0.45)
-            .padding(.horizontal, 16)
+            Text(item.title)
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Text(amount)
+                .font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
+                .foregroundStyle(item.transfer ? .secondary : .primary)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .layoutPriority(1)
         }
-        .frame(height: 98)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct SpendingBar: View {
-    let segments: [WatchSummary.Segment]
-
-    var body: some View {
-        GeometryReader { proxy in
-            let total = segments.reduce(0) { $0 + $1.amount }
-            HStack(spacing: 0) {
-                ForEach(segments, id: \.hex) { segment in
-                    let rgb = Int(segment.hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")).prefix(6), radix: 16) ?? 0x888888
-                    Color(red: Double(rgb >> 16 & 255) / 255,
-                          green: Double(rgb >> 8 & 255) / 255,
-                          blue: Double(rgb & 255) / 255)
-                        .frame(width: proxy.size.width * segment.amount / total)
-                }
-            }
-        }
-        .frame(height: 9)
-        .clipShape(Capsule())
-        .accessibilityHidden(true)
     }
 }
 
@@ -260,40 +236,44 @@ struct Keypad: View {
     }
 }
 
-/// Expense, Income or Transfer. Transfer only shows once there is a second account to move money to.
-private struct KindPicker: View {
-    @ObservedObject var model: WatchModel
-    let summary: WatchSummary
-
-    private var kinds: [WatchKind] {
-        summary.accounts.count > 1 ? WatchKind.allCases : [.expense, .income]
-    }
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(kinds, id: \.self) { kind in
-                let selected = model.kind == kind
-                Button { model.choose(kind) } label: {
-                    Text(title(kind))
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .foregroundStyle(selected ? Color.black : Color.white)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(selected ? Color.white : Tile.fill, in: Tile.shape)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, 4)
-    }
-
-    private func title(_ kind: WatchKind) -> String {
-        switch kind {
+extension WatchKind {
+    var title: String {
+        switch self {
         case .expense: return "Expense"
         case .income: return "Income"
         case .transfer: return "Transfer"
         }
+    }
+
+    var symbol: String {
+        switch self {
+        case .expense: return "arrow.up.right"
+        case .income: return "arrow.down.left"
+        case .transfer: return "arrow.left.arrow.right"
+        }
+    }
+}
+
+/// Expense, Income or Transfer, picked like a category. Transfer only shows once there is a second account.
+struct Kinds: View {
+    @ObservedObject var model: WatchModel
+    let summary: WatchSummary
+
+    var body: some View {
+        List(summary.accounts.count > 1 ? WatchKind.allCases : [.expense, .income], id: \.self) { kind in
+            Button {
+                model.choose(kind)
+                model.path.removeLast()
+            } label: {
+                HStack(spacing: 8) {
+                    RowIcon(symbol: kind.symbol)
+                    Text(kind.title)
+                    Spacer()
+                    if kind == model.kind { Image(systemName: "checkmark") }
+                }
+            }
+        }
+        .navigationTitle("Type")
     }
 }
 
@@ -335,9 +315,10 @@ struct Review: View {
             VStack(spacing: 6) {
                 Text(summary.money(model.amount.value(digits: summary.digits) ?? 0))
                     .font(.system(size: 38, weight: .bold, design: .rounded))
-                    .foregroundStyle(model.kind == .income ? Color.green : Color.white)
                     .lineLimit(1).minimumScaleFactor(0.4)
-                KindPicker(model: model, summary: summary)
+                PickerRow(caption: "Type", title: model.kind.title, icon: { RowIcon(symbol: model.kind.symbol) }) {
+                    model.path.append(.kinds)
+                }
                 if model.kind == .transfer {
                     accountRow("From", key: model.account, destination: false)
                     accountRow("To", key: model.toAccount, destination: true)
@@ -459,7 +440,6 @@ struct SavedView: View {
                 .font(.system(size: 40))
             Text(summary.money(expense.amount.value(digits: summary.digits) ?? 0))
                 .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(expense.kind == .income ? Color.green : Color.white)
                 .lineLimit(1).minimumScaleFactor(0.5)
             Text(detail)
                 .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)

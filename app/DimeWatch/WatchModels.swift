@@ -31,23 +31,22 @@ struct WatchSummary: Codable, Equatable {
         let symbol: String
     }
 
-    struct Segment: Codable, Equatable {
-        let hex: String
+    /// A row of the log, as the phone's Log shows it: one per transfer, in its own currency.
+    struct Item: Codable, Identifiable, Equatable {
+        let id: UUID
+        let title: String
+        let emoji: String?
         let amount: Double
-    }
-
-    struct Budget: Codable, Equatable {
-        let period: Int
-        let remaining: Double
-        let spentShare: Double
+        let currency: String
+        let income: Bool
+        let transfer: Bool
+        let date: Date
     }
 
     let currency: String
     let digits: Int
-    let spent: Double
-    let count: Int
-    let segments: [Segment]
-    let budget: Budget?
+    /// The latest transactions, newest first.
+    let recent: [Item]
     let categories: [Category]
     let incomeCategories: [Category]
     /// Main first, then the user's accounts in their order.
@@ -55,8 +54,6 @@ struct WatchSummary: Codable, Equatable {
     let suggestedID: UUID?
     let suggestedIncomeID: UUID?
     let suggestedAccount: String
-    let approximate: Bool
-    let missingRates: Bool
 }
 
 enum WatchKind: Int, Codable, CaseIterable {

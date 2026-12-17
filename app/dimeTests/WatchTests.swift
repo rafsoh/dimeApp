@@ -51,14 +51,13 @@ final class WatchTests: XCTestCase {
 
     func testSummaryRoundTrip() throws {
         let id = UUID()
-        let summary = WatchSummary(currency: "USD", digits: 2, spent: 24, count: 3,
-                                   segments: [.init(hex: "#279AF4", amount: 24)],
-                                   budget: .init(period: 2, remaining: 146, spentShare: 0.51),
+        let summary = WatchSummary(currency: "USD", digits: 2,
+                                   recent: [.init(id: UUID(), title: "Lunch", emoji: "🍔", amount: 12.5, currency: "EUR",
+                                                  income: false, transfer: false, date: Date(timeIntervalSince1970: 1_800_000_000))],
                                    categories: [.init(id: id, name: "Food", emoji: "🍔")],
                                    incomeCategories: [.init(id: UUID(), name: "Salary", emoji: "💼")],
                                    accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold")],
-                                   suggestedID: id, suggestedIncomeID: nil, suggestedAccount: "main",
-                                   approximate: false, missingRates: false)
+                                   suggestedID: id, suggestedIncomeID: nil, suggestedAccount: "main")
         let data = try JSONEncoder().encode(WatchReply.summary(summary))
         XCTAssertEqual(try JSONDecoder().decode(WatchReply.self, from: data), .summary(summary))
     }
@@ -177,6 +176,11 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(incoming.income)
         XCTAssertEqual(incoming.account, savings)
         XCTAssertEqual(incoming.amount, 30)
+
+        guard case .summary(let summary) = controller.watchReply(to: .refresh) else { return XCTFail("Expected a summary") }
+        XCTAssertEqual(summary.recent.filter { $0.id == entry.id }.count, 1)
+        XCTAssertTrue(summary.recent.first { $0.id == entry.id }?.transfer == true)
+        XCTAssertFalse(summary.recent.contains { $0.id == incoming.id })
 
         XCTAssertEqual(controller.watchReply(to: .undo(entry)), .undone)
         let legs: NSFetchRequest<dime.Transaction> = dime.Transaction.fetchRequest()
