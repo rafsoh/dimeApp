@@ -80,6 +80,7 @@
 "months" = "mesiace";
 "Edit" = "Upraviť";
 "Delete Expense?" = "Vymazať výdavok?";
+"Delete Income?" = "Vymazať príjem?";
 "Missing Amount" = "Chýba suma";
 "Expense Was Deleted" = "Výdavok je vymazaný";
 "Template Was Deleted" = "Šablóna je vymazaná";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Zostáva %@";
 "Income by account" = "Príjmy podľa účtu";
 "%@ this week" = "%@ tento týždeň";
+"%@ carried over" = "%@ prenesené";
 "%@ this month" = "%@ tento mesiac";
 "%@ this year" = "%@ tento rok";
 "%@ in %@" = "%@ v %@";

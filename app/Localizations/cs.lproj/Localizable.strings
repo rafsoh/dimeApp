@@ -80,6 +80,7 @@
 "months" = "měsíce";
 "Edit" = "Upravit";
 "Delete Expense?" = "Smazat výdaj?";
+"Delete Income?" = "Smazat příjem?";
 "Missing Amount" = "Chybí částka";
 "Expense Was Deleted" = "Výdaj byl smazán";
 "Template Was Deleted" = "Šablona byla smazána";
@@ -1120,6 +1121,7 @@
 "%@ left" = "Zbývá %@";
 "Income by account" = "Příjmy podle účtu";
 "%@ this week" = "%@ tento týden";
+"%@ carried over" = "%@ převedeno";
 "%@ this month" = "%@ tento měsíc";
 "%@ this year" = "%@ tento rok";
 "%@ in %@" = "%@ v %@";

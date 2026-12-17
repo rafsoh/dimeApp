@@ -80,6 +80,7 @@
 "months" = "mesi";
 "Edit" = "Modifica";
 "Delete Expense?" = "Eliminare la spesa?";
+"Delete Income?" = "Eliminare l'entrata?";
 "Missing Amount" = "Importo mancante";
 "Expense Was Deleted" = "Spesa eliminata";
 "Template Was Deleted" = "Modello eliminato";
@@ -1119,6 +1120,7 @@
 "%@ left" = "Restano %@";
 "Income by account" = "Entrate per conto";
 "%@ this week" = "%@ questa settimana";
+"%@ carried over" = "%@ riportato";
 "%@ this month" = "%@ questo mese";
 "%@ this year" = "%@ quest’anno";
 "%@ in %@" = "%@ a %@";

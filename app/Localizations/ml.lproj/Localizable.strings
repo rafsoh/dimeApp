@@ -80,6 +80,7 @@
 "months" = "മാസം";
 "Edit" = "എഡിറ്റ് ചെയ്യുക";
 "Delete Expense?" = "ഈ ചെലവ് ഇല്ലാതാക്കണോ?";
+"Delete Income?" = "വരുമാനം ഇല്ലാതാക്കണോ?";
 "Missing Amount" = "തുകയില്ല";
 "Expense Was Deleted" = "ഈ ചെലവ് ഇല്ലാതാക്കി";
 "Template Was Deleted" = "ഈ ടെംപ്ലേറ്റ് ഇല്ലാതാക്കി";
@@ -1118,6 +1119,7 @@
 "%@ left" = "%@ ബാക്കി";
 "Income by account" = "അക്കൗണ്ട് പ്രകാരം വരുമാനം";
 "%@ this week" = "ഈ ആഴ്ച %@";
+"%@ carried over" = "%@ മുന്നോട്ട് കൊണ്ടുവന്നത്";
 "%@ this month" = "ഈ മാസം %@";
 "%@ this year" = "ഈ വർഷം %@";
 "%@ in %@" = "%2$@ ൽ %1$@";

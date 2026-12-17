@@ -81,6 +81,7 @@
 "months" = "månader";
 "Edit" = "Redigera";
 "Delete Expense?" = "Radera utgift?";
+"Delete Income?" = "Radera inkomst?";
 "Missing Amount" = "Belopp saknas";
 "Expense Was Deleted" = "Utgiften raderades";
 "Template Was Deleted" = "Mallen raderades";
@@ -1121,6 +1122,7 @@
 "%@ left" = "%@ kvar";
 "Income by account" = "Inkomst per konto";
 "%@ this week" = "%@ den här veckan";
+"%@ carried over" = "%@ överfört";
 "%@ this month" = "%@ den här månaden";
 "%@ this year" = "%@ i år";
 "%@ in %@" = "%@ i %@";

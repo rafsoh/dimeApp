@@ -81,6 +81,7 @@
 "months" = "months";
 "Edit" = "Edit";
 "Delete Expense?" = "Delete Expense?";
+"Delete Income?" = "Delete Income?";
 "Missing Amount" = "Missing Amount";
 "Expense Was Deleted" = "Expense Was Deleted";
 "Template Was Deleted" = "Template Was Deleted";
@@ -1121,6 +1122,7 @@
 "%@ left" = "%@ left";
 "Income by account" = "Income by account";
 "%@ this week" = "%@ this week";
+"%@ carried over" = "%@ carried over";
 "%@ this month" = "%@ this month";
 "%@ this year" = "%@ this year";
 "%@ in %@" = "%@ in %@";

@@ -80,6 +80,7 @@
 "months" = "個月";
 "Edit" = "編輯";
 "Delete Expense?" = "要刪除這筆支出嗎？";
+"Delete Income?" = "刪除收入?";
 "Missing Amount" = "缺少金額";
 "Expense Was Deleted" = "這筆支出已被刪除";
 "Template Was Deleted" = "此範本已被刪除";
@@ -1119,6 +1120,7 @@
 "%@ left" = "還剩 %@";
 "Income by account" = "依帳戶的收入";
 "%@ this week" = "本週 %@";
+"%@ carried over" = "%@ 結轉";
 "%@ this month" = "本月 %@";
 "%@ this year" = "今年 %@";
 "%@ in %@" = "%2$@ %1$@";

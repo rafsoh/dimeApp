@@ -80,6 +80,7 @@
 "months" = "luni";
 "Edit" = "Modifică";
 "Delete Expense?" = "Ștergi cheltuiala?";
+"Delete Income?" = "Ștergi venitul?";
 "Missing Amount" = "Lipsește suma";
 "Expense Was Deleted" = "Cheltuială ștearsă";
 "Template Was Deleted" = "Șablon șters";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Mai sunt %@";
 "Income by account" = "Venit pe cont";
 "%@ this week" = "%@ săptămâna aceasta";
+"%@ carried over" = "%@ reportat";
 "%@ this month" = "%@ luna aceasta";
 "%@ this year" = "%@ anul acesta";
 "%@ in %@" = "%@ în %@";
