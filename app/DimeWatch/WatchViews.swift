@@ -75,23 +75,10 @@ private struct RowIcon: View {
     }
 }
 
-/// The home screen, like the phone's Log: an Add button, then the latest transactions by day.
+/// The home screen, like the phone's Log: an Add button, then the latest transactions, newest first.
 struct LogHome: View {
     let summary: WatchSummary
     let add: () -> Void
-
-    private struct Day: Identifiable {
-        let id: Date
-        let items: [WatchSummary.Item]
-    }
-
-    private var days: [Day] {
-        let calendar = Calendar.current
-        let groups = Dictionary(grouping: summary.recent) { calendar.startOfDay(for: $0.date) }
-        return groups.keys.sorted(by: >).map { day in
-            Day(id: day, items: groups[day, default: []].sorted { $0.date > $1.date })
-        }
-    }
 
     var body: some View {
         List {
@@ -105,27 +92,12 @@ struct LogHome: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             }
-            ForEach(days) { group in
-                Section {
-                    ForEach(group.items) { LogRow(item: $0) }
-                } header: {
-                    Text(title(for: group.id))
-                }
-            }
+            ForEach(summary.recent.sorted { $0.date > $1.date }) { LogRow(item: $0) }
         }
-    }
-
-    private func title(for day: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "Today" }
-        if calendar.isDateInYesterday(day) { return "Yesterday" }
-        let sameYear = calendar.isDate(day, equalTo: Date(), toGranularity: .year)
-        return day.formatted(sameYear ? .dateTime.weekday(.abbreviated).day().month(.abbreviated)
-                                      : .dateTime.day().month(.abbreviated).year())
     }
 }
 
-/// One transaction: icon, title, and the amount in its own currency. Incomes get a plus, as on the phone.
+/// One transaction: icon, title over when it happened, and the amount in its own currency. Incomes get a plus.
 private struct LogRow: View {
     let item: WatchSummary.Item
 
@@ -135,6 +107,23 @@ private struct LogRow: View {
         return item.income ? "+" + text : text
     }
 
+    /// "Today, 9:12", "Yesterday, 18:40", "Mon 14 Dec, 18:40", with the year only when it isn't this one.
+    private var when: String {
+        let calendar = Calendar.current
+        let time = item.date.formatted(date: .omitted, time: .shortened)
+        let day: String
+        if calendar.isDateInToday(item.date) {
+            day = "Today"
+        } else if calendar.isDateInYesterday(item.date) {
+            day = "Yesterday"
+        } else if calendar.isDate(item.date, equalTo: Date(), toGranularity: .year) {
+            day = item.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        } else {
+            day = item.date.formatted(.dateTime.day().month(.abbreviated).year())
+        }
+        return day + ", " + time
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             if item.transfer {
@@ -142,9 +131,14 @@ private struct LogRow: View {
             } else {
                 RowIcon(emoji: item.emoji)
             }
-            Text(item.title)
-                .font(.system(size: 15, weight: .medium, design: .rounded))
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title)
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .lineLimit(1)
+                Text(when)
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
             Spacer(minLength: 4)
             Text(amount)
                 .font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
@@ -152,6 +146,7 @@ private struct LogRow: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .layoutPriority(1)
         }
+        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }
 }
