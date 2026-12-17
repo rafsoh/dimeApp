@@ -630,20 +630,16 @@ struct LogInsightsView: View {
         calendar.minimumDaysInFirstWeek = 4
 
         if timeframe == 3 {
-            let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-
-            let thisMonth = calendar.date(from: dateComponents) ?? Date.now
+            // The user's month, as the total is, which may start on another day than the 1st.
+            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
             let numberOfDays = calendar.dateComponents([.day], from: thisMonth, to: Date.now)
 
             return (numberOfDays.day ?? 0) + 1
         } else if timeframe == 4 {
-            let dateComponents = calendar.dateComponents([.year], from: Date.now)
+            // The user's months so far this year, as the Insights year chart counts them.
+            let starts = yearMonthBarStarts(year: Date.now)
 
-            let thisYear = calendar.date(from: dateComponents) ?? Date.now
-
-            let numberOfMonths = calendar.dateComponents([.month], from: thisYear, to: Date.now)
-
-            return (numberOfMonths.month ?? 0) + 1
+            return (yearMonthBarIndex(of: Date.now, in: starts) ?? 11) + 1
         } else {
             let dateComponents = calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: Date.now)
             let thisWeek = calendar.date(from: dateComponents) ?? Date.now

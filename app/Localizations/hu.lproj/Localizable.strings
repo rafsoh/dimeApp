@@ -80,6 +80,7 @@
 "months" = "hónap";
 "Edit" = "Szerkesztés";
 "Delete Expense?" = "Törlöd a kiadást?";
+"Delete Income?" = "Törlöd a bevételt?";
 "Missing Amount" = "Hiányzik az összeg";
 "Expense Was Deleted" = "A kiadás törölve";
 "Template Was Deleted" = "A sablon törölve";
@@ -1120,6 +1121,7 @@
 "%@ left" = "%@ van hátra";
 "Income by account" = "Bevétel számlánként";
 "%@ this week" = "%@ ezen a héten";
+"%@ carried over" = "%@ áthozva";
 "%@ this month" = "%@ ebben a hónapban";
 "%@ this year" = "%@ idén";
 "%@ in %@" = "%@ – %@";

@@ -79,6 +79,7 @@
 "months" = "kuukautta";
 "Edit" = "Muokkaa";
 "Delete Expense?" = "Poistetaanko meno?";
+"Delete Income?" = "Poistetaanko tulo?";
 "Missing Amount" = "Summa puuttuu";
 "Expense Was Deleted" = "Meno poistettiin";
 "Template Was Deleted" = "Malli poistettiin";
@@ -1119,6 +1120,7 @@
 "%@ left" = "%@ jäljellä";
 "Income by account" = "Tulot tileittäin";
 "%@ this week" = "%@ tällä viikolla";
+"%@ carried over" = "%@ siirretty";
 "%@ this month" = "%@ tässä kuussa";
 "%@ this year" = "%@ tänä vuonna";
 "%@ in %@" = "%@ – %@";

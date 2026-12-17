@@ -80,6 +80,7 @@
 "months" = "개월";
 "Edit" = "편집";
 "Delete Expense?" = "지출을 삭제하겠습니까?";
+"Delete Income?" = "수입을 삭제하시겠습니까?";
 "Missing Amount" = "금액 없음";
 "Expense Was Deleted" = "지출이 삭제됨";
 "Template Was Deleted" = "템플릿이 삭제됨";
@@ -1119,6 +1120,7 @@
 "%@ left" = "%@ 남음";
 "Income by account" = "계좌별 수입";
 "%@ this week" = "이번 주 %@";
+"%@ carried over" = "%@ 이월됨";
 "%@ this month" = "이번 달 %@";
 "%@ this year" = "올해 %@";
 "%@ in %@" = "%2$@ %1$@";

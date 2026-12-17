@@ -474,12 +474,13 @@ struct ColumnMapping: Equatable {
 }
 
 enum ImportSkipReason: CaseIterable, Hashable {
-    case date, amount, currency
+    case date, amount, tooLarge, currency
 
     var description: String {
         switch self {
         case .date: return "without a readable date"
         case .amount: return "without a readable amount"
+        case .tooLarge: return "with an amount over 100,000,000"
         case .currency: return "with an unknown currency"
         }
     }
@@ -567,6 +568,12 @@ struct ImportParseResult {
             }
             guard let amount = amounts[index] else {
                 skipped[.amount, default: 0] += 1
+                continue
+            }
+            // A column of account or reference numbers can read as amounts far past what the number pad allows, and
+            // past what Int can hold once turned into cents.
+            guard amount.isFinite, Decimal(abs(amount)) < CalculatorExpression.maximumAmount else {
+                skipped[.tooLarge, default: 0] += 1
                 continue
             }
             // Rows without a category are imported without one.

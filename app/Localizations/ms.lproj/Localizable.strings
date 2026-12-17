@@ -80,6 +80,7 @@
 "months" = "bulan";
 "Edit" = "Edit";
 "Delete Expense?" = "Padam Perbelanjaan?";
+"Delete Income?" = "Padam Pendapatan?";
 "Missing Amount" = "Tiada Jumlah";
 "Expense Was Deleted" = "Perbelanjaan Telah Dipadam";
 "Template Was Deleted" = "Templat Telah Dipadam";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Baki %@ lagi";
 "Income by account" = "Pendapatan mengikut akaun";
 "%@ this week" = "%@ minggu ini";
+"%@ carried over" = "%@ dibawa ke hadapan";
 "%@ this month" = "%@ bulan ini";
 "%@ this year" = "%@ tahun ini";
 "%@ in %@" = "%@ pada %@";

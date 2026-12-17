@@ -86,6 +86,8 @@ While a stall lasts, and for 10 seconds after it, the scope carries the tags `ha
 
 A hang with no app frames besides `main` is grouped by `app-hang-without-app-frames`, its kind (`fatal`, `full`, `partial`), `paused` or the run loop's state, and the operation, rather than all under `dimeApp.$main`.
 
+From 3.2.3, Sentry's own hang tracking is paused while the app is in the background (`SentrySDK.pauseAppHangTracking()` on `didEnterBackground`, resumed on `willEnterForeground` and `didBecomeActive`). iOS suspends a backgrounded app, and a Mac running the iPad app (reported as `iPad8,6`) naps it once its window is hidden. Sentry's detector stops too, counted the time asleep as a blocked main thread, and sent a process ended while suspended as a fatal hang. That was most of DIME-IOS-9 and A and the Mac reports DIME-IOS-86, 87, 88 and 8C. `HangWatchdog` keeps running, and `hang tracking paused` / `hang tracking resumed` breadcrumbs mark the switch.
+
 To find out what a hang was doing, search by these tags: `hang.paused:true` hangs are iOS pausing the process; `hang.runloop:asleep hang.paused:false` is the main queue held up while the main thread waits; `hang.operation:fetch:Transaction` is a main-thread fetch.
 
 ## Uploads that don't reach iCloud

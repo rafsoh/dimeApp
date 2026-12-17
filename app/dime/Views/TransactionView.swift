@@ -11,6 +11,79 @@ import Foundation
 import Popovers
 import SwiftUI
 
+/// Turns spell checking back on for the text field it's the background of. `.autocorrectionDisabled()` turns
+/// autocorrection off, and UIKit's default spell checking follows it, so misspelt notes went unmarked. Underlining
+/// misspellings asks nothing of the keyboard's suggestions, which were what froze the page (DIME-IOS-33).
+struct SpellCheckingRestorer: UIViewRepresentable {
+    func makeUIView(context _: Context) -> Probe {
+        Probe()
+    }
+
+    func updateUIView(_ uiView: Probe, context _: Context) {
+        uiView.applySoon()
+    }
+
+    final class Probe: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+            backgroundColor = .clear
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            applySoon()
+        }
+
+        /// SwiftUI adds the field beside this view, so it may not be there until the next pass.
+        func applySoon() {
+            DispatchQueue.main.async { [weak self] in
+                self?.apply()
+            }
+        }
+
+        func apply() {
+            guard window != nil, let field = nearestTextField(), field.spellCheckingType != .yes else { return }
+            field.spellCheckingType = .yes
+            if field.isFirstResponder {
+                field.reloadInputViews()
+            }
+        }
+
+        /// The closest text field around this view: the one this is the background of. Only a few levels up, so
+        /// it never reaches another field on the page.
+        func nearestTextField() -> UITextField? {
+            var ancestor = superview
+            for _ in 0 ..< 4 {
+                guard let view = ancestor else { return nil }
+                if let field = Self.firstTextField(in: view) {
+                    return field
+                }
+                ancestor = view.superview
+            }
+            return nil
+        }
+
+        static func firstTextField(in view: UIView) -> UITextField? {
+            for subview in view.subviews {
+                if let field = subview as? UITextField, !(field is PickerKeyboardHost) {
+                    return field
+                }
+                if let field = firstTextField(in: subview) {
+                    return field
+                }
+            }
+            return nil
+        }
+    }
+}
+
 struct TransactionView: View {
     @ObservedObject var dataController = DataController.shared
     // Not the environment's context: a sheet SwiftUI shows without its environment would get an empty one.
@@ -108,8 +181,6 @@ struct TransactionView: View {
 
 
     // shaking category error
-
-    @ObservedObject var keyboardHeightHelper = KeyboardHeightHelper()
 
     @AppStorage(
         "firstTransactionViewLaunch", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
@@ -542,7 +613,7 @@ struct TransactionView: View {
                 }
                 .confirmationSheet(
                     isPresented: $deleteMode,
-                    title: isTemplate ? "Delete Template?" : (toEdit?.isTransfer == true ? "Delete Transfer?" : "Delete Expense?"),
+                    title: isTemplate ? "Delete Template?" : (toEdit?.isTransfer == true ? "Delete Transfer?" : (toEdit?.income == true ? "Delete Income?" : "Delete Expense?")),
                     message: isTemplate ? "Transactions you've logged with it stay as they are." : (toEdit?.isTransfer == true ? "Both of its accounts lose it. This action cannot be undone." : "This action cannot be undone."),
                     onDismiss: {
                         // One sheet at a time: this sheet only closes once the confirmation is gone, and the
@@ -1672,6 +1743,8 @@ struct NoteView: View {
                         // Dime suggests notes of its own above the field. The system's autocorrection made the
                         // keyboard wait for its candidates when closing, freezing the page for seconds (DIME-IOS-33).
                         .autocorrectionDisabled()
+                        // Spell checking follows autocorrection unless it's set itself, so it went too (#272).
+                        .background(SpellCheckingRestorer())
                         .submitLabel(.done)
                         .onSubmit {
                             textFocused = false

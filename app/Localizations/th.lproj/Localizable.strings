@@ -80,6 +80,7 @@
 "months" = "เดือน";
 "Edit" = "แก้ไข";
 "Delete Expense?" = "ลบรายจ่ายนี้หรือไม่";
+"Delete Income?" = "ลบรายรับนี้หรือไม่";
 "Missing Amount" = "ไม่มีจำนวนเงิน";
 "Expense Was Deleted" = "รายจ่ายนี้ถูกลบแล้ว";
 "Template Was Deleted" = "เทมเพลตนี้ถูกลบแล้ว";
@@ -1121,6 +1122,7 @@
 "%@ left" = "เหลือ %@";
 "Income by account" = "รายรับตามบัญชี";
 "%@ this week" = "%@ สัปดาห์นี้";
+"%@ carried over" = "ยกมา %@";
 "%@ this month" = "%@ เดือนนี้";
 "%@ this year" = "%@ ปีนี้";
 "%@ in %@" = "%1$@ ใน %2$@";

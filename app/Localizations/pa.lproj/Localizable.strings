@@ -80,6 +80,7 @@
 "months" = "ਮਹੀਨੇ";
 "Edit" = "ਸੰਪਾਦਿਤ ਕਰੋ";
 "Delete Expense?" = "ਇਹ ਖਰਚਾ ਮਿਟਾਉਣਾ ਹੈ?";
+"Delete Income?" = "ਆਮਦਨ ਮਿਟਾਉਣੀ ਹੈ?";
 "Missing Amount" = "ਰਕਮ ਨਹੀਂ ਹੈ";
 "Expense Was Deleted" = "ਇਹ ਖਰਚਾ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ";
 "Template Was Deleted" = "ਇਹ ਟੈਂਪਲੇਟ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ";
@@ -1118,6 +1119,7 @@
 "%@ left" = "%@ ਬਾਕੀ";
 "Income by account" = "ਖਾਤੇ ਅਨੁਸਾਰ ਆਮਦਨ";
 "%@ this week" = "ਇਸ ਹਫ਼ਤੇ %@";
+"%@ carried over" = "%@ ਅੱਗੇ ਲਿਆਂਦਾ";
 "%@ this month" = "ਇਸ ਮਹੀਨੇ %@";
 "%@ this year" = "ਇਸ ਸਾਲ %@";
 "%@ in %@" = "%2$@ ਵਿੱਚ %1$@";

@@ -2868,10 +2868,9 @@ class DataController: ObservableObject {
 
             return itemRequest
         case .month:
-            let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-
-            let thisMonth = calendar.date(from: dateComponents)!
-            let nextMonth = calendar.date(byAdding: .month, value: 1, to: thisMonth)!
+            // The user's month, which may start on another day than the 1st.
+            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
+            let nextMonth = monthPeriodStart(after: thisMonth)
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             let endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), nextMonth as CVarArg)
@@ -4039,8 +4038,14 @@ class DataController: ObservableObject {
             var numberOfDays = 0
             var monthAverage = 0.0
 
-            for _ in 1 ... 12 {
-                nextDate = calendar.date(byAdding: .month, value: 1, to: iterativeDate)!
+            // Each bar is one of the user's months, not a calendar month, so a month starting on the last day
+            // adds up the same here as in the month view.
+            let starts = yearMonthBarStarts(year: date)
+            let yearEnd = calendar.date(byAdding: .year, value: 1, to: date)!
+
+            for index in starts.indices {
+                iterativeDate = starts[index]
+                nextDate = index + 1 < starts.count ? starts[index + 1] : yearEnd
 
                 let holding = currentTransactions.filter {
                     $0.wrappedDate >= iterativeDate && $0.wrappedDate < nextDate
@@ -4071,11 +4076,9 @@ class DataController: ObservableObject {
             let currentYear = calendar.date(from: dateComponents)!
 
             if currentYear == date {
-                let fromDate = Calendar.current.startOfDay(for: currentYear)
-                let toDate = Calendar.current.startOfDay(for: Date.now)
-                let numDays = Calendar.current.dateComponents([.month], from: fromDate, to: toDate)
+                let months = (yearMonthBarIndex(of: Date.now, in: starts) ?? 11) + 1
 
-                monthAverage = totalForYear / Double((numDays.month! + 1))
+                monthAverage = totalForYear / Double(months)
             } else {
                 monthAverage = totalForYear / 12
             }
@@ -4314,9 +4317,8 @@ class DataController: ObservableObject {
 
             return itemRequest
         case .month:
-            let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-
-            let thisMonth = calendar.date(from: dateComponents)!
+            // The user's month, which may start on another day than the 1st.
+            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             let endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)
@@ -4797,6 +4799,56 @@ func calculateStartOfMonthPeriod(earliestDate: Date, startOfMonthDay: Int, calen
     let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
     let lastMonth = calendar.date(byAdding: .month, value: -1, to: first) ?? first
     return monthPeriodStart(inMonthOf: lastMonth, startDay: startOfMonthDay, calendar: calendar)
+}
+
+/// The calendar month a month period is named after: the month most of it falls in. Periods starting on the 17th or
+/// later are mostly in the next month, so under the last-day setting 31 Jan – 27 Feb is February.
+func monthPeriodNamedMonth(start: Date, startDay: Int = monthStartDaySetting(), calendar: Calendar = .current) -> Date {
+    let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
+    guard startDay >= 17 else { return first }
+    return calendar.date(byAdding: .month, value: 1, to: first) ?? first
+}
+
+/// Where each of a calendar year's twelve monthly bars starts, under the start of month: each bar is the month
+/// period named after its calendar month. The first bar starts on 1 January and the last runs to 31 December, so a
+/// year still adds up to its own days; under the last-day setting the bars run 1–30 Jan, 31 Jan – 27 Feb, and so on
+/// to 30 Nov – 31 Dec. Starting on the 1st gives the calendar months.
+func yearMonthBarStarts(year date: Date, startDay: Int = monthStartDaySetting(), calendar: Calendar = .current) -> [Date] {
+    let first = calendar.date(from: calendar.dateComponents([.year], from: date)) ?? date
+    return (0 ..< 12).map { index in
+        guard index > 0 else { return first }
+        // The period named after a month starts in the month before when it starts late.
+        let month = calendar.date(byAdding: .month, value: startDay >= 17 ? index - 1 : index, to: first) ?? first
+        return monthPeriodStart(inMonthOf: month, startDay: startDay, calendar: calendar)
+    }
+}
+
+/// Whether a monthly budget starting on `start` starts on the last day of each month. Budgets store only the start of
+/// their current period, and the days they can otherwise start on stop at the 28th, so a start on a later last day is
+/// one. On 28 February it could be the 28th too, and follows the start of month setting.
+func monthlyBudgetStartsOnLastDay(_ start: Date, calendar: Calendar = .current) -> Bool {
+    let day = calendar.component(.day, from: start)
+    let length = calendar.range(of: .day, in: .month, for: start)?.count ?? 31
+    return day == length && (day > 28 || monthStartDaySetting() == lastDayOfMonthStartDay)
+}
+
+/// The start of the monthly budget period `months` after the one starting at `start`, at the same time of day. It
+/// keeps the start's day, as adding months does, except that a budget starting on the last day of the month keeps
+/// to each month's last day: 28 Feb, 31 Mar, 30 Apr, rather than 28 Mar after February.
+func monthlyBudgetStart(after start: Date, months: Int = 1, calendar: Calendar = .current) -> Date {
+    let day = monthlyBudgetStartsOnLastDay(start, calendar: calendar) ? lastDayOfMonthStartDay : calendar.component(.day, from: start)
+    let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
+    let month = calendar.date(byAdding: .month, value: months, to: first) ?? first
+    let date = monthPeriodStart(inMonthOf: month, startDay: day, calendar: calendar)
+    let time = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: start)
+    return calendar.date(byAdding: time, to: date) ?? date
+}
+
+/// Which of a year's monthly bars, from `yearMonthBarStarts`, holds `date`; nil outside the year.
+func yearMonthBarIndex(of date: Date, in starts: [Date], calendar: Calendar = .current) -> Int? {
+    guard let first = starts.first, date >= first,
+          date < (calendar.date(byAdding: .year, value: 1, to: first) ?? first) else { return nil }
+    return starts.lastIndex { $0 <= date }
 }
 
 #if DEBUG

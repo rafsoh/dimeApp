@@ -81,6 +81,7 @@
 "months" = "mjeseca";
 "Edit" = "Uredi";
 "Delete Expense?" = "Obrisati trošak?";
+"Delete Income?" = "Izbrisati prihod?";
 "Missing Amount" = "Nedostaje iznos";
 "Expense Was Deleted" = "Trošak je obrisan";
 "Template Was Deleted" = "Predložak je obrisan";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Preostalo %@";
 "Income by account" = "Prihod po računu";
 "%@ this week" = "%@ ovaj tjedan";
+"%@ carried over" = "%@ preneseno";
 "%@ this month" = "%@ ovaj mjesec";
 "%@ this year" = "%@ ove godine";
 "%@ in %@" = "%@ u %@";

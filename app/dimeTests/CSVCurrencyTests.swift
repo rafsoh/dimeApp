@@ -124,4 +124,18 @@ final class CSVCurrencyTests: XCTestCase {
         XCTAssertEqual(result.rows.count, 2)
         XCTAssertEqual(result.rows.map(\.categoryName), ["", ""])
     }
+
+    func testAmountsPastTheNumberPadsLimitAreSkipped() throws {
+        let text = """
+        Date,Note,Amount,Category,Type
+        2025-03-01 12:00:00 +0000,Lunch,12.50,Food,Expense
+        2025-03-02 09:30:00 +0000,IBAN,DE89370400440532013000,Transfer,Expense
+        2025-03-03 09:30:00 +0000,Card,4111111111111111111111,Shopping,Expense
+
+        """
+        let (_, result) = try build(text)
+
+        XCTAssertEqual(result.rows.map(\.amount), [12.5])
+        XCTAssertEqual(result.skipped[.tooLarge], 2)
+    }
 }

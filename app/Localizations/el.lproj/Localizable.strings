@@ -81,6 +81,7 @@
 "months" = "μήνες";
 "Edit" = "Επεξεργασία";
 "Delete Expense?" = "Διαγραφή εξόδου;";
+"Delete Income?" = "Διαγραφή εσόδου;";
 "Missing Amount" = "Λείπει το ποσό";
 "Expense Was Deleted" = "Το έξοδο διαγράφηκε";
 "Template Was Deleted" = "Το πρότυπο διαγράφηκε";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Απομένουν %@";
 "Income by account" = "Έσοδα ανά λογαριασμό";
 "%@ this week" = "%@ αυτή την εβδομάδα";
+"%@ carried over" = "%@ μεταφέρθηκαν";
 "%@ this month" = "%@ αυτόν τον μήνα";
 "%@ this year" = "%@ φέτος";
 "%@ in %@" = "%@ τον %@";
