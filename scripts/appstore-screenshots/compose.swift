@@ -1,9 +1,11 @@
 // Composes the App Store screenshots for one locale from the raw captures (see capture.sh):
 // a two-phone hero split across the first two iPhone screenshots, captioned single-phone tiles,
-// and the same tiles framed as the iPhone Duo's cover screen.
+// the same tiles framed as the iPhone Duo's cover screen, landscape iPad Pro 13" tiles when
+// raw/ipad/ is present, and full-screen Apple Watch shots when raw/watch/ is present.
 //
-// Usage: compose <locale> <raw dir with iphone/ and duo/> <output dir> <captions.json>
+// Usage: compose <locale> <raw dir with iphone/ and optional duo/, ipad/, watch/> <output dir> <captions.json>
 // iPhone screenshots are drawn on a 1290x2796 canvas and exported at each size in `iPhoneSizes`.
+// iPad tiles are exported at 2752x2064 (13-inch landscape). Watch shots stay 410x502 or 422x514, with no bezel.
 
 import AppKit
 import CoreGraphics
@@ -635,10 +637,206 @@ func renderHero() -> (CGImage, CGImage) {
             scene.cropping(to: CGRect(x: tileW + gap, y: 0, width: tileW, height: canvasH))!)
 }
 
+// MARK: - iPad Pro 13" landscape
+
+// App Store Connect's 13-inch iPad slot. 2752×2064 alone covers it: the 13-inch screenshots are
+// scaled for the 12.9-inch (2732×2048) and smaller iPads when those slots are left empty.
+// A second 2732×2048 export would be a different device slot, so it is not produced.
+let ipadCanvas = CGSize(width: 2752, height: 2064)
+// Aluminum body, 281.6 × 215.5 mm. A uniform bezel of 8.4 mm keeps the screen at 4:3.
+let ipadBodyAspect: CGFloat = 281.6 / 215.5
+let ipadBezelFraction: CGFloat = 8.4 / 215.5
+
+func requireLandscapeShot(_ path: String) -> CGImage {
+    let image = requireImage(path)
+    let aspect = CGFloat(image.width) / CGFloat(max(image.height, 1))
+    let target = ipadCanvas.width / ipadCanvas.height
+    if image.width < image.height || abs(aspect - target) > 0.02 {
+        FileHandle.standardError.write("iPad capture \(path) is \(image.width)×\(image.height); expected a landscape 13-inch screenshot (2752×2064).\n".data(using: .utf8)!)
+        exit(1)
+    }
+    return image
+}
+
+/// Icon and caption in one row, so the landscape iPad keeps most of the canvas.
+func drawIPadCaption(_ ctx: CGContext, _ tile: Tile, width: CGFloat, top: CGFloat, icon: CGFloat) -> CGFloat {
+    let gap: CGFloat = 28
+    let rightToLeft = heroIsRightToLeft(locale, [tile.title])
+    let font = fittedFont([tile.title], size: 72, weight: .medium, kern: { _ in -0.5 }, maxWidth: width - 180 - icon - gap)
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = rightToLeft ? .right : .left
+    paragraph.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight
+    paragraph.lineBreakMode = .byClipping
+    let title = NSAttributedString(string: tile.title, attributes: [
+        .font: font,
+        .foregroundColor: ink,
+        .kern: -0.5,
+        .paragraphStyle: paragraph,
+    ])
+    let titleSize = title.size()
+    let rowH = max(icon, titleSize.height)
+    let blockW = icon + gap + titleSize.width
+    let originX = (width - blockW) / 2
+    let iconX = rightToLeft ? originX + titleSize.width + gap : originX
+    let titleX = rightToLeft ? originX : originX + icon + gap
+    let iconY = top + (rowH - icon) / 2
+
+    let tileRect = CGRect(x: iconX, y: iconY, width: icon, height: icon)
+    ctx.addPath(continuousRect(tileRect, radius: icon * 30 / 128))
+    ctx.setFillColor(tile.tileColor.cgColor)
+    ctx.fillPath()
+
+    let base = tile.symbols.lazy.compactMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }.first!
+    let point = icon * 80 / 128
+    let template = base.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: point, weight: .semibold))!
+    let scale = min(point / template.size.width, point / template.size.height)
+    let sw = template.size.width * scale, sh = template.size.height * scale
+    let symbol = NSImage(size: NSSize(width: sw, height: sh), flipped: false) { rect in
+        template.draw(in: rect)
+        tile.symbolColor.setFill()
+        rect.fill(using: .sourceIn)
+        return true
+    }
+    symbol.draw(in: CGRect(x: tileRect.midX - sw / 2, y: tileRect.midY - sh / 2, width: sw, height: sh), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+
+    let capTop = iconY + (icon - font.capHeight) / 2
+    let lineTop = capTop - (font.ascender - font.capHeight)
+    title.draw(with: CGRect(x: titleX, y: lineTop, width: titleSize.width + 8, height: titleSize.height + 8), options: [.usesLineFragmentOrigin], context: nil)
+    return top + rowH
+}
+
+/// Space-black iPad Pro 13" (M4) in landscape. The front camera sits on the long edge, centered
+/// on the top bezel when the iPad is held in landscape.
+func renderIPadTile(_ tile: Tile) -> CGImage {
+    let width = ipadCanvas.width
+    let height = ipadCanvas.height
+    let shot = requireLandscapeShot("\(rawDir)/ipad/\(tile.raw)")
+    return drawImage(width: Int(width), height: Int(height), opaque: true) { ctx in
+        ctx.setFillColor(NSColor.white.cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+
+        let captionBottom = drawIPadCaption(ctx, tile, width: width, top: 56, icon: 100)
+        let bottomMargin: CGFloat = 72
+        let gap: CGFloat = 40
+        let slotTop = captionBottom + gap
+        let slotH = height - slotTop - bottomMargin
+        let maxBodyW = width - 180
+        var bodyH = slotH
+        var bodyW = bodyH * ipadBodyAspect
+        if bodyW > maxBodyW {
+            bodyW = maxBodyW
+            bodyH = bodyW / ipadBodyAspect
+        }
+        let body = CGRect(x: (width - bodyW) / 2, y: slotTop + (slotH - bodyH) / 2, width: bodyW, height: bodyH)
+        let bezel = body.height * ipadBezelFraction
+        let outerRadius = body.height * 0.058
+        let screen = body.insetBy(dx: bezel, dy: bezel)
+        let screenRadius = max(outerRadius - bezel, 16)
+        let outer = continuousRect(body, radius: outerRadius)
+
+        func castShadow(_ offset: CGSize, _ blur: CGFloat, _ alpha: CGFloat) {
+            ctx.saveGState()
+            ctx.setShadow(offset: offset, blur: blur, color: NSColor(white: 0, alpha: alpha).cgColor)
+            ctx.addPath(outer)
+            ctx.setFillColor(NSColor.black.cgColor)
+            ctx.fillPath()
+            ctx.restoreGState()
+        }
+        // Soft drop under the device, plus a tighter contact shadow. +y is downward on this canvas.
+        // The blur stays inside the bottom margin so the shadow is not cut off.
+        castShadow(CGSize(width: 0, height: 16), 32, 0.18)
+        castShadow(CGSize(width: 0, height: 6), 10, 0.12)
+
+        func edgeButton(_ r: CGRect) {
+            fillGradient(ctx, path: CGPath(roundedRect: r, cornerWidth: 2.5, cornerHeight: 2.5, transform: nil),
+                         colors: [hex("#2A2A2C"), hex("#6E6E72"), hex("#1A1A1C")], locations: [0, 0.5, 1],
+                         from: CGPoint(x: r.minX, y: r.minY), to: CGPoint(x: r.maxX, y: r.maxY))
+        }
+        // Volume (left) and power (right) on the top edge. They tuck 2px under the body.
+        let buttonH: CGFloat = max(6, bezel * 0.16)
+        let volumeW = body.width * 0.052
+        edgeButton(CGRect(x: body.minX + body.width * 0.13, y: body.minY - buttonH + 2, width: volumeW, height: buttonH))
+        edgeButton(CGRect(x: body.minX + body.width * 0.13 + volumeW + body.width * 0.012, y: body.minY - buttonH + 2, width: volumeW, height: buttonH))
+        edgeButton(CGRect(x: body.maxX - body.width * 0.195, y: body.minY - buttonH + 2, width: body.width * 0.068, height: buttonH))
+
+        // Uniform space-black aluminum. A light top edge is the only metallic highlight.
+        fillGradient(ctx, path: outer, colors: [hex("#3A3A3E"), hex("#1A1A1C"), hex("#242426")], locations: [0, 0.42, 1],
+                     from: CGPoint(x: body.midX, y: body.minY), to: CGPoint(x: body.midX, y: body.maxY))
+        ctx.saveGState()
+        ctx.addPath(outer)
+        ctx.clip()
+        let sheen = CGRect(x: body.minX, y: body.minY, width: body.width, height: max(bezel * 0.55, 8))
+        fillGradient(ctx, path: CGPath(rect: sheen, transform: nil),
+                     colors: [NSColor(white: 1, alpha: 0.16), NSColor(white: 1, alpha: 0)], locations: [0, 1],
+                     from: CGPoint(x: 0, y: sheen.minY), to: CGPoint(x: 0, y: sheen.maxY))
+        ctx.restoreGState()
+        ctx.addPath(outer)
+        ctx.setStrokeColor(NSColor(white: 1, alpha: 0.24).cgColor)
+        ctx.setLineWidth(1.5)
+        ctx.strokePath()
+        ctx.addPath(continuousRect(body.insetBy(dx: 1.5, dy: 1.5), radius: outerRadius - 1.5))
+        ctx.setStrokeColor(NSColor(white: 0, alpha: 0.45).cgColor)
+        ctx.setLineWidth(1)
+        ctx.strokePath()
+
+        // Front camera, centered in the top bezel (the M4's landscape edge).
+        let dot = max(11, bezel * 0.34)
+        let lens = CGRect(x: body.midX - dot / 2, y: body.minY + (bezel - dot) / 2, width: dot, height: dot)
+        ctx.setFillColor(hex("#0A0A10").cgColor)
+        ctx.fillEllipse(in: lens.insetBy(dx: -1.5, dy: -1.5))
+        ctx.setFillColor(hex("#16182A").cgColor)
+        ctx.fillEllipse(in: lens)
+        ctx.setFillColor(hex("#2C3450").cgColor)
+        ctx.fillEllipse(in: lens.insetBy(dx: dot * 0.28, dy: dot * 0.28))
+        ctx.setFillColor(NSColor(white: 1, alpha: 0.55).cgColor)
+        ctx.fillEllipse(in: CGRect(x: lens.minX + dot * 0.22, y: lens.minY + dot * 0.18, width: dot * 0.22, height: dot * 0.16))
+
+        // USB-C, centered on the right edge.
+        let port = CGRect(x: body.maxX - 3.5, y: body.midY - bezel * 0.42, width: 7, height: bezel * 0.84)
+        ctx.addPath(CGPath(roundedRect: port, cornerWidth: 2, cornerHeight: 2, transform: nil))
+        ctx.setFillColor(hex("#050506").cgColor)
+        ctx.fillPath()
+
+        ctx.saveGState()
+        ctx.addPath(continuousRect(screen, radius: screenRadius))
+        ctx.clip()
+        NSImage(cgImage: shot, size: NSSize(width: shot.width, height: shot.height)).draw(in: screen, from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+        ctx.restoreGState()
+        ctx.addPath(continuousRect(screen, radius: screenRadius))
+        ctx.setStrokeColor(NSColor(white: 1, alpha: 0.16).cgColor)
+        ctx.setLineWidth(1.25)
+        ctx.strokePath()
+    }
+}
+
+// MARK: - Apple Watch
+
+// Raw full-screen captures. Apple's watch screenshots are the rectangular framebuffer, not a case.
+let watchSizes = [(410, 502), (422, 514)]
+
+func exportWatch(_ name: String, index: Int) {
+    let path = "\(rawDir)/watch/\(name).png"
+    let shot = requireImage(path)
+    guard watchSizes.contains(where: { $0.0 == shot.width && $0.1 == shot.height }) else {
+        FileHandle.standardError.write("Watch capture \(path) is \(shot.width)×\(shot.height). App Store Connect wants 410×502 or 422×514, with no bezel.\n".data(using: .utf8)!)
+        exit(1)
+    }
+    let flat = drawImage(width: shot.width, height: shot.height, opaque: true) { ctx in
+        ctx.setFillColor(NSColor.black.cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: shot.width, height: shot.height))
+        ctx.translateBy(x: 0, y: CGFloat(shot.height))
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(shot, in: CGRect(x: 0, y: 0, width: shot.width, height: shot.height))
+    }
+    // `name` is interpolated so a later edit cannot treat it as a format specifier.
+    save(flat, String(format: "watch-%02d-\(name)-%dx%d.png", index, shot.width, shot.height))
+}
+
 // MARK: - Output
 
 try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
 
+let overview = (captions.hero.lines.first ?? captions.hero.lines.joined(separator: " "), ["lock.fill"], ink, hex("#E6E6EB"))
 let input = (captions.input, ["bolt.fill"], hex("#F84C6E"), hex("#FDC6D1"))
 let charts = (captions.charts, ["chart.bar.xaxis"], hex("#6476F9"), hex("#D4D9FD"))
 let budgets = (captions.budgets, ["chart.pie.fill"], hex("#FDB933"), hex("#FEECC6"))
@@ -685,4 +883,29 @@ if FileManager.default.fileExists(atPath: "\(rawDir)/duo") {
     ] {
         save(renderDuoTile(t), "\(t.output).png")
     }
+}
+
+if FileManager.default.fileExists(atPath: "\(rawDir)/ipad") {
+    let ipadTiles = [
+        tile("log.png", overview, "ipad-01-log"),
+        tile("add.png", input, "ipad-02-input"),
+        tile("insights.png", charts, "ipad-03-charts"),
+        tile("budgets.png", budgets, "ipad-04-budgets"),
+        tile("accounts.png", accounts, "ipad-05-accounts"),
+        tile("settings.png", custom, "ipad-06-custom"),
+        tile("dark_log.png", dark, "ipad-07-dark"),
+        tile("categories.png", insights, "ipad-08-insights"),
+    ]
+    for t in ipadTiles {
+        save(renderIPadTile(t), "\(t.output)-2752x2064.png")
+    }
+    FileHandle.standardError.write("\(locale): \(ipadTiles.count) iPad landscape\n".data(using: .utf8)!)
+}
+
+if FileManager.default.fileExists(atPath: "\(rawDir)/watch") {
+    let watchScreens = ["log", "entry", "review", "accounts"]
+    for (offset, name) in watchScreens.enumerated() {
+        exportWatch(name, index: offset + 1)
+    }
+    FileHandle.standardError.write("\(locale): \(watchScreens.count) Watch\n".data(using: .utf8)!)
 }
