@@ -80,6 +80,7 @@
 "months" = "tháng";
 "Edit" = "Sửa";
 "Delete Expense?" = "Xóa khoản chi này?";
+"Delete Income?" = "Xóa khoản thu?";
 "Missing Amount" = "Thiếu số tiền";
 "Expense Was Deleted" = "Khoản chi đã bị xóa";
 "Template Was Deleted" = "Mẫu đã bị xóa";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Còn %@";
 "Income by account" = "Thu nhập theo tài khoản";
 "%@ this week" = "%@ tuần này";
+"%@ carried over" = "%@ chuyển sang";
 "%@ this month" = "%@ tháng này";
 "%@ this year" = "%@ năm nay";
 "%@ in %@" = "%@ trong %@";

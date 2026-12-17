@@ -80,6 +80,7 @@
 "months" = "miesiące";
 "Edit" = "Edytuj";
 "Delete Expense?" = "Usunąć wydatek?";
+"Delete Income?" = "Usunąć przychód?";
 "Missing Amount" = "Brak kwoty";
 "Expense Was Deleted" = "Wydatek został usunięty";
 "Template Was Deleted" = "Szablon został usunięty";
@@ -1120,6 +1121,7 @@
 "%@ left" = "Zostało %@";
 "Income by account" = "Przychody według konta";
 "%@ this week" = "%@ w tym tygodniu";
+"%@ carried over" = "%@ przeniesione";
 "%@ this month" = "%@ w tym miesiącu";
 "%@ this year" = "%@ w tym roku";
 "%@ in %@" = "%@ w %@";

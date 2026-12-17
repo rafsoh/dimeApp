@@ -80,6 +80,7 @@
 "months" = "महीने";
 "Edit" = "संपादित करें";
 "Delete Expense?" = "यह ख़र्च डिलीट करें?";
+"Delete Income?" = "आय हटाएँ?";
 "Missing Amount" = "राशि नहीं है";
 "Expense Was Deleted" = "यह ख़र्च डिलीट हो गया";
 "Template Was Deleted" = "यह टेम्पलेट डिलीट हो गया";
@@ -1120,6 +1121,7 @@
 "%@ left" = "%@ बाकी";
 "Income by account" = "खाते के अनुसार आय";
 "%@ this week" = "इस हफ़्ते %@";
+"%@ carried over" = "%@ आगे लाया गया";
 "%@ this month" = "इस महीने %@";
 "%@ this year" = "इस साल %@";
 "%@ in %@" = "%2$@ में %1$@";

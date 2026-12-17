@@ -80,6 +80,7 @@
 "months" = "måneder";
 "Edit" = "Rediger";
 "Delete Expense?" = "Slet udgift?";
+"Delete Income?" = "Slet indtægt?";
 "Missing Amount" = "Beløb mangler";
 "Expense Was Deleted" = "Udgiften blev slettet";
 "Template Was Deleted" = "Skabelonen blev slettet";
@@ -1121,6 +1122,7 @@
 "%@ left" = "%@ tilbage";
 "Income by account" = "Indtægt pr. konto";
 "%@ this week" = "%@ denne uge";
+"%@ carried over" = "%@ overført";
 "%@ this month" = "%@ denne måned";
 "%@ this year" = "%@ i år";
 "%@ in %@" = "%@ i %@";

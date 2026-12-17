@@ -81,6 +81,7 @@
 "months" = "mesos";
 "Edit" = "Edita";
 "Delete Expense?" = "Vols eliminar la despesa?";
+"Delete Income?" = "Vols eliminar l'ingrés?";
 "Missing Amount" = "Falta l'import";
 "Expense Was Deleted" = "S'ha eliminat la despesa";
 "Template Was Deleted" = "S'ha eliminat la plantilla";
@@ -1122,6 +1123,7 @@
 "%@ left" = "Queden %@";
 "Income by account" = "Ingressos per compte";
 "%@ this week" = "%@ aquesta setmana";
+"%@ carried over" = "%@ arrossegat";
 "%@ this month" = "%@ aquest mes";
 "%@ this year" = "%@ aquest any";
 "%@ in %@" = "%@ a %@";

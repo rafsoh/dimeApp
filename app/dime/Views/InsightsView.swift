@@ -1711,7 +1711,7 @@ struct InsightsDashboard: View {
 
     /// Every account's balance together, how it moved through the period, and the period's net beside it.
     var netWorthRow: some View {
-        summaryRow(title: "Net worth", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: netPill) {
+        summaryRow(title: "Net worth", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: netPill, note: carriedOverNote) {
             balanceChart
         }
     }
@@ -1726,7 +1726,7 @@ struct InsightsDashboard: View {
 
     /// One account's balance at the end of the period, and how it moved through it.
     var balanceRow: some View {
-        summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill) {
+        summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill, note: carriedOverNote) {
             balanceChart
         }
     }
@@ -1736,7 +1736,15 @@ struct InsightsDashboard: View {
         InsightsLineChart(lead: lead(from: overview.previousBalanceLine, current: overview.balanceLine), start: period.name, values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
     }
 
-    func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill?, @ViewBuilder chart: () -> Chart) -> some View {
+    /// What the balance started the period at, carried over from before it, "$1,200 carried over", so the
+    /// balance isn't read as this period's alone. Nothing when it started at zero.
+    var carriedOverNote: Text? {
+        let start = overview.startBalance
+        guard abs(start) >= 0.005 else { return nil }
+        return Text("\(signOf(start, plus: false) + formatter.string(abs(start))) carried over")
+    }
+
+    func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill?, note: Text? = nil, @ViewBuilder chart: () -> Chart) -> some View {
         InsightsCard {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -1748,6 +1756,15 @@ struct InsightsDashboard: View {
                     if let pill {
                         pill
                             .padding(.top, 8)
+                    }
+
+                    if let note {
+                        note
+                            .font(.app(.footnote, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.top, 6)
                     }
                 }
                 .accessibilityElement(children: .combine)

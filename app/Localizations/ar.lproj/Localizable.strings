@@ -81,6 +81,7 @@
 "months" = "أشهر";
 "Edit" = "تعديل";
 "Delete Expense?" = "حذف المصروف؟";
+"Delete Income?" = "حذف الدخل؟";
 "Missing Amount" = "المبلغ ناقص";
 "Expense Was Deleted" = "حُذف المصروف";
 "Template Was Deleted" = "حُذف القالب";
@@ -1121,6 +1122,7 @@
 "%@ left" = "متبقٍ %@";
 "Income by account" = "الدخل حسب الحساب";
 "%@ this week" = "%@ هذا الأسبوع";
+"%@ carried over" = "%@ مُرحّل";
 "%@ this month" = "%@ هذا الشهر";
 "%@ this year" = "%@ هذه السنة";
 "%@ in %@" = "%1$@ في %2$@";
