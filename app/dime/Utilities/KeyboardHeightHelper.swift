@@ -16,8 +16,8 @@ class KeyboardHeightHelper: ObservableObject {
     private func listenForKeyboardNotifications() {
         NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidShowNotification,
                                                object: nil,
-                                               queue: .main) { notification in
-            guard let userInfo = notification.userInfo,
+                                               queue: .main) { [weak self] notification in
+            guard let self, let userInfo = notification.userInfo,
                   let keyboardRect = userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
 
             self.keyboardHeight = keyboardRect.height

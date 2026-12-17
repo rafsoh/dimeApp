@@ -59,12 +59,16 @@ struct CurrencyLayout: Equatable {
         sign + prefix + number + suffix
     }
 
-    /// For the user's current locale.
+    /// For the user's current locale. Kept per currency until the locale changes: views read this in their bodies,
+    /// on every row and every redraw, and working it out searches the formatted text with the locale's collator,
+    /// which opened an ICU break iterator on each call and held the main thread for seconds (DIME-IOS-8D).
     static func of(_ currencyCode: String) -> CurrencyLayout {
         let code = currencyCode.uppercased()
-        let currency = CachedFormatter.currency(code, fractionDigits: 0)
-        let decimal = CachedFormatter.decimal(fractionDigits: 0)
-        return parse(sample: currency.string(from: NSNumber(value: 1)), number: decimal.string(from: NSNumber(value: 1)), symbol: currency.currencySymbol ?? code)
+        return CachedFormatter.value(for: "layout.\(code)") {
+            let currency = CachedFormatter.currency(code, fractionDigits: 0)
+            let decimal = CachedFormatter.decimal(fractionDigits: 0)
+            return parse(sample: currency.string(from: NSNumber(value: 1)), number: decimal.string(from: NSNumber(value: 1)), symbol: currency.currencySymbol ?? code)
+        }
     }
 
     /// For a given locale, such as in tests.
@@ -82,7 +86,8 @@ struct CurrencyLayout: Equatable {
 
     /// Splits a formatted 1, such as "1 €", around its number. Falls back to the symbol in front.
     static func parse(sample: String?, number: String?, symbol: String) -> CurrencyLayout {
-        guard let sample, let number, !number.isEmpty, let range = sample.range(of: number) else {
+        // Literal: a locale-aware search builds a collator and break iterator for every call.
+        guard let sample, let number, !number.isEmpty, let range = sample.range(of: number, options: .literal) else {
             return CurrencyLayout(prefix: symbol, suffix: "")
         }
 
@@ -95,7 +100,7 @@ struct CurrencyLayout: Equatable {
 /// zone changes. Formatting with a shared formatter is thread-safe as long as nobody changes it afterwards.
 enum CachedFormatter {
     private static let lock = NSLock()
-    private static var cache: [String: Formatter] = [:]
+    private static var cache: [String: Any] = [:]
     private static var isObservingChanges = false
 
     /// A date formatter with a fixed format, such as "d MMM".
@@ -150,9 +155,13 @@ enum CachedFormatter {
         }
     }
 
-    private static func formatter<T: Formatter>(for key: String, make: () -> T) -> T {
+    /// Any other value worked out from the locale, such as a `CurrencyLayout`, dropped with the formatters.
+    static func value<T>(for key: String, make: () -> T) -> T {
+        formatter(for: key, make: make)
+    }
+
+    private static func formatter<T>(for key: String, make: () -> T) -> T {
         lock.lock()
-        defer { lock.unlock() }
 
         if !isObservingChanges {
             isObservingChanges = true
@@ -167,10 +176,20 @@ enum CachedFormatter {
         }
 
         if let cached = cache[key] as? T {
+            lock.unlock()
             return cached
         }
+        lock.unlock()
 
+        // Made outside the lock: a value such as a CurrencyLayout reads other cached formatters while it's made.
+        // Two threads may both make one; the first stored wins, and both are equal.
         let made = make()
+
+        lock.lock()
+        defer { lock.unlock() }
+        if let stored = cache[key] as? T {
+            return stored
+        }
         cache[key] = made
         return made
     }
