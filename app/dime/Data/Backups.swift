@@ -683,6 +683,7 @@ final class BackupManager: ObservableObject {
 
     @Published private(set) var backups: [BackupSummary] = []
     @Published private(set) var isWorking = false
+    private(set) var isRestoring = false
     @Published var suggestedRestore: SuggestedRestore?
     /// Transactions went missing and no backup on this device has them. The person is asked to contact support
     /// rather than delete the app.
@@ -1055,6 +1056,15 @@ final class BackupManager: ObservableObject {
         dataController.acknowledgeDetectedLoss()
     }
 
+    /// A watch request can wake the phone without ever opening a scene. In that case
+    /// ContentView won't subscribe to the save or get a transition to the background.
+    func didSaveInBackground() {
+        changedSinceBackup = true
+        guard !isReadingPreMigrationCopies, suggestedRestore == nil, unrecoverableLoss == nil,
+              dataController.detectedLoss == nil else { return }
+        backUpIfNeeded()
+    }
+
     func backUpIfNeeded() {
         if let lastStorageFailure, (0..<Self.changedBackupInterval).contains(Date.now.timeIntervalSince(lastStorageFailure)) {
             return
@@ -1183,6 +1193,7 @@ final class BackupManager: ObservableObject {
             numbers: ["backupTransactions": backup.transactionCount]
         )
         isWorking = true
+        isRestoring = true
         let context = dataController.container.newBackgroundContext()
         context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
 
@@ -1198,6 +1209,7 @@ final class BackupManager: ObservableObject {
             }
 
             DispatchQueue.main.async {
+                self.isRestoring = false
                 self.isWorking = false
 
                 switch result {

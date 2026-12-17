@@ -22,14 +22,18 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         DispatchQueue.main.async {
             let controller = DataController.shared
             controller.whenStoreOpened {
-                let reply = self.handle(data, controller: controller)
+                var committed = false
+                let reply = self.handle(data, controller: controller) { committed = true }
                 replyHandler((try? reply.messageData()) ?? Data())
+                if committed, UIApplication.shared.applicationState == .background {
+                    BackupManager.shared.didSaveInBackground()
+                }
             }
         }
     }
 
     @MainActor
-    private func handle(_ data: Data, controller: DataController) -> WatchReply {
+    private func handle(_ data: Data, controller: DataController, didCommit: () -> Void) -> WatchReply {
         let lock = AppLockViewModel.shared
         // A background wake may happen after a grace period expired with no scene transition.
         guard !lock.isAppLockEnabled || (lock.isAppUnLocked && UIApplication.shared.applicationState == .active)
@@ -39,7 +43,16 @@ final class WatchBridge: NSObject, WCSessionDelegate {
               let request = try? JSONDecoder().decode(WatchRequest.self, from: data)
         else { return .unavailable }
 
-        return controller.watchReply(to: request)
+        let backups = BackupManager.shared
+        guard !backups.isRestoring, backups.suggestedRestore == nil, backups.unrecoverableLoss == nil,
+              !MainCurrencyChangeManager.shared.isWorking,
+              CurrencyConverter.appGroupDefaults?.data(forKey: MainCurrencyChangeManager.pendingPlanKey) == nil
+        else { return .unavailable }
+        return controller.watchReply(to: request) { store in
+            guard store.saveChanges() else { return false }
+            didCommit()
+            return true
+        }
     }
 }
 
@@ -89,7 +102,7 @@ extension DataController {
         let policy = context.mergePolicy
         context.mergePolicy = NSErrorMergePolicy
         defer { context.mergePolicy = policy }
-        guard commit(self), !context.hasChanges else {
+        guard commit(self) else {
             context.rollback()
             return false
         }
