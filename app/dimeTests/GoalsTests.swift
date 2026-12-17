@@ -667,6 +667,7 @@ final class GoalsTests: XCTestCase {
         (account.transactions as? Set<Transaction> ?? []).filter { $0.income && $0.isTransfer }
     }
 
+    @available(iOS 16, *)
     func testShortcutTransferIsSaved() throws {
         let trip = goal()
         try context.save()
@@ -682,6 +683,7 @@ final class GoalsTests: XCTestCase {
 
     /// A failed save says so, and leaves nothing behind for a later save to commit alongside the retry, while the
     /// app's own unsaved edits stay.
+    @available(iOS 16, *)
     func testShortcutTransferThatFailsToSaveThrowsAndIsTakenBack() throws {
         let trip = goal()
         try context.save()

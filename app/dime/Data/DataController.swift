@@ -2692,6 +2692,7 @@ class DataController: ObservableObject {
     /// failure alert. In 2.1.3 a failed save was ignored and stayed in the view context, so every later save
     /// failed too: automations kept saying "logged" while nothing new reached the store. Left in, the unsaved
     /// transfer would also be saved later alongside the one the person logs again.
+    @available(iOS 16, *)
     @discardableResult
     func saveTransferForShortcut(from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date) throws -> (outgoing: Transaction, incoming: Transaction) {
         let context = container.viewContext
