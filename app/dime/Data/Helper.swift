@@ -203,7 +203,7 @@ public extension Budget {
         } else if type == 2 {
             return Calendar.current.date(byAdding: .day, value: 7, to: startDate ?? Date.now)!
         } else if type == 3 {
-            return Calendar.current.date(byAdding: .month, value: 1, to: startDate ?? Date.now)!
+            return monthlyBudgetStart(after: startDate ?? Date.now)
         } else if type == 4 {
             return Calendar.current.date(byAdding: .year, value: 1, to: startDate ?? Date.now)!
         }
@@ -222,7 +222,7 @@ public extension MainBudget {
         } else if type == 2 {
             return Calendar.current.date(byAdding: .day, value: 7, to: startDate ?? Date.now)!
         } else if type == 3 {
-            return Calendar.current.date(byAdding: .month, value: 1, to: startDate ?? Date.now)!
+            return monthlyBudgetStart(after: startDate ?? Date.now)
         } else if type == 4 {
             return Calendar.current.date(byAdding: .year, value: 1, to: startDate ?? Date.now)!
         }
@@ -287,6 +287,9 @@ struct BudgetRollover: Equatable {
     }
 
     private func start(after periods: Int) -> Date {
+        if type == 3 {
+            return monthlyBudgetStart(after: anchor, months: periods)
+        }
         let step = Self.step(for: type)
         return Calendar.current.date(byAdding: step.component, value: step.value * periods, to: anchor) ?? anchor
     }

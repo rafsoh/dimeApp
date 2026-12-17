@@ -569,6 +569,62 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(january.shifted(by: -1).start, day(2024, 12, 31))
     }
 
+    func testYearBarsAreTheUsersMonths() {
+        let calendar = Calendar.current
+        func day(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.startOfDay(for: date(year, month, day)) }
+        let year = day(2025, 1, 1)
+
+        // Starting on the 1st, the bars are the calendar months.
+        let calendarMonths = yearMonthBarStarts(year: year, startDay: 1)
+        XCTAssertEqual(calendarMonths, (0 ..< 12).map { calendar.date(byAdding: .month, value: $0, to: year)! })
+
+        // On the last day, each bar is the month most of it falls in: 31 Jan – 27 Feb is February. The first bar
+        // starts on 1 January and the last runs to 31 December, so the year keeps its own days.
+        let lastDay = yearMonthBarStarts(year: year, startDay: lastDayOfMonthStartDay)
+        XCTAssertEqual(lastDay.count, 12)
+        XCTAssertEqual(lastDay[0], year)
+        XCTAssertEqual(lastDay[1], day(2025, 1, 31))
+        XCTAssertEqual(lastDay[2], day(2025, 2, 28))
+        XCTAssertEqual(lastDay[3], day(2025, 3, 31))
+        XCTAssertEqual(lastDay[11], day(2025, 11, 30))
+        XCTAssertEqual(yearMonthBarIndex(of: day(2025, 1, 30), in: lastDay), 0)
+        XCTAssertEqual(yearMonthBarIndex(of: day(2025, 1, 31), in: lastDay), 1)
+        XCTAssertEqual(yearMonthBarIndex(of: day(2025, 12, 31), in: lastDay), 11)
+        XCTAssertNil(yearMonthBarIndex(of: day(2026, 1, 1), in: lastDay))
+        XCTAssertNil(yearMonthBarIndex(of: day(2024, 12, 31), in: lastDay))
+
+        // Months starting early in the calendar month are named after it.
+        let tenth = yearMonthBarStarts(year: year, startDay: 10)
+        XCTAssertEqual(tenth[0], year)
+        XCTAssertEqual(tenth[1], day(2025, 2, 10))
+        XCTAssertEqual(tenth[11], day(2025, 12, 10))
+
+        // The names match the month view's.
+        XCTAssertEqual(monthPeriodNamedMonth(start: day(2025, 1, 31), startDay: lastDayOfMonthStartDay), day(2025, 2, 1))
+        XCTAssertEqual(monthPeriodNamedMonth(start: day(2025, 1, 25), startDay: 25), day(2025, 2, 1))
+        XCTAssertEqual(monthPeriodNamedMonth(start: day(2025, 1, 10), startDay: 10), day(2025, 1, 1))
+        XCTAssertEqual(monthPeriodNamedMonth(start: day(2025, 1, 1), startDay: 1), day(2025, 1, 1))
+    }
+
+    func testMonthlyBudgetsCanStartOnTheLastDay() {
+        let calendar = Calendar.current
+        func day(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.startOfDay(for: date(year, month, day)) }
+
+        // A budget on the last day keeps to it through February.
+        XCTAssertEqual(monthlyBudgetStart(after: day(2025, 1, 31)), day(2025, 2, 28))
+        XCTAssertEqual(monthlyBudgetStart(after: day(2025, 3, 31)), day(2025, 4, 30))
+        XCTAssertEqual(monthlyBudgetStart(after: day(2025, 4, 30)), day(2025, 5, 31))
+        XCTAssertEqual(monthlyBudgetStart(after: day(2024, 2, 29)), day(2024, 3, 31))
+        XCTAssertEqual(monthlyBudgetStart(after: day(2025, 1, 31), months: 3), day(2025, 4, 30))
+        XCTAssertEqual(BudgetPeriod(type: 3, start: day(2025, 4, 30)).end, day(2025, 5, 31))
+
+        // Other days keep their day, as adding months does.
+        XCTAssertEqual(monthlyBudgetStart(after: day(2025, 1, 15)), day(2025, 2, 15))
+        XCTAssertEqual(monthlyBudgetStart(after: day(2025, 1, 28)), day(2025, 2, 28))
+        XCTAssertEqual(monthlyBudgetStart(after: day(2025, 3, 15), months: -1), day(2025, 2, 15))
+        XCTAssertEqual(BudgetPeriod(type: 3, start: day(2025, 1, 15)).shifted(by: 2).start, day(2025, 3, 15))
+    }
+
     func testQuarterIsACalendarQuarterOfThirteenWeeks() {
         let start = InsightsPeriod.start(containing: date(2026, 8, 15), type: InsightsPeriod.quarterType, firstDayOfMonth: 15)
         let quarter = InsightsPeriod(type: InsightsPeriod.quarterType, start: start)

@@ -144,7 +144,10 @@ struct InsightsProvider: IntentTimelineProvider {
             var nextDate = iterativeDate
 
             let calendar = Calendar(identifier: .gregorian)
-            let range = calendar.range(of: .day, in: .month, for: iterativeDate)!
+            // The user's month runs to the next one's start, which needn't be a calendar month: under the last-day
+            // setting 30 Nov runs to 30 Dec.
+            let periodEnd = monthPeriodStart(after: iterativeDate)
+            let range = 0 ..< max(1, Calendar.current.dateComponents([.day], from: iterativeDate, to: periodEnd).day ?? 1)
 
             var dictionary = [Date: Double]()
             var totalForMonth = 0.0
@@ -221,8 +224,13 @@ struct InsightsProvider: IntentTimelineProvider {
             var maximum = 0.0
             var numberOfDays = 0
 
-            for _ in 1 ... 12 {
-                nextDate = calendar.date(byAdding: .month, value: 1, to: iterativeDate)!
+            // Each bar is one of the user's months, as on the Insights tab.
+            let starts = yearMonthBarStarts(year: itemRequest.date)
+            let yearEnd = calendar.date(byAdding: .year, value: 1, to: itemRequest.date)!
+
+            for index in starts.indices {
+                iterativeDate = starts[index]
+                nextDate = index + 1 < starts.count ? starts[index + 1] : yearEnd
 
                 let holding = transactions.filter {
                     $0.wrappedDate >= iterativeDate && $0.wrappedDate < nextDate
@@ -248,7 +256,7 @@ struct InsightsProvider: IntentTimelineProvider {
                 iterativeDate = nextDate
             }
 
-            let numDays = Calendar.current.dateComponents([.month], from: itemRequest.date, to: Date.now)
+            let months = (yearMonthBarIndex(of: Date.now, in: starts) ?? 11) + 1
 
             var holdingCat = [HoldingCategory]()
 
@@ -278,7 +286,7 @@ struct InsightsProvider: IntentTimelineProvider {
                 lhs.percent > rhs.percent
             })
 
-            return (totalForYear, maximum, totalForYear / Double((numDays.month! + 1)), numberOfDays, dates, dictionary, holdingCat, report)
+            return (totalForYear, maximum, totalForYear / Double(months), numberOfDays, dates, dictionary, holdingCat, report)
         }
     }
 }
@@ -328,12 +336,16 @@ struct InsightsWidgetEntryView: View {
         let labelFormatter = DateFormatter()
         labelFormatter.dateFormat = yearly ? "MMMMM" : (entry.duration == .month ? "d" : "EEEEE")
 
+        // A year's bars are the user's months, each named after the calendar month it mostly falls in.
+        let currentBar = yearly ? yearMonthBarIndex(of: Date.now, in: entry.dates) : nil
+
         return entry.dates.enumerated().map { index, date in
-            WidgetChartBucket(
+            let named = yearly ? Calendar.current.date(byAdding: .month, value: index, to: entry.dates[0]) ?? date : date
+            return WidgetChartBucket(
                 date: date,
                 value: entry.dictionary[date] ?? 0,
-                label: entry.duration != .month || index % 7 == 0 ? labelFormatter.string(from: date) : "",
-                isCurrent: Calendar.current.isDate(date, equalTo: Date.now, toGranularity: yearly ? .month : .day)
+                label: entry.duration != .month || index % 7 == 0 ? labelFormatter.string(from: named) : "",
+                isCurrent: yearly ? currentBar == index : Calendar.current.isDate(date, inSameDayAs: Date.now)
             )
         }
     }

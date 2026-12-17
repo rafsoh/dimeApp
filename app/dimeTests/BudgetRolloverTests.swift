@@ -28,6 +28,15 @@ final class BudgetRolloverTests: XCTestCase {
         XCTAssertNil(rollover.periods(until: date(2026, 1, 14)))
     }
 
+    func testMonthlyPeriodsOnTheLastDayKeepToIt() {
+        let rollover = BudgetRollover(type: 3, amount: 300, anchor: date(2026, 1, 31), balance: 0)
+
+        XCTAssertEqual(rollover.periods(until: date(2026, 2, 28)), 1)
+        XCTAssertEqual(rollover.periods(until: date(2026, 3, 31)), 2)
+        XCTAssertEqual(rollover.periods(until: date(2026, 4, 30)), 3)
+        XCTAssertEqual(rollover.periods(until: date(2026, 4, 29)), 2)
+    }
+
     func testDailyWeeklyAndYearlyPeriods() {
         XCTAssertEqual(BudgetRollover(type: 1, amount: 20, anchor: date(2026, 2, 26), balance: 0).periods(until: date(2026, 3, 3)), 5)
         XCTAssertEqual(BudgetRollover(type: 2, amount: 70, anchor: date(2026, 1, 4), balance: 0).periods(until: date(2026, 2, 1)), 4)
