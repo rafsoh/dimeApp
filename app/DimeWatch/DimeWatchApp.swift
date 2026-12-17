@@ -34,7 +34,7 @@ struct DimeWatchApp: App {
 }
 
 final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
-    enum Page: Hashable { case amount, review, categories, accounts(destination: Bool) }
+    enum Page: Hashable { case amount, review, kinds, categories, accounts(destination: Bool) }
 
     @Published var path: [Page] = []
     @Published var amount = WatchAmount()
@@ -60,25 +60,36 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         model.isPreview = true
         let food = UUID()
         let salary = UUID()
+        let now = Date()
+        let hour: TimeInterval = 3600
+        func item(_ title: String, _ emoji: String?, _ amount: Double, hoursAgo: Double,
+                  income: Bool = false, transfer: Bool = false) -> WatchSummary.Item {
+            .init(id: UUID(), title: title, emoji: emoji, amount: amount, currency: "USD",
+                  income: income, transfer: transfer, date: now.addingTimeInterval(-hoursAgo * hour))
+        }
         model.summary = WatchSummary(
-            currency: "USD", digits: 2, spent: 24, count: 3,
-            segments: [.init(hex: "#279AF4", amount: 12), .init(hex: "#EC7A58", amount: 7), .init(hex: "#F3BF56", amount: 5)],
-            budget: screen != "today" ? .init(period: 2, remaining: 146, spentShare: 0.51) : nil,
+            currency: "USD", digits: 2,
+            recent: screen == "empty" ? [] : [
+                item("Coffee", "☕️", 4.5, hoursAgo: 0.2), item("Lunch", "🍔", 12.8, hoursAgo: 2),
+                item("Train", "🚆", 3.2, hoursAgo: 3), item("Main → Savings", nil, 200, hoursAgo: 26, transfer: true),
+                item("Groceries", "🛒", 46.15, hoursAgo: 28), item("Salary", "💼", 2400, hoursAgo: 50, income: true),
+                item("Dinner", "🍔", 31, hoursAgo: 55)
+            ],
             categories: [.init(id: food, name: "Food", emoji: "🍔"), .init(id: UUID(), name: "Transport", emoji: "🚆"),
                          .init(id: UUID(), name: "Groceries", emoji: "🛒")],
             incomeCategories: [.init(id: salary, name: "Salary", emoji: "💼")],
             accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold"),
                        .init(id: "card", name: "Credit Card", symbol: "creditcard"),
                        .init(id: "savings", name: "Savings", symbol: "banknote")],
-            suggestedID: food, suggestedIncomeID: salary, suggestedAccount: "main",
-            approximate: false, missingRates: false
+            suggestedID: food, suggestedIncomeID: salary, suggestedAccount: "main"
         )
-        if ["amount", "review", "income", "transfer", "categories", "accounts", "saved"].contains(screen) {
+        if ["amount", "review", "kinds", "income", "transfer", "categories", "accounts", "saved"].contains(screen) {
             model.startEntry()
             for key in "4.50" { model.amount.enter(String(key), digits: 2) }
             if screen != "amount" { model.path.append(.review) }
             if screen == "income" { model.choose(.income) }
             if screen == "transfer" { model.choose(.transfer) }
+            if screen == "kinds" { model.path.append(.kinds) }
             if screen == "categories" { model.path.append(.categories) }
             if screen == "accounts" { model.path.append(.accounts(destination: false)) }
             if screen == "saved" { model.save() }
@@ -288,13 +299,15 @@ private struct WatchRoot: View {
                 .disabled(model.pending != nil)
         } else if let summary = model.summary {
             NavigationStack(path: $model.path) {
-                TodayView(summary: summary, add: model.startEntry)
+                LogHome(summary: summary, add: model.startEntry)
                     .navigationDestination(for: WatchModel.Page.self) { page in
                         switch page {
                         case .amount:
                             Keypad(model: model, summary: summary)
                         case .review:
                             Review(model: model, summary: summary)
+                        case .kinds:
+                            Kinds(model: model, summary: summary)
                         case .categories:
                             Categories(model: model, summary: summary)
                         case .accounts(let destination):
@@ -310,11 +323,11 @@ private struct WatchRoot: View {
 }
 
 #if DEBUG
-#Preview("Weekly budget") {
-    WatchRoot(model: .preview(screen: "budget")).tint(.white).fontDesign(.rounded)
+#Preview("Log") {
+    WatchRoot(model: .preview(screen: "home")).tint(.white).fontDesign(.rounded)
 }
 
-#Preview("Daily spending") {
-    WatchRoot(model: .preview(screen: "today")).tint(.white).fontDesign(.rounded)
+#Preview("Review") {
+    WatchRoot(model: .preview(screen: "review")).tint(.white).fontDesign(.rounded)
 }
 #endif

@@ -43,6 +43,9 @@ final class WatchBridge: NSObject, WCSessionDelegate {
 }
 
 extension DataController {
+    /// How many transactions the watch's log shows. Small enough for one WatchConnectivity message.
+    static let watchLogLength = 50
+
     /// Serial on the main queue so a retry cannot interleave with an earlier insert.
     @MainActor
     func watchReply(to request: WatchRequest) -> WatchReply {
@@ -142,30 +145,19 @@ extension DataController {
 
     private func watchSummary() throws -> WatchSummary {
         let context = container.viewContext
-        let converter = currencyConverter
-        guard let today = Calendar.current.dateInterval(of: .day, for: Date()) else { throw CocoaError(.formatting) }
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = budgetPredicate(from: today.start, to: today.end, category: nil)
+        request.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: false)]
-        let expenses = try context.fetch(request)
-        var report = ConversionReport()
-        var byColour: [String: Double] = [:]
-        for expense in expenses {
-            byColour[expense.wrappedColour, default: 0] += converter.amount(of: expense.money, report: &report)
-        }
-        let segments = byColour.map { WatchSummary.Segment(hex: $0.key, amount: $0.value) }
-            .filter { $0.amount > 0 }.sorted { $0.amount > $1.amount }
-
-        var budget: WatchSummary.Budget?
-        if let overall = try context.fetch(fetchRequestForMainBudget()).first {
-            let period = BudgetPeriod(type: Int(overall.type), start: overall.wrappedDate).current
-            request.predicate = budgetPredicate(from: period.start, to: period.end, category: nil, accounts: overall.accountPredicate)
-            request.sortDescriptors = nil
-            let total = try context.fetch(request).total(using: converter)
-            report.merge(total.report)
-            let carry = rolloverCarryIn(for: overall, category: nil, at: period.start)
-            let snapshot = BudgetSnapshot(amount: overall.amount, spent: total.value, period: period, carryIn: carry)
-            budget = .init(period: period.type, remaining: snapshot.amount - snapshot.spent, spentShare: snapshot.share)
+        // Room for both legs of each transfer, then one row per transfer as on the phone's Log.
+        request.fetchLimit = 2 * Self.watchLogLength
+        let recent = try context.fetch(request).oneLegPerTransfer().prefix(Self.watchLogLength).compactMap { item in
+            item.id.map {
+                WatchSummary.Item(id: $0, title: item.displayTitle,
+                                  emoji: item.isTransfer ? nil : item.category?.wrappedEmoji,
+                                  amount: item.amount, currency: item.currencyCode ?? mainCurrency,
+                                  income: item.income && !item.isTransfer, transfer: item.isTransfer,
+                                  date: item.wrappedDate)
+            }
         }
 
         func categories(income: Bool) throws -> [WatchSummary.Category] {
@@ -173,23 +165,26 @@ extension DataController {
                 item.id.map { WatchSummary.Category(id: $0, name: item.wrappedName, emoji: item.wrappedEmoji) }
             }
         }
-        let lastIncome: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        lastIncome.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "income == YES AND category != nil"), TransferPredicate.excluded
-        ])
-        lastIncome.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: false)]
-        lastIncome.fetchLimit = 1
+        // The category of the latest expense or income, to start the next one with.
+        func lastCategory(income: Bool) -> UUID? {
+            let last: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+            last.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "income == %@ AND category != nil", NSNumber(value: income)),
+                TransferPredicate.excluded
+            ])
+            last.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: false)]
+            last.fetchLimit = 1
+            return (try? context.fetch(last))?.first?.category?.id
+        }
         let userAccounts = accounts()
         return WatchSummary(currency: mainCurrency, digits: CurrencyDigits.fractionDigits(for: mainCurrency),
-                            spent: byColour.values.reduce(0, +), count: expenses.count, segments: segments,
-                            budget: budget, categories: try categories(income: false),
+                            recent: Array(recent), categories: try categories(income: false),
                             incomeCategories: try categories(income: true),
                             accounts: ([.main] + userAccounts.map(AccountChoice.account)).map {
                                 WatchSummary.Account(id: $0.key, name: $0.name, symbol: $0.symbol)
                             },
-                            suggestedID: expenses.first?.category?.id,
-                            suggestedIncomeID: try context.fetch(lastIncome).first?.category?.id,
-                            suggestedAccount: AccountPreferences.lastUsed(among: userAccounts).key,
-                            approximate: report.isApproximate, missingRates: !report.isComplete)
+                            suggestedID: lastCategory(income: false),
+                            suggestedIncomeID: lastCategory(income: true),
+                            suggestedAccount: AccountPreferences.lastUsed(among: userAccounts).key)
     }
 }
