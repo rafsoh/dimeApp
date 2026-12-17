@@ -2685,6 +2685,32 @@ class DataController: ObservableObject {
         return legs
     }
 
+    /// For Shortcuts: saves a new transfer, or throws and takes it back out of the view context, so the action never
+    /// says it was added when nothing was saved.
+    ///
+    /// An action may run in a copy of Dime that iOS started in the background days ago, where no one sees the save
+    /// failure alert. In 2.1.3 a failed save was ignored and stayed in the view context, so every later save
+    /// failed too: automations kept saying "logged" while nothing new reached the store. Left in, the unsaved
+    /// transfer would also be saved later alongside the one the person logs again.
+    @discardableResult
+    func saveTransferForShortcut(from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date) throws -> (outgoing: Transaction, incoming: Transaction) {
+        let context = container.viewContext
+        let pendingBefore = context.insertedObjects
+
+        let legs = stageTransfer(from: from, to: to, amount: amount, currencyCode: currencyCode, date: date, note: "")
+
+        guard saveChanges() else {
+            // Only what this transfer added, interest included; the app's own unsaved edits stay for its next save.
+            for object in context.insertedObjects.subtracting(pendingBefore) {
+                context.delete(object)
+            }
+            context.processPendingChanges()
+            throw CustomError.coreDataSave
+        }
+
+        return legs
+    }
+
     /// Build both legs and any interest in one context. The caller commits the complete change once.
     func stageTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice,
                        amount: Double, currencyCode: String, date: Date, note: String,

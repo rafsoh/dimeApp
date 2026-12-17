@@ -660,4 +660,57 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(loan.targetAmount, 1_000, accuracy: 0.0001)
         XCTAssertEqual(loan.debtStatus(using: converter).paidShare, 0, accuracy: 0.0001)
     }
+
+    // MARK: - Shortcuts
+
+    private func transfers(into account: Account) -> [Transaction] {
+        (account.transactions as? Set<Transaction> ?? []).filter { $0.income && $0.isTransfer }
+    }
+
+    func testShortcutTransferIsSaved() throws {
+        let trip = goal()
+        try context.save()
+
+        let legs = try dataController.saveTransferForShortcut(from: .main, to: .account(trip), amount: 40, currencyCode: mainCurrency, date: Date.now)
+        inserted.append(legs.outgoing)
+        inserted.append(legs.incoming)
+
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertFalse(legs.incoming.objectID.isTemporaryID)
+        XCTAssertEqual(transfers(into: trip).count, 1)
+    }
+
+    /// A failed save says so, and leaves nothing behind for a later save to commit alongside the retry, while the
+    /// app's own unsaved edits stay.
+    func testShortcutTransferThatFailsToSaveThrowsAndIsTakenBack() throws {
+        let trip = goal()
+        try context.save()
+
+        // Another writer changes the goal, and the strict merge policy makes this context's next save fail.
+        let mergePolicy = context.mergePolicy
+        context.mergePolicy = NSErrorMergePolicy
+        defer { context.mergePolicy = mergePolicy }
+
+        let writer = dataController.container.newBackgroundContext()
+        let tripID = trip.objectID
+        try writer.performAndWait {
+            let copy = try XCTUnwrap(writer.existingObject(with: tripID) as? Account)
+            copy.name = "Renamed \(UUID().uuidString.prefix(6))"
+            try writer.save()
+        }
+
+        let unsavedEdit = dataController.insertTransaction(note: "Unsaved", category: nil, income: false, amount: 5, currencyCode: mainCurrency, date: Date.now)
+        inserted.append(unsavedEdit)
+        let insertedBefore = context.insertedObjects
+
+        XCTAssertThrowsError(try dataController.saveTransferForShortcut(from: .main, to: .account(trip), amount: 40, currencyCode: mainCurrency, date: Date.now))
+
+        XCTAssertEqual(context.insertedObjects, insertedBefore)
+        XCTAssertTrue(context.insertedObjects.contains(unsavedEdit))
+        XCTAssertTrue(transfers(into: trip).isEmpty)
+
+        // Lets tearDown save.
+        context.mergePolicy = mergePolicy
+        context.refresh(trip, mergeChanges: true)
+    }
 }
