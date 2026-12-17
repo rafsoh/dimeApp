@@ -28,7 +28,7 @@ struct BudgetPeriod: Equatable {
     }
 
     var end: Date {
-        Calendar.current.date(byAdding: step.component, value: step.value, to: start) ?? start
+        shifted(by: 1).start
     }
 
     var lastDay: Date {
@@ -36,7 +36,11 @@ struct BudgetPeriod: Equatable {
     }
 
     func shifted(by count: Int) -> BudgetPeriod {
-        BudgetPeriod(type: type, start: Calendar.current.date(byAdding: step.component, value: step.value * count, to: start) ?? start)
+        if type == 3 {
+            // A budget on the last day of the month keeps to it, as `monthlyBudgetStart` explains.
+            return BudgetPeriod(type: type, start: monthlyBudgetStart(after: start, months: count))
+        }
+        return BudgetPeriod(type: type, start: Calendar.current.date(byAdding: step.component, value: step.value * count, to: start) ?? start)
     }
 
     var isCurrent: Bool {
