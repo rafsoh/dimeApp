@@ -423,6 +423,35 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(loan.debtStatus(using: converter).owed, 6_900, accuracy: 0.0001)
     }
 
+    func testInterestIsChargedOnceAMonthNotOnEveryPayment() throws {
+        let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
+        let calendar = Calendar.current
+        let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: .now)).start
+        let earlier = try XCTUnwrap(calendar.date(byAdding: .month, value: -2, to: thisMonth))
+        let later = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: earlier))
+
+        func pay(_ amount: Double, on date: Date) -> [Transaction] {
+            let legs = dataController.saveTransfer(from: .main, to: .account(loan), amount: amount, currencyCode: mainCurrency, date: date, note: "")
+            inserted += [legs.outgoing, legs.incoming]
+            let charges = legs.incoming.transferID.map { dataController.interestCharges(forTransfer: $0) } ?? []
+            inserted += charges
+            return charges
+        }
+
+        // The first payment of the month pays the month's interest.
+        let first = pay(150, on: earlier.addingTimeInterval(3 * 86_400))
+        XCTAssertEqual(first.count, 1)
+        XCTAssertEqual(first.first?.amount ?? 0, 39.68, accuracy: 0.0001)
+
+        // More payments that month go all to what's owed.
+        XCTAssertTrue(pay(80, on: earlier.addingTimeInterval(10 * 86_400)).isEmpty)
+        XCTAssertTrue(pay(80, on: earlier.addingTimeInterval(20 * 86_400)).isEmpty)
+
+        // The next month charges interest again, once.
+        XCTAssertEqual(pay(150, on: later.addingTimeInterval(3 * 86_400)).count, 1)
+        XCTAssertTrue(pay(150, on: later.addingTimeInterval(12 * 86_400)).isEmpty)
+    }
+
     func testMovingAPaymentToAnotherDebtMovesItsInterest() throws {
         let car = debt(owed: 6_900, rate: 6.9, payment: 310)
         let card = debt(owed: 1_200, rate: 24, payment: 100)
