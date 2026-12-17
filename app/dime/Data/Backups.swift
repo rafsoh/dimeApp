@@ -719,6 +719,9 @@ final class BackupManager: ObservableObject {
     private var isReadingPreMigrationCopies = false
     /// A check for missing data waited for those copies. Main thread.
     private var checkWaitingForCopies = false
+    /// Copies are waiting to be read because the iPhone was locked when the app started. Until they're read, the
+    /// newest copy that's a backup may be an older update's, so it isn't compared with the store. Main thread.
+    private var copiesWaitingForUnlock = false
 
     init(dataController: DataController, store: BackupStore = BackupStore(directory: BackupStore.defaultDirectory)) {
         self.dataController = dataController
@@ -749,6 +752,16 @@ final class BackupManager: ObservableObject {
         observers.append(NotificationCenter.default.addObserver(forName: DataController.extensionWritesMergedNotification, object: nil, queue: .main) { [weak self] _ in
             self?.changedSinceBackup = true
         })
+
+        #if os(iOS)
+        // Started in the background while locked, the copies couldn't be read; this launch can still read them.
+        observers.append(NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.copiesWaitingForUnlock, !self.isReadingPreMigrationCopies else {
+                return
+            }
+            self.importPreMigrationSnapshots()
+        })
+        #endif
 
         recordsObserver = NSManagedObjectContext.recordsDidSave.sink { [weak self] _ in
             self?.changedSinceBackup = true
@@ -839,6 +852,11 @@ final class BackupManager: ObservableObject {
     /// updates ago, and what the person deleted since was read as missing: on 3.2, devices whose 3.2 copy matched
     /// their store (28 of 28) were told it was far below a 2.x copy of 2,010 (DIME-IOS-6A).
     private func offerPreMigrationCopy(currentCount: Int, backups: [BackupSummary]) {
+        // The copy this update kept isn't a backup yet, and the one that is predates it (DIME-IOS-6A on 3.2.2).
+        guard !copiesWaitingForUnlock else {
+            return
+        }
+
         let fromCopies = Set(defaults?.stringArray(forKey: Self.copyBackupsKey) ?? [])
         let handled = defaults?.string(forKey: Self.handledBackupKey)
         let lastBulkDeletion = defaults?.object(forKey: DataController.lastBulkDeletionKey) as? Date
@@ -933,14 +951,6 @@ final class BackupManager: ObservableObject {
             return
         }
 
-        #if os(iOS)
-        // Launched in the background while the iPhone is locked (a sync push, say), the copies can't be read.
-        // That isn't a failure, so wait for a launch that can.
-        guard UIApplication.shared.isProtectedDataAvailable else {
-            return
-        }
-        #endif
-
         let imported = Set(defaults?.stringArray(forKey: Self.importedSnapshotsKey) ?? [])
         let build = Self.currentBuild
         let failures = defaults?.dictionary(forKey: Self.snapshotFailuresKey) as? [String: String] ?? [:]
@@ -950,8 +960,23 @@ final class BackupManager: ObservableObject {
         }
 
         guard !pending.isEmpty else {
+            copiesWaitingForUnlock = false
             return
         }
+
+        #if os(iOS)
+        // Launched in the background while the iPhone is locked (a sync push, say), the copies can't be read.
+        // That isn't a failure: they're read once the iPhone is unlocked, and the copy check waits until then.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            if !copiesWaitingForUnlock {
+                copiesWaitingForUnlock = true
+                DataIntegrityLog.breadcrumb("pre-migration copies wait for unlock", numbers: ["copies": pending.count])
+            }
+            return
+        }
+        #endif
+
+        copiesWaitingForUnlock = false
 
         let mainCurrency = defaults?.string(forKey: "currency")
         isReadingPreMigrationCopies = true
@@ -999,10 +1024,6 @@ final class BackupManager: ObservableObject {
                 self.defaults?.set(Array(imported.union(done)), forKey: Self.importedSnapshotsKey)
                 let copyBackups = Set(self.defaults?.stringArray(forKey: Self.copyBackupsKey) ?? []).union(written.map(\.url.lastPathComponent))
                 self.defaults?.set(Array(copyBackups), forKey: Self.copyBackupsKey)
-                if !written.isEmpty {
-                    // The newest copy now leaves out what was deleted before it.
-                    self.defaults?.set(0, forKey: DataController.deletedSinceCopyKey)
-                }
                 DataIntegrityLog.breadcrumb(
                     "pre-migration copies read",
                     numbers: ["copies": pending.count, "backups": written.count, "mostTransactions": written.map(\.transactionCount).max() ?? 0],
