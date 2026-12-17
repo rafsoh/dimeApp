@@ -1,20 +1,87 @@
 import Foundation
 
-// Only the phone reads the store. No Core Data objects or transaction history cross the link.
+// The phone owns the ledger. The Watch receives a limited log and sends individual requests.
 enum WatchRequest: Codable, Equatable {
     case refresh
     case save(WatchEntry)
-    case undo(WatchEntry)
+    case undo(WatchReceipt)
+    case check(WatchAttempt)
+
+    var mutation: WatchAttempt? {
+        switch self {
+        case .save(let entry):
+            return WatchAttempt(id: entry.id, transferID: entry.transferID, undo: false)
+        case .undo(let receipt):
+            return WatchAttempt(id: receipt.id, transferID: receipt.transferID, undo: true)
+        case .refresh, .check:
+            return nil
+        }
+    }
 }
 
 enum WatchReply: Codable, Equatable {
     case summary(WatchSummary)
-    case saved(undoUntil: Date)
+    case saved(WatchReceipt)
     case undone
+    case present
+    case absent
     case locked
     case unavailable
     case changed
+    case tooLarge
+    case missingRate
     case failed
+}
+
+/// Only the original successful commit grants Undo. The phone compares every affected row.
+struct WatchReceipt: Codable, Equatable {
+    let id: UUID
+    let transferID: UUID?
+    let undoUntil: Date
+    let fingerprint: Data
+}
+
+/// Write before sending. After a disconnect or relaunch, only ask the phone to check the IDs.
+/// No amounts, accounts, category names or transaction history are written to Watch storage.
+struct WatchAttempt: Codable, Equatable {
+    let id: UUID
+    let transferID: UUID?
+    let undo: Bool
+}
+
+struct WatchRecovery {
+    let file: URL
+
+    static func local() throws -> WatchRecovery {
+        let directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                    appropriateFor: nil, create: true)
+        return WatchRecovery(file: directory.appendingPathComponent("PendingWatchChange.json"))
+    }
+
+    func begin(_ attempt: WatchAttempt) throws {
+        let data = try JSONEncoder().encode(attempt)
+        #if os(watchOS)
+        try data.write(to: file, options: [.atomic, .completeFileProtection])
+        var url = file
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+        #else
+        try data.write(to: file, options: .atomic)
+        #endif
+    }
+
+    func pending() throws -> WatchAttempt? {
+        do {
+            return try JSONDecoder().decode(WatchAttempt.self, from: Data(contentsOf: file))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+    }
+
+    func clear() throws {
+        try FileManager.default.removeItem(at: file)
+    }
 }
 
 struct WatchSummary: Codable, Equatable {
@@ -41,12 +108,13 @@ struct WatchSummary: Codable, Equatable {
         let income: Bool
         let transfer: Bool
         let date: Date
+        var fractionDigits: Int = 2
     }
 
     let currency: String
     let digits: Int
     /// The latest transactions, newest first.
-    let recent: [Item]
+    var recent: [Item]
     let categories: [Category]
     let incomeCategories: [Category]
     /// Main first, then the user's accounts in their order.
@@ -54,6 +122,16 @@ struct WatchSummary: Codable, Equatable {
     let suggestedID: UUID?
     let suggestedIncomeID: UUID?
     let suggestedAccount: String
+
+    func containsSelection(kind: WatchKind, account: String, destination: String?, category: UUID?) -> Bool {
+        guard accounts.contains(where: { $0.id == account }) else { return false }
+        if kind == .transfer {
+            guard let destination else { return false }
+            return destination != account && accounts.contains { $0.id == destination }
+        }
+        guard let category else { return true }
+        return (kind == .income ? incomeCategories : categories).contains { $0.id == category }
+    }
 }
 
 enum WatchKind: Int, Codable, CaseIterable {
@@ -71,6 +149,9 @@ struct WatchEntry: Codable, Equatable {
     let categoryID: UUID?
     let account: String
     let toAccount: String?
+    // Separate from the outgoing transaction ID, as on iPhone. A partial transfer must
+    // still be identifiable even if the outgoing row is missing.
+    var transferID: UUID?
 }
 
 /// Keep the decimal separator and trailing zeros while editing. Locale affects display only.
@@ -102,5 +183,50 @@ struct WatchAmount: Codable, Equatable {
         }
         guard validated == self, let number = Double(text), number > 0 else { return nil }
         return number
+    }
+}
+
+extension WatchRequest {
+    /// A timeout or undecodable reply is ambiguous. Never replay a write to find out if it succeeded.
+    var afterLostReply: WatchRequest {
+        mutation.map(WatchRequest.check) ?? self
+    }
+
+    func accepts(_ reply: WatchReply) -> Bool {
+        switch (self, reply) {
+        case (.save(let entry), .saved(let receipt)):
+            return entry.id == receipt.id && entry.transferID == receipt.transferID
+        case (.refresh, .summary), (.refresh, .tooLarge), (.save, .present), (.save, .missingRate), (.undo, .undone),
+             (.check, .present), (.check, .absent), (_, .unavailable), (_, .locked), (_, .changed), (_, .failed):
+            return true
+        default:
+            return false
+        }
+    }
+
+    func resolvesAttempt(with reply: WatchReply) -> Bool {
+        guard accepts(reply) else { return false }
+        if case .check = self {
+            return reply == .present || reply == .absent || reply == .changed
+        }
+        // A specific failure from the phone means the write was refused or rolled back.
+        return mutation != nil
+    }
+}
+
+
+extension WatchReply {
+    /// Keep interactive messages below the WCSession payload limit. Reduce history first,
+    /// never the list of accounts or categories the user needs to review a save.
+    func messageData(maxBytes: Int = 60 * 1024) throws -> Data {
+        let encoder = JSONEncoder()
+        var data = try encoder.encode(self)
+        guard data.count > maxBytes, case .summary(var summary) = self else { return data }
+        while data.count > maxBytes, summary.recent.count > 1 {
+            summary.recent.removeLast(summary.recent.count / 2)
+            data = try encoder.encode(WatchReply.summary(summary))
+        }
+        if data.count > maxBytes { return try encoder.encode(WatchReply.tooLarge) }
+        return data
     }
 }

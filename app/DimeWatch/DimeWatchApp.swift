@@ -44,13 +44,15 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     @Published var toAccount: String?
     @Published private(set) var summary: WatchSummary?
     @Published private(set) var saved: WatchEntry?
-    private(set) var undoUntil = Date.distantPast
+    private var receipt: WatchReceipt?
+    var undoUntil: Date { receipt?.undoUntil ?? .distantPast }
     @Published private(set) var issue: String?
     @Published private(set) var pending: WatchRequest?
 
-    private var retry: WatchRequest?
+    private(set) var retry: WatchRequest?
     private var openEntry = false
     private var activating = false
+    private var retryOnActivation = false
 
     #if DEBUG
     private var isPreview = false
@@ -117,9 +119,14 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         DispatchQueue.main.async {
             self.activating = false
             if activationState == .activated {
-                self.send(self.retry ?? .refresh)
+                if self.retryOnActivation || self.retry == nil {
+                    self.send(self.retry ?? .refresh)
+                }
+                self.retryOnActivation = false
             } else {
+                self.retryOnActivation = false
                 self.issue = "Open Dime on your iPhone to connect."
+                if self.retry == nil { self.retry = .refresh }
             }
         }
     }
@@ -127,6 +134,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     func quickEntry() {
         guard path.isEmpty, pending == nil || pending == .refresh, retry == nil || retry == .refresh else { return }
         saved = nil
+        receipt = nil
         issue = nil
         retry = nil
         openEntry = true
@@ -168,19 +176,20 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
 
     var canSave: Bool {
         guard let summary, amount.value(digits: summary.digits) != nil else { return false }
-        return kind != .transfer || toAccount.map { $0 != account } == true
+        return summary.containsSelection(kind: kind, account: account, destination: toAccount, category: selectedID)
     }
 
     func save() {
-        guard let summary, canSave else { return }
+        guard let summary, canSave, saved == nil, pending == nil, retry == nil else { return }
         send(.save(WatchEntry(id: UUID(), kind: kind, amount: amount, currency: summary.currency,
                               categoryID: kind == .transfer ? nil : selectedID, account: account,
-                              toAccount: kind == .transfer ? toAccount : nil)))
+                              toAccount: kind == .transfer ? toAccount : nil, transferID: kind == .transfer ? UUID() : nil)))
     }
 
     func finish() {
         path = []
         saved = nil
+        receipt = nil
         retry = nil
         issue = nil
         openEntry = false
@@ -191,31 +200,60 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         if WCSession.default.activationState == .activated {
             send(retry ?? .refresh)
         } else {
+            retryOnActivation = true
             activate()
         }
     }
 
-    func send(_ request: WatchRequest) {
+    func undo() {
+        guard let receipt else { return }
+        send(.undo(receipt))
+    }
+
+    private func send(_ requested: WatchRequest) {
         guard pending == nil else { return }
         issue = nil
         #if DEBUG
         if isPreview {
-            switch request {
+            switch requested {
             case .save(let entry):
                 path = []
-                undoUntil = Date().addingTimeInterval(WatchEntry.undoInterval)
+                receipt = WatchReceipt(id: entry.id, transferID: entry.transferID,
+                                       undoUntil: Date().addingTimeInterval(WatchEntry.undoInterval), fingerprint: Data())
                 saved = entry
             case .undo: finish()
-            case .refresh: break
+            case .refresh, .check: break
             }
             return
         }
         #endif
-        pending = request
-        guard let message = try? JSONEncoder().encode(request) else {
-            receive(.failed, for: request)
+
+        let request: WatchRequest
+        let message: Data
+        do {
+            let recovery = try WatchRecovery.local()
+            // Even a complication launch after a crash must resolve the old request first.
+            if let previous = try recovery.pending() {
+                request = .check(previous)
+            } else {
+                request = requested
+            }
+            message = try JSONEncoder().encode(request)
+            if let attempt = request.mutation {
+                guard WCSession.default.isReachable else {
+                    issue = "iPhone is out of reach. No request sent."
+                    retry = request
+                    return
+                }
+                try recovery.begin(attempt)
+            }
+        } catch {
+            issue = "Can’t access Watch storage. No request sent."
+            retry = requested
             return
         }
+
+        pending = request
         WCSession.default.sendMessageData(message) { data in
             let reply = try? JSONDecoder().decode(WatchReply.self, from: data)
             DispatchQueue.main.async { self.receive(reply, for: request) }
@@ -225,24 +263,30 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func receive(_ reply: WatchReply?, for request: WatchRequest) {
+        guard pending == request else { return }
         pending = nil
         retry = nil
+        guard let reply, request.accepts(reply) else {
+            retry = request.afterLostReply
+            issue = request == .refresh ? "Can’t reach iPhone." : "No confirmation. Check with your iPhone before trying again."
+            return
+        }
+
+        if request.resolvesAttempt(with: reply) {
+            // If removal fails, the next request will check the same IDs again, never replay the write.
+            try? WatchRecovery.local().clear()
+        }
         switch reply {
         case .summary(let value):
-            // A draft entered before changing currencies must never be silently reinterpreted.
-            if !path.isEmpty, let previous = summary,
-               previous.currency != value.currency || previous.digits != value.digits {
-                issue = "Currency changed. Enter the amount again."
-                return
-            }
-            let categories = kind == .income ? value.incomeCategories : value.categories
-            if let selectedID, !categories.contains(where: { $0.id == selectedID }) {
-                self.selectedID = nil
-            }
-            // An account deleted on the phone meanwhile: back to Main, or no destination for a transfer.
-            if !value.accounts.contains(where: { $0.id == account }) { account = "main" }
-            if let toAccount, toAccount == account || !value.accounts.contains(where: { $0.id == toAccount }) {
-                self.toAccount = nil
+            if !path.isEmpty, let previous = summary {
+                guard previous.currency == value.currency, previous.digits == value.digits else {
+                    issue = "Currency changed. Enter the amount again."
+                    return
+                }
+                guard value.containsSelection(kind: kind, account: account, destination: toAccount, category: selectedID) else {
+                    issue = "Account or category changed. Check the entry on your iPhone."
+                    return
+                }
             }
             if let saved, saved.currency != value.currency { self.saved = nil }
             summary = value
@@ -250,31 +294,49 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 openEntry = false
                 startEntry()
             }
-        case .saved(let deadline):
-            guard case .save(let expense) = request else { return }
+        case .saved(let confirmation):
+            guard case .save(let entry) = request else { return }
             path = []
-            undoUntil = deadline
-            saved = expense
+            receipt = confirmation
+            saved = entry
             WKInterfaceDevice.current().play(.success)
         case .undone:
             WKInterfaceDevice.current().play(.click)
             finish()
+        case .present:
+            issue = "Transaction found on iPhone. Check the log for details."
+        case .absent:
+            if case .check(let attempt) = request, attempt.undo {
+                issue = "Transaction no longer on iPhone."
+            } else {
+                issue = "Transaction not found on iPhone. Check the log before adding it again."
+            }
         case .changed:
             issue = "Data changed. Check Dime on your iPhone."
         case .locked:
             issue = "Unlock Dime on your iPhone."
             retry = request
+        case .tooLarge:
+            issue = "Too many items to load on Watch. Open Dime on iPhone."
+            retry = .refresh
+        case .missingRate:
+            issue = "Missing exchange rate. Check Dime on your iPhone."
+            retry = request
         case .unavailable, .failed:
             issue = "Open Dime on your iPhone and try again."
-            retry = request
-        case nil:
-            issue = request == .refresh ? "Can’t reach iPhone." : "No confirmation. Retry to check."
             retry = request
         }
     }
 
-    var canRetry: Bool { retry != nil || summary == nil }
-    var canCancel: Bool { retry != .refresh && summary != nil }
+    var retryLabel: String {
+        if case .check = retry { return "Check iPhone" }
+        return "Retry"
+    }
+
+    var canCancel: Bool {
+        if case .check = retry { return false }
+        return retry != .refresh
+    }
 }
 
 private struct WatchRoot: View {
@@ -284,15 +346,15 @@ private struct WatchRoot: View {
         if let issue = model.issue {
             ScrollView {
                 VStack(spacing: 8) {
-                    Image(systemName: "iphone.slash").font(.title2)
+                    Image(systemName: "iphone").font(.title2)
                     Text(issue).multilineTextAlignment(.center)
-                    if model.canRetry {
-                        Button("Retry", action: model.tryAgain).buttonStyle(PrimaryButton())
+                    if model.retry != nil {
+                        Button(model.retryLabel, action: model.tryAgain).buttonStyle(PrimaryButton())
                     }
                     if model.canCancel { Button("Close", action: model.finish) }
                 }
             }
-        } else if model.pending == .refresh || model.pending != nil && model.canRetry {
+        } else if model.pending == .refresh || model.pending != nil && model.retry != nil {
             ProgressView("Connecting")
         } else if let saved = model.saved, let summary = model.summary {
             SavedView(model: model, summary: summary, expense: saved)

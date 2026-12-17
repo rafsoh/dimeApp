@@ -102,7 +102,7 @@ private struct LogRow: View {
     let item: WatchSummary.Item
 
     private var amount: String {
-        let fraction = item.amount.rounded() == item.amount ? 0 : 2
+        let fraction = item.amount.rounded() == item.amount ? 0 : item.fractionDigits
         let text = item.amount.formatted(.currency(code: item.currency).precision(.fractionLength(fraction)))
         return item.income ? "+" + text : text
     }
@@ -443,7 +443,7 @@ struct SavedView: View {
                 TimelineView(.explicit([Date(), model.undoUntil].sorted())) { timeline in
                     if timeline.date < model.undoUntil {
                         Button {
-                            model.send(.undo(expense))
+                            model.undo()
                         } label: {
                             if model.pending == nil { Text("Undo") } else { ProgressView() }
                         }
