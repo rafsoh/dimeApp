@@ -132,16 +132,24 @@ for devices in data.get("devices", {}).values():
             sys.exit(0)
 types = data.get("devicetypes", [])
 
+def norm(text):
+    return "".join(ch for ch in text.lower() if ch.isalnum())
+
 def match(token):
     full = token if token.startswith("com.apple.") else "com.apple.CoreSimulator.SimDeviceType." + token
     for t in types:
         if t.get("identifier") == full:
             return full
-    low = token.lower()
+    # Identifiers grow suffixes ("iPad-Pro-13-inch-M4-8GB") and display names use spaces
+    # ("iPad Pro 13-inch (M4)"). A token matches as a prefix of the identifier or as text
+    # inside the name, so the M4 preference still wins when only the RAM variants exist.
+    needle = norm(token)
+    if not needle:
+        return None
     for t in types:
         ident = t.get("identifier", "")
-        label = t.get("name", "")
-        if ident.endswith("." + token) or low in label.lower():
+        suffix = norm(ident.rsplit(".", 1)[-1])
+        if suffix.startswith(needle) or needle in norm(t.get("name", "")):
             return ident
     return None
 

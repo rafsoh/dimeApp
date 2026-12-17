@@ -742,10 +742,12 @@ func renderIPadTile(_ tile: Tile) -> CGImage {
             ctx.fillPath()
             ctx.restoreGState()
         }
-        // Soft drop under the device, plus a tighter contact shadow. +y is downward on this canvas.
-        // The blur stays inside the bottom margin so the shadow is not cut off.
-        castShadow(CGSize(width: 0, height: 16), 32, 0.18)
-        castShadow(CGSize(width: 0, height: 6), 10, 0.12)
+        // Soft drop under the device, plus a tighter contact shadow. Shadow offsets are in the
+        // bitmap's base space (origin at the bottom, y up) and are not flipped with the CTM,
+        // so a negative y moves the shadow toward the bottom of the canvas. The blur stays
+        // inside the bottom margin so it is not cut off.
+        castShadow(CGSize(width: 0, height: -16), 32, 0.18)
+        castShadow(CGSize(width: 0, height: -6), 10, 0.12)
 
         func edgeButton(_ r: CGRect) {
             fillGradient(ctx, path: CGPath(roundedRect: r, cornerWidth: 2.5, cornerHeight: 2.5, transform: nil),
