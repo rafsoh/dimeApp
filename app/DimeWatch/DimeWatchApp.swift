@@ -2,6 +2,63 @@ import SwiftUI
 import WatchConnectivity
 import WatchKit
 
+#if DEBUG
+/// Amounts for `-watchPreview`. The factors match `DemoLocale` on iPhone, so a storefront's
+/// Watch figures sit on the same scale as the phone screenshots. `-demoCurrency GBP` selects it.
+enum WatchPreviewMoney {
+    static func digits(for currency: String) -> Int {
+        switch currency {
+        case "JPY", "KRW", "VND": return 0
+        default: return 2
+        }
+    }
+
+    static func amount(_ dollars: Double, currency: String) -> Double {
+        let factor: Double
+        let step: Double
+        switch currency {
+        case "BRL": (factor, step) = (5, 0.1)
+        case "CNY": (factor, step) = (7, 0.1)
+        case "TWD": (factor, step) = (30, 1)
+        case "TRY": (factor, step) = (40, 1)
+        case "RUB": (factor, step) = (90, 1)
+        case "JPY": (factor, step) = (150, 10)
+        case "KRW": (factor, step) = (1400, 100)
+        case "GBP": (factor, step) = (0.8, 0.05)
+        case "AUD": (factor, step) = (1.5, 0.05)
+        case "CAD": (factor, step) = (1.35, 0.05)
+        case "INR": (factor, step) = (80, 1)
+        case "PKR": (factor, step) = (280, 10)
+        case "BDT": (factor, step) = (110, 5)
+        case "IDR": (factor, step) = (15500, 500)
+        case "VND": (factor, step) = (25000, 1000)
+        case "THB": (factor, step) = (35, 1)
+        case "MYR": (factor, step) = (4.5, 0.1)
+        case "UAH": (factor, step) = (40, 1)
+        case "SAR": (factor, step) = (3.75, 0.5)
+        case "ILS": (factor, step) = (3.7, 0.5)
+        case "CZK": (factor, step) = (23, 1)
+        case "DKK": (factor, step) = (7, 0.5)
+        case "NOK": (factor, step) = (10, 1)
+        case "SEK": (factor, step) = (10, 1)
+        case "PLN": (factor, step) = (4, 0.5)
+        case "HUF": (factor, step) = (360, 10)
+        case "RON": (factor, step) = (4.5, 0.5)
+        default: return dollars
+        }
+        return (dollars * factor / step).rounded() * step
+    }
+
+    /// Digits and a "." only, so the keypad's `enter` accepts it in every locale.
+    static func keypad(_ dollars: Double, currency: String) -> String {
+        let places = digits(for: currency)
+        let value = amount(dollars, currency: currency)
+        if places == 0 { return String(Int(value.rounded())) }
+        return String(format: "%.\(places)f", locale: Locale(identifier: "en_US_POSIX"), value)
+    }
+}
+#endif
+
 @main
 struct DimeWatchApp: App {
     @StateObject private var model: WatchModel = {
@@ -60,17 +117,24 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     static func preview(screen: String) -> WatchModel {
         let model = WatchModel()
         model.isPreview = true
+        let arguments = ProcessInfo.processInfo.arguments
+        let currency: String = {
+            guard let index = arguments.firstIndex(of: "-demoCurrency"), index + 1 < arguments.count else { return "USD" }
+            return arguments[index + 1].uppercased()
+        }()
+        let digits = WatchPreviewMoney.digits(for: currency)
         let food = UUID()
         let salary = UUID()
         let now = Date()
         let hour: TimeInterval = 3600
-        func item(_ title: String, _ emoji: String?, _ amount: Double, hoursAgo: Double,
+        func item(_ title: String, _ emoji: String?, _ dollars: Double, hoursAgo: Double,
                   income: Bool = false, transfer: Bool = false) -> WatchSummary.Item {
-            .init(id: UUID(), title: title, emoji: emoji, amount: amount, currency: "USD",
-                  income: income, transfer: transfer, date: now.addingTimeInterval(-hoursAgo * hour))
+            .init(id: UUID(), title: title, emoji: emoji, amount: WatchPreviewMoney.amount(dollars, currency: currency),
+                  currency: currency, income: income, transfer: transfer,
+                  date: now.addingTimeInterval(-hoursAgo * hour), fractionDigits: digits)
         }
         model.summary = WatchSummary(
-            currency: "USD", digits: 2,
+            currency: currency, digits: digits,
             recent: screen == "empty" ? [] : [
                 item("Coffee", "☕️", 4.5, hoursAgo: 0.2), item("Lunch", "🍔", 12.8, hoursAgo: 2),
                 item("Train", "🚆", 3.2, hoursAgo: 3), item("Main → Savings", nil, 200, hoursAgo: 26, transfer: true),
@@ -87,7 +151,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         )
         if ["amount", "review", "kinds", "income", "transfer", "categories", "accounts", "saved"].contains(screen) {
             model.startEntry()
-            for key in "4.50" { model.amount.enter(String(key), digits: 2) }
+            for key in WatchPreviewMoney.keypad(4.5, currency: currency) { model.amount.enter(String(key), digits: digits) }
             if screen != "amount" { model.path.append(.review) }
             if screen == "income" { model.choose(.income) }
             if screen == "transfer" { model.choose(.transfer) }

@@ -1,5 +1,8 @@
 # App Store listing: text in fastlane/metadata/<locale>/, screenshots generated into
 # fastlane/screenshots/<locale>/ by scripts/appstore-screenshots/generate.sh.
+# iPhone, iPad Pro 13" landscape (2752×2064) and Apple Watch (410×502 or 422×514) share that
+# folder. deliver chooses the App Store Connect slot from the pixel size, so this lane uploads
+# every device that generate.sh wrote. It does not upload on its own.
 #
 # Uses the same App Store Connect API key as scripts/testflight.sh: ASC_KEY_ID and
 # ASC_ISSUER_ID in ~/.appstoreconnect/testflight.env, key at
