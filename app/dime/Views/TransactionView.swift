@@ -322,6 +322,7 @@ struct TransactionView: View {
         sideBarNavigation {
             GeometryReader { proxy in
                 let sideOcclusion = proxy.sideOcclusionInsets
+                let floats = KeyboardHeightCache.sheetsFloat
 
                 VStack(spacing: 8) {
                     // income/expense picker
@@ -512,6 +513,7 @@ struct TransactionView: View {
                         isEditingDecimal: $isEditingDecimal,
                         decimalValuesAssigned: $decimalValuesAssigned,
                         showingNotePicker: showingNotePicker,
+                        fillsSheet: floats,
                         fractionDigits: fractionDigits,
                         expression: isCalculating ? $expression : nil,
                         submit: submit,
@@ -522,7 +524,9 @@ struct TransactionView: View {
                 .padding(.vertical, 17)
                 .padding(.leading, max(17, sideOcclusion.leading))
                 .padding(.trailing, max(17, sideOcclusion.trailing))
-                .frame(width: proxy.size.width, height: pageHeight(proposed: proxy.size.height), alignment: .top)
+                // A floating sheet's keyboard doesn't come up over the page, so there's no height to hold for it, and
+                // holding one taller than the sheet cut off the number pad's bottom row.
+                .frame(width: proxy.size.width, height: floats ? proxy.size.height : pageHeight(proposed: proxy.size.height), alignment: .top)
                 .background(Color.PrimaryBackground)
                 .onAppear {
                     recordPageHeight(proxy.size.height)

@@ -44,6 +44,8 @@ struct NumberPad: View {
     @Binding var isEditingDecimal: Bool
     @Binding var decimalValuesAssigned: AssignedDecimal
     var showingNotePicker: Bool = false
+    /// Where sheets float, as on iPad, the pad takes the room it's given instead of the keyboard's height.
+    var fillsSheet: Bool = KeyboardHeightCache.sheetsFloat
     var fractionDigits: Int = 2
     /// The sum while the calculator's operators are showing. The keys type into it instead of the amount, always with
     /// a decimal point: shifting in cents can't express × 3.
@@ -70,7 +72,7 @@ struct NumberPad: View {
             keys
         }
         .padding(.bottom, 15)
-        .keyboardAwareHeight(showToolbar: showingNotePicker)
+        .numberPadHeight(fillsSheet: fillsSheet, showToolbar: showingNotePicker)
         .onAppear(perform: prepareHaptics)
         .onChange(of: hapticType) { _ in
             prepareHaptics()
