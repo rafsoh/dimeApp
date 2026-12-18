@@ -97,7 +97,7 @@ struct CategoryPickerSheet: View {
 
     @available(iOS 16.0, *)
     private var compactDetent: PresentationDetent {
-        fittedHeight <= UIScreen.main.bounds.height * 0.6 ? .height(fittedHeight) : .medium
+        fittedHeight <= UIScreen.main.bounds.height * 0.6 ? .height(fittedHeight) : SheetDetents.fullOnPad(.medium)
     }
 
     @available(iOS 16.0, *)

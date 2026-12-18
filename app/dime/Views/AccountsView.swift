@@ -476,14 +476,14 @@ enum AccountsIntro {
     }
 }
 
-/// The accounts list as a half sheet, with a note above it saying what's new; it can be pulled up to full height.
+/// The accounts list as a half sheet that can be pulled up to full height (full height from the start on iPad), with a note above it saying what's new.
 struct AccountsIntroSheet: View {
     @ObservedObject var dataController = DataController.shared
 
     var body: some View {
         if #available(iOS 16.0, *) {
             AccountsView(mode: .announcement)
-                .presentationDetents([.medium, .large])
+                .presentationDetents(SheetDetents.halfThenFull)
                 .presentationDragIndicator(.visible)
         } else {
             AccountsView(mode: .announcement)
@@ -1240,7 +1240,7 @@ struct AccountPickerSheet: View {
     private var detents: Set<PresentationDetent> {
         // Header, rows and margins.
         let height = 84 + CGFloat(rowCount) * 60 + 28
-        return height <= UIScreen.main.bounds.height * 0.7 ? [.height(height), .large] : [.medium, .large]
+        return height <= UIScreen.main.bounds.height * 0.7 ? [.height(height), .large] : SheetDetents.halfThenFull
     }
 
     private var content: some View {
