@@ -484,6 +484,7 @@ struct AccountsIntroSheet: View {
         if #available(iOS 16.0, *) {
             AccountsView(mode: .announcement)
                 .presentationDetents(SheetDetents.halfThenFull)
+                .fullHeightSheetOnPad()
                 .presentationDragIndicator(.visible)
         } else {
             AccountsView(mode: .announcement)

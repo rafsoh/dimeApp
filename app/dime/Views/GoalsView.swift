@@ -389,6 +389,7 @@ struct SavingsDetailSheet: View {
         if #available(iOS 16.0, *) {
             content
                 .presentationDetents(SheetDetents.halfThenFull)
+                .fullHeightSheetOnPad()
                 .presentationDragIndicator(.hidden)
         } else {
             content
@@ -1805,6 +1806,7 @@ struct SavingsIntroSheet: View {
         if #available(iOS 16.0, *) {
             content
                 .presentationDetents(detents)
+                .fullHeightSheetOnPad()
                 .presentationDragIndicator(.visible)
         } else {
             content

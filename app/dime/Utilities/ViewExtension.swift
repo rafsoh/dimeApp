@@ -1501,3 +1501,21 @@ enum SheetDetents {
         isPad ? .large : detent
     }
 }
+
+extension View {
+    /// On iPad, a sheet floats as a card no taller than a form, even at the large detent, so this asks for a page sheet,
+    /// which runs nearly the full height of the screen. iPhone sheets are left as they are.
+    func fullHeightSheetOnPad() -> some View {
+        modifier(FullHeightSheetOnPad())
+    }
+}
+
+private struct FullHeightSheetOnPad: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), SheetDetents.isPad {
+            content.presentationSizing(.page)
+        } else {
+            content
+        }
+    }
+}
