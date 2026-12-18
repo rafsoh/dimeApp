@@ -2765,7 +2765,12 @@ class DataController: ObservableObject {
 
             // The alert says the changes are still here and will be tried again. When nothing is left, that was
             // this transfer, which has been taken back, and the shortcut reports the failure itself.
-            if !context.hasChanges {
+            context.processPendingChanges()
+            if context.insertedObjects.isEmpty, context.updatedObjects.isEmpty, context.deletedObjects.isEmpty {
+                // hasChanges can stay set with nothing left to write; an empty save clears it.
+                if context.hasChanges {
+                    try? context.save()
+                }
                 saveFailure = nil
             }
             throw CustomError.coreDataSave
