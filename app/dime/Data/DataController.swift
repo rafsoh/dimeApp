@@ -2719,16 +2719,40 @@ class DataController: ObservableObject {
     @discardableResult
     func saveTransferForShortcut(from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date) throws -> (outgoing: Transaction, incoming: Transaction) {
         let context = container.viewContext
-        let pendingBefore = context.insertedObjects
+        let pendingInserted = context.insertedObjects
+        let pendingUpdated = context.updatedObjects
 
         let legs = stageTransfer(from: from, to: to, amount: amount, currencyCode: currencyCode, date: date, note: "")
 
         guard saveChanges() else {
-            // Only what this transfer added, interest included; the app's own unsaved edits stay for its next save.
-            for object in context.insertedObjects.subtracting(pendingBefore) {
+            // Interest is inserted, like the legs. Linking them also updates the goal or debt, and a failed save
+            // can leave that update in conflict, so the next save (including the one when Dime returns to the
+            // foreground) fails too. Put those objects back. Edits the person already had stay.
+            let insertedByTransfer = context.insertedObjects.subtracting(pendingInserted)
+            var toRefresh = context.updatedObjects.subtracting(pendingUpdated)
+            // The goal or debt may not still be marked updated once its new legs are deleted, but its in-memory
+            // values can be a stale, conflicted snapshot. Reload it unless the person was already editing it.
+            for account in [from.account, to.account].compactMap({ $0 }) where !pendingUpdated.contains(account) {
+                toRefresh.insert(account)
+            }
+            for object in insertedByTransfer {
+                if let transaction = object as? Transaction {
+                    autoCategoryQueue.forgetUncategorised(transaction)
+                }
                 context.delete(object)
             }
+            // Settle the inverse updates from those deletes before putting the accounts back, or the refresh
+            // would be undone by the pending relationship change.
             context.processPendingChanges()
+            for object in toRefresh where object.managedObjectContext != nil && !object.isDeleted {
+                context.refresh(object, mergeChanges: false)
+            }
+
+            // The alert says the changes are still here and will be tried again. When nothing is left, that was
+            // this transfer, which has been taken back, and the shortcut reports the failure itself.
+            if !context.hasChanges {
+                saveFailure = nil
+            }
             throw CustomError.coreDataSave
         }
 

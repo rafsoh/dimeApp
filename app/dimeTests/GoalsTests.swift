@@ -749,7 +749,38 @@ final class GoalsTests: XCTestCase {
     // MARK: - Shortcuts
 
     private func transfers(into account: Account) -> [Transaction] {
-        (account.transactions as? Set<Transaction> ?? []).filter { $0.income && $0.isTransfer }
+        liveTransactions(in: account).filter { $0.income && $0.isTransfer }
+    }
+
+    private func liveTransactions(in account: Account) -> [Transaction] {
+        (account.transactions as? Set<Transaction> ?? []).filter { !$0.isGone }
+    }
+
+    /// The ids remembered as "left without a category". Interest on a payment is marked before the save.
+    private var keptUncategorisedCount: Int {
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.stringArray(forKey: "autoCategoriseKeptUncategorised")?.count ?? 0
+    }
+
+    /// Another writer changes the account. With automatic merging off and the strict merge policy, the next save
+    /// of this context fails instead of quietly taking the other writer's values.
+    private func conflictNextSave(of account: Account) throws -> String {
+        context.automaticallyMergesChangesFromParent = false
+        context.mergePolicy = NSErrorMergePolicy
+
+        let renamed = "Renamed \(UUID().uuidString.prefix(6))"
+        let accountID = account.objectID
+        let writer = dataController.container.newBackgroundContext()
+        try writer.performAndWait {
+            let copy = try XCTUnwrap(writer.existingObject(with: accountID) as? Account)
+            copy.name = renamed
+            try writer.save()
+        }
+        return renamed
+    }
+
+    private func restoreSavePolicy(merges: Bool, mergePolicy: Any) {
+        context.automaticallyMergesChangesFromParent = merges
+        context.mergePolicy = mergePolicy
     }
 
     @available(iOS 16, *)
@@ -767,37 +798,86 @@ final class GoalsTests: XCTestCase {
     }
 
     /// A failed save says so, and leaves nothing behind for a later save to commit alongside the retry, while the
-    /// app's own unsaved edits stay.
+    /// app's own unsaved edits stay. The goal the transfer touched is put back, including a rename saved elsewhere,
+    /// so the conflict doesn't fail every save after this one.
     @available(iOS 16, *)
     func testShortcutTransferThatFailsToSaveThrowsAndIsTakenBack() throws {
         let trip = goal()
         try context.save()
 
-        // Another writer changes the goal, and the strict merge policy makes this context's next save fail.
+        let merges = context.automaticallyMergesChangesFromParent
         let mergePolicy = context.mergePolicy
-        context.mergePolicy = NSErrorMergePolicy
-        defer { context.mergePolicy = mergePolicy }
-
-        let writer = dataController.container.newBackgroundContext()
-        let tripID = trip.objectID
-        try writer.performAndWait {
-            let copy = try XCTUnwrap(writer.existingObject(with: tripID) as? Account)
-            copy.name = "Renamed \(UUID().uuidString.prefix(6))"
-            try writer.save()
-        }
+        defer { restoreSavePolicy(merges: merges, mergePolicy: mergePolicy) }
+        let renamed = try conflictNextSave(of: trip)
 
         let unsavedEdit = dataController.insertTransaction(note: "Unsaved", category: nil, income: false, amount: 5, currencyCode: mainCurrency, date: Date.now)
         inserted.append(unsavedEdit)
         let insertedBefore = context.insertedObjects
 
-        XCTAssertThrowsError(try dataController.saveTransferForShortcut(from: .main, to: .account(trip), amount: 40, currencyCode: mainCurrency, date: Date.now))
+        do {
+            let legs = try dataController.saveTransferForShortcut(from: .main, to: .account(trip), amount: 40, currencyCode: mainCurrency, date: Date.now)
+            inserted.append(legs.outgoing)
+            inserted.append(legs.incoming)
+            XCTFail("A conflicted save should throw")
+        } catch let error as CustomError {
+            guard case .coreDataSave = error else {
+                XCTFail("Expected coreDataSave, got \(error)")
+                return
+            }
+        } catch {
+            XCTFail("Expected coreDataSave, got \(error)")
+            return
+        }
 
         XCTAssertEqual(context.insertedObjects, insertedBefore)
         XCTAssertTrue(context.insertedObjects.contains(unsavedEdit))
         XCTAssertTrue(transfers(into: trip).isEmpty)
+        XCTAssertFalse(trip.hasChanges)
+        XCTAssertEqual(trip.wrappedName, renamed)
 
-        // Lets tearDown save.
-        context.mergePolicy = mergePolicy
-        context.refresh(trip, mergeChanges: true)
+        // The strict policy is still in force, so this only succeeds if the goal's conflict was cleared.
+        XCTAssertTrue(dataController.saveChanges())
+        XCTAssertFalse(unsavedEdit.objectID.isTemporaryID)
+        context.refresh(trip, mergeChanges: false)
+        XCTAssertTrue(transfers(into: trip).isEmpty)
+        XCTAssertEqual(trip.wrappedName, renamed)
+        XCTAssertNil(dataController.saveFailure)
+    }
+
+    /// Interest is inserted with the payment and marked "leave uncategorised" before the save. A failed save takes
+    /// both back, and doesn't leave the debt dirty.
+    @available(iOS 16, *)
+    func testShortcutDebtPaymentThatFailsToSaveDropsTheInterest() throws {
+        let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
+        try context.save()
+
+        let merges = context.automaticallyMergesChangesFromParent
+        let mergePolicy = context.mergePolicy
+        defer { restoreSavePolicy(merges: merges, mergePolicy: mergePolicy) }
+        let renamed = try conflictNextSave(of: loan)
+        let keptBefore = keptUncategorisedCount
+
+        do {
+            let legs = try dataController.saveTransferForShortcut(from: .main, to: .account(loan), amount: 310, currencyCode: mainCurrency, date: Date.now)
+            inserted.append(legs.outgoing)
+            inserted.append(legs.incoming)
+            inserted.append(contentsOf: legs.incoming.transferID.map { dataController.interestCharges(forTransfer: $0) } ?? [])
+            XCTFail("A conflicted save should throw")
+        } catch let error as CustomError {
+            guard case .coreDataSave = error else {
+                XCTFail("Expected coreDataSave, got \(error)")
+                return
+            }
+        } catch {
+            XCTFail("Expected coreDataSave, got \(error)")
+            return
+        }
+
+        XCTAssertTrue(liveTransactions(in: loan).isEmpty)
+        XCTAssertFalse(loan.hasChanges)
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertEqual(loan.wrappedName, renamed)
+        XCTAssertEqual(keptUncategorisedCount, keptBefore)
+        XCTAssertNil(dataController.saveFailure)
     }
 }

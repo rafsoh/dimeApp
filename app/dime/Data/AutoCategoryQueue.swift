@@ -81,6 +81,22 @@ struct AutoCategoryQueue {
         remove([transaction])
     }
 
+    /// Forgets a "leave this without a category" mark for a transaction that was never saved, such as interest
+    /// on a shortcut payment whose save was taken back.
+    func forgetUncategorised(_ transaction: Transaction) {
+        guard let id = transaction.id?.uuidString else {
+            return
+        }
+
+        var kept = defaults?.stringArray(forKey: Self.keptKey) ?? []
+        let count = kept.count
+        kept.removeAll { $0 == id }
+        guard kept.count != count else {
+            return
+        }
+        defaults?.set(kept, forKey: Self.keptKey)
+    }
+
     func isKeptUncategorised(_ transaction: Transaction) -> Bool {
         guard let id = transaction.id?.uuidString else {
             return false
