@@ -108,14 +108,21 @@ private struct LogRow: View {
     }
 
     /// "Today, 9:12", "Yesterday, 18:40", "Mon 14 Dec, 18:40", with the year only when it isn't this one.
+    /// Today uses the iPhone's "Today, %@" string. Yesterday comes from the locale.
     private var when: String {
         let calendar = Calendar.current
         let time = item.date.formatted(date: .omitted, time: .shortened)
-        let day: String
         if calendar.isDateInToday(item.date) {
-            day = "Today"
-        } else if calendar.isDateInYesterday(item.date) {
-            day = "Yesterday"
+            return String(format: String(localized: "Today, %@"), time)
+        }
+        let day: String
+        if calendar.isDateInYesterday(item.date) {
+            let formatter = DateFormatter()
+            formatter.locale = .autoupdatingCurrent
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .none
+            formatter.doesRelativeDateFormatting = true
+            day = formatter.string(from: item.date)
         } else if calendar.isDate(item.date, equalTo: Date(), toGranularity: .year) {
             day = item.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
         } else {

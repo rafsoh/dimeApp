@@ -128,6 +128,14 @@ module TestflightCI
     :other
   end
 
+  # Automatic signing with an API key can name a provisioning profile it has just
+  # made before the file reaches ~/Library/.../Provisioning Profiles, when several
+  # targets sign at once. The Watch app and its complication made this common.
+  # The profile is on disk by the next try, so the archive is run again.
+  def missing_profile?(log)
+    log.to_s.match?(/Build input file cannot be found: '[^']*\.mobileprovision'/)
+  end
+
   def cloud_signing_denied?(log)
     log.to_s.match?(/Cloud signing permission error|cloud-managed distribution certificates/i)
   end

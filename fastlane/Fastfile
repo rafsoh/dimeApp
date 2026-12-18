@@ -1,5 +1,8 @@
 # App Store listing: text in fastlane/metadata/<locale>/, screenshots generated into
 # fastlane/screenshots/<locale>/ by scripts/appstore-screenshots/generate.sh.
+# iPhone, iPad Pro 13" landscape (2752×2064) and Apple Watch (410×502 or 422×514) share that
+# folder. deliver chooses the App Store Connect slot from the pixel size, so this lane uploads
+# every device that generate.sh wrote. It does not upload on its own.
 #
 # Uses the same App Store Connect API key as scripts/testflight.sh: ASC_KEY_ID and
 # ASC_ISSUER_ID in ~/.appstoreconnect/testflight.env, key at
@@ -110,7 +113,7 @@ def choose_build(api_key, version, committed_build, same_version)
   )
 end
 
-def run_xcodebuild(log_name, args)
+def run_xcodebuild(log_name, args, retry_missing_profile: 0)
   FileUtils.mkdir_p(File.join(repo_root, "build"))
   log_path = File.join(repo_root, "build/#{log_name}.log")
   UI.message("#{log_name} log: #{log_path}")
@@ -127,6 +130,13 @@ def run_xcodebuild(log_name, args)
   output = File.read(log_path)
   kind = TestflightCI.failure_kind(output)
   return if status&.success? && kind == :other
+
+  if retry_missing_profile.positive? && !status&.success? && TestflightCI.missing_profile?(output)
+    UI.important("#{log_name}: a provisioning profile Xcode had just made wasn't on disk yet. Trying again.")
+    FileUtils.mv(log_path, log_path.sub(/\.log\z/, "-attempt-#{retry_missing_profile}.log"), force: true)
+    yield if block_given?
+    return run_xcodebuild(log_name, args, retry_missing_profile: retry_missing_profile - 1)
+  end
 
   summary = TestflightCI.failure_summary(output)
   message = "#{log_name} failed.\n#{summary}\nFull log: #{log_path}"
@@ -174,7 +184,7 @@ def archive_app(version, build)
     "CODE_SIGN_STYLE=Automatic",
     "CURRENT_PROJECT_VERSION=#{build}",
     "MARKETING_VERSION=#{version}"
-  ])
+  ], retry_missing_profile: 2) { FileUtils.rm_rf(archive_path) }
   UI.user_error!("Archive was not created at #{archive_path}") unless File.directory?(archive_path)
   if ENV["VERIFY_ARCHIVED_DSYM"] == "1"
     sh("sh", File.join(repo_root, "app/scripts/upload-dsyms.sh"), archive_path)

@@ -81,6 +81,7 @@
 "months" = "mois";
 "Edit" = "Modifier";
 "Delete Expense?" = "Supprimer une dépense?";
+"Delete Income?" = "Supprimer un revenu?";
 "Missing Amount" = "Montant manquant";
 "Expense Was Deleted" = "Dépense supprimée";
 "Template Was Deleted" = "Modèle supprimé";
@@ -1124,6 +1125,7 @@
 "%@ left" = "Reste %@";
 "Income by account" = "Revenus par compte";
 "%@ this week" = "%@ cette semaine";
+"%@ carried over" = "%@ reporté";
 "%@ this month" = "%@ ce mois-ci";
 "%@ this year" = "%@ cette année";
 "%@ in %@" = "%@ en %@";

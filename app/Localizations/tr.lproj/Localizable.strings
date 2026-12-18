@@ -80,6 +80,7 @@
 "months" = "ay";
 "Edit" = "Düzenle";
 "Delete Expense?" = "Gider silinsin mi?";
+"Delete Income?" = "Gelir silinsin mi?";
 "Missing Amount" = "Tutar eksik";
 "Expense Was Deleted" = "Gider silindi";
 "Template Was Deleted" = "Şablon silindi";
@@ -1119,6 +1120,7 @@
 "%@ left" = "%@ kaldı";
 "Income by account" = "Hesaba göre gelir";
 "%@ this week" = "Bu hafta %@";
+"%@ carried over" = "%@ devreden";
 "%@ this month" = "Bu ay %@";
 "%@ this year" = "Bu yıl %@";
 "%@ in %@" = "%2$@ içinde %1$@";

@@ -80,6 +80,7 @@
 "months" = "Monate";
 "Edit" = "Bearbeiten";
 "Delete Expense?" = "Ausgabe löschen?";
+"Delete Income?" = "Einnahme löschen?";
 "Missing Amount" = "Betrag fehlt";
 "Expense Was Deleted" = "Ausgabe gelöscht";
 "Template Was Deleted" = "Vorlage gelöscht";
@@ -1119,6 +1120,7 @@
 "%@ left" = "Noch %@";
 "Income by account" = "Einnahmen nach Konto";
 "%@ this week" = "%@ diese Woche";
+"%@ carried over" = "%@ übertragen";
 "%@ this month" = "%@ diesen Monat";
 "%@ this year" = "%@ dieses Jahr";
 "%@ in %@" = "%@ in %@";

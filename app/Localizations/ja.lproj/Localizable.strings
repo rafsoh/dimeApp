@@ -80,6 +80,7 @@
 "months" = "か月";
 "Edit" = "編集";
 "Delete Expense?" = "この支出を削除しますか？";
+"Delete Income?" = "収入を削除しますか?";
 "Missing Amount" = "金額がありません";
 "Expense Was Deleted" = "この支出は削除されました";
 "Template Was Deleted" = "このテンプレートは削除されました";
@@ -1119,6 +1120,7 @@
 "%@ left" = "残り%@";
 "Income by account" = "口座別の収入";
 "%@ this week" = "今週 %@";
+"%@ carried over" = "%@ 繰越";
 "%@ this month" = "今月 %@";
 "%@ this year" = "今年 %@";
 "%@ in %@" = "%2$@に%1$@";

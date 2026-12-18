@@ -7,6 +7,9 @@
 # This only recomposes captures that are already in out/raw/<locale>/. It does not run capture.sh.
 # Pass locale codes to compose a subset, for example: generate.sh en-GB ta-IN ur-PK
 #
+# iPhone captures are required. duo/, ipad/ and watch/ are included when those directories exist:
+# iPad lands at 2752×2064, Watch at 410×502 or 422×514. deliver tells the devices apart by pixel size.
+#
 # The widgets screenshot needs a home screen with Dime's widgets, which capture.sh can't set up, so those
 # captures are kept in widgets/<locale>.png (1320x2868); locales without one get no widgets screenshot.
 set -euo pipefail

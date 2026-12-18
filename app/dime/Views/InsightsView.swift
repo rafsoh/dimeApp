@@ -621,7 +621,7 @@ struct InsightsPeriod: Equatable {
         if type == 1 || isCustom {
             return CachedFormatter.date(template: "dMMM").string(from: start)
         } else if type == 2 {
-            return CachedFormatter.date(template: "MMM").string(from: Calendar.current.date(byAdding: .day, value: 15, to: start) ?? start)
+            return CachedFormatter.date(template: "MMM").string(from: monthPeriodNamedMonth(start: start))
         } else if isQuarter {
             return CachedFormatter.date(template: "QQQyy").string(from: start)
         } else {
@@ -751,8 +751,19 @@ struct InsightsPeriod: Equatable {
             let next = Calendar.current.date(byAdding: .day, value: 7, to: date) ?? date
             return min(next, end, Date.now)
         }
-        let next = Calendar.current.date(byAdding: type == 3 ? .month : .day, value: 1, to: date) ?? date
+        if type == 3 {
+            // A year's bars are the user's months, which can start on any day.
+            let next = yearMonthBarStarts(year: start).first { $0 > date } ?? end
+            return min(next, Date.now)
+        }
+        let next = Calendar.current.date(byAdding: .day, value: 1, to: date) ?? date
         return min(next, Date.now)
+    }
+
+    /// The calendar month a year's bar starting on `date` is named after.
+    func yearBarMonth(for date: Date) -> Date {
+        let index = yearMonthBarStarts(year: start).lastIndex { $0 <= date } ?? 0
+        return Calendar.current.date(byAdding: .month, value: index, to: start) ?? date
     }
 
     /// How many days of a bar have gone by, or months for a bar of months, for comparing it with an average.
@@ -783,7 +794,7 @@ struct InsightsPeriod: Equatable {
             let endText = formatter.string(from: last)
             return String(localized: "\(startText) – \(endText)")
         }
-        return CachedFormatter.date(template: bucketDateFormat).string(from: date)
+        return CachedFormatter.date(template: bucketDateFormat).string(from: type == 3 ? yearBarMonth(for: date) : date)
     }
 
     /// A day, a whole month or year by name, or else its first and last days.
@@ -950,14 +961,19 @@ struct InsightsBucket: Identifiable {
             accessibilityFormatter.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
         }
 
+        // A year's bars are the user's months, starting on their own day, each named after the calendar month
+        // it mostly falls in.
+        let currentBar = type == 3 ? yearMonthBarIndex(of: Date.now, in: dates) : nil
+
         return dates.enumerated().map { index, date in
             let showsLabel = type != 2 || index % 7 == 0
+            let named = type == 3 ? Calendar.current.date(byAdding: .month, value: index, to: dates[0]) ?? date : date
             return InsightsBucket(
                 date: date,
                 value: values[date] ?? 0,
-                label: showsLabel ? labelFormatter.string(from: date) : "",
-                accessibilityDate: accessibilityFormatter.string(from: date),
-                isCurrent: Calendar.current.isDate(date, equalTo: Date.now, toGranularity: type == 3 ? .month : .day)
+                label: showsLabel ? labelFormatter.string(from: named) : "",
+                accessibilityDate: accessibilityFormatter.string(from: named),
+                isCurrent: type == 3 ? currentBar == index : Calendar.current.isDate(date, inSameDayAs: Date.now)
             )
         }
     }
@@ -1223,6 +1239,20 @@ struct InsightsCashFlow {
         let slots = period.type == 1 ? count / 6 * 7 : count
         let reference = period.type == 1 || !period.isCurrent ? period.end.addingTimeInterval(-1) : Date.now
 
+        if period.type == 3 {
+            // The user's months, which can start on any day, named as the year's bars are.
+            let startDay = monthStartDaySetting()
+            let last = calculateStartOfMonthPeriod(earliestDate: reference, startOfMonthDay: startDay)
+            return (0 ..< slots).reversed().map { offset in
+                let start = monthPeriodStart(after: last, months: -offset, startDay: startDay)
+                let end = monthPeriodStart(after: start, startDay: startDay)
+                let named = monthPeriodNamedMonth(start: start, startDay: startDay)
+                let label = CachedFormatter.date(template: "MMM").string(from: named)
+                let title = CachedFormatter.date(template: "MMMMyyyy").string(from: named)
+                return InsightsCashFlowPoint(start: start, end: min(end, max(start, period.queryEnd)), label: label, title: title, inPeriod: end > period.start && start < period.end)
+            }
+        }
+
         guard let last = calendar.dateInterval(of: component, for: reference)?.start else { return [] }
 
         return (0 ..< slots).reversed().compactMap { offset in
@@ -1466,6 +1496,15 @@ func insightsAverageSpan(_ dataController: DataController, period: InsightsPerio
     let calendar = Calendar.current
     let last = calendar.startOfDay(for: min(period.end.addingTimeInterval(-1), Date.now))
 
+    if period.type == 3 {
+        // The user's months, from the one the first transaction is in.
+        let first = insightsFirstTransactionDate(dataController, from: period.start, to: period.queryEnd) ?? period.start
+        let starts = yearMonthBarStarts(year: period.start)
+        let from = yearMonthBarIndex(of: first, in: starts) ?? 0
+        let to = yearMonthBarIndex(of: last, in: starts) ?? starts.count - 1
+        return max(1, to - from + 1)
+    }
+
     if period.countsMonths {
         let first = insightsFirstTransactionDate(dataController, from: period.start, to: period.queryEnd) ?? period.start
         let monthStart = { (date: Date) in calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date }
@@ -1672,7 +1711,7 @@ struct InsightsDashboard: View {
 
     /// Every account's balance together, how it moved through the period, and the period's net beside it.
     var netWorthRow: some View {
-        summaryRow(title: "Net worth", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: netPill) {
+        summaryRow(title: "Net worth", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: netPill, note: carriedOverNote) {
             balanceChart
         }
     }
@@ -1687,7 +1726,7 @@ struct InsightsDashboard: View {
 
     /// One account's balance at the end of the period, and how it moved through it.
     var balanceRow: some View {
-        summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill) {
+        summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill, note: carriedOverNote) {
             balanceChart
         }
     }
@@ -1697,7 +1736,15 @@ struct InsightsDashboard: View {
         InsightsLineChart(lead: lead(from: overview.previousBalanceLine, current: overview.balanceLine), start: period.name, values: overview.balanceLine, previous: [], slots: buckets.count + 1, includesZero: false)
     }
 
-    func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill?, @ViewBuilder chart: () -> Chart) -> some View {
+    /// What the balance started the period at, carried over from before it, "$1,200 carried over", so the
+    /// balance isn't read as this period's alone. Nothing when it started at zero.
+    var carriedOverNote: Text? {
+        let start = overview.startBalance
+        guard abs(start) >= 0.005 else { return nil }
+        return Text("\(signOf(start, plus: false) + formatter.string(abs(start))) carried over")
+    }
+
+    func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill?, note: Text? = nil, @ViewBuilder chart: () -> Chart) -> some View {
         InsightsCard {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -1709,6 +1756,15 @@ struct InsightsDashboard: View {
                     if let pill {
                         pill
                             .padding(.top, 8)
+                    }
+
+                    if let note {
+                        note
+                            .font(.app(.footnote, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.top, 6)
                     }
                 }
                 .accessibilityElement(children: .combine)

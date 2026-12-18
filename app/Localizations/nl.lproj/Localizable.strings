@@ -80,6 +80,7 @@
 "months" = "maanden";
 "Edit" = "Wijzig";
 "Delete Expense?" = "Uitgave verwijderen?";
+"Delete Income?" = "Inkomsten verwijderen?";
 "Missing Amount" = "Bedrag ontbreekt";
 "Expense Was Deleted" = "Uitgave verwijderd";
 "Template Was Deleted" = "Sjabloon verwijderd";
@@ -1118,6 +1119,7 @@
 "%@ left" = "Nog %@";
 "Income by account" = "Inkomsten per rekening";
 "%@ this week" = "%@ deze week";
+"%@ carried over" = "%@ overgedragen";
 "%@ this month" = "%@ deze maand";
 "%@ this year" = "%@ dit jaar";
 "%@ in %@" = "%@ in %@";

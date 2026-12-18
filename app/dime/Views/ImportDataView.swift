@@ -1013,7 +1013,8 @@ struct ImportDataView: View {
 
     func duplicateKey(date: Date, amount: Double, note: String, income: Bool, currencyCode: String?) -> String {
         let day = Calendar.current.startOfDay(for: date).timeIntervalSinceReferenceDate
-        let cents = Int((amount * 100).rounded())
+        // Kept as a Double: a stored amount too large for Int, once in cents, used to crash here (DIME-IOS-4H).
+        let cents = (amount * 100).rounded()
         return "\(day)|\(cents)|\(note.trimmingCharacters(in: .whitespaces).lowercased())|\(income)|\((currencyCode ?? currency).uppercased())"
     }
 

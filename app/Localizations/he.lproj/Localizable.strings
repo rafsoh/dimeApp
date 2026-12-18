@@ -80,6 +80,7 @@
 "months" = "חודשים";
 "Edit" = "ערוך";
 "Delete Expense?" = "למחוק את ההוצאה?";
+"Delete Income?" = "למחוק הכנסה?";
 "Missing Amount" = "חסר סכום";
 "Expense Was Deleted" = "ההוצאה נמחקה";
 "Template Was Deleted" = "התבנית נמחקה";
@@ -1120,6 +1121,7 @@
 "%@ left" = "נותרו %@";
 "Income by account" = "הכנסה לפי חשבון";
 "%@ this week" = "%@ השבוע";
+"%@ carried over" = "%@ הועבר מהתקופה הקודמת";
 "%@ this month" = "%@ החודש";
 "%@ this year" = "%@ השנה";
 "%@ in %@" = "%1$@ ב%2$@";

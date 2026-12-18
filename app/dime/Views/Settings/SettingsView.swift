@@ -340,10 +340,8 @@ struct SettingsView: View {
                   if !incomeTracking {
                     let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!
                     defaults.set(false, forKey: "insightsViewIncomeFiltering")
-                    // Balances don't need income tracking, so the log header stays on them.
-                    if defaults.integer(forKey: "logInsightsType") != LogInsightsView.balancesType {
-                      defaults.set(3, forKey: "logInsightsType")
-                    }
+                    // The log header's choice is kept: it shows Total Spent while income tracking is off
+                    // (`LogInsightsView.displayType`) and goes back to Net Total or Total Income when it's on again.
                   }
                 })
 

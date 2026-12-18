@@ -596,10 +596,14 @@ class DataController: ObservableObject {
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
     static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
-    /// Transactions the person deleted on this device since the newest pre-migration copy was read into a backup.
+    /// Transactions the person deleted on this device since the newest pre-migration copy was made. Reset when a
+    /// copy is made, not when it's read into a backup: reading can wait for a later launch (the iPhone was locked,
+    /// or the read failed), and deletes made in between were zeroed and read as missing (DIME-IOS-6A on 3.2.2).
     static let deletedSinceCopyKey = "integrity.transactionsDeletedSinceCopy"
     private static let transactionsAtLastLoadKey = "integrity.transactionsAtLastLoad"
     private static let deletedSinceLastLoadKey = "integrity.transactionsDeletedSinceLastLoad"
+    /// Erase All was used since the store was last loaded. `didEraseAllDataKey` stays set for good, so it can't say when.
+    private static let erasedSinceLastLoadKey = "integrity.erasedAllSinceLastLoad"
 
     /// iCloud said there's no account, or a restricted one, the last time it was asked.
     static var lastKnownICloudAccountIsUnavailable: Bool {
@@ -904,6 +908,8 @@ class DataController: ObservableObject {
 
             if let snapshot = try StoreSnapshot.snapshotIfMigrationNeeded(storeAt: storeURL, to: container.managedObjectModel, sourceModels: versions, in: snapshotDirectory, copiedBySQLite: copiedBySQLite) {
                 logger.notice("Saved the store before migrating it")
+                // The copy holds everything deleted before now, so only later deletes count against it.
+                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(0, forKey: Self.deletedSinceCopyKey)
                 let bytes = (try? snapshot.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
                 DataIntegrityLog.breadcrumb(
                     "pre-migration snapshot saved",
@@ -1909,6 +1915,7 @@ class DataController: ObservableObject {
     func deleteAll() {
         DataIntegrityLog.breadcrumb("erase all", numbers: integrityCounts())
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(true, forKey: Self.didEraseAllDataKey)
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(true, forKey: Self.erasedSinceLastLoadKey)
 
         let context = container.viewContext
         let fetchRequests: [NSFetchRequest<NSFetchRequestResult>] = [
@@ -1998,13 +2005,29 @@ class DataController: ObservableObject {
             logger.error("Saving the view context failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
 
             let summary = DataIntegrityLog.failureSummary(for: error)
+            // Named for what they are: "transactions": 0 on DIME-IOS-89 read as an emptied store, when it was the
+            // number of deletes in a save that a full iPhone refused.
             let numbers = [
-                "transactions": deletedTransactions,
-                "categories": deletedCategories,
+                "deletedTransactions": deletedTransactions,
+                "deletedCategories": deletedCategories,
                 "pendingObjects": context.insertedObjects.count + context.updatedObjects.count + context.deletedObjects.count
             ]
 
-            if reportedSaveFailures.insert("\(summary.domain).\(summary.code)").inserted {
+            if outOfSpace {
+                // A full device isn't a fault in Dime, and the person is told right away. Once per version is enough
+                // to see how often it happens; each launch on a full iPhone used to send another.
+                if reportedSaveFailures.insert("outOfSpace").inserted {
+                    DataIntegrityLog.breadcrumb("saving the view context failed: device storage full", numbers: numbers)
+                    DataIntegrityLog.captureOnce(
+                        key: "save-out-of-space",
+                        message: "Saving failed: device storage full",
+                        numbers: numbers,
+                        chainOf: error
+                    )
+                } else {
+                    DataIntegrityLog.breadcrumb("saving the view context failed again", numbers: numbers, flags: ["outOfSpace": true])
+                }
+            } else if reportedSaveFailures.insert("\(summary.domain).\(summary.code)").inserted {
                 DataIntegrityLog.capture(nsError, message: "Saving the view context failed", numbers: numbers, flags: ["outOfSpace": outOfSpace])
             } else {
                 DataIntegrityLog.breadcrumb("saving the view context failed again", numbers: numbers, flags: ["outOfSpace": outOfSpace])
@@ -2872,10 +2895,9 @@ class DataController: ObservableObject {
 
             return itemRequest
         case .month:
-            let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-
-            let thisMonth = calendar.date(from: dateComponents)!
-            let nextMonth = calendar.date(byAdding: .month, value: 1, to: thisMonth)!
+            // The user's month, which may start on another day than the 1st.
+            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
+            let nextMonth = monthPeriodStart(after: thisMonth)
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             let endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), nextMonth as CVarArg)
@@ -4043,8 +4065,14 @@ class DataController: ObservableObject {
             var numberOfDays = 0
             var monthAverage = 0.0
 
-            for _ in 1 ... 12 {
-                nextDate = calendar.date(byAdding: .month, value: 1, to: iterativeDate)!
+            // Each bar is one of the user's months, not a calendar month, so a month starting on the last day
+            // adds up the same here as in the month view.
+            let starts = yearMonthBarStarts(year: date)
+            let yearEnd = calendar.date(byAdding: .year, value: 1, to: date)!
+
+            for index in starts.indices {
+                iterativeDate = starts[index]
+                nextDate = index + 1 < starts.count ? starts[index + 1] : yearEnd
 
                 let holding = currentTransactions.filter {
                     $0.wrappedDate >= iterativeDate && $0.wrappedDate < nextDate
@@ -4075,11 +4103,9 @@ class DataController: ObservableObject {
             let currentYear = calendar.date(from: dateComponents)!
 
             if currentYear == date {
-                let fromDate = Calendar.current.startOfDay(for: currentYear)
-                let toDate = Calendar.current.startOfDay(for: Date.now)
-                let numDays = Calendar.current.dateComponents([.month], from: fromDate, to: toDate)
+                let months = (yearMonthBarIndex(of: Date.now, in: starts) ?? 11) + 1
 
-                monthAverage = totalForYear / Double((numDays.month! + 1))
+                monthAverage = totalForYear / Double(months)
             } else {
                 monthAverage = totalForYear / 12
             }
@@ -4318,9 +4344,8 @@ class DataController: ObservableObject {
 
             return itemRequest
         case .month:
-            let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-
-            let thisMonth = calendar.date(from: dateComponents)!
+            // The user's month, which may start on another day than the 1st.
+            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             let endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)
@@ -4530,7 +4555,16 @@ class DataController: ObservableObject {
         let storedTransactionsAtLastLoad = defaults?.object(forKey: Self.transactionsAtLastLoadKey) as? Int
         let transactionsAtLastLoad = storedTransactionsAtLastLoad ?? countsBeforeMigration?["transactions"]
         let deletedSinceLastLoad = defaults?.integer(forKey: Self.deletedSinceLastLoadKey) ?? 0
-        let emptyWithoutErase = counts["transactions"] == 0 && (transactionsAtLastLoad ?? 0) - deletedSinceLastLoad > 0
+        let erasedSinceLastLoad = defaults?.bool(forKey: Self.erasedSinceLastLoadKey) ?? false
+        // What went that the person didn't delete here. When they deleted most of it themselves, the few left over
+        // are far likelier their own deletes on another device, or rows an import removed, than a wipe: an iPad that
+        // had 160 at its last load, 159 deleted by hand since, and none now was reported as emptied, and as missing
+        // with no backup (DIME-IOS-8A and 8B on 3.2.2). A wipe takes everything, so at least half must be unexplained.
+        let unexplained = (transactionsAtLastLoad ?? 0) - deletedSinceLastLoad
+        let emptyWithoutErase = counts["transactions"] == 0
+            && !erasedSinceLastLoad
+            && unexplained > 0
+            && unexplained * 2 >= (transactionsAtLastLoad ?? 0)
         numbers["transactionsAtLastLoad"] = transactionsAtLastLoad
         numbers["deletedSinceLastLoad"] = deletedSinceLastLoad
         let firstLoadWithCount = storedTransactionsAtLastLoad == nil
@@ -4538,6 +4572,7 @@ class DataController: ObservableObject {
         if let transactions = counts["transactions"] {
             defaults?.set(transactions, forKey: Self.transactionsAtLastLoadKey)
             defaults?.set(0, forKey: Self.deletedSinceLastLoadKey)
+            defaults?.set(false, forKey: Self.erasedSinceLastLoadKey)
         }
 
         DataIntegrityLog.breadcrumb(
@@ -4549,6 +4584,7 @@ class DataController: ObservableObject {
                 "fileExists": facts.exists,
                 "syncPreferred": Self.isICloudSyncPreferred,
                 "erasedAll": erasedAll,
+                "erasedSinceLastLoad": erasedSinceLastLoad,
                 "countsReadable": counts["transactions"] != nil,
                 "firstLoadWithCount": firstLoadWithCount
             ],
@@ -4790,6 +4826,56 @@ func calculateStartOfMonthPeriod(earliestDate: Date, startOfMonthDay: Int, calen
     let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
     let lastMonth = calendar.date(byAdding: .month, value: -1, to: first) ?? first
     return monthPeriodStart(inMonthOf: lastMonth, startDay: startOfMonthDay, calendar: calendar)
+}
+
+/// The calendar month a month period is named after: the month most of it falls in. Periods starting on the 17th or
+/// later are mostly in the next month, so under the last-day setting 31 Jan – 27 Feb is February.
+func monthPeriodNamedMonth(start: Date, startDay: Int = monthStartDaySetting(), calendar: Calendar = .current) -> Date {
+    let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
+    guard startDay >= 17 else { return first }
+    return calendar.date(byAdding: .month, value: 1, to: first) ?? first
+}
+
+/// Where each of a calendar year's twelve monthly bars starts, under the start of month: each bar is the month
+/// period named after its calendar month. The first bar starts on 1 January and the last runs to 31 December, so a
+/// year still adds up to its own days; under the last-day setting the bars run 1–30 Jan, 31 Jan – 27 Feb, and so on
+/// to 30 Nov – 31 Dec. Starting on the 1st gives the calendar months.
+func yearMonthBarStarts(year date: Date, startDay: Int = monthStartDaySetting(), calendar: Calendar = .current) -> [Date] {
+    let first = calendar.date(from: calendar.dateComponents([.year], from: date)) ?? date
+    return (0 ..< 12).map { index in
+        guard index > 0 else { return first }
+        // The period named after a month starts in the month before when it starts late.
+        let month = calendar.date(byAdding: .month, value: startDay >= 17 ? index - 1 : index, to: first) ?? first
+        return monthPeriodStart(inMonthOf: month, startDay: startDay, calendar: calendar)
+    }
+}
+
+/// Whether a monthly budget starting on `start` starts on the last day of each month. Budgets store only the start of
+/// their current period, and the days they can otherwise start on stop at the 28th, so a start on a later last day is
+/// one. On 28 February it could be the 28th too, and follows the start of month setting.
+func monthlyBudgetStartsOnLastDay(_ start: Date, calendar: Calendar = .current) -> Bool {
+    let day = calendar.component(.day, from: start)
+    let length = calendar.range(of: .day, in: .month, for: start)?.count ?? 31
+    return day == length && (day > 28 || monthStartDaySetting() == lastDayOfMonthStartDay)
+}
+
+/// The start of the monthly budget period `months` after the one starting at `start`, at the same time of day. It
+/// keeps the start's day, as adding months does, except that a budget starting on the last day of the month keeps
+/// to each month's last day: 28 Feb, 31 Mar, 30 Apr, rather than 28 Mar after February.
+func monthlyBudgetStart(after start: Date, months: Int = 1, calendar: Calendar = .current) -> Date {
+    let day = monthlyBudgetStartsOnLastDay(start, calendar: calendar) ? lastDayOfMonthStartDay : calendar.component(.day, from: start)
+    let first = calendar.date(from: calendar.dateComponents([.year, .month], from: start)) ?? start
+    let month = calendar.date(byAdding: .month, value: months, to: first) ?? first
+    let date = monthPeriodStart(inMonthOf: month, startDay: day, calendar: calendar)
+    let time = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: start)
+    return calendar.date(byAdding: time, to: date) ?? date
+}
+
+/// Which of a year's monthly bars, from `yearMonthBarStarts`, holds `date`; nil outside the year.
+func yearMonthBarIndex(of date: Date, in starts: [Date], calendar: Calendar = .current) -> Int? {
+    guard let first = starts.first, date >= first,
+          date < (calendar.date(byAdding: .year, value: 1, to: first) ?? first) else { return nil }
+    return starts.lastIndex { $0 <= date }
 }
 
 #if DEBUG

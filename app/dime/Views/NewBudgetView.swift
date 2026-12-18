@@ -279,7 +279,7 @@ struct BrandNewBudgetView: View {
     @ViewBuilder var startEditor: some View {
         switch timeFrame {
         case .month:
-            BudgetDayGrid(selection: $chosenDayMonth, title: ordinal, onPick: finishStartEditorSoon)
+            BudgetDayGrid(selection: $chosenDayMonth, title: dayTitle, onPick: finishStartEditorSoon)
                 .padding(.top, bottomBarTopPadding - 4)
                 .padding(.bottom, 15)
         case .year:
@@ -648,6 +648,9 @@ struct BrandNewBudgetView: View {
         case .week:
             return weekdaySymbol(chosenDayWeek)
         case .month:
+            if chosenDayMonth == lastDayOfMonthStartDay {
+                return lastDayOfMonthInSentence
+            }
             return String(format: NSLocalizedString("the %@", comment: "Budget start day of month, e.g. the 1st"), ordinal(chosenDayMonth))
         case .year:
             return chosenDayYear.formatted(.dateTime.day().month(.abbreviated).year())
@@ -663,6 +666,18 @@ struct BrandNewBudgetView: View {
     func weekdaySymbol(_ weekday: Int) -> String {
         let symbols = Calendar.current.weekdaySymbols
         return symbols[(weekday - 1 + symbols.count) % symbols.count]
+    }
+
+    /// "Last day of month", lower-cased to sit in the middle of the sentence.
+    var lastDayOfMonthInSentence: String {
+        let text = String(localized: "Last day of month")
+        guard let first = text.first else { return text }
+        return String(first).lowercased(with: Locale.current) + text.dropFirst()
+    }
+
+    /// A day of the grid as VoiceOver reads it.
+    func dayTitle(_ day: Int) -> String {
+        day == lastDayOfMonthStartDay ? String(localized: "Last day of month") : ordinal(day)
     }
 
     func ordinal(_ day: Int) -> String {
@@ -1088,15 +1103,9 @@ struct BrandNewBudgetView: View {
             let daysSinceStart = (calendar.component(.weekday, from: today) - chosenDayWeek + 7) % 7
             return calendar.date(byAdding: .day, value: -daysSinceStart, to: today)!
         case .month:
-            let calendar = Calendar.current
-            let dateComponents = calendar.dateComponents([.month, .year], from: today)
-            let startOfMonth = calendar.date(from: dateComponents)!
-            let holdingDate = calendar.date(byAdding: .day, value: chosenDayMonth - 1, to: startOfMonth)!
-
-            if holdingDate > today {
-                return calendar.date(byAdding: .month, value: -1, to: holdingDate)!
-            }
-            return holdingDate
+            // The chosen day this month, or last month's if it hasn't come yet. The last day of the month is
+            // each month's own: 30 Nov, 31 Dec, 28 Feb.
+            return calculateStartOfMonthPeriod(earliestDate: today, startOfMonthDay: chosenDayMonth)
         case .year:
             return Calendar.current.startOfDay(for: chosenDayYear)
         }
@@ -1130,7 +1139,8 @@ struct BrandNewBudgetView: View {
         var amount: Double = 0
         var frame = BudgetTimeFrame.month
         var weekday = (1 ... 7).contains(firstWeekday) ? firstWeekday : 1
-        var monthDay = min(max(firstDayOfMonth, 1), 28)
+        // The start of month: the 1st to the 28th, or the last day of the month.
+        var monthDay = firstDayOfMonth == lastDayOfMonthStartDay ? lastDayOfMonthStartDay : min(max(firstDayOfMonth, 1), 28)
         var yearDate = Date.now
         var storedType: Int16?
         var storedStart: Date?
@@ -1162,7 +1172,7 @@ struct BrandNewBudgetView: View {
                 case .week:
                     weekday = Calendar.current.component(.weekday, from: storedStart)
                 case .month:
-                    monthDay = min(Calendar.current.component(.day, from: storedStart), 28)
+                    monthDay = monthlyBudgetStartsOnLastDay(storedStart) ? lastDayOfMonthStartDay : min(Calendar.current.component(.day, from: storedStart), 28)
                 case .year:
                     yearDate = storedStart
                 case .day:
@@ -1513,8 +1523,9 @@ private struct BudgetTileStrip<Content: View>: View {
     }
 }
 
-/// The start-day editor for monthly budgets: the days 1 to 28 as plain numerals, with one filled circle on the chosen day.
-/// It stops at the 28th because not every month has later days.
+/// The start-day editor for monthly budgets: the days 1 to 28 as plain numerals, with one filled circle on the chosen day,
+/// then the last day of the month. The days stop at the 28th because not every month has later days; the last day is
+/// each month's own.
 struct BudgetDayGrid: View {
     @Binding var selection: Int
     let title: (Int) -> String
@@ -1529,7 +1540,38 @@ struct BudgetDayGrid: View {
                     }
                 }
             }
+
+            lastDayCell
         }
+    }
+
+    var lastDayCell: some View {
+        let isSelected = selection == lastDayOfMonthStartDay
+
+        return Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            selection = lastDayOfMonthStartDay
+            onPick()
+        } label: {
+            Text("Last day of month")
+                .font(.app(size: 17, weight: isSelected ? .semibold : .regular))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundColor(isSelected ? Color.LightIcon : Color.PrimaryText)
+                .padding(.horizontal, 16)
+                .frame(height: 42)
+                .background {
+                    Capsule()
+                        .fill(Color.DarkBackground)
+                        .opacity(isSelected ? 1 : 0)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title(lastDayOfMonthStartDay))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     func cell(_ day: Int) -> some View {

@@ -81,6 +81,7 @@
 "months" = "місяці";
 "Edit" = "Змінити";
 "Delete Expense?" = "Видалити витрату?";
+"Delete Income?" = "Видалити дохід?";
 "Missing Amount" = "Немає суми";
 "Expense Was Deleted" = "Витрату видалено";
 "Template Was Deleted" = "Шаблон видалено";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Залишилось %@";
 "Income by account" = "Дохід за рахунками";
 "%@ this week" = "%@ цього тижня";
+"%@ carried over" = "%@ перенесено";
 "%@ this month" = "%@ цього місяця";
 "%@ this year" = "%@ цього року";
 "%@ in %@" = "%@ у %@";

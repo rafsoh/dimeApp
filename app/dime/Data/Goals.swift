@@ -358,6 +358,21 @@ extension DataController {
         return results(for: request)
     }
 
+    /// Whether interest was already logged with another payment into this debt in the same calendar month. Interest
+    /// accrues once a month, so only the first payment logged in a month pays it, however many are made.
+    func hasInterestCharge(in debt: Account, sameMonthAs date: Date, excludingTransfer transferID: UUID) -> Bool {
+        guard let month = Calendar.current.dateInterval(of: .month, for: date) else { return false }
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "%K == %@", #keyPath(Transaction.account), debt),
+            NSPredicate(format: "%K != nil AND %K != %@", #keyPath(Transaction.splitID), #keyPath(Transaction.splitID), transferID as CVarArg),
+            NSPredicate(format: "%K >= %@ AND %K < %@", #keyPath(Transaction.date), month.start as NSDate, #keyPath(Transaction.date), month.end as NSDate),
+            TransferPredicate.excluded
+        ])
+        return results(for: request).contains { !$0.isGone }
+    }
+
     func canPricePayment(to debt: Account, currency: String, on date: Date) -> Bool {
         let converter = currencyConverter
         return converter.convert(1, from: currency, on: date) != nil
@@ -366,12 +381,14 @@ extension DataController {
 
     /// A payment into a debt with a rate pays the month's interest first. The interest is logged as an expense in
     /// the debt, linked to the payment, so the debt goes down by what's left and the interest counts as spending.
+    /// Only one payment a month carries interest: a second payment in the same month goes all to what's owed.
     /// The caller saves the payment and its interest together.
     @discardableResult
     func logInterest(forPayment incoming: Transaction, using converter: CurrencyConverter? = nil) -> Transaction? {
         guard incoming.isTransfer, incoming.income, let transferID = incoming.transferID,
               let debt = incoming.account, debt.isDebt, debt.interestRate > 0,
-              interestCharges(forTransfer: transferID).isEmpty
+              interestCharges(forTransfer: transferID).isEmpty,
+              !hasInterestCharge(in: debt, sameMonthAs: incoming.wrappedDate, excludingTransfer: transferID)
         else {
             return nil
         }

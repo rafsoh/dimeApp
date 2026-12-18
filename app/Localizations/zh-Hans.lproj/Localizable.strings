@@ -80,6 +80,7 @@
 "months" = "个月";
 "Edit" = "编辑";
 "Delete Expense?" = "删除这笔支出？";
+"Delete Income?" = "删除收入?";
 "Missing Amount" = "缺少金额";
 "Expense Was Deleted" = "这笔支出已被删除";
 "Template Was Deleted" = "此模板已被删除";
@@ -1119,6 +1120,7 @@
 "%@ left" = "还剩 %@";
 "Income by account" = "按账户的收入";
 "%@ this week" = "本周 %@";
+"%@ carried over" = "%@ 结转";
 "%@ this month" = "本月 %@";
 "%@ this year" = "今年 %@";
 "%@ in %@" = "%2$@ %1$@";

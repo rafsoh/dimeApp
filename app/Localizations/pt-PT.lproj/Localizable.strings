@@ -81,6 +81,7 @@
 "months" = "meses";
 "Edit" = "Editar";
 "Delete Expense?" = "Apagar a despesa?";
+"Delete Income?" = "Eliminar receita?";
 "Missing Amount" = "Falta o valor";
 "Expense Was Deleted" = "A despesa foi apagada";
 "Template Was Deleted" = "O modelo foi apagado";
@@ -1121,6 +1122,7 @@
 "%@ left" = "Faltam %@";
 "Income by account" = "Rendimentos por conta";
 "%@ this week" = "%@ esta semana";
+"%@ carried over" = "%@ transitado";
 "%@ this month" = "%@ este mês";
 "%@ this year" = "%@ este ano";
 "%@ in %@" = "%@ em %@";

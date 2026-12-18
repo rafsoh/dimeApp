@@ -383,6 +383,38 @@ final class HangWatchdog {
         if state == "background" || state == "foregrounding" {
             MainThreadActivity.setInBackground(state == "background")
         }
+
+        Self.setSentryHangTracking(pausedFor: state)
+    }
+
+    /// Sentry's own hang tracking is paused while the app is in the background, and picks up again as it comes back.
+    ///
+    /// iOS suspends a backgrounded app, and a Mac running the iPad app naps it once its window is hidden. Sentry's
+    /// detector thread stops along with the main thread, so when it wakes it counts the whole time asleep as the main
+    /// thread blocked, and a process ended while suspended is sent at the next launch as a fatal hang. Those made up
+    /// most of DIME-IOS-9 and A, and the Mac reports (iPad8,6) in DIME-IOS-86, 87, 88 and 8C, whose breadcrumbs show
+    /// `process paused` with `appState` background right before them. Nothing in the app was running.
+    /// `HangWatchdog` keeps watching in the background, so a real stall there still leaves its breadcrumbs.
+    private static var sentryHangTrackingPaused = false
+
+    private static func setSentryHangTracking(pausedFor state: String) {
+        let pause: Bool
+        switch state {
+        case "background": pause = true
+        case "foregrounding", "active": pause = false
+        default: return
+        }
+
+        DispatchQueue.main.async {
+            guard pause != sentryHangTrackingPaused else { return }
+            sentryHangTrackingPaused = pause
+            if pause {
+                SentrySDK.pauseAppHangTracking()
+            } else {
+                SentrySDK.resumeAppHangTracking()
+            }
+            DataIntegrityLog.breadcrumb(pause ? "hang tracking paused" : "hang tracking resumed")
+        }
     }
 
     private func tick() {

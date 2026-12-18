@@ -79,6 +79,7 @@
 "months" = "Месяцев";
 "Edit" = "Изменить";
 "Delete Expense?" = "Удалить расход?";
+"Delete Income?" = "Удалить доход?";
 "Missing Amount" = "Нет суммы";
 "Expense Was Deleted" = "Расход удалён";
 "Template Was Deleted" = "Шаблон удалён";
@@ -1123,6 +1124,7 @@
 "%@ left" = "Осталось %@";
 "Income by account" = "Доход по счетам";
 "%@ this week" = "%@ на этой неделе";
+"%@ carried over" = "%@ перенесено";
 "%@ this month" = "%@ в этом месяце";
 "%@ this year" = "%@ в этом году";
 "%@ in %@" = "%@ в %@";
