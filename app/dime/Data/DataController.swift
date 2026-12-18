@@ -2722,39 +2722,35 @@ class DataController: ObservableObject {
         let pendingInserted = context.insertedObjects
         let pendingUpdated = context.updatedObjects
 
+        // A failed save can hand the new records permanent ids. Deleting them then leaves deletions behind, so the
+        // context stays dirty and the next save fails too. Undo drops the whole transfer, interest included, and
+        // leaves edits the person already had.
+        let previousUndo = context.undoManager
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        context.undoManager = undo
+        defer { context.undoManager = previousUndo }
+
+        undo.beginUndoGrouping()
         let legs = stageTransfer(from: from, to: to, amount: amount, currencyCode: currencyCode, date: date, note: "")
+        context.processPendingChanges()
+        let introduced = context.insertedObjects.subtracting(pendingInserted)
+        while undo.groupingLevel > 0 {
+            undo.endUndoGrouping()
+        }
 
         guard saveChanges() else {
-            // Interest is inserted, like the legs. Linking them also updates the goal or debt, and a failed save
-            // can leave that update in conflict, so the next save (including the one when Dime returns to the
-            // foreground) fails too. Put those objects back. Edits the person already had stay.
-            let insertedByTransfer = context.insertedObjects.subtracting(pendingInserted)
-            var toRefresh = context.updatedObjects.subtracting(pendingUpdated)
-            // The goal or debt may not still be marked updated once its new legs are deleted, but its in-memory
-            // values can be a stale, conflicted snapshot. Reload it unless the person was already editing it.
-            for account in [from.account, to.account].compactMap({ $0 }) where !pendingUpdated.contains(account) {
-                toRefresh.insert(account)
+            for case let transaction as Transaction in introduced {
+                autoCategoryQueue.forgetUncategorised(transaction)
             }
-            for object in insertedByTransfer {
-                if let transaction = object as? Transaction {
-                    autoCategoryQueue.forgetUncategorised(transaction)
-                }
-                context.delete(object)
+            while undo.canUndo {
+                undo.undo()
             }
-            // Settle the inverse updates from those deletes before putting the accounts back, or the refresh
-            // would be undone by the pending relationship change.
             context.processPendingChanges()
-            // Deleting the new records updates whatever they were linked to (the interest charge's debt, say), and
-            // a refresh can leave an inverse change pending. Settle until nothing this transfer touched is left.
-            for _ in 0..<3 {
-                toRefresh.formUnion(context.updatedObjects.subtracting(pendingUpdated))
-                for object in toRefresh where object.managedObjectContext != nil && !object.isDeleted {
-                    context.refresh(object, mergeChanges: false)
-                }
-                context.processPendingChanges()
-                if context.updatedObjects.subtracting(pendingUpdated).isEmpty {
-                    break
-                }
+            // Back to the copy from before this transfer, which can be older than what another device just saved.
+            for account in [from.account, to.account].compactMap({ $0 }) where !pendingUpdated.contains(account) {
+                guard account.managedObjectContext != nil, !account.isDeleted else { continue }
+                context.refresh(account, mergeChanges: false)
             }
 
             // The alert says the changes are still here and will be tried again. When nothing is left, that was
