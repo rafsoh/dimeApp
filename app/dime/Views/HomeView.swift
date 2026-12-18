@@ -432,3 +432,4 @@ struct AppLockView: View {
         .background(Color.PrimaryBackground.ignoresSafeArea())
     }
 }
+

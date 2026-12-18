@@ -54,14 +54,22 @@ extension Transaction {
     var wrappedNote: String {
         note ?? ""
     }
+    
+    var wrappedPayee: String {
+        payee ?? ""
+    }
 
     /// What to call the transaction on screen: its note, or when it has none, the accounts of a transfer
     /// ("Main → Savings"), its category's name, or "Expense" or "Income". The category's name isn't stored
     /// as the note, so renaming the category renames the transactions logged without one.
     var displayTitle: String {
         let trimmed = wrappedNote.trimmedForDisplay
+        let trimmedPayee = wrappedPayee.trimmedForDisplay
         if !trimmed.isEmpty {
             return trimmed
+        }
+        if !trimmedPayee.isEmpty {
+            return trimmedPayee
         }
         if isTransfer {
             return transferTitle ?? String(localized: "Transfer")

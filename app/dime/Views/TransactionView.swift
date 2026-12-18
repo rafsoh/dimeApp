@@ -22,6 +22,8 @@ struct TransactionView: View {
     @Environment(\.colorScheme) var colorScheme
 
     @State private var note = ""
+    @State private var payee = ""
+    
     @State var category: Category?
     /// The category the page opened with, so saving only changes it when the user did.
     @State private var openedCategory: Category?
@@ -191,6 +193,7 @@ struct TransactionView: View {
     // show recommendations
 
     @State var textFieldFocused: Bool = false
+    @State var payeeFocused: Bool = false
 
     @AppStorage(
         "showTransactionRecommendations", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
@@ -453,6 +456,8 @@ struct TransactionView: View {
                             }
 
                             NoteView(note: $note, focused: $textFieldFocused)
+                            Text("Hello")
+                            PayeeView(payee: $payee, focused: $payeeFocused)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1289,6 +1294,9 @@ struct TransactionView: View {
             editedTransaction.account = account.account
 
             editedTransaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            
+            editedTransaction.payee = payee.trimmingCharacters(in:
+                    .whitespacesAndNewlines)
 
             // Only a category changed on this page is saved, so one Apple Intelligence filed while the page
             // was open stays. Assigned even when nil, so an edit can remove the category.
@@ -1359,6 +1367,9 @@ struct TransactionView: View {
         let transaction = Transaction(context: moc)
 
         transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        transaction.payee = payee.trimmingCharacters(in:
+                .whitespacesAndNewlines)
 
         transaction.income = income
 
@@ -1433,6 +1444,8 @@ struct TransactionView: View {
         }
 
         saved.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        saved.payee = payee.trimmingCharacters(in:
+                .whitespacesAndNewlines)
         saved.amount = price
         saved.income = income
         saved.category = category
@@ -1449,6 +1462,7 @@ struct TransactionView: View {
     init(toEdit: Transaction? = nil) {
         if let transaction = toEdit {
             _note = State(initialValue: transaction.wrappedNote)
+            _payee = State(initialValue: transaction.wrappedPayee)
 
             if let unwrappedCategory = transaction.category {
                 _category = State(initialValue: unwrappedCategory)
@@ -1707,6 +1721,71 @@ struct NoteView: View {
     func limitText(_ upper: Int) {
         if note.count > upper {
             note = String(note.prefix(upper))
+        }
+    }
+}
+
+struct PayeeView: View {
+    @Binding var payee: String
+    @Binding var focused: Bool
+
+    @FocusState private var textFocused: Bool
+    let characterLimit = 50
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "person")
+                .font(.app(.subheadline, weight: .medium))
+                .foregroundColor(Color.SubtitleText.opacity(0.6))
+                .accessibilityHidden(true)
+
+            // The invisible text sizes the field to its content so the icon and field stay centred as one group,
+            // and the caret starts exactly where the prompt begins.
+            Text(payee.isEmpty ? String(localized: "Payee") : payee)
+                .lineLimit(1)
+                .padding(.trailing, 2)
+                .opacity(0)
+                .accessibilityHidden(true)
+                .overlay(alignment: .leading) {
+                    TextField("Payee", text: $payee, prompt: Text("Payee").foregroundColor(Color.SubtitleText.opacity(0.6)))
+                        .onReceive(Just(payee)) { _ in limitText(characterLimit) }
+                        .focused($textFocused)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .onSubmit {
+                            textFocused = false
+                        }
+                        .foregroundColor(Color.PrimaryText)
+                        .accessibilityLabel(Text("Payee"))
+                }
+        }
+        .font(.app(.body, weight: .medium))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .frame(maxWidth: UIScreen.main.bounds.width / 1.5)
+        .padding(.horizontal, 44)
+        .frame(height: 44)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            textFocused = true
+        }
+        .onChange(of: textFocused) { newValue in
+            focused = newValue
+        }
+        .onAppear {
+            #if DEBUG
+            // `-screenshotPayeeKeyboard` opens the page with the payee's keyboard up, for screenshots.
+            if ProcessInfo.processInfo.arguments.contains("-screenshotPayeeKeyboard") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    textFocused = true
+                }
+            }
+            #endif
+        }
+    }
+
+    func limitText(_ upper: Int) {
+        if payee.count > upper {
+            payee = String(payee.prefix(upper))
         }
     }
 }
@@ -2282,3 +2361,4 @@ struct UITestProbeLabel: View {
     }
 }
 #endif
+

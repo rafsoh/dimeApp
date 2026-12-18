@@ -446,3 +446,4 @@ struct StoreLoadFailedView: View {
         .background(Color.PrimaryBackground.ignoresSafeArea())
     }
 }
+
