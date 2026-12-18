@@ -2708,6 +2708,77 @@ class DataController: ObservableObject {
         return legs
     }
 
+    /// For Shortcuts: saves a new transfer, or throws and takes it back out of the view context, so the action never
+    /// says it was added when nothing was saved.
+    ///
+    /// An action may run in a copy of Dime that iOS started in the background days ago, where no one sees the save
+    /// failure alert. In 2.1.3 a failed save was ignored and stayed in the view context, so every later save
+    /// failed too: automations kept saying "logged" while nothing new reached the store. Left in, the unsaved
+    /// transfer would also be saved later alongside the one the person logs again.
+    @available(iOS 16, *)
+    @discardableResult
+    func saveTransferForShortcut(from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date) throws -> (outgoing: Transaction, incoming: Transaction) {
+        let context = container.viewContext
+        let pendingInserted = context.insertedObjects
+        let pendingUpdated = context.updatedObjects
+        let pendingDeleted = context.deletedObjects
+
+        let legs = stageTransfer(from: from, to: to, amount: amount, currencyCode: currencyCode, date: date, note: "")
+        context.processPendingChanges()
+        // Interest is inserted with the legs.
+        let introduced = context.insertedObjects.subtracting(pendingInserted)
+
+        guard saveChanges() else {
+            for case let transaction as Transaction in introduced {
+                autoCategoryQueue.forgetUncategorised(transaction)
+            }
+
+            // Linking the new records also updated the goal or debt, and the failed save can leave that update in
+            // conflict, so the next save (including the one when Dime returns to the foreground) would fail too.
+            var toRefresh = context.updatedObjects.subtracting(pendingUpdated)
+            for account in [from.account, to.account].compactMap({ $0 }) where !pendingUpdated.contains(account) {
+                toRefresh.insert(account)
+            }
+
+            for object in introduced where object.managedObjectContext != nil {
+                context.delete(object)
+            }
+            context.processPendingChanges()
+
+            // A failed save can already have given the new records permanent ids, and then deleting them is
+            // recorded as a pending delete of a row that was never written. Refreshing drops that delete. Then the
+            // records they were linked to go back to their stored values, until nothing this transfer touched is
+            // left. Edits the person already had stay.
+            for _ in 0..<3 {
+                toRefresh.formUnion(context.updatedObjects.subtracting(pendingUpdated))
+                toRefresh.formUnion(context.deletedObjects.subtracting(pendingDeleted))
+                for object in toRefresh where object.managedObjectContext != nil {
+                    context.refresh(object, mergeChanges: false)
+                }
+                context.processPendingChanges()
+                if context.updatedObjects.subtracting(pendingUpdated).isEmpty,
+                   context.deletedObjects.subtracting(pendingDeleted).isEmpty,
+                   context.insertedObjects.subtracting(pendingInserted).isEmpty {
+                    break
+                }
+            }
+
+            // The alert says the changes are still here and will be tried again. When nothing is left, that was
+            // this transfer, which has been taken back, and the shortcut reports the failure itself.
+            context.processPendingChanges()
+            if context.insertedObjects.isEmpty, context.updatedObjects.isEmpty, context.deletedObjects.isEmpty {
+                // hasChanges can stay set with nothing left to write; an empty save clears it.
+                if context.hasChanges {
+                    try? context.save()
+                }
+                saveFailure = nil
+            }
+            throw CustomError.coreDataSave
+        }
+
+        return legs
+    }
+
     /// Build both legs and any interest in one context. The caller commits the complete change once.
     func stageTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice,
                        amount: Double, currencyCode: String, date: Date, note: String,

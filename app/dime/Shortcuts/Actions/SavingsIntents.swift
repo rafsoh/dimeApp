@@ -58,7 +58,7 @@ struct AddToGoalIntent: AppIntent {
         guard amount > 0 else { throw SavingsIntentError.noAmount }
 
         let from = AccountPreferences.lastUsed(among: dataController.accounts(of: .everyday))
-        dataController.saveTransfer(from: from, to: .account(account), amount: amount, currencyCode: dataController.currencyConverter.mainCurrency, date: .now, note: "")
+        try dataController.saveTransferForShortcut(from: from, to: .account(account), amount: amount, currencyCode: dataController.currencyConverter.mainCurrency, date: .now)
 
         let saved = account.balance(using: dataController.currencyConverter).value
         let formatter = BudgetFormatter.current
@@ -96,7 +96,7 @@ struct PayDebtIntent: AppIntent {
         guard account.interestRate <= 0 || dataController.canPricePayment(to: account, currency: currency, on: date) else {
             throw SavingsIntentError.missingRate
         }
-        dataController.saveTransfer(from: from, to: .account(account), amount: amount, currencyCode: dataController.currencyConverter.mainCurrency, date: date, note: "")
+        try dataController.saveTransferForShortcut(from: from, to: .account(account), amount: amount, currencyCode: currency, date: date)
 
         let owed = max(account.debtStatus(using: dataController.currencyConverter).owed, 0)
         let formatter = BudgetFormatter.current
