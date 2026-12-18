@@ -2738,14 +2738,19 @@ class DataController: ObservableObject {
         while undo.groupingLevel > 0 {
             undo.endUndoGrouping()
         }
+        // With no group open, anything else Core Data registers (the save, processing pending changes) raises
+        // "must begin a group before registering undo". Only the transfer itself needs recording.
+        undo.disableUndoRegistration()
 
         guard saveChanges() else {
             for case let transaction as Transaction in introduced {
                 autoCategoryQueue.forgetUncategorised(transaction)
             }
+            undo.enableUndoRegistration()
             while undo.canUndo {
                 undo.undo()
             }
+            undo.disableUndoRegistration()
             context.processPendingChanges()
             // Back to the copy from before this transfer, which can be older than what another device just saved.
             for account in [from.account, to.account].compactMap({ $0 }) where !pendingUpdated.contains(account) {
