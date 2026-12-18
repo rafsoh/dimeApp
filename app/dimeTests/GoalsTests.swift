@@ -778,6 +778,14 @@ final class GoalsTests: XCTestCase {
         return renamed
     }
 
+    /// What the view context still holds, by entity, for a failure message.
+    private var pendingSummary: String {
+        func names(_ objects: Set<NSManagedObject>) -> String {
+            objects.compactMap(\.entity.name).sorted().joined(separator: ",")
+        }
+        return "inserted [\(names(context.insertedObjects))] updated [\(names(context.updatedObjects))] deleted [\(names(context.deletedObjects))]"
+    }
+
     private func restoreSavePolicy(merges: Bool, mergePolicy: Any) {
         context.automaticallyMergesChangesFromParent = merges
         context.mergePolicy = mergePolicy
@@ -875,7 +883,7 @@ final class GoalsTests: XCTestCase {
 
         XCTAssertTrue(liveTransactions(in: loan).isEmpty)
         XCTAssertFalse(loan.hasChanges)
-        XCTAssertFalse(context.hasChanges)
+        XCTAssertFalse(context.hasChanges, "Left behind: \(pendingSummary)")
         XCTAssertEqual(loan.wrappedName, renamed)
         XCTAssertEqual(keptUncategorisedCount, keptBefore)
         XCTAssertNil(dataController.saveFailure)

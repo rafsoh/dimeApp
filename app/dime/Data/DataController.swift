@@ -2744,8 +2744,17 @@ class DataController: ObservableObject {
             // Settle the inverse updates from those deletes before putting the accounts back, or the refresh
             // would be undone by the pending relationship change.
             context.processPendingChanges()
-            for object in toRefresh where object.managedObjectContext != nil && !object.isDeleted {
-                context.refresh(object, mergeChanges: false)
+            // Deleting the new records updates whatever they were linked to (the interest charge's debt, say), and
+            // a refresh can leave an inverse change pending. Settle until nothing this transfer touched is left.
+            for _ in 0..<3 {
+                toRefresh.formUnion(context.updatedObjects.subtracting(pendingUpdated))
+                for object in toRefresh where object.managedObjectContext != nil && !object.isDeleted {
+                    context.refresh(object, mergeChanges: false)
+                }
+                context.processPendingChanges()
+                if context.updatedObjects.subtracting(pendingUpdated).isEmpty {
+                    break
+                }
             }
 
             // The alert says the changes are still here and will be tried again. When nothing is left, that was
