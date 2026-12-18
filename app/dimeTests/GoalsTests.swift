@@ -837,7 +837,7 @@ final class GoalsTests: XCTestCase {
             return
         }
 
-        XCTAssertEqual(context.insertedObjects, insertedBefore)
+        XCTAssertEqual(context.insertedObjects, insertedBefore, "Left behind: \(pendingSummary)")
         XCTAssertTrue(context.insertedObjects.contains(unsavedEdit))
         XCTAssertTrue(transfers(into: trip).isEmpty)
         XCTAssertFalse(trip.hasChanges)

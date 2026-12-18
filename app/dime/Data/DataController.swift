@@ -2721,41 +2721,46 @@ class DataController: ObservableObject {
         let context = container.viewContext
         let pendingInserted = context.insertedObjects
         let pendingUpdated = context.updatedObjects
+        let pendingDeleted = context.deletedObjects
 
-        // A failed save can hand the new records permanent ids. Deleting them then leaves deletions behind, so the
-        // context stays dirty and the next save fails too. Undo drops the whole transfer, interest included, and
-        // leaves edits the person already had.
-        let previousUndo = context.undoManager
-        let undo = UndoManager()
-        undo.groupsByEvent = false
-        context.undoManager = undo
-        defer { context.undoManager = previousUndo }
-
-        undo.beginUndoGrouping()
         let legs = stageTransfer(from: from, to: to, amount: amount, currencyCode: currencyCode, date: date, note: "")
         context.processPendingChanges()
+        // Interest is inserted with the legs.
         let introduced = context.insertedObjects.subtracting(pendingInserted)
-        while undo.groupingLevel > 0 {
-            undo.endUndoGrouping()
-        }
-        // With no group open, anything else Core Data registers (the save, processing pending changes) raises
-        // "must begin a group before registering undo". Only the transfer itself needs recording.
-        undo.disableUndoRegistration()
 
         guard saveChanges() else {
             for case let transaction as Transaction in introduced {
                 autoCategoryQueue.forgetUncategorised(transaction)
             }
-            undo.enableUndoRegistration()
-            while undo.canUndo {
-                undo.undo()
-            }
-            undo.disableUndoRegistration()
-            context.processPendingChanges()
-            // Back to the copy from before this transfer, which can be older than what another device just saved.
+
+            // Linking the new records also updated the goal or debt, and the failed save can leave that update in
+            // conflict, so the next save (including the one when Dime returns to the foreground) would fail too.
+            var toRefresh = context.updatedObjects.subtracting(pendingUpdated)
             for account in [from.account, to.account].compactMap({ $0 }) where !pendingUpdated.contains(account) {
-                guard account.managedObjectContext != nil, !account.isDeleted else { continue }
-                context.refresh(account, mergeChanges: false)
+                toRefresh.insert(account)
+            }
+
+            for object in introduced where object.managedObjectContext != nil {
+                context.delete(object)
+            }
+            context.processPendingChanges()
+
+            // A failed save can already have given the new records permanent ids, and then deleting them is
+            // recorded as a pending delete of a row that was never written. Refreshing drops that delete. Then the
+            // records they were linked to go back to their stored values, until nothing this transfer touched is
+            // left. Edits the person already had stay.
+            for _ in 0..<3 {
+                toRefresh.formUnion(context.updatedObjects.subtracting(pendingUpdated))
+                toRefresh.formUnion(context.deletedObjects.subtracting(pendingDeleted))
+                for object in toRefresh where object.managedObjectContext != nil {
+                    context.refresh(object, mergeChanges: false)
+                }
+                context.processPendingChanges()
+                if context.updatedObjects.subtracting(pendingUpdated).isEmpty,
+                   context.deletedObjects.subtracting(pendingDeleted).isEmpty,
+                   context.insertedObjects.subtracting(pendingInserted).isEmpty {
+                    break
+                }
             }
 
             // The alert says the changes are still here and will be tried again. When nothing is left, that was
