@@ -546,7 +546,8 @@ struct BudgetDetailSheet: View {
     var body: some View {
         if #available(iOS 16.0, *) {
             content
-                .presentationDetents([.medium, .large])
+                .presentationDetents(SheetDetents.halfThenFull)
+                .fullHeightSheetOnPad()
                 .presentationDragIndicator(.hidden)
         } else {
             content

@@ -388,7 +388,8 @@ struct SavingsDetailSheet: View {
     var body: some View {
         if #available(iOS 16.0, *) {
             content
-                .presentationDetents([.medium, .large])
+                .presentationDetents(SheetDetents.halfThenFull)
+                .fullHeightSheetOnPad()
                 .presentationDragIndicator(.hidden)
         } else {
             content
@@ -1805,16 +1806,17 @@ struct SavingsIntroSheet: View {
         if #available(iOS 16.0, *) {
             content
                 .presentationDetents(detents)
+                .fullHeightSheetOnPad()
                 .presentationDragIndicator(.visible)
         } else {
             content
         }
     }
 
-    /// Full height on the iPhone Duo; elsewhere two thirds of the screen, pulled up to full height.
+    /// Full height on the iPhone Duo and on iPad; elsewhere two thirds of the screen, pulled up to full height.
     @available(iOS 16.0, *)
     private var detents: Set<PresentationDetent> {
-        VerticalBar.isActiveInKeyWindow ? [.large] : [.fraction(0.67), .large]
+        VerticalBar.isActiveInKeyWindow || SheetDetents.isPad ? [.large] : [.fraction(0.67), .large]
     }
 
     private var content: some View {

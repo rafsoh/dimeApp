@@ -1480,3 +1480,42 @@ extension EnvironmentValues {
         set { self[FloatingBarWidthKey.self] = newValue }
     }
 }
+
+/// Sheet heights that differ between iPhone and iPad.
+enum SheetDetents {
+    /// Whether this is an iPad, where a half-height sheet leaves a page cut short, most of all in landscape, so pages
+    /// that can be pulled up open at full height instead.
+    static var isPad: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad
+    }
+
+    /// A page that opens at half height on iPhone and can be pulled up to full height: full height only on iPad.
+    @available(iOS 16.0, *)
+    static var halfThenFull: Set<PresentationDetent> {
+        isPad ? [.large] : [.medium, .large]
+    }
+
+    /// `detent` on iPhone; full height on iPad.
+    @available(iOS 16.0, *)
+    static func fullOnPad(_ detent: PresentationDetent) -> PresentationDetent {
+        isPad ? .large : detent
+    }
+}
+
+extension View {
+    /// On iPad, a sheet floats as a card no taller than a form, even at the large detent, so this asks for a page sheet,
+    /// which runs nearly the full height of the screen. iPhone sheets are left as they are.
+    func fullHeightSheetOnPad() -> some View {
+        modifier(FullHeightSheetOnPad())
+    }
+}
+
+private struct FullHeightSheetOnPad: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), SheetDetents.isPad {
+            content.presentationSizing(.page)
+        } else {
+            content
+        }
+    }
+}
