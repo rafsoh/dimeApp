@@ -304,6 +304,18 @@ extension Account {
     var transactionCount: Int {
         transactions?.count ?? 0
     }
+
+    /// Order, then key, so devices that synced accounts with the same order still agree.
+    ///
+    /// Each key is worked out once up front. `key` builds a UUID string (or an object URI), and reading it inside
+    /// the comparator did that n log n times on the main thread, enough to hang a Shortcuts account lookup
+    /// (DIME-IOS-8S).
+    static func sortedForDisplay(_ accounts: [Account]) -> [Account] {
+        accounts
+            .map { (order: $0.order, key: $0.key, account: $0) }
+            .sorted { ($0.order, $0.key) < ($1.order, $1.key) }
+            .map(\.account)
+    }
 }
 
 // MARK: - Scopes

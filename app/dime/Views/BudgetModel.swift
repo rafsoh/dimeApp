@@ -513,11 +513,14 @@ struct BudgetMeter: View {
 }
 
 /// "Only Card and Cash" for a budget limited to some accounts, or nil when it counts every account.
+///
+/// The budget screen asks on every redraw, so a budget that counts every account (most of them) returns before
+/// fetching anything.
 func budgetAccountsSummary(_ budget: RolloverBudget) -> String? {
-    guard let context = budget.managedObjectContext else { return nil }
+    guard budget.countedAccounts.keys != nil, let context = budget.managedObjectContext else { return nil }
 
     let request: NSFetchRequest<Account> = Account.fetchRequest()
-    let accounts = context.fetchReportingFailure(request).sorted { ($0.order, $0.key) < ($1.order, $1.key) }
+    let accounts = Account.sortedForDisplay(context.fetchReportingFailure(request))
     let scope = budget.countedAccounts.resolved(existingAccountKeys: Set(accounts.map(\.key)))
 
     guard let keys = scope.keys else { return nil }

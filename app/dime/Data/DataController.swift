@@ -2527,10 +2527,7 @@ class DataController: ObservableObject {
     func accounts() -> [Account] {
         let request: NSFetchRequest<Account> = Account.fetchRequest()
 
-        // Several devices can sync accounts with the same order, so the key breaks ties the same way on each.
-        return results(for: request).sorted {
-            ($0.order, $0.key) < ($1.order, $1.key)
-        }
+        return Account.sortedForDisplay(results(for: request))
     }
 
     /// Main first, then the user's accounts.
