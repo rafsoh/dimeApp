@@ -1372,6 +1372,11 @@ struct ListView: View {
 
     @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
 
+    /// How many days the list has built so far. It grows a page at a time as the end scrolls into view.
+    @State private var dayLimit = ListView.daysPerPage
+
+    /// Days built before the list asks for more. Enough to fill several screens on an iPad.
+    static let daysPerPage = 60
 
     /// One day of the list as a plain value. SwiftUI's display-link thread lays out lazy stacks, and reading
     /// fetch results there trips their main-actor check (DIME-IOS-7/8/D), so the ForEach is given an
@@ -1387,7 +1392,11 @@ struct ListView: View {
     /// This used to be a SectionedFetchRequest. Its sections could fall out of step with its objects while
     /// CloudKit merged changes, and reading them then threw an NSRangeException from
     /// `-[NSArray subarrayWithRange:]` (DIME-IOS-2B). Grouping here can't run past the end of the array.
-    private static func days(of transactions: FetchedResults<Transaction>) -> [DaySection] {
+    ///
+    /// It stops after `limit` days. Body runs on the main thread every time the list redraws, and walking a
+    /// whole history of several thousand transactions there, faulting in each one's day, hung the log for
+    /// seconds (DIME-IOS-8T). `hasMore` says transactions were left over.
+    private static func days(of transactions: FetchedResults<Transaction>, limit: Int) -> (days: [DaySection], hasMore: Bool) {
         var days: [DaySection] = []
         var current: [Transaction] = []
         var currentDay: Date?
@@ -1398,6 +1407,10 @@ struct ListView: View {
             if !current.isEmpty, day != currentDay {
                 days.append(DaySection(id: currentDay, transactions: current))
                 current = []
+
+                if days.count >= limit {
+                    return (days, true)
+                }
             }
 
             currentDay = day
@@ -1408,12 +1421,13 @@ struct ListView: View {
             days.append(DaySection(id: currentDay, transactions: current))
         }
 
-        return days
+        return (days, false)
     }
 
     var body: some View {
-        // Collects object references only; the dedupe and totals stay per visible day.
-        let days = Self.days(of: transactions)
+        // Collects object references only, and only for the days built so far; the dedupe and totals stay per
+        // visible day.
+        let (days, hasMore) = Self.days(of: transactions, limit: dayLimit)
         let scans = showsReceiptScans ? receiptScanner.jobs : []
         let todayID = days.first.flatMap { day in day.id.flatMap { Calendar.current.isDateInToday($0) ? day.id : nil } }
 
@@ -1461,6 +1475,16 @@ struct ListView: View {
                     }
                 }
                 .padding(.bottom, 18)
+            }
+
+            // The lazy stack lays this out only once the user scrolls near the end of the built days.
+            if hasMore {
+                Color.clear
+                    .frame(height: 1)
+                    .onAppear {
+                        dayLimit += Self.daysPerPage
+                    }
+                    .accessibilityHidden(true)
             }
         }
     }
