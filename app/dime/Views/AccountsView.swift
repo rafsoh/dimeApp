@@ -695,7 +695,8 @@ struct AccountsView: View {
             #if DEBUG
             .onAppear {
                 // Screenshots, removed with the other accounts launch arguments: `-accountEditor new|typed|edit|icons`
-                // opens the account editor for a new account, a new one with a name typed, Card, or Card with its icons.
+                // opens the account editor for a new account, a new one with a name typed, Card, or Card with its icons;
+                // `travel` opens Travel, in euros with `-demoAccountCurrencies`.
                 let arguments = ProcessInfo.processInfo.arguments
                 guard let index = arguments.firstIndex(of: "-accountEditor"), index + 1 < arguments.count else { return }
 
@@ -703,6 +704,10 @@ struct AccountsView: View {
                     switch arguments[index + 1] {
                     case "new", "typed":
                         editing = .new
+                    case "travel":
+                        if let travel = accounts.first(where: { $0.wrappedName == DemoLocale.text("Travel") }) {
+                            editing = .edit(.account(travel))
+                        }
                     default:
                         if let card = accounts.first(where: { $0.wrappedName == DemoLocale.text("Card") }) ?? accounts.first {
                             editing = .edit(.account(card))

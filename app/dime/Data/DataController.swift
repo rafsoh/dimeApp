@@ -6142,6 +6142,12 @@ extension DataController {
             saveTransfer(from: .main, to: .account(target), amount: DemoLocale.amount(amount), currencyCode: currencyCode, date: date, note: "")
         }
 
+        // `-demoAccountCurrencies` keeps Travel in euros (and the Japan trip goal in yen, see seedDemoGoals), so the
+        // transfers into it above arrive from the main currency. Only when the main currency is something else.
+        if ProcessInfo.processInfo.arguments.contains("-demoAccountCurrencies"), currencyCode != "EUR" {
+            travel.currencyCode = "EUR"
+        }
+
         let morning = min(calendar.date(bySettingHour: 8, minute: 5, second: 0, of: now) ?? now, now.addingTimeInterval(-300))
         saveTransfer(from: .main, to: .account(cash), amount: DemoLocale.amount(100), currencyCode: currencyCode, date: morning, note: DemoLocale.text("ATM"))
 
@@ -6206,6 +6212,11 @@ extension DataController {
             _ = insertTransaction(note: "Flights to Tokyo", category: nil, income: false, amount: DemoLocale.amount(420), currencyCode: currencyCode, account: trip, date: flights)
         }
         SavingsReminders.set(2, for: trip)
+        if ProcessInfo.processInfo.arguments.contains("-demoAccountCurrencies"), currencyCode != "JPY" {
+            trip.currencyCode = "JPY"
+            trip.targetAmount = 450_000
+            trip.startingBalance = 90_000
+        }
 
         let emergency = addGoal(named: "Emergency fund", symbol: "umbrella", target: DemoLocale.amount(6_000), repeatsMonthly: false, deadline: nil, alreadySaved: DemoLocale.amount(2_500))
         monthly(250, into: emergency, months: [0, 1, 2, 3], day: 2)
