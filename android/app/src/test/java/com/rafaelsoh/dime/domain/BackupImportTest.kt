@@ -34,7 +34,7 @@ class BackupImportTest {
     }
 
     @Test fun aBackupFromANewerDimeIsRefused() {
-        assertEquals(BackupRead.Newer(99), readBackup(file.replace("\"version\":3", "\"version\":99")))
+        assertEquals(BackupRead.Newer(99), readBackup(file.replace(Regex("\"version\":\\d+"), "\"version\":99")))
     }
 
     @Test fun anythingElseIsUnreadable() {
