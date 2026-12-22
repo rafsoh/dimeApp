@@ -754,4 +754,92 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(summary.balance(of: .account(empty)).value, 0)
         XCTAssertEqual(summary.change(of: .account(empty)).value, 0)
     }
+
+    // MARK: - Accounts in their own currency
+
+    /// One rate until a day ago and another since, for any currency but the main one, which is the pivot here.
+    private struct ChangingRates: ExchangeRateProviding {
+        let mainCurrency: String
+        let change = Date.now.addingTimeInterval(-86_400)
+
+        func unitsPerDollar(of currencyCode: String, on date: Date) -> Double? {
+            currencyCode == mainCurrency ? 1 : (date < change ? 2 : 4)
+        }
+    }
+
+    private var foreignCurrency: String {
+        mainCurrency == "EUR" ? "JPY" : "EUR"
+    }
+
+    func testAForeignAccountsBalanceIsInItsOwnCurrencyAndCountsAtTodaysRate() throws {
+        let converter = CurrencyConverter(mainCurrency: mainCurrency, rates: ChangingRates(mainCurrency: mainCurrency))
+        let before = dataController.accountBalancesSummary(type: 5, in: context, using: converter)
+
+        let travel = makeAccount("Balances travel")
+        travel.currencyCode = foreignCurrency
+        let twoDaysAgo = 60.0 * 24 * 2
+        let income = dataController.insertTransaction(note: "Test", category: nil, income: true, amount: 100, currencyCode: foreignCurrency, account: travel, date: Date.now.addingTimeInterval(-twoDaysAgo * 60))
+        inserted.append(income)
+        // 10 in the main currency was 20 in the account's two days ago.
+        add(10, account: travel, minutesAgo: twoDaysAgo)
+        try context.save()
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context, using: converter)
+
+        XCTAssertEqual(after.currencies.foreignCurrency(of: travel.key), foreignCurrency)
+        XCTAssertEqual(after.balance(of: .account(travel)).value, 80, accuracy: 0.001)
+        XCTAssertEqual(after.change(of: .account(travel)).value, 80, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .main).value, before.balance(of: .main).value, accuracy: 0.001)
+        // 80 in the account's currency is a quarter of that in the main currency today.
+        XCTAssertEqual(after.total.value - before.total.value, 20, accuracy: 0.001)
+        XCTAssertEqual(after.totalChange.value - before.totalChange.value, 20, accuracy: 0.001)
+
+        let balances = try XCTUnwrap(dataController.accountBalancesSummary(type: 5, in: context, using: converter).balances[travel.key])
+        XCTAssertEqual(balances.value, 80, accuracy: 0.001)
+    }
+
+    func testAnAccountWithoutACurrencyIsInTheMainCurrency() throws {
+        let card = makeAccount("Currency card")
+        XCTAssertNil(card.currencyCode)
+        XCTAssertEqual(card.currency(mainCurrency: "sgd"), "SGD")
+        XCTAssertEqual(AccountChoice.main.currency(mainCurrency: "sgd"), "SGD")
+
+        card.currencyCode = " jpy "
+        XCTAssertEqual(card.currency(mainCurrency: "SGD"), "JPY")
+        XCTAssertEqual(AccountChoice.account(card).currency(mainCurrency: "SGD"), "JPY")
+        XCTAssertEqual(AccountCurrencies.load(in: context, mainCurrency: "SGD").foreignCurrency(of: card.key), "JPY")
+        XCTAssertNil(AccountCurrencies.load(in: context, mainCurrency: "JPY").foreignCurrency(of: card.key))
+        try context.save()
+    }
+
+    func testNewTransactionsInAForeignAccountUseItsCurrency() throws {
+        let travel = makeAccount("Currency travel")
+        travel.currencyCode = foreignCurrency
+
+        XCTAssertEqual(dataController.currencyForNewTransaction(in: .account(travel)), foreignCurrency)
+        XCTAssertEqual(dataController.currencyForNewEntry(in: .account(travel)), foreignCurrency)
+        XCTAssertEqual(dataController.currencyForNewTransaction(in: .main), mainCurrency)
+
+        let spend = dataController.insertTransaction(note: "Test", category: nil, income: false, amount: 5, account: travel, date: .now)
+        inserted.append(spend)
+        XCTAssertEqual(spend.currencyCode, foreignCurrency)
+        try context.save()
+    }
+
+    /// With every account in the main currency, the net worth adds up exactly as it did before accounts had currencies.
+    func testWithoutForeignAccountsHeldTotalsAreTheUsualTotals() throws {
+        let card = makeAccount("Currency plain card")
+        add(12.34, account: card)
+        add(0.1, income: true)
+        add(0.2, income: true, account: card)
+        try context.save()
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        let transactions = dataController.results(for: request)
+        let converter = dataController.currencyConverter
+        let held = transactions.heldTotal(using: converter, currencies: AccountCurrencies())
+        let usual = transactions.total(using: converter, signed: true)
+        XCTAssertEqual(held.value.bitPattern, usual.value.bitPattern)
+        XCTAssertEqual(held.report, usual.report)
+    }
 }

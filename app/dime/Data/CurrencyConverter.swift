@@ -63,12 +63,29 @@ struct CurrencyConverter {
     static let pivotCurrency = "USD"
     static let appGroup = "group.com.rafaelsoh.dime"
 
+    /// The currency amounts are converted into: the main currency, or an account's for `converting(into:)`.
     let mainCurrency: String
+    /// What an amount without a currency is in: always the user's main currency, also when converting into an
+    /// account's currency.
+    let unlabelledCurrency: String
     let rates: ExchangeRateProviding?
 
     init(mainCurrency: String, rates: ExchangeRateProviding? = nil) {
         self.mainCurrency = mainCurrency.uppercased()
+        self.unlabelledCurrency = self.mainCurrency
         self.rates = rates
+    }
+
+    private init(target: String, unlabelledCurrency: String, rates: ExchangeRateProviding?) {
+        self.mainCurrency = target.uppercased()
+        self.unlabelledCurrency = unlabelledCurrency
+        self.rates = rates
+    }
+
+    /// The same rates, converting into `currencyCode`, such as an account's, instead. Amounts without a currency
+    /// are still read as the main currency.
+    func converting(into currencyCode: String) -> CurrencyConverter {
+        CurrencyConverter(target: currencyCode, unlabelledCurrency: unlabelledCurrency, rates: rates)
     }
 
     /// One instance for the app group. Making a new one for every read was part of what views did on each body.
@@ -90,12 +107,9 @@ struct CurrencyConverter {
         return CurrencyConverter(mainCurrency: currentMainCurrency(), rates: ExchangeRateStore.shared)
     }
 
+    /// Whether an amount in `currencyCode` needs no converting. No currency is the main currency.
     func isMainCurrency(_ currencyCode: String?) -> Bool {
-        guard let currencyCode else {
-            return true
-        }
-
-        return currencyCode.uppercased() == mainCurrency
+        (currencyCode?.uppercased() ?? unlabelledCurrency) == mainCurrency
     }
 
     /// Units of `target` one unit of `source` bought on `date`.
@@ -127,11 +141,40 @@ struct CurrencyConverter {
     }
 
     func convert(_ amount: Double, from currencyCode: String?, on date: Date) -> Double? {
-        guard let currencyCode, !isMainCurrency(currencyCode) else {
+        guard !isMainCurrency(currencyCode) else {
             return amount
         }
 
-        return rate(from: currencyCode, to: mainCurrency, on: date).map { amount * $0 }
+        return rate(from: currencyCode ?? unlabelledCurrency, to: mainCurrency, on: date).map { amount * $0 }
+    }
+
+    /// What an amount held in an account in `accountCurrency` is worth now: the account's balance is in its own
+    /// currency, and only the whole balance is worth what today's rate says. An account in the target currency adds
+    /// exactly as `amount(of:report:)` does.
+    ///
+    /// The entry is first in the account's currency at the rate on its own date, which is when the money moved,
+    /// then in the target currency at the latest rate. Either rate missing excludes it and the report counts it.
+    func heldAmount(of entry: MoneyEntry, inAccountCurrency accountCurrency: String, now: Date = Date(), report: inout ConversionReport) -> Double {
+        let accountCurrency = accountCurrency.uppercased()
+
+        guard accountCurrency != mainCurrency else {
+            return amount(of: entry, report: &report)
+        }
+
+        guard let inAccount = converting(into: accountCurrency).convert(entry.amount, from: entry.currencyCode, on: entry.date),
+              let latestRate = self.rate(from: accountCurrency, to: mainCurrency, on: now)
+        else {
+            report.recordExcluded(entry)
+            return 0
+        }
+
+        report.recordConverted()
+        return inAccount * latestRate
+    }
+
+    /// An amount already in an account's currency, such as its starting balance, at the latest rate.
+    func heldValue(_ amount: Double, inAccountCurrency accountCurrency: String, now: Date = Date(), report: inout ConversionReport) -> Double {
+        heldAmount(of: MoneyEntry(id: nil, amount: amount, currencyCode: accountCurrency, date: now, income: true), inAccountCurrency: accountCurrency, now: now, report: &report)
     }
 
     /// The entry in the main currency, or 0 when it can't be converted. Either way the report counts it.

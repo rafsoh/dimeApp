@@ -139,4 +139,86 @@ final class CurrencyConverterTests: XCTestCase {
         XCTAssertEqual(report.excludedCount, 2)
         XCTAssertEqual(report.excludedCurrencies, ["JPY", "KRW"])
     }
+
+    // MARK: - Accounts in their own currency
+
+    /// Rates that changed at `change`: `before` until then, `after` from then on.
+    private struct ChangingRates: ExchangeRateProviding {
+        var change: Date
+        var before: [String: Double]
+        var after: [String: Double]
+
+        func unitsPerDollar(of currencyCode: String, on date: Date) -> Double? {
+            (date < change ? before : after)[currencyCode]
+        }
+    }
+
+    func testConvertingIntoAnAccountsCurrencyStillReadsNoCurrencyAsTheMainOne() throws {
+        let converter = CurrencyConverter(mainCurrency: "USD", rates: Rates(unitsPerDollar: ["EUR": 0.8, "JPY": 160]))
+        let euros = converter.converting(into: "eur")
+
+        XCTAssertEqual(euros.mainCurrency, "EUR")
+        XCTAssertEqual(euros.unlabelledCurrency, "USD")
+        XCTAssertFalse(euros.isMainCurrency(nil))
+        XCTAssertTrue(euros.isMainCurrency("EUR"))
+        XCTAssertEqual(try XCTUnwrap(euros.convert(10, from: nil, on: date)), 8, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(euros.convert(10, from: "USD", on: date)), 8, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(euros.convert(1_600, from: "JPY", on: date)), 8, accuracy: 0.0001)
+        XCTAssertEqual(euros.convert(10, from: "EUR", on: date), 10)
+
+        // Converting back into the main currency is the converter it came from.
+        let dollars = euros.converting(into: "USD")
+        XCTAssertEqual(dollars.mainCurrency, "USD")
+        XCTAssertTrue(dollars.isMainCurrency(nil))
+    }
+
+    func testAnAmountInAnAccountInTheMainCurrencyAddsExactlyAsBefore() {
+        let converter = CurrencyConverter(mainCurrency: "SGD", rates: Rates(unitsPerDollar: ["SGD": 1.35, "EUR": 0.9]))
+        var heldReport = ConversionReport()
+        var plainReport = ConversionReport()
+
+        for value in [0.1 + 0.2, 1e-7, 99_999_999.99, 12] {
+            for code in [nil, "SGD", "EUR"] {
+                let money = entry(value, code)
+                XCTAssertEqual(converter.heldAmount(of: money, inAccountCurrency: "sgd", report: &heldReport).bitPattern,
+                               converter.amount(of: money, report: &plainReport).bitPattern)
+            }
+        }
+
+        XCTAssertEqual(heldReport, plainReport)
+    }
+
+    /// Money moves into an account at the rate on its date; what the account holds is worth today's rate.
+    func testAnAmountInAForeignAccountMovesAtItsDatesRateAndIsWorthTodaysRate() {
+        let now = date.addingTimeInterval(30 * 86_400)
+        let rates = ChangingRates(change: date.addingTimeInterval(86_400), before: ["EUR": 0.8, "JPY": 160], after: ["EUR": 0.5, "JPY": 100])
+        let converter = CurrencyConverter(mainCurrency: "USD", rates: rates)
+        var report = ConversionReport()
+
+        // ¥1,600 was €8 that day; €8 is $16 today.
+        XCTAssertEqual(converter.heldAmount(of: entry(1_600, "JPY"), inAccountCurrency: "EUR", now: now, report: &report), 16, accuracy: 0.0001)
+        // $10 was €8 that day, and €8 is $16 today.
+        XCTAssertEqual(converter.heldAmount(of: entry(10, nil), inAccountCurrency: "EUR", now: now, report: &report), 16, accuracy: 0.0001)
+        // €8 is €8, worth $16 today.
+        XCTAssertEqual(converter.heldAmount(of: entry(8, "EUR"), inAccountCurrency: "EUR", now: now, report: &report), 16, accuracy: 0.0001)
+        XCTAssertEqual(converter.heldValue(-8, inAccountCurrency: "EUR", now: now, report: &report), -16, accuracy: 0.0001)
+
+        XCTAssertEqual(report.convertedCount, 4)
+        XCTAssertTrue(report.isComplete)
+    }
+
+    func testAnAmountInAForeignAccountWithoutARateIsExcludedNotOneToOne() {
+        let converter = CurrencyConverter(mainCurrency: "USD", rates: Rates(unitsPerDollar: ["EUR": 0.8]))
+        var report = ConversionReport()
+        let id = UUID()
+
+        // No rate for the account's currency.
+        XCTAssertEqual(converter.heldAmount(of: entry(5, "USD", id: id), inAccountCurrency: "GBP", report: &report), 0)
+        // No rate for the transaction's currency into the account's.
+        XCTAssertEqual(converter.heldAmount(of: entry(5, "JPY"), inAccountCurrency: "EUR", report: &report), 0)
+
+        XCTAssertEqual(report.excludedCount, 2)
+        XCTAssertEqual(report.excludedIDs.first, id)
+        XCTAssertFalse(report.isComplete)
+    }
 }

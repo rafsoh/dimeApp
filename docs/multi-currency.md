@@ -19,6 +19,10 @@ CloudKit requires and lets Core Data migrate existing stores lightweight. Before
 `Transaction.currencyCode` is the currency of that transaction's `amount`, and it is authoritative.
 Nothing else decides what currency a stored amount is in.
 
+`MainModel 9` adds `Account.currencyCode` (String, ISO 4217, optional, no default): the currency an account's
+balance is kept and shown in (see Account currencies below). It labels nothing: an account can hold transactions
+in any currency.
+
 ## What a missing currency means
 
 `currencyCode == nil` means "the user's main currency": the `currency` value in the app group defaults
@@ -40,11 +44,11 @@ exactly what every transaction meant before currencies were stored, so migration
 
 ## The one place a new transaction's currency is chosen
 
-`CurrencyPreferences.defaultCurrency(mainCurrency:recent:)`, called through
-`DataController.currencyForNewTransaction()`. It returns the last currency used, and the main currency
-if none has been. When accounts arrive, an account's
-default currency goes here, between the last used currency and the main currency. Templates have no
-currency and always create transactions in the main currency.
+`CurrencyPreferences.defaultCurrency(mainCurrency:recent:accountCurrency:)`, called through
+`DataController.currencyForNewEntry(in:)` for the entry screen. It returns the account's currency when that isn't
+the main currency, otherwise the last currency used, and the main currency if none has been. Shortcuts,
+automations, imports and anything else nobody watches use `currencyForNewTransaction(in:)`: the account's
+currency, which is the main currency for Main and for an account without one.
 
 ## Conversion
 
@@ -56,6 +60,8 @@ currency and always create transactions in the main currency.
 - An amount whose rate isn't known is never treated as 1:1. It is left out of the total and counted in the
   total's `ConversionReport`, and the UI says so: "≈ $1,240 · 2 excluded".
 - Budgets stay in the main currency. Spending against a budget is the converted sum of its transactions.
+- Spending and income (flows) always convert each transaction at the rate on its own date. Balances (stocks) are
+  different: see Account currencies.
 - Nothing in the conversion, totals, backups, CSV or currency picker code assumes a transaction has a
   category.
 
@@ -78,6 +84,28 @@ currency and always create transactions in the main currency.
   refresh with a short pause between them. Without foreign transactions nothing is fetched at all.
 - A cache file that can't be read is deleted and rebuilt. It never crashes the app.
 
+## Account currencies
+
+An account's balance is kept in its own currency; what it's worth in the main currency is that balance at the
+latest rate.
+
+- Main is always in the main currency. An account whose `currencyCode` is nil is in the main currency too,
+  whatever that is, which is what every account before `MainModel 9` meant. Migrating writes nothing.
+- `Account.currency(mainCurrency:)` resolves it; `Account.ledgerConverter(from:)` converts into it.
+  `CurrencyConverter.converting(into:)` keeps reading amounts without a currency as the main currency
+  (`unlabelledCurrency`).
+- An account's balance, starting balance, goal target, debt payment and debt interest are all in the account's
+  currency. A transaction in another currency counts at the rate on its own date, when the money moved. There is
+  no stored "settled amount": to record exactly what a card was charged, log it in the card's currency.
+- Totals across accounts, such as the net worth in the log's Balances mode, take each account's balance at the
+  latest rate (`CurrencyConverter.heldAmount`, `Sequence.heldTotal`). A balance is worth what it is worth today,
+  not the sum of old conversions, so a euro account's dollar value moves with the rate. Offline it uses the last
+  rates downloaded; a currency never downloaded leaves the account out and counts it, never 1:1.
+- With every account in the main currency (`AccountCurrencies` empty) totals take exactly the old path, bit for
+  bit.
+- Rates: the latest rates are kept fresh whenever an account isn't in the main currency, and the days of
+  transactions in such an account that aren't in its currency are fetched like foreign transactions' days.
+
 ## Changing the main currency
 
 Settings › Primary Currency asks:
@@ -95,6 +123,11 @@ matching the predicate, so an interrupted change resumes on the next launch (or 
 with iCloud) and changes nothing once it's done. The main currency only switches after every batch is
 saved. When no transaction needs changing, the currency switches straight away, as before.
 
+Templates and accounts follow the same plan, in one save each before the transactions. Convert labels accounts
+without a currency with the old main currency, so a dollar account doesn't silently become a yen one; relabel
+moves accounts labelled with the old currency to the new one with their transactions. Accounts in any other
+currency are left alone. Nothing needs changing only when no transaction, template or account does.
+
 ## Sync and older versions
 
 - The new attribute syncs as `CD_currencyCode`. **Before releasing, run a Debug build with the
@@ -109,12 +142,20 @@ saved. When no transaction needs changing, the currency switches straight away, 
   check the currency on the new build).
 - Older versions restoring a backup written by this version ignore the currencies in it. This version
   refuses backups from a newer format than it knows rather than dropping their fields.
+- `Account.currencyCode` (`MainModel 9`) needs the same schema deployment before release, or accounts with a
+  currency fail to export. Versions before it read every account as being in the main currency: a €500 goal's
+  target and starting balance show as $500 there. Its transactions still carry their own currencies, and
+  nothing stored changes.
+- Earlier versions of Dime refuse format 4 backups rather than drop account currencies.
+  Android reads format 3, so it needs the same field before an iOS backup from this version restores there.
 - The main currency is synced through iCloud key-value storage. If another device has a different main
   currency it adopts this one on launch; transactions stamped or relabelled here reach it through
   CloudKit.
 
 ## Backups and CSV
 
+- Backup format version 4 adds `currencyCode` to each account. Restoring gives an account without one the
+  backup's main currency, as for transactions. Version 3 and earlier files still restore.
 - Backup format version 2 adds `currencyCode` to each transaction. Version 1 files still restore (every
   currency `nil`). Restoring never changes existing objects, and id-less rows from old versions still match
   by date, amount, note and type, without the currency.
@@ -136,8 +177,8 @@ in German, French and Spanish, and "€ 12" in Dutch. Never build an amount as `
 
 ## Future work to keep in mind
 
-- **Accounts** will each have a default currency, used only as the default for new transactions (see
-  above). `Transaction.currencyCode` stays authoritative.
+- **Account currencies** in the UI, transfers between accounts in different currencies, and goals, debts,
+  Insights, widgets, Watch, CSV and Android following them. The data layer above is in place for all of them.
 - **Transactions without categories**: the currency code paths already allow `category == nil`.
 - **Sharing** accounts, transactions and budgets through CloudKit sharing: stamp legacy `nil` rows first
   (above). Each participant converts to their own main currency when reading; rates and converted amounts

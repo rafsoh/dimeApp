@@ -423,6 +423,37 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(loan.debtStatus(using: converter).owed, 6_900, accuracy: 0.0001)
     }
 
+    /// A debt in its own currency is owed, paid and charged interest in that currency, which needs no rates at all
+    /// when the payment is in it too.
+    func testADebtInItsOwnCurrencyChargesInterestInIt() throws {
+        let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
+        loan.currencyCode = "ZZZ"
+        let legs = dataController.saveTransfer(from: .main, to: .account(loan), amount: 310, currencyCode: "ZZZ", date: Date.now.addingTimeInterval(-60), note: "")
+        inserted += [legs.outgoing, legs.incoming]
+
+        let id = try XCTUnwrap(legs.incoming.transferID)
+        let charge = try XCTUnwrap(dataController.interestCharges(forTransfer: id).first)
+        inserted.append(charge)
+
+        XCTAssertEqual(charge.currencyCode, "ZZZ")
+        XCTAssertEqual(charge.amount, 39.68, accuracy: 0.0001)
+        let status = loan.debtStatus(using: converter)
+        XCTAssertEqual(status.owed, 6_900 - 310 + 39.68, accuracy: 0.0001)
+        XCTAssertTrue(loan.balance(using: converter).report.isComplete)
+    }
+
+    func testAGoalInItsOwnCurrencyCountsWhatsSavedInIt() throws {
+        let trip = goal(target: 500, alreadySaved: 100)
+        trip.currencyCode = "ZZZ"
+        let legs = dataController.saveTransfer(from: .main, to: .account(trip), amount: 50, currencyCode: "ZZZ", date: Date.now.addingTimeInterval(-60), note: "")
+        inserted += [legs.outgoing, legs.incoming]
+
+        let progress = trip.goalProgress(using: converter)
+        XCTAssertEqual(progress.saved, 150, accuracy: 0.0001)
+        XCTAssertEqual(progress.remaining, 350, accuracy: 0.0001)
+        XCTAssertTrue(trip.balance(using: converter).report.isComplete)
+    }
+
     func testInterestIsChargedOnceAMonthNotOnEveryPayment() throws {
         let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
         let calendar = Calendar.current

@@ -98,6 +98,36 @@ final class MainCurrencyChangeTests: XCTestCase {
         }
     }
 
+    /// Converting keeps an account without a currency in the old main currency, so it doesn't silently turn into
+    /// an account in the new one. Relabelling moves an account labelled with the old currency along with its
+    /// transactions. Accounts in another currency are left alone either way.
+    func testAccountsFollowTheSameRuleAsTransactions() throws {
+        for (kind, expected) in [(MainCurrencyChangePlan.Kind.relabel, ["nil", "SGD", "SGD", "EUR"]), (.convert, ["USD", "USD", "usd", "EUR"])] {
+            let context = try makeContext()
+
+            for (index, code) in [nil, "USD", "usd", "EUR"].enumerated() {
+                let account = Account(context: context)
+                account.id = UUID()
+                account.name = "Account \(index)"
+                account.order = Int64(index)
+                account.startingBalance = 10
+                account.currencyCode = code
+            }
+            try context.save()
+
+            let plan = MainCurrencyChangePlan(kind: kind, oldCurrency: "USD", newCurrency: "SGD")
+            XCTAssertEqual(try MainCurrencyChanger.countEverything(plan, in: context), kind == .relabel ? 2 : 1)
+            try MainCurrencyChanger.applyToAccounts(plan, in: context)
+            XCTAssertEqual(try MainCurrencyChanger.countEverything(plan, in: context), 0)
+
+            let request = NSFetchRequest<Account>(entityName: "Account")
+            request.sortDescriptors = [NSSortDescriptor(key: "order", ascending: true)]
+            let accounts = try context.fetch(request)
+            XCTAssertEqual(accounts.map { $0.currencyCode ?? "nil" }, expected, "\(kind)")
+            XCTAssertTrue(accounts.allSatisfy { $0.startingBalance == 10 })
+        }
+    }
+
     func testChangesInBatchesAndResumesAfterAnInterruption() throws {
         let context = try makeContext()
         try insert(Array(repeating: nil, count: 1_234) + ["EUR"], into: context)

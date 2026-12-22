@@ -2150,7 +2150,7 @@ class DataController: ObservableObject {
                 // Include earlier payments, their interest and any other charges since the last installment.
                 guard let balance = account.recordedBalance(using: converter, asOf: date),
                       balance.report.isComplete,
-                      converter.convert(incoming.amount, from: incoming.currencyCode, on: date) != nil
+                      account.ledgerConverter(from: converter).convert(incoming.amount, from: incoming.currencyCode, on: date) != nil
                 else { break } // The latest complete pair still carries the schedule for a later retry.
                 if Self.isDone(account, atBalance: balance.value) {
                     source.recurringType = 0
@@ -2342,7 +2342,7 @@ class DataController: ObservableObject {
     func newTransactionInBackground(note: String, categoryID: NSManagedObjectID?, income: Bool, amount: Double, currencyCode: String?, accountID: NSManagedObjectID? = nil, repeatType: Int) async throws -> NSManagedObjectID {
         let author = container.viewContext.transactionAuthor
         let mergePolicy = container.viewContext.mergePolicy
-        let resolvedCurrency = currencyCode ?? currencyForNewTransaction()
+        let mainCurrency = self.mainCurrency
         let categoryQueue = self.autoCategoryQueue
         let syncStatus = self.syncStatus
 
@@ -2354,6 +2354,8 @@ class DataController: ObservableObject {
                 let category = categoryID.flatMap { try? context.existingObject(with: $0) as? Category }
                 // No account, or one deleted meanwhile, is Main.
                 let account = accountID.flatMap { try? context.existingObject(with: $0) as? Account }.flatMap { $0.isDeleted ? nil : $0 }
+                // Left empty, it's the account's currency, which is the main currency for Main.
+                let resolvedCurrency = currencyCode ?? AccountChoice(account).currency(mainCurrency: mainCurrency)
                 let transaction = Transaction(context: context)
                 Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: resolvedCurrency, account: account, date: Date.now, repeatType: repeatType, repeatCoefficient: 1)
 
@@ -2379,7 +2381,7 @@ class DataController: ObservableObject {
     /// Inserts a transaction without saving, so imports can save many at once. No account means Main.
     func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1) -> Transaction {
         let transaction = Transaction(context: container.viewContext)
-        Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: currencyCode ?? currencyForNewTransaction(), account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
+        Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: currencyCode ?? currencyForNewTransaction(in: AccountChoice(account)), account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
 
         if repeatType > 0 {
             updateRecurringTransaction(transaction: transaction)
@@ -3345,23 +3347,51 @@ class DataController: ObservableObject {
 
     // In a shared store participants may have different main currencies, so a missing currency would be
     // ambiguous: every new transaction names its currency. Shortcuts, automations and imports nobody watches
-    // use the main currency; only the entry screen, where the currency is on show, starts from the last used.
-    func currencyForNewTransaction() -> String {
-        mainCurrency
+    // use the account's currency, which is the main currency for Main; only the entry screen, where the currency
+    // is on show, starts from the last used in an account in the main currency.
+    func currencyForNewTransaction(in account: AccountChoice = .main) -> String {
+        account.currency(mainCurrency: mainCurrency)
     }
 
-    func currencyForNewEntry() -> String {
-        CurrencyPreferences.defaultCurrency(
-            mainCurrency: mainCurrency,
-            recent: CurrencyPreferences.recentCurrencies(in: CurrencyConverter.appGroupDefaults)
+    func currencyForNewEntry(in account: AccountChoice = .main) -> String {
+        let main = mainCurrency
+        return CurrencyPreferences.defaultCurrency(
+            mainCurrency: main,
+            recent: CurrencyPreferences.recentCurrencies(in: CurrencyConverter.appGroupDefaults),
+            accountCurrency: account.currency(mainCurrency: main)
         )
     }
 
-    /// Dates of transactions in a currency other than the main one, the only days rates are needed for.
+    /// Dates of transactions in a currency other than the main one, and of transactions in the main currency that
+    /// are in an account with a currency of its own: the only days rates are needed for.
     func foreignCurrencyDates() -> [Date] {
+        let main = mainCurrency
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = NSPredicate(format: "%K != nil AND NOT (%K ==[c] %@)", #keyPath(Transaction.currencyCode), #keyPath(Transaction.currencyCode), mainCurrency)
-        return results(for: request).compactMap(\.date)
+        request.predicate = NSPredicate(format: "%K != nil AND NOT (%K ==[c] %@)", #keyPath(Transaction.currencyCode), #keyPath(Transaction.currencyCode), main)
+        var dates = results(for: request).compactMap(\.date)
+
+        let currencies = AccountCurrencies.load(in: container.viewContext, mainCurrency: main)
+        guard !currencies.isEmpty else {
+            return dates
+        }
+
+        // The account's balance converts them into its currency at their date's rate.
+        let inAccounts: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        inAccounts.predicate = NSPredicate(format: "%K != nil AND (%K == nil OR %K ==[c] %@)", #keyPath(Transaction.account), #keyPath(Transaction.currencyCode), #keyPath(Transaction.currencyCode), main)
+        inAccounts.relationshipKeyPathsForPrefetching = ["account"]
+        for transaction in results(for: inAccounts) where currencies.foreignCurrency(of: AccountChoice(transaction.account).key) != nil {
+            if let date = transaction.date {
+                dates.append(date)
+            }
+        }
+
+        return dates
+    }
+
+    /// Whether any account has a currency other than the main one, whose balance needs the latest rates even with
+    /// nothing foreign logged in it.
+    var hasForeignCurrencyAccounts: Bool {
+        !AccountCurrencies.load(in: container.viewContext, mainCurrency: mainCurrency).isEmpty
     }
 
     /// For when the user picks a foreign currency, so its conversion can be previewed before anything is saved.
@@ -3371,12 +3401,12 @@ class DataController: ObservableObject {
         }
     }
 
-    // Only the app fetches rates; the widgets and intents read what it cached. Without foreign transactions
-    // nothing is fetched unless `force` is set.
+    // Only the app fetches rates; the widgets and intents read what it cached. Without foreign transactions or
+    // accounts nothing is fetched unless `force` is set.
     func refreshExchangeRates(force: Bool = false, including extraDates: [Date] = []) {
         let dates = foreignCurrencyDates() + extraDates
 
-        guard force || !dates.isEmpty else {
+        guard force || !dates.isEmpty || hasForeignCurrencyAccounts else {
             return
         }
 
@@ -3480,39 +3510,53 @@ class DataController: ObservableObject {
     ///
     /// A balance is everything logged in the account up to now, transfers included: a transfer moves money from
     /// one balance to another, and its two legs cancel out in the total. Upcoming transactions aren't counted.
-    func accountBalancesSummary(type: Int, in context: NSManagedObjectContext) -> AccountBalancesSummary {
-        let converter = currencyConverter
+    ///
+    /// Each account's balance and change are in its own currency, which `currencies` names for the accounts not in
+    /// the main currency. The total is the net worth in the main currency, each account at the latest rate.
+    func accountBalancesSummary(type: Int, in context: NSManagedObjectContext, using converter: CurrencyConverter? = nil, now: Date = .now) -> AccountBalancesSummary {
+        let converter = converter ?? currencyConverter
+        let currencies = AccountCurrencies.load(in: context, mainCurrency: converter.mainCurrency)
         var summary = AccountBalancesSummary()
+        summary.currencies = currencies
 
         let everything: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        everything.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
+        everything.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as NSDate)
         let transactions = results(for: everything, in: context)
 
-        summary.total = transactions.total(using: converter, signed: true)
-        let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
-        for (key, inAccount) in byAccount {
-            summary.balances[key] = inAccount.total(using: converter, signed: true)
-        }
+        summary.total = transactions.heldTotal(using: converter, currencies: currencies, now: now)
+        summary.balances = DataController.balancesByAccount(transactions, using: converter, currencies: currencies)
 
         // What a goal held, or a debt owed, before Dime knew of it, as its own page counts it.
         for (key, starting) in startingBalances(in: context) {
             summary.balances[key, default: MoneyTotal()].value += starting
-            summary.total.value += starting
+            if let currency = currencies.foreignCurrency(of: key) {
+                summary.total.value += converter.heldValue(starting, inAccountCurrency: currency, now: now, report: &summary.total.report)
+            } else {
+                summary.total.value += starting
+            }
         }
 
         let recent = results(for: fetchRequestForLogViewIncludingTransfers(type: type, optionalIncome: nil), in: context)
 
-        summary.totalChange = recent.total(using: converter, signed: true)
-        let recentByAccount = Dictionary(grouping: recent) { AccountBalancesSummary.key(for: $0) }
-        for (key, inAccount) in recentByAccount {
-            summary.changes[key] = inAccount.total(using: converter, signed: true)
-        }
+        summary.totalChange = recent.heldTotal(using: converter, currencies: currencies, now: now)
+        summary.changes = DataController.balancesByAccount(recent, using: converter, currencies: currencies)
 
         return summary
     }
 
+    /// What `transactions` add to each account they're in, by `AccountChoice.key`, each in its account's currency.
+    static func balancesByAccount(_ transactions: [Transaction], using converter: CurrencyConverter, currencies: AccountCurrencies) -> [String: MoneyTotal] {
+        let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
+        var balances: [String: MoneyTotal] = [:]
+        for (key, inAccount) in byAccount {
+            let inCurrency = currencies.foreignCurrency(of: key).map { converter.converting(into: $0) } ?? converter
+            balances[key] = inAccount.total(using: inCurrency, signed: true)
+        }
+        return balances
+    }
+
     /// Each account's starting balance, keyed like `AccountBalancesSummary.balances`: what a goal already held or a
-    /// debt owed when it was added. Accounts without one are left out.
+    /// debt owed when it was added, in the account's currency. Accounts without one are left out.
     func startingBalances(in context: NSManagedObjectContext) -> [String: Double] {
         let request: NSFetchRequest<Account> = Account.fetchRequest()
         request.predicate = NSPredicate(format: "startingBalance != 0")
@@ -3523,19 +3567,19 @@ class DataController: ObservableObject {
         return balances
     }
 
-    /// Every account's balance up to now, keyed like `AccountBalancesSummary.balances`, worked out on a
-    /// background context. The account picker shows these beside each account.
+    /// Every account's balance up to now, keyed like `AccountBalancesSummary.balances` and in each account's
+    /// currency, worked out on a background context. The account picker shows these beside each account.
     func loadAccountBalances() async -> [String: MoneyTotal] {
         await withCheckedContinuation { continuation in
             container.performBackgroundTask { context in
                 let converter = self.currencyConverter
+                let currencies = AccountCurrencies.load(in: context, mainCurrency: converter.mainCurrency)
                 let everything: NSFetchRequest<Transaction> = Transaction.fetchRequest()
                 everything.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as NSDate)
                 everything.relationshipKeyPathsForPrefetching = ["account"]
                 let transactions = self.results(for: everything, in: context)
 
-                let byAccount = Dictionary(grouping: transactions) { AccountBalancesSummary.key(for: $0) }
-                var balances = byAccount.mapValues { $0.total(using: converter, signed: true) }
+                var balances = DataController.balancesByAccount(transactions, using: converter, currencies: currencies)
                 for (key, starting) in self.startingBalances(in: context) {
                     balances[key, default: MoneyTotal()].value += starting
                 }
@@ -4777,12 +4821,15 @@ struct LogInsightsSummary: Equatable {
 /// What the log header shows in Balances mode. Accounts are keyed by `AccountChoice.key`; an account with
 /// nothing logged has no entry, and its balance is zero.
 struct AccountBalancesSummary: Equatable {
-    /// Every account together: the net worth.
+    /// Every account together: the net worth, in the main currency.
     var total = MoneyTotal()
     /// How much `total` changed in the time frame.
     var totalChange = MoneyTotal()
+    /// Each in its account's currency.
     var balances: [String: MoneyTotal] = [:]
     var changes: [String: MoneyTotal] = [:]
+    /// The accounts not in the main currency, and theirs.
+    var currencies = AccountCurrencies()
 
     func balance(of choice: AccountChoice) -> MoneyTotal {
         balances[choice.key] ?? MoneyTotal()
