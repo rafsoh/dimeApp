@@ -2601,6 +2601,28 @@ class DataController: ObservableObject {
         }
     }
 
+    /// Sets the currency an account's balance is kept in. Its transactions keep their own currencies, and its
+    /// starting balance, target and payment are read in the new currency. Main is always in the main currency.
+    /// An account without a currency that's set to the main currency stays without one, so it keeps following
+    /// the main currency.
+    func setCurrency(_ currencyCode: String, of choice: AccountChoice) {
+        guard let account = choice.account, !account.isDeleted, account.managedObjectContext != nil else { return }
+
+        let code = currencyCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !code.isEmpty else { return }
+
+        if account.currencyCode == nil, code == mainCurrency.uppercased() {
+            return
+        }
+        guard account.currencyCode?.uppercased() != code else { return }
+
+        account.currencyCode = code
+        save()
+        // Its balance needs the latest rates, and the rates of the days it holds other currencies.
+        refreshExchangeRates()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     /// Changes Main's icon alone, such as when a backup brings it back.
     func setMainAccountSymbol(_ symbol: String) {
         MainAccount.setSymbol(symbol)

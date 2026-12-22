@@ -239,13 +239,13 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     var canSave: Bool {
-        guard let summary, amount.value(digits: summary.digits) != nil else { return false }
+        guard let summary, amount.value(digits: summary.digits(of: account)) != nil else { return false }
         return summary.containsSelection(kind: kind, account: account, destination: toAccount, category: selectedID)
     }
 
     func save() {
         guard let summary, canSave, saved == nil, pending == nil, retry == nil else { return }
-        send(.save(WatchEntry(id: UUID(), kind: kind, amount: amount, currency: summary.currency,
+        send(.save(WatchEntry(id: UUID(), kind: kind, amount: amount, currency: summary.currency(of: account),
                               categoryID: kind == .transfer ? nil : selectedID, account: account,
                               toAccount: kind == .transfer ? toAccount : nil, transferID: kind == .transfer ? UUID() : nil)))
     }

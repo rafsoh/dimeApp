@@ -43,6 +43,8 @@ struct SavingsWidgetItem {
     let status: String
     let share: Double
     let isDone: Bool
+    /// The goal's or debt's currency. Nil for the main currency.
+    var currencyCode: String?
 
     var url: URL? {
         URL(string: isDebt ? "dimeapp://debts" : "dimeapp://goals")
@@ -97,8 +99,10 @@ struct SavingsWidgetProvider: AppIntentTimelineProvider {
 
         guard let account else { return nil }
 
-        let summary = SavingsSummary(account: account, formatter: .current, converter: dataController.currencyConverter)
-        return SavingsWidgetItem(name: account.wrappedName, symbol: account.wrappedSymbol, isDebt: account.isDebt, amount: summary.amount, word: summary.word, status: summary.status, share: summary.share, isDone: summary.isDone)
+        let converter = dataController.currencyConverter
+        let currency = account.currency(mainCurrency: converter.mainCurrency)
+        let summary = SavingsSummary(account: account, formatter: BudgetFormatter.current.inCurrency(currency), converter: converter)
+        return SavingsWidgetItem(name: account.wrappedName, symbol: account.wrappedSymbol, isDebt: account.isDebt, amount: summary.amount, word: summary.word, status: summary.status, share: summary.share, isDone: summary.isDone, currencyCode: currency)
     }
 }
 
@@ -106,7 +110,11 @@ struct SavingsWidgetProvider: AppIntentTimelineProvider {
 struct SavingsWidgetView: View {
     @Environment(\.widgetFamily) var widgetFamily
     let entry: SavingsWidgetEntry
-    let formatter = BudgetFormatter.current
+
+    /// In the goal's or debt's own currency.
+    var formatter: BudgetFormatter {
+        entry.item?.currencyCode.map { BudgetFormatter.current.inCurrency($0) } ?? BudgetFormatter.current
+    }
 
     var body: some View {
         if let item = entry.item {

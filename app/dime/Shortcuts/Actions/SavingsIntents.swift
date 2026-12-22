@@ -58,10 +58,11 @@ struct AddToGoalIntent: AppIntent {
         guard amount > 0 else { throw SavingsIntentError.noAmount }
 
         let from = AccountPreferences.lastUsed(among: dataController.accounts(of: .everyday))
-        try dataController.saveTransferForShortcut(from: from, to: .account(account), amount: amount, currencyCode: dataController.currencyConverter.mainCurrency, date: .now)
+        // In the goal's currency, which everything about it is in.
+        try dataController.saveTransferForShortcut(from: from, to: .account(account), amount: amount, currencyCode: account.currency(mainCurrency: dataController.mainCurrency), date: .now)
 
         let saved = account.balance(using: dataController.currencyConverter).value
-        let formatter = BudgetFormatter.current
+        let formatter = BudgetFormatter.current.inCurrency(of: account)
         return .result(value: saved, dialog: "Added. \(account.wrappedName) has \(formatter.money(saved)) in it.")
     }
 }
@@ -92,14 +93,15 @@ struct PayDebtIntent: AppIntent {
 
         let from = AccountPreferences.lastUsed(among: dataController.accounts(of: .everyday))
         let date = Date.now
-        let currency = dataController.currencyConverter.mainCurrency
+        // In the debt's currency, which everything about it is in.
+        let currency = account.currency(mainCurrency: dataController.mainCurrency)
         guard account.interestRate <= 0 || dataController.canPricePayment(to: account, currency: currency, on: date) else {
             throw SavingsIntentError.missingRate
         }
         try dataController.saveTransferForShortcut(from: from, to: .account(account), amount: amount, currencyCode: currency, date: date)
 
         let owed = max(account.debtStatus(using: dataController.currencyConverter).owed, 0)
-        let formatter = BudgetFormatter.current
+        let formatter = BudgetFormatter.current.inCurrency(of: account)
         return .result(value: owed, dialog: "Paid. \(formatter.money(owed)) left on \(account.wrappedName).")
     }
 }
@@ -123,8 +125,8 @@ struct GetSavingsIntent: AppIntent {
 
         guard let saved = dataController.savingsAccount(withID: account.id) else { throw SavingsIntentError.notFound }
 
-        let summary = SavingsSummary(account: saved, formatter: .current, converter: dataController.currencyConverter)
-        let formatter = BudgetFormatter.current
+        let formatter = BudgetFormatter.current.inCurrency(of: saved)
+        let summary = SavingsSummary(account: saved, formatter: formatter, converter: dataController.currencyConverter)
         return .result(value: summary.amount, dialog: "\(saved.wrappedName): \(formatter.money(summary.amount)) \(summary.status).")
     }
 }

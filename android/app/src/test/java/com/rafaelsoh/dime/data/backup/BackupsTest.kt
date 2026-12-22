@@ -30,7 +30,7 @@ class BackupsTest {
     private val zone = ZoneId.of("Asia/Singapore")
     private val at = Instant.parse("2025-06-01T03:00:00Z")
 
-    private val savings = Account(id = newId(), name = "Savings", symbol = "banknote", sortOrder = 1, createdAt = at)
+    private val savings = Account(id = newId(), name = "Savings", symbol = "banknote", sortOrder = 1, createdAt = at, currencyCode = "JPY")
     private val food = Category(id = newId(), name = "Food", emoji = "🍔", colour = "#279AF4", income = false, createdAt = at)
     private val transferId = newId()
     private val data = Snapshot(
@@ -106,6 +106,25 @@ class BackupsTest {
         assertEquals(Account.MAIN_ID, transaction.accountId)
         // A coefficient of 0 meant every 1.
         assertEquals(Repeat(RepeatUnit.Month, 1), transaction.repeat)
+    }
+
+    @Test fun accountsWithoutACurrencyKeepTheBackupsMainCurrency() {
+        val file = BackupFile(
+            version = 3, createdAt = at, mainCurrency = "EUR",
+            categories = emptyList(), transactions = emptyList(), budgets = emptyList(), mainBudgets = emptyList(), templates = emptyList(),
+            accounts = listOf(
+                AccountRecord(ref = "a", id = newId(), name = "Euro savings", order = 0),
+                AccountRecord(ref = "b", id = newId(), name = "Yen", order = 1, currencyCode = "jpy"),
+            ),
+        )
+        val existing = Snapshot(accounts = listOf(DimeDatabase.mainAccount()))
+
+        val elsewhere = restoreRows(file, existing, mainCurrency = "SGD").accounts.associate { it.name to it.currencyCode }
+        assertEquals(mapOf("Euro savings" to "EUR", "Yen" to "JPY"), elsewhere)
+        // On a device whose main currency is the backup's, the account just follows the main currency.
+        val same = restoreRows(file, existing, mainCurrency = "EUR").accounts.associate { it.name to it.currencyCode }
+        assertEquals(mapOf("Euro savings" to null, "Yen" to "JPY"), same)
+        assertEquals(4, backupOf(data, "SGD", at, zone).version)
     }
 
     @Test fun keepsTheNewestBackups() {

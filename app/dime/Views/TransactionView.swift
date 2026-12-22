@@ -322,8 +322,22 @@ struct TransactionView: View {
     @StateObject private var newEntryCurrency = NewEntryCurrency()
 
     private final class NewEntryCurrency: ObservableObject {
-        lazy var code: String = DataController.shared.currencyForNewEntry()
+        private var codes: [String: String] = [:]
+
+        /// The account's currency when it has its own, otherwise the last used. Worked out once per account.
+        func code(in account: AccountChoice) -> String {
+            if let code = codes[account.key] {
+                return code
+            }
+
+            let code = DataController.shared.currencyForNewEntry(in: account)
+            codes[account.key] = code
+            return code
+        }
     }
+
+    /// The currency was picked here, so it no longer follows the account.
+    @State private var currencyChosen = false
 
     var transactionCurrency: String {
         if let selectedCurrency {
@@ -338,7 +352,8 @@ struct TransactionView: View {
             return (editedTemplate.currencyCode ?? currency).uppercased()
         }
 
-        return newEntryCurrency.code
+        // A transfer is in where it comes from.
+        return newEntryCurrency.code(in: account)
     }
 
     var usesMainCurrency: Bool {
@@ -349,16 +364,26 @@ struct TransactionView: View {
         CurrencyDigits.fractionDigits(for: transactionCurrency)
     }
 
+    /// What the amount is shown converted into: the currency of the account it lands in when that has its own,
+    /// otherwise the main currency.
+    var previewCurrency: String {
+        let main = currency.uppercased()
+        let landing = isTransfer ? (transferTo?.currency(mainCurrency: main) ?? main) : account.currency(mainCurrency: main)
+        return landing == transactionCurrency.uppercased() ? main : landing
+    }
+
     var convertedPreview: String? {
-        guard !usesMainCurrency else {
+        let target = previewCurrency
+
+        guard target != transactionCurrency.uppercased() else {
             return nil
         }
 
-        guard let converted = CurrencyConverter.current().convert(price, from: transactionCurrency, on: date) else {
+        guard let converted = CurrencyConverter.current().converting(into: target).convert(price, from: transactionCurrency, on: date) else {
             return String(localized: "No exchange rate yet")
         }
 
-        return "≈ " + MoneyFormatter.string(converted, currencyCode: currency)
+        return "≈ " + MoneyFormatter.string(converted, currencyCode: target)
     }
 
     @State private var usesVerticalBar = VerticalBar.isActiveInKeyWindow
@@ -766,7 +791,18 @@ struct TransactionView: View {
             DateTimePickerSheet(date: $date)
         }
         .diagnosedSheet("transactionCurrency", isPresented: $showCurrencyPicker) {
-            CurrencyPickerSheet(currencyCode: Binding(get: { transactionCurrency }, set: { selectCurrency($0) }), mainCurrency: currency)
+            CurrencyPickerSheet(currencyCode: Binding(get: { transactionCurrency }, set: { code in
+                currencyChosen = true
+                selectCurrency(code)
+            }), mainCurrency: currency)
+        }
+        // Until a currency is picked, a new entry is in the currency of the account it goes into.
+        .onChange(of: account) { newAccount in
+            guard !currencyChosen, toEdit == nil, editedTemplate == nil else { return }
+            let code = newEntryCurrency.code(in: newAccount)
+            if code != transactionCurrency {
+                selectCurrency(code)
+            }
         }
         .onChange(of: dateString) { _ in
             animateIcon = date > Date.now
@@ -934,6 +970,17 @@ struct TransactionView: View {
     func showCalculatorError(_ failure: CalculatorExpression.Failure) {
         Toasts.shared.showProblem(failure.title, systemImage: failure.systemImage)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
+    }
+
+    /// Remembers the currency as the last used, unless it only came from an account with a currency of its own:
+    /// the next entry in Main shouldn't start in a travel card's currency.
+    func recordCurrency(_ code: String) {
+        let main = currency.uppercased()
+        let accountCurrency = account.currency(mainCurrency: main)
+        if !currencyChosen, accountCurrency != main, code.uppercased() == accountCurrency {
+            return
+        }
+        CurrencyPreferences.record(code, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
     }
 
     func selectCurrency(_ code: String) {
@@ -1333,7 +1380,7 @@ struct TransactionView: View {
                 }
             }
 
-            CurrencyPreferences.record(chosenCurrency, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+            recordCurrency(chosenCurrency)
 
             if !CurrencyPreferences.isSameCurrency(chosenCurrency, as: nil, mainCurrency: currency) {
                 dataController.refreshExchangeRates()
@@ -1447,7 +1494,7 @@ struct TransactionView: View {
         transaction.amount = price
 
         transaction.currencyCode = chosenCurrency
-        CurrencyPreferences.record(chosenCurrency, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+        recordCurrency(chosenCurrency)
 
         transaction.date = date
         transaction.id = UUID()
@@ -1512,7 +1559,7 @@ struct TransactionView: View {
         saved.recurringType = 0
         saved.recurringCoefficient = 0
 
-        CurrencyPreferences.record(currencyCode, in: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+        recordCurrency(currencyCode)
         dataController.save()
         if case .new = target, !saved.isInserted { ReviewEngagement.record(.template) }
     }

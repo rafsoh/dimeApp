@@ -961,7 +961,9 @@ private struct AccountBalanceCards: View {
     private func card(for choice: AccountChoice) -> some View {
         let balance = balances.balance(of: choice).value
         let isNegative = balance <= -0.005
-        let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(balance), currencyCode: currencyCode, showCents: showCents)
+        // In the account's own currency; the net worth above is in the main currency.
+        let accountCurrency = balances.currencies.foreignCurrency(of: choice.key) ?? currencyCode
+        let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(balance), currencyCode: accountCurrency, showCents: showCents)
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
         return VStack(alignment: .leading, spacing: 4) {

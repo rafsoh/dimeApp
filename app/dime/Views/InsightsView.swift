@@ -1601,7 +1601,8 @@ struct InsightsDashboard: View {
                 balanceRow
 
                 if let pace {
-                    InsightsPaceCard(pace: pace, formatter: formatter)
+                    // A goal's or debt's pace is in its own currency.
+                    InsightsPaceCard(pace: pace, formatter: selection?.account.map { formatter.inCurrency(of: $0) } ?? formatter)
                 }
             } else {
                 netWorthRow
@@ -2486,9 +2487,18 @@ struct InsightsOverview {
         let before = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as NSDate)
         request.predicate = selection.map { NSCompoundPredicate(andPredicateWithSubpredicates: [before, $0.predicate]) } ?? before
         request.relationshipKeyPathsForPrefetching = ["account"]
+        // An account with a currency of its own counts at the latest rate, as the log's net worth does: Insights
+        // stays in the main currency throughout.
+        let currencies = AccountCurrencies.load(in: dataController.container.viewContext, mainCurrency: converter.mainCurrency)
+        func held(_ value: Double, inAccount key: String) -> Double {
+            guard let currency = currencies.foreignCurrency(of: key) else { return value }
+            var report = ConversionReport()
+            return converter.heldValue(value, inAccountCurrency: currency, report: &report)
+        }
+
         // Every account starts from what goals held and debts owed when they were added, as the log's net worth does.
-        let opening = selection.map { $0.account?.startingBalance ?? 0 }
-            ?? dataController.startingBalances(in: dataController.container.viewContext).values.reduce(0, +)
+        let opening = selection.map { held($0.account?.startingBalance ?? 0, inAccount: $0.key) }
+            ?? dataController.startingBalances(in: dataController.container.viewContext).reduce(0.0) { $0 + held($1.value, inAccount: $1.key) }
         overview.startBalance = opening
         overview.endBalance = opening
         var previousOpening = opening
@@ -2501,7 +2511,13 @@ struct InsightsOverview {
 
         for transaction in dataController.results(for: request) {
             let date = transaction.wrappedDate
-            let amount = converter.amountInBreakdown(of: transaction.money) * (transaction.income ? 1 : -1)
+            let amount: Double
+            if let currency = currencies.foreignCurrency(of: AccountChoice(transaction.account).key) {
+                var report = ConversionReport()
+                amount = converter.heldAmount(of: transaction.money, inAccountCurrency: currency, report: &report) * (transaction.income ? 1 : -1)
+            } else {
+                amount = converter.amountInBreakdown(of: transaction.money) * (transaction.income ? 1 : -1)
+            }
             overview.endBalance += amount
             if date < period.start {
                 overview.startBalance += amount
@@ -2699,7 +2715,7 @@ struct InsightsPace {
         }
     }
 
-    static func make(account: Account, converter: CurrencyConverter, now: Date = .now) -> InsightsPace? {
+    static func make(account: Account, converter mainConverter: CurrencyConverter, now: Date = .now) -> InsightsPace? {
         guard account.isGoal || account.isDebt, let context = account.managedObjectContext, !account.isGone else { return nil }
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -2709,7 +2725,9 @@ struct InsightsPace {
         ])
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: true)]
         let transactions = (try? context.fetch(request)) ?? []
-        // Signed, in the main currency: what goes in is above zero.
+        // Everything about a goal or debt is in its own currency.
+        let converter = account.ledgerConverter(from: mainConverter)
+        // Signed: what goes in is above zero.
         let values = transactions.map { [$0].total(using: converter, signed: true).value }
 
         return account.isDebt
@@ -4024,7 +4042,8 @@ struct InsightsSavingsRow: View {
 
     var body: some View {
         let progress = item.progress
-        let status = progress.text(formatter)
+        // What's saved or owed is in the goal's or debt's own currency; what moved this period is in the main one.
+        let status = progress.text(formatter.inCurrency(of: item.account))
 
         InsightsIconRow { side in
             InsightsProgressRing(share: progress.share, colour: progress.isDone || item.account.isGoal ? Color.IncomeGreen : Color.PrimaryText, side: side) {

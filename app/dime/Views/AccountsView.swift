@@ -1000,17 +1000,28 @@ struct AccountEditorSheet: View {
     @State private var showingIcons = false
     /// Raised after an icon is picked, so the name's keyboard comes back in place of the icons.
     @State private var nameFocusRequest = 0
+    /// The currency the account's balance is kept in. Main's is always the main currency.
+    @State private var currencyCode: String
+    @State private var showingCurrencies = false
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {
         self.target = target
         self.onCreate = onCreate
+        let main = CurrencyConverter.currentMainCurrency()
 
         if case let .edit(choice) = target {
             _name = State(initialValue: choice.name)
             _pickedSymbol = State(initialValue: choice.symbol)
+            _currencyCode = State(initialValue: choice.currency(mainCurrency: main))
         } else {
             _name = State(initialValue: "")
+            _currencyCode = State(initialValue: main.uppercased())
         }
+    }
+
+    /// Main always uses the main currency, so only other accounts pick one.
+    private var picksCurrency: Bool {
+        editingChoice != .main
     }
 
     var symbol: String {
@@ -1046,6 +1057,10 @@ struct AccountEditorSheet: View {
                 .hiddenInSideBar()
 
                 Spacer()
+
+                if picksCurrency {
+                    currencyToken
+                }
             }
             .frame(height: 44)
             .overlay {
@@ -1096,6 +1111,31 @@ struct AccountEditorSheet: View {
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
         }
+        .sheet(isPresented: $showingCurrencies) {
+            CurrencyPickerSheet(currencyCode: $currencyCode, mainCurrency: CurrencyConverter.currentMainCurrency())
+        }
+    }
+
+    /// The currency the balance is shown in and new entries start in. Tapping it lists every currency.
+    private var currencyToken: some View {
+        Button {
+            showingCurrencies = true
+        } label: {
+            HStack(spacing: 4) {
+                Text(currencyCode)
+                    .font(.app(.body, weight: .semibold))
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.app(.caption, weight: .semibold))
+            }
+            .foregroundColor(Color.SubtitleText)
+            .padding(.vertical, 11)
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Currency") + Text(", ") + Text(currencyCode))
+        .accessibilityAddTraits(.isButton)
     }
 
     /// The account's icon, where a category has its emoji. Tapping it swaps the keyboard for every icon.
@@ -1158,8 +1198,10 @@ struct AccountEditorSheet: View {
 
             if let editingChoice {
                 dataController.renameAccount(editingChoice, to: name, symbol: symbol)
+                dataController.setCurrency(currencyCode, of: editingChoice)
             } else {
                 let account = dataController.addAccount(named: name, symbol: symbol)
+                dataController.setCurrency(currencyCode, of: .account(account))
                 onCreate?(.account(account))
             }
 
@@ -1404,7 +1446,8 @@ struct AccountPickerSheet: View {
         let converter = dataController.currencyConverter
         return Dictionary(uniqueKeysWithValues: choices.map { choice in
             let total = loadedBalances[choice.key] ?? MoneyTotal()
-            let amount = MoneyFormatter.string(total.value, currencyCode: converter.mainCurrency, showCents: showCents)
+            // Each account's balance is in its own currency.
+            let amount = MoneyFormatter.string(total.value, currencyCode: choice.currency(mainCurrency: converter.mainCurrency), showCents: showCents)
             return (choice, total.report.marking(amount))
         })
     }

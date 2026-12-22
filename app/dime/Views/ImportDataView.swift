@@ -1113,9 +1113,12 @@ struct ImportDataView: View {
                 pairedIndices.insert(inIndex)
 
                 let transferID = UUID()
+                // Both legs move the same amount, in what it left in: without a currency, the currency of the
+                // account it came from.
+                let sent = rows[outIndex].currencyCode ?? dataController.currencyForNewTransaction(in: AccountChoice(account(named: rows[outIndex].accountName)))
                 for (index, isIncome) in [(outIndex, false), (inIndex, true)] {
                     let leg = rows[index]
-                    let transaction = dataController.insertTransaction(note: leg.note, category: nil, income: isIncome, amount: leg.amount, currencyCode: leg.currencyCode ?? currency.uppercased(), account: account(named: leg.accountName), date: leg.date)
+                    let transaction = dataController.insertTransaction(note: leg.note, category: nil, income: isIncome, amount: leg.amount, currencyCode: sent, account: account(named: leg.accountName), date: leg.date)
                     transaction.transferID = transferID
                 }
             }
@@ -1153,7 +1156,7 @@ struct ImportDataView: View {
                     }
                 }
 
-                _ = dataController.insertTransaction(note: row.note, category: category, income: income, amount: row.amount, currencyCode: row.currencyCode ?? currency.uppercased(), account: account(named: row.accountName), date: row.date)
+                _ = dataController.insertTransaction(note: row.note, category: category, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date)
             }
 
             dataController.save()

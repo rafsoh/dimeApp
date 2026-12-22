@@ -106,6 +106,23 @@ latest rate.
 - Rates: the latest rates are kept fresh whenever an account isn't in the main currency, and the days of
   transactions in such an account that aren't in its currency are fetched like foreign transactions' days.
 
+Where it shows:
+
+- The account, goal and debt editors have a currency button next to the name (not for Main). Changing it
+  relabels the starting balance, target and payment; it never converts them.
+- Account balances, the account picker, goal and debt tiles and details, the savings widget, Shortcuts and
+  reminders show an account's amounts in its currency. Insights stays in the main currency, except the pace
+  card and savings status when one account is selected.
+- A new entry defaults to its account's currency when that isn't the main currency, until the currency is picked
+  by hand. Picking the account's currency automatically isn't remembered as the last used one.
+- Transfers keep one currency on both legs, the one they were sent in. The receiving account counts the
+  incoming leg at that day's rate, and the entry screen previews it ("≈") in the receiving account's currency.
+- The watch enters amounts in the account's currency, and the phone refuses a watch entry in any currency other
+  than the main one or the account's.
+- CSV rows without a currency take their account's currency.
+- Android keeps `currencyCode` on accounts (database version 3) so backups round-trip, but still shows every
+  balance in the main currency.
+
 ## Changing the main currency
 
 Settings › Primary Currency asks:

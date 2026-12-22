@@ -60,6 +60,8 @@ data class Account(
     @ColumnInfo(defaultValue = "'0'") val interestRate: BigDecimal = BigDecimal.ZERO,
     @ColumnInfo(defaultValue = "'0'") val paymentAmount: BigDecimal = BigDecimal.ZERO,
     val closedAt: Instant? = null,
+    /** ISO code the balance is kept in; null means the main currency. Main always stays null. */
+    val currencyCode: String? = null,
 ) {
     val isMain get() = id == MAIN_ID
 

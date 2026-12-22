@@ -11,7 +11,7 @@ import java.time.Instant
 
 @Database(
     entities = [Account::class, Category::class, Transaction::class, Budget::class, QuickAdd::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -23,7 +23,7 @@ abstract class DimeDatabase : RoomDatabase() {
 
         /** Schema changes need a Migration and a new exported schema in app/schemas; never destructive. */
         fun build(context: Context): DimeDatabase =
-            Room.databaseBuilder(context, DimeDatabase::class.java, FILE_NAME).addMigrations(AddSavings).addCallback(EnsureMain).build()
+            Room.databaseBuilder(context, DimeDatabase::class.java, FILE_NAME).addMigrations(AddSavings, AddAccountCurrency).addCallback(EnsureMain).build()
 
         fun inMemory(context: Context): DimeDatabase =
             Room.inMemoryDatabaseBuilder(context, DimeDatabase::class.java).addCallback(EnsureMain).build()
@@ -43,6 +43,13 @@ abstract class DimeDatabase : RoomDatabase() {
             db.execSQL("ALTER TABLE accounts ADD COLUMN closedAt INTEGER")
             db.execSQL("ALTER TABLE transactions ADD COLUMN splitId TEXT")
             db.execSQL("CREATE INDEX index_transactions_splitId ON transactions (splitId)")
+        }
+    }
+
+    /** iOS model 9: the currency an account's balance is kept in. Existing accounts stay in the main currency. */
+    private object AddAccountCurrency : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE accounts ADD COLUMN currencyCode TEXT")
         }
     }
 

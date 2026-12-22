@@ -96,6 +96,10 @@ struct WatchSummary: Codable, Equatable {
         let id: String
         let name: String
         let symbol: String
+        /// The account's own currency and its digits. Nil for one in the main currency, and from a phone before
+        /// accounts had currencies.
+        var currency: String? = nil
+        var digits: Int? = nil
     }
 
     /// A row of the log, as the phone's Log shows it: one per transfer, in its own currency.
@@ -122,6 +126,16 @@ struct WatchSummary: Codable, Equatable {
     let suggestedID: UUID?
     let suggestedIncomeID: UUID?
     let suggestedAccount: String
+
+    /// What an entry from `account` is in: the account's own currency, or the main one.
+    func currency(of account: String) -> String {
+        accounts.first { $0.id == account }?.currency ?? currency
+    }
+
+    func digits(of account: String) -> Int {
+        guard let own = accounts.first(where: { $0.id == account }), own.currency != nil else { return digits }
+        return own.digits ?? digits
+    }
 
     func containsSelection(kind: WatchKind, account: String, destination: String?, category: UUID?) -> Bool {
         guard accounts.contains(where: { $0.id == account }) else { return false }
