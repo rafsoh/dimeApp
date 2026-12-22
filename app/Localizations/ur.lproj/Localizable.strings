@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "اس لین دین کی کرنسی تبدیل کرتا ہے";
 "My transactions were actually in %@" = "میرے لین دین دراصل %@ میں تھے";
 "Convert to %@" = "%@ میں تبدیل کریں";
+"Keep the Same Amounts" = "وہی رقمیں رکھیں";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "لیبل بدلنے سے ہر رقم ویسی ہی رہتی ہے اور آپ کے %1$@ لین دین %2$@ مانے جاتے ہیں۔ تبدیل کرنے سے وہ %3$@ میں ہی رہتے ہیں اور ہر دن کی شرح پر %4$@ میں دکھائے جاتے ہیں۔ بجٹ اور ٹیمپلیٹس کی رقمیں نہیں بدلتیں۔ Dime پہلے آپ کے ڈیٹا کا بیک اپ لیتا ہے۔";
 "Currency not changed" = "کرنسی تبدیل نہیں ہوئی";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ابھی آپ کی پچھلی کرنسی تبدیلی مکمل کر رہا ہے۔ تھوڑی دیر میں دوبارہ کوشش کریں۔";

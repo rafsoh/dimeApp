@@ -1008,6 +1008,8 @@ struct AccountEditorSheet: View {
     /// The currency the account's balance is kept in. Main's is always the main currency.
     @State private var currencyCode: String
     @State private var showingCurrencies = false
+    /// Set when a new currency could convert what Dime keeps for the account, to ask whether to.
+    @State private var askingToConvert = false
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {
         self.target = target
@@ -1119,6 +1121,27 @@ struct AccountEditorSheet: View {
         .sheet(isPresented: $showingCurrencies) {
             CurrencyPickerSheet(currencyCode: $currencyCode, mainCurrency: CurrencyConverter.currentMainCurrency())
         }
+        .confirmationDialog(Text("Currency"), isPresented: $askingToConvert, titleVisibility: .hidden) {
+            Button("Convert to \(currencyCode)") {
+                finishSaving(convertingStoredAmounts: true)
+            }
+            Button("Keep the Same Amounts") {
+                finishSaving(convertingStoredAmounts: false)
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    /// Whether changing an existing account's currency could convert amounts Dime keeps for it: what was in it
+    /// before Dime, a target or a payment. Its transactions keep their own currencies, so with none of these
+    /// there's nothing to ask. Without a rate there's nothing to convert with, and the amounts keep their numbers.
+    private var canConvertStoredAmounts: Bool {
+        guard let account = editingChoice?.account else { return false }
+        let previous = account.currency(mainCurrency: dataController.mainCurrency)
+        guard previous != currencyCode.uppercased(),
+              account.startingBalance != 0 || account.targetAmount != 0 || account.paymentAmount != 0
+        else { return false }
+        return dataController.currencyConverter.rate(from: previous, to: currencyCode.uppercased(), on: .now) != nil
     }
 
     /// The currency the balance is shown in and new entries start in. Tapping it lists every currency.
@@ -1199,19 +1222,27 @@ struct AccountEditorSheet: View {
             Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .none:
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-
-            if let editingChoice {
-                dataController.renameAccount(editingChoice, to: name, symbol: symbol)
-                dataController.setCurrency(currencyCode, of: editingChoice)
+            if canConvertStoredAmounts {
+                askingToConvert = true
             } else {
-                let account = dataController.addAccount(named: name, symbol: symbol)
-                dataController.setCurrency(currencyCode, of: .account(account))
-                onCreate?(.account(account))
+                finishSaving(convertingStoredAmounts: false)
             }
-
-            dismiss()
         }
+    }
+
+    private func finishSaving(convertingStoredAmounts: Bool) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+
+        if let editingChoice {
+            dataController.renameAccount(editingChoice, to: name, symbol: symbol)
+            dataController.setCurrency(currencyCode, of: editingChoice, convertingStoredAmounts: convertingStoredAmounts)
+        } else {
+            let account = dataController.addAccount(named: name, symbol: symbol)
+            dataController.setCurrency(currencyCode, of: .account(account))
+            onCreate?(.account(account))
+        }
+
+        dismiss()
     }
 }
 

@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "Skifter valutaen for denne post";
 "My transactions were actually in %@" = "Mine poster var egentlig i %@";
 "Convert to %@" = "Omregn til %@";
+"Keep the Same Amounts" = "Behold de samme beløb";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Ommærkning beholder alle beløb, som de er, og behandler dine poster i %@ som %@. Omregning beholder dem i %@ og viser dem i %@ til dagens kurs. Budgetter og skabeloner beholder deres beløb. Dime laver først en sikkerhedskopi.";
 "Currency not changed" = "Valutaen blev ikke ændret";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime er stadig i gang med dit seneste valutaskift. Prøv igen om et øjeblik.";

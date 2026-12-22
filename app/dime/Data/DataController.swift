@@ -2605,7 +2605,7 @@ class DataController: ObservableObject {
     /// starting balance, target and payment are read in the new currency. Main is always in the main currency.
     /// An account without a currency that's set to the main currency stays without one, so it keeps following
     /// the main currency.
-    func setCurrency(_ currencyCode: String, of choice: AccountChoice) {
+    func setCurrency(_ currencyCode: String, of choice: AccountChoice, convertingStoredAmounts: Bool = false) {
         guard let account = choice.account, !account.isDeleted, account.managedObjectContext != nil else { return }
 
         let code = currencyCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -2614,8 +2614,20 @@ class DataController: ObservableObject {
         if account.currencyCode == nil, code == mainCurrency.uppercased() {
             return
         }
+        let previous = account.currency(mainCurrency: mainCurrency)
         guard account.currencyCode?.uppercased() != code else { return }
 
+        // Converting moves the amounts Dime keeps for the account itself (what was in it before Dime, a goal's
+        // target, a debt's payment) to the new currency at the latest rate. Its transactions keep their own
+        // currencies either way, so its balance follows on its own.
+        if convertingStoredAmounts, previous != code,
+           let rate = currencyConverter.rate(from: previous, to: code, on: .now) {
+            let scale = pow(10, Double(CurrencyDigits.fractionDigits(for: code)))
+            func converted(_ amount: Double) -> Double { (amount * rate * scale).rounded() / scale }
+            account.startingBalance = converted(account.startingBalance)
+            account.targetAmount = converted(account.targetAmount)
+            account.paymentAmount = converted(account.paymentAmount)
+        }
         account.currencyCode = code
         save()
         // Its balance needs the latest rates, and the rates of the days it holds other currencies.

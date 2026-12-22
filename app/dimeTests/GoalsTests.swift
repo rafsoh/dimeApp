@@ -454,6 +454,17 @@ final class GoalsTests: XCTestCase {
         XCTAssertTrue(trip.balance(using: converter).report.isComplete)
     }
 
+    /// Without a rate between the two currencies there's nothing to convert with, so asking to convert keeps the
+    /// numbers, as relabelling does.
+    func testChangingAGoalsCurrencyWithoutARateKeepsItsAmounts() {
+        let trip = goal(target: 500, alreadySaved: 100)
+        dataController.setCurrency("ZZY", of: .account(trip), convertingStoredAmounts: true)
+
+        XCTAssertEqual(trip.currencyCode, "ZZY")
+        XCTAssertEqual(trip.targetAmount, 500)
+        XCTAssertEqual(trip.startingBalance, 100)
+    }
+
     func testInterestIsChargedOnceAMonthNotOnEveryPayment() throws {
         let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
         let calendar = Calendar.current

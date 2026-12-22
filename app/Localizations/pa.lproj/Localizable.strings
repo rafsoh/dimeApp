@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "ਇਸ ਲੈਣ-ਦੇਣ ਦੀ ਮੁਦਰਾ ਬਦਲਦਾ ਹੈ";
 "My transactions were actually in %@" = "ਮੇਰੇ ਲੈਣ-ਦੇਣ ਅਸਲ ਵਿੱਚ %@ ਵਿੱਚ ਸਨ";
 "Convert to %@" = "%@ ਵਿੱਚ ਬਦਲੋ";
+"Keep the Same Amounts" = "ਉਹੀ ਰਕਮਾਂ ਰੱਖੋ";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "ਰੀਲੇਬਲ ਕਰਨ ਨਾਲ ਹਰ ਰਕਮ ਉਵੇਂ ਹੀ ਰਹਿੰਦੀ ਹੈ ਅਤੇ ਤੁਹਾਡੇ %1$@ ਲੈਣ-ਦੇਣ %2$@ ਮੰਨੇ ਜਾਂਦੇ ਹਨ। ਬਦਲਣ ਨਾਲ ਉਹ %3$@ ਵਿੱਚ ਹੀ ਰਹਿੰਦੇ ਹਨ ਅਤੇ ਹਰ ਦਿਨ ਦੀ ਦਰ 'ਤੇ %4$@ ਵਿੱਚ ਦਿਖਦੇ ਹਨ। ਬਜਟ ਅਤੇ ਟੈਂਪਲੇਟ ਦੀਆਂ ਰਕਮਾਂ ਨਹੀਂ ਬਦਲਦੀਆਂ। Dime ਪਹਿਲਾਂ ਤੁਹਾਡੇ ਡਾਟੇ ਦਾ ਬੈਕਅੱਪ ਲੈਂਦਾ ਹੈ।";
 "Currency not changed" = "ਮੁਦਰਾ ਨਹੀਂ ਬਦਲੀ ਗਈ";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ਹਾਲੇ ਤੁਹਾਡਾ ਪਿਛਲਾ ਮੁਦਰਾ ਬਦਲਾਅ ਪੂਰਾ ਕਰ ਰਿਹਾ ਹੈ। ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।";

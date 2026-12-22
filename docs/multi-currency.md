@@ -108,11 +108,15 @@ latest rate.
 
 Where it shows:
 
-- The account, goal and debt editors have a currency button next to the name (not for Main). Changing it
-  relabels the starting balance, target and payment; it never converts them.
+- The account, goal and debt editors have a currency button next to the name (not for Main). When there are
+  amounts the account keeps for itself (starting balance, target, payment) and a rate between the two
+  currencies, picking another currency asks whether to convert them at the latest rate or keep the same
+  numbers. The goal and debt editor converts the amounts in its sentence as you watch. Without a rate they keep
+  their numbers.
 - Account balances, the account picker, goal and debt tiles and details, the savings widget, Shortcuts and
-  reminders show an account's amounts in its currency. Insights stays in the main currency, except the pace
-  card and savings status when one account is selected.
+  reminders show an account's amounts in its currency. Insights is in the main currency across every
+  account, and entirely in an account's currency when that account is selected (`InsightsAccountFilter.converter`),
+  so it never mixes two.
 - A new entry defaults to its account's currency when that isn't the main currency, until the currency is picked
   by hand. Picking the account's currency automatically isn't remembered as the last used one.
 - Transfers keep one currency on both legs, the one they were sent in. The receiving account counts the

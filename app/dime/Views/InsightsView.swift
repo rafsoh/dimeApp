@@ -76,8 +76,9 @@ struct InsightsView: View {
         } set: { customDates = $0 }
     }
 
+    /// One account with a currency of its own is shown in that currency throughout; otherwise the main currency.
     var formatter: InsightsFormatter {
-        InsightsFormatter(layout: CurrencyLayout.of(currency), showCents: showCents)
+        InsightsFormatter(layout: CurrencyLayout.of(selectedAccount?.currency(mainCurrency: currency) ?? currency), showCents: showCents)
     }
 
     var currentStart: Date {
@@ -375,6 +376,18 @@ enum InsightsAccountFilter {
         let key = selection
         guard !key.isEmpty else { return nil }
         return choices.first { $0.key == key }
+    }
+
+    /// What Insights converts with: into the selected account's currency when it keeps its balance in one of its
+    /// own, so that account's Insights are in its currency throughout and never mix two; into the main currency
+    /// otherwise. Amounts without a currency still mean the main currency.
+    static func converter() -> CurrencyConverter {
+        let converter = CurrencyConverter.current()
+        let key = selection
+        guard !key.isEmpty,
+              let code = AccountCurrencies.load(in: DataController.shared.container.viewContext, mainCurrency: converter.mainCurrency).foreignCurrency(of: key)
+        else { return converter }
+        return converter.converting(into: code)
     }
 
     /// Matches the selected account's transactions, or nil for every account.
@@ -1148,7 +1161,7 @@ struct InsightsProjection {
         guard elapsed > 2, let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
 
         let remaining = max(0, calendar.dateComponents([.day], from: tomorrow, to: period.end).day ?? 0)
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         let spent = expenses.total(using: converter).value
         let discretionary = expenses.filter { !$0.onceRecurring }.total(using: converter).value
         let scheduled = recurring.reduce(0) { $0 + $1.total(from: period.start, to: period.end) }
@@ -1196,7 +1209,7 @@ struct InsightsCashFlow {
 
         let from = min(points.first?.start ?? period.start, period.start)
         let transactions = insightsTransactions(dataController, from: from, to: period.queryEnd, income: nil)
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         var report = ConversionReport()
         var income = 0.0
         var spent = 0.0
@@ -1290,7 +1303,7 @@ struct InsightsRecurringCharge: Identifiable {
 
     // In the main currency at the latest rate known for the next charge, or nil without one.
     var amount: Double? {
-        CurrencyConverter.current().convert(transaction.amount, from: transaction.currencyCode, on: next)
+        InsightsAccountFilter.converter().convert(transaction.amount, from: transaction.currencyCode, on: next)
     }
 
     // A month averages 365.25 / 12 days.
@@ -1358,7 +1371,7 @@ struct InsightsRecurringCharge: Identifiable {
     }
 
     static func report(for charges: [InsightsRecurringCharge]) -> ConversionReport {
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         var report = ConversionReport()
 
         for charge in charges where !converter.isMainCurrency(charge.transaction.currencyCode) {
@@ -1397,7 +1410,7 @@ struct InsightsRecurringCharge: Identifiable {
 
 // Compared in the main currency; amounts without a rate sort last.
 func insightsLargestFirst(_ transactions: [Transaction], limit: Int? = nil) -> [Transaction] {
-    let converter = CurrencyConverter.current()
+    let converter = InsightsAccountFilter.converter()
     // Each amount is converted once. Sorting the transactions themselves looked both up by object ID in a
     // dictionary on every comparison, hashing NSManagedObjectIDs, which hung a long month for 4 s (DIME-IOS-1R).
     var amounts = transactions.indices.map { index in
@@ -1424,7 +1437,7 @@ struct InsightsSeries {
         }
 
         let dates = period.dataDates
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         var groups = Array(repeating: [Transaction](), count: dates.count)
         for transaction in insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income) {
             let date = transaction.wrappedDate
@@ -1601,8 +1614,7 @@ struct InsightsDashboard: View {
                 balanceRow
 
                 if let pace {
-                    // A goal's or debt's pace is in its own currency.
-                    InsightsPaceCard(pace: pace, formatter: selection?.account.map { formatter.inCurrency(of: $0) } ?? formatter)
+                    InsightsPaceCard(pace: pace, formatter: formatter)
                 }
             } else {
                 netWorthRow
@@ -2352,7 +2364,7 @@ struct InsightsDashboardData {
         self.selection = selection
         let accounts = InsightsAccountFilter.predicate(in: dataController)
         let span = Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
 
         // A period in progress compares with the last one up to the same point: a salary not paid yet isn't a
         // drop, and the first days of a month aren't a fall in spending. A custom range compares with nothing.
@@ -2475,7 +2487,7 @@ struct InsightsOverview {
     static func make(_ dataController: DataController, period: InsightsPeriod, dates: [Date], previousDates: [Date], previousCutoff: Date, selection: AccountChoice?) -> InsightsOverview {
         var overview = InsightsOverview()
 
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         let end = period.queryEnd
 
         func bucket(of date: Date) -> Int? {
@@ -2487,8 +2499,8 @@ struct InsightsOverview {
         let before = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as NSDate)
         request.predicate = selection.map { NSCompoundPredicate(andPredicateWithSubpredicates: [before, $0.predicate]) } ?? before
         request.relationshipKeyPathsForPrefetching = ["account"]
-        // An account with a currency of its own counts at the latest rate, as the log's net worth does: Insights
-        // stays in the main currency throughout.
+        // Across every account, one with a currency of its own counts at the latest rate, as the log's net worth
+        // does. One such account on its own is in its currency already (`InsightsAccountFilter.converter`).
         let currencies = AccountCurrencies.load(in: dataController.container.viewContext, mainCurrency: converter.mainCurrency)
         func held(_ value: Double, inAccount key: String) -> Double {
             guard let currency = currencies.foreignCurrency(of: key) else { return value }
@@ -2631,7 +2643,7 @@ struct InsightsSetAside {
             NSPredicate(format: "account.kind == %d OR account.kind == %d", AccountKind.goal.rawValue, AccountKind.debt.rawValue)
         ])
 
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         var byAccount: [NSManagedObjectID: (account: Account, amount: Double)] = [:]
 
         // Both legs of an internal transfer match this fetch. Group once instead of fetching
@@ -4959,7 +4971,7 @@ struct InsightsDetailSheet: View {
         let end = period.bucketEnd(for: date)
         let income = slice?.income ?? income
         let items = insightsTransactions(dataController, from: date, to: end, income: income, slice: slice).sorted { $0.wrappedDate > $1.wrappedDate }
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         let total = items.total(using: converter).value
         let periodItems = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income, slice: slice)
         let spent = periodItems.total(using: converter).value
@@ -4985,7 +4997,7 @@ struct InsightsDetailSheet: View {
 
     func categoryContent(_ slice: CategorySlice) -> some View {
         let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: slice.income, slice: slice)
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         let total = items.total(using: converter).value
         let allTotal = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: slice.income).total(using: converter).value
         let share = allTotal > 0 ? Int((total / allTotal * 100).rounded()) : 0
@@ -5056,7 +5068,7 @@ struct InsightsDetailSheet: View {
 
     // Spending only, like the card it opens from, coloured with the account's grey.
     func accountContent(_ account: AccountChoice) -> some View {
-        let converter = CurrencyConverter.current()
+        let converter = InsightsAccountFilter.converter()
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
         let totals = InsightsAccountTotal.make(from: expenses)
         let summary = totals.first { $0.account == account } ?? InsightsAccountTotal(account: account, amount: 0, share: 0)

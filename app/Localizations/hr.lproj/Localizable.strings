@@ -403,6 +403,7 @@
 "Changes the currency of this transaction" = "Mijenja valutu ove transakcije";
 "My transactions were actually in %@" = "Moje transakcije zapravo su bile u %@";
 "Convert to %@" = "Pretvori u %@";
+"Keep the Same Amounts" = "Zadrži iste iznose";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Preimenovanje ostavlja svaki iznos kakav jest i tvoje transakcije u %@ tretira kao %@. Pretvorba ih ostavlja u %@ i prikazuje ih u %@ po tečaju za taj dan. Budžeti i predlošci zadržavaju iznose. Dime prvo radi sigurnosnu kopiju.";
 "Currency not changed" = "Valuta nije promijenjena";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime još završava prošlu promjenu valute. Pokušaj za trenutak.";

@@ -403,6 +403,7 @@
 "Changes the currency of this transaction" = "Змінює валюту цієї транзакції";
 "My transactions were actually in %@" = "Мої транзакції насправді були в %@";
 "Convert to %@" = "Конвертувати в %@";
+"Keep the Same Amounts" = "Залишити ті самі суми";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Перейменування лишає суми як є й вважає ваші транзакції в %@ транзакціями в %@. Конвертація зберігає їх у %@ і показує в %@ за курсом на день операції. Бюджети й шаблони лишають свої суми. Dime спочатку створює резервну копію.";
 "Currency not changed" = "Валюту не змінено";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ще завершує попередню зміну валюти. Спробуйте за мить.";

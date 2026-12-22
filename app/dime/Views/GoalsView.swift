@@ -719,6 +719,11 @@ struct SavingsEditorView: View {
     /// The goal's or debt's currency: every amount in the sentence is in it.
     @State private var currency: String
     @State private var showingCurrencies = false
+    /// A currency picked while the sentence has amounts, waiting on whether to convert them to it.
+    @State private var pendingCurrency: String?
+    @State private var askingToConvert = false
+    /// Whether the amounts were converted to the new currency, so the ones Dime keeps outside the sentence are too.
+    @State private var convertedAmounts = false
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
     @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
@@ -959,9 +964,59 @@ struct SavingsEditorView: View {
                 CategoryEditorTitle(title: title)
             }
         }
-        .sheet(isPresented: $showingCurrencies) {
-            CurrencyPickerSheet(currencyCode: $currency, mainCurrency: CurrencyConverter.currentMainCurrency())
+        .sheet(isPresented: $showingCurrencies, onDismiss: {
+            if pendingCurrency != nil {
+                askingToConvert = true
+            }
+        }) {
+            CurrencyPickerSheet(currencyCode: pickedCurrency, mainCurrency: CurrencyConverter.currentMainCurrency())
         }
+        .confirmationDialog(Text("Currency"), isPresented: $askingToConvert, titleVisibility: .hidden, presenting: pendingCurrency) { code in
+            Button("Convert to \(code)") {
+                convertAmounts(to: code)
+            }
+            Button("Keep the Same Amounts") {
+                currency = code
+                pendingCurrency = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingCurrency = nil
+            }
+        }
+    }
+
+    /// The picker's selection. A new currency while there are amounts asks whether to convert them, once the
+    /// picker has closed; without a rate to convert with, they keep their numbers.
+    private var pickedCurrency: Binding<String> {
+        Binding(get: { currency }, set: { code in
+            let code = code.uppercased()
+            let hasAmounts = amount.value != 0 || saved.value != 0 || payment.value != 0
+            if code != currency.uppercased(), hasAmounts,
+               dataController.currencyConverter.rate(from: currency.uppercased(), to: code, on: .now) != nil {
+                pendingCurrency = code
+            } else {
+                currency = code
+            }
+        })
+    }
+
+    /// Converts every amount in the sentence to `code` at the latest rate, rounded to its minor units.
+    private func convertAmounts(to code: String) {
+        defer { pendingCurrency = nil }
+        guard let rate = dataController.currencyConverter.rate(from: currency.uppercased(), to: code, on: .now) else {
+            currency = code
+            return
+        }
+        let scale = pow(10, Double(CurrencyDigits.fractionDigits(for: code)))
+        func converted(_ value: Double) -> Double { (value * rate * scale).rounded() / scale }
+
+        amount = Entry(value: converted(amount.value))
+        saved = Entry(value: converted(saved.value))
+        payment = Entry(value: converted(payment.value))
+        // What's owed comes from the debt's own transactions, so it stays "unchanged" unless it's edited.
+        originalDebtAmount = originalDebtAmount.map(converted)
+        currency = code
+        convertedAmounts = true
     }
 
     /// The currency every amount is in. Tapping it lists every currency.
@@ -1681,7 +1736,7 @@ struct SavingsEditorView: View {
 
         // First, so what's owed is worked out in the currency it was typed in.
         if let editing {
-            dataController.setCurrency(currency, of: .account(editing))
+            dataController.setCurrency(currency, of: .account(editing), convertingStoredAmounts: convertedAmounts)
         }
 
         if isDebt {
