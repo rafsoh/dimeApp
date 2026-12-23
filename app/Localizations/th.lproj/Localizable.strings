@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "เปลี่ยนสกุลเงินของรายการนี้";
 "My transactions were actually in %@" = "จริงๆ แล้วรายการของฉันเป็น %@";
 "Convert to %@" = "แปลงเป็น %@";
+"Keep the Same Amounts" = "คงจำนวนเงินเดิมไว้";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "การเปลี่ยนป้ายจะคงจำนวนเงินทุกรายการไว้และถือว่ารายการ %1$@ ของคุณเป็น %2$@ การแปลงจะเก็บรายการไว้เป็น %3$@ และแสดงเป็น %4$@ ตามอัตราของแต่ละวัน จำนวนเงินของงบประมาณและเทมเพลตจะไม่เปลี่ยน Dime จะสำรองข้อมูลของคุณก่อน";
 "Currency not changed" = "ไม่ได้เปลี่ยนสกุลเงิน";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ยังเปลี่ยนสกุลเงินครั้งก่อนไม่เสร็จ โปรดลองอีกครั้งในอีกสักครู่";

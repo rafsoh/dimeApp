@@ -403,6 +403,7 @@
 "Changes the currency of this transaction" = "Change la devise de cette transaction";
 "My transactions were actually in %@" = "Mes transactions étaient en fait en %@";
 "Convert to %@" = "Convertir en %@";
+"Keep the Same Amounts" = "Garder les mêmes montants";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Réétiqueter garde chaque montant tel quel et considère vos transactions en %@ comme étant en %@. Convertir les garde en %@ et les affiche en %@ au taux de chaque jour. Les budgets et les modèles gardent leurs montants. Dime sauvegarde d'abord vos données.";
 "Currency not changed" = "Devise non modifiée";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime termine encore votre dernier changement de devise. Réessayez dans un instant.";

@@ -401,6 +401,7 @@
 "Changes the currency of this transaction" = "Wijzigt de valuta van deze transactie";
 "My transactions were actually in %@" = "Mijn transacties waren eigenlijk in %@";
 "Convert to %@" = "Omrekenen naar %@";
+"Keep the Same Amounts" = "Bedragen behouden";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Bij hernoemen blijven alle bedragen gelijk en worden je transacties in %@ behandeld als %@. Bij omrekenen blijven ze in %@ en worden ze in %@ getoond tegen de koers van die dag. Budgetten en sjablonen houden hun bedragen. Dime maakt eerst een reservekopie van je gegevens.";
 "Currency not changed" = "Valuta niet gewijzigd";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime rondt je vorige valutawijziging nog af. Probeer het zo opnieuw.";

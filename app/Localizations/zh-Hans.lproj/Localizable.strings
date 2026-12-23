@@ -401,6 +401,7 @@
 "Changes the currency of this transaction" = "更改此交易的货币";
 "My transactions were actually in %@" = "我的交易其实是 %@";
 "Convert to %@" = "换算为 %@";
+"Keep the Same Amounts" = "保持金额不变";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "重新标记会保留所有金额不变，并将你的 %@ 交易视为 %@。换算则会保留其 %@ 金额，并按每天的汇率以 %@ 显示。预算和模板的金额保持不变。Dime 会先备份你的数据。";
 "Currency not changed" = "货币未更改";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime 仍在完成上次的货币更改，请稍后再试。";

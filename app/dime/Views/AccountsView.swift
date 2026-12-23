@@ -695,7 +695,8 @@ struct AccountsView: View {
             #if DEBUG
             .onAppear {
                 // Screenshots, removed with the other accounts launch arguments: `-accountEditor new|typed|edit|icons`
-                // opens the account editor for a new account, a new one with a name typed, Card, or Card with its icons.
+                // opens the account editor for a new account, a new one with a name typed, Card, or Card with its icons;
+                // `travel` opens Travel, in euros with `-demoAccountCurrencies`.
                 let arguments = ProcessInfo.processInfo.arguments
                 guard let index = arguments.firstIndex(of: "-accountEditor"), index + 1 < arguments.count else { return }
 
@@ -703,6 +704,10 @@ struct AccountsView: View {
                     switch arguments[index + 1] {
                     case "new", "typed":
                         editing = .new
+                    case "travel":
+                        if let travel = accounts.first(where: { $0.wrappedName == DemoLocale.text("Travel") }) {
+                            editing = .edit(.account(travel))
+                        }
                     default:
                         if let card = accounts.first(where: { $0.wrappedName == DemoLocale.text("Card") }) ?? accounts.first {
                             editing = .edit(.account(card))
@@ -1000,17 +1005,30 @@ struct AccountEditorSheet: View {
     @State private var showingIcons = false
     /// Raised after an icon is picked, so the name's keyboard comes back in place of the icons.
     @State private var nameFocusRequest = 0
+    /// The currency the account's balance is kept in. Main's is always the main currency.
+    @State private var currencyCode: String
+    @State private var showingCurrencies = false
+    /// Set when a new currency could convert what Dime keeps for the account, to ask whether to.
+    @State private var askingToConvert = false
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {
         self.target = target
         self.onCreate = onCreate
+        let main = CurrencyConverter.currentMainCurrency()
 
         if case let .edit(choice) = target {
             _name = State(initialValue: choice.name)
             _pickedSymbol = State(initialValue: choice.symbol)
+            _currencyCode = State(initialValue: choice.currency(mainCurrency: main))
         } else {
             _name = State(initialValue: "")
+            _currencyCode = State(initialValue: main.uppercased())
         }
+    }
+
+    /// Main always uses the main currency, so only other accounts pick one.
+    private var picksCurrency: Bool {
+        editingChoice != .main
     }
 
     var symbol: String {
@@ -1046,6 +1064,10 @@ struct AccountEditorSheet: View {
                 .hiddenInSideBar()
 
                 Spacer()
+
+                if picksCurrency {
+                    currencyToken
+                }
             }
             .frame(height: 44)
             .overlay {
@@ -1096,6 +1118,52 @@ struct AccountEditorSheet: View {
         .sideBarSheet {
             SideBarCloseItem { dismiss() }
         }
+        .sheet(isPresented: $showingCurrencies) {
+            CurrencyPickerSheet(currencyCode: $currencyCode, mainCurrency: CurrencyConverter.currentMainCurrency())
+        }
+        .confirmationDialog(Text("Currency"), isPresented: $askingToConvert, titleVisibility: .hidden) {
+            Button("Convert to \(currencyCode)") {
+                finishSaving(convertingStoredAmounts: true)
+            }
+            Button("Keep the Same Amounts") {
+                finishSaving(convertingStoredAmounts: false)
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    /// Whether changing an existing account's currency could convert amounts Dime keeps for it: what was in it
+    /// before Dime, a target or a payment. Its transactions keep their own currencies, so with none of these
+    /// there's nothing to ask. Without a rate there's nothing to convert with, and the amounts keep their numbers.
+    private var canConvertStoredAmounts: Bool {
+        guard let account = editingChoice?.account else { return false }
+        let previous = account.currency(mainCurrency: dataController.mainCurrency)
+        guard previous != currencyCode.uppercased(),
+              account.startingBalance != 0 || account.targetAmount != 0 || account.paymentAmount != 0
+        else { return false }
+        return dataController.currencyConverter.rate(from: previous, to: currencyCode.uppercased(), on: .now) != nil
+    }
+
+    /// The currency the balance is shown in and new entries start in. Tapping it lists every currency.
+    private var currencyToken: some View {
+        Button {
+            showingCurrencies = true
+        } label: {
+            HStack(spacing: 4) {
+                Text(currencyCode)
+                    .font(.app(.body, weight: .semibold))
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.app(.caption, weight: .semibold))
+            }
+            .foregroundColor(Color.SubtitleText)
+            .padding(.vertical, 11)
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Currency") + Text(", ") + Text(currencyCode))
+        .accessibilityAddTraits(.isButton)
     }
 
     /// The account's icon, where a category has its emoji. Tapping it swaps the keyboard for every icon.
@@ -1154,17 +1222,27 @@ struct AccountEditorSheet: View {
             Toasts.shared.showProblem("Duplicate Name", systemImage: "character.cursor.ibeam")
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .none:
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-
-            if let editingChoice {
-                dataController.renameAccount(editingChoice, to: name, symbol: symbol)
+            if canConvertStoredAmounts {
+                askingToConvert = true
             } else {
-                let account = dataController.addAccount(named: name, symbol: symbol)
-                onCreate?(.account(account))
+                finishSaving(convertingStoredAmounts: false)
             }
-
-            dismiss()
         }
+    }
+
+    private func finishSaving(convertingStoredAmounts: Bool) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+
+        if let editingChoice {
+            dataController.renameAccount(editingChoice, to: name, symbol: symbol)
+            dataController.setCurrency(currencyCode, of: editingChoice, convertingStoredAmounts: convertingStoredAmounts)
+        } else {
+            let account = dataController.addAccount(named: name, symbol: symbol)
+            dataController.setCurrency(currencyCode, of: .account(account))
+            onCreate?(.account(account))
+        }
+
+        dismiss()
     }
 }
 
@@ -1404,7 +1482,8 @@ struct AccountPickerSheet: View {
         let converter = dataController.currencyConverter
         return Dictionary(uniqueKeysWithValues: choices.map { choice in
             let total = loadedBalances[choice.key] ?? MoneyTotal()
-            let amount = MoneyFormatter.string(total.value, currencyCode: converter.mainCurrency, showCents: showCents)
+            // Each account's balance is in its own currency.
+            let amount = MoneyFormatter.string(total.value, currencyCode: choice.currency(mainCurrency: converter.mainCurrency), showCents: showCents)
             return (choice, total.report.marking(amount))
         })
     }

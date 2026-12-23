@@ -89,6 +89,32 @@ enum MainCurrencyChanger {
         return changed
     }
 
+    /// Accounts follow the same rule: one without a currency is in the main currency, so converting keeps it in the
+    /// old one, and relabelling moves one labelled with the old currency to the new one with its transactions.
+    /// There are only a few, so they change in one save. Call on the context's queue.
+    static func applyToAccounts(_ plan: MainCurrencyChangePlan, in context: NSManagedObjectContext) throws {
+        let request: NSFetchRequest<Account> = Account.fetchRequest()
+        request.predicate = plan.predicate
+
+        for account in try context.fetch(request) {
+            account.currencyCode = plan.target
+        }
+
+        if context.hasChanges {
+            try context.save()
+        }
+    }
+
+    /// Transactions, templates and accounts the plan changes. Nothing to change means the main currency can switch
+    /// straight away.
+    static func countEverything(_ plan: MainCurrencyChangePlan, in context: NSManagedObjectContext) throws -> Int {
+        let templates: NSFetchRequest<TemplateTransaction> = TemplateTransaction.fetchRequest()
+        templates.predicate = plan.predicate
+        let accounts: NSFetchRequest<Account> = Account.fetchRequest()
+        accounts.predicate = plan.predicate
+        return try count(plan, in: context) + context.count(for: templates) + context.count(for: accounts)
+    }
+
     /// Quick Add templates follow the same rule, so they log in the currency their transactions would have.
     /// There are only a few, so they change in one save. Call on the context's queue.
     static func applyToTemplates(_ plan: MainCurrencyChangePlan, in context: NSManagedObjectContext) throws {
@@ -164,12 +190,12 @@ final class MainCurrencyChangeManager: ObservableObject {
 
         let affected: Int
         do {
-            affected = try MainCurrencyChanger.count(plan, in: dataController.container.viewContext)
+            affected = try MainCurrencyChanger.countEverything(plan, in: dataController.container.viewContext)
         } catch {
             DataIntegrityLog.readFailed(error, entity: "Transaction", operation: "count")
             affected = -1
         }
-        logger.notice("Changing the main currency from \(plan.oldCurrency, privacy: .public) to \(plan.newCurrency, privacy: .public) (\(plan.kind.rawValue, privacy: .public)): \(affected) transactions to change")
+        logger.notice("Changing the main currency from \(plan.oldCurrency, privacy: .public) to \(plan.newCurrency, privacy: .public) (\(plan.kind.rawValue, privacy: .public)): \(affected) transactions, templates and accounts to change")
 
         guard affected != 0 else {
             finish(plan, changed: 0)
@@ -220,6 +246,7 @@ final class MainCurrencyChangeManager: ObservableObject {
                 var changed = 0
 
                 try MainCurrencyChanger.applyToTemplates(plan, in: context)
+                try MainCurrencyChanger.applyToAccounts(plan, in: context)
 
                 for _ in 0 ..< 3 {
                     changed += try MainCurrencyChanger.apply(plan, in: context)

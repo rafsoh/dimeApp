@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "ఈ లావాదేవీ కరెన్సీని మారుస్తుంది";
 "My transactions were actually in %@" = "నా లావాదేవీలు నిజానికి %@లో ఉన్నాయి";
 "Convert to %@" = "%@కి మార్చు";
+"Keep the Same Amounts" = "అవే మొత్తాలను ఉంచు";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "రీలేబుల్ చేస్తే ప్రతి మొత్తం అలాగే ఉంటుంది, మీ %1$@ లావాదేవీలు %2$@గా పరిగణించబడతాయి. మారిస్తే అవి %3$@లోనే ఉంటాయి, ఆ రోజు రేటుతో %4$@లో చూపబడతాయి. బడ్జెట్‌లు, టెంప్లేట్‌ల మొత్తాలు మారవు. Dime ముందుగా మీ డేటాను బ్యాకప్ చేస్తుంది.";
 "Currency not changed" = "కరెన్సీ మారలేదు";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ఇంకా మీ గత కరెన్సీ మార్పును పూర్తి చేస్తోంది. కొద్దిసేపట్లో మళ్లీ ప్రయత్నించండి.";

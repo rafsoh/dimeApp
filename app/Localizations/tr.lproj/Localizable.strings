@@ -401,6 +401,7 @@
 "Changes the currency of this transaction" = "Bu işlemin para birimini değiştirir";
 "My transactions were actually in %@" = "İşlemlerim aslında %@ cinsindeydi";
 "Convert to %@" = "%@ cinsine çevir";
+"Keep the Same Amounts" = "Aynı tutarları koru";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Yeniden etiketlemede tüm tutarlar aynı kalır ve %@ cinsindeki işlemlerin %@ olarak kabul edilir. Çevirmede işlemler %@ cinsinde kalır ve her günün kuruyla %@ olarak gösterilir. Bütçeler ve şablonlar tutarlarını korur. Dime önce verilerini yedekler.";
 "Currency not changed" = "Para birimi değiştirilmedi";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime son para birimi değişikliğini hâlâ tamamlıyor. Biraz sonra tekrar dene.";

@@ -26,8 +26,10 @@ struct PrimaryButton: ButtonStyle {
 }
 
 private extension WatchSummary {
-    func money(_ value: Double) -> String {
-        value.formatted(.currency(code: currency).precision(.fractionLength(value.rounded() == value ? 0 : digits)))
+    /// In the currency of the account it comes from.
+    func money(_ value: Double, account: String) -> String {
+        let places = digits(of: account)
+        return value.formatted(.currency(code: currency(of: account)).precision(.fractionLength(value.rounded() == value ? 0 : places)))
     }
 
     func category(_ id: UUID?) -> String {
@@ -168,8 +170,8 @@ struct Keypad: View {
     private var symbol: String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
-        formatter.currencyCode = summary.currency
-        return formatter.currencySymbol ?? summary.currency
+        formatter.currencyCode = summary.currency(of: model.account)
+        return formatter.currencySymbol ?? summary.currency(of: model.account)
     }
 
     var body: some View {
@@ -204,7 +206,7 @@ struct Keypad: View {
                     Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.black)
                 }
                 .accessibilityLabel("Continue")
-                .disabled(model.amount.value(digits: summary.digits) == nil)
+                .disabled(model.amount.value(digits: summary.digits(of: model.account)) == nil)
             }
         }
     }
@@ -216,7 +218,7 @@ struct Keypad: View {
             if label == "⌫" {
                 model.amount.delete()
             } else {
-                model.amount.enter(label, digits: summary.digits)
+                model.amount.enter(label, digits: summary.digits(of: model.account))
             }
         } label: {
             Group {
@@ -234,7 +236,7 @@ struct Keypad: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label == "⌫" ? "Delete" : label == "." ? "Decimal separator" : label)
-        .disabled(label == "." && summary.digits == 0)
+        .disabled(label == "." && summary.digits(of: model.account) == 0)
     }
 }
 
@@ -315,7 +317,7 @@ struct Review: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 6) {
-                Text(summary.money(model.amount.value(digits: summary.digits) ?? 0))
+                Text(summary.money(model.amount.value(digits: summary.digits(of: model.account)) ?? 0, account: model.account))
                     .font(.system(size: 38, weight: .bold, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.4)
                 PickerRow(caption: "Type", title: model.kind.title, icon: { RowIcon(symbol: model.kind.symbol) }) {
@@ -440,7 +442,7 @@ struct SavedView: View {
         VStack(spacing: 5) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 40))
-            Text(summary.money(expense.amount.value(digits: summary.digits) ?? 0))
+            Text(summary.money(expense.amount.value(digits: summary.digits(of: expense.account)) ?? 0, account: expense.account))
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .lineLimit(1).minimumScaleFactor(0.5)
             Text(detail)

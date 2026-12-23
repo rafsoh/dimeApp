@@ -237,6 +237,15 @@ struct BudgetFormatter {
         return BudgetFormatter(layout: CurrencyLayout.of(code), showCents: showCents)
     }
 
+    /// The same, in an account's currency: a goal's or debt's amounts are all in it.
+    func inCurrency(of account: Account) -> BudgetFormatter {
+        inCurrency(account.currency(mainCurrency: CurrencyConverter.currentMainCurrency()))
+    }
+
+    func inCurrency(_ currencyCode: String) -> BudgetFormatter {
+        BudgetFormatter(layout: CurrencyLayout.of(currencyCode), showCents: showCents)
+    }
+
     func number(_ value: Double, trimWhole: Bool = false) -> String {
         let value = abs(value)
         let formatter = NumberFormatter()

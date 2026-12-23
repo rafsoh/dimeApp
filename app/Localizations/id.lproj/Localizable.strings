@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "Mengubah mata uang transaksi ini";
 "My transactions were actually in %@" = "Transaksi saya sebenarnya dalam %@";
 "Convert to %@" = "Konversi ke %@";
+"Keep the Same Amounts" = "Pertahankan jumlah yang sama";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Mengganti label membuat setiap jumlah tetap sama dan memperlakukan transaksi %1$@ Anda sebagai %2$@. Mengonversi tetap menyimpannya dalam %3$@ dan menampilkannya dalam %4$@ dengan kurs harian. Jumlah anggaran dan template tidak berubah. Dime mencadangkan data Anda terlebih dahulu.";
 "Currency not changed" = "Mata uang tidak diubah";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime masih menyelesaikan perubahan mata uang terakhir Anda. Coba lagi sebentar lagi.";

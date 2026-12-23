@@ -401,6 +401,7 @@
 "Changes the currency of this transaction" = "Ändert die Währung dieser Buchung";
 "My transactions were actually in %@" = "Meine Buchungen waren eigentlich in %@";
 "Convert to %@" = "In %@ umrechnen";
+"Keep the Same Amounts" = "Beträge beibehalten";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Beim Umbenennen bleiben alle Beträge gleich, und deine Buchungen in %@ werden als %@ behandelt. Beim Umrechnen bleiben sie in %@ und werden zum jeweiligen Tageskurs in %@ angezeigt. Budgets und Vorlagen behalten ihre Beträge. Dime sichert deine Daten vorher.";
 "Currency not changed" = "Währung nicht geändert";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime schließt noch deine letzte Währungsänderung ab. Versuch es gleich noch einmal.";

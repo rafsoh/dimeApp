@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "Změní měnu téhle transakce";
 "My transactions were actually in %@" = "Moje transakce byly ve skutečnosti v %@";
 "Convert to %@" = "Převést na %@";
+"Keep the Same Amounts" = "Ponechat stejné částky";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Přejmenování nechá částky, jak jsou, a bere tvé transakce v %@ jako %@. Převod je nechá v %@ a ukáže je v %@ podle kurzu daného dne. Rozpočty a šablony si částky nechají. Dime nejdřív udělá zálohu.";
 "Currency not changed" = "Měna se nezměnila";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ještě dodělává poslední změnu měny. Zkus to za chvíli.";

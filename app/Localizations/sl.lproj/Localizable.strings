@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "Spremeni valuto te transakcije";
 "My transactions were actually in %@" = "Moje transakcije so bile pravzaprav v %@";
 "Convert to %@" = "Pretvori v %@";
+"Keep the Same Amounts" = "Ohrani enake zneske";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Preimenovanje ohrani vsak znesek tak, kot je, in tvoje transakcije v %@ obravnava kot %@. Pretvorba jih obdrži v %@ in jih prikaže v %@ po tečaju tistega dne. Proračuni in predloge obdržijo svoje zneske. Dime najprej naredi varnostno kopijo tvojih podatkov.";
 "Currency not changed" = "Valuta ni spremenjena";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime še končuje zadnjo spremembo valute. Poskusi čez hip.";

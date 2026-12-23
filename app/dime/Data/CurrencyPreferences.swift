@@ -212,9 +212,13 @@ enum CurrencyPreferences {
         defaults?.set(recording(currencyCode, in: recentCurrencies(in: defaults)), forKey: recentCurrenciesKey)
     }
 
-    /// The only place a new transaction's currency is chosen: the last one used, otherwise the main currency.
-    /// A future account's default currency belongs here too.
-    static func defaultCurrency(mainCurrency: String, recent: [String]) -> String {
+    /// The only place a new transaction's currency is chosen: the currency of the account it's going into when
+    /// that isn't the main currency, otherwise the last one used, otherwise the main currency.
+    static func defaultCurrency(mainCurrency: String, recent: [String], accountCurrency: String? = nil) -> String {
+        if let accountCurrency, accountCurrency.uppercased() != mainCurrency.uppercased() {
+            return accountCurrency.uppercased()
+        }
+
         guard let last = recent.first else {
             return mainCurrency.uppercased()
         }

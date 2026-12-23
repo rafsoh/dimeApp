@@ -109,10 +109,16 @@ extension DataController {
         return true
     }
 
+    /// An account's currency for the watch, when it isn't the main one.
+    private func ownCurrency(_ choice: AccountChoice) -> String? {
+        let currency = choice.currency(mainCurrency: mainCurrency)
+        return currency == mainCurrency.uppercased() ? nil : currency
+    }
+
     private func saveWatchEntry(_ entry: WatchEntry, commit: (DataController) -> Bool) throws -> WatchReply {
         let context = container.viewContext
-        guard entry.currency == mainCurrency,
-              let amount = entry.amount.value(digits: CurrencyDigits.fractionDigits(for: mainCurrency)),
+        // The main currency, or the currency of the account it comes from (checked once that's found).
+        guard let amount = entry.amount.value(digits: CurrencyDigits.fractionDigits(for: entry.currency)),
               (entry.kind == .transfer) == (entry.transferID != nil), entry.transferID != entry.id
         else { return .changed }
 
@@ -133,7 +139,9 @@ extension DataController {
         func resolve(_ key: String) -> AccountChoice? {
             key == MainAccount.key ? .main : accounts.first { $0.key == key }.map(AccountChoice.account)
         }
-        guard let account = resolve(entry.account) else { return .changed }
+        guard let account = resolve(entry.account),
+              entry.currency == mainCurrency || entry.currency == account.currency(mainCurrency: mainCurrency)
+        else { return .changed }
 
         let now = Date()
         switch entry.kind {
@@ -290,7 +298,7 @@ extension DataController {
                             recent: recent, categories: expenses,
                             incomeCategories: incomes,
                             accounts: ([.main] + userAccounts.map(AccountChoice.account)).map {
-                                WatchSummary.Account(id: $0.key, name: $0.name, symbol: $0.symbol)
+                                WatchSummary.Account(id: $0.key, name: $0.name, symbol: $0.symbol, currency: ownCurrency($0), digits: ownCurrency($0).map(CurrencyDigits.fractionDigits(for:)))
                             },
                             suggestedID: try lastCategory(income: false),
                             suggestedIncomeID: try lastCategory(income: true),

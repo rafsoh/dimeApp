@@ -196,7 +196,7 @@ final class BackupRoundTripTests: XCTestCase {
         let backup = try store.write(from: source, mainCurrency: nil)
 
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: backup.url)) as? [String: Any])
-        XCTAssertEqual(json["version"] as? Int, 3)
+        XCTAssertEqual(json["version"] as? Int, 4)
         let codes = try XCTUnwrap(json["transactions"] as? [[String: Any]]).map { $0["currencyCode"] as? String }
         XCTAssertEqual(codes.compactMap { $0 }.sorted(), ["EUR", "JPY"])
 
@@ -257,7 +257,7 @@ final class BackupRoundTripTests: XCTestCase {
 
     func testBackupFromANewerFormatIsNotRestored() throws {
         let json = """
-        {"version": 4, "createdAt": 700000000, "categories": [], "transactions": [{"amount": 1, "income": false, "onceRecurring": false, "recurringType": 0, "recurringCoefficient": 1}], "budgets": [], "mainBudgets": [], "templates": []}
+        {"version": 5, "createdAt": 700000000, "categories": [], "transactions": [{"amount": 1, "income": false, "onceRecurring": false, "recurringType": 0, "recurringCoefficient": 1}], "budgets": [], "mainBudgets": [], "templates": []}
         """
         let url = directory.appendingPathComponent("backup-700000000-1.json")
         try Data(json.utf8).write(to: url)
@@ -329,6 +329,40 @@ final class BackupRoundTripTests: XCTestCase {
     }
 
     // A store that lost its accounts but kept one by name reuses it, and the budget scope follows the new id.
+    /// An account keeps its currency, and one without a currency keeps meaning the main currency of the device that
+    /// wrote the backup, like a transaction does.
+    func testAccountCurrenciesRoundTrip() throws {
+        let source = try makeContext()
+        let travel = Account(context: source)
+        travel.id = UUID()
+        travel.name = "Travel"
+        travel.order = 0
+        travel.currencyCode = "JPY"
+        travel.startingBalance = 12_000
+        let card = Account(context: source)
+        card.id = UUID()
+        card.name = "Card"
+        card.order = 1
+        try source.save()
+
+        let store = BackupStore(directory: directory)
+        let backup = try store.write(from: source, mainCurrency: "sgd")
+
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: backup.url)) as? [String: Any])
+        let records = try XCTUnwrap(json["accounts"] as? [[String: Any]])
+        XCTAssertEqual(records.first { $0["name"] as? String == "Travel" }?["currencyCode"] as? String, "JPY")
+        XCTAssertNil(records.first { $0["name"] as? String == "Card" }?["currencyCode"])
+
+        let target = try makeContext()
+        _ = try store.restore(backup, into: target)
+        try target.save()
+
+        let restored = try all(Account.self, in: target)
+        XCTAssertEqual(restored.first { $0.name == "Travel" }?.currencyCode, "JPY")
+        XCTAssertEqual(restored.first { $0.name == "Travel" }?.startingBalance, 12_000)
+        XCTAssertEqual(restored.first { $0.name == "Card" }?.currencyCode, "SGD")
+    }
+
     func testRestoreMatchesAccountsByNameAndRemapsScopes() throws {
         let source = try makeContext()
         try populate(source)

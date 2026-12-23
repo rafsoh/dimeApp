@@ -317,7 +317,11 @@ struct SavingsList: View {
 /// A goal or debt, laid out like a budget's tile. Goals fill towards their target; debts fill as they're paid off.
 struct SavingsTile: View {
     @ObservedObject var account: Account
-    let formatter = BudgetFormatter.current
+
+    /// In the goal's or debt's own currency.
+    var formatter: BudgetFormatter {
+        BudgetFormatter.current.inCurrency(of: account)
+    }
 
     var body: some View {
         if account.isGone {
@@ -383,7 +387,11 @@ struct SavingsDetailSheet: View {
     @State private var entry: SavingsEntry?
     @State private var conversion: AccountConversion?
     private let didSave = NSManagedObjectContext.recordsDidSave
-    let formatter = BudgetFormatter.current
+
+    /// In the goal's or debt's own currency.
+    var formatter: BudgetFormatter {
+        BudgetFormatter.current.inCurrency(of: account)
+    }
 
     var body: some View {
         if #available(iOS 16.0, *) {
@@ -708,7 +716,14 @@ struct SavingsEditorView: View {
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dismiss) var dismiss
 
-    @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
+    /// The goal's or debt's currency: every amount in the sentence is in it.
+    @State private var currency: String
+    @State private var showingCurrencies = false
+    /// A currency picked while the sentence has amounts, waiting on whether to convert them to it.
+    @State private var pendingCurrency: String?
+    @State private var askingToConvert = false
+    /// Whether the amounts were converted to the new currency, so the ones Dime keeps outside the sentence are too.
+    @State private var convertedAmounts = false
     @AppStorage("numberEntryType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var numberEntryType: Int = 1
     @AppStorage("keyboard", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var savedKeyboardHeight: Double = .init(UIScreen.main.bounds.height / 2.5)
 
@@ -743,9 +758,11 @@ struct SavingsEditorView: View {
         self.target = target
 
         let nextYear = Calendar.current.date(byAdding: .year, value: 1, to: Date.now) ?? Date.now
+        let mainCurrency = CurrencyConverter.currentMainCurrency()
 
         switch target {
         case .new:
+            _currency = State(initialValue: mainCurrency.uppercased())
             #if DEBUG
             // Screenshots of the sentence skip the name page.
             _step = State(initialValue: ProcessInfo.processInfo.arguments.contains("-editorFill") ? .details : .name)
@@ -761,6 +778,7 @@ struct SavingsEditorView: View {
             _deadline = State(initialValue: nextYear)
             _reminderDay = State(initialValue: 0)
         case let .edit(account):
+            _currency = State(initialValue: account.currency(mainCurrency: mainCurrency))
             _step = State(initialValue: .details)
             _reminderDay = State(initialValue: SavingsReminders.day(for: account) ?? 0)
             _name = State(initialValue: account.wrappedName)
@@ -937,6 +955,8 @@ struct SavingsEditorView: View {
             }
 
             Spacer()
+
+            currencyToken
         }
         .frame(height: 44)
         .overlay {
@@ -944,6 +964,81 @@ struct SavingsEditorView: View {
                 CategoryEditorTitle(title: title)
             }
         }
+        .sheet(isPresented: $showingCurrencies, onDismiss: {
+            if pendingCurrency != nil {
+                askingToConvert = true
+            }
+        }) {
+            CurrencyPickerSheet(currencyCode: pickedCurrency, mainCurrency: CurrencyConverter.currentMainCurrency())
+        }
+        .confirmationDialog(Text("Currency"), isPresented: $askingToConvert, titleVisibility: .hidden, presenting: pendingCurrency) { code in
+            Button("Convert to \(code)") {
+                convertAmounts(to: code)
+            }
+            Button("Keep the Same Amounts") {
+                currency = code
+                pendingCurrency = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingCurrency = nil
+            }
+        }
+    }
+
+    /// The picker's selection. A new currency while there are amounts asks whether to convert them, once the
+    /// picker has closed; without a rate to convert with, they keep their numbers.
+    private var pickedCurrency: Binding<String> {
+        Binding(get: { currency }, set: { code in
+            let code = code.uppercased()
+            let hasAmounts = amount.value != 0 || saved.value != 0 || payment.value != 0
+            if code != currency.uppercased(), hasAmounts,
+               dataController.currencyConverter.rate(from: currency.uppercased(), to: code, on: .now) != nil {
+                pendingCurrency = code
+            } else {
+                currency = code
+            }
+        })
+    }
+
+    /// Converts every amount in the sentence to `code` at the latest rate, rounded to its minor units.
+    private func convertAmounts(to code: String) {
+        defer { pendingCurrency = nil }
+        guard let rate = dataController.currencyConverter.rate(from: currency.uppercased(), to: code, on: .now) else {
+            currency = code
+            return
+        }
+        let scale = pow(10, Double(CurrencyDigits.fractionDigits(for: code)))
+        func converted(_ value: Double) -> Double { (value * rate * scale).rounded() / scale }
+
+        amount = Entry(value: converted(amount.value))
+        saved = Entry(value: converted(saved.value))
+        payment = Entry(value: converted(payment.value))
+        // What's owed comes from the debt's own transactions, so it stays "unchanged" unless it's edited.
+        originalDebtAmount = originalDebtAmount.map(converted)
+        currency = code
+        convertedAmounts = true
+    }
+
+    /// The currency every amount is in. Tapping it lists every currency.
+    private var currencyToken: some View {
+        Button {
+            showingCurrencies = true
+        } label: {
+            HStack(spacing: 4) {
+                Text(currency)
+                    .font(.app(.body, weight: .semibold))
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.app(.caption, weight: .semibold))
+            }
+            .foregroundColor(Color.SubtitleText)
+            .padding(.vertical, 11)
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Currency") + Text(", ") + Text(currency))
+        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: Name page
@@ -1421,7 +1516,7 @@ struct SavingsEditorView: View {
 
     /// The monthly amount a goal with a deadline needs, or when a debt ends.
     var hint: String? {
-        let formatter = BudgetFormatter.current
+        let formatter = BudgetFormatter.current.inCurrency(currency)
 
         if isDebt {
             guard amount.value > 0, payment.value > 0 else { return nil }
@@ -1639,6 +1734,11 @@ struct SavingsEditorView: View {
 
         let saved: Account
 
+        // First, so what's owed is worked out in the currency it was typed in.
+        if let editing {
+            dataController.setCurrency(currency, of: .account(editing), convertingStoredAmounts: convertedAmounts)
+        }
+
         if isDebt {
             if let editing {
                 dataController.updateDebt(editing, name: name, symbol: symbol, owed: amount.value == originalDebtAmount ? nil : amount.value, yearlyRate: rate.value, payment: payment.value)
@@ -1654,6 +1754,10 @@ struct SavingsEditorView: View {
             } else {
                 saved = dataController.addGoal(named: name, symbol: symbol, target: amount.value, repeatsMonthly: timing == .everyMonth, deadline: date, alreadySaved: self.saved.value)
             }
+        }
+
+        if editing == nil {
+            dataController.setCurrency(currency, of: .account(saved))
         }
 
         let previousDay = SavingsReminders.day(for: saved)
@@ -1689,7 +1793,10 @@ struct AccountConversionSheet: View {
 
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dismiss) private var dismiss
-    let formatter = BudgetFormatter.current
+
+    var formatter: BudgetFormatter {
+        BudgetFormatter.current.inCurrency(of: conversion.account)
+    }
 
     var body: some View {
         ConfirmationSheet(title: title, message: message, systemImage: systemImage) {

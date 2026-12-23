@@ -571,11 +571,13 @@ final class NotificationScheduler {
 
     let dataController = DataController.shared
     let converter = dataController.currencyConverter
-    let formatter = BudgetFormatter.current
+    let mainFormatter = BudgetFormatter.current
     var added = 0
 
     for account in dataController.accounts(of: .goal) + dataController.accounts(of: .debt) {
       guard let day = days[account.key], (1 ... 28).contains(day) else { continue }
+      // Its amounts are in its own currency.
+      let formatter = mainFormatter.inCurrency(of: account)
 
       let content = UNMutableNotificationContent()
       content.sound = .default

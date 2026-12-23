@@ -123,7 +123,7 @@ class SettingsViewModelTest {
         val (viewModel, _) = device()
         viewModel.importBackup(file(""))
         assertEquals(Prompt.Notice("Couldn't Read File", "This file is empty."), viewModel.notice())
-        viewModel.importBackup(file("""{"version":4,"createdAt":0,"categories":[],"transactions":[],"budgets":[],"mainBudgets":[],"templates":[]}"""))
+        viewModel.importBackup(file("""{"version":5,"createdAt":0,"categories":[],"transactions":[],"budgets":[],"mainBudgets":[],"templates":[]}"""))
         assertEquals("This backup is from a newer version of Dime. Update Dime, then try again.", viewModel.notice().message)
         viewModel.importBackup(file(csv))
         assertEquals("This file isn't a Dime backup, or it's damaged.", viewModel.notice().message)

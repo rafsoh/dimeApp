@@ -411,6 +411,100 @@ struct AccountScope: Equatable, Hashable {
     }
 }
 
+// MARK: - Currencies
+
+/// An account's currency is the one its balance is kept and shown in, and the default for what's added to it. It
+/// doesn't label anything: each transaction names its own currency, and an account can hold several.
+///
+/// - Main is always in the main currency.
+/// - An account without a currency is in the main currency too, whatever that is: every account before 3.3, so
+///   migrating writes nothing.
+/// - A balance adds up what's in the account in its currency, each transaction at the rate on its own date, when the
+///   money moved. Totals across accounts, such as the net worth, then take each balance at the latest rate.
+///   Accounts in the main currency add up exactly as before.
+extension Account {
+    /// The account's currency, in upper case. `mainCurrency` for an account without one.
+    func currency(mainCurrency: String) -> String {
+        let stored = (currencyCode ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return stored.isEmpty ? mainCurrency.uppercased() : stored
+    }
+
+    /// Converts into this account's currency, with `converter`'s rates. Amounts without a currency are still in the
+    /// main currency.
+    func ledgerConverter(from converter: CurrencyConverter) -> CurrencyConverter {
+        converter.converting(into: currency(mainCurrency: converter.unlabelledCurrency))
+    }
+}
+
+extension AccountChoice {
+    /// Main's is always the main currency.
+    func currency(mainCurrency: String) -> String {
+        account?.currency(mainCurrency: mainCurrency) ?? mainCurrency.uppercased()
+    }
+}
+
+/// The accounts whose currency isn't the main currency, by `AccountChoice.key`. Empty for almost everyone, and then
+/// every total adds up as it always did.
+struct AccountCurrencies: Equatable {
+    var byKey: [String: String] = [:]
+
+    var isEmpty: Bool {
+        byKey.isEmpty
+    }
+
+    /// The currency of the account `key` names, or nil for one in the main currency.
+    func foreignCurrency(of key: String) -> String? {
+        byKey[key]
+    }
+
+    static func load(in context: NSManagedObjectContext, mainCurrency: String) -> AccountCurrencies {
+        let request: NSFetchRequest<Account> = Account.fetchRequest()
+        request.predicate = NSPredicate(format: "%K != nil", #keyPath(Account.currencyCode))
+        var currencies = AccountCurrencies()
+        let main = mainCurrency.uppercased()
+
+        for account in context.fetchReportingFailure(request) where !account.isDeleted {
+            let currency = account.currency(mainCurrency: main)
+            if currency != main {
+                currencies.byKey[account.key] = currency
+            }
+        }
+
+        return currencies
+    }
+}
+
+extension Sequence where Element == Transaction {
+    /// What these transactions add to the accounts they're in, together, in the converter's currency: each in its
+    /// account's currency at the rate on its date, then at the latest rate (see `CurrencyConverter.heldAmount`).
+    /// Expenses subtract. With every account in the main currency it's `total(using:signed: true)`, to the bit.
+    func heldTotal(using converter: CurrencyConverter, currencies: AccountCurrencies, now: Date = Date()) -> MoneyTotal {
+        guard !currencies.isEmpty else {
+            return total(using: converter, signed: true)
+        }
+
+        var total = MoneyTotal()
+
+        for transaction in self {
+            let entry = transaction.money
+            let value: Double
+            if let currency = currencies.foreignCurrency(of: AccountChoice(transaction.account).key) {
+                value = converter.heldAmount(of: entry, inAccountCurrency: currency, now: now, report: &total.report)
+            } else {
+                value = converter.amount(of: entry, report: &total.report)
+            }
+
+            if entry.income {
+                total.value += value
+            } else {
+                total.value -= value
+            }
+        }
+
+        return total
+    }
+}
+
 // MARK: - Transfers
 
 /// A transfer is two transactions sharing a `transferID`: an expense leaving one account and an income arriving

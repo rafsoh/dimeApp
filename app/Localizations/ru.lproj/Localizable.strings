@@ -403,6 +403,7 @@
 "Changes the currency of this transaction" = "Меняет валюту этой транзакции";
 "My transactions were actually in %@" = "Мои операции на самом деле были в %@";
 "Convert to %@" = "Пересчитать в %@";
+"Keep the Same Amounts" = "Оставить те же суммы";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "При смене метки суммы не меняются, а операции в %@ считаются операциями в %@. При пересчёте они остаются в %@ и показываются в %@ по курсу на каждый день. Бюджеты и шаблоны сохраняют свои суммы. Сначала Dime создаст резервную копию.";
 "Currency not changed" = "Валюта не изменена";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ещё завершает прошлую смену валюты. Попробуйте чуть позже.";

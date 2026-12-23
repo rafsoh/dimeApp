@@ -241,9 +241,13 @@ final class StoreMigrationTests: XCTestCase {
         earlierModels.first { $0.entitiesByName["Account"] != nil && $0.entitiesByName["Account"]?.attributesByName["symbol"] == nil }
     }
 
-    // Model 7 gave accounts an icon; model 8 made goals and debts kinds of account.
+    // Model 7 gave accounts an icon; model 8 made goals and debts kinds of account; model 9 gave accounts a currency.
     private var modelSeven: NSManagedObjectModel? {
         earlierModels.first { $0.entitiesByName["Account"]?.attributesByName["symbol"] != nil && $0.entitiesByName["Account"]?.attributesByName["kind"] == nil }
+    }
+
+    private var modelEight: NSManagedObjectModel? {
+        earlierModels.first { $0.entitiesByName["Account"]?.attributesByName["kind"] != nil && $0.entitiesByName["Account"]?.attributesByName["currencyCode"] == nil }
     }
 
     func testModelThreeOnlyAddsAnOptionalCurrencyToTransactions() throws {
@@ -284,8 +288,9 @@ final class StoreMigrationTests: XCTestCase {
 
     /// Models 6 to 8 add accounts and transfers. Older app versions keep syncing every field they know, a
     /// transaction they write has no account (so it's in Main), and nothing about accounts can ever delete a transaction.
-    func testCurrentModelOnlyAddsAccountsAndTransfers() throws {
+    func testModelEightOnlyAddsAccountsAndTransfers() throws {
         let previous = try XCTUnwrap(modelFive)
+        let currentModel = try XCTUnwrap(modelEight)
         let added: [String: Set<String>] = [
             "Transaction": ["account", "transferID", "splitID"],
             "TemplateTransaction": ["account"],
@@ -355,6 +360,7 @@ final class StoreMigrationTests: XCTestCase {
     /// optional with a default that leaves an account everyday, so older versions keep syncing what they know.
     func testModelEightOnlyAddsGoalsAndDebts() throws {
         let previous = try XCTUnwrap(modelSeven)
+        let currentModel = try XCTUnwrap(modelEight)
         XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys))
 
         let added: [String: Set<String>] = [
@@ -384,6 +390,42 @@ final class StoreMigrationTests: XCTestCase {
         XCTAssertEqual(account.attributesByName["kind"]?.defaultValue as? Int16, AccountKind.everyday.rawValue)
         XCTAssertEqual(account.attributesByName["startingBalance"]?.defaultValue as? Double, 0)
         XCTAssertEqual(account.attributesByName["repeatsMonthly"]?.defaultValue as? Bool, false)
+    }
+
+    /// Model 9 only gives accounts an optional currency, with no default: nil is the main currency, which is what
+    /// every account was in before. Older versions keep syncing every other field.
+    func testModelNineOnlyAddsAnOptionalCurrencyToAccounts() throws {
+        try assertOnlyAddsOptionalCurrency(from: XCTUnwrap(modelEight), to: currentModel, on: "Account")
+    }
+
+    /// A model 8 store's accounts come through with no currency, so they stay in the main currency, and keep the
+    /// rest of what they had.
+    func testModelEightStoreKeepsItsAccountsInTheMainCurrency() throws {
+        let model = try XCTUnwrap(modelEight)
+        let storeURL = directory.appendingPathComponent("eight", isDirectory: true).appendingPathComponent("Main.sqlite")
+        try FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        let context = try openStore(at: storeURL, model: model)
+        let account = NSEntityDescription.insertNewObject(forEntityName: "Account", into: context)
+        set(account, ["id": UUID(), "name": "Trip", "order": Int64(0), "kind": AccountKind.goal.rawValue, "targetAmount": 900.0, "startingBalance": 120.0])
+        let spend = NSEntityDescription.insertNewObject(forEntityName: "Transaction", into: context)
+        set(spend, ["id": UUID(), "amount": 20.0, "note": "Fee", "date": Date(timeIntervalSinceReferenceDate: 700_000_000), "income": false, "account": account, "currencyCode": "EUR"])
+        try context.save()
+        try close(context)
+
+        let migrated = try openStore(at: storeURL, model: currentModel)
+        defer { try? close(migrated) }
+
+        let accounts = try migrated.fetch(NSFetchRequest<NSManagedObject>(entityName: "Account"))
+        XCTAssertEqual(accounts.count, 1)
+        XCTAssertNil(accounts.first?.value(forKey: "currencyCode"))
+        XCTAssertEqual(accounts.first?.value(forKey: "kind") as? Int16, AccountKind.goal.rawValue)
+        XCTAssertEqual(accounts.first?.value(forKey: "targetAmount") as? Double, 900)
+        XCTAssertEqual(accounts.first?.value(forKey: "startingBalance") as? Double, 120)
+
+        let transactions = try migrated.fetch(NSFetchRequest<NSManagedObject>(entityName: "Transaction"))
+        XCTAssertEqual(transactions.count, 1)
+        XCTAssertEqual(transactions.first?.value(forKey: "currencyCode") as? String, "EUR")
     }
 
     /// A model 7 store's accounts stay everyday accounts with what's in them.

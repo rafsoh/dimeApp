@@ -19,8 +19,8 @@ import java.time.Instant
  * Field names and optionality must match the Swift Codable structs exactly.
  */
 
-/** 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes. */
-const val BACKUP_CURRENT_VERSION = 3
+/** 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes. 4 added Account.currencyCode. */
+const val BACKUP_CURRENT_VERSION = 4
 
 /** Apple's reference date, 2001-01-01T00:00:00Z, in Unix seconds. */
 private const val APPLE_REFERENCE_EPOCH_SECONDS = 978_307_200L
@@ -76,6 +76,8 @@ data class AccountRecord(
     val interestRate: Double? = null,
     val paymentAmount: Double? = null,
     val closedAt: AppleDate? = null,
+    /** Since version 4. Missing means the backup's main currency. */
+    val currencyCode: String? = null,
 )
 
 @Serializable

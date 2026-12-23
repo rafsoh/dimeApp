@@ -73,6 +73,7 @@ fun backupOf(data: Snapshot, mainCurrency: String, createdAt: Instant, zone: Zon
                 interestRate = it.interestRate.toDouble().takeUnless { rate -> rate == 0.0 },
                 paymentAmount = it.paymentAmount.toDouble().takeUnless { amount -> amount == 0.0 },
                 closedAt = it.closedAt,
+                currencyCode = it.currencyCode,
             )
         },
         mainAccountName = main?.name?.takeUnless { it == DEFAULT_MAIN_NAME },
@@ -116,6 +117,7 @@ fun restoreRows(file: BackupFile, existing: Snapshot, mainCurrency: String): Sna
             interestRate = decimal(record.interestRate ?: 0.0),
             paymentAmount = decimal(record.paymentAmount ?: 0.0),
             closedAt = record.closedAt,
+            currencyCode = (record.currencyCode ?: currency).takeUnless { it.equals(mainCurrency, ignoreCase = true) }?.uppercase(),
         ).also { added += it; accounts += it }
         accountIds[record.ref] = account.id
     }

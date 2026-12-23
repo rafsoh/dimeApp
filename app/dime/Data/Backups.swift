@@ -39,8 +39,9 @@ struct RestoreResult {
 }
 
 private struct BackupFile: Codable {
-    // 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes.
-    static let currentVersion = 3
+    // 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes. 4 added
+    // Account.currencyCode.
+    static let currentVersion = 4
 
     var version = BackupFile.currentVersion
     var createdAt: Date
@@ -76,6 +77,9 @@ private struct AccountRecord: Codable {
     var interestRate: Double?
     var paymentAmount: Double?
     var closedAt: Date?
+    /// The currency the account's balance is kept in. Missing from backups before version 4, and nil for an account
+    /// in the main currency, which is `BackupFile.mainCurrency`.
+    var currencyCode: String?
 }
 
 private struct CategoryRecord: Codable {
@@ -245,7 +249,7 @@ struct BackupStore {
                 TemplateRecord(id: $0.id, amount: $0.amount, income: $0.income, note: $0.note, order: $0.order, recurringCoefficient: $0.recurringCoefficient, recurringType: $0.recurringType, categoryRef: $0.category.map(Self.reference(for:)), currencyCode: $0.currencyCode, accountRef: $0.account?.key)
             },
             accounts: accounts.map {
-                AccountRecord(ref: $0.key, id: $0.id, name: $0.name, order: $0.order, dateCreated: $0.dateCreated, symbol: $0.symbol, kind: $0.kind, targetAmount: $0.targetAmount, targetDate: $0.targetDate, repeatsMonthly: $0.repeatsMonthly, startingBalance: $0.startingBalance, interestRate: $0.interestRate, paymentAmount: $0.paymentAmount, closedAt: $0.closedAt)
+                AccountRecord(ref: $0.key, id: $0.id, name: $0.name, order: $0.order, dateCreated: $0.dateCreated, symbol: $0.symbol, kind: $0.kind, targetAmount: $0.targetAmount, targetDate: $0.targetDate, repeatsMonthly: $0.repeatsMonthly, startingBalance: $0.startingBalance, interestRate: $0.interestRate, paymentAmount: $0.paymentAmount, closedAt: $0.closedAt, currencyCode: $0.currencyCode)
             },
             mainAccountName: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.nameKey),
             mainAccountSymbol: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.symbolKey)
@@ -337,6 +341,8 @@ struct BackupStore {
             account.interestRate = record.interestRate ?? 0
             account.paymentAmount = record.paymentAmount ?? 0
             account.closedAt = record.closedAt
+            // Like a transaction's: no currency meant the main currency of the device that wrote the backup.
+            account.currencyCode = record.currencyCode ?? file.mainCurrency
             // After the store's own accounts, in the backup's order.
             account.order = nextAccountOrder + record.order
             accountsByRef[record.ref] = account
@@ -623,7 +629,7 @@ extension BackupStore {
                 CategoryRecord(ref: reference(object), id: object.snapshotUUID("id"), name: object.snapshotString("name"), emoji: object.snapshotString("emoji"), colour: object.snapshotString("colour"), income: object.snapshotNumber("income")?.boolValue ?? false, order: object.snapshotNumber("order")?.int64Value ?? 0, dateCreated: object.snapshotDate("dateCreated"))
             },
             transactions: transactions.map { (object: NSManagedObject) -> TransactionRecord in
-                TransactionRecord(id: object.snapshotUUID("id"), note: object.snapshotString("note"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, date: object.snapshotDate("date"), day: object.snapshotDate("day"), month: object.snapshotDate("month"), income: object.snapshotNumber("income")?.boolValue ?? false, onceRecurring: object.snapshotNumber("onceRecurring")?.boolValue ?? false, recurringType: object.snapshotNumber("recurringType")?.int16Value ?? 0, recurringCoefficient: object.snapshotNumber("recurringCoefficient")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), currencyCode: object.snapshotString("currencyCode"), accountRef: object.snapshotRelated("account").map(reference), transferID: object.snapshotUUID("transferID"))
+                TransactionRecord(id: object.snapshotUUID("id"), note: object.snapshotString("note"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, date: object.snapshotDate("date"), day: object.snapshotDate("day"), month: object.snapshotDate("month"), income: object.snapshotNumber("income")?.boolValue ?? false, onceRecurring: object.snapshotNumber("onceRecurring")?.boolValue ?? false, recurringType: object.snapshotNumber("recurringType")?.int16Value ?? 0, recurringCoefficient: object.snapshotNumber("recurringCoefficient")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), currencyCode: object.snapshotString("currencyCode"), accountRef: object.snapshotRelated("account").map(reference), transferID: object.snapshotUUID("transferID"), splitID: object.snapshotUUID("splitID"))
             },
             budgets: budgets.map { (object: NSManagedObject) -> BudgetRecord in
                 BudgetRecord(id: object.snapshotUUID("id"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: object.snapshotDate("dateCreated"), green: object.snapshotNumber("green")?.boolValue ?? false, startDate: object.snapshotDate("startDate"), type: object.snapshotNumber("type")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), rolloverEnabled: object.snapshotNumber("rolloverEnabled")?.boolValue, rolloverAnchor: object.snapshotDate("rolloverAnchor"), rolloverBalance: object.snapshotNumber("rolloverBalance")?.doubleValue, accountScope: object.snapshotString("accountScope"))
@@ -635,7 +641,7 @@ extension BackupStore {
                 TemplateRecord(id: object.snapshotUUID("id"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, income: object.snapshotNumber("income")?.boolValue ?? false, note: object.snapshotString("note"), order: object.snapshotNumber("order")?.int16Value ?? 0, recurringCoefficient: object.snapshotNumber("recurringCoefficient")?.int16Value ?? 0, recurringType: object.snapshotNumber("recurringType")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), currencyCode: object.snapshotString("currencyCode"), accountRef: object.snapshotRelated("account").map(reference))
             },
             accounts: accounts.map { (object: NSManagedObject) -> AccountRecord in
-                AccountRecord(ref: reference(object), id: object.snapshotUUID("id"), name: object.snapshotString("name"), order: object.snapshotNumber("order")?.int64Value ?? 0, dateCreated: object.snapshotDate("dateCreated"), symbol: object.snapshotString("symbol"))
+                AccountRecord(ref: reference(object), id: object.snapshotUUID("id"), name: object.snapshotString("name"), order: object.snapshotNumber("order")?.int64Value ?? 0, dateCreated: object.snapshotDate("dateCreated"), symbol: object.snapshotString("symbol"), kind: object.snapshotNumber("kind")?.int16Value, targetAmount: object.snapshotNumber("targetAmount")?.doubleValue, targetDate: object.snapshotDate("targetDate"), repeatsMonthly: object.snapshotNumber("repeatsMonthly")?.boolValue, startingBalance: object.snapshotNumber("startingBalance")?.doubleValue, interestRate: object.snapshotNumber("interestRate")?.doubleValue, paymentAmount: object.snapshotNumber("paymentAmount")?.doubleValue, closedAt: object.snapshotDate("closedAt"), currencyCode: object.snapshotString("currencyCode"))
             },
             // Main's name and icon live in preferences, not in the store.
             mainAccountName: nil,

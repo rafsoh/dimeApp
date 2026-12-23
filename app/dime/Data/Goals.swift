@@ -13,8 +13,9 @@ import Foundation
 // MARK: - Balances
 
 extension Account {
-    /// What's in the account up to `date`: its starting balance plus what came in, minus what went out, in the main
-    /// currency. Positive is money set aside; below zero is money owed.
+    /// What's in the account up to `date`: its starting balance plus what came in, minus what went out, in the
+    /// account's currency (see `Account.currency(mainCurrency:)`). Positive is money set aside; below zero is money
+    /// owed. A goal's target and a debt's payment are in the same currency.
     func balance(using converter: CurrencyConverter, asOf date: Date = .now) -> MoneyTotal {
         recordedBalance(using: converter, asOf: date) ?? MoneyTotal()
     }
@@ -30,7 +31,7 @@ extension Account {
         ])
 
         do {
-            var total = try context.fetch(request).total(using: converter, signed: true)
+            var total = try context.fetch(request).total(using: ledgerConverter(from: converter), signed: true)
             total.value += startingBalance
             return total
         } catch {
@@ -39,7 +40,8 @@ extension Account {
         }
     }
 
-    /// What came in, less what went out, since the start of this month. A monthly goal's progress.
+    /// What came in, less what went out, since the start of this month, in the account's currency. A monthly goal's
+    /// progress.
     func netThisMonth(using converter: CurrencyConverter, now: Date = .now) -> Double {
         guard let context = managedObjectContext, !isDeleted else {
             return 0
@@ -55,7 +57,7 @@ extension Account {
             NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as CVarArg)
         ])
 
-        return ((try? context.fetch(request)) ?? []).total(using: converter, signed: true).value
+        return ((try? context.fetch(request)) ?? []).total(using: ledgerConverter(from: converter), signed: true).value
     }
 
     /// Where a goal stands today.
@@ -375,7 +377,7 @@ extension DataController {
 
     func canPricePayment(to debt: Account, currency: String, on date: Date) -> Bool {
         let converter = currencyConverter
-        return converter.convert(1, from: currency, on: date) != nil
+        return debt.ledgerConverter(from: converter).convert(1, from: currency, on: date) != nil
             && debt.recordedBalance(using: converter, asOf: date)?.report.isComplete == true
     }
 
@@ -393,11 +395,12 @@ extension DataController {
             return nil
         }
 
-        // What was owed before this payment, in the main currency like the interest logged.
+        // What was owed before this payment, in the debt's currency like the interest logged.
         let converter = converter ?? currencyConverter
+        let inDebt = debt.ledgerConverter(from: converter)
         guard let balance = debt.recordedBalance(using: converter, asOf: incoming.wrappedDate),
               balance.report.isComplete,
-              let paid = converter.convert(incoming.amount, from: incoming.currencyCode, on: incoming.wrappedDate)
+              let paid = inDebt.convert(incoming.amount, from: incoming.currencyCode, on: incoming.wrappedDate)
         else { return nil }
         let owed = -balance.value + paid
         let interest = min(DebtProjection.monthlyInterest(owed: owed, yearlyRate: debt.interestRate), paid)
@@ -406,7 +409,7 @@ extension DataController {
             return nil
         }
 
-        let charge = insertTransaction(note: String(localized: "Interest"), category: nil, income: false, amount: interest, currencyCode: converter.mainCurrency, account: debt, date: incoming.wrappedDate)
+        let charge = insertTransaction(note: String(localized: "Interest"), category: nil, income: false, amount: interest, currencyCode: inDebt.mainCurrency, account: debt, date: incoming.wrappedDate)
         charge.splitID = transferID
         autoCategoryQueue.keepUncategorised(charge)
         return charge

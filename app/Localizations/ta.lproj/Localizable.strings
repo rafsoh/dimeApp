@@ -402,6 +402,7 @@
 "Changes the currency of this transaction" = "இந்தப் பரிவர்த்தனையின் நாணயத்தை மாற்றும்";
 "My transactions were actually in %@" = "என் பரிவர்த்தனைகள் உண்மையில் %@ இல் இருந்தன";
 "Convert to %@" = "%@ ஆக மாற்று";
+"Keep the Same Amounts" = "அதே தொகைகளை வைத்திரு";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "மறுபெயரிட்டால் ஒவ்வொரு தொகையும் அப்படியே இருக்கும், உங்கள் %1$@ பரிவர்த்தனைகள் %2$@ ஆகக் கருதப்படும். மாற்றினால் அவை %3$@ இலேயே இருந்து, அந்தந்த நாளின் விகிதத்தில் %4$@ இல் காட்டப்படும். பட்ஜெட்கள், டெம்ப்ளேட்களின் தொகைகள் மாறாது. Dime முதலில் உங்கள் தரவைக் காப்புப்பிரதி எடுக்கும்.";
 "Currency not changed" = "நாணயம் மாற்றப்படவில்லை";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime இன்னும் உங்கள் முந்தைய நாணய மாற்றத்தை முடித்துக்கொண்டிருக்கிறது. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.";

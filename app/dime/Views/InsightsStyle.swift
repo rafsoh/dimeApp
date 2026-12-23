@@ -15,6 +15,11 @@ struct InsightsFormatter {
         return InsightsFormatter(layout: formatter.layout, showCents: formatter.showCents)
     }
 
+    /// The same, in a goal's or debt's own currency, for what's about it alone: its target, what's in it.
+    func inCurrency(of account: Account) -> InsightsFormatter {
+        InsightsFormatter(layout: CurrencyLayout.of(account.currency(mainCurrency: CurrencyConverter.currentMainCurrency())), showCents: showCents)
+    }
+
     func number(_ amount: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal

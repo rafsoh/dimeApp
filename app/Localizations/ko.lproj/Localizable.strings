@@ -401,6 +401,7 @@
 "Changes the currency of this transaction" = "이 거래의 통화를 변경합니다";
 "My transactions were actually in %@" = "사실 거래 통화는 %@였어요";
 "Convert to %@" = "%@(으)로 환산";
+"Keep the Same Amounts" = "금액 그대로 유지";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "통화 표시만 바꾸면 모든 금액은 그대로 두고 %@ 거래를 %@(으)로 취급합니다. 환산하면 거래는 %@(으)로 유지되며, 매일의 환율로 %@ 금액을 표시합니다. 예산과 템플릿의 금액은 바뀌지 않습니다. Dime이 먼저 데이터를 백업합니다.";
 "Currency not changed" = "통화가 변경되지 않음";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime이 이전 통화 변경을 아직 처리 중입니다. 잠시 후 다시 시도하세요.";
