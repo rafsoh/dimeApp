@@ -8,7 +8,11 @@
 import AppIntents
 import CoreData
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 // @available(iOS 16, *)
 // struct IncomeCategoryEntity: AppEntity, Identifiable {
@@ -490,8 +494,17 @@ struct AccountEntity: AppEntity, Identifiable {
 
     init(_ choice: AccountChoice) {
         id = choice.key
-        symbol = UIImage(systemName: choice.symbol) != nil ? choice.symbol : "wallet.pass"
+        symbol = Self.isSymbol(choice.symbol) ? choice.symbol : "wallet.pass"
         name = choice.name
+    }
+
+    /// Whether this system has an SF Symbol with that name. Older accounts can name a symbol it doesn't have.
+    private static func isSymbol(_ name: String) -> Bool {
+        #if canImport(UIKit)
+        return UIImage(systemName: name) != nil
+        #else
+        return NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil
+        #endif
     }
 }
 

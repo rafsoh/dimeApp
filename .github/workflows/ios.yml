@@ -306,3 +306,51 @@ jobs:
             xcodebuild-iphone.log
             UITestResults-iPhone.xcresult
           if-no-files-found: ignore
+
+  build-mac:
+    name: Build the Mac app
+    # The native Mac app (DimeMac target). Built unsigned, so this checks that it compiles, not its entitlements.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Build
+        run: |
+          status=0
+          xcodebuild build \
+            -project app/dime.xcodeproj \
+            -scheme DimeMac \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            -clonedSourcePackagesDirPath .spm \
+            CODE_SIGNING_ALLOWED=NO \
+            > xcodebuild-mac.log 2>&1 || status=$?
+          grep -E "error:|warning: .*DimeMac|\*\* BUILD" xcodebuild-mac.log || true
+          if [ "$status" -ne 0 ]; then tail -60 xcodebuild-mac.log; fi
+          exit "$status"
+
+      - name: Upload the build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-build-log
+          path: xcodebuild-mac.log
+          if-no-files-found: ignore
