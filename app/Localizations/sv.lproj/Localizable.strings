@@ -404,6 +404,7 @@
 "My transactions were actually in %@" = "Mina transaktioner var egentligen i %@";
 "Convert to %@" = "Räkna om till %@";
 "Keep the Same Amounts" = "Behåll samma belopp";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Huvudkontot och alla konton utan egen valuta använder din primära valuta. Summor för alla konton visas också i den.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Om du byter etikett behålls varje belopp som det är, och dina transaktioner i %@ behandlas som %@. Om du räknar om stannar de i %@ och visas i %@ med kursen för varje dag. Budgetar och mallar behåller sina belopp. Dime säkerhetskopierar dina data först.";
 "Currency not changed" = "Valutan ändrades inte";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime håller fortfarande på att slutföra ditt senaste valutabyte. Försök igen om en stund.";

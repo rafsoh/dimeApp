@@ -169,6 +169,7 @@ struct SettingsView: View {
   // `-settingsPage authentication` or `-settingsPage timeFrames` opens that page, for screenshots.
   @State private var debugAuthenticationPage = false
   @State private var debugTimeFramesPage = false
+  @State private var debugCurrencyPage = false
   #endif
 
   // iPad and the unfolded Duo: the list and a page side by side, like the log and a transaction.
@@ -266,6 +267,11 @@ struct SettingsView: View {
         } label: {
           EmptyView()
         }
+        NavigationLink(isActive: $debugCurrencyPage) {
+          SettingsCurrencyView()
+        } label: {
+          EmptyView()
+        }
       }
       .hidden()
     )
@@ -278,6 +284,8 @@ struct SettingsView: View {
             debugAuthenticationPage = true
           } else if page == "timeFrames" {
             debugTimeFramesPage = true
+          } else if page == "currency" {
+            debugCurrencyPage = true
           }
         }
       }

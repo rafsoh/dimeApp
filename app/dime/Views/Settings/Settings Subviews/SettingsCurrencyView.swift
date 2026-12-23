@@ -23,7 +23,11 @@ struct SettingsCurrencyView: View {
   @Namespace var animation
 
   var body: some View {
-    ScrollViewReader { value in
+    VStack(spacing: 0) {
+      SettingsSectionFooter("Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too.")
+        .padding(.top, -10)
+        .padding(.bottom, 14)
+
       VStack(spacing: 0) {
         ForEach(currencies, id: \.self) { currency in
           HStack(spacing: 10) {
@@ -66,11 +70,8 @@ struct SettingsCurrencyView: View {
         }
       }
       .settingsSectionBackground()
-      .onAppear {
-        value.scrollTo(currencyCode, anchor: .center)
-      }
     }
-    .modifier(SettingsSubviewModifier(title: "Primary Currency"))
+    .modifier(SettingsSubviewModifier(title: "Primary Currency", initialScrollTarget: currencyCode))
     .overlay {
       if changeManager.isWorking {
         ProgressView()

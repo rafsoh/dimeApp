@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "Moje transakcje były tak naprawdę w %@";
 "Convert to %@" = "Przelicz na %@";
 "Keep the Same Amounts" = "Zachowaj te same kwoty";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Konto główne i każde konto bez własnej waluty używają Twojej waluty podstawowej. Sumy ze wszystkich kont też są w niej pokazywane.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Zmiana etykiety zostawia każdą kwotę tak jak jest i traktuje twoje transakcje w %@ jako %@. Przeliczenie zostawia je w %@ i pokazuje w %@ po kursie z danego dnia. Budżety i szablony zachowują swoje kwoty. Dime najpierw robi kopię.";
 "Currency not changed" = "Waluta bez zmian";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime jeszcze kończy poprzednią zmianę waluty. Spróbuj za chwilę.";

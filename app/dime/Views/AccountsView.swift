@@ -1064,10 +1064,6 @@ struct AccountEditorSheet: View {
                 .hiddenInSideBar()
 
                 Spacer()
-
-                if picksCurrency {
-                    currencyToken
-                }
             }
             .frame(height: 44)
             .overlay {
@@ -1081,6 +1077,11 @@ struct AccountEditorSheet: View {
             Spacer(minLength: 16)
 
             HStack(spacing: 10) {
+                // Before the name, where the category editor has its colour.
+                if picksCurrency {
+                    currencyToken
+                }
+
                 NormalTextField(text: $name, placeholder: String(localized: "Account Name"), autofocus: true, focusRequest: nameFocusRequest, action: save)
                     .foregroundColor(Color.PrimaryText)
                     .padding(.horizontal, 18)
@@ -1144,7 +1145,8 @@ struct AccountEditorSheet: View {
         return dataController.currencyConverter.rate(from: previous, to: currencyCode.uppercased(), on: .now) != nil
     }
 
-    /// The currency the balance is shown in and new entries start in. Tapping it lists every currency.
+    /// The currency the balance is shown in and new entries start in, in a capsule before the name like the
+    /// category editor's colour. Tapping it lists every currency.
     private var currencyToken: some View {
         Button {
             showingCurrencies = true
@@ -1152,15 +1154,18 @@ struct AccountEditorSheet: View {
             HStack(spacing: 4) {
                 Text(currencyCode)
                     .font(.app(.body, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.app(.caption, weight: .semibold))
+                    .foregroundColor(Color.SubtitleText)
             }
-            .foregroundColor(Color.SubtitleText)
-            .padding(.vertical, 11)
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 16)
+            .frame(height: 50)
+            .glassField(in: Capsule(), isFocused: showingCurrencies)
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Currency") + Text(", ") + Text(currencyCode))
         .accessibilityAddTraits(.isButton)

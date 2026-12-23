@@ -404,6 +404,7 @@
 "My transactions were actually in %@" = "As minhas transações estavam mesmo em %@";
 "Convert to %@" = "Converter para %@";
 "Keep the Same Amounts" = "Manter os mesmos montantes";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "A conta principal e todas as contas sem moeda própria usam a sua moeda principal. Os totais de todas as contas também são apresentados nela.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Mudar a etiqueta mantém cada valor como está e passa a tratar as tuas transações em %@ como %@. Converter deixa-as em %@ e mostra-as em %@ à taxa de cada dia. Os orçamentos e os modelos conservam os valores. O Dime faz primeiro uma cópia dos teus dados.";
 "Currency not changed" = "A moeda não mudou";
 "Dime is still finishing your last currency change. Try again in a moment." = "O Dime ainda está a terminar a última mudança de moeda. Tenta outra vez daqui a pouco.";

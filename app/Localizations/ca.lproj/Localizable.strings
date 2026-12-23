@@ -404,6 +404,7 @@
 "My transactions were actually in %@" = "Les meves transaccions eren en %@";
 "Convert to %@" = "Converteix a %@";
 "Keep the Same Amounts" = "Mantén els mateixos imports";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "El compte principal i tots els comptes sense una moneda pròpia fan servir la teva moneda principal. Els totals de tots els comptes també s'hi mostren.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Si les reetiquetes, els imports es queden igual i les transaccions en %@ es tracten com a %@. Si les converteixes, es queden en %@ i es mostren en %@ amb el tipus de canvi de cada dia. Els pressupostos i les plantilles conserven els imports. Dime en fa una còpia abans.";
 "Currency not changed" = "No s'ha canviat la moneda";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime encara està acabant l'últim canvi de moneda. Torna-ho a provar d'aquí a un moment.";

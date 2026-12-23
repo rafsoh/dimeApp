@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "Giao dịch của tôi thực ra là %@";
 "Convert to %@" = "Quy đổi sang %@";
 "Keep the Same Amounts" = "Giữ nguyên số tiền";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Tài khoản chính và mọi tài khoản không có đơn vị tiền riêng đều dùng đơn vị tiền chính của bạn. Tổng của tất cả tài khoản cũng được hiển thị theo đơn vị này.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Đổi nhãn giữ nguyên mọi số tiền và coi các giao dịch %1$@ của bạn là %2$@. Quy đổi giữ chúng ở %3$@ và hiển thị bằng %4$@ theo tỷ giá từng ngày. Ngân sách và mẫu giữ nguyên số tiền. Dime sẽ sao lưu dữ liệu trước.";
 "Currency not changed" = "Chưa đổi tiền tệ";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime vẫn đang hoàn tất lần đổi tiền tệ trước. Hãy thử lại sau giây lát.";

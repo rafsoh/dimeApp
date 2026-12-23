@@ -402,6 +402,7 @@
 "My transactions were actually in %@" = "Tapahtumani olivatkin valuutassa %@";
 "Convert to %@" = "Muunna valuuttaan %@";
 "Keep the Same Amounts" = "Säilytä samat summat";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Pääasiallinen tili ja kaikki tilit, joilla ei ole omaa valuuttaa, käyttävät ensisijaista valuuttaasi. Myös tilien yhteissummat näytetään siinä.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Uudelleennimeäminen säilyttää summat ennallaan ja käsittelee %@-tapahtumasi %@-tapahtumina. Muuntaminen pitää ne valuutassa %@ ja näyttää ne valuutassa %@ kunkin päivän kurssilla. Budjetit ja mallit säilyttävät summansa. Dime varmuuskopioi tietosi ensin.";
 "Currency not changed" = "Valuuttaa ei vaihdettu";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime viimeistelee vielä edellistä valuutanvaihtoa. Yritä hetken päästä uudelleen.";

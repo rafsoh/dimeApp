@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "Tranzacțiile mele erau de fapt în %@";
 "Convert to %@" = "Convertește în %@";
 "Keep the Same Amounts" = "Păstrează aceleași sume";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Contul principal și fiecare cont fără monedă proprie folosesc moneda ta principală. Totalurile tuturor conturilor sunt afișate tot în ea.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Reetichetarea păstrează fiecare sumă așa cum e și tratează tranzacțiile tale în %@ ca %@. Conversia le lasă în %@ și le arată în %@ la cursul fiecărei zile. Bugetele și șabloanele își păstrează sumele. Dime face întâi o copie de rezervă.";
 "Currency not changed" = "Moneda nu s-a schimbat";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime încă termină ultima schimbare de monedă. Încearcă din nou într-o clipă.";

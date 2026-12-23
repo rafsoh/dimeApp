@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "A tranzakcióim valójában %@ pénzneműek voltak";
 "Convert to %@" = "Átváltás erre: %@";
 "Keep the Same Amounts" = "Összegek megtartása";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "A fő számla és minden saját pénznem nélküli számla az elsődleges pénznemet használja. A számlák összesítése is ebben jelenik meg.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Az átcímkézés minden összeget változatlanul hagy, és a(z) %@ tranzakcióidat %@ pénzneműnek veszi. Az átváltás %@ pénznemben hagyja őket, és a napi árfolyamon %@ pénznemben mutatja. A keretek és a sablonok megtartják az összegüket. A Dime előbb mentést készít.";
 "Currency not changed" = "A pénznem nem változott";
 "Dime is still finishing your last currency change. Try again in a moment." = "A Dime még végzi az előző pénznemváltást. Próbáld meg egy pillanat múlva.";
