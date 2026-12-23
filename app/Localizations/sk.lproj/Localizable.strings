@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "Moje transakcie boli v skutočnosti v %@";
 "Convert to %@" = "Prepočítať na %@";
 "Keep the Same Amounts" = "Ponechať rovnaké sumy";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Hlavný účet a každý účet bez vlastnej meny používajú vašu primárnu menu. Zobrazujú sa v nej aj súčty naprieč účtami.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Premenovanie ponechá každú sumu tak, ako je, a tvoje transakcie v %@ bude brať ako %@. Prepočet ich nechá v %@ a ukáže ich v %@ podľa kurzu z daného dňa. Rozpočty a šablóny si sumy nechajú. Dime si najprv zálohuje údaje.";
 "Currency not changed" = "Mena sa nezmenila";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ešte dokončuje poslednú zmenu meny. Skús to o chvíľu.";

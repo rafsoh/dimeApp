@@ -25,14 +25,26 @@ extension CGFloat {
 struct SettingsSubviewModifier: ViewModifier {
     let title: LocalizedStringKey
     var scrollable: Bool = true
+    /// The id of a row to start scrolled to, centred, such as the selected one in a long list.
+    var initialScrollTarget: String? = nil
 
     func body(content: Content) -> some View {
         Group {
             if scrollable {
-                ScrollView(showsIndicators: false) {
-                    insetContent(content)
+                // The reader has to hold the scroll view: one inside the page's content can't scroll the page.
+                ScrollViewReader { proxy in
+                    ScrollView(showsIndicators: false) {
+                        insetContent(content)
+                    }
+                    .tabBarClearance()
+                    .onAppear {
+                        guard let initialScrollTarget else { return }
+                        // After the first layout, or there's nothing to scroll to yet.
+                        DispatchQueue.main.async {
+                            proxy.scrollTo(initialScrollTarget, anchor: .center)
+                        }
+                    }
                 }
-                .tabBarClearance()
             } else {
                 insetContent(content)
                     .padding(.bottom, 20)

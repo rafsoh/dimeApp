@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "ನನ್ನ ವಹಿವಾಟುಗಳು ನಿಜವಾಗಿ %@ ನಲ್ಲಿದ್ದವು";
 "Convert to %@" = "%@ ಗೆ ಪರಿವರ್ತಿಸಿ";
 "Keep the Same Amounts" = "ಅದೇ ಮೊತ್ತಗಳನ್ನು ಇರಿಸಿ";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "ಮುಖ್ಯ ಖಾತೆ ಮತ್ತು ತಮ್ಮದೇ ಕರೆನ್ಸಿ ಇಲ್ಲದ ಪ್ರತಿಯೊಂದು ಖಾತೆಯೂ ನಿಮ್ಮ ಪ್ರಾಥಮಿಕ ಕರೆನ್ಸಿಯನ್ನು ಬಳಸುತ್ತವೆ. ಎಲ್ಲಾ ಖಾತೆಗಳ ಒಟ್ಟು ಮೊತ್ತವನ್ನೂ ಇದರಲ್ಲೇ ತೋರಿಸಲಾಗುತ್ತದೆ.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "ಮರುಲೇಬಲ್ ಮಾಡಿದರೆ ಪ್ರತಿ ಮೊತ್ತವೂ ಹಾಗೆಯೇ ಇರುತ್ತದೆ ಮತ್ತು ನಿಮ್ಮ %1$@ ವಹಿವಾಟುಗಳನ್ನು %2$@ ಎಂದು ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ. ಪರಿವರ್ತಿಸಿದರೆ ಅವು %3$@ ನಲ್ಲೇ ಇದ್ದು, ಆಯಾ ದಿನದ ದರದಲ್ಲಿ %4$@ ನಲ್ಲಿ ತೋರಿಸಲ್ಪಡುತ್ತವೆ. ಬಜೆಟ್‌ಗಳು ಮತ್ತು ಟೆಂಪ್ಲೇಟ್‌ಗಳ ಮೊತ್ತ ಬದಲಾಗುವುದಿಲ್ಲ. Dime ಮೊದಲು ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡುತ್ತದೆ.";
 "Currency not changed" = "ಕರೆನ್ಸಿ ಬದಲಾಗಿಲ್ಲ";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ಇನ್ನೂ ನಿಮ್ಮ ಹಿಂದಿನ ಕರೆನ್ಸಿ ಬದಲಾವಣೆಯನ್ನು ಮುಗಿಸುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";

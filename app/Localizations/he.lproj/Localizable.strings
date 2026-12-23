@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "העסקאות שלי היו בעצם ב-%@";
 "Convert to %@" = "המר ל-%@";
 "Keep the Same Amounts" = "השארת אותם סכומים";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "החשבון הראשי וכל חשבון ללא מטבע משלו משתמשים במטבע הראשי שלך. גם סכומים כוללים של כל החשבונות מוצגים בו.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "שינוי השם משאיר כל סכום כמו שהוא, ומתייחס לעסקאות שלך ב-%@ כאל %@. המרה משאירה אותן ב-%@ ומציגה אותן ב-%@ לפי השער של כל יום. תקציבים ותבניות נשארים עם הסכומים שלהם. Dime מגבה את הנתונים קודם.";
 "Currency not changed" = "המטבע לא השתנה";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime עדיין מסיים את שינוי המטבע הקודם. נסה שוב עוד רגע.";

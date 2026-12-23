@@ -404,6 +404,7 @@
 "My transactions were actually in %@" = "Transaksjonene mine var egentlig i %@";
 "Convert to %@" = "Konverter til %@";
 "Keep the Same Amounts" = "Behold de samme beløpene";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Hovedkontoen og alle kontoer uten egen valuta bruker hovedvalutaen din. Totaler på tvers av kontoer vises også i den.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Ommerking beholder hvert beløp som det er, og behandler %@-transaksjonene dine som %@. Konvertering beholder dem i %@ og viser dem i %@ med dagens kurs. Budsjetter og maler beholder beløpene sine. Dime sikkerhetskopierer dataene dine først.";
 "Currency not changed" = "Valutaen ble ikke endret";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime holder fortsatt på med forrige valutaendring. Prøv igjen om et øyeblikk.";

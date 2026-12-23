@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "माझे व्यवहार खरेतर %@ मध्ये होते";
 "Convert to %@" = "%@ मध्ये रूपांतरित करा";
 "Keep the Same Amounts" = "त्याच रकमा ठेवा";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "मुख्य खाते आणि स्वतःचे चलन नसलेली प्रत्येक खाती तुमचे प्राथमिक चलन वापरतात. सर्व खात्यांची एकूण रक्कमही त्यातच दाखवली जाते.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "रीलेबल केल्यावर प्रत्येक रक्कम तशीच राहते आणि तुमचे %1$@ व्यवहार %2$@ मानले जातात. रूपांतरित केल्यावर ते %3$@ मध्येच राहतात आणि त्या-त्या दिवसाच्या दराने %4$@ मध्ये दाखवले जातात. बजेट आणि टेम्पलेटच्या रकमा बदलत नाहीत. Dime आधी तुमच्या डेटाचा बॅकअप घेते.";
 "Currency not changed" = "चलन बदलले नाही";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime अजून तुमचा मागील चलन बदल पूर्ण करत आहे. थोड्या वेळाने पुन्हा प्रयत्न करा.";

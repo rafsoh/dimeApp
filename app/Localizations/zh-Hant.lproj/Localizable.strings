@@ -402,6 +402,7 @@
 "My transactions were actually in %@" = "我的交易其實是 %@";
 "Convert to %@" = "換算成 %@";
 "Keep the Same Amounts" = "保持金額不變";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "主帳戶以及所有未單獨設定貨幣的帳戶都使用你的主要貨幣。所有帳戶的合計也以它顯示。";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "重新標示會保留所有金額不變，並將你的 %@ 交易視為 %@。換算則會保留其 %@ 金額，並依每天的匯率以 %@ 顯示。預算和範本的金額維持不變。Dime 會先備份你的資料。";
 "Currency not changed" = "貨幣未更改";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime 仍在完成上次的貨幣更改，請稍後再試。";

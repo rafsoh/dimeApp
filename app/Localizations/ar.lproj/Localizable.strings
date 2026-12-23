@@ -404,6 +404,7 @@
 "My transactions were actually in %@" = "عملياتي كانت أصلًا بعملة %@";
 "Convert to %@" = "حوّل إلى %@";
 "Keep the Same Amounts" = "الإبقاء على المبالغ نفسها";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "يستخدم الحساب الرئيسي وكل حساب ليس له عملة خاصة به عملتك الأساسية. وتُعرض بها أيضًا المجاميع عبر الحسابات.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "إعادة التسمية تبقي كل مبلغ كما هو، وتعدّ عمليات %@ على أنها %@. التحويل يبقيها بعملة %@ ويعرضها بعملة %@ بسعر كل يوم. الميزانيات والقوالب تحتفظ بمبالغها. يأخذ Dime نسخة احتياطية أولًا.";
 "Currency not changed" = "لم تتغير العملة";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime ما زال يُنهي تغيير العملة السابق. حاول بعد لحظات.";

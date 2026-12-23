@@ -402,6 +402,7 @@
 "My transactions were actually in %@" = "実は取引は%@だった";
 "Convert to %@" = "%@に換算";
 "Keep the Same Amounts" = "金額はそのまま";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "メインと、独自の通貨を設定していないすべての口座は基本通貨を使います。口座全体の合計も基本通貨で表示されます。";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "通貨を付け替えると、金額はそのままで%1$@の取引が%2$@として扱われます。換算すると、取引は%3$@のまま、その日のレートで%4$@で表示されます。予算とテンプレートの金額は変わりません。Dimeは先にデータをバックアップします。";
 "Currency not changed" = "通貨は変更されていません";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dimeは前回の通貨変更をまだ処理中です。少ししてからもう一度お試しください。";

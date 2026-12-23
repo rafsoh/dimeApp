@@ -403,6 +403,7 @@
 "My transactions were actually in %@" = "Transaksi saya sebenarnya dalam %@";
 "Convert to %@" = "Tukar kepada %@";
 "Keep the Same Amounts" = "Kekalkan jumlah yang sama";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Akaun utama dan setiap akaun tanpa mata wang sendiri menggunakan mata wang utama anda. Jumlah semua akaun juga dipaparkan dalam mata wang ini.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Melabel semula mengekalkan setiap jumlah seperti asal dan menganggap transaksi %1$@ anda sebagai %2$@. Menukar mengekalkannya dalam %3$@ dan memaparkannya dalam %4$@ pada kadar setiap hari. Jumlah bajet dan templat tidak berubah. Dime menyandarkan data anda terlebih dahulu.";
 "Currency not changed" = "Mata wang tidak ditukar";
 "Dime is still finishing your last currency change. Try again in a moment." = "Dime masih menyelesaikan pertukaran mata wang terakhir anda. Cuba lagi sebentar nanti.";

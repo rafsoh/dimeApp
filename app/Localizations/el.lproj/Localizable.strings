@@ -404,6 +404,7 @@
 "My transactions were actually in %@" = "Οι συναλλαγές μου ήταν στην πραγματικότητα σε %@";
 "Convert to %@" = "Μετατροπή σε %@";
 "Keep the Same Amounts" = "Διατήρηση των ίδιων ποσών";
+"Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too." = "Ο κύριος λογαριασμός και κάθε λογαριασμός χωρίς δικό του νόμισμα χρησιμοποιούν το κύριο νόμισμά σας. Σε αυτό εμφανίζονται και τα σύνολα όλων των λογαριασμών.";
 "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first." = "Η μετονομασία κρατά κάθε ποσό ως έχει και θεωρεί τις συναλλαγές σου σε %@ ως %@. Η μετατροπή τις κρατά σε %@ και τις δείχνει σε %@ με την ισοτιμία της κάθε ημέρας. Οι προϋπολογισμοί και τα πρότυπα κρατούν τα ποσά τους. Το Dime κρατά πρώτα αντίγραφο.";
 "Currency not changed" = "Το νόμισμα δεν άλλαξε";
 "Dime is still finishing your last currency change. Try again in a moment." = "Το Dime τελειώνει ακόμα την προηγούμενη αλλαγή νομίσματος. Δοκίμασε ξανά σε λίγο.";
