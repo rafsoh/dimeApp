@@ -33,6 +33,8 @@ struct BudgetIntent: AppIntent {
         let dataController = DataController.shared
         // Without a store every total would read as zero.
         try await dataController.requireLoadedStore()
+        // Otherwise a budget whose period ended since the Budgets screen was last open counts several periods.
+        dataController.updateBudgetDates()
 
         var amount: Double = 0
         var report = ConversionReport()

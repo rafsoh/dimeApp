@@ -179,4 +179,57 @@ final class BudgetRolloverTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(dataController.rolloverCarryIn(for: budget, category: category, at: lastMonth)), 100, accuracy: 0.001)
         XCTAssertNil(dataController.rolloverCarryIn(for: budget, category: category, at: calendar.date(byAdding: .month, value: -1, to: anchor)!))
     }
+    // MARK: - Shortcuts
+
+    @available(iOS 16.4, *)
+    @MainActor
+    func testBudgetShortcutCountsOnlyTheCurrentPeriod() async throws {
+        let dataController = DataController.shared
+        let context = dataController.container.viewContext
+        var inserted: [NSManagedObject] = []
+        defer {
+            inserted.forEach(context.delete)
+            try? context.save()
+        }
+
+        let category = dime.Category(context: context)
+        category.id = UUID()
+        category.name = "Shortcut"
+        category.order = 97
+        inserted.append(category)
+
+        let today = calendar.startOfDay(for: Date.now)
+
+        // 15 a day against a daily budget of 20, with the stored period three days old.
+        for daysAgo in 0 ... 3 {
+            let day = calendar.date(byAdding: .day, value: -daysAgo, to: today)!
+            let transaction = Transaction(context: context)
+            transaction.id = UUID()
+            transaction.amount = 15
+            transaction.currencyCode = CurrencyConverter.mainCurrency(in: UserDefaults(suiteName: CurrencyConverter.appGroup))
+            transaction.income = false
+            transaction.date = day
+            transaction.day = day
+            transaction.month = calendar.date(from: calendar.dateComponents([.year, .month], from: day))
+            transaction.category = category
+            inserted.append(transaction)
+        }
+
+        let id = UUID()
+        let budget = Budget(context: context)
+        budget.id = id
+        budget.amount = 20
+        budget.type = 1
+        budget.startDate = calendar.date(byAdding: .day, value: -3, to: today)
+        budget.category = category
+        inserted.append(budget)
+        try context.save()
+
+        let intent = BudgetIntent()
+        intent.type = .category
+        intent.budget = BudgetEntity(id: id, name: "Shortcut", emoji: "")
+        let result = try await intent.perform()
+
+        XCTAssertEqual(try XCTUnwrap(result.value), 5, accuracy: 0.001)
+    }
 }
