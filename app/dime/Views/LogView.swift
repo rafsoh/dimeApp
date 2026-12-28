@@ -634,6 +634,30 @@ struct LogInsightsView: View {
         balances.total
     }
 
+    /// Under the net worth once there's a goal or a debt: what's in Main and the everyday accounts. Money put into
+    /// a goal or paid towards a debt comes out of this, while the net worth, which counts them too, stays the same.
+    var showsCashBalance: Bool {
+        showsBalances && balances.hasGoalsOrDebts
+    }
+
+    var cashBalance: some View {
+        let cash = balances.cash.value
+        let isNegative = cash <= -0.005
+        let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(cash), currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
+
+        return HStack(spacing: 5) {
+            Text("Cash balance")
+                .foregroundColor(Color.SubtitleText)
+
+            Text(amount)
+                .foregroundColor(isNegative ? Color.AlertRed : Color.PrimaryText)
+        }
+        .font(.app(.subheadline, weight: .medium))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .accessibilityElement(children: .combine)
+    }
+
     var netTotal: (value: Double, positive: Bool) {
         let total = summary.net.value
         return (abs(total), total >= 0)
@@ -776,6 +800,11 @@ struct LogInsightsView: View {
                     // Hidden rather than showing zero until the first totals arrive, and until a new mode's do.
                     .opacity(loadedKey?.balances == showsBalances ? 1 : 0)
 
+                if showsCashBalance {
+                    cashBalance
+                        .opacity(loadedKey?.balances == true ? 1 : 0)
+                }
+
                 ConversionNote(report: displayedReport)
             }
             .padding(7)
@@ -904,7 +933,7 @@ struct LogInsightsView: View {
 
     var widgetHeight: CGFloat {
         if showsBalances {
-            return showsAccountCards ? 290 : 225
+            return (showsAccountCards ? 290 : 225) + (showsCashBalance ? 22 : 0)
         }
         return lineGraph ? 295 : 225
     }

@@ -973,6 +973,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "اصرف بحد أقصى {amount} على {category} كل {period} مع {rollover}.";
 "ADD\nBUDGET" = "أضف\nميزانية";
 "Net worth" = "صافي الثروة";
+"Cash balance" = "الرصيد النقدي";
 "Balances" = "الأرصدة";
 
 // goals and debts

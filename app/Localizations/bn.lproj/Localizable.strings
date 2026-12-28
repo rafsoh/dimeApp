@@ -771,6 +771,7 @@
 "under" = "কম";
 "≈ %@ a day" = "দিনে ≈ %@";
 "Net worth" = "নিট সম্পদ";
+"Cash balance" = "নগদ ব্যালেন্স";
 "Balances" = "ব্যালেন্স";
 
 /* Added for 3.1.3. */

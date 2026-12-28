@@ -973,6 +973,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Cel mult {amount} pe {category} în fiecare {period} și {rollover}.";
 "ADD\nBUDGET" = "ADAUGĂ\nBUGET";
 "Net worth" = "Valoare netă";
+"Cash balance" = "Sold disponibil";
 "Balances" = "Solduri";
 
 // goals and debts

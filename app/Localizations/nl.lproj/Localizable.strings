@@ -769,6 +769,7 @@
 "under" = "te weinig";
 "≈ %@ a day" = "≈ %@ per dag";
 "Net worth" = "Nettovermogen";
+"Cash balance" = "Beschikbaar saldo";
 "Balances" = "Saldi";
 
 /* Added for 3.1.3. */

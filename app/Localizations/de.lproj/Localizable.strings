@@ -769,6 +769,7 @@
 "under" = "zu wenig";
 "≈ %@ a day" = "≈ %@ pro Tag";
 "Net worth" = "Nettovermögen";
+"Cash balance" = "Verfügbares Guthaben";
 "Balances" = "Salden";
 
 /* New strings */

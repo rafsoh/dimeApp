@@ -769,6 +769,7 @@
 "under" = "미만";
 "≈ %@ a day" = "하루 약 %@";
 "Net worth" = "순자산";
+"Cash balance" = "현금 잔액";
 "Balances" = "잔액";
 
 /* Added for 3.1.3. */

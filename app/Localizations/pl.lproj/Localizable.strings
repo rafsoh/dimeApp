@@ -972,6 +972,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Wydaj najwyżej {amount} na {category} w każdym {period} i {rollover}.";
 "ADD\nBUDGET" = "DODAJ\nBUDŻET";
 "Net worth" = "Wartość netto";
+"Cash balance" = "Dostępne środki";
 "Balances" = "Salda";
 
 // goals and debts

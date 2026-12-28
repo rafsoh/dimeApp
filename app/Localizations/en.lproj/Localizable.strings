@@ -890,6 +890,7 @@
 "under" = "under";
 "≈ %@ a day" = "≈ %@ a day";
 "Net worth" = "Net worth";
+"Cash balance" = "Cash balance";
 "Balances" = "Balances";
 
 /* Added for 3.1.3. The English value is the lookup key. */
