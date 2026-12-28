@@ -97,7 +97,6 @@ extension EnvironmentValues {
 struct LargeScreenSidebar: View {
     let style: LargeScreenLayout.Sidebar
     @Binding var currentTab: String
-    let addTransaction: () -> Void
 
     private struct Item: Identifiable {
         /// The tab's tag, which is also its image's name.
@@ -126,13 +125,10 @@ struct LargeScreenSidebar: View {
         : UIColor(red: 0xC7 / 255, green: 0xC7 / 255, blue: 0xCC / 255, alpha: 1) })
 
     var body: some View {
-        // One white surface with the page: no tint, no divider, no wordmark. New Transaction leads the column, level
-        // with each page's title row, and the sections follow, the selected one on the same soft grey as a selected
-        // row in the log.
+        // One white surface with the page: no tint, no divider, no wordmark, only the four sections, starting level
+        // with each page's title row. The selected one sits on the same soft grey as a selected row in the log.
+        // New Transaction floats over the page instead (FloatingAddButton), as in Things.
         VStack(alignment: isRail ? .center : .leading, spacing: 2) {
-            addButton
-                .padding(.bottom, 18)
-
             ForEach(items) { item in
                 tabButton(item)
             }
@@ -189,38 +185,30 @@ struct LargeScreenSidebar: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .hoverEffect(.highlight)
     }
+}
 
-    /// True black (white in dark mode), with its + in the sections' icon column.
-    private var addButton: some View {
+/// New Transaction on a wide screen with the app's own sidebar: a round button floating at the page's bottom trailing
+/// corner on every tab, true black (white in dark mode).
+struct FloatingAddButton: View {
+    let action: () -> Void
+
+    var body: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            addTransaction()
+            action()
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 22, height: 22)
-
-                if !isRail {
-                    Text("New Transaction")
-                        .font(.app(size: 16, weight: .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-
-                    Spacer(minLength: 0)
-                }
-            }
-            .foregroundColor(Color.PrimaryBackground)
-            .padding(.horizontal, isRail ? 0 : 12)
-            .frame(width: isRail ? 52 : nil, height: isRail ? 52 : 44)
-            .frame(maxWidth: isRail ? nil : CGFloat.infinity, alignment: .leading)
-            .background(Color.PrimaryText, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundColor(Color.PrimaryBackground)
+                .frame(width: 56, height: 56)
+                .background(Color.PrimaryText, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 9, x: 0, y: 6)
+                .contentShape(Circle())
         }
-        .buttonStyle(BouncyButton(duration: 0.2, scale: 0.96))
+        .buttonStyle(BouncyButton(duration: 0.2, scale: 0.92))
         .keyboardShortcut("n", modifiers: .command)
         .accessibilityLabel(Text("New Transaction"))
-        .hoverEffect(.highlight)
+        .hoverEffect(.lift)
     }
 }
 

@@ -243,7 +243,7 @@ struct HomeView: View {
         ZStack(alignment: .bottom) {
             HStack(spacing: 0) {
                 if let sidebar = largeScreen.sidebar {
-                    LargeScreenSidebar(style: sidebar, currentTab: $currentTab, addTransaction: startNewTransaction)
+                    LargeScreenSidebar(style: sidebar, currentTab: $currentTab)
                         .id(appFont)
                 }
 
@@ -266,6 +266,13 @@ struct HomeView: View {
                         .onAppear { windowWidth = width }
                         .onChange(of: width) { windowWidth = $0 }
                 }
+            }
+
+            if largeScreen.sidebar != nil && !showsReceiptCamera {
+                FloatingAddButton(action: startNewTransaction)
+                    .id(appFont)
+                    .padding(28)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
 
             if !usesVerticalBar && largeScreen.sidebar == nil {
