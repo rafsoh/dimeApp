@@ -1176,3 +1176,18 @@
 "Income each year" = "ہر سال کی آمدنی";
 "Transfers each year" = "ہر سال کی منتقلیاں";
 "Select a transaction" = "ایک لین دین منتخب کریں";
+
+/* Balance adjustments */
+"Balance adjustment" = "بیلنس ایڈجسٹمنٹ";
+"Adjust Balance" = "بیلنس ایڈجسٹ کریں";
+"Edit Adjustment" = "ایڈجسٹمنٹ میں ترمیم کریں";
+"Current balance: %@" = "موجودہ بیلنس: %@";
+"Adjustment: %@" = "ایڈجسٹمنٹ: %@";
+"Only updates the balance, never spending, income or budgets" = "صرف بیلنس اپ ڈیٹ کرتا ہے، کبھی خرچ، آمدنی یا بجٹ میں شمار نہیں ہوتا";
+"No change, balance already matches" = "کوئی تبدیلی نہیں، بیلنس پہلے ہی میل کھاتا ہے";
+"Type the balance you see in your bank or wallet" = "اپنے بینک یا بٹوے میں نظر آنے والا بیلنس لکھیں";
+"Delete Adjustment?" = "ایڈجسٹمنٹ حذف کریں؟";
+"The balance goes back to what it was without it. This action cannot be undone." = "بیلنس اس کے بغیر جیسا تھا ویسا ہو جائے گا۔ یہ عمل واپس نہیں ہو سکتا۔";
+"Balance Already Matches" = "بیلنس پہلے ہی میل کھاتا ہے";
+"Negative Amount" = "منفی رقم";
+"Filter Log" = "لاگ فلٹر کریں";

@@ -1179,3 +1179,18 @@
 "Income each year" = "Venit pe an";
 "Transfers each year" = "Transferuri pe an";
 "Select a transaction" = "Alege o tranzacție";
+
+/* Balance adjustments */
+"Balance adjustment" = "Ajustare de sold";
+"Adjust Balance" = "Ajustează soldul";
+"Edit Adjustment" = "Editează ajustarea";
+"Current balance: %@" = "Sold curent: %@";
+"Adjustment: %@" = "Ajustare: %@";
+"Only updates the balance, never spending, income or budgets" = "Actualizează doar soldul, niciodată cheltuielile, veniturile sau bugetele";
+"No change, balance already matches" = "Nicio modificare, soldul se potrivește deja";
+"Type the balance you see in your bank or wallet" = "Scrie soldul pe care îl vezi la bancă sau în portofel";
+"Delete Adjustment?" = "Ștergi ajustarea?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Soldul revine la cât era fără ea. Această acțiune nu poate fi anulată.";
+"Balance Already Matches" = "Soldul se potrivește deja";
+"Negative Amount" = "Sumă negativă";
+"Filter Log" = "Filtrează jurnalul";

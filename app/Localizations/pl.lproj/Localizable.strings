@@ -1178,3 +1178,18 @@
 "Income each year" = "Przychody rocznie";
 "Transfers each year" = "Przelewy rocznie";
 "Select a transaction" = "Wybierz transakcję";
+
+/* Balance adjustments */
+"Balance adjustment" = "Korekta salda";
+"Adjust Balance" = "Skoryguj saldo";
+"Edit Adjustment" = "Edytuj korektę";
+"Current balance: %@" = "Bieżące saldo: %@";
+"Adjustment: %@" = "Korekta: %@";
+"Only updates the balance, never spending, income or budgets" = "Zmienia tylko saldo, nigdy wydatki, przychody ani budżety";
+"No change, balance already matches" = "Bez zmian, saldo już się zgadza";
+"Type the balance you see in your bank or wallet" = "Wpisz saldo, które widzisz w banku lub portfelu";
+"Delete Adjustment?" = "Usunąć korektę?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Saldo wróci do wartości sprzed korekty. Tej czynności nie można cofnąć.";
+"Balance Already Matches" = "Saldo już się zgadza";
+"Negative Amount" = "Kwota ujemna";
+"Filter Log" = "Filtruj wpisy";

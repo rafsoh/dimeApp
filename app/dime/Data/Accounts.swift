@@ -571,7 +571,7 @@ extension Transaction {
     /// Where a transfer's money comes from and goes to. Nil when this isn't a transfer.
     /// A leg whose other half hasn't synced yet still names its own side.
     var transferAccounts: (from: AccountChoice?, to: AccountChoice?)? {
-        guard isTransfer else {
+        guard isTransferBetweenAccounts else {
             return nil
         }
 
@@ -589,7 +589,7 @@ extension Transaction {
     /// every transaction since `transferID` has no index, and a list of transfers held the main thread for seconds
     /// (DIME-IOS-88). On the main thread it now looks the leg up in `TransferLegIndex`, built once per change.
     var transferTitle: String? {
-        guard isTransfer else {
+        guard isTransferBetweenAccounts else {
             return nil
         }
 
@@ -667,6 +667,63 @@ final class TransferLegIndex {
 
         legs = built
         return built
+    }
+}
+
+// MARK: - Balance adjustments
+
+/// A balance adjustment brings an account in Dime back in line with the real one: the difference between the balance
+/// someone typed and the one Dime had, logged on a date like any transaction.
+///
+/// It's one transaction whose `transferID` is its own `id`. Having a `transferID` leaves it out of spending, income,
+/// budgets and insights everywhere transfers are left out (`TransferPredicate`, `isTransfer`), while balances and the
+/// net worth count it like any other money in or out of the account. No other transaction can match it: a transfer's
+/// two legs share an ID that's neither of theirs. Devices on versions before 3.2.5 see it as a transfer whose other leg
+/// hasn't synced, so it still only moves the balance there, and the store needs no new attribute.
+enum BalanceAdjustmentPredicate {
+    /// Only balance adjustments.
+    static var only: NSPredicate {
+        NSPredicate(format: "%K != nil AND %K == %K", #keyPath(Transaction.transferID), #keyPath(Transaction.transferID), "id")
+    }
+
+    /// Everything but balance adjustments, for the lists that show only spending, income and transfers.
+    static var excluded: NSPredicate {
+        NSCompoundPredicate(notPredicateWithSubpredicate: only)
+    }
+
+    /// Adds `excluded` to a predicate.
+    static func excluding(_ predicate: NSPredicate?) -> NSPredicate {
+        guard let predicate else {
+            return excluded
+        }
+        return NSCompoundPredicate(andPredicateWithSubpredicates: [predicate, excluded])
+    }
+}
+
+extension AccountChoice {
+    /// Main and everyday accounts can have their balance adjusted. Goals and debts keep their own starting amounts.
+    var adjustsBalance: Bool {
+        (account?.accountKind ?? .everyday) == .everyday
+    }
+}
+
+extension Transaction {
+    /// See `BalanceAdjustmentPredicate`. `isTransfer` is true for it too, so it's never counted as spending or income.
+    var isBalanceAdjustment: Bool {
+        guard let transferID else {
+            return false
+        }
+        return transferID == id
+    }
+
+    /// Money moved between two accounts: a transfer that isn't a balance adjustment.
+    var isTransferBetweenAccounts: Bool {
+        isTransfer && !isBalanceAdjustment
+    }
+
+    /// The adjustment with its sign: positive when it raised the balance.
+    var signedAdjustment: Double {
+        income ? amount : -amount
     }
 }
 

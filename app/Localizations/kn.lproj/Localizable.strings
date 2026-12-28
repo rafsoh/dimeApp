@@ -1176,3 +1176,18 @@
 "Income each year" = "ಪ್ರತಿ ವರ್ಷದ ಆದಾಯ";
 "Transfers each year" = "ಪ್ರತಿ ವರ್ಷದ ವರ್ಗಾವಣೆಗಳು";
 "Select a transaction" = "ಒಂದು ವಹಿವಾಟನ್ನು ಆಯ್ಕೆಮಾಡಿ";
+
+/* Balance adjustments */
+"Balance adjustment" = "ಬ್ಯಾಲೆನ್ಸ್ ಹೊಂದಾಣಿಕೆ";
+"Adjust Balance" = "ಬ್ಯಾಲೆನ್ಸ್ ಹೊಂದಿಸಿ";
+"Edit Adjustment" = "ಹೊಂದಾಣಿಕೆ ಎಡಿಟ್ ಮಾಡಿ";
+"Current balance: %@" = "ಪ್ರಸ್ತುತ ಬ್ಯಾಲೆನ್ಸ್: %@";
+"Adjustment: %@" = "ಹೊಂದಾಣಿಕೆ: %@";
+"Only updates the balance, never spending, income or budgets" = "ಬ್ಯಾಲೆನ್ಸ್ ಮಾತ್ರ ಅಪ್‌ಡೇಟ್ ಮಾಡುತ್ತದೆ, ಖರ್ಚು, ಆದಾಯ ಅಥವಾ ಬಜೆಟ್‌ಗಳಲ್ಲಿ ಎಂದಿಗೂ ಎಣಿಸುವುದಿಲ್ಲ";
+"No change, balance already matches" = "ಯಾವುದೇ ಬದಲಾವಣೆ ಇಲ್ಲ, ಬ್ಯಾಲೆನ್ಸ್ ಈಗಾಗಲೇ ಹೊಂದಿಕೆಯಾಗಿದೆ";
+"Type the balance you see in your bank or wallet" = "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಅಥವಾ ವ್ಯಾಲೆಟ್‌ನಲ್ಲಿ ಕಾಣುವ ಬ್ಯಾಲೆನ್ಸ್ ಟೈಪ್ ಮಾಡಿ";
+"Delete Adjustment?" = "ಹೊಂದಾಣಿಕೆ ಅಳಿಸಬೇಕೇ?";
+"The balance goes back to what it was without it. This action cannot be undone." = "ಬ್ಯಾಲೆನ್ಸ್ ಇದಿಲ್ಲದೆ ಇದ್ದಂತೆ ಹಿಂತಿರುಗುತ್ತದೆ. ಈ ಕ್ರಿಯೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.";
+"Balance Already Matches" = "ಬ್ಯಾಲೆನ್ಸ್ ಈಗಾಗಲೇ ಹೊಂದಿಕೆಯಾಗಿದೆ";
+"Negative Amount" = "ಋಣಾತ್ಮಕ ಮೊತ್ತ";
+"Filter Log" = "ಲಾಗ್ ಫಿಲ್ಟರ್ ಮಾಡಿ";

@@ -349,7 +349,7 @@ struct TransactionDetailPage: View {
             amount = CachedFormatter.currency(currency, maximumFractionDigits: showCents ? 2 : 0).string(from: NSNumber(value: transaction.amount)) ?? "$0"
         }
 
-        if transaction.isTransfer {
+        if transaction.isTransferBetweenAccounts {
             return amount
         }
         return (transaction.income ? "+" : "-") + amount

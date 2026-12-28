@@ -378,6 +378,8 @@ struct NumberPadTextView: View {
     var fractionDigits: Int = 2
     /// Nil shows the main currency.
     var currencyCode: String?
+    /// Puts a minus sign in front, for a balance below zero.
+    var isNegative = false
     /// The sum while the calculator's operators are showing, shown in place of the amount.
     var expression: Binding<CalculatorExpression>? = nil
     /// The calculator button left of the amount, when the Calculator setting is on.
@@ -436,6 +438,12 @@ struct NumberPadTextView: View {
         let layout = currencyLayout
 
         HStack(alignment: .lastTextBaseline, spacing: 0) {
+            if isNegative {
+                Text(verbatim: "−")
+                    .font(.app(size: largerFontSize, weight: .regular))
+                    .foregroundColor(Color.PrimaryText)
+            }
+
             if layout.symbolLeads {
                 currencySymbolView(layout.prefix)
                 amountView
