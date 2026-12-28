@@ -122,6 +122,8 @@ struct LogView: View {
     }
 
     @State private var entryKind: EntryKind = .expense
+    /// The account whose balance is being adjusted from the account filter.
+    @State private var adjustingAccount: AccountChoice?
 
     @Binding var launchSearch: Bool
 
@@ -141,6 +143,7 @@ struct LogView: View {
                     LogListContent(filter: filter, category: categoryFilter, account: accountFilter, dateFilter: dateFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
+                        .environment(\.filterLogToAccount, filterLog(to:))
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
                 }
                 .tabBarClearance()
@@ -223,6 +226,14 @@ struct LogView: View {
                     accountFilter = .account(account)
                     filter = .account
                 }
+                // `-adjustBalance main|<name>` opens the balance adjustment sheet for Main or that account, for screenshots.
+                if let index = arguments.firstIndex(of: "-adjustBalance"), index + 1 < arguments.count {
+                    let name = arguments[index + 1]
+                    let choice = name == "main" ? AccountChoice.main : accounts.first(where: { $0.wrappedName == name }).map(AccountChoice.account)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        adjustingAccount = choice
+                    }
+                }
                 // `-logDateFrame <frame>` opens the log filtered to the latest day, week, month or year.
                 if let index = arguments.firstIndex(of: "-logDateFrame"), index + 1 < arguments.count,
                    let frame = ChartTimeFrame(rawValue: arguments[index + 1]), ChartTimeFrame.logOptions.contains(frame) {
@@ -234,6 +245,17 @@ struct LogView: View {
             .onChange(of: incomeTracking) { _ in
                 resetIncomeFilterIfNeeded()
             }
+            .diagnosedSheet("logAdjustBalance", item: $adjustingAccount) { account in
+                BalanceAdjustmentView(account: account)
+            }
+        }
+    }
+
+    /// Shows only `account`'s logs, as picking it in the account filter does.
+    func filterLog(to account: AccountChoice) {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            accountFilter = account
+            filter = .account
         }
     }
 
@@ -370,7 +392,16 @@ struct LogView: View {
         case .category:
             CategoryStepperView(categoryFilter: $categoryFilter)
         case .account:
-            AccountFilterView(account: $accountFilter)
+            HStack(spacing: 8) {
+                AccountFilterView(account: $accountFilter)
+
+                // Reconciles the account while its ledger is showing.
+                if accountFilter.adjustsBalance {
+                    GlassIconButton(systemName: BalanceAdjustmentView.symbol, accessibilityLabel: "Adjust Balance") {
+                        adjustingAccount = accountFilter
+                    }
+                }
+            }
         case .date:
             Group {
                 if let type = dateFrame.periodType {
@@ -917,26 +948,72 @@ private struct AccountBalanceCards: View {
     private let spacing: CGFloat = 8
     private let margin: CGFloat = 16
 
-    var body: some View {
-        if #available(iOS 16.0, *) {
-            // The first that fits: all the cards side by side, centred, or else a row to scroll.
-            ViewThatFits(in: .horizontal) {
-                cards
-                    .padding(.horizontal, margin)
+    @Environment(\.filterLogToAccount) private var filterLogToAccount
+    @State private var adjusting: AccountChoice?
+    @State private var editing: AccountEditorSheet.Target?
 
+    var body: some View {
+        Group {
+            if #available(iOS 16.0, *) {
+                // The first that fits: all the cards side by side, centred, or else a row to scroll.
+                ViewThatFits(in: .horizontal) {
+                    cards
+                        .padding(.horizontal, margin)
+
+                    scrollingCards
+                }
+            } else {
                 scrollingCards
             }
-        } else {
-            scrollingCards
+        }
+        .diagnosedSheet("balanceCardAdjust", item: $adjusting) { choice in
+            BalanceAdjustmentView(account: choice)
+        }
+        .diagnosedSheet("balanceCardEditAccount", item: $editing) { target in
+            AccountEditorSheet(target: target)
+                .environmentObject(DataController.shared)
         }
     }
 
     private var cards: some View {
         HStack(spacing: spacing) {
             ForEach(choices) { choice in
-                card(for: choice)
+                cardMenu(for: choice)
             }
         }
+    }
+
+    /// Tapping a card offers to adjust its balance first, then to show only its logs or edit it. Goals and debts
+    /// keep their own starting amounts and editor, so theirs only filters.
+    private func cardMenu(for choice: AccountChoice) -> some View {
+        Menu {
+            if choice.adjustsBalance {
+                Button {
+                    adjusting = choice
+                } label: {
+                    Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
+                }
+            }
+
+            if let filterLogToAccount {
+                Button {
+                    filterLogToAccount(choice)
+                } label: {
+                    Label("Filter Log", systemImage: AccountSymbol.outline)
+                }
+            }
+
+            if choice.adjustsBalance {
+                Button {
+                    editing = .edit(choice)
+                } label: {
+                    Label("Edit Account", systemImage: "pencil")
+                }
+            }
+        } label: {
+            card(for: choice)
+        }
+        .tint(Color.PrimaryText)
     }
 
     private var scrollingCards: some View {
@@ -1054,6 +1131,10 @@ struct FilteredSearchView: View {
         // Main has no account object, so its name matches transactions without one.
         if MainAccount.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
             parts.append(NSPredicate(format: "%K == nil", #keyPath(Transaction.account)))
+        }
+        // Balance adjustments are titled "Balance adjustment", which isn't stored.
+        if String(localized: "Balance adjustment").range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+            parts.append(BalanceAdjustmentPredicate.only)
         }
         if let amount = TransactionAmountSearch.value(in: query) {
             // Stored amounts are binary doubles, so match to the cent rather than exactly.
@@ -1840,7 +1921,16 @@ struct SingleTransactionView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if isNeutralTransfer {
+                if transaction.isBalanceAdjustment {
+                    // Always signed, never green: it corrects the balance and is neither spending nor income.
+                    amountWithConversion(Text((transaction.income ? "+" : "-") + transactionAmountString)
+                        .font(.app(.title3, weight: .medium))
+                        .foregroundColor(Color.SubtitleText))
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                } else if isNeutralTransfer {
                     amountWithConversion(Text(transactionAmountString)
                         .font(.app(.title3, weight: .medium))
                         .foregroundColor(future ? Color.SubtitleText : Color.PrimaryText))
@@ -2062,7 +2152,11 @@ struct SingleTransactionView: View {
                 base = dateFormatter(date: transaction.nextTransactionDate)
             }
         } else if swapTimeLabel {
-            base = transaction.isTransfer ? String(localized: "Transfer") : transaction.wrappedCategoryName
+            if transaction.isBalanceAdjustment {
+                base = String(localized: "Balance adjustment")
+            } else {
+                base = transaction.isTransfer ? String(localized: "Transfer") : transaction.wrappedCategoryName
+            }
         } else {
             base = CachedFormatter.date(template: "jmm").string(from: transaction.wrappedDate)
         }
@@ -2072,6 +2166,16 @@ struct SingleTransactionView: View {
 
     /// Where the transaction is, when that isn't already clear from the list or the title.
     var accountSuffix: String {
+        if transaction.isBalanceAdjustment {
+            // Titled "Balance adjustment" unless it has a note, which then comes first.
+            let hasNote = !transaction.wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            var suffix = hasNote && !swapTimeLabel ? " · " + String(localized: "Balance adjustment") : ""
+            if showsAccountNames, logAccount == nil {
+                suffix += " · " + transaction.accountName
+            }
+            return suffix
+        }
+
         if transaction.isTransfer {
             // A transfer without a note is already titled with its accounts.
             let hasNote = !transaction.wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -2138,9 +2242,13 @@ struct EmojiLogView: View {
         self.huge = huge
     }
 
-    /// The transaction's category, or a grey arrow when it has none. Transfers have two arrows.
+    /// The transaction's category, or a grey arrow when it has none. Transfers have two arrows, and balance
+    /// adjustments plus and minus.
     init(transaction: Transaction, future: Bool, huge: Bool = false) {
-        if transaction.isTransfer {
+        if transaction.isBalanceAdjustment {
+            self.init(emoji: "", colour: Uncategorised.colour, future: future, huge: huge)
+            symbol = BalanceAdjustmentView.symbol
+        } else if transaction.isTransfer {
             self.init(emoji: "", colour: Uncategorised.colour, future: future, huge: huge)
             symbol = "arrow.left.arrow.right"
         } else {
@@ -2280,7 +2388,8 @@ struct FilteredTypeView: View {
         let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as NSDate)
         if entryKind == .transfer {
             let transferPredicate = NSPredicate(format: "%K != nil", #keyPath(Transaction.transferID))
-            return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, transferPredicate])
+            // A balance adjustment moves no money between accounts.
+            return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, transferPredicate, BalanceAdjustmentPredicate.excluded])
         }
 
         let incomePredicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.income), NSNumber(value: entryKind == .income))
@@ -2410,6 +2519,10 @@ private struct ShowsAccountNamesKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct FilterLogToAccountKey: EnvironmentKey {
+    static let defaultValue: ((AccountChoice) -> Void)? = nil
+}
+
 extension EnvironmentValues {
     /// The account a list is showing, or nil for a list that spans every account.
     var logAccount: AccountChoice? {
@@ -2421,6 +2534,12 @@ extension EnvironmentValues {
     var showsAccountNames: Bool {
         get { self[ShowsAccountNamesKey.self] }
         set { self[ShowsAccountNamesKey.self] = newValue }
+    }
+
+    /// Filters the log to one account, from its balance card. Nil outside the log.
+    var filterLogToAccount: ((AccountChoice) -> Void)? {
+        get { self[FilterLogToAccountKey.self] }
+        set { self[FilterLogToAccountKey.self] = newValue }
     }
 }
 

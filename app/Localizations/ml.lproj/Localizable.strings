@@ -1176,3 +1176,18 @@
 "Income each year" = "ഓരോ വർഷത്തെയും വരുമാനം";
 "Transfers each year" = "ഓരോ വർഷത്തെയും ട്രാൻസ്ഫറുകൾ";
 "Select a transaction" = "ഒരു ഇടപാട് തിരഞ്ഞെടുക്കുക";
+
+/* Balance adjustments */
+"Balance adjustment" = "ബാലൻസ് ക്രമീകരണം";
+"Adjust Balance" = "ബാലൻസ് ക്രമീകരിക്കുക";
+"Edit Adjustment" = "ക്രമീകരണം എഡിറ്റ് ചെയ്യുക";
+"Current balance: %@" = "നിലവിലെ ബാലൻസ്: %@";
+"Adjustment: %@" = "ക്രമീകരണം: %@";
+"Only updates the balance, never spending, income or budgets" = "ബാലൻസ് മാത്രം അപ്ഡേറ്റ് ചെയ്യുന്നു, ചെലവിലോ വരുമാനത്തിലോ ബജറ്റുകളിലോ ഒരിക്കലും കണക്കാക്കില്ല";
+"No change, balance already matches" = "മാറ്റമില്ല, ബാലൻസ് ഇതിനകം ശരിയാണ്";
+"Type the balance you see in your bank or wallet" = "നിങ്ങളുടെ ബാങ്കിലോ വാലറ്റിലോ കാണുന്ന ബാലൻസ് ടൈപ്പ് ചെയ്യുക";
+"Delete Adjustment?" = "ക്രമീകരണം ഇല്ലാതാക്കണോ?";
+"The balance goes back to what it was without it. This action cannot be undone." = "ബാലൻസ് ഇതില്ലാതെ ഉണ്ടായിരുന്നതിലേക്ക് മടങ്ങും. ഈ പ്രവർത്തനം പഴയപടിയാക്കാനാവില്ല.";
+"Balance Already Matches" = "ബാലൻസ് ഇതിനകം ശരിയാണ്";
+"Negative Amount" = "നെഗറ്റീവ് തുക";
+"Filter Log" = "ലോഗ് ഫിൽട്ടർ ചെയ്യുക";

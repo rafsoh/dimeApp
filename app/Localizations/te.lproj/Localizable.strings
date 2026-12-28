@@ -1178,3 +1178,18 @@
 "Income each year" = "ప్రతి సంవత్సరం ఆదాయం";
 "Transfers each year" = "ప్రతి సంవత్సరం బదిలీలు";
 "Select a transaction" = "ఒక లావాదేవీని ఎంచుకోండి";
+
+/* Balance adjustments */
+"Balance adjustment" = "బ్యాలెన్స్ సర్దుబాటు";
+"Adjust Balance" = "బ్యాలెన్స్ సర్దుబాటు చేయండి";
+"Edit Adjustment" = "సర్దుబాటును ఎడిట్ చేయండి";
+"Current balance: %@" = "ప్రస్తుత బ్యాలెన్స్: %@";
+"Adjustment: %@" = "సర్దుబాటు: %@";
+"Only updates the balance, never spending, income or budgets" = "బ్యాలెన్స్‌ను మాత్రమే అప్‌డేట్ చేస్తుంది, ఖర్చు, ఆదాయం లేదా బడ్జెట్‌లలో ఎప్పుడూ లెక్కించబడదు";
+"No change, balance already matches" = "మార్పు లేదు, బ్యాలెన్స్ ఇప్పటికే సరిపోతుంది";
+"Type the balance you see in your bank or wallet" = "మీ బ్యాంక్ లేదా వాలెట్‌లో కనిపించే బ్యాలెన్స్‌ను టైప్ చేయండి";
+"Delete Adjustment?" = "సర్దుబాటును తొలగించాలా?";
+"The balance goes back to what it was without it. This action cannot be undone." = "బ్యాలెన్స్ ఇది లేకుండా ఉన్నట్లుగా తిరిగి వస్తుంది. ఈ చర్యను రద్దు చేయలేరు.";
+"Balance Already Matches" = "బ్యాలెన్స్ ఇప్పటికే సరిపోతుంది";
+"Negative Amount" = "ప్రతికూల మొత్తం";
+"Filter Log" = "లాగ్‌ను ఫిల్టర్ చేయండి";

@@ -433,7 +433,7 @@ struct SavingsDetailSheet: View {
         .sheet(item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
-            TransactionView(toEdit: transaction)
+            EntryEditor(transaction: transaction)
         }
         .sheet(item: $entry) { entry in
             switch entry {

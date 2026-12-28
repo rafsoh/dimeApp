@@ -1179,3 +1179,18 @@
 "Income each year" = "الدخل سنويًا";
 "Transfers each year" = "التحويلات سنويًا";
 "Select a transaction" = "اختر عملية";
+
+/* Balance adjustments */
+"Balance adjustment" = "تعديل الرصيد";
+"Adjust Balance" = "تعديل الرصيد";
+"Edit Adjustment" = "تعديل التسوية";
+"Current balance: %@" = "الرصيد الحالي: %@";
+"Adjustment: %@" = "التسوية: %@";
+"Only updates the balance, never spending, income or budgets" = "يحدّث الرصيد فقط، ولا يُحتسب ضمن الإنفاق أو الدخل أو الميزانيات";
+"No change, balance already matches" = "لا تغيير، الرصيد مطابق بالفعل";
+"Type the balance you see in your bank or wallet" = "اكتب الرصيد الذي تراه في بنكك أو محفظتك";
+"Delete Adjustment?" = "حذف التسوية؟";
+"The balance goes back to what it was without it. This action cannot be undone." = "يعود الرصيد إلى ما كان عليه بدونها. لا يمكن التراجع عن هذا الإجراء.";
+"Balance Already Matches" = "الرصيد مطابق بالفعل";
+"Negative Amount" = "مبلغ سالب";
+"Filter Log" = "تصفية السجل";

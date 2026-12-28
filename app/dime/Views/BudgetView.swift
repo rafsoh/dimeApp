@@ -592,7 +592,7 @@ struct BudgetDetailSheet: View {
         .diagnosedSheet("budgetEditTransaction", item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
-            TransactionView(toEdit: transaction)
+            EntryEditor(transaction: transaction)
         }
         .diagnosedSheet("budgetDetailEdit", isPresented: $showEdit) {
             switch route {

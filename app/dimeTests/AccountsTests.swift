@@ -842,4 +842,132 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(held.value.bitPattern, usual.value.bitPattern)
         XCTAssertEqual(held.report, usual.report)
     }
+
+    // MARK: - Balance adjustments
+
+    @discardableResult
+    private func adjust(_ difference: Double, in account: AccountChoice, minutesAgo: Double = 1, note: String = "") -> Transaction {
+        let adjustment = dataController.saveBalanceAdjustment(in: account, difference: difference, currencyCode: mainCurrency, date: Date.now.addingTimeInterval(-minutesAgo * 60), note: note)
+        inserted.append(adjustment)
+        return adjustment
+    }
+
+    func testBalanceAdjustmentsLeaveEveryTotalUnchanged() throws {
+        let card = makeAccount("Adjusted card")
+        add(42.5)
+        add(1_000, income: true)
+
+        let budget = MainBudget(context: context)
+        budget.amount = 500
+        budget.type = 3
+        budget.startDate = Calendar.current.date(byAdding: .day, value: -3, to: Date.now)
+        inserted.append(budget)
+        try context.save()
+
+        let before = totals(budget: budget)
+
+        adjust(-44.5, in: .main)
+        adjust(250, in: .account(card), minutesAgo: 2)
+
+        XCTAssertEqual(totals(budget: budget), before)
+    }
+
+    func testABalanceAdjustmentMovesOnlyItsAccountsBalance() throws {
+        let card = makeAccount("Adjustment balances card")
+        add(100, income: true, account: card)
+        try context.save()
+
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+
+        let lower = adjust(-44.5, in: .account(card))
+        // Backdated, as when setting what an account held before Dime knew of it.
+        adjust(20, in: .main, minutesAgo: 60 * 24 * 40)
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+
+        XCTAssertEqual(after.balance(of: .account(card)).value, 55.5, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .main).value - before.balance(of: .main).value, 20, accuracy: 0.001)
+        XCTAssertEqual(after.total.value - before.total.value, -24.5, accuracy: 0.001)
+
+        XCTAssertTrue(lower.isBalanceAdjustment)
+        XCTAssertTrue(lower.isTransfer)
+        XCTAssertFalse(lower.isTransferBetweenAccounts)
+        XCTAssertFalse(lower.income)
+        XCTAssertEqual(lower.amount, 44.5)
+        XCTAssertEqual(lower.signedAdjustment, -44.5)
+        XCTAssertEqual(lower.account, card)
+        XCTAssertNil(lower.category)
+        XCTAssertNil(lower.transferCounterpart)
+        XCTAssertNil(lower.transferAccounts)
+        XCTAssertEqual(lower.displayTitle, String(localized: "Balance adjustment"))
+    }
+
+    func testTransfersAreNeverBalanceAdjustments() throws {
+        let savings = makeAccount("Adjustment savings")
+        let legs = transfer(30, from: .main, to: .account(savings))
+        let expense = add(5)
+
+        XCTAssertFalse(legs.outgoing.isBalanceAdjustment)
+        XCTAssertFalse(legs.incoming.isBalanceAdjustment)
+        XCTAssertFalse(expense.isBalanceAdjustment)
+
+        let adjustment = adjust(12, in: .main)
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        let fixtures = Set([legs.outgoing, legs.incoming, expense, adjustment])
+
+        request.predicate = BalanceAdjustmentPredicate.only
+        XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [adjustment])
+
+        request.predicate = BalanceAdjustmentPredicate.excluded
+        XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [legs.outgoing, legs.incoming, expense])
+
+        // The log's Transfer filter and the widgets' recent list leave it out.
+        request.predicate = FilteredTypeView.predicate(for: .transfer, through: .now)
+        XCTAssertFalse(try context.fetch(request).contains(adjustment))
+
+        let recent = dataController.results(for: dataController.fetchRequestForRecentTransactionsWithCount(type: .day, count: 50))
+        XCTAssertFalse(recent.contains(adjustment))
+        XCTAssertTrue(recent.contains(expense))
+    }
+
+    func testEditingAnAdjustmentChangesItsDifferenceAndDeletingItUndoesIt() throws {
+        let card = makeAccount("Adjustment edit card")
+        add(10, account: card)
+        try context.save()
+
+        let adjustment = adjust(60, in: .account(card), note: "Bank sync")
+        XCTAssertEqual(dataController.accountBalancesSummary(type: 5, in: context).balance(of: .account(card)).value, 50, accuracy: 0.001)
+
+        dataController.saveBalanceAdjustment(editing: adjustment, in: .account(card), difference: -15, currencyCode: mainCurrency, date: adjustment.wrappedDate, note: "Fees")
+        XCTAssertTrue(adjustment.isBalanceAdjustment)
+        XCTAssertFalse(adjustment.income)
+        XCTAssertEqual(adjustment.amount, 15)
+        XCTAssertEqual(adjustment.wrappedNote, "Fees")
+        XCTAssertEqual(dataController.accountBalancesSummary(type: 5, in: context).balance(of: .account(card)).value, -25, accuracy: 0.001)
+
+        dataController.deleteTransaction(adjustment)
+        XCTAssertEqual(dataController.accountBalancesSummary(type: 5, in: context).balance(of: .account(card)).value, -10, accuracy: 0.001)
+    }
+
+    func testAdjustmentsExportAndImportAsAdjustments() throws {
+        let card = makeAccount("Adjustment export card")
+        let up = adjust(42.8, in: .account(card), note: "Interest")
+        let down = adjust(-3, in: .main)
+        let spend = add(3, account: card)
+
+        let csv = ExportCSV.text(for: [up, down, spend], mainCurrency: mainCurrency)
+        XCTAssertTrue(csv.contains(",\(CSVExport.adjustmentInType),"))
+        XCTAssertTrue(csv.contains(",\(CSVExport.adjustmentOutType),"))
+
+        let table = try XCTUnwrap(CSVTable.parse(csv))
+        let parsed = ImportParseResult.build(table: table, mapping: ColumnMapping.detect(in: table), dateFormat: ExportCSV.dateFormat)
+
+        XCTAssertEqual(parsed.rows.count, 3)
+        let adjustments = parsed.rows.filter(\.isBalanceAdjustment)
+        XCTAssertEqual(adjustments.count, 2)
+        XCTAssertEqual(Set(adjustments.compactMap(\.income)), [true, false])
+        XCTAssertTrue(adjustments.allSatisfy { !$0.isTransferLeg && $0.categoryName.isEmpty })
+        // Only the expense has a category to match.
+        XCTAssertEqual(parsed.categoryKeys.count, 1)
+    }
 }

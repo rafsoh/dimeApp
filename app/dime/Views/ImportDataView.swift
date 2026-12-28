@@ -1124,6 +1124,13 @@ struct ImportDataView: View {
             }
 
             for (index, row) in rows.enumerated() where !pairedIndices.contains(index) {
+                // In its account's currency when the file doesn't say, like anything new in the account.
+                if row.isBalanceAdjustment, let income = row.income {
+                    let transaction = dataController.insertTransaction(note: row.note, category: nil, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date)
+                    transaction.transferID = transaction.id
+                    continue
+                }
+
                 let key = ImportCategoryKey(name: row.categoryName, income: row.income)
                 let income = income(for: key)
                 let category: Category?

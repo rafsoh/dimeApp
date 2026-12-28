@@ -2143,6 +2143,8 @@ struct CustomRecurringView: View {
 
 struct DateTimePickerSheet: View {
     @Binding var date: Date
+    /// The dates that can be picked, or nil for any.
+    var range: ClosedRange<Date>? = nil
 
     @Environment(\.dismiss) var dismiss
     @State private var contentHeight: CGFloat = 0
@@ -2194,7 +2196,7 @@ struct DateTimePickerSheet: View {
                 CategoryEditorTitle(title: "Date & Time")
             }
 
-            GlassDatePicker(selection: $date, showsTime: true) {
+            GlassDatePicker(selection: $date, in: range, showsTime: true) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     dismiss()
                 }

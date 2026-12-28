@@ -1178,3 +1178,18 @@
 "Income each year" = "הכנסה בכל שנה";
 "Transfers each year" = "העברות בכל שנה";
 "Select a transaction" = "בחר עסקה";
+
+/* Balance adjustments */
+"Balance adjustment" = "התאמת יתרה";
+"Adjust Balance" = "התאמת יתרה";
+"Edit Adjustment" = "עריכת התאמה";
+"Current balance: %@" = "יתרה נוכחית: %@";
+"Adjustment: %@" = "התאמה: %@";
+"Only updates the balance, never spending, income or budgets" = "מעדכן את היתרה בלבד, אף פעם לא הוצאות, הכנסות או תקציבים";
+"No change, balance already matches" = "אין שינוי, היתרה כבר תואמת";
+"Type the balance you see in your bank or wallet" = "יש להקליד את היתרה שמופיעה בבנק או בארנק";
+"Delete Adjustment?" = "למחוק את ההתאמה?";
+"The balance goes back to what it was without it. This action cannot be undone." = "היתרה תחזור למה שהייתה בלעדיה. לא ניתן לבטל פעולה זו.";
+"Balance Already Matches" = "היתרה כבר תואמת";
+"Negative Amount" = "סכום שלילי";
+"Filter Log" = "סינון היומן";

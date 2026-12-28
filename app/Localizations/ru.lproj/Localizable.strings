@@ -1181,3 +1181,18 @@
 "Income each year" = "Доход по годам";
 "Transfers each year" = "Переводы по годам";
 "Select a transaction" = "Выберите операцию";
+
+/* Balance adjustments */
+"Balance adjustment" = "Корректировка баланса";
+"Adjust Balance" = "Скорректировать баланс";
+"Edit Adjustment" = "Изменить корректировку";
+"Current balance: %@" = "Текущий баланс: %@";
+"Adjustment: %@" = "Корректировка: %@";
+"Only updates the balance, never spending, income or budgets" = "Меняет только баланс, не учитывается в расходах, доходах и бюджетах";
+"No change, balance already matches" = "Без изменений, баланс уже совпадает";
+"Type the balance you see in your bank or wallet" = "Введите баланс, который видите в банке или кошельке";
+"Delete Adjustment?" = "Удалить корректировку?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Баланс станет таким, каким был без неё. Это действие нельзя отменить.";
+"Balance Already Matches" = "Баланс уже совпадает";
+"Negative Amount" = "Отрицательная сумма";
+"Filter Log" = "Фильтровать журнал";

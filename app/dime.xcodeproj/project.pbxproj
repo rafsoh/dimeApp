@@ -21,6 +21,7 @@
 		7563F4F2D3E6E6F64F82694D /* AutoCategoryGlimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853DF0C1C86E7AA78EC67A98 /* AutoCategoryGlimmer.swift */; };
 		AAD4D77C2841FC03A2A9F2FE /* AutoCategorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41D9F009939E5BE8F8BB81D /* AutoCategorizer.swift */; };
 		607E2038F6BBEA27541C26AA /* AccountsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95CFEEC3EBA6255562875218 /* AccountsView.swift */; };
+		FDF17CFB7DE33A8EAD1C2459 /* BalanceAdjustmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 060D5CF812D0A58B9DDB48B3 /* BalanceAdjustmentView.swift */; };
 		568D7EF54759F285754334CA /* GoalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED72ADAF718068856BA247E0 /* GoalsView.swift */; };
 		F4343515FBB246810EB3B0D6 /* AccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D591C139E5526C2F17E652 /* AccountsTests.swift */; };
 		C37E568310B234A7AA810320 /* GoalsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE3D920CC4528BDE830475E4 /* GoalsTests.swift */; };
@@ -406,6 +407,7 @@
 		853DF0C1C86E7AA78EC67A98 /* AutoCategoryGlimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoCategoryGlimmer.swift; sourceTree = "<group>"; };
 		F41D9F009939E5BE8F8BB81D /* AutoCategorizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoCategorizer.swift; sourceTree = "<group>"; };
 		95CFEEC3EBA6255562875218 /* AccountsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountsView.swift; sourceTree = "<group>"; };
+		060D5CF812D0A58B9DDB48B3 /* BalanceAdjustmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceAdjustmentView.swift; sourceTree = "<group>"; };
 		ED72ADAF718068856BA247E0 /* GoalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalsView.swift; sourceTree = "<group>"; };
 		64D591C139E5526C2F17E652 /* AccountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountsTests.swift; sourceTree = "<group>"; };
 		BE3D920CC4528BDE830475E4 /* GoalsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalsTests.swift; sourceTree = "<group>"; };
@@ -1049,6 +1051,7 @@
 			isa = PBXGroup;
 			children = (
 				95CFEEC3EBA6255562875218 /* AccountsView.swift */,
+				060D5CF812D0A58B9DDB48B3 /* BalanceAdjustmentView.swift */,
 				ED72ADAF718068856BA247E0 /* GoalsView.swift */,
 				53D6BDC62AF73B1D00F5728E /* Settings */,
 				53B907972AE817D50001F496 /* Shapes */,
@@ -1866,6 +1869,7 @@
 				AAD4D77C2841FC03A2A9F2FE /* AutoCategorizer.swift in Sources */,
 				5EA02A0FA8DEE18BE879F56F /* ReceiptScanner.swift in Sources */,
 				607E2038F6BBEA27541C26AA /* AccountsView.swift in Sources */,
+				FDF17CFB7DE33A8EAD1C2459 /* BalanceAdjustmentView.swift in Sources */,
 				568D7EF54759F285754334CA /* GoalsView.swift in Sources */,
 				4527BF8BB996382C06E6B358 /* Accounts.swift in Sources */,
 				E3EFB3672F8288FF2201FF18 /* Goals.swift in Sources */,
