@@ -76,11 +76,22 @@ token=YOUR_TOKEN
 
 Or export `SENTRY_AUTH_TOKEN` in the environment. Do not commit the token. Setup and how to confirm an upload are in [SENTRY.md](SENTRY.md).
 
-Merges to `main` are archived and sent to TestFlight by GitHub Actions. The secrets and the one-time Apple setup are in [TestFlight](#testflight) below.
+Merges to `main` are made, tested and sent to TestFlight by the Mac build agent, described in [Builds on the Mac](#builds-on-the-mac) below. The GitHub workflows are a manual fallback; their secrets and the one-time Apple setup are in [TestFlight](#testflight).
+
+## Builds on the Mac
+
+iOS pull requests are merged, tested and uploaded by a build agent on a Mac, not by GitHub Actions. The code agent and the build agent talk in one Gmail thread, "Dime builds: agent handoff".
+
+1. The code agent sends a numbered request: the base commit on `main`, the pull requests to merge with their full head commits, in order, and the ones not to merge.
+2. The build agent merges them locally and runs the same checks `ios.yml` defines: `tools/check_localizations.py`, the unit tests on the iPhone Duo, the UI tests on a regular iPhone, and each pull request's `ci-screenshots` block (pushed to the `ci-screenshots` branch and shown on the pull request).
+3. Only when the checks pass does it push to `main`, which marks the pull requests merged. Then it runs `fastlane ios testflight` with `TESTFLIGHT_RECORD_VERSION=1` and `VERIFY_ARCHIVED_DSYM=1`, and pushes the `Bump <version> to build <n>` commit.
+4. It replies with the test results, the screenshots and the build number once App Store Connect shows the build as valid. Failures come back with the full errors, and nothing is pushed.
+
+The Mac reads the App Store Connect key from `~/.appstoreconnect`, the Sentry token from `~/.sentryclirc`, and signs with the Apple Development identity in its login keychain. It builds only branches of `rafsoh/dimeApp`, never a fork. Android pull requests still build on GitHub (`android.yml`).
 
 ## TestFlight
 
-`.github/workflows/testflight.yml` runs on every push to `main` (a merged pull request) and when someone starts it by hand. It does not run on pull requests. The repository is public, so a fork's pull request must not receive these secrets. The job also checks `github.repository == 'rafsoh/dimeApp'` before it uses them.
+`.github/workflows/testflight.yml` runs only when someone starts it by hand, as a fallback when the Mac is unavailable. Don't start it for a commit the Mac has uploaded. It does not run on pull requests. The repository is public, so a fork's pull request must not receive these secrets. The job also checks `github.repository == 'rafsoh/dimeApp'` before it uses them.
 
 One upload runs at a time. An upload that has started is left to finish.
 
@@ -153,7 +164,7 @@ When App Store Connect says the version `is closed for new build submissions`, o
 
 ### Run it by hand
 
-Actions → TestFlight → Run workflow, with the branch set to `main`. Or:
+Only when the Mac can't upload: Actions → TestFlight → Run workflow, with the branch set to `main`. Or:
 
 ```sh
 gh workflow run testflight.yml --ref main

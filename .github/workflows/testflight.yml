@@ -1,19 +1,11 @@
 name: TestFlight
 
-# Archives Dime and uploads it to TestFlight after a merge to main.
+# Archives Dime and uploads it to TestFlight, when started by hand.
+# Merges no longer upload from here: the Mac build agent uploads each merge (see README.md).
+# Run this only as a fallback when the Mac is unavailable, so a build isn't uploaded twice.
 # pull_request is not a trigger. This is a public repository, and a pull request
 # from a fork must not receive the App Store Connect or Sentry secrets.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
-      # The Android app is separate; merging it must not upload an iOS build.
-      - 'android/**'
-      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:
