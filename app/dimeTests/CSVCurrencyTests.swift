@@ -392,8 +392,8 @@ final class CSVCurrencyTests: XCTestCase {
         XCTAssertEqual(result.rows.map(\.isTransferLeg), [true, true, true, true, true, true, true, false])
         XCTAssertEqual(result.rows.prefix(7).map(\.income), [false, true, false, true, false, true, false])
         let pairs = ImportedRow.transferPairs(in: result.rows)
-        XCTAssertEqual(pairs.map(\.outgoing), [0, 2, 4])
-        XCTAssertEqual(pairs.map(\.incoming), [1, 3, 5])
+        XCTAssertEqual(pairs.map { $0.outgoing }, [0, 2, 4])
+        XCTAssertEqual(pairs.map { $0.incoming }, [1, 3, 5])
         // The lone leg has no other half, so it's imported as an expense and the review counts it.
         XCTAssertFalse(result.pairedTransferRows.contains(6))
         XCTAssertEqual(result.rows[6].amount, 15)
