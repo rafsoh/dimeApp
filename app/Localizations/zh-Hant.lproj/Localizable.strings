@@ -769,6 +769,7 @@
 "under" = "未超";
 "≈ %@ a day" = "約每天 %@";
 "Net worth" = "淨資產";
+"Cash balance" = "可用餘額";
 "Balances" = "餘額";
 
 /* Added for 3.1.3. */
