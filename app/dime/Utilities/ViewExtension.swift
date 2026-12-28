@@ -1196,13 +1196,24 @@ struct GlassDatePicker: View {
         }
         self.calendar = calendar
 
-        // Without a range the calendar reaches five years back and two years ahead of today and the chosen day.
-        let chosen = selection.wrappedValue
-        let lower = range?.lowerBound ?? calendar.date(byAdding: .year, value: -5, to: min(chosen, Date.now)) ?? chosen
-        let upper = range?.upperBound ?? calendar.date(byAdding: .year, value: 2, to: max(chosen, Date.now)) ?? chosen
-        let first = Self.startOfWeek(lower, calendar)
-        let days = calendar.dateComponents([.day], from: first, to: Self.startOfWeek(upper, calendar)).day ?? 0
-        _weeks = State(initialValue: (0 ... max(0, days / 7)).compactMap { calendar.date(byAdding: .day, value: $0 * 7, to: first) })
+        _weeks = State(initialValue: Self.weekStarts(selection: selection.wrappedValue, range: range, calendar: calendar))
+    }
+
+    /// How far back the calendar reaches without a range, from the earlier of today and the chosen day. Entries
+    /// from many years ago (old receipts, imported history) still need a day to land on; the rows are lazy, so
+    /// the extra weeks cost only their dates.
+    static var defaultYearsBack: Int { 30 }
+    /// How far ahead the calendar reaches without a range, from the later of today and the chosen day.
+    static var defaultYearsAhead: Int { 2 }
+
+    /// The first day of every week from `range`, or without one from `defaultYearsBack` years before today and the
+    /// chosen day to `defaultYearsAhead` years after them.
+    static func weekStarts(selection chosen: Date, range: ClosedRange<Date>?, calendar: Calendar, now: Date = .now) -> [Date] {
+        let lower = range?.lowerBound ?? calendar.date(byAdding: .year, value: -defaultYearsBack, to: min(chosen, now)) ?? chosen
+        let upper = range?.upperBound ?? calendar.date(byAdding: .year, value: defaultYearsAhead, to: max(chosen, now)) ?? chosen
+        let first = startOfWeek(lower, calendar)
+        let days = calendar.dateComponents([.day], from: first, to: startOfWeek(upper, calendar)).day ?? 0
+        return (0 ... max(0, days / 7)).compactMap { calendar.date(byAdding: .day, value: $0 * 7, to: first) }
     }
 
     static func startOfWeek(_ date: Date, _ calendar: Calendar) -> Date {
