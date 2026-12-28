@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "బ్యాలెన్స్ ఇప్పటికే సరిపోతుంది";
 "Negative Amount" = "ప్రతికూల మొత్తం";
 "Filter Log" = "లాగ్‌ను ఫిల్టర్ చేయండి";
+"Includes amounts converted to %@ using each transaction's date." = "ప్రతి లావాదేవీ తేదీ రేటుతో %@కి మార్చిన మొత్తాలు ఉంటాయి.";

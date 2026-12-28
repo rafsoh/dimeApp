@@ -322,5 +322,37 @@
 			<string>ప్రతి %lld నెలలకు</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld లావాదేవీకి సేవ్ చేసిన రేటు లేదు, కాబట్టి Primary Amount ఖాళీగా ఉంటుంది. సెట్టింగ్‌లు › మారకపు రేట్లులో రేట్లను రిఫ్రెష్ చేయండి.</string>
+			<key>other</key>
+			<string>%lld లావాదేవీలకు సేవ్ చేసిన రేటు లేదు, కాబట్టి Primary Amount ఖాళీగా ఉంటుంది. సెట్టింగ్‌లు › మారకపు రేట్లులో రేట్లను రిఫ్రెష్ చేయండి.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld బదిలీకి సరిపోలే మరో భాగం లేదు, కాబట్టి దాన్ని ఖర్చు లేదా ఆదాయంగా దిగుమతి చేస్తాము.</string>
+			<key>other</key>
+			<string>%lld బదిలీలకు సరిపోలే మరో భాగం లేదు, కాబట్టి వాటిని ఖర్చులు లేదా ఆదాయంగా దిగుమతి చేస్తాము.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

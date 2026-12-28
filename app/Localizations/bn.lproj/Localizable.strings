@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "ব্যালেন্স আগেই মিলে আছে";
 "Negative Amount" = "ঋণাত্মক পরিমাণ";
 "Filter Log" = "লগ ফিল্টার করুন";
+"Includes amounts converted to %@ using each transaction's date." = "প্রতিটি লেনদেনের তারিখের হারে %@-এ রূপান্তরিত পরিমাণ অন্তর্ভুক্ত।";

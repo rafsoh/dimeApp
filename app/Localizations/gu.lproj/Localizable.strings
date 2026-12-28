@@ -1192,3 +1192,4 @@
 "Balance Already Matches" = "બેલેન્સ પહેલેથી મેળ ખાય છે";
 "Negative Amount" = "ઋણ રકમ";
 "Filter Log" = "લૉગ ફિલ્ટર કરો";
+"Includes amounts converted to %@ using each transaction's date." = "દરેક વ્યવહારની તારીખના દરે %@માં રૂપાંતરિત રકમ શામેલ છે.";

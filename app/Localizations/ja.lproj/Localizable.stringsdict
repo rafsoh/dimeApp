@@ -284,5 +284,33 @@
 			<string>%lldか月ごと</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld件の取引に保存済みのレートがないため、Primary Amountは空欄になります。設定 › 為替レートでレートを更新してください。</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld件の振替に対応する相手側がないため、支出または収入として読み込まれます。</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

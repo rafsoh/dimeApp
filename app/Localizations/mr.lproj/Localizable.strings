@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "शिल्लक आधीच जुळते";
 "Negative Amount" = "ऋण रक्कम";
 "Filter Log" = "लॉग फिल्टर करा";
+"Includes amounts converted to %@ using each transaction's date." = "प्रत्येक व्यवहाराच्या तारखेच्या दराने %@ मध्ये रूपांतरित रक्कम समाविष्ट आहे.";

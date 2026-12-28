@@ -9,6 +9,13 @@ enum CSVExport {
     // Columns added later go last, so the earlier ones stay where older exports had them.
     static let header = "Date,Note,Amount,Category,Type,Currency,Account\n"
 
+    /// Added after the others when an export holds amounts in more than one currency: each amount in the primary
+    /// currency at its own date's rate, so a spreadsheet can add the rows up. Import ignores them; they're
+    /// worked out from `Amount` and `Currency`.
+    static let primaryAmountColumn = "Primary Amount"
+    static let primaryCurrencyColumn = "Primary Currency"
+    static let convertedHeader = "Date,Note,Amount,Category,Type,Currency,Account,\(primaryAmountColumn),\(primaryCurrencyColumn)\n"
+
     /// A transfer's legs have their own types, so importing an export recreates the transfer rather than
     /// counting it as an expense and an income.
     static let transferOutType = "Transfer Out"
@@ -355,13 +362,67 @@ enum ImportParsing {
         return negative ? -number : number
     }
 
-    private static let incomeWords: Set<String> = ["income", "credit", "cr", "in", "deposit", "revenue", "earning", "earnings", "+", "transfer in", "adjustment in"]
-    private static let expenseWords: Set<String> = ["expense", "expenses", "debit", "dr", "out", "withdrawal", "payment", "spending", "-", "transfer out", "adjustment out"]
+    private static let incomeWords: Set<String> = ["income", "credit", "cr", "in", "deposit", "revenue", "earning", "earnings", "+", "adjustment in"]
+    private static let expenseWords: Set<String> = ["expense", "expenses", "debit", "dr", "out", "withdrawal", "payment", "spending", "-", "adjustment out"]
 
-    /// True for the two legs of a transfer, as Dime exports them.
+    enum TransferLeg: Equatable {
+        case outgoing, incoming
+        /// A label like "Transfer" alone, which doesn't say which way the money went.
+        case undirected
+    }
+
+    /// "Transfer" in Dime's languages, and other words apps and banks use for one. Matched without case or accents.
+    private static let transferWords: [String] = folded([
+        "transfer", "transfert", "virement", "ueberweisung", "uberweisung", "umbuchung", "transferencia",
+        "trasferimento", "giroconto", "overboeking", "overførsel", "overføring", "overforing", "siirto", "przelew",
+        "prevod", "prijenos", "prenos", "atutalas", "pindahan", "perpindahan", "chuyen khoan", "μεταφορα", "перевод",
+        "переказ", "تحويل", "העברה", "振替", "이체", "转账", "轉帳", "โอน"
+    ])
+    /// Words beside a transfer word that say which leg a row is, as in "Transfer Out" or "Virement entrant".
+    private static let outgoingWords: Set<String> = Set(folded([
+        "out", "outgoing", "sent", "sortant", "emis", "ausgehend", "ausgang", "saliente", "salida", "enviada", "enviado",
+        "in uscita", "uscita", "uitgaand", "uit", "utgaende", "ut", "lahteva", "wychodzacy", "odchozi", "исходящий", "вихідний"
+    ]))
+    private static let incomingWords: Set<String> = Set(folded([
+        "in", "incoming", "received", "entrant", "recu", "eingehend", "eingang", "entrante", "entrada", "recibida", "recibido",
+        "in entrata", "entrata", "inkomend", "ingaende", "inn", "saapuva", "przychodzacy", "prichozi", "входящий", "вхідний"
+    ]))
+
+    private static func folded(_ raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: posix)
+    }
+
+    private static func folded(_ words: [String]) -> [String] {
+        words.map { folded($0) }
+    }
+
+    /// Which leg of a transfer a type like "Transfer Out", "Transfert" or "Überweisung eingehend" is, or nil when
+    /// it isn't a transfer.
+    static func transferLeg(_ raw: String) -> TransferLeg? {
+        let value = folded(raw)
+        let separators = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—_:/()[]"))
+
+        for word in transferWords {
+            guard let range = value.range(of: word) else { continue }
+            let rest = (String(value[..<range.lowerBound]) + " " + String(value[range.upperBound...]))
+                .components(separatedBy: separators)
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+
+            if rest.isEmpty {
+                return .undirected
+            } else if outgoingWords.contains(rest) {
+                return .outgoing
+            } else if incomingWords.contains(rest) {
+                return .incoming
+            }
+        }
+        return nil
+    }
+
+    /// True for either leg of a transfer, including a label that doesn't say which.
     static func isTransfer(_ raw: String) -> Bool {
-        let value = raw.trimmingCharacters(in: .whitespaces).lowercased()
-        return value == CSVExport.transferOutType.lowercased() || value == CSVExport.transferInType.lowercased()
+        transferLeg(raw) != nil
     }
 
     /// True for a balance adjustment, as Dime exports them.
@@ -378,7 +439,11 @@ enum ImportParsing {
         } else if expenseWords.contains(value) {
             return false
         }
-        return nil
+        switch transferLeg(raw) {
+        case .incoming: return true
+        case .outgoing: return false
+        case .undirected, nil: return nil
+        }
     }
 }
 
@@ -406,6 +471,12 @@ struct ColumnMapping: Equatable {
     static func detect(in table: CSVTable) -> ColumnMapping {
         var mapping = ColumnMapping()
         var free = Set(0 ..< table.columnCount)
+
+        // A Dime export's converted amounts are worked out from Amount and Currency, wherever they've been moved to.
+        if table.hasHeaderRow {
+            let derived = [CSVExport.primaryAmountColumn, CSVExport.primaryCurrencyColumn].map { $0.lowercased() }
+            free = free.filter { !derived.contains(table.headers[$0].lowercased().trimmingCharacters(in: .whitespaces)) }
+        }
 
         // Only a column of known currency codes counts, whatever its header says, so one isn't taken for a category.
         let currencyColumns = free.sorted().filter { column in
@@ -460,7 +531,7 @@ struct ColumnMapping: Equatable {
         }
 
         if mapping[.type] == nil, let column = free.sorted().first(where: { column in
-            mostly(column) { ImportParsing.isIncome($0) != nil }
+            mostly(column) { ImportParsing.isIncome($0) != nil || ImportParsing.isTransfer($0) }
         }) {
             mapping.columns[.type] = column
             free.remove(column)
@@ -602,8 +673,10 @@ struct ImportParseResult {
                 currencyCode = code
             }
 
+            let transferLeg = mapping[.type].flatMap { ImportParsing.transferLeg(row[$0]) }
             var income = mapping[.type].flatMap { ImportParsing.isIncome(row[$0]) }
-            if income == nil, signsSayIncome, amount != 0 {
+            // A transfer that doesn't say which leg it is goes by its sign: money out when negative.
+            if income == nil, signsSayIncome || (transferLeg == .undirected && amount < 0), amount != 0 {
                 income = amount > 0
             }
 
@@ -615,7 +688,7 @@ struct ImportParseResult {
                 income: income,
                 currencyCode: currencyCode,
                 accountName: mapping[.account].map { row[$0].trimmingCharacters(in: .whitespaces) } ?? "",
-                isTransferLeg: mapping[.type].map { ImportParsing.isTransfer(row[$0]) } ?? false,
+                isTransferLeg: transferLeg != nil,
                 isBalanceAdjustment: mapping[.type].map { ImportParsing.isBalanceAdjustment(row[$0]) } ?? false
             ))
         }

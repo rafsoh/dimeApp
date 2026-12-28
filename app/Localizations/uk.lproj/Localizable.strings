@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Баланс уже збігається";
 "Negative Amount" = "Від’ємна сума";
 "Filter Log" = "Фільтрувати журнал";
+"Includes amounts converted to %@ using each transaction's date." = "Містить суми, перераховані в %@ за курсом на дату кожної операції.";

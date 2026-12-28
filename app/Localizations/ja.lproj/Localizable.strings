@@ -1193,3 +1193,4 @@
 "Balance Already Matches" = "残高はすでに一致しています";
 "Negative Amount" = "マイナスの金額";
 "Filter Log" = "記録を絞り込む";
+"Includes amounts converted to %@ using each transaction's date." = "各取引の日付のレートで%@に換算した金額を含みます。";

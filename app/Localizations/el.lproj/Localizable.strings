@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Το υπόλοιπο ήδη ταιριάζει";
 "Negative Amount" = "Αρνητικό ποσό";
 "Filter Log" = "Φιλτράρισμα αρχείου";
+"Includes amounts converted to %@ using each transaction's date." = "Περιλαμβάνει ποσά μετατρεπόμενα σε %@ με την ημερομηνία κάθε συναλλαγής.";

@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "Zůstatek už sedí";
 "Negative Amount" = "Záporná částka";
 "Filter Log" = "Filtrovat záznamy";
+"Includes amounts converted to %@ using each transaction's date." = "Obsahuje částky převedené na %@ podle data každé transakce.";

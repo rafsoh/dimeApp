@@ -1198,3 +1198,4 @@
 "Balance Already Matches" = "Le solde correspond déjà";
 "Negative Amount" = "Montant négatif";
 "Filter Log" = "Filtrer le journal";
+"Includes amounts converted to %@ using each transaction's date." = "Inclut les montants convertis en %@ au taux de la date de chaque transaction.";

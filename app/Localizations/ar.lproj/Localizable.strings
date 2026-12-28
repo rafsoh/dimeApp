@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "الرصيد مطابق بالفعل";
 "Negative Amount" = "مبلغ سالب";
 "Filter Log" = "تصفية السجل";
+"Includes amounts converted to %@ using each transaction's date." = "يتضمن مبالغ محوّلة إلى %@ بسعر تاريخ كل معاملة.";

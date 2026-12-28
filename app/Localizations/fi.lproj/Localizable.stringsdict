@@ -322,5 +322,37 @@
 			<string>%lld kuukauden välein</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld tapahtumalle ei ole tallennettua kurssia, joten Primary Amount jää tyhjäksi. Päivitä kurssit kohdassa Asetukset › Vaihtokurssit.</string>
+			<key>other</key>
+			<string>%lld tapahtumalle ei ole tallennettua kurssia, joten Primary Amount jää tyhjäksi. Päivitä kurssit kohdassa Asetukset › Vaihtokurssit.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld siirrolta puuttuu vastaava toinen osa, joten se tuodaan menona tai tulona.</string>
+			<key>other</key>
+			<string>%lld siirrolta puuttuu vastaava toinen osa, joten ne tuodaan menoina tai tuloina.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Số dư đã khớp";
 "Negative Amount" = "Số tiền âm";
 "Filter Log" = "Lọc nhật ký";
+"Includes amounts converted to %@ using each transaction's date." = "Bao gồm số tiền quy đổi sang %@ theo tỷ giá ngày của từng giao dịch.";

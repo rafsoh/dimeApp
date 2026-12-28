@@ -323,5 +323,37 @@
             <string>Κάθε %lld μήνες</string>
         </dict>
     </dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld συναλλαγή δεν έχει αποθηκευμένη ισοτιμία και το Primary Amount θα μείνει κενό. Ανανεώστε τις ισοτιμίες στις Ρυθμίσεις › Ισοτιμίες.</string>
+			<key>other</key>
+			<string>%lld συναλλαγές δεν έχουν αποθηκευμένη ισοτιμία και το Primary Amount θα μείνει κενό. Ανανεώστε τις ισοτιμίες στις Ρυθμίσεις › Ισοτιμίες.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld μεταφορά δεν έχει αντίστοιχο σκέλος και θα εισαχθεί ως έξοδο ή έσοδο.</string>
+			<key>other</key>
+			<string>%lld μεταφορές δεν έχουν αντίστοιχο σκέλος και θα εισαχθούν ως έξοδα ή έσοδα.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "Saldo już się zgadza";
 "Negative Amount" = "Kwota ujemna";
 "Filter Log" = "Filtruj wpisy";
+"Includes amounts converted to %@ using each transaction's date." = "Zawiera kwoty przeliczone na %@ według daty każdej transakcji.";

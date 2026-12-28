@@ -1196,3 +1196,4 @@
 "Balance Already Matches" = "El saldo ja coincideix";
 "Negative Amount" = "Import negatiu";
 "Filter Log" = "Filtra el registre";
+"Includes amounts converted to %@ using each transaction's date." = "Inclou els imports convertits a %@ amb la data de cada transacció.";

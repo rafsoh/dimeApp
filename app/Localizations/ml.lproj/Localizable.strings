@@ -1192,3 +1192,4 @@
 "Balance Already Matches" = "ബാലൻസ് ഇതിനകം ശരിയാണ്";
 "Negative Amount" = "നെഗറ്റീവ് തുക";
 "Filter Log" = "ലോഗ് ഫിൽട്ടർ ചെയ്യുക";
+"Includes amounts converted to %@ using each transaction's date." = "ഓരോ ഇടപാടിന്റെയും തീയതിയിലെ നിരക്കിൽ %@ ലേക്ക് മാറ്റിയ തുകകൾ ഉൾപ്പെടുന്നു.";

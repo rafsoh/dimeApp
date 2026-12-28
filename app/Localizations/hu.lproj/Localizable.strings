@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "Az egyenleg már egyezik";
 "Negative Amount" = "Negatív összeg";
 "Filter Log" = "Napló szűrése";
+"Includes amounts converted to %@ using each transaction's date." = "Tartalmazza az egyes tranzakciók dátuma szerint %@ pénznemre átváltott összegeket.";

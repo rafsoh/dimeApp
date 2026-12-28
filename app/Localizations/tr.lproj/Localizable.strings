@@ -1193,3 +1193,4 @@
 "Balance Already Matches" = "Bakiye Zaten Eşleşiyor";
 "Negative Amount" = "Negatif Tutar";
 "Filter Log" = "Kaydı Filtrele";
+"Includes amounts converted to %@ using each transaction's date." = "Her işlemin tarihindeki kurla %@ cinsine çevrilmiş tutarları içerir.";

@@ -458,5 +458,53 @@
 			<string>كل %lld شهر</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا توجد معاملات (%lld) بلا سعر محفوظ.</string>
+			<key>one</key>
+			<string>معاملة واحدة (%lld) ليس لها سعر محفوظ وستترك Primary Amount فارغًا. حدّث الأسعار في الإعدادات › أسعار الصرف.</string>
+			<key>two</key>
+			<string>معاملتان (%lld) ليس لهما سعر محفوظ وستتركان Primary Amount فارغًا. حدّث الأسعار في الإعدادات › أسعار الصرف.</string>
+			<key>few</key>
+			<string>%lld معاملات ليس لها سعر محفوظ وستترك Primary Amount فارغًا. حدّث الأسعار في الإعدادات › أسعار الصرف.</string>
+			<key>many</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا. حدّث الأسعار في الإعدادات › أسعار الصرف.</string>
+			<key>other</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا. حدّث الأسعار في الإعدادات › أسعار الصرف.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا توجد تحويلات (%lld) بلا طرف مقابل.</string>
+			<key>one</key>
+			<string>تحويل واحد (%lld) ليس له طرف مقابل وسيُستورد كمصروف أو دخل.</string>
+			<key>two</key>
+			<string>تحويلان (%lld) ليس لهما طرف مقابل وسيُستوردان كمصروفات أو دخل.</string>
+			<key>few</key>
+			<string>%lld تحويلات ليس لها طرف مقابل وستُستورد كمصروفات أو دخل.</string>
+			<key>many</key>
+			<string>%lld تحويلًا ليس لها طرف مقابل وستُستورد كمصروفات أو دخل.</string>
+			<key>other</key>
+			<string>%lld تحويل ليس لها طرف مقابل وستُستورد كمصروفات أو دخل.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "இருப்பு ஏற்கனவே பொருந்துகிறது";
 "Negative Amount" = "எதிர்மறைத் தொகை";
 "Filter Log" = "பதிவை வடிகட்டு";
+"Includes amounts converted to %@ using each transaction's date." = "ஒவ்வொரு பரிவர்த்தனையின் தேதியின் விகிதத்தில் %@ க்கு மாற்றிய தொகைகள் அடங்கும்.";

@@ -1193,3 +1193,4 @@
 "Balance Already Matches" = "餘額已一致";
 "Negative Amount" = "負數金額";
 "Filter Log" = "篩選記錄";
+"Includes amounts converted to %@ using each transaction's date." = "包含按每筆交易當日匯率換算成 %@ 的金額。";

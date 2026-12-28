@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Saldo se već podudara";
 "Negative Amount" = "Negativan iznos";
 "Filter Log" = "Filtriraj zapise";
+"Includes amounts converted to %@ using each transaction's date." = "Uključuje iznose pretvorene u %@ prema datumu svake transakcije.";

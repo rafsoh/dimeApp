@@ -1192,3 +1192,4 @@
 "Balance Already Matches" = "ಬ್ಯಾಲೆನ್ಸ್ ಈಗಾಗಲೇ ಹೊಂದಿಕೆಯಾಗಿದೆ";
 "Negative Amount" = "ಋಣಾತ್ಮಕ ಮೊತ್ತ";
 "Filter Log" = "ಲಾಗ್ ಫಿಲ್ಟರ್ ಮಾಡಿ";
+"Includes amounts converted to %@ using each transaction's date." = "ಪ್ರತಿ ವಹಿವಾಟಿನ ದಿನಾಂಕದ ದರದಲ್ಲಿ %@ಗೆ ಪರಿವರ್ತಿಸಿದ ಮೊತ್ತಗಳನ್ನು ಒಳಗೊಂಡಿದೆ.";

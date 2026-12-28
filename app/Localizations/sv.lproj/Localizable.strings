@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Saldot stämmer redan";
 "Negative Amount" = "Negativt belopp";
 "Filter Log" = "Filtrera logg";
+"Includes amounts converted to %@ using each transaction's date." = "Innehåller belopp omräknade till %@ efter varje transaktions datum.";

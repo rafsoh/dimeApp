@@ -322,5 +322,37 @@
 			<string>ഓരോ %lld മാസവും</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ഇടപാടിന് സംരക്ഷിച്ച നിരക്കില്ല, അതിനാൽ Primary Amount ശൂന്യമായിരിക്കും. ക്രമീകരണം › വിനിമയ നിരക്കുകൾ ൽ നിരക്കുകൾ പുതുക്കുക.</string>
+			<key>other</key>
+			<string>%lld ഇടപാടുകൾക്ക് സംരക്ഷിച്ച നിരക്കില്ല, അതിനാൽ Primary Amount ശൂന്യമായിരിക്കും. ക്രമീകരണം › വിനിമയ നിരക്കുകൾ ൽ നിരക്കുകൾ പുതുക്കുക.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ട്രാൻസ്ഫറിന് പൊരുത്തപ്പെടുന്ന മറുഭാഗമില്ല, അത് ചെലവോ വരുമാനമോ ആയി ഇമ്പോർട്ട് ചെയ്യും.</string>
+			<key>other</key>
+			<string>%lld ട്രാൻസ്ഫറുകൾക്ക് പൊരുത്തപ്പെടുന്ന മറുഭാഗമില്ല, അവ ചെലവുകളോ വരുമാനമോ ആയി ഇമ്പോർട്ട് ചെയ്യും.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

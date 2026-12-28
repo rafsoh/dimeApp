@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Balance Already Matches";
 "Negative Amount" = "Negative Amount";
 "Filter Log" = "Filter Log";
+"Includes amounts converted to %@ using each transaction's date." = "Includes amounts converted to %@ using each transaction's date.";

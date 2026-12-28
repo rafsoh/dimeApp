@@ -1193,3 +1193,4 @@
 "Balance Already Matches" = "Saldo stimmt bereits";
 "Negative Amount" = "Negativer Betrag";
 "Filter Log" = "Verlauf filtern";
+"Includes amounts converted to %@ using each transaction's date." = "Enthält Beträge, umgerechnet in %@ zum Kurs am Datum jeder Buchung.";

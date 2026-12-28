@@ -1192,3 +1192,4 @@
 "Balance Already Matches" = "ବାଲାନ୍ସ ପୂର୍ବରୁ ମେଳ ଖାଉଛି";
 "Negative Amount" = "ଋଣାତ୍ମକ ରାଶି";
 "Filter Log" = "ଲଗ୍ ଫିଲ୍ଟର୍ କରନ୍ତୁ";
+"Includes amounts converted to %@ using each transaction's date." = "ପ୍ରତ୍ୟେକ କାରବାରର ତାରିଖର ହାରରେ %@କୁ ରୂପାନ୍ତରିତ ରାଶି ଅନ୍ତର୍ଭୁକ୍ତ।";

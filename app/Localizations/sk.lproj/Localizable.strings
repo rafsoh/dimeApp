@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Zostatok už sedí";
 "Negative Amount" = "Záporná suma";
 "Filter Log" = "Filtrovať záznamy";
+"Includes amounts converted to %@ using each transaction's date." = "Obsahuje sumy prepočítané na %@ podľa dátumu každej transakcie.";

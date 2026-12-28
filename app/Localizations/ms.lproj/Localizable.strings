@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "Baki Sudah Sepadan";
 "Negative Amount" = "Amaun Negatif";
 "Filter Log" = "Tapis Log";
+"Includes amounts converted to %@ using each transaction's date." = "Termasuk jumlah yang ditukar kepada %@ mengikut tarikh setiap transaksi.";

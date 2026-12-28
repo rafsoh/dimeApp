@@ -1195,3 +1195,4 @@
 "Balance Already Matches" = "ยอดคงเหลือตรงกันแล้ว";
 "Negative Amount" = "จำนวนติดลบ";
 "Filter Log" = "กรองบันทึก";
+"Includes amounts converted to %@ using each transaction's date." = "รวมจำนวนเงินที่แปลงเป็น %@ ตามอัตราของวันที่แต่ละรายการ";

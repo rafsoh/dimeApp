@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "היתרה כבר תואמת";
 "Negative Amount" = "סכום שלילי";
 "Filter Log" = "סינון היומן";
+"Includes amounts converted to %@ using each transaction's date." = "כולל סכומים שהומרו ל-%@ לפי התאריך של כל עסקה.";

@@ -1194,3 +1194,4 @@
 "Balance Already Matches" = "बैलेंस पहले से मेल खाता है";
 "Negative Amount" = "ऋणात्मक राशि";
 "Filter Log" = "लॉग फ़िल्टर करें";
+"Includes amounts converted to %@ using each transaction's date." = "हर लेन-देन की तारीख़ की दर से %@ में बदली गई रकम शामिल है।";

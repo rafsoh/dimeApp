@@ -1197,3 +1197,4 @@
 "Balance Already Matches" = "Баланс уже совпадает";
 "Negative Amount" = "Отрицательная сумма";
 "Filter Log" = "Фильтровать журнал";
+"Includes amounts converted to %@ using each transaction's date." = "Включает суммы, пересчитанные в %@ по курсу на дату каждой операции.";

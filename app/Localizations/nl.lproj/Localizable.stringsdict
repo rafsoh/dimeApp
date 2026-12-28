@@ -323,5 +323,37 @@
 			<string>Elke %lld maanden</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transactie heeft geen opgeslagen koers, dus Primary Amount blijft leeg. Vernieuw de koersen in Instellingen › Wisselkoersen.</string>
+			<key>other</key>
+			<string>%lld transacties hebben geen opgeslagen koers, dus Primary Amount blijft leeg. Vernieuw de koersen in Instellingen › Wisselkoersen.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld overboeking heeft geen bijbehorende tegenboeking en wordt geïmporteerd als uitgave of inkomst.</string>
+			<key>other</key>
+			<string>%lld overboekingen hebben geen bijbehorende tegenboeking en worden geïmporteerd als uitgaven of inkomsten.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
