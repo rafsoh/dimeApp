@@ -623,19 +623,29 @@ enum ReceiptParsing {
         }
 
         // Only a date that's actually on the receipt: the model can misread or invent one.
-        guard printedDates(in: text).contains(where: { calendar.isDate($0, inSameDayAs: day) }) else {
+        // The detector gives dates in its own time zone, so compare the printed day, not the instant.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let wanted = gregorian.dateComponents([.year, .month, .day], from: day)
+        guard printedDays(in: text).contains(wanted) else {
             return nil
         }
 
         return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)
     }
 
-    static func printedDates(in text: String) -> [Date] {
+    /// The year, month and day of each date printed in the text, read in the time zone the detector used.
+    static func printedDays(in text: String) -> [DateComponents] {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) else {
             return []
         }
 
-        return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap(\.date)
+        return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+            guard let date = match.date else { return nil }
+            var local = Calendar(identifier: .gregorian)
+            local.timeZone = match.timeZone ?? .current
+            return local.dateComponents([.year, .month, .day], from: date)
+        }
     }
 }
 
