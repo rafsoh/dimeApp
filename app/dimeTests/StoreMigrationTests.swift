@@ -535,6 +535,23 @@ final class StoreMigrationTests: XCTestCase {
         XCTAssertTrue(StoreSnapshot.needsMigration(storeAt: copyURL, to: currentModel))
     }
 
+    // A store no shipped model matches, one written by a newer build, say, is still copied before the
+    // migration, by SQLite (DIME-IOS-97). It used to throw with no copy kept.
+    func testStoreFromAnUnknownModelIsStillSnapshottedBySQLite() throws {
+        let model = try XCTUnwrap(earlierModels.first)
+        let storeURL = directory.appendingPathComponent("Main.sqlite")
+        let expected = try writeFixture(to: storeURL, model: model)
+        var reported: Error?
+
+        let snapshot = try XCTUnwrap(StoreSnapshot.snapshotIfMigrationNeeded(storeAt: storeURL, to: currentModel, sourceModels: [], in: StoreSnapshot.directory(forStoreAt: storeURL)) { reported = $0 })
+
+        guard case StoreSnapshot.SnapshotError.unknownSourceModel = try XCTUnwrap(reported) else {
+            return XCTFail("Expected the SQLite copy to be reported as one for an unknown model, got \(String(describing: reported))")
+        }
+        XCTAssertEqual(StoreSnapshot.list(in: StoreSnapshot.directory(forStoreAt: storeURL)).map(\.lastPathComponent), [snapshot.lastPathComponent])
+        XCTAssertEqual(try readTransactions(at: snapshot, model: model), expected)
+    }
+
     func testSQLiteCopyOfAMissingStoreThrows() {
         let storeURL = directory.appendingPathComponent("Missing.sqlite")
         let copyURL = directory.appendingPathComponent("Copy.sqlite")

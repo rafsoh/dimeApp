@@ -116,7 +116,7 @@ struct SettingsFontView: View {
     .onDisappear {
       if appFont != selection.rawValue {
         appFont = selection.rawValue
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetReloader.reloadAll()
       }
     }
   }

@@ -16,10 +16,16 @@ class CurrenciesTest {
     }
 
     @Test fun includesAMainCurrencyIosDoesntList() {
-        val withBolivar = Currencies.all("ves", us)
-        assertEquals(Currencies.codes.size + 1, withBolivar.size)
-        assertTrue(withBolivar.any { it.code == "VES" })
-        assertEquals(withBolivar.map { it.code }.sorted(), withBolivar.map { it.code })
+        val withDobra = Currencies.all("stn", us)
+        assertEquals(Currencies.codes.size + 1, withDobra.size)
+        assertTrue(withDobra.any { it.code == "STN" })
+        assertEquals(withDobra.map { it.code }.sorted(), withDobra.map { it.code })
+    }
+
+    @Test fun listsTheOuguiyaAndBolivar() {
+        // The exact names differ between Java versions ("Venezuelan Bolívar", "… Soberano").
+        assertTrue(all.first { it.code == "MRU" }.name.startsWith("Mauritanian"))
+        assertTrue(all.first { it.code == "VES" }.name.startsWith("Venezuelan"))
     }
 
     @Test fun namesFollowTheLanguage() {

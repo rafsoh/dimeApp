@@ -327,6 +327,8 @@ struct ContentView: View {
             if newPhase == .background {
                 dataController.save()
                 backupManager.backUpIfNeeded()
+                // Widgets should show the last change while the app is suspended.
+                WidgetReloader.flush()
             } else if newPhase == .active {
                 dataController.refreshExchangeRates()
                 MainCurrencyChangeManager.shared.resumeIfNeeded()
@@ -490,7 +492,7 @@ enum ReviewEngagement {
     static let invitationsKey = "reviewInvitations"
 
     /// Total points needed for each invitation in turn. The score keeps counting across invitations.
-    static let thresholds = [6, 30, 100]
+    static let thresholds = [3, 30, 100]
 
     static func record(_ action: Action, defaults: UserDefaults = .standard) {
         guard defaults.integer(forKey: invitationsKey) < thresholds.count else { return }

@@ -1633,6 +1633,21 @@ struct ListView: View {
     }
 }
 
+/// The order of the upcoming list, kept apart from the view so it can be tested.
+enum UpcomingOrder {
+    /// Latest first by `date`, keeping only those before `cutoff` when there is one. `date` is asked once
+    /// for each item rather than on each comparison of the sort.
+    static func ordered<Item>(_ items: [Item], before cutoff: Date?, date: (Item) -> Date) -> [Item] {
+        var dated = items.map { (item: $0, date: date($0)) }
+
+        if let cutoff {
+            dated.removeAll { $0.date >= cutoff }
+        }
+
+        return dated.sorted { $0.date > $1.date }.map(\.item)
+    }
+}
+
 struct FutureListView: View {
     @ObservedObject var dataController = DataController.shared
 
@@ -1640,36 +1655,16 @@ struct FutureListView: View {
     var filterMode: Bool
     var limitedMode: Bool
 
+    /// Each upcoming transfer once, latest first; only the next two weeks' in limited mode.
     var transactions: [Transaction] {
-        // Each upcoming transfer once.
-        let upcoming = fetchedResults.oneLegPerTransfer()
+        let now = Date.now
+        let calendar = Calendar.current
+        let cutoff: Date? = limitedMode
+            ? calendar.date(byAdding: .weekOfYear, value: 2, to: calendar.startOfDay(for: now))
+            : nil
 
-        if limitedMode {
-            let calendar = Calendar.current
-
-            let startOfToday = calendar.startOfDay(for: Date.now)
-            let twoWeeksFromStartOfToday = calendar.date(byAdding: .weekOfYear, value: 2, to: startOfToday)!
-
-            let holding = upcoming.filter {
-                let date = $0.wrappedDate > Date.now ? $0.wrappedDate : $0.nextTransactionDate
-
-                return date < twoWeeksFromStartOfToday
-            }
-
-            return holding.sorted { itemA, itemB in
-                let date1 = itemA.wrappedDate > Date.now ? itemA.wrappedDate : itemA.nextTransactionDate
-                let date2 = itemB.wrappedDate > Date.now ? itemB.wrappedDate : itemB.nextTransactionDate
-
-                return date1 > date2
-            }
-
-        } else {
-            return upcoming.sorted { itemA, itemB in
-                let date1 = itemA.wrappedDate > Date.now ? itemA.wrappedDate : itemA.nextTransactionDate
-                let date2 = itemB.wrappedDate > Date.now ? itemB.wrappedDate : itemB.nextTransactionDate
-
-                return date1 > date2
-            }
+        return UpcomingOrder.ordered(fetchedResults.oneLegPerTransfer(), before: cutoff) {
+            $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate
         }
     }
 
@@ -1682,15 +1677,15 @@ struct FutureListView: View {
 
     @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
 
-    var totalString: String {
-        let numberFormatter = CachedFormatter.currency(currency, maximumFractionDigits: showCents ? 2 : 0)
-
+    func totalString(for transactions: [Transaction]) -> String {
         // Transfers are neither spending nor income, so upcoming ones show without counting.
         let counted = transactions.filter { !$0.isTransfer }
 
         if counted.isEmpty {
             return ""
         }
+
+        let numberFormatter = CachedFormatter.currency(currency, maximumFractionDigits: showCents ? 2 : 0)
 
         let money = counted.total(using: .current(), signed: true)
         let total = money.value
@@ -1703,6 +1698,12 @@ struct FutureListView: View {
     }
 
     var body: some View {
+        // Worked out once a pass: sorting needs each one's next date, which is calendar math (DIME-IOS-98).
+        content(transactions)
+    }
+
+    @ViewBuilder
+    private func content(_ transactions: [Transaction]) -> some View {
         if !transactions.isEmpty {
             VStack(spacing: 0) {
                 VStack(spacing: 4) {
@@ -1710,7 +1711,7 @@ struct FutureListView: View {
                         Text("UPCOMING")
                         Spacer()
 
-                        Text(totalString)
+                        Text(totalString(for: transactions))
                     }
                     .font(.app(.callout, weight: .semibold))
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
