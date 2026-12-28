@@ -92,12 +92,15 @@ extension View {
         }
     }
 
-    /// `hardEdge` gives the bar a solid edge, for a side page whose short top inset leaves a soft edge too faint
-    /// to keep scrolled rows from showing through the title.
-    @ViewBuilder func tabHeader<Content: View>(hardEdge: Bool = false, @ViewBuilder content: () -> Content) -> some View {
+    /// `solid` puts the page's own white behind the header, for a side page whose short top inset leaves the soft
+    /// edge too faint to keep scrolled rows from showing through the title. No line under it: one white surface.
+    @ViewBuilder func tabHeader<Content: View>(solid: Bool = false, @ViewBuilder content: () -> Content) -> some View {
         if #available(iOS 26.0, *) {
-            safeAreaBar(edge: .top, spacing: 0, content: content)
-                .scrollEdgeEffectStyle(hardEdge ? .hard : .soft, for: .top)
+            safeAreaBar(edge: .top, spacing: 0) {
+                content()
+                    .background(Color.PrimaryBackground.opacity(solid ? 1 : 0).ignoresSafeArea(edges: .top))
+            }
+            .scrollEdgeEffectStyle(.soft, for: .top)
         } else {
             safeAreaInset(edge: .top, spacing: 0) {
                 content()
@@ -442,10 +445,13 @@ struct TabHeader<Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    @Environment(\.largeScreen) private var largeScreen
+
     var body: some View {
         HStack {
             Text(title)
-                .font(.app(.title, weight: .semibold))
+                // A wide screen's pages open with a 30 pt bold title, as on the Mac.
+                .font(largeScreen.isLarge ? .app(size: 30, weight: .bold) : .app(.title, weight: .semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundColor(.PrimaryText)
                 .accessibilityAddTraits(.isHeader)

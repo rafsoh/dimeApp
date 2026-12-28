@@ -122,6 +122,9 @@ struct HomeView: View {
     // Hiding Native TabBar...
     init(topEdge: CGFloat, bottomEdge: CGFloat) {
         UITabBar.appearance().isHidden = true
+        // The Duo's system side bar shows these tabs: its selected tab is black or white like the app's own bars,
+        // never the system's blue.
+        UITabBar.appearance().tintColor = .label
         self.topEdge = topEdge
         self.bottomEdge = bottomEdge
     }
@@ -240,7 +243,7 @@ struct HomeView: View {
         ZStack(alignment: .bottom) {
             HStack(spacing: 0) {
                 if let sidebar = largeScreen.sidebar {
-                    LargeScreenSidebar(style: sidebar, currentTab: $currentTab, addTransaction: startNewTransaction)
+                    LargeScreenSidebar(style: sidebar, currentTab: $currentTab)
                         .id(appFont)
                 }
 
@@ -263,6 +266,15 @@ struct HomeView: View {
                         .onAppear { windowWidth = width }
                         .onChange(of: width) { windowWidth = $0 }
                 }
+            }
+
+            if largeScreen.sidebar != nil && !showsReceiptCamera {
+                FloatingAddButton(action: startNewTransaction)
+                    .id(appFont)
+                    // Up and in from the corner, clear of iPadOS's window resize handle there.
+                    .padding(.trailing, 32)
+                    .padding(.bottom, 48)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
 
             if !usesVerticalBar && largeScreen.sidebar == nil {

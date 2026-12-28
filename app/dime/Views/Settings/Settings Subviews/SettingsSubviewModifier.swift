@@ -79,9 +79,15 @@ struct SettingsPageHeader: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .tabHeader(hardEdge: !isPresented) {
-                GlassSheetHeader(title: Text(title), showsBack: true, showsButton: !usesVerticalBar && isPresented) {
-                    dismiss()
+            .tabHeader(solid: !isPresented) {
+                if isPresented {
+                    GlassSheetHeader(title: Text(title), showsBack: true, showsButton: !usesVerticalBar) {
+                        dismiss()
+                    }
+                } else {
+                    // The side page beside Settings' list on a wide screen: nothing to go back to, so it opens with
+                    // its title, big and bold, like every other page there.
+                    TabHeader(title)
                 }
             }
             .settingsNavigationBar(hidden: !usesVerticalBar || !isPresented)
