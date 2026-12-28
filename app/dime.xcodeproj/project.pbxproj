@@ -277,6 +277,7 @@
 		D7C0E1A12F2B000500A1B2C3 /* NewExpenseControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E1A12F2B000400A1B2C3 /* NewExpenseControl.swift */; };
 		A11F091500000000000000FF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A11F09150000000000000000 /* InfoPlist.strings */; };
 		E6D1A0012F40000100C0FFEE /* DeleteTransactionSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */; };
+		A17E9EC0BA5E4A1B9C0FFE01 /* SheetHangReproUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E9EC0BA5E4A1B9C0FFE02 /* SheetHangReproUITests.swift */; };
 		A1B2C3D4E5F60718293A4B5F /* ReorderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */; };
 		3CF230EDD9CA12B1509BD898 /* DimeWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B03E3B72859C60F144FE7D4 /* DimeWatchApp.swift */; };
 		2615C66A262F808383D5D189 /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82FDDCD8FDB2FA843C569642 /* WatchModels.swift */; };
@@ -776,6 +777,7 @@
 		A310C00000000000000000F2 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = Localizations/sv.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A310C00000000000000000F3 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/WidgetConfiguration.strings; sourceTree = "<group>"; };
 		E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteTransactionSheetUITests.swift; sourceTree = "<group>"; };
+		A17E9EC0BA5E4A1B9C0FFE02 /* SheetHangReproUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetHangReproUITests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReorderUITests.swift; sourceTree = "<group>"; };
 		C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPadSheetUITests.swift; sourceTree = "<group>"; };
 		E6D1A0032F40000100C0FFEE /* dimeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = dimeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1267,6 +1269,7 @@
 			isa = PBXGroup;
 			children = (
 				E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */,
+				A17E9EC0BA5E4A1B9C0FFE02 /* SheetHangReproUITests.swift */,
 				A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */,
 				C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */,
 			);
@@ -2031,6 +2034,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E6D1A0012F40000100C0FFEE /* DeleteTransactionSheetUITests.swift in Sources */,
+				A17E9EC0BA5E4A1B9C0FFE01 /* SheetHangReproUITests.swift in Sources */,
 				A1B2C3D4E5F60718293A4B5F /* ReorderUITests.swift in Sources */,
 				C0FFEE0A1B2C3D4E5F600002 /* IPadSheetUITests.swift in Sources */,
 			);

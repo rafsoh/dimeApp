@@ -1,0 +1,113 @@
+name: iOS 17 sheet hang repro
+
+# Diagnostic only, for DIME-IOS-6D. Lives on its own branch and is never merged.
+on:
+  push:
+    branches: [claude/ios17-sheet-hang-repro]
+  workflow_dispatch:
+
+concurrency:
+  group: ios17-repro
+  cancel-in-progress: true
+
+jobs:
+  repro:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      PROJECT: app/dime.xcodeproj
+      SCHEME: dime
+      DERIVED_DATA: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Find or install an iOS 17 runtime
+        timeout-minutes: 45
+        run: |
+          echo "== Runtimes on the image"
+          xcrun simctl list runtimes
+          ls /Applications | grep -i xcode || true
+          if ! xcrun simctl list runtimes | grep -q "iOS 17"; then
+            echo "== Downloading iOS 17.5"
+            sudo xcodebuild -downloadPlatform iOS -buildVersion 17.5 2>&1 | tail -20 || echo "DOWNLOAD FAILED"
+            xcrun simctl list runtimes
+          fi
+          RUNTIME=$(xcrun simctl list runtimes --json | python3 -c '
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)["runtimes"] if r.get("platform") == "iOS" and r["version"].startswith("17") and r.get("isAvailable")]
+          print(rs[-1]["identifier"] if rs else "")')
+          echo "iOS 17 runtime: ${RUNTIME:-none}"
+          if [ -z "$RUNTIME" ]; then echo "REPRO: no usable iOS 17 runtime with this Xcode"; exit 1; fi
+          # The device that reports the most: iPhone14,5 is an iPhone 13.
+          for TYPE in iPhone-13 iPhone-14 iPhone-15 iPhone-SE-3rd-generation; do
+            UDID=$(xcrun simctl create "Repro 17" "com.apple.CoreSimulator.SimDeviceType.$TYPE" "$RUNTIME" 2>/dev/null) && break
+          done
+          if [ -z "$UDID" ]; then echo "REPRO: couldn't create an iOS 17 iPhone"; xcrun simctl list devicetypes; exit 1; fi
+          echo "Created $TYPE $UDID"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Build for testing
+        run: |
+          xcodebuild build-for-testing \
+            -project "$PROJECT" -scheme "$SCHEME" \
+            -destination "id=$SIM_UDID" \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | head -40; tail -40 build.log; exit 1; }
+          echo "built"
+
+      - name: Open the sheets again and again, sampling the app
+        timeout-minutes: 30
+        run: |
+          mkdir -p samples
+          # Samples the app's main thread every few seconds: a sample during a hang names the frames.
+          (
+            i=0
+            while true; do
+              PID=$(pgrep -f "/dime.app/dime" | head -1)
+              if [ -n "$PID" ]; then
+                i=$((i+1))
+                sample "$PID" 1 -mayDie -file "samples/s$i.txt" > /dev/null 2>&1 || true
+              fi
+              sleep 2
+            done
+          ) &
+          SAMPLER=$!
+          {
+            xcodebuild test-without-building \
+              -project "$PROJECT" -scheme "$SCHEME" \
+              -destination "id=$SIM_UDID" \
+              -derivedDataPath "$DERIVED_DATA" \
+              -only-testing:dimeUITests/SheetHangReproUITests \
+              -resultBundlePath Repro.xcresult \
+              CODE_SIGNING_ALLOWED=NO 2>&1
+            echo "xcodebuild exited with $?"
+          } | tee test.log | grep --line-buffered -E "Test Case|UITEST|xcodebuild exited|error:" || true
+          kill $SAMPLER || true
+          echo "== Samples taken: $(ls samples | wc -l)"
+          # The main thread's heaviest stack in each sample, trimmed to the frames that say something.
+          for f in $(ls samples/*.txt | sort -V); do
+            echo "---- $f"
+            awk '/Call graph:/{on=1} on && /Thread_.*(main-thread|DispatchQueue_1)/{t=1} t{print} /^$/{if(t) exit}' "$f" \
+              | grep -E "dime|SwiftUI|UIKit|AttributeGraph|Layout|Sheet|Keyboard" | head -60
+          done
+          crashlogs=$(ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i dime || true)
+          echo "== Crash reports: ${crashlogs:-none}"
+
+      - name: Keep the samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repro
+          path: |
+            samples
+            test.log
+            build.log
