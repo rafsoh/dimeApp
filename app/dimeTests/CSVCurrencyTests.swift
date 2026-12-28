@@ -372,4 +372,30 @@ final class CSVCurrencyTests: XCTestCase {
         XCTAssertTrue(ImportedRow.transferPairs(in: unsignedResult.rows).isEmpty)
         XCTAssertTrue(unsignedResult.pairedTransferRows.isEmpty)
     }
+
+    func testGenericTransferRowsPairBySign() throws {
+        let text = """
+        Date,Note,Amount,Type,Currency,Account
+        2025-03-01 12:00:00 +0000,To savings,-100.00,Transfer,USD,Checking
+        2025-03-01 12:00:00 +0000,To savings,100.00,Transfer,USD,Savings
+        2025-03-02 12:00:00 +0000,Épargne,-40.00,Transfert,EUR,Courant
+        2025-03-02 12:00:00 +0000,Épargne,40.00,Transfert,EUR,Livret
+        2025-03-03 12:00:00 +0000,Move,25.00,Transfer Out,USD,Checking
+        2025-03-03 12:00:00 +0000,Move,25.00,Transfer In,USD,Savings
+        2025-03-04 12:00:00 +0000,Lone,-15.00,Transfert,EUR,Courant
+        2025-03-05 12:00:00 +0000,Bread,-3.00,Expense,EUR,Courant
+
+        """
+        let (mapping, result) = try build(text)
+
+        XCTAssertEqual(mapping[.type], 3)
+        XCTAssertEqual(result.rows.map(\.isTransferLeg), [true, true, true, true, true, true, true, false])
+        XCTAssertEqual(result.rows.prefix(7).map(\.income), [false, true, false, true, false, true, false])
+        let pairs = ImportedRow.transferPairs(in: result.rows)
+        XCTAssertEqual(pairs.map(\.outgoing), [0, 2, 4])
+        XCTAssertEqual(pairs.map(\.incoming), [1, 3, 5])
+        // The lone leg has no other half, so it's imported as an expense and the review counts it.
+        XCTAssertFalse(result.pairedTransferRows.contains(6))
+        XCTAssertEqual(result.rows[6].amount, 15)
+    }
 }
