@@ -1179,3 +1179,4 @@
 "Income each year" = "Дохід по роках";
 "Transfers each year" = "Перекази по роках";
 "Select a transaction" = "Оберіть операцію";
+"Includes amounts converted to %@ using each transaction's date." = "Містить суми, перераховані в %@ за курсом на дату кожної операції.";

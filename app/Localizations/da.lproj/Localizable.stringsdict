@@ -322,5 +322,37 @@
 			<string>Hver %lld. måned</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transaktion har ingen gemt kurs, så Primary Amount bliver tom. Opdater kurserne i Indstillinger › Vekselkurser.</string>
+			<key>other</key>
+			<string>%lld transaktioner har ingen gemt kurs, så Primary Amount bliver tom. Opdater kurserne i Indstillinger › Vekselkurser.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld overførsel mangler sin modpost og importeres som en udgift eller indtægt.</string>
+			<key>other</key>
+			<string>%lld overførsler mangler deres modpost og importeres som udgifter eller indtægter.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

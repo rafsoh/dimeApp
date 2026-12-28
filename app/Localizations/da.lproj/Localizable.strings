@@ -1179,3 +1179,4 @@
 "Income each year" = "Indtægt hvert år";
 "Transfers each year" = "Overførsler hvert år";
 "Select a transaction" = "Vælg en post";
+"Includes amounts converted to %@ using each transaction's date." = "Indeholder beløb omregnet til %@ efter hver transaktions dato.";

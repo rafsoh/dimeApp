@@ -284,5 +284,33 @@
 			<string>ทุก %lld เดือน</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld รายการไม่มีอัตราที่บันทึกไว้ Primary Amount จึงจะว่างเปล่า รีเฟรชอัตราได้ใน การตั้งค่า › อัตราแลกเปลี่ยน</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>การโอน %lld รายการไม่มีรายการคู่ที่ตรงกัน จะนำเข้าเป็นรายจ่ายหรือรายรับ</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

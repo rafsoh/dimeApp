@@ -1179,3 +1179,4 @@
 "Income each year" = "Rendimentos por ano";
 "Transfers each year" = "Transferências por ano";
 "Select a transaction" = "Escolher uma transação";
+"Includes amounts converted to %@ using each transaction's date." = "Inclui montantes convertidos para %@ pela data de cada transação.";

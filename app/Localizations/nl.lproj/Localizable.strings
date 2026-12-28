@@ -1176,3 +1176,4 @@
 "Income each year" = "Inkomsten per jaar";
 "Transfers each year" = "Overboekingen per jaar";
 "Select a transaction" = "Kies een boeking";
+"Includes amounts converted to %@ using each transaction's date." = "Bevat bedragen omgerekend naar %@ tegen de koers op de datum van elke transactie.";

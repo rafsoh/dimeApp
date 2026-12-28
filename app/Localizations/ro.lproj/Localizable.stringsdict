@@ -361,5 +361,41 @@
 			<string>La fiecare %lld de luni</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld tranzacție nu are un curs salvat, așa că Primary Amount va rămâne gol. Reîmprospătează cursurile în Configurări › Cursuri de schimb.</string>
+			<key>few</key>
+			<string>%lld tranzacții nu au un curs salvat, așa că Primary Amount va rămâne gol. Reîmprospătează cursurile în Configurări › Cursuri de schimb.</string>
+			<key>other</key>
+			<string>%lld de tranzacții nu au un curs salvat, așa că Primary Amount va rămâne gol. Reîmprospătează cursurile în Configurări › Cursuri de schimb.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transfer nu are partea corespunzătoare și va fi importat ca cheltuială sau venit.</string>
+			<key>few</key>
+			<string>%lld transferuri nu au partea corespunzătoare și vor fi importate ca cheltuieli sau venituri.</string>
+			<key>other</key>
+			<string>%lld de transferuri nu au partea corespunzătoare și vor fi importate ca cheltuieli sau venituri.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

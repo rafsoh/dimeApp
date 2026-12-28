@@ -177,12 +177,14 @@ final class MainCurrencyChangeTests: XCTestCase {
         foreign.date = Date(timeIntervalSince1970: 1_700_000_100)
         defer { [legacy, foreign].forEach(context.delete) }
 
-        let lines = ExportCSV.text(for: [legacy, foreign], mainCurrency: "usd").split(separator: "\n").map(String.init)
+        // No rates, so the KWD row's converted amount is left blank.
+        let converter = CurrencyConverter(mainCurrency: "usd")
+        let lines = ExportCSV.text(for: [legacy, foreign], converter: converter).split(separator: "\n").map(String.init)
 
-        // Transactions without an account are in Main, named in the last column.
-        XCTAssertEqual(lines.first, "Date,Note,Amount,Category,Type,Currency,Account")
-        XCTAssertTrue(lines[1].hasSuffix(",Taxi,1.250,,Expense,KWD,\(MainAccount.name)"), lines[1])
-        XCTAssertTrue(lines[2].hasSuffix(",\"Lunch, with Sam\",12.50,,Expense,USD,\(MainAccount.name)"), lines[2])
+        // Transactions without an account are in Main, named after the currency.
+        XCTAssertEqual(lines.first, "Date,Note,Amount,Category,Type,Currency,Account,Primary Amount,Primary Currency")
+        XCTAssertTrue(lines[1].hasSuffix(",Taxi,1.250,,Expense,KWD,\(MainAccount.name),,USD"), lines[1])
+        XCTAssertTrue(lines[2].hasSuffix(",\"Lunch, with Sam\",12.50,,Expense,USD,\(MainAccount.name),12.50,USD"), lines[2])
     }
 
     // A recurring transaction from before currencies existed must not pass its missing currency on.

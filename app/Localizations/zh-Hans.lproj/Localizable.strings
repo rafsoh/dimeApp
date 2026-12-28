@@ -1177,3 +1177,4 @@
 "Income each year" = "每年收入";
 "Transfers each year" = "每年转账";
 "Select a transaction" = "选择一笔交易";
+"Includes amounts converted to %@ using each transaction's date." = "包含按每笔交易当日汇率换算成 %@ 的金额。";

@@ -1178,3 +1178,4 @@
 "Income each year" = "Příjmy za rok";
 "Transfers each year" = "Převody za rok";
 "Select a transaction" = "Vyber transakci";
+"Includes amounts converted to %@ using each transaction's date." = "Obsahuje částky převedené na %@ podle data každé transakce.";

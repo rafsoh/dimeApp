@@ -322,5 +322,37 @@
 			<string>%lld havonta</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld tranzakcióhoz nincs mentett árfolyam, így a Primary Amount üres marad. Frissítsd az árfolyamokat itt: Beállítások › Árfolyamok.</string>
+			<key>other</key>
+			<string>%lld tranzakcióhoz nincs mentett árfolyam, így a Primary Amount üres marad. Frissítsd az árfolyamokat itt: Beállítások › Árfolyamok.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld átutalásnak nincs párja, ezért kiadásként vagy bevételként lesz importálva.</string>
+			<key>other</key>
+			<string>%lld átutalásnak nincs párja, ezért kiadásként vagy bevételként lesznek importálva.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1179,3 +1179,4 @@
 "Income each year" = "Prihod po godini";
 "Transfers each year" = "Prijenosi po godini";
 "Select a transaction" = "Odaberi transakciju";
+"Includes amounts converted to %@ using each transaction's date." = "Uključuje iznose pretvorene u %@ prema datumu svake transakcije.";

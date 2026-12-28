@@ -1179,3 +1179,4 @@
 "Income each year" = "Pendapatan setiap tahun";
 "Transfers each year" = "Pindahan setiap tahun";
 "Select a transaction" = "Pilih transaksi";
+"Includes amounts converted to %@ using each transaction's date." = "Termasuk jumlah yang ditukar kepada %@ mengikut tarikh setiap transaksi.";

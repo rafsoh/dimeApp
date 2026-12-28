@@ -1178,3 +1178,4 @@
 "Income each year" = "ஒவ்வொரு ஆண்டின் வருமானம்";
 "Transfers each year" = "ஒவ்வொரு ஆண்டின் பரிமாற்றங்கள்";
 "Select a transaction" = "ஒரு பரிவர்த்தனையைத் தேர்ந்தெடுங்கள்";
+"Includes amounts converted to %@ using each transaction's date." = "ஒவ்வொரு பரிவர்த்தனையின் தேதியின் விகிதத்தில் %@ க்கு மாற்றிய தொகைகள் அடங்கும்.";

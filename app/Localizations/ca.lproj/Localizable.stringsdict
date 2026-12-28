@@ -323,5 +323,37 @@
 			<string>Cada %lld mesos</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transacció no té cap tipus desat i deixarà Primary Amount en blanc. Actualitza els tipus a Configuració › Tipus de canvi.</string>
+			<key>other</key>
+			<string>%lld transaccions no tenen cap tipus desat i deixaran Primary Amount en blanc. Actualitza els tipus a Configuració › Tipus de canvi.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transferència no té l'altra part i s'importarà com a despesa o ingrés.</string>
+			<key>other</key>
+			<string>%lld transferències no tenen l'altra part i s'importaran com a despeses o ingressos.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

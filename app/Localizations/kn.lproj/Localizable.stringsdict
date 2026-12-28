@@ -322,5 +322,37 @@
 			<string>ಪ್ರತಿ %lld ತಿಂಗಳುಗಳು</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ವಹಿವಾಟಿಗೆ ಉಳಿಸಿದ ದರವಿಲ್ಲ, ಆದ್ದರಿಂದ Primary Amount ಖಾಲಿ ಇರುತ್ತದೆ. ಸೆಟ್ಟಿಂಗ್‌ಗಳು › ವಿನಿಮಯ ದರಗಳು ನಲ್ಲಿ ದರಗಳನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.</string>
+			<key>other</key>
+			<string>%lld ವಹಿವಾಟುಗಳಿಗೆ ಉಳಿಸಿದ ದರವಿಲ್ಲ, ಆದ್ದರಿಂದ Primary Amount ಖಾಲಿ ಇರುತ್ತದೆ. ಸೆಟ್ಟಿಂಗ್‌ಗಳು › ವಿನಿಮಯ ದರಗಳು ನಲ್ಲಿ ದರಗಳನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ವರ್ಗಾವಣೆಗೆ ಹೊಂದುವ ಇನ್ನೊಂದು ಭಾಗವಿಲ್ಲ, ಅದನ್ನು ಖರ್ಚು ಅಥವಾ ಆದಾಯವಾಗಿ ಆಮದು ಮಾಡಲಾಗುತ್ತದೆ.</string>
+			<key>other</key>
+			<string>%lld ವರ್ಗಾವಣೆಗಳಿಗೆ ಹೊಂದುವ ಇನ್ನೊಂದು ಭಾಗವಿಲ್ಲ, ಅವುಗಳನ್ನು ಖರ್ಚು ಅಥವಾ ಆದಾಯವಾಗಿ ಆಮದು ಮಾಡಲಾಗುತ್ತದೆ.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

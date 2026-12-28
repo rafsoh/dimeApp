@@ -398,5 +398,45 @@
 			<string>Co %lld miesiąca</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transakcja nie ma zapisanego kursu, więc Primary Amount pozostanie puste. Odśwież kursy w Ustawienia › Kursy walut.</string>
+			<key>few</key>
+			<string>%lld transakcje nie mają zapisanego kursu, więc Primary Amount pozostanie puste. Odśwież kursy w Ustawienia › Kursy walut.</string>
+			<key>many</key>
+			<string>%lld transakcji nie ma zapisanego kursu, więc Primary Amount pozostanie puste. Odśwież kursy w Ustawienia › Kursy walut.</string>
+			<key>other</key>
+			<string>%lld transakcji nie ma zapisanego kursu, więc Primary Amount pozostanie puste. Odśwież kursy w Ustawienia › Kursy walut.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld przelew nie ma pasującej drugiej części i zostanie zaimportowany jako wydatek lub przychód.</string>
+			<key>few</key>
+			<string>%lld przelewy nie mają pasującej drugiej części i zostaną zaimportowane jako wydatki lub przychody.</string>
+			<key>many</key>
+			<string>%lld przelewów nie ma pasującej drugiej części i zostaną zaimportowane jako wydatki lub przychody.</string>
+			<key>other</key>
+			<string>%lld przelewu nie ma pasującej drugiej części i zostanie zaimportowane jako wydatki lub przychody.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

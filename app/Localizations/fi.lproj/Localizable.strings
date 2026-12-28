@@ -1177,3 +1177,4 @@
 "Income each year" = "Tulot vuosittain";
 "Transfers each year" = "Siirrot vuosittain";
 "Select a transaction" = "Valitse tapahtuma";
+"Includes amounts converted to %@ using each transaction's date." = "Sisältää summat muunnettuina valuuttaan %@ kunkin tapahtuman päivän kurssilla.";

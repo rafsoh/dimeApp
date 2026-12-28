@@ -1178,3 +1178,4 @@
 "Income each year" = "Bevétel évente";
 "Transfers each year" = "Átutalások évente";
 "Select a transaction" = "Válassz tranzakciót";
+"Includes amounts converted to %@ using each transaction's date." = "Tartalmazza az egyes tranzakciók dátuma szerint %@ pénznemre átváltott összegeket.";

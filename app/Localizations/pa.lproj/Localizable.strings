@@ -1176,3 +1176,4 @@
 "Income each year" = "ਹਰ ਸਾਲ ਦੀ ਆਮਦਨ";
 "Transfers each year" = "ਹਰ ਸਾਲ ਦੇ ਟ੍ਰਾਂਸਫਰ";
 "Select a transaction" = "ਇੱਕ ਲੈਣ-ਦੇਣ ਚੁਣੋ";
+"Includes amounts converted to %@ using each transaction's date." = "ਹਰ ਲੈਣ-ਦੇਣ ਦੀ ਤਾਰੀਖ ਦੀ ਦਰ ਨਾਲ %@ ਵਿੱਚ ਬਦਲੀਆਂ ਰਕਮਾਂ ਸ਼ਾਮਲ ਹਨ।";

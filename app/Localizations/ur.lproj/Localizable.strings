@@ -1176,3 +1176,4 @@
 "Income each year" = "ہر سال کی آمدنی";
 "Transfers each year" = "ہر سال کی منتقلیاں";
 "Select a transaction" = "ایک لین دین منتخب کریں";
+"Includes amounts converted to %@ using each transaction's date." = "ہر لین دین کی تاریخ کی شرح سے %@ میں تبدیل کی گئی رقوم شامل ہیں۔";

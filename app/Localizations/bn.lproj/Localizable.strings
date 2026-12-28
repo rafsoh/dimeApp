@@ -1178,3 +1178,4 @@
 "Income each year" = "প্রতি বছরের আয়";
 "Transfers each year" = "প্রতি বছরের ট্রান্সফার";
 "Select a transaction" = "একটি লেনদেন বেছে নিন";
+"Includes amounts converted to %@ using each transaction's date." = "প্রতিটি লেনদেনের তারিখের হারে %@-এ রূপান্তরিত পরিমাণ অন্তর্ভুক্ত।";

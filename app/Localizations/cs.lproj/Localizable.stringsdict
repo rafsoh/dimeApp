@@ -398,5 +398,45 @@
 			<string>Každých %lld měsíců</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transakce nemá uložený kurz a Primary Amount zůstane prázdné. Obnovte kurzy v Nastavení › Kurzy.</string>
+			<key>few</key>
+			<string>%lld transakce nemají uložený kurz a Primary Amount zůstane prázdné. Obnovte kurzy v Nastavení › Kurzy.</string>
+			<key>many</key>
+			<string>%lld transakce nemá uložený kurz a Primary Amount zůstane prázdné. Obnovte kurzy v Nastavení › Kurzy.</string>
+			<key>other</key>
+			<string>%lld transakcí nemá uložený kurz a Primary Amount zůstane prázdné. Obnovte kurzy v Nastavení › Kurzy.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld převod nemá odpovídající druhou část a bude importován jako výdaj nebo příjem.</string>
+			<key>few</key>
+			<string>%lld převody nemají odpovídající druhou část a budou importovány jako výdaje nebo příjmy.</string>
+			<key>many</key>
+			<string>%lld převodu nemá odpovídající druhou část a bude importováno jako výdaje nebo příjmy.</string>
+			<key>other</key>
+			<string>%lld převodů nemá odpovídající druhou část a budou importovány jako výdaje nebo příjmy.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

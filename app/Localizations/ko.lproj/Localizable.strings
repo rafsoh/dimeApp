@@ -1177,3 +1177,4 @@
 "Income each year" = "연도별 수입";
 "Transfers each year" = "연도별 이체";
 "Select a transaction" = "거래 선택";
+"Includes amounts converted to %@ using each transaction's date." = "각 거래 날짜의 환율로 %@(으)로 환산한 금액이 포함됩니다.";

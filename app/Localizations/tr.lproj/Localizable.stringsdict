@@ -322,5 +322,37 @@
 			<string>Her %lld ayda</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld işlemin kayıtlı kuru yok, bu yüzden Primary Amount boş kalacak. Kurları Ayarlar › Döviz kurları bölümünden yenileyin.</string>
+			<key>other</key>
+			<string>%lld işlemin kayıtlı kuru yok, bu yüzden Primary Amount boş kalacak. Kurları Ayarlar › Döviz kurları bölümünden yenileyin.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transferin eşleşen diğer bacağı yok, gider veya gelir olarak içe aktarılacak.</string>
+			<key>other</key>
+			<string>%lld transferin eşleşen diğer bacağı yok, gider veya gelir olarak içe aktarılacak.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

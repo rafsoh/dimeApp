@@ -1177,3 +1177,4 @@
 "Income each year" = "Einnahmen pro Jahr";
 "Transfers each year" = "Umbuchungen pro Jahr";
 "Select a transaction" = "Wähle eine Buchung";
+"Includes amounts converted to %@ using each transaction's date." = "Enthält Beträge, umgerechnet in %@ zum Kurs am Datum jeder Buchung.";

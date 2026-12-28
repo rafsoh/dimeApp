@@ -1180,3 +1180,4 @@
 "Income each year" = "Ingressos cada any";
 "Transfers each year" = "Transferències cada any";
 "Select a transaction" = "Tria una transacció";
+"Includes amounts converted to %@ using each transaction's date." = "Inclou els imports convertits a %@ amb la data de cada transacció.";

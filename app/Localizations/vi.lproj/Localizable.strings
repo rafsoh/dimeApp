@@ -1179,3 +1179,4 @@
 "Income each year" = "Thu nhập mỗi năm";
 "Transfers each year" = "Chuyển khoản mỗi năm";
 "Select a transaction" = "Chọn một giao dịch";
+"Includes amounts converted to %@ using each transaction's date." = "Bao gồm số tiền quy đổi sang %@ theo tỷ giá ngày của từng giao dịch.";

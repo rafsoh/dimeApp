@@ -662,6 +662,8 @@ struct ImportDataView: View {
         // Transfers move money between accounts, so they're neither expenses nor income here either.
         let transfers = ImportedRow.transferPairs(in: rows)
         let transferRows = Set(transfers.flatMap { [$0.outgoing, $0.incoming] })
+        // A leg without its other half, or a transfer that doesn't say which way it went, is imported as it reads.
+        let unpairedTransfers = rows.indices.filter { rows[$0].isTransferLeg && !transferRows.contains($0) }.count
         let counted = rows.enumerated().filter { !transferRows.contains($0.offset) }.map(\.element)
         let expenseTotal = converter.total(of: counted.filter { !income(for: $0) }.map { $0.money(income: false) })
         let incomeTotal = converter.total(of: counted.filter { income(for: $0) }.map { $0.money(income: true) })
@@ -722,8 +724,12 @@ struct ImportDataView: View {
                 }
                 .settingsSectionRows()
 
-                if parsed.skippedCount > 0 {
+                if parsed.skippedCount > 0 || unpairedTransfers > 0 {
                     VStack(alignment: .leading, spacing: 4) {
+                        if unpairedTransfers > 0 {
+                            Text("\(unpairedTransfers) transfers have no matching other leg and will be imported as expenses or income.")
+                        }
+
                         ForEach(ImportSkipReason.allCases.filter { (parsed.skipped[$0] ?? 0) > 0 }, id: \.self) { reason in
                             let count = parsed.skipped[reason] ?? 0
                             Text("\(count) rows \(NSLocalizedString(reason.description, comment: "")) will be skipped.")

@@ -100,13 +100,43 @@ struct ExportCatalog {
 enum ExportCSV {
     static let dateFormat = "yyyy-MM-dd HH:mm:ss Z"
 
+    /// What an export adds beyond its rows, for the export sheet to say.
+    struct Conversion: Equatable {
+        /// The currency of the Primary Amount column.
+        let primaryCurrency: String
+        /// Whether a row is in another currency, which adds the Primary Amount and Primary Currency columns.
+        var includesPrimaryAmounts = false
+        /// Rows in another currency without a cached rate, whose Primary Amount is left blank.
+        var missingRateCount = 0
+    }
+
+    static func conversion(for transactions: [Transaction], converter: CurrencyConverter) -> Conversion {
+        var conversion = Conversion(primaryCurrency: converter.mainCurrency)
+        for transaction in transactions where !converter.isMainCurrency(transaction.currencyCode) {
+            conversion.includesPrimaryAmounts = true
+            if primaryAmount(of: transaction, converter: converter) == nil {
+                conversion.missingRateCount += 1
+            }
+        }
+        return conversion
+    }
+
     static func text(for transactions: [Transaction], mainCurrency: String = CurrencyConverter.currentMainCurrency()) -> String {
+        text(for: transactions, converter: CurrencyConverter(mainCurrency: mainCurrency, rates: ExchangeRateStore.shared))
+    }
+
+    /// A file of only primary currency rows keeps the seven columns it always had. Once one row is in another
+    /// currency, every row also gets its amount in the primary currency, so the file can be added up.
+    static func text(for transactions: [Transaction], converter: CurrencyConverter) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = dateFormat
 
-        var csv = CSVExport.header
+        let mainCurrency = converter.mainCurrency
+        let includesPrimaryAmounts = transactions.contains { !converter.isMainCurrency($0.currencyCode) }
+
+        var csv = includesPrimaryAmounts ? CSVExport.convertedHeader : CSVExport.header
         for transaction in transactions.sorted(by: { $0.wrappedDate > $1.wrappedDate }) {
             let date = formatter.string(from: transaction.wrappedDate)
             let note = field(transaction.wrappedNote)
@@ -121,9 +151,21 @@ enum ExportCSV {
                 type = transaction.income ? "Income" : "Expense"
             }
             let account = field(transaction.accountName)
-            csv += "\(date),\(note),\(amount),\(category),\(type),\(currencyCode),\(account)\n"
+            csv += "\(date),\(note),\(amount),\(category),\(type),\(currencyCode),\(account)"
+            if includesPrimaryAmounts {
+                // Blank without a rate, never the amount copied over as if it were 1:1.
+                let primary = primaryAmount(of: transaction, converter: converter).map { CSVExport.amount($0, currencyCode: mainCurrency) } ?? ""
+                csv += ",\(primary),\(mainCurrency)"
+            }
+            csv += "\n"
         }
         return csv
+    }
+
+    /// At the rate on the transaction's own date, as Insights and Budgets convert it. Both legs of a transfer move
+    /// the same amount in the same currency, so they convert to the same amount.
+    private static func primaryAmount(of transaction: Transaction, converter: CurrencyConverter) -> Double? {
+        converter.convert(transaction.wrappedAmount, from: transaction.currencyCode, on: transaction.wrappedDate)
     }
 
     static func write(_ csv: String, named name: String) -> URL? {
@@ -158,6 +200,8 @@ struct ExportPeriodSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var transactions: [Transaction] = []
+    @State private var converter = CurrencyConverter(mainCurrency: CurrencyConverter.currentMainCurrency())
+    @State private var conversion: ExportCSV.Conversion?
     @State private var catalog = ExportCatalog()
     @State private var period: ExportPeriod = .all
     @State private var contentHeight: CGFloat = 0
@@ -282,6 +326,8 @@ struct ExportPeriodSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 24)
 
+            conversionNote
+
             Button(action: export) {
                 Text("Export")
                     .font(.app(.body, weight: .semibold))
@@ -295,6 +341,32 @@ struct ExportPeriodSheet: View {
             .padding(.horizontal, 20)
             .padding(.top, 12)
         }
+    }
+
+    /// Only for a period with another currency in it; an export in the primary currency alone is as it always was.
+    @ViewBuilder
+    private var conversionNote: some View {
+        if let conversion, conversion.includesPrimaryAmounts {
+            VStack(spacing: 4) {
+                Text("Includes amounts converted to \(conversion.primaryCurrency) using each transaction's date.")
+
+                if conversion.missingRateCount > 0 {
+                    Text("\(conversion.missingRateCount) transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.")
+                }
+            }
+            .font(.app(.footnote))
+            .foregroundColor(Color.SubtitleText)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .transition(.opacity)
+        }
+    }
+
+    private var includedTransactions: [Transaction] {
+        transactions.filter { ExportCatalog.includes($0.wrappedDate, in: period) }
     }
 
     private func chip(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
@@ -388,18 +460,21 @@ struct ExportPeriodSheet: View {
         UISelectionFeedbackGenerator().selectionChanged()
         withAnimation(.easeOut(duration: 0.2)) {
             period = newPeriod
+            conversion = ExportCSV.conversion(for: includedTransactions, converter: converter)
         }
     }
 
     private func load() {
         guard transactions.isEmpty else { return }
         transactions = dataController.results(for: dataController.fetchRequestForExport())
+        converter = CurrencyConverter.current()
+        conversion = ExportCSV.conversion(for: includedTransactions, converter: converter)
         catalog = ExportCatalog(dates: transactions.map(\.wrappedDate))
     }
 
     private func export() {
-        let included = transactions.filter { ExportCatalog.includes($0.wrappedDate, in: period) }
-        guard !included.isEmpty, let url = ExportCSV.write(ExportCSV.text(for: included), named: fileName(for: period)) else { return }
+        let included = includedTransactions
+        guard !included.isEmpty, let url = ExportCSV.write(ExportCSV.text(for: included, converter: converter), named: fileName(for: period)) else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         onExport(url)
         dismiss()

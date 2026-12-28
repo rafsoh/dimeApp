@@ -1176,3 +1176,4 @@
 "Income each year" = "ഓരോ വർഷത്തെയും വരുമാനം";
 "Transfers each year" = "ഓരോ വർഷത്തെയും ട്രാൻസ്ഫറുകൾ";
 "Select a transaction" = "ഒരു ഇടപാട് തിരഞ്ഞെടുക്കുക";
+"Includes amounts converted to %@ using each transaction's date." = "ഓരോ ഇടപാടിന്റെയും തീയതിയിലെ നിരക്കിൽ %@ ലേക്ക് മാറ്റിയ തുകകൾ ഉൾപ്പെടുന്നു.";

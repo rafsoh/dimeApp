@@ -322,5 +322,37 @@
 			<string>A cada %lld meses</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transação não tem taxa guardada e deixará Primary Amount em branco. Atualize as taxas em Definições › Taxas de câmbio.</string>
+			<key>other</key>
+			<string>%lld transações não têm taxa guardada e deixarão Primary Amount em branco. Atualize as taxas em Definições › Taxas de câmbio.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transferência não tem a outra parte correspondente e será importada como despesa ou receita.</string>
+			<key>other</key>
+			<string>%lld transferências não têm a outra parte correspondente e serão importadas como despesas ou receitas.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

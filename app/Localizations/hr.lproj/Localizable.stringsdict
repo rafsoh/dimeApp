@@ -360,5 +360,41 @@
 			<string>svakih %lld mjeseci</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transakcija nema spremljeni tečaj pa će Primary Amount ostati prazan. Osvježite tečajeve u Postavke › Tečajevi.</string>
+			<key>few</key>
+			<string>%lld transakcije nemaju spremljeni tečaj pa će Primary Amount ostati prazan. Osvježite tečajeve u Postavke › Tečajevi.</string>
+			<key>other</key>
+			<string>%lld transakcija nema spremljeni tečaj pa će Primary Amount ostati prazan. Osvježite tečajeve u Postavke › Tečajevi.</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld prijenos nema odgovarajući drugi dio i uvest će se kao trošak ili prihod.</string>
+			<key>few</key>
+			<string>%lld prijenosa nemaju odgovarajući drugi dio i uvest će se kao troškovi ili prihodi.</string>
+			<key>other</key>
+			<string>%lld prijenosa nema odgovarajući drugi dio i uvest će se kao troškovi ili prihodi.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1178,3 +1178,4 @@
 "Income each year" = "ప్రతి సంవత్సరం ఆదాయం";
 "Transfers each year" = "ప్రతి సంవత్సరం బదిలీలు";
 "Select a transaction" = "ఒక లావాదేవీని ఎంచుకోండి";
+"Includes amounts converted to %@ using each transaction's date." = "ప్రతి లావాదేవీ తేదీ రేటుతో %@కి మార్చిన మొత్తాలు ఉంటాయి.";

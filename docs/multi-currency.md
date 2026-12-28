@@ -182,8 +182,18 @@ currency are left alone. Nothing needs changing only when no transaction, templa
   by date, amount, note and type, without the currency.
 - CSV export appends a `Currency` column at the end, so earlier columns keep their positions. Rows without a
   currency are exported with the main currency, and three-digit currencies keep three decimals.
+- When the exported period has a row in another currency, CSV export also appends `Primary Amount` and
+  `Primary Currency`: each row's unsigned amount in the main currency at the rate on its own date (the rate
+  store's usual fallbacks apply), and the main currency's code. A row without a rate leaves `Primary Amount`
+  blank, never 0 or the native amount, and the export sheet says how many. An export in the main currency alone
+  keeps the seven columns. Both legs of a transfer convert to the same amount.
 - CSV import accepts an optional column of ISO codes. Empty cells use the main currency; codes Dime doesn't
-  know are skipped and reported, never read as the main currency.
+  know are skipped and reported, never read as the main currency. Columns headed `Primary Amount` or
+  `Primary Currency` are never mapped automatically, wherever they sit, so re-importing an export reads the
+  native `Amount` and `Currency`.
+- Import reads transfer types in other languages (`Virement sortant`, `Überweisung`, `Transferencia`...). A
+  type that names no direction goes by a negative amount; legs without a matching other leg are imported as
+  expenses or income, and the review step counts them.
 
 ## Showing amounts
 

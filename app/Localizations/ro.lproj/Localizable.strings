@@ -1179,3 +1179,4 @@
 "Income each year" = "Venit pe an";
 "Transfers each year" = "Transferuri pe an";
 "Select a transaction" = "Alege o tranzacție";
+"Includes amounts converted to %@ using each transaction's date." = "Include sumele convertite în %@ la cursul de la data fiecărei tranzacții.";

@@ -1178,3 +1178,4 @@
 "Income each year" = "הכנסה בכל שנה";
 "Transfers each year" = "העברות בכל שנה";
 "Select a transaction" = "בחר עסקה";
+"Includes amounts converted to %@ using each transaction's date." = "כולל סכומים שהומרו ל-%@ לפי התאריך של כל עסקה.";

@@ -322,5 +322,37 @@
 			<string>ਹਰ %lld ਮਹੀਨੇ</string>
 		</dict>
 	</dict>
+	<key>%lld transactions have no cached rate and will leave Primary Amount blank. Refresh rates in Settings › Exchange Rates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ਲੈਣ-ਦੇਣ ਲਈ ਕੋਈ ਸੰਭਾਲੀ ਦਰ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ Primary Amount ਖਾਲੀ ਰਹੇਗਾ। ਸੈਟਿੰਗਾਂ › ਵਟਾਂਦਰਾ ਦਰਾਂ ਵਿੱਚ ਦਰਾਂ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ।</string>
+			<key>other</key>
+			<string>%lld ਲੈਣ-ਦੇਣ ਲਈ ਕੋਈ ਸੰਭਾਲੀ ਦਰ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ Primary Amount ਖਾਲੀ ਰਹੇਗਾ। ਸੈਟਿੰਗਾਂ › ਵਟਾਂਦਰਾ ਦਰਾਂ ਵਿੱਚ ਦਰਾਂ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ।</string>
+		</dict>
+	</dict>
+	<key>%lld transfers have no matching other leg and will be imported as expenses or income.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ਟ੍ਰਾਂਸਫਰ ਦਾ ਮੇਲ ਖਾਂਦਾ ਦੂਜਾ ਹਿੱਸਾ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇਹ ਖਰਚ ਜਾਂ ਆਮਦਨ ਵਜੋਂ ਇੰਪੋਰਟ ਹੋਵੇਗਾ।</string>
+			<key>other</key>
+			<string>%lld ਟ੍ਰਾਂਸਫਰਾਂ ਦਾ ਮੇਲ ਖਾਂਦਾ ਦੂਜਾ ਹਿੱਸਾ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇਹ ਖਰਚ ਜਾਂ ਆਮਦਨ ਵਜੋਂ ਇੰਪੋਰਟ ਹੋਣਗੇ।</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

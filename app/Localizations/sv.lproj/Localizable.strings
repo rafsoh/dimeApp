@@ -1179,3 +1179,4 @@
 "Income each year" = "Inkomst per år";
 "Transfers each year" = "Överföringar per år";
 "Select a transaction" = "Välj en transaktion";
+"Includes amounts converted to %@ using each transaction's date." = "Innehåller belopp omräknade till %@ efter varje transaktions datum.";

@@ -1177,3 +1177,4 @@
 "Income each year" = "Yıllık gelir";
 "Transfers each year" = "Yıllık transferler";
 "Select a transaction" = "Bir işlem seç";
+"Includes amounts converted to %@ using each transaction's date." = "Her işlemin tarihindeki kurla %@ cinsine çevrilmiş tutarları içerir.";

@@ -1178,3 +1178,4 @@
 "Income each year" = "हर साल की आय";
 "Transfers each year" = "हर साल के ट्रांसफ़र";
 "Select a transaction" = "एक लेन-देन चुनें";
+"Includes amounts converted to %@ using each transaction's date." = "हर लेन-देन की तारीख़ की दर से %@ में बदली गई रकम शामिल है।";
