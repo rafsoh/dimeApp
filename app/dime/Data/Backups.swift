@@ -1260,7 +1260,7 @@ final class BackupManager: ObservableObject {
                         self.dataController.setMainAccountSymbol(symbol)
                     }
 
-                    WidgetCenter.shared.reloadAllTimelines()
+                    WidgetReloader.reloadAll()
                     DataIntegrityLog.breadcrumb(
                         "restore finished",
                         numbers: [

@@ -969,7 +969,7 @@ class DataController: ObservableObject {
 
                 if migrationNeeded {
                     // Extensions don't open a store that still needs migrating, so widgets show nothing until now.
-                    WidgetCenter.shared.reloadAllTimelines()
+                    WidgetReloader.reloadAll()
                 }
             }
         }
@@ -1455,7 +1455,7 @@ class DataController: ObservableObject {
             DispatchQueue.main.async {
                 guard MainAccount.adopt(values, clearingIfMissing: false) else { return }
                 self?.objectWillChange.send()
-                WidgetCenter.shared.reloadAllTimelines()
+                WidgetReloader.reloadAll()
             }
         }
 
@@ -1473,7 +1473,7 @@ class DataController: ObservableObject {
             DispatchQueue.main.async {
                 MainAccount.adopt(values, clearingIfMissing: true)
                 self?.objectWillChange.send()
-                WidgetCenter.shared.reloadAllTimelines()
+                WidgetReloader.reloadAll()
             }
         }
     }
@@ -1991,7 +1991,7 @@ class DataController: ObservableObject {
                 )
             }
 
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
             syncStatus.noteLocalChange()
 
             isSaveFailureAcknowledged = false
@@ -2374,7 +2374,7 @@ class DataController: ObservableObject {
             }
         }
 
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetReloader.reloadAll()
         return objectID
     }
 
@@ -2589,7 +2589,7 @@ class DataController: ObservableObject {
                 MainAccount.setSymbol(symbol)
             }
             objectWillChange.send()
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
         case let .account(account):
             // Sync can delete it while its editor is open.
             guard !account.isDeleted, account.managedObjectContext != nil else { return }
@@ -2632,7 +2632,7 @@ class DataController: ObservableObject {
         save()
         // Its balance needs the latest rates, and the rates of the days it holds other currencies.
         refreshExchangeRates()
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetReloader.reloadAll()
     }
 
     /// Changes Main's icon alone, such as when a backup brings it back.
@@ -3451,7 +3451,7 @@ class DataController: ObservableObject {
                 DispatchQueue.main.async {
                     self.updateRecurringTransactionsIfReady()
                     self.objectWillChange.send()
-                    WidgetCenter.shared.reloadAllTimelines()
+                    WidgetReloader.reloadAll()
                 }
             }
         }
@@ -6399,5 +6399,71 @@ extension DataController {
         let midnight = Calendar.current.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime)
             ?? date.addingTimeInterval(24 * 60 * 60)
         return midnight.addingTimeInterval(60)
+    }
+}
+
+/// Reloads the widgets' timelines off the main thread.
+///
+/// `WidgetCenter.reloadAllTimelines()` does its XPC work on the calling thread, and on a busy device that has
+/// blocked the main thread for over 10 seconds (DIME-IOS-92). Calls that come in quick succession, such as a
+/// save right after a settings change, are coalesced into one reload.
+final class WidgetReloader {
+    static let shared = WidgetReloader(
+        coalescingDelay: 0.25,
+        // An extension's process can end as soon as its work returns, so there it reloads right away, as before.
+        synchronous: Bundle.main.bundleURL.pathExtension == "appex"
+    ) {
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Asks for the widgets to reload soon.
+    static func reloadAll() {
+        shared.reloadAll()
+    }
+
+    /// Runs a reload that is waiting now, such as when the app goes to the background.
+    static func flush() {
+        shared.flush()
+    }
+
+    /// How long to wait for more calls before reloading.
+    let coalescingDelay: TimeInterval
+    private let synchronous: Bool
+    private let reload: () -> Void
+    private let queue = DispatchQueue(label: "com.rafaelsoh.dime.widget-reload", qos: .utility)
+    /// Only touched on `queue`.
+    private var pending: DispatchWorkItem?
+
+    init(coalescingDelay: TimeInterval, synchronous: Bool = false, reload: @escaping () -> Void) {
+        self.coalescingDelay = coalescingDelay
+        self.synchronous = synchronous
+        self.reload = reload
+    }
+
+    func reloadAll() {
+        guard !synchronous else {
+            reload()
+            return
+        }
+
+        queue.async { [self] in
+            pending?.cancel()
+            let item = DispatchWorkItem { [self] in
+                pending = nil
+                reload()
+            }
+            pending = item
+            queue.asyncAfter(deadline: .now() + coalescingDelay, execute: item)
+        }
+    }
+
+    /// Returns at once; the reload still runs off the calling thread.
+    func flush() {
+        queue.async { [self] in
+            guard let item = pending else { return }
+            pending = nil
+            item.cancel()
+            reload()
+        }
     }
 }
