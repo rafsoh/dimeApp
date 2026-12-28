@@ -6122,7 +6122,7 @@ extension DataController {
                 budget.countedAccounts = AccountScope([.account(card)])
             }
 
-            // `-demoAdjustment` corrects Main's balance this morning, for screenshots of balance adjustments.
+            // `-demoAdjustment` corrects Main's balance a few minutes ago, for screenshots of balance adjustments.
             if ProcessInfo.processInfo.arguments.contains("-demoAdjustment") {
                 let adjustment = Transaction(context: context)
                 adjustment.id = UUID()
@@ -6131,7 +6131,8 @@ extension DataController {
                 adjustment.amount = DemoLocale.amount(44.5)
                 adjustment.income = false
                 adjustment.currencyCode = mainCurrency
-                setDate(calendar.date(bySettingHour: 8, minute: 5, second: 0, of: now) ?? now, on: adjustment)
+                // Never upcoming, whatever the time the screenshot is taken.
+                setDate(now.addingTimeInterval(-5 * 60), on: adjustment)
             }
         }
 
