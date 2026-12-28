@@ -117,6 +117,14 @@ struct LargeScreenSidebar: View {
         style == .rail
     }
 
+    /// The sections not shown, as on the Mac: labels dark enough to read (4.5:1 on white), icons lighter still.
+    private static let idleLabel = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x98 / 255, green: 0x98 / 255, blue: 0x9F / 255, alpha: 1)
+        : UIColor(red: 0x76 / 255, green: 0x76 / 255, blue: 0x7A / 255, alpha: 1) })
+    private static let idleIcon = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x48 / 255, green: 0x48 / 255, blue: 0x4A / 255, alpha: 1)
+        : UIColor(red: 0xC7 / 255, green: 0xC7 / 255, blue: 0xCC / 255, alpha: 1) })
+
     var body: some View {
         // One white surface with the page: no tint, no divider, no wordmark. Space alone sets the sidebar apart, and
         // only the selected section is dark.
@@ -152,12 +160,12 @@ struct LargeScreenSidebar: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 22, height: 22)
-                    .foregroundColor(selected ? Color.PrimaryText : Color.GreyIcon)
+                    .foregroundColor(selected ? Color.PrimaryText : Self.idleIcon)
 
                 if !isRail {
                     Text(item.title)
                         .font(.app(size: 17, weight: selected ? .semibold : .medium))
-                        .foregroundColor(selected ? Color.PrimaryText : Color.SubtitleText)
+                        .foregroundColor(selected ? Color.PrimaryText : Self.idleLabel)
                         .lineLimit(1)
 
                     Spacer(minLength: 0)

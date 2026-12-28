@@ -445,10 +445,13 @@ struct TabHeader<Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    @Environment(\.largeScreen) private var largeScreen
+
     var body: some View {
         HStack {
             Text(title)
-                .font(.app(.title, weight: .semibold))
+                // A wide screen's pages open with a 30 pt bold title, as on the Mac.
+                .font(largeScreen.isLarge ? .app(size: 30, weight: .bold) : .app(.title, weight: .semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundColor(.PrimaryText)
                 .accessibilityAddTraits(.isHeader)
