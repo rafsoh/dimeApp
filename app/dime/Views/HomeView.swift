@@ -271,7 +271,9 @@ struct HomeView: View {
             if largeScreen.sidebar != nil && !showsReceiptCamera {
                 FloatingAddButton(action: startNewTransaction)
                     .id(appFont)
-                    .padding(28)
+                    // Up and in from the corner, clear of iPadOS's window resize handle there.
+                    .padding(.trailing, 32)
+                    .padding(.bottom, 48)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
 
