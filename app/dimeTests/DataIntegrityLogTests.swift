@@ -213,6 +213,48 @@ final class DataIntegrityLogTests: XCTestCase {
         XCTAssertFalse(DataIntegrityLog.isOutOfSpace(NSError(domain: NSCocoaErrorDomain, code: 134_110)))
     }
 
+    // DIME-IOS-8Y, 8Z, 90 and 91: every read failed with Core Data's unknown read error for two seconds as a Mac woke.
+    func testTransientReadFailuresAreToldApartFromLastingOnes() {
+        XCTAssertTrue(DataIntegrityLog.isTransientReadFailure(NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError)))
+        XCTAssertTrue(DataIntegrityLog.isTransientReadFailure(NSError(domain: "NSSQLiteErrorDomain", code: 5)))
+        // SQLITE_IOERR_READ is an extended code of SQLITE_IOERR.
+        XCTAssertTrue(DataIntegrityLog.isTransientReadFailure(NSError(domain: "NSSQLiteErrorDomain", code: 266)))
+        XCTAssertTrue(DataIntegrityLog.isTransientReadFailure(NSError(domain: NSCocoaErrorDomain, code: 134_060, userInfo: ["NSSQLiteErrorDomain": NSNumber(value: 23)])))
+        XCTAssertTrue(DataIntegrityLog.isTransientReadFailure(NSError(domain: NSCocoaErrorDomain, code: 134_060, userInfo: [
+            NSUnderlyingErrorKey: NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError)
+        ])))
+
+        XCTAssertFalse(DataIntegrityLog.isTransientReadFailure(NSError(domain: "NSSQLiteErrorDomain", code: 11)))
+        XCTAssertFalse(DataIntegrityLog.isTransientReadFailure(NSError(domain: NSCocoaErrorDomain, code: 134_110)))
+        // Full storage isn't fixed by trying again a moment later.
+        XCTAssertFalse(DataIntegrityLog.isTransientReadFailure(NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError, userInfo: [
+            NSUnderlyingErrorKey: NSError(domain: "NSSQLiteErrorDomain", code: 13)
+        ])))
+    }
+
+    func testATransientReadFailureIsTriedOnceMore() throws {
+        let context = DataController.shared.container.viewContext
+        var attempts = 0
+
+        let value = try context.retryingTransientReadFailure(entity: "Transaction", operation: "fetch") { () throws -> Int in
+            attempts += 1
+            if attempts == 1 {
+                throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError)
+            }
+            return 7
+        }
+
+        XCTAssertEqual(value, 7)
+        XCTAssertEqual(attempts, 2)
+
+        attempts = 0
+        XCTAssertThrowsError(try context.retryingTransientReadFailure(entity: "Transaction", operation: "fetch") { () throws -> Int in
+            attempts += 1
+            throw NSError(domain: NSCocoaErrorDomain, code: 134_110)
+        })
+        XCTAssertEqual(attempts, 1, "A lasting failure isn't tried again")
+    }
+
     func testExceptionReasonsLoseTheRecordTheyDescribe() {
         // The shape of a reason Sentry received, cut off partway through the note as Sentry cuts it.
         let reason = """
