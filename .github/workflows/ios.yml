@@ -1,25 +1,7 @@
 name: iOS build & test
 
+# Manual only. The Mac build agent runs these checks on every merge (see README.md).
 on:
-  pull_request:
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
-      # The Android app is separate; it has its own workflow (android.yml).
-      - 'android/**'
-      - '.github/workflows/android.yml'
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
-      # The Android app is separate; it has its own workflow (android.yml).
-      - 'android/**'
-      - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
       screenshots:
