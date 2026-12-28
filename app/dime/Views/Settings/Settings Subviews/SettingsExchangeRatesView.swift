@@ -101,7 +101,7 @@ struct SettingsExchangeRatesView: View {
                 isRefreshing = false
                 cache = ExchangeRateStore.shared.snapshot
                 dataController.objectWillChange.send()
-                WidgetCenter.shared.reloadAllTimelines()
+                WidgetReloader.reloadAll()
             }
         }
     }
