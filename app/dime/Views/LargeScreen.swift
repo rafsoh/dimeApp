@@ -126,19 +126,21 @@ struct LargeScreenSidebar: View {
         : UIColor(red: 0xC7 / 255, green: 0xC7 / 255, blue: 0xCC / 255, alpha: 1) })
 
     var body: some View {
-        // One white surface with the page: no tint, no divider, no wordmark. Space alone sets the sidebar apart, and
-        // only the selected section is dark.
-        VStack(alignment: isRail ? .center : .leading, spacing: 4) {
+        // One white surface with the page: no tint, no divider, no wordmark. New Transaction leads the column, level
+        // with each page's title row, and the sections follow, the selected one on the same soft grey as a selected
+        // row in the log.
+        VStack(alignment: isRail ? .center : .leading, spacing: 2) {
+            addButton
+                .padding(.bottom, 18)
+
             ForEach(items) { item in
                 tabButton(item)
             }
 
-            Spacer(minLength: 16)
-
-            addButton
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, isRail ? 12 : 16)
-        .padding(.top, 28)
+        .padding(.horizontal, isRail ? 16 : 16)
+        .padding(.top, 20)
         .padding(.bottom, 20)
         .frame(width: style.width)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -174,7 +176,13 @@ struct LargeScreenSidebar: View {
             .padding(.horizontal, isRail ? 0 : 12)
             .frame(width: isRail ? 52 : nil, height: isRail ? 52 : 44)
             .frame(maxWidth: isRail ? nil : CGFloat.infinity, alignment: .leading)
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.SettingsBackground)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(StaticButtonStyle())
         .accessibilityLabel(Text(item.title))
@@ -182,32 +190,37 @@ struct LargeScreenSidebar: View {
         .hoverEffect(.highlight)
     }
 
+    /// True black (white in dark mode), with its + in the sections' icon column.
     private var addButton: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             addTransaction()
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 14) {
                 Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(width: 22, height: 22)
 
                 if !isRail {
                     Text("New Transaction")
                         .font(.app(size: 16, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+
+                    Spacer(minLength: 0)
                 }
             }
-            .foregroundColor(Color.LightIcon)
-            .frame(width: isRail ? 56 : nil, height: isRail ? 56 : 50)
-            .frame(maxWidth: isRail ? nil : CGFloat.infinity)
-            .background(Color.DarkBackground, in: Capsule())
-            .contentShape(Capsule())
+            .foregroundColor(Color.PrimaryBackground)
+            .padding(.horizontal, isRail ? 0 : 12)
+            .frame(width: isRail ? 52 : nil, height: isRail ? 52 : 44)
+            .frame(maxWidth: isRail ? nil : CGFloat.infinity, alignment: .leading)
+            .background(Color.PrimaryText, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(BouncyButton(duration: 0.2, scale: 0.92))
+        .buttonStyle(BouncyButton(duration: 0.2, scale: 0.96))
         .keyboardShortcut("n", modifiers: .command)
         .accessibilityLabel(Text("New Transaction"))
-        .hoverEffect(.lift)
+        .hoverEffect(.highlight)
     }
 }
 
