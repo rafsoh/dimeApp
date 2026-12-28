@@ -1179,4 +1179,19 @@
 "Income each year" = "Inntekt hvert år";
 "Transfers each year" = "Overføringer hvert år";
 "Select a transaction" = "Velg en transaksjon";
+
+/* Balance adjustments */
+"Balance adjustment" = "Saldojustering";
+"Adjust Balance" = "Juster saldo";
+"Edit Adjustment" = "Rediger justering";
+"Current balance: %@" = "Nåværende saldo: %@";
+"Adjustment: %@" = "Justering: %@";
+"Only updates the balance, never spending, income or budgets" = "Oppdaterer bare saldoen, aldri forbruk, inntekt eller budsjetter";
+"No change, balance already matches" = "Ingen endring, saldoen stemmer allerede";
+"Type the balance you see in your bank or wallet" = "Skriv inn saldoen du ser i banken eller lommeboken";
+"Delete Adjustment?" = "Slette justeringen?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Saldoen blir slik den var uten den. Denne handlingen kan ikke angres.";
+"Balance Already Matches" = "Saldoen stemmer allerede";
+"Negative Amount" = "Negativt beløp";
+"Filter Log" = "Filtrer logg";
 "Includes amounts converted to %@ using each transaction's date." = "Inneholder beløp omregnet til %@ etter datoen for hver transaksjon.";

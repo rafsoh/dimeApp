@@ -1176,4 +1176,19 @@
 "Income each year" = "ପ୍ରତି ବର୍ଷର ଆୟ";
 "Transfers each year" = "ପ୍ରତି ବର୍ଷର ଟ୍ରାନ୍ସଫର୍";
 "Select a transaction" = "ଏକ ଟ୍ରାଞ୍ଜାକ୍ସନ୍ ବାଛନ୍ତୁ";
+
+/* Balance adjustments */
+"Balance adjustment" = "ବାଲାନ୍ସ ସମନ୍ୱୟ";
+"Adjust Balance" = "ବାଲାନ୍ସ ସମନ୍ୱୟ କରନ୍ତୁ";
+"Edit Adjustment" = "ସମନ୍ୱୟ ସମ୍ପାଦନ କରନ୍ତୁ";
+"Current balance: %@" = "ବର୍ତ୍ତମାନର ବାଲାନ୍ସ: %@";
+"Adjustment: %@" = "ସମନ୍ୱୟ: %@";
+"Only updates the balance, never spending, income or budgets" = "କେବଳ ବାଲାନ୍ସ ଅପଡେଟ୍ କରେ, ଖର୍ଚ୍ଚ, ଆୟ କିମ୍ବା ବଜେଟରେ କେବେ ଗଣାଯାଏ ନାହିଁ";
+"No change, balance already matches" = "କୌଣସି ପରିବର୍ତ୍ତନ ନାହିଁ, ବାଲାନ୍ସ ପୂର୍ବରୁ ମେଳ ଖାଉଛି";
+"Type the balance you see in your bank or wallet" = "ଆପଣଙ୍କ ବ୍ୟାଙ୍କ କିମ୍ବା ୱାଲେଟରେ ଦେଖୁଥିବା ବାଲାନ୍ସ ଟାଇପ୍ କରନ୍ତୁ";
+"Delete Adjustment?" = "ସମନ୍ୱୟ ଡିଲିଟ୍ କରିବେ?";
+"The balance goes back to what it was without it. This action cannot be undone." = "ବାଲାନ୍ସ ଏହା ବିନା ଯାହା ଥିଲା ତାହାକୁ ଫେରିଯିବ। ଏହି କାର୍ଯ୍ୟକୁ ପୂର୍ବବତ୍ କରାଯାଇପାରିବ ନାହିଁ।";
+"Balance Already Matches" = "ବାଲାନ୍ସ ପୂର୍ବରୁ ମେଳ ଖାଉଛି";
+"Negative Amount" = "ଋଣାତ୍ମକ ରାଶି";
+"Filter Log" = "ଲଗ୍ ଫିଲ୍ଟର୍ କରନ୍ତୁ";
 "Includes amounts converted to %@ using each transaction's date." = "ପ୍ରତ୍ୟେକ କାରବାରର ତାରିଖର ହାରରେ %@କୁ ରୂପାନ୍ତରିତ ରାଶି ଅନ୍ତର୍ଭୁକ୍ତ।";

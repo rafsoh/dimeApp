@@ -253,7 +253,8 @@ extension DataController {
     private func watchSummary() throws -> WatchSummary {
         let context = container.viewContext
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
+        // Balance adjustments only correct a balance, and the watch shows spending.
+        request.predicate = BalanceAdjustmentPredicate.excluding(NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg))
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: false)]
         // Room for both legs of each transfer, then one row per transfer as on the phone's Log.
         request.fetchLimit = 2 * Self.watchLogLength

@@ -308,7 +308,7 @@ struct HomeView: View {
         .diagnosedSheet("editTransaction", item: $transactionManager.toEdit.unlessDeleted, onDismiss: {
             transactionManager.toEdit = nil
         }) { transaction in
-            TransactionView(toEdit: transaction)
+            EntryEditor(transaction: transaction)
         }
         .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
         .onAppear {

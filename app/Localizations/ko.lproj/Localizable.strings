@@ -1177,4 +1177,19 @@
 "Income each year" = "연도별 수입";
 "Transfers each year" = "연도별 이체";
 "Select a transaction" = "거래 선택";
+
+/* Balance adjustments */
+"Balance adjustment" = "잔액 조정";
+"Adjust Balance" = "잔액 조정";
+"Edit Adjustment" = "조정 편집";
+"Current balance: %@" = "현재 잔액: %@";
+"Adjustment: %@" = "조정 금액: %@";
+"Only updates the balance, never spending, income or budgets" = "잔액만 업데이트하며 지출, 수입, 예산에는 포함되지 않습니다";
+"No change, balance already matches" = "변경 없음, 잔액이 이미 일치합니다";
+"Type the balance you see in your bank or wallet" = "은행이나 지갑에서 보이는 잔액을 입력하세요";
+"Delete Adjustment?" = "조정을 삭제하시겠습니까?";
+"The balance goes back to what it was without it. This action cannot be undone." = "잔액이 이 조정이 없던 상태로 돌아갑니다. 이 작업은 되돌릴 수 없습니다.";
+"Balance Already Matches" = "잔액이 이미 일치합니다";
+"Negative Amount" = "음수 금액";
+"Filter Log" = "기록 필터";
 "Includes amounts converted to %@ using each transaction's date." = "각 거래 날짜의 환율로 %@(으)로 환산한 금액이 포함됩니다.";

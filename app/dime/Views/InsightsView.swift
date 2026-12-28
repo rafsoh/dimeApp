@@ -2535,7 +2535,7 @@ struct InsightsOverview {
                 overview.startBalance += amount
                 if let first = previousDates.first, date >= first, let index = previousDates.lastIndex(where: { $0 <= date }) {
                     previousMoved[index] += amount
-                    if selection != nil, transaction.isTransfer, date < previousCutoff {
+                    if selection != nil, transaction.isTransferBetweenAccounts, date < previousCutoff {
                         overview.previousTransfersNet = (overview.previousTransfersNet ?? 0) + amount
                     }
                 } else {
@@ -2547,8 +2547,9 @@ struct InsightsOverview {
             if let index {
                 moved[index] += amount
             }
-            // Across every account a transfer's two sides cancel out, so only one account lists them.
-            if selection != nil, transaction.transferID != nil {
+            // Across every account a transfer's two sides cancel out, so only one account lists them. A balance
+            // adjustment moves the balance line but isn't a transfer.
+            if selection != nil, transaction.isTransferBetweenAccounts {
                 legs.append((transaction, amount))
                 if let index {
                     if amount > 0 {
@@ -2640,6 +2641,7 @@ struct InsightsSetAside {
             NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as CVarArg),
             NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg),
             NSPredicate(format: "%K != nil", #keyPath(Transaction.transferID)),
+            BalanceAdjustmentPredicate.excluded,
             NSPredicate(format: "account.kind == %d OR account.kind == %d", AccountKind.goal.rawValue, AccountKind.debt.rawValue)
         ])
 
@@ -4883,7 +4885,7 @@ struct InsightsDetailSheet: View {
         .diagnosedSheet("insightsEditTransaction", item: $sheetManager.toEdit.unlessDeleted, onDismiss: {
             sheetManager.toEdit = nil
         }) { transaction in
-            TransactionView(toEdit: transaction)
+            EntryEditor(transaction: transaction)
         }
         .environmentObject(sheetManager)
         .onReceive(didSave) { _ in

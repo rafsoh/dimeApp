@@ -1179,4 +1179,19 @@
 "Income each year" = "Income each year";
 "Transfers each year" = "Transfers each year";
 "Select a transaction" = "Select a transaction";
+
+/* Balance adjustments */
+"Balance adjustment" = "Balance adjustment";
+"Adjust Balance" = "Adjust Balance";
+"Edit Adjustment" = "Edit Adjustment";
+"Current balance: %@" = "Current balance: %@";
+"Adjustment: %@" = "Adjustment: %@";
+"Only updates the balance, never spending, income or budgets" = "Only updates the balance, never spending, income or budgets";
+"No change, balance already matches" = "No change, balance already matches";
+"Type the balance you see in your bank or wallet" = "Type the balance you see in your bank or wallet";
+"Delete Adjustment?" = "Delete Adjustment?";
+"The balance goes back to what it was without it. This action cannot be undone." = "The balance goes back to what it was without it. This action cannot be undone.";
+"Balance Already Matches" = "Balance Already Matches";
+"Negative Amount" = "Negative Amount";
+"Filter Log" = "Filter Log";
 "Includes amounts converted to %@ using each transaction's date." = "Includes amounts converted to %@ using each transaction's date.";

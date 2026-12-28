@@ -1178,4 +1178,19 @@
 "Income each year" = "Bevétel évente";
 "Transfers each year" = "Átutalások évente";
 "Select a transaction" = "Válassz tranzakciót";
+
+/* Balance adjustments */
+"Balance adjustment" = "Egyenlegkorrekció";
+"Adjust Balance" = "Egyenleg korrigálása";
+"Edit Adjustment" = "Korrekció szerkesztése";
+"Current balance: %@" = "Jelenlegi egyenleg: %@";
+"Adjustment: %@" = "Korrekció: %@";
+"Only updates the balance, never spending, income or budgets" = "Csak az egyenleget frissíti, sosem a kiadásokat, bevételeket vagy kereteket";
+"No change, balance already matches" = "Nincs változás, az egyenleg már egyezik";
+"Type the balance you see in your bank or wallet" = "Írd be az egyenleget, amelyet a bankodban vagy a pénztárcádban látsz";
+"Delete Adjustment?" = "Törlöd a korrekciót?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Az egyenleg visszaáll arra, ami nélküle volt. Ez a művelet nem vonható vissza.";
+"Balance Already Matches" = "Az egyenleg már egyezik";
+"Negative Amount" = "Negatív összeg";
+"Filter Log" = "Napló szűrése";
 "Includes amounts converted to %@ using each transaction's date." = "Tartalmazza az egyes tranzakciók dátuma szerint %@ pénznemre átváltott összegeket.";

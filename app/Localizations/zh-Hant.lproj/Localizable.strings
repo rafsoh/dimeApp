@@ -1177,4 +1177,19 @@
 "Income each year" = "每年收入";
 "Transfers each year" = "每年轉帳";
 "Select a transaction" = "選擇一筆交易";
+
+/* Balance adjustments */
+"Balance adjustment" = "餘額調整";
+"Adjust Balance" = "調整餘額";
+"Edit Adjustment" = "編輯調整";
+"Current balance: %@" = "目前餘額：%@";
+"Adjustment: %@" = "調整：%@";
+"Only updates the balance, never spending, income or budgets" = "只更新餘額，不計入支出、收入或預算";
+"No change, balance already matches" = "沒有變化，餘額已一致";
+"Type the balance you see in your bank or wallet" = "輸入你在銀行或錢包裡看到的餘額";
+"Delete Adjustment?" = "刪除調整？";
+"The balance goes back to what it was without it. This action cannot be undone." = "餘額將恢復為沒有此調整時的金額。此動作無法還原。";
+"Balance Already Matches" = "餘額已一致";
+"Negative Amount" = "負數金額";
+"Filter Log" = "篩選記錄";
 "Includes amounts converted to %@ using each transaction's date." = "包含按每筆交易當日匯率換算成 %@ 的金額。";

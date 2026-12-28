@@ -1179,4 +1179,19 @@
 "Income each year" = "Príjmy za rok";
 "Transfers each year" = "Prevody za rok";
 "Select a transaction" = "Vyber transakciu";
+
+/* Balance adjustments */
+"Balance adjustment" = "Úprava zostatku";
+"Adjust Balance" = "Upraviť zostatok";
+"Edit Adjustment" = "Upraviť úpravu";
+"Current balance: %@" = "Aktuálny zostatok: %@";
+"Adjustment: %@" = "Úprava: %@";
+"Only updates the balance, never spending, income or budgets" = "Mení len zostatok, nikdy výdavky, príjmy ani rozpočty";
+"No change, balance already matches" = "Bez zmeny, zostatok už sedí";
+"Type the balance you see in your bank or wallet" = "Zadajte zostatok, ktorý vidíte v banke alebo peňaženke";
+"Delete Adjustment?" = "Vymazať úpravu?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Zostatok sa vráti na hodnotu bez nej. Túto akciu nie je možné vrátiť.";
+"Balance Already Matches" = "Zostatok už sedí";
+"Negative Amount" = "Záporná suma";
+"Filter Log" = "Filtrovať záznamy";
 "Includes amounts converted to %@ using each transaction's date." = "Obsahuje sumy prepočítané na %@ podľa dátumu každej transakcie.";

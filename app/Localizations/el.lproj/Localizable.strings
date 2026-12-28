@@ -1179,4 +1179,19 @@
 "Income each year" = "Έσοδα ανά έτος";
 "Transfers each year" = "Μεταφορές ανά έτος";
 "Select a transaction" = "Διάλεξε συναλλαγή";
+
+/* Balance adjustments */
+"Balance adjustment" = "Προσαρμογή υπολοίπου";
+"Adjust Balance" = "Προσαρμογή υπολοίπου";
+"Edit Adjustment" = "Επεξεργασία προσαρμογής";
+"Current balance: %@" = "Τρέχον υπόλοιπο: %@";
+"Adjustment: %@" = "Προσαρμογή: %@";
+"Only updates the balance, never spending, income or budgets" = "Ενημερώνει μόνο το υπόλοιπο, ποτέ τα έξοδα, τα έσοδα ή τους προϋπολογισμούς";
+"No change, balance already matches" = "Καμία αλλαγή, το υπόλοιπο ήδη ταιριάζει";
+"Type the balance you see in your bank or wallet" = "Πληκτρολόγησε το υπόλοιπο που βλέπεις στην τράπεζα ή στο πορτοφόλι σου";
+"Delete Adjustment?" = "Διαγραφή προσαρμογής;";
+"The balance goes back to what it was without it. This action cannot be undone." = "Το υπόλοιπο επιστρέφει σε ό,τι ήταν χωρίς αυτήν. Αυτή η ενέργεια δεν αναιρείται.";
+"Balance Already Matches" = "Το υπόλοιπο ήδη ταιριάζει";
+"Negative Amount" = "Αρνητικό ποσό";
+"Filter Log" = "Φιλτράρισμα αρχείου";
 "Includes amounts converted to %@ using each transaction's date." = "Περιλαμβάνει ποσά μετατρεπόμενα σε %@ με την ημερομηνία κάθε συναλλαγής.";

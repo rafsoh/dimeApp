@@ -563,6 +563,16 @@ struct AccountsView: View {
     @State private var toDelete: Account?
     @State private var showsMainDeleteAlert = false
     @State private var conversion: AccountConversion?
+    @State private var adjusting: AccountChoice?
+    /// Each account's balance in its own currency, by `AccountChoice.key`, shown on its row.
+    @State private var balances: [String: MoneyTotal] = [:]
+    @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var showCents: Bool = true
+    private let didSave = NSManagedObjectContext.recordsDidSave
+
+    /// Balances are for managing accounts, not for picking the first ones.
+    private var showsBalances: Bool {
+        mode == .settings || mode == .picker
+    }
 
     var body: some View {
         switch mode {
@@ -691,6 +701,15 @@ struct AccountsView: View {
             .diagnosedSheet("deleteAccount", item: $toDelete) { account in
                 DeleteAccountSheet(account: account, dataController: dataController)
             }
+            .diagnosedSheet("accountsAdjustBalance", item: $adjusting) { choice in
+                BalanceAdjustmentView(account: choice)
+            }
+            .task {
+                await loadBalances()
+            }
+            .onReceive(didSave) { _ in
+                Task { await loadBalances() }
+            }
             .modifier(MainAccountDeleteAlert(isPresented: $showsMainDeleteAlert))
             #if DEBUG
             .onAppear {
@@ -725,7 +744,7 @@ struct AccountsView: View {
             }
 
             Section {
-                row(name: MainAccount.name, symbol: MainAccount.symbol, isMain: true)
+                row(name: MainAccount.name, symbol: MainAccount.symbol, isMain: true, choice: .main)
                     .moveDisabled(true)
                     .onTapGesture {
                         editing = .edit(.main)
@@ -746,10 +765,25 @@ struct AccountsView: View {
                             Image(systemName: "pencil")
                         }
                         .tint(Color("Yellow"))
+
+                        adjustSwipeButton(.main)
+                    }
+                    .contextMenu {
+                        Button {
+                            adjusting = .main
+                        } label: {
+                            Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
+                        }
+
+                        Button {
+                            editing = .edit(.main)
+                        } label: {
+                            Label("Edit Account", systemImage: "pencil")
+                        }
                     }
 
                 ForEach(accounts) { account in
-                    row(name: account.wrappedName, symbol: account.wrappedSymbol, isMain: false)
+                    row(name: account.wrappedName, symbol: account.wrappedSymbol, isMain: false, choice: .account(account))
                         .onTapGesture {
                             editing = .edit(.account(account))
                         }
@@ -768,8 +802,16 @@ struct AccountsView: View {
                                 Image(systemName: "pencil")
                             }
                             .tint(Color("Yellow"))
+
+                            adjustSwipeButton(.account(account))
                         }
                         .contextMenu {
+                            Button {
+                                adjusting = .account(account)
+                            } label: {
+                                Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
+                            }
+
                             Button {
                                 editing = .edit(.account(account))
                             } label: {
@@ -878,7 +920,29 @@ struct AccountsView: View {
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
     }
 
-    private func row(name: String, symbol: String, isMain: Bool) -> some View {
+    private func adjustSwipeButton(_ choice: AccountChoice) -> some View {
+        Button {
+            adjusting = choice
+        } label: {
+            Image(systemName: BalanceAdjustmentView.symbol)
+        }
+        .tint(Color.SubtitleText)
+        .accessibilityLabel(Text("Adjust Balance"))
+    }
+
+    private func loadBalances() async {
+        guard showsBalances else { return }
+        balances = await dataController.loadAccountBalances()
+    }
+
+    /// In the account's own currency, as on its balance card.
+    private func balanceText(of choice: AccountChoice) -> String {
+        let value = balances[choice.key]?.value ?? 0
+        let currency = choice.currency(mainCurrency: dataController.mainCurrency)
+        return (value <= -0.005 ? "-" : "") + MoneyFormatter.string(abs(value), currencyCode: currency, showCents: showCents)
+    }
+
+    private func row(name: String, symbol: String, isMain: Bool, choice: AccountChoice) -> some View {
         HStack(spacing: 12) {
             AccountIconView(symbol: symbol)
                 .font(.app(.body, weight: .medium))
@@ -893,6 +957,14 @@ struct AccountsView: View {
                 .foregroundColor(Color.PrimaryText)
 
             Spacer()
+
+            if showsBalances {
+                Text(balanceText(of: choice))
+                    .font(.app(.body))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .lineLimit(1)
+                    .foregroundColor(Color.SubtitleText)
+            }
         }
         .frame(minHeight: .settingsRowHeight)
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
@@ -1010,6 +1082,8 @@ struct AccountEditorSheet: View {
     @State private var showingCurrencies = false
     /// Set when a new currency could convert what Dime keeps for the account, to ask whether to.
     @State private var askingToConvert = false
+    /// The account whose balance is being adjusted, from the editor's header.
+    @State private var adjusting: AccountChoice?
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {
         self.target = target
@@ -1064,6 +1138,12 @@ struct AccountEditorSheet: View {
                 .hiddenInSideBar()
 
                 Spacer()
+
+                if let editingChoice, editingChoice.adjustsBalance {
+                    GlassIconButton(systemName: BalanceAdjustmentView.symbol, accessibilityLabel: "Adjust Balance") {
+                        adjusting = editingChoice
+                    }
+                }
             }
             .frame(height: 44)
             .overlay {
@@ -1121,6 +1201,9 @@ struct AccountEditorSheet: View {
         }
         .sheet(isPresented: $showingCurrencies) {
             CurrencyPickerSheet(currencyCode: $currencyCode, mainCurrency: CurrencyConverter.currentMainCurrency())
+        }
+        .diagnosedSheet("accountEditorAdjustBalance", item: $adjusting) { choice in
+            BalanceAdjustmentView(account: choice)
         }
         .confirmationDialog(Text("Currency"), isPresented: $askingToConvert, titleVisibility: .hidden) {
             Button("Convert to \(currencyCode)") {
@@ -1670,7 +1753,7 @@ private struct DeleteAccountSheet: View {
                 }
                 .settingsSectionRows()
 
-                if deleting && transactions.contains(where: \.isTransfer) {
+                if deleting && transactions.contains(where: \.isTransferBetweenAccounts) {
                     detail("Both sides of any transfers will be deleted.")
                 } else if !deleting && !dataController.transfersCollapsing(from: account, to: destination).isEmpty {
                     detail("Transfers that would start and end in \(destination.name) will be deleted.")

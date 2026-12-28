@@ -1178,4 +1178,19 @@
 "Income each year" = "दर वर्षाचे उत्पन्न";
 "Transfers each year" = "दर वर्षाची हस्तांतरणे";
 "Select a transaction" = "एक व्यवहार निवडा";
+
+/* Balance adjustments */
+"Balance adjustment" = "शिल्लक समायोजन";
+"Adjust Balance" = "शिल्लक समायोजित करा";
+"Edit Adjustment" = "समायोजन संपादित करा";
+"Current balance: %@" = "सध्याची शिल्लक: %@";
+"Adjustment: %@" = "समायोजन: %@";
+"Only updates the balance, never spending, income or budgets" = "फक्त शिल्लक अपडेट करते, खर्च, उत्पन्न किंवा बजेटमध्ये कधीही मोजले जात नाही";
+"No change, balance already matches" = "कोणताही बदल नाही, शिल्लक आधीच जुळते";
+"Type the balance you see in your bank or wallet" = "तुमच्या बँकेत किंवा वॉलेटमध्ये दिसणारी शिल्लक टाइप करा";
+"Delete Adjustment?" = "समायोजन हटवायचे?";
+"The balance goes back to what it was without it. This action cannot be undone." = "शिल्लक याच्याशिवाय होती तशी परत येईल. ही क्रिया पूर्ववत करता येत नाही.";
+"Balance Already Matches" = "शिल्लक आधीच जुळते";
+"Negative Amount" = "ऋण रक्कम";
+"Filter Log" = "लॉग फिल्टर करा";
 "Includes amounts converted to %@ using each transaction's date." = "प्रत्येक व्यवहाराच्या तारखेच्या दराने %@ मध्ये रूपांतरित रक्कम समाविष्ट आहे.";

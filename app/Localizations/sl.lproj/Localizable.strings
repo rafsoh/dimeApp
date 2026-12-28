@@ -1178,4 +1178,19 @@
 "Income each year" = "Prihodki na leto";
 "Transfers each year" = "Prenosi na leto";
 "Select a transaction" = "Izberi transakcijo";
+
+/* Balance adjustments */
+"Balance adjustment" = "Uskladitev stanja";
+"Adjust Balance" = "Uskladi stanje";
+"Edit Adjustment" = "Uredi uskladitev";
+"Current balance: %@" = "Trenutno stanje: %@";
+"Adjustment: %@" = "Uskladitev: %@";
+"Only updates the balance, never spending, income or budgets" = "Spremeni le stanje, nikoli porabe, prihodkov ali proračunov";
+"No change, balance already matches" = "Brez spremembe, stanje se že ujema";
+"Type the balance you see in your bank or wallet" = "Vnesite stanje, ki ga vidite v banki ali denarnici";
+"Delete Adjustment?" = "Želite izbrisati uskladitev?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Stanje se vrne na vrednost brez nje. Tega dejanja ni mogoče razveljaviti.";
+"Balance Already Matches" = "Stanje se že ujema";
+"Negative Amount" = "Negativen znesek";
+"Filter Log" = "Filtriraj dnevnik";
 "Includes amounts converted to %@ using each transaction's date." = "Vključuje zneske, pretvorjene v %@ po datumu vsake transakcije.";

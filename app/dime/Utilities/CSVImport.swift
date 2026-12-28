@@ -21,6 +21,11 @@ enum CSVExport {
     static let transferOutType = "Transfer Out"
     static let transferInType = "Transfer In"
 
+    /// A balance adjustment's direction is its type, like a transfer leg's, and its amount stays positive. Importing
+    /// one recreates the adjustment rather than an expense or income.
+    static let adjustmentOutType = "Adjustment Out"
+    static let adjustmentInType = "Adjustment In"
+
     /// Two decimals as before, or three for currencies like KWD so no digit is lost.
     static func amount(_ amount: Double, currencyCode: String) -> String {
         String(format: "%.\(max(2, CurrencyDigits.fractionDigits(for: currencyCode)))f", amount)
@@ -357,8 +362,8 @@ enum ImportParsing {
         return negative ? -number : number
     }
 
-    private static let incomeWords: Set<String> = ["income", "credit", "cr", "in", "deposit", "revenue", "earning", "earnings", "+"]
-    private static let expenseWords: Set<String> = ["expense", "expenses", "debit", "dr", "out", "withdrawal", "payment", "spending", "-"]
+    private static let incomeWords: Set<String> = ["income", "credit", "cr", "in", "deposit", "revenue", "earning", "earnings", "+", "adjustment in"]
+    private static let expenseWords: Set<String> = ["expense", "expenses", "debit", "dr", "out", "withdrawal", "payment", "spending", "-", "adjustment out"]
 
     enum TransferLeg: Equatable {
         case outgoing, incoming
@@ -418,6 +423,12 @@ enum ImportParsing {
     /// True for either leg of a transfer, including a label that doesn't say which.
     static func isTransfer(_ raw: String) -> Bool {
         transferLeg(raw) != nil
+    }
+
+    /// True for a balance adjustment, as Dime exports them.
+    static func isBalanceAdjustment(_ raw: String) -> Bool {
+        let value = raw.trimmingCharacters(in: .whitespaces).lowercased()
+        return value == CSVExport.adjustmentOutType.lowercased() || value == CSVExport.adjustmentInType.lowercased()
     }
 
     /// True for income, false for an expense, nil when the value says neither.
@@ -572,6 +583,8 @@ struct ImportedRow {
     var accountName = ""
     /// A leg of a transfer Dime exported. Legs with a matching other leg are imported as a transfer.
     var isTransferLeg = false
+    /// A balance adjustment Dime exported. It's imported as one, without a category.
+    var isBalanceAdjustment = false
 
     func money(income: Bool) -> MoneyEntry {
         MoneyEntry(id: nil, amount: amount, currencyCode: currencyCode, date: date, income: income)
@@ -675,7 +688,8 @@ struct ImportParseResult {
                 income: income,
                 currencyCode: currencyCode,
                 accountName: mapping[.account].map { row[$0].trimmingCharacters(in: .whitespaces) } ?? "",
-                isTransferLeg: transferLeg != nil
+                isTransferLeg: transferLeg != nil,
+                isBalanceAdjustment: mapping[.type].map { ImportParsing.isBalanceAdjustment(row[$0]) } ?? false
             ))
         }
 
@@ -711,7 +725,7 @@ struct ImportParseResult {
         var counts: [ImportCategoryKey: Int] = [:]
         var order: [ImportCategoryKey] = []
         let transfers = pairedTransferRows
-        for (index, row) in rows.enumerated() where !transfers.contains(index) {
+        for (index, row) in rows.enumerated() where !transfers.contains(index) && !row.isBalanceAdjustment {
             let key = ImportCategoryKey(name: row.categoryName, income: row.income)
             if counts[key] == nil {
                 order.append(key)

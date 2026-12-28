@@ -2931,6 +2931,34 @@ class DataController: ObservableObject {
         leg.transferID = nil
     }
 
+    /// Logs a balance adjustment of `difference` in `account`, or saves an edit of one: positive raises the balance,
+    /// negative lowers it. It's in `currencyCode`, the account's own currency, and never repeats.
+    /// See `BalanceAdjustmentPredicate` for how it stays out of spending and income.
+    @discardableResult
+    func saveBalanceAdjustment(editing adjustment: Transaction? = nil, in account: AccountChoice, difference: Double, currencyCode: String, date: Date, note: String) -> Transaction {
+        let transaction = adjustment ?? Transaction(context: container.viewContext)
+
+        if transaction.id == nil {
+            transaction.id = UUID()
+        }
+
+        transaction.transferID = transaction.id
+        transaction.income = difference > 0
+        transaction.amount = abs(difference)
+        transaction.currencyCode = currencyCode.uppercased()
+        // An account deleted meanwhile, such as by sync, can't be linked; what was in it is in Main now.
+        transaction.account = account.account.flatMap { ($0.isDeleted || $0.managedObjectContext == nil) ? nil : $0 }
+        transaction.category = nil
+        transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        setDate(date, on: transaction)
+        transaction.recurringType = 0
+        transaction.recurringCoefficient = 1
+        transaction.onceRecurring = false
+
+        save()
+        return transaction
+    }
+
     /// Sets a transaction's date and the day and month it's grouped under.
     func setDate(_ date: Date, on transaction: Transaction) {
         let calendar = Calendar(identifier: .gregorian)
@@ -4437,6 +4465,8 @@ class DataController: ObservableObject {
     /// `oneLegPerTransfer()`, then takes `count`.
     func fetchRequestForRecentTransactionsWithCount(type: TimePeriod, count: Int) -> NSFetchRequest<Transaction> {
         let request = fetchRequestForRecentTransactionsWithCountIncludingTransfers(type: type, count: count)
+        // The widgets show spending: a balance adjustment only corrects a balance.
+        request.predicate = BalanceAdjustmentPredicate.excluding(request.predicate)
         if request.fetchLimit > 0 {
             request.fetchLimit = count * 2
         }
@@ -6114,6 +6144,19 @@ extension DataController {
             // without changing what it has spent.
             if let budget = groceries.budget, let card = accounts().first(where: { $0.wrappedName == DemoLocale.text("Card") }) {
                 budget.countedAccounts = AccountScope([.account(card)])
+            }
+
+            // `-demoAdjustment` corrects Main's balance a few minutes ago, for screenshots of balance adjustments.
+            if ProcessInfo.processInfo.arguments.contains("-demoAdjustment") {
+                let adjustment = Transaction(context: context)
+                adjustment.id = UUID()
+                adjustment.transferID = adjustment.id
+                adjustment.note = DemoLocale.text("Bank sync")
+                adjustment.amount = DemoLocale.amount(44.5)
+                adjustment.income = false
+                adjustment.currencyCode = mainCurrency
+                // Never upcoming, whatever the time the screenshot is taken.
+                setDate(now.addingTimeInterval(-5 * 60), on: adjustment)
             }
         }
 

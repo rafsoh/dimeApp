@@ -1177,4 +1177,19 @@
 "Income each year" = "Tulot vuosittain";
 "Transfers each year" = "Siirrot vuosittain";
 "Select a transaction" = "Valitse tapahtuma";
+
+/* Balance adjustments */
+"Balance adjustment" = "Saldon korjaus";
+"Adjust Balance" = "Korjaa saldo";
+"Edit Adjustment" = "Muokkaa korjausta";
+"Current balance: %@" = "Nykyinen saldo: %@";
+"Adjustment: %@" = "Korjaus: %@";
+"Only updates the balance, never spending, income or budgets" = "Päivittää vain saldon, ei koskaan kuluja, tuloja tai budjetteja";
+"No change, balance already matches" = "Ei muutosta, saldo täsmää jo";
+"Type the balance you see in your bank or wallet" = "Kirjoita saldo, jonka näet pankissasi tai lompakossasi";
+"Delete Adjustment?" = "Poistetaanko korjaus?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Saldo palaa siihen, mitä se oli ilman sitä. Tätä toimintoa ei voi kumota.";
+"Balance Already Matches" = "Saldo täsmää jo";
+"Negative Amount" = "Negatiivinen summa";
+"Filter Log" = "Suodata kirjaukset";
 "Includes amounts converted to %@ using each transaction's date." = "Sisältää summat muunnettuina valuuttaan %@ kunkin tapahtuman päivän kurssilla.";

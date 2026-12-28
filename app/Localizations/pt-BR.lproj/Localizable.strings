@@ -1176,4 +1176,19 @@
 "Income each year" = "Renda por ano";
 "Transfers each year" = "Transferências por ano";
 "Select a transaction" = "Escolha uma transação";
+
+/* Balance adjustments */
+"Balance adjustment" = "Ajuste de saldo";
+"Adjust Balance" = "Ajustar Saldo";
+"Edit Adjustment" = "Editar Ajuste";
+"Current balance: %@" = "Saldo atual: %@";
+"Adjustment: %@" = "Ajuste: %@";
+"Only updates the balance, never spending, income or budgets" = "Só atualiza o saldo, nunca gastos, receitas ou orçamentos";
+"No change, balance already matches" = "Sem alteração, o saldo já confere";
+"Type the balance you see in your bank or wallet" = "Digite o saldo que aparece no seu banco ou carteira";
+"Delete Adjustment?" = "Apagar Ajuste?";
+"The balance goes back to what it was without it. This action cannot be undone." = "O saldo volta a ser o que era sem ele. Esta ação não pode ser desfeita.";
+"Balance Already Matches" = "O Saldo Já Confere";
+"Negative Amount" = "Valor Negativo";
+"Filter Log" = "Filtrar Registro";
 "Includes amounts converted to %@ using each transaction's date." = "Inclui valores convertidos para %@ pela data de cada transação.";

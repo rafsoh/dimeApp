@@ -1179,4 +1179,19 @@
 "Income each year" = "Дохід по роках";
 "Transfers each year" = "Перекази по роках";
 "Select a transaction" = "Оберіть операцію";
+
+/* Balance adjustments */
+"Balance adjustment" = "Коригування балансу";
+"Adjust Balance" = "Скоригувати баланс";
+"Edit Adjustment" = "Редагувати коригування";
+"Current balance: %@" = "Поточний баланс: %@";
+"Adjustment: %@" = "Коригування: %@";
+"Only updates the balance, never spending, income or budgets" = "Змінює лише баланс, не враховується у витратах, доходах і бюджетах";
+"No change, balance already matches" = "Без змін, баланс уже збігається";
+"Type the balance you see in your bank or wallet" = "Введіть баланс, який бачите в банку чи гаманці";
+"Delete Adjustment?" = "Видалити коригування?";
+"The balance goes back to what it was without it. This action cannot be undone." = "Баланс стане таким, яким був без нього. Цю дію не можна скасувати.";
+"Balance Already Matches" = "Баланс уже збігається";
+"Negative Amount" = "Від’ємна сума";
+"Filter Log" = "Фільтрувати журнал";
 "Includes amounts converted to %@ using each transaction's date." = "Містить суми, перераховані в %@ за курсом на дату кожної операції.";

@@ -1176,4 +1176,19 @@
 "Income each year" = "ਹਰ ਸਾਲ ਦੀ ਆਮਦਨ";
 "Transfers each year" = "ਹਰ ਸਾਲ ਦੇ ਟ੍ਰਾਂਸਫਰ";
 "Select a transaction" = "ਇੱਕ ਲੈਣ-ਦੇਣ ਚੁਣੋ";
+
+/* Balance adjustments */
+"Balance adjustment" = "ਬਕਾਇਆ ਸਮਾਯੋਜਨ";
+"Adjust Balance" = "ਬਕਾਇਆ ਸਮਾਯੋਜਿਤ ਕਰੋ";
+"Edit Adjustment" = "ਸਮਾਯੋਜਨ ਸੰਪਾਦਿਤ ਕਰੋ";
+"Current balance: %@" = "ਮੌਜੂਦਾ ਬਕਾਇਆ: %@";
+"Adjustment: %@" = "ਸਮਾਯੋਜਨ: %@";
+"Only updates the balance, never spending, income or budgets" = "ਸਿਰਫ਼ ਬਕਾਇਆ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਕਦੇ ਵੀ ਖਰਚ, ਆਮਦਨ ਜਾਂ ਬਜਟ ਵਿੱਚ ਨਹੀਂ ਗਿਣਿਆ ਜਾਂਦਾ";
+"No change, balance already matches" = "ਕੋਈ ਬਦਲਾਅ ਨਹੀਂ, ਬਕਾਇਆ ਪਹਿਲਾਂ ਹੀ ਮੇਲ ਖਾਂਦਾ ਹੈ";
+"Type the balance you see in your bank or wallet" = "ਆਪਣੇ ਬੈਂਕ ਜਾਂ ਬਟੂਏ ਵਿੱਚ ਦਿਸਦਾ ਬਕਾਇਆ ਟਾਈਪ ਕਰੋ";
+"Delete Adjustment?" = "ਕੀ ਸਮਾਯੋਜਨ ਮਿਟਾਉਣਾ ਹੈ?";
+"The balance goes back to what it was without it. This action cannot be undone." = "ਬਕਾਇਆ ਉਸ ਤੋਂ ਬਿਨਾਂ ਜੋ ਸੀ ਉਹੀ ਹੋ ਜਾਵੇਗਾ। ਇਹ ਕਾਰਵਾਈ ਵਾਪਸ ਨਹੀਂ ਲਈ ਜਾ ਸਕਦੀ।";
+"Balance Already Matches" = "ਬਕਾਇਆ ਪਹਿਲਾਂ ਹੀ ਮੇਲ ਖਾਂਦਾ ਹੈ";
+"Negative Amount" = "ਰਿਣਾਤਮਕ ਰਕਮ";
+"Filter Log" = "ਲੌਗ ਫਿਲਟਰ ਕਰੋ";
 "Includes amounts converted to %@ using each transaction's date." = "ਹਰ ਲੈਣ-ਦੇਣ ਦੀ ਤਾਰੀਖ ਦੀ ਦਰ ਨਾਲ %@ ਵਿੱਚ ਬਦਲੀਆਂ ਰਕਮਾਂ ਸ਼ਾਮਲ ਹਨ।";

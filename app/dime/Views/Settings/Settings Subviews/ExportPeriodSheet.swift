@@ -145,7 +145,9 @@ enum ExportCSV {
             let amount = CSVExport.amount(transaction.wrappedAmount, currencyCode: currencyCode)
             let category = field(transaction.category?.wrappedName ?? "")
             let type: String
-            if transaction.isTransfer {
+            if transaction.isBalanceAdjustment {
+                type = transaction.income ? CSVExport.adjustmentInType : CSVExport.adjustmentOutType
+            } else if transaction.isTransfer {
                 type = transaction.income ? CSVExport.transferInType : CSVExport.transferOutType
             } else {
                 type = transaction.income ? "Income" : "Expense"
