@@ -118,16 +118,9 @@ struct LargeScreenSidebar: View {
     }
 
     var body: some View {
-        VStack(alignment: isRail ? .center : .leading, spacing: 6) {
-            if !isRail {
-                Text(verbatim: "Dime")
-                    .font(.app(size: 26, weight: .bold))
-                    .foregroundColor(Color.PrimaryText)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 18)
-                    .accessibilityAddTraits(.isHeader)
-            }
-
+        // One white surface with the page: no tint, no divider, no wordmark. Space alone sets the sidebar apart, and
+        // only the selected section is dark.
+        VStack(alignment: isRail ? .center : .leading, spacing: 4) {
             ForEach(items) { item in
                 tabButton(item)
             }
@@ -137,17 +130,11 @@ struct LargeScreenSidebar: View {
             addButton
         }
         .padding(.horizontal, isRail ? 12 : 16)
-        .padding(.top, 24)
+        .padding(.top, 28)
         .padding(.bottom, 20)
         .frame(width: style.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.SecondaryBackground.ignoresSafeArea())
-        .overlay(alignment: .trailing) {
-            Rectangle()
-                .fill(Color.Outline)
-                .frame(width: 1)
-                .ignoresSafeArea()
-        }
+        .background(Color.PrimaryBackground.ignoresSafeArea())
     }
 
     private func tabButton(_ item: Item) -> some View {
@@ -160,30 +147,25 @@ struct LargeScreenSidebar: View {
                 currentTab = item.id
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
                 Image(item.id)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 22, height: 22)
+                    .foregroundColor(selected ? Color.PrimaryText : Color.GreyIcon)
 
                 if !isRail {
                     Text(item.title)
-                        .font(.app(size: 16, weight: selected ? .semibold : .medium))
+                        .font(.app(size: 17, weight: selected ? .semibold : .medium))
+                        .foregroundColor(selected ? Color.PrimaryText : Color.SubtitleText)
                         .lineLimit(1)
 
                     Spacer(minLength: 0)
                 }
             }
-            .foregroundColor(selected ? Color.LightIcon : Color.GreyIcon)
             .padding(.horizontal, isRail ? 0 : 12)
             .frame(width: isRail ? 52 : nil, height: isRail ? 52 : 44)
             .frame(maxWidth: isRail ? nil : CGFloat.infinity, alignment: .leading)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color.DarkBackground)
-                }
-            }
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(StaticButtonStyle())

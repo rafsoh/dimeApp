@@ -122,6 +122,9 @@ struct HomeView: View {
     // Hiding Native TabBar...
     init(topEdge: CGFloat, bottomEdge: CGFloat) {
         UITabBar.appearance().isHidden = true
+        // The Duo's system side bar shows these tabs: its selected tab is black or white like the app's own bars,
+        // never the system's blue.
+        UITabBar.appearance().tintColor = .label
         self.topEdge = topEdge
         self.bottomEdge = bottomEdge
     }
