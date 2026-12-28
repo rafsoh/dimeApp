@@ -779,6 +779,72 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(after.total.value - before.total.value, -400, accuracy: 0.001)
     }
 
+    // MARK: - Money moving into goals and debts
+
+    // Reported as "funding a goal didn't take it out of my account" and "paying a debt didn't lower my balance".
+    // Both do: the account it came from goes down by what was moved. What doesn't change is the net worth, which
+    // counts goals and debts too, and spending, which leaves transfers out. Only a debt's interest is spent.
+
+    private func everydayAccount() -> Account {
+        let account = dataController.addAccount(named: "Checking \(UUID().uuidString.prefix(6))", symbol: "banknote")
+        inserted.append(account)
+        return account
+    }
+
+    func testFundingAGoalTakesItOutOfTheAccountItCameFrom() {
+        let checking = everydayAccount()
+        let trip = goal()
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+        let spentBefore = dataController.getLogViewTotalSpent(type: 3)
+
+        transfer(100, from: .account(checking), to: .account(trip))
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+        XCTAssertEqual(after.balance(of: .account(checking)).value - before.balance(of: .account(checking)).value, -100, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(trip)).value - before.balance(of: .account(trip)).value, 100, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .main).value, before.balance(of: .main).value, accuracy: 0.001)
+        XCTAssertEqual(after.total.value, before.total.value, accuracy: 0.001)
+        XCTAssertEqual(dataController.getLogViewTotalSpent(type: 3), spentBefore, accuracy: 0.001)
+        // The goal's own page agrees with the log.
+        XCTAssertEqual(trip.balance(using: converter).value, after.balance(of: .account(trip)).value, accuracy: 0.001)
+        XCTAssertEqual(checking.balance(using: converter).value, -100, accuracy: 0.001)
+    }
+
+    func testPayingADebtWithoutInterestTakesItOutOfTheAccountAndLeavesTheNetWorth() {
+        let checking = everydayAccount()
+        let loan = debt(owed: 1_000)
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+        let spentBefore = dataController.getLogViewTotalSpent(type: 3)
+
+        transfer(200, from: .account(checking), to: .account(loan))
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+        XCTAssertEqual(after.balance(of: .account(checking)).value - before.balance(of: .account(checking)).value, -200, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(loan)).value, -800, accuracy: 0.001)
+        XCTAssertEqual(loan.debtStatus(using: converter).owed, 800, accuracy: 0.001)
+        XCTAssertEqual(after.total.value, before.total.value, accuracy: 0.001)
+        XCTAssertEqual(dataController.getLogViewTotalSpent(type: 3), spentBefore, accuracy: 0.001)
+    }
+
+    func testPayingADebtWithInterestLowersTheNetWorthByTheInterestOnly() throws {
+        let checking = everydayAccount()
+        let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+        let spentBefore = dataController.getLogViewTotalSpent(type: 3)
+
+        let legs = transfer(310, from: .account(checking), to: .account(loan))
+        let charge = try XCTUnwrap(dataController.interestCharges(forTransfer: XCTUnwrap(legs.incoming.transferID)).first)
+        inserted.append(charge)
+        try context.save()
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+        XCTAssertEqual(charge.amount, 39.68, accuracy: 0.0001)
+        XCTAssertEqual(after.balance(of: .account(checking)).value - before.balance(of: .account(checking)).value, -310, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(loan)).value - before.balance(of: .account(loan)).value, 310 - 39.68, accuracy: 0.001)
+        XCTAssertEqual(after.total.value - before.total.value, -39.68, accuracy: 0.001)
+        XCTAssertEqual(dataController.getLogViewTotalSpent(type: 3), spentBefore + 39.68, accuracy: 0.001)
+    }
+
     func testCorrectingADebtTypedTooHighLowersWhatWasBorrowed() {
         let loan = debt(owed: 10_000)
 

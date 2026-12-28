@@ -141,7 +141,8 @@ enum StoreSnapshot {
     }
 
     // Call before loading the store. Returns the snapshot's location, or nil when no migration is pending.
-    // `copiedBySQLite` is told when Core Data refused the copy and SQLite made it instead, with Core Data's error.
+    // `copiedBySQLite` is told when SQLite made the copy instead of Core Data, with Core Data's error, or with
+    // `SnapshotError.unknownSourceModel` when no shipped model matches the file and Core Data couldn't be asked.
     @discardableResult
     static func snapshotIfMigrationNeeded(storeAt storeURL: URL, to model: NSManagedObjectModel, sourceModels: [NSManagedObjectModel] = modelVersions(), in directory: URL, at date: Date = .now, copiedBySQLite: ((Error) -> Void)? = nil) throws -> URL? {
         guard needsMigration(storeAt: storeURL, to: model) else {
@@ -149,10 +150,7 @@ enum StoreSnapshot {
         }
 
         let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(ofType: NSSQLiteStoreType, at: storeURL)
-
-        guard let sourceModel = sourceModels.first(where: { $0.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata) }) else {
-            throw SnapshotError.unknownSourceModel
-        }
+        let sourceModel = sourceModels.first { $0.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata) }
 
         let needed = bytesNeededForSnapshot(storeAt: storeURL)
 
@@ -170,6 +168,25 @@ enum StoreSnapshot {
 
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let destination = directory.appendingPathComponent("Main-\(Int(date.timeIntervalSince1970)).sqlite")
+
+        // No shipped model matches the file: one written by a newer build, say, after going back to an older one
+        // (DIME-IOS-97). Core Data can't copy a store without its model, but SQLite's backup doesn't need one,
+        // and a copy matters most here, where the migration is least likely to go well.
+        guard let sourceModel else {
+            do {
+                try copyWithSQLite(from: storeURL, to: destination)
+            } catch {
+                removeFiles(of: destination)
+                let sqliteError = error as NSError
+                // Reported as the model mismatch it is, with SQLite's result code beneath it.
+                throw NSError(domain: sqliteError.domain, code: sqliteError.code, userInfo: [NSUnderlyingErrorKey: SnapshotError.unknownSourceModel as NSError])
+            }
+
+            copiedBySQLite?(SnapshotError.unknownSourceModel)
+            prune(directory, keeping: destination)
+            return destination
+        }
+
         let options: [AnyHashable: Any] = [NSPersistentHistoryTrackingKey: true as NSNumber]
 
         // A SQLite-level copy that folds in the write-ahead log, unlike copying the files.

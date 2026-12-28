@@ -432,7 +432,53 @@ final class NotificationScheduler {
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
   }
 
+  /// Tries left to read the recurring transactions after the file couldn't be read.
+  private var readRetriesLeft = 3
+
+  /// The recurring transactions upcoming-charge reminders come from, or nil when they can't be read. Read before
+  /// any reminder is removed: a failed read used to clear every reminder and add none back (DIME-IOS-90).
+  private func recurringTransactionsForReminders() -> [Transaction]? {
+    let request = DataController.shared.fetchRequestForRecurringTransactions()
+    let context = DataController.shared.container.viewContext
+
+    do {
+      let transactions = try context.retryingTransientReadFailure(entity: request.entityName, operation: "fetch") {
+        try context.fetch(request)
+      }
+      readRetriesLeft = 3
+      return transactions
+    } catch {
+      // The file can be unreadable for a few seconds as a Mac wakes; the reminders stay as they were till then.
+      if DataIntegrityLog.isTransientReadFailure(error), readRetriesLeft > 0 {
+        readRetriesLeft -= 1
+        DataIntegrityLog.breadcrumb("reminders wait for a readable store", numbers: ["retriesLeft": readRetriesLeft])
+        scheduleRetry()
+      } else {
+        readRetriesLeft = 3
+        DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch", function: "addUpcomingChargeReminders")
+      }
+      return nil
+    }
+  }
+
+  private func scheduleRetry() {
+    pendingReschedule?.cancel()
+    let work = DispatchWorkItem { [weak self] in self?.rescheduleNow() }
+    pendingReschedule = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
+  }
+
   private func rescheduleNow() {
+    let wantsUpcomingCharges = defaults.bool(forKey: "showNotifications") && bool(Self.upcomingChargesKey, default: Self.upcomingChargesDefault)
+    var recurring: [Transaction] = []
+
+    if wantsUpcomingCharges {
+      guard let transactions = recurringTransactionsForReminders() else {
+        return
+      }
+      recurring = transactions
+    }
+
     center.removeAllPendingNotificationRequests()
 
     let time = deliveryTime()
@@ -449,7 +495,7 @@ final class NotificationScheduler {
     }
 
     if bool(Self.upcomingChargesKey, default: Self.upcomingChargesDefault) {
-      addUpcomingChargeReminders(at: time, limit: max(0, Self.upcomingLimit - savingsReminders))
+      addUpcomingChargeReminders(for: recurring, at: time, limit: max(0, Self.upcomingLimit - savingsReminders))
     }
   }
 
@@ -474,7 +520,7 @@ final class NotificationScheduler {
     let fireDate: Date
   }
 
-  private func addUpcomingChargeReminders(at time: DateComponents, limit: Int) {
+  private func addUpcomingChargeReminders(for recurring: [Transaction], at time: DateComponents, limit: Int) {
     let leadDays = min(max(integer(Self.upcomingChargesLeadDaysKey, default: Self.upcomingChargesLeadDaysDefault), Self.leadDaysRange.lowerBound), Self.leadDaysRange.upperBound)
 
     let calendar = Calendar.current
@@ -485,11 +531,10 @@ final class NotificationScheduler {
       return
     }
 
-    let dataController = DataController.shared
     var seen = Set<UUID>()
     var charges: [UpcomingCharge] = []
 
-    for transaction in dataController.results(for: dataController.fetchRequestForRecurringTransactions()) {
+    for transaction in recurring {
       // Repeating transfers, such as saving towards a goal, aren't charges.
       guard !transaction.income, !transaction.isTransfer, (1 ... 3).contains(transaction.recurringType) else { continue }
 

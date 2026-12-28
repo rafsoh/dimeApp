@@ -81,7 +81,7 @@ struct SettingsAuthenticationView: View {
     }
     .padding(.top, .settingsHeaderSpacing)
     .onChange(of: widgetsHideAmounts) { _ in
-      WidgetCenter.shared.reloadAllTimelines()
+      WidgetReloader.reloadAll()
     }
   }
 

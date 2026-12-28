@@ -374,13 +374,13 @@ struct SettingsView: View {
             autoCategoryAvailability = AutoCategorizer.availability
           }
           .onChange(of: currency) { _ in
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
           }
           .onChange(of: firstWeekday) { _ in
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
           }
           .onChange(of: showCents) { _ in
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
           }
 
           VStack(spacing: 0) {
@@ -435,13 +435,13 @@ struct SettingsView: View {
           .padding(.horizontal, .settingsPageInset)
           .padding(.bottom, .settingsHeaderSpacing)
           .onChange(of: currency) { _ in
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
           }
           .onChange(of: firstWeekday) { _ in
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
           }
           .onChange(of: showCents) { _ in
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reloadAll()
           }
 
           VStack(spacing: 0) {

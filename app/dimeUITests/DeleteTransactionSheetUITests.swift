@@ -213,12 +213,13 @@ final class DeleteTransactionSheetUITests: XCTestCase {
             logScreen()
             return
         }
-        let scrolled = scroll(toRow: "Ramen", beside: card)
-        log("Largest expenses card at \(card.frame); Ramen clear of the bars: \(scrolled)")
+        // Today's lunch, not yesterday's ramen: on the first day of the week, the card's period holds only today.
+        let scrolled = scroll(toRow: "Lunch with Sam", beside: card)
+        log("Largest expenses card at \(card.frame); Lunch with Sam clear of the bars: \(scrolled)")
         if !scrolled {
             logScreen()
         }
-        deleteFromSheet("Ramen")
+        deleteFromSheet("Lunch with Sam")
     }
 
     func testDeletingFromInsightsLargestClosesTheSheetOnce() {

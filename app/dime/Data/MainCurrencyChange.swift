@@ -288,6 +288,6 @@ final class MainCurrencyChangeManager: ObservableObject {
 
         dataController.objectWillChange.send()
         dataController.refreshExchangeRates()
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetReloader.reloadAll()
     }
 }
