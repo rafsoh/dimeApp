@@ -1113,7 +1113,7 @@ final class BackupManager: ObservableObject {
         backUp(automatic: false, completion: completion)
     }
 
-    private func backUp(automatic: Bool, completion: ((Bool) -> Void)? = nil) {
+    private func backUp(automatic: Bool, isRetry: Bool = false, completion: ((Bool) -> Void)? = nil) {
         guard !isUsingTemporaryStore, !isWorking else {
             completion?(false)
             return
@@ -1130,6 +1130,7 @@ final class BackupManager: ObservableObject {
             var succeeded = false
             var failed = false
             var outOfSpace = false
+            var retryLater = false
 
             do {
                 let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -1163,6 +1164,11 @@ final class BackupManager: ObservableObject {
                 outOfSpace = DataIntegrityLog.isOutOfSpace(error)
                 if outOfSpace {
                     DataIntegrityLog.breadcrumb("backup failed: device storage full", flags: ["automatic": automatic])
+                } else if automatic, !isRetry, DataIntegrityLog.isTransientReadFailure(error) {
+                    // The file can be unreadable for a few seconds as a Mac wakes (DIME-IOS-91). Tried once more
+                    // shortly, and reported only if that fails too.
+                    retryLater = true
+                    DataIntegrityLog.breadcrumb("backup waits for a readable store", flags: ["automatic": automatic])
                 } else {
                     DataIntegrityLog.capture(error, message: "Backup failed", flags: ["automatic": automatic])
                 }
@@ -1188,6 +1194,12 @@ final class BackupManager: ObservableObject {
                 self.refreshList()
                 finishBackgroundTask()
                 completion?(succeeded)
+
+                if retryLater {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                        self.backUp(automatic: true, isRetry: true)
+                    }
+                }
             }
         }
     }

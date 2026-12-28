@@ -466,6 +466,43 @@ enum DataIntegrityLog {
         return codes.sorted().prefix(5).map(String.init).joined(separator: "_")
     }
 
+    /// Whether the store's file couldn't be read for a moment, rather than being damaged or missing: Core Data's
+    /// "unknown read error" (NSCocoaErrorDomain 256), or SQLite being busy, locked, out of I/O or refused by data
+    /// protection. Every read failed with 256 for two seconds after a Mac running the iPad app came back from two
+    /// minutes in the background on 2% battery (DIME-IOS-8Y, 8Z, 90, 91). Never true when storage is full.
+    static func isTransientReadFailure(_ error: Error) -> Bool {
+        guard !isOutOfSpace(error) else {
+            return false
+        }
+
+        let transientSQLiteCodes: Set<Int> = [5, 6, 10, 23]
+        var pending: [NSError] = [error as NSError]
+        var seen = 0
+
+        while let next = pending.popLast(), seen < 12 {
+            seen += 1
+
+            switch (next.domain, next.code) {
+            case (NSCocoaErrorDomain, NSFileReadUnknownError):
+                return true
+            case ("NSSQLiteErrorDomain", let code) where transientSQLiteCodes.contains(code & 0xFF):
+                return true
+            default:
+                break
+            }
+
+            if let code = (next.userInfo["NSSQLiteErrorDomain"] as? NSNumber)?.intValue, transientSQLiteCodes.contains(code & 0xFF) {
+                return true
+            }
+
+            if let underlying = next.userInfo[NSUnderlyingErrorKey] as? Error {
+                pending.append(underlying as NSError)
+            }
+        }
+
+        return false
+    }
+
     /// Whether the device ran out of storage anywhere in the error chain: SQLite's "database or disk is full"
     /// (code 13, which Core Data often reports under its own error), a file write out of space, or ENOSPC.
     static func isOutOfSpace(_ error: Error) -> Bool {
@@ -545,12 +582,35 @@ extension NSManagedObjectContext {
         function: String = #function
     ) -> [T] {
         do {
-            return try MainThreadActivity.run("fetch", entity: request.entityName, file: file, function: function) {
-                try fetch(request)
+            return try retryingTransientReadFailure(entity: request.entityName, operation: "fetch") {
+                try MainThreadActivity.run("fetch", entity: request.entityName, file: file, function: function) {
+                    try fetch(request)
+                }
             }
         } catch {
             DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "fetch", file: file, function: function)
             return []
+        }
+    }
+
+    /// Runs a read again once when the file couldn't be read for a moment (see DataIntegrityLog.isTransientReadFailure).
+    /// Off the main thread it waits a quarter second first; on it, it tries again straight away rather than stall.
+    func retryingTransientReadFailure<T>(entity: String?, operation: String, _ read: () throws -> T) throws -> T {
+        do {
+            return try read()
+        } catch let first where DataIntegrityLog.isTransientReadFailure(first) {
+            if !Thread.isMainThread {
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+
+            let value = try read()
+            let summary = DataIntegrityLog.failureSummary(for: first)
+            DataIntegrityLog.breadcrumb(
+                "read worked when tried again",
+                numbers: ["failureCode": summary.code],
+                tokens: ["entity": DataIntegrityLog.safeToken(entity ?? "none"), "operation": operation, "failureDomain": summary.domain]
+            )
+            return value
         }
     }
 
@@ -561,8 +621,10 @@ extension NSManagedObjectContext {
         function: String = #function
     ) -> Int? {
         do {
-            return try MainThreadActivity.run("count", entity: request.entityName, file: file, function: function) {
-                try count(for: request)
+            return try retryingTransientReadFailure(entity: request.entityName, operation: "count") {
+                try MainThreadActivity.run("count", entity: request.entityName, file: file, function: function) {
+                    try count(for: request)
+                }
             }
         } catch {
             DataIntegrityLog.readFailed(error, entity: request.entityName, operation: "count", file: file, function: function)

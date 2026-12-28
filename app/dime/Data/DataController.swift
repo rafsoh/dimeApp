@@ -897,6 +897,15 @@ class DataController: ObservableObject {
         do {
             let snapshotDirectory = StoreSnapshot.directory(forStoreAt: storeURL)
             let copiedBySQLite: (Error) -> Void = { error in
+                if case StoreSnapshot.SnapshotError.unknownSourceModel = error {
+                    DataIntegrityLog.breadcrumb(
+                        "pre-migration snapshot made by SQLite for an unknown model",
+                        flags: ["cloudKit": self.isCloudKitSyncEnabled],
+                        persist: true
+                    )
+                    return
+                }
+
                 let nsError = error as NSError
                 DataIntegrityLog.breadcrumb(
                     "pre-migration snapshot made by SQLite after Core Data refused",
@@ -1747,6 +1756,8 @@ class DataController: ObservableObject {
     // Main thread only.
     private var isMergingExtensionWrites = false
     private var extensionWritesPending = false
+    /// Whether the last read of extension history failed for a moment and is to be tried once more before it's reported.
+    private var extensionMergeRetried = false
 
     /// Every save to the file posts a remote change, CloudKit's included, and this used to read persistent history
     /// and merge each extension transaction on the main thread every time. That hung the app for 11 to 61 seconds
@@ -1812,8 +1823,21 @@ class DataController: ObservableObject {
                 if let failure {
                     let nsError = failure as NSError
                     self.logger.error("Reading changes from extensions failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
-                    DataIntegrityLog.capture(failure, message: "Reading changes from extensions failed")
+
+                    // The file can be unreadable for a few seconds as a Mac wakes (DIME-IOS-8Z). The token hasn't
+                    // moved, so a later read still picks up every change; it's reported only if that fails too.
+                    if DataIntegrityLog.isTransientReadFailure(failure), !self.extensionMergeRetried {
+                        self.extensionMergeRetried = true
+                        DataIntegrityLog.breadcrumb("reading changes from extensions waits for a readable store")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                            self?.mergeExtensionWrites()
+                        }
+                    } else {
+                        self.extensionMergeRetried = false
+                        DataIntegrityLog.capture(failure, message: "Reading changes from extensions failed")
+                    }
                 } else if let newestToken {
+                    self.extensionMergeRetried = false
                     self.extensionHistoryToken = newestToken
                     NSManagedObjectContext.mergeChanges(
                         fromRemoteContextSave: [NSInsertedObjectsKey: inserted, NSUpdatedObjectsKey: updated, NSDeletedObjectsKey: deleted],
