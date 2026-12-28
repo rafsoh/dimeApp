@@ -286,6 +286,8 @@ struct SettingsView: View {
             debugTimeFramesPage = true
           } else if page == "currency" {
             debugCurrencyPage = true
+          } else if page == "export" {
+            showExportSheet = true
           }
         }
       }
