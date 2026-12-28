@@ -109,10 +109,10 @@ struct SettingsWeekStartView: View {
         value.scrollTo(firstDayOfMonth)
       }
       .onChange(of: firstWeekday) { _ in
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetReloader.reloadAll()
       }
       .onChange(of: firstDayOfMonth) { _ in
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetReloader.reloadAll()
       }
     }
     .modifier(SettingsSubviewModifier(title: "Time Frames"))

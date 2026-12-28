@@ -327,6 +327,8 @@ struct ContentView: View {
             if newPhase == .background {
                 dataController.save()
                 backupManager.backUpIfNeeded()
+                // Widgets should show the last change while the app is suspended.
+                WidgetReloader.flush()
             } else if newPhase == .active {
                 dataController.refreshExchangeRates()
                 MainCurrencyChangeManager.shared.resumeIfNeeded()
