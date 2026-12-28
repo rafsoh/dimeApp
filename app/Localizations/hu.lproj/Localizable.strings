@@ -972,6 +972,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Legfeljebb {amount} erre: {category} minden {period} és {rollover}.";
 "ADD\nBUDGET" = "ÚJ\nKERET";
 "Net worth" = "Nettó vagyon";
+"Cash balance" = "Elérhető egyenleg";
 "Balances" = "Egyenlegek";
 
 // goals and debts

@@ -845,6 +845,26 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(dataController.getLogViewTotalSpent(type: 3), spentBefore + 39.68, accuracy: 0.001)
     }
 
+    func testTheCashBalanceLeavesGoalsAndDebtsOut() {
+        let checking = everydayAccount()
+        let trip = goal(alreadySaved: 600)
+        let loan = debt(owed: 1_000)
+        let before = dataController.accountBalancesSummary(type: 5, in: context)
+
+        transfer(100, from: .account(checking), to: .account(trip))
+        transfer(200, from: .main, to: .account(loan))
+
+        let after = dataController.accountBalancesSummary(type: 5, in: context)
+        XCTAssertTrue(after.hasGoalsOrDebts)
+        // What went into the goal and the debt left the cash balance; the net worth only moved it.
+        XCTAssertEqual(after.cash.value - before.cash.value, -300, accuracy: 0.001)
+        XCTAssertEqual(after.total.value, before.total.value, accuracy: 0.001)
+        // The goal's 600 and the debt's 1,000 are in the net worth, not the cash balance, and so is what went in.
+        XCTAssertEqual((after.total.value - after.cash.value) - (before.total.value - before.cash.value), 300, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(trip)).value, 700, accuracy: 0.001)
+        XCTAssertEqual(after.balance(of: .account(loan)).value, -800, accuracy: 0.001)
+    }
+
     func testCorrectingADebtTypedTooHighLowersWhatWasBorrowed() {
         let loan = debt(owed: 10_000)
 

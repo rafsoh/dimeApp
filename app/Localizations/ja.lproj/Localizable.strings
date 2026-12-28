@@ -769,6 +769,7 @@
 "under" = "未満";
 "≈ %@ a day" = "1日あたり約%@";
 "Net worth" = "純資産";
+"Cash balance" = "手元資金";
 "Balances" = "残高";
 
 /* Added for 3.1.3. */

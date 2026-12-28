@@ -973,6 +973,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Högst {amount} på {category} varje {period} med {rollover}.";
 "ADD\nBUDGET" = "LÄGG TILL\nBUDGET";
 "Net worth" = "Nettoförmögenhet";
+"Cash balance" = "Disponibelt saldo";
 "Balances" = "Saldon";
 
 // goals and debts

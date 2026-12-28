@@ -769,6 +769,7 @@
 "under" = "abaixo";
 "≈ %@ a day" = "≈ %@ por dia";
 "Net worth" = "Patrimônio líquido";
+"Cash balance" = "Saldo disponível";
 "Balances" = "Saldos";
 
 /* Added for 3.1.3. */

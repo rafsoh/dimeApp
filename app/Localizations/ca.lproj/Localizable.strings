@@ -974,6 +974,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Gasta com a màxim {amount} en {category} cada {period} amb {rollover}.";
 "ADD\nBUDGET" = "AFEGEIX\nPRESSUPOST";
 "Net worth" = "Patrimoni net";
+"Cash balance" = "Saldo disponible";
 "Balances" = "Saldos";
 
 // goals and debts

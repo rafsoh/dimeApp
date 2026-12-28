@@ -973,6 +973,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Gasta no máximo {amount} em {category} a cada {period} com {rollover}.";
 "ADD\nBUDGET" = "CRIAR\nORÇAMENTO";
 "Net worth" = "Património líquido";
+"Cash balance" = "Saldo disponível";
 "Balances" = "Saldos";
 
 // goals and debts

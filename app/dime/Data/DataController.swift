@@ -3622,12 +3622,38 @@ class DataController: ObservableObject {
             }
         }
 
+        let cash = cashTotal(transactions, in: context, using: converter, currencies: currencies, now: now)
+        summary.cash = cash.cash
+        summary.hasGoalsOrDebts = cash.hasGoalsOrDebts
+
         let recent = results(for: fetchRequestForLogViewIncludingTransfers(type: type, optionalIncome: nil), in: context)
 
         summary.totalChange = recent.heldTotal(using: converter, currencies: currencies, now: now)
         summary.changes = DataController.balancesByAccount(recent, using: converter, currencies: currencies)
 
         return summary
+    }
+
+    /// What's in Main and the everyday accounts together, in the main currency: the net worth without goals and
+    /// debts. Money put into a goal or paid towards a debt leaves it, where the net worth stays the same, which
+    /// three people reported as the transfer not coming out of their account. Also whether there's any goal or
+    /// debt, without which this is the net worth.
+    func cashTotal(_ transactions: [Transaction], in context: NSManagedObjectContext, using converter: CurrencyConverter, currencies: AccountCurrencies, now: Date) -> (cash: MoneyTotal, hasGoalsOrDebts: Bool) {
+        let request: NSFetchRequest<Account> = Account.fetchRequest()
+        request.predicate = NSCompoundPredicate(notPredicateWithSubpredicate: AccountKind.everyday.predicate)
+        let savingsKeys = Set(results(for: request, in: context).filter { !$0.isDeleted }.map(\.key))
+
+        let everyday = transactions.filter { !savingsKeys.contains(AccountBalancesSummary.key(for: $0)) }
+        var cash = everyday.heldTotal(using: converter, currencies: currencies, now: now)
+
+        for (key, starting) in startingBalances(in: context) where !savingsKeys.contains(key) {
+            if let currency = currencies.foreignCurrency(of: key) {
+                cash.value += converter.heldValue(starting, inAccountCurrency: currency, now: now, report: &cash.report)
+            } else {
+                cash.value += starting
+            }
+        }
+        return (cash, !savingsKeys.isEmpty)
     }
 
     /// What `transactions` add to each account they're in, by `AccountChoice.key`, each in its account's currency.
@@ -4913,6 +4939,10 @@ struct AccountBalancesSummary: Equatable {
     var total = MoneyTotal()
     /// How much `total` changed in the time frame.
     var totalChange = MoneyTotal()
+    /// Main and the everyday accounts together, in the main currency: `total` without goals and debts.
+    var cash = MoneyTotal()
+    /// Whether there's a goal or a debt, without which `cash` is `total`.
+    var hasGoalsOrDebts = false
     /// Each in its account's currency.
     var balances: [String: MoneyTotal] = [:]
     var changes: [String: MoneyTotal] = [:]

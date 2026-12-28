@@ -973,6 +973,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Najviac {amount} na {category} každý {period} a {rollover}.";
 "ADD\nBUDGET" = "PRIDAŤ\nROZPOČET";
 "Net worth" = "Čisté imanie";
+"Cash balance" = "Hotovostný zostatok";
 "Balances" = "Zostatky";
 
 // goals and debts

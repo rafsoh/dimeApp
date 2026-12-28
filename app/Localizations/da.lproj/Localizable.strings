@@ -973,6 +973,7 @@
 "Spend at most {amount} on {category} every {period} with {rollover}." = "Højst {amount} på {category} pr. {period} med {rollover}.";
 "ADD\nBUDGET" = "TILFØJ\nBUDGET";
 "Net worth" = "Nettoformue";
+"Cash balance" = "Likvid saldo";
 "Balances" = "Saldi";
 
 // goals and debts
