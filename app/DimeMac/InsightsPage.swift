@@ -284,7 +284,7 @@ struct InsightsContent {
 
         var ids: [NSManagedObjectID: String] = [:]
         var looks: [String: Look] = [:]
-        var entries: [MoneyEntry] = []
+        var entries: [InsightsEntry] = []
         entries.reserveCapacity(transactions.count)
         for (index, transaction) in transactions.enumerated() {
             let id: String
@@ -299,7 +299,7 @@ struct InsightsContent {
                 id = "none"
                 if looks[id] == nil { looks[id] = Look(name: Uncategorised.name, emoji: nil, hex: Uncategorised.colour, isIncome: transaction.income) }
             }
-            entries.append(MoneyEntry(date: transaction.wrappedDate, amount: model.value(transaction), isIncome: transaction.income,
+            entries.append(InsightsEntry(date: transaction.wrappedDate, amount: model.value(transaction), isIncome: transaction.income,
                                       category: id, index: index))
         }
         self.looks = looks
@@ -314,7 +314,7 @@ struct InsightsContent {
         looks[id] ?? Look(name: Uncategorised.name, emoji: nil, hex: Uncategorised.colour, isIncome: false)
     }
 
-    func name(_ entry: MoneyEntry) -> String { titles(transactions[entry.index]) }
+    func name(_ entry: InsightsEntry) -> String { titles(transactions[entry.index]) }
 
     // MARK: Words
 

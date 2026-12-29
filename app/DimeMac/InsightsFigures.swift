@@ -9,7 +9,7 @@
 import Foundation
 
 /// One expense or income, in the main currency. Transfers and balance corrections are left out before this.
-struct MoneyEntry {
+struct InsightsEntry {
     let date: Date
     let amount: Double
     let isIncome: Bool
@@ -32,7 +32,7 @@ struct InsightsFigures {
         var spent = 0.0
         var income = 0.0
         /// This column's entries, largest first.
-        var entries: [MoneyEntry] = []
+        var entries: [InsightsEntry] = []
 
         func value(_ side: InsightsSide) -> Double {
             switch side {
@@ -54,7 +54,7 @@ struct InsightsFigures {
         /// Over the earlier periods, or nil when there were none.
         let average: Double?
         /// Largest first.
-        let entries: [MoneyEntry]
+        let entries: [InsightsEntry]
         /// The category's amount in each column of the chart.
         let columns: [Double]
 
@@ -102,7 +102,7 @@ struct InsightsFigures {
     ///   - periods: oldest first; the last is the one shown.
     ///   - unit: a column's length: days, or months for a year.
     ///   - firstEntry: the first thing ever logged, so periods before it don't drag averages down.
-    init(entries: [MoneyEntry], periods: [DateInterval], unit: Calendar.Component, firstEntry: Date?, now: Date, calendar: Calendar) {
+    init(entries: [InsightsEntry], periods: [DateInterval], unit: Calendar.Component, firstEntry: Date?, now: Date, calendar: Calendar) {
         let shown = periods.last ?? DateInterval(start: now, duration: 1)
         let inProgress = shown.start <= now && now < shown.end
         isInProgress = inProgress
@@ -117,11 +117,11 @@ struct InsightsFigures {
             cursor = next
         }
 
-        func total(_ entries: [MoneyEntry], income: Bool) -> Double {
+        func total(_ entries: [InsightsEntry], income: Bool) -> Double {
             entries.reduce(0) { $1.isIncome == income ? $0 + $1.amount : $0 }
         }
         // DateInterval.contains includes its end, which is the next period's first moment.
-        func within(_ interval: DateInterval) -> [MoneyEntry] {
+        func within(_ interval: DateInterval) -> [InsightsEntry] {
             entries.filter { $0.date >= interval.start && $0.date < interval.end }
         }
 
@@ -161,25 +161,26 @@ struct InsightsFigures {
             return PeriodTotal(id: -index, interval: period, spent: total(entries, income: false), income: total(entries, income: true))
         }
 
-        let averaged = used.flatMap(within)
+        let averaged = used.flatMap { within($0) }
         func rows(income: Bool, of whole: Double) -> [CategoryRow] {
-            func totals(_ entries: [MoneyEntry]) -> [String: Double] {
+            func totals(_ entries: [InsightsEntry]) -> [String: Double] {
                 entries.reduce(into: [:]) { if $1.isIncome == income { $0[$1.category, default: 0] += $1.amount } }
             }
             let previousTotals = totals(previous)
             let averageTotals = totals(averaged)
-            return Dictionary(grouping: current.filter { $0.isIncome == income }, by: \.category).map { category, entries in
-                let sum = entries.reduce(0) { $0 + $1.amount }
-                return CategoryRow(
-                    id: category, isIncome: income, total: sum, share: whole > 0 ? sum / whole : 0,
-                    previous: hasPrevious ? previousTotals[category] ?? 0 : nil,
-                    average: used.isEmpty ? nil : (averageTotals[category] ?? 0) / Double(used.count),
-                    entries: entries.sorted { $0.amount > $1.amount },
-                    columns: columns.map { column in
-                        column.entries.reduce(0) { $1.isIncome == income && $1.category == category ? $0 + $1.amount : $0 }
-                    })
+            let columnTotals: [[String: Double]] = columns.map { totals($0.entries) }
+            let grouped: [String: [InsightsEntry]] = Dictionary(grouping: current.filter { $0.isIncome == income }, by: { $0.category })
+            var rows: [CategoryRow] = []
+            for (category, entries) in grouped {
+                let sum: Double = entries.reduce(0) { $0 + $1.amount }
+                let before: Double? = hasPrevious ? previousTotals[category] ?? 0 : nil
+                let average: Double? = used.isEmpty ? nil : (averageTotals[category] ?? 0) / Double(used.count)
+                rows.append(CategoryRow(id: category, isIncome: income, total: sum, share: whole > 0 ? sum / whole : 0,
+                                        previous: before, average: average,
+                                        entries: entries.sorted { $0.amount > $1.amount },
+                                        columns: columnTotals.map { $0[category] ?? 0 }))
             }
-            .sorted { $0.total == $1.total ? $0.id < $1.id : $0.total > $1.total }
+            return rows.sorted { $0.total == $1.total ? $0.id < $1.id : $0.total > $1.total }
         }
         spending = rows(income: false, of: spent)
         earning = rows(income: true, of: income)

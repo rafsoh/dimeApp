@@ -18,11 +18,11 @@ final class InsightsFiguresTests: XCTestCase {
         calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
     }
 
-    private func entry(_ month: Int, _ day: Int, _ amount: Double, _ category: String = "food", income: Bool = false, hour: Int = 12) -> MoneyEntry {
-        MoneyEntry(date: date(month, day, hour), amount: amount, isIncome: income, category: category, index: 0)
+    private func entry(_ month: Int, _ day: Int, _ amount: Double, _ category: String = "food", income: Bool = false, hour: Int = 12) -> InsightsEntry {
+        InsightsEntry(date: date(month, day, hour), amount: amount, isIncome: income, category: category, index: 0)
     }
 
-    private func figures(_ entries: [MoneyEntry], last month: Int, count: Int = 7, now: Date) -> InsightsFigures {
+    private func figures(_ entries: [InsightsEntry], last month: Int, count: Int = 7, now: Date) -> InsightsFigures {
         let periods = (0 ..< count).reversed().map { calendar.dateInterval(of: .month, for: date(month - $0, 1))! }
         return InsightsFigures(entries: entries, periods: periods, unit: .day, firstEntry: entries.map(\.date).min(), now: now, calendar: calendar)
     }
