@@ -548,7 +548,6 @@ private struct ReviewInvitation: View {
                         root.present(feedback, animated: true)
                     }
                 })
-                alert.addAction(UIAlertAction(title: NSLocalizedString("Not now", comment: ""), style: .cancel))
                 root.present(alert, animated: true) { ReviewEngagement.markShown() }
             }
     }
