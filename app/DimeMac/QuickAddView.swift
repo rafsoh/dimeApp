@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import Combine
 import CoreData
 import SwiftUI
 
@@ -32,6 +33,8 @@ struct MenuBarLabel: View {
 }
 
 struct QuickAddView: View {
+    /// Says when a window that keeps this view has opened again.
+    var opened: AnyPublisher<Void, Never> = Empty().eraseToAnyPublisher()
     @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
@@ -193,6 +196,7 @@ struct QuickAddView: View {
             if !tracks, income { income = false; categoryID = nil }
         }
         .onAppear { amountFocused = true }
+        .onReceive(opened) { amountFocused = true }
         .onChange(of: currency) { _, code in
             if code != model.mainCurrency.uppercased() { data.ensureLatestExchangeRates() }
         }

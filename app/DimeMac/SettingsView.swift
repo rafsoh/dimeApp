@@ -227,6 +227,7 @@ struct GeneralSettings: View {
                     Toggle("Show today’s spending beside it", isOn: Binding(get: { !hidesAmount }, set: { hidesAmount = !$0 })).labelsHidden()
                         .disabled(!showsMenuBar)
                 }
+                QuickAddShortcutRow()
                 SettingsRow(title: "Open at login") {
                     Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: { on in
                         do {

@@ -62,6 +62,12 @@ final class MacAppLock: ObservableObject {
 
     func unlock() { lock.appLockValidation() }
 
+    /// Quick Add opens over other apps without Dime becoming active, which is when the grace period is checked.
+    func lockIfExpired() {
+        guard NSApp?.isActive != true else { return }
+        lock.sceneWillEnterForeground()
+    }
+
     private func set(_ locked: Bool) {
         isLocked = locked
         if locked {
