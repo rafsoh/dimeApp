@@ -1196,3 +1196,18 @@
 "Negative Amount" = "Negativan iznos";
 "Filter Log" = "Filtriraj zapise";
 "Includes amounts converted to %@ using each transaction's date." = "Uključuje iznose pretvorene u %@ prema datumu svake transakcije.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Jednostavno i privatno praćenje troškova";
+"Log in seconds" = "Upišite u sekundi";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Unesite iznos i odaberite kategoriju. Apple Pay može čak upisivati umjesto vas.";
+"See where it goes" = "Vidite kamo novac odlazi";
+"Spending by day, category and account, over any period." = "Potrošnja po danu, kategoriji i računu, za bilo koje razdoblje.";
+"Plan ahead" = "Planirajte unaprijed";
+"Budgets, savings goals and debts, in any currency." = "Budžeti, ciljevi štednje i dugovi, u bilo kojoj valuti.";
+"No sign-up, no ads. Your data stays yours." = "Bez registracije, bez oglasa. Vaši podaci ostaju vaši.";
+"Used for %@ and for totals across your accounts." = "Koristi se za %@ i za ukupne iznose svih računa.";
+"Set Balance" = "Postavi saldo";
+"Turn On Reminders" = "Uključi podsjetnike";
+"Nice start" = "Dobar početak";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Dodirnite zapis da biste ga uredili ili povucite ulijevo da biste ga izbrisali. Dodajte Dime widget na početni zaslon i upisujte jednim dodirom.";

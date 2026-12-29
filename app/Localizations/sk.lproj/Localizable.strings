@@ -1196,3 +1196,18 @@
 "Negative Amount" = "Záporná suma";
 "Filter Log" = "Filtrovať záznamy";
 "Includes amounts converted to %@ using each transaction's date." = "Obsahuje sumy prepočítané na %@ podľa dátumu každej transakcie.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Jednoduchý a súkromný prehľad výdavkov";
+"Log in seconds" = "Zápis za pár sekúnd";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Zadajte sumu a vyberte kategóriu. Apple Pay môže zapisovať aj za vás.";
+"See where it goes" = "Uvidíte, kam idú peniaze";
+"Spending by day, category and account, over any period." = "Výdavky podľa dňa, kategórie a účtu za ľubovoľné obdobie.";
+"Plan ahead" = "Plánujte dopredu";
+"Budgets, savings goals and debts, in any currency." = "Rozpočty, ciele sporenia a dlhy v akejkoľvek mene.";
+"No sign-up, no ads. Your data stays yours." = "Bez registrácie, bez reklám. Vaše údaje zostávajú vaše.";
+"Used for %@ and for totals across your accounts." = "Používa sa pre %@ a pre súčty všetkých účtov.";
+"Set Balance" = "Nastaviť zostatok";
+"Turn On Reminders" = "Zapnúť pripomienky";
+"Nice start" = "Dobrý začiatok";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Klepnutím záznam upravíte, potiahnutím doľava ho vymažete. Pridajte si na plochu widget Dime a zapisujte jedným klepnutím.";

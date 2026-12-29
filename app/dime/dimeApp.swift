@@ -99,9 +99,13 @@ struct dimeApp: App {
 }
 
 /// A link that opened the app before its views were ready: a widget's or a Home Screen quick action's, while
-/// the store was still opening. The home screen opens it when it appears.
+/// the store was still opening, or one that arrived during onboarding. The home screen opens it when it appears.
 enum PendingLaunchURL {
     private static var url: URL?
+
+    static var isHolding: Bool {
+        url != nil
+    }
 
     static func hold(_ url: URL) {
         self.url = url

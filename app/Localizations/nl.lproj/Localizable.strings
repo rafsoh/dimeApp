@@ -1193,3 +1193,18 @@
 "Negative Amount" = "Negatief bedrag";
 "Filter Log" = "Logboek filteren";
 "Includes amounts converted to %@ using each transaction's date." = "Bevat bedragen omgerekend naar %@ tegen de koers op de datum van elke transactie.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "De eenvoudige, private uitgaventracker";
+"Log in seconds" = "In seconden genoteerd";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Typ een bedrag en kies een categorie. Apple Pay kan zelfs voor je noteren.";
+"See where it goes" = "Zie waar je geld heen gaat";
+"Spending by day, category and account, over any period." = "Uitgaven per dag, categorie en rekening, over elke periode.";
+"Plan ahead" = "Plan vooruit";
+"Budgets, savings goals and debts, in any currency." = "Budgetten, spaardoelen en schulden, in elke valuta.";
+"No sign-up, no ads. Your data stays yours." = "Geen registratie, geen advertenties. Je gegevens blijven van jou.";
+"Used for %@ and for totals across your accounts." = "Gebruikt voor %@ en voor totalen van al je rekeningen.";
+"Set Balance" = "Saldo instellen";
+"Turn On Reminders" = "Herinneringen aanzetten";
+"Nice start" = "Goed begin";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Tik op een notitie om die te bewerken, of veeg naar links om die te verwijderen. Zet een Dime-widget op je beginscherm om met één tik te noteren.";

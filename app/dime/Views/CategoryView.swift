@@ -11,7 +11,7 @@ import SwiftUI
 import UIKit
 
 enum CategoryViewMode {
-    case welcome, settings, transaction
+    case settings, transaction
 }
 
 struct CategoryView: View {
@@ -29,7 +29,7 @@ struct CategoryView: View {
         case .settings:
             content
                 .modifier(SettingsPageHeader(title: "Categories"))
-        case .welcome, .transaction:
+        case .transaction:
             if #available(iOS 16.0, *) {
                 NavigationStack { content }
             } else {
@@ -102,11 +102,6 @@ struct CategoryListView: View {
 
     @State var isEditing = false
 
-    @FetchRequest(sortDescriptors: [SortDescriptor(\.order)]) private var allCategories: FetchedResults<Category>
-
-    /// Onboarding goes on from categories to accounts.
-    @State private var showsAccountsStep = false
-
     // delete mode
     @State private var toDelete: Category?
     var alertMessage: String {
@@ -164,22 +159,7 @@ struct CategoryListView: View {
                 } label: {
                     Label("Close", systemImage: "xmark")
                 }
-            case .welcome, .settings:
-                EmptyView()
-            }
-        }
-
-        ToolbarItemGroup(placement: .navigationBarTrailing) {
-            switch mode {
-            case .welcome:
-                Button {
-                    showsAccountsStep = true
-                } label: {
-                    Label("Continue", systemImage: "arrow.right")
-                }
-                .prominentToolbarButton(tint: Color.IncomeGreen, isProminent: !allCategories.isEmpty)
-                .disabled(allCategories.isEmpty)
-            case .settings, .transaction:
+            case .settings:
                 EmptyView()
             }
         }
@@ -337,18 +317,6 @@ struct CategoryListView: View {
         .navigationTitle(mode == .settings ? Text(verbatim: "") : Text("Categories"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
-        .modifier(OnboardingAccountsStep(isPresented: $showsAccountsStep))
-        #if DEBUG
-        .onAppear {
-            // `-onboarding accounts` goes on to onboarding's accounts step, for screenshots (see ContentView).
-            let arguments = ProcessInfo.processInfo.arguments
-            if mode == .welcome, let index = arguments.firstIndex(of: "-onboarding"), index + 1 < arguments.count, arguments[index + 1] == "accounts" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                    showsAccountsStep = true
-                }
-            }
-        }
-        #endif
         .tint(Color.PrimaryText)
         .diagnosedSheet("deleteCategory", item: $toDelete) { category in
             DeleteCategoryAlert(toDelete: category, deleted: .constant(false))

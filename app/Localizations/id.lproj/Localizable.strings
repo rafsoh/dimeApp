@@ -1196,3 +1196,18 @@
 "Negative Amount" = "Jumlah Negatif";
 "Filter Log" = "Filter Catatan";
 "Includes amounts converted to %@ using each transaction's date." = "Termasuk jumlah yang dikonversi ke %@ dengan kurs pada tanggal tiap transaksi.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Pencatat pengeluaran yang simpel dan privat";
+"Log in seconds" = "Catat dalam hitungan detik";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Ketik jumlah dan pilih kategori. Apple Pay bahkan bisa mencatat untuk Anda.";
+"See where it goes" = "Lihat ke mana uang pergi";
+"Spending by day, category and account, over any period." = "Pengeluaran per hari, kategori, dan akun, untuk periode apa pun.";
+"Plan ahead" = "Rencanakan lebih awal";
+"Budgets, savings goals and debts, in any currency." = "Anggaran, target tabungan, dan utang, dalam mata uang apa pun.";
+"No sign-up, no ads. Your data stays yours." = "Tanpa daftar, tanpa iklan. Data Anda tetap milik Anda.";
+"Used for %@ and for totals across your accounts." = "Digunakan untuk %@ dan total di semua akun Anda.";
+"Set Balance" = "Atur Saldo";
+"Turn On Reminders" = "Aktifkan Pengingat";
+"Nice start" = "Awal yang bagus";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Ketuk catatan untuk mengeditnya, atau geser ke kiri untuk menghapusnya. Tambahkan widget Dime ke Layar Utama untuk mencatat dengan satu ketukan.";

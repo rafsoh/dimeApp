@@ -1196,3 +1196,18 @@
 "Negative Amount" = "Sumă negativă";
 "Filter Log" = "Filtrează jurnalul";
 "Includes amounts converted to %@ using each transaction's date." = "Include sumele convertite în %@ la cursul de la data fiecărei tranzacții.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Evidența simplă și privată a cheltuielilor";
+"Log in seconds" = "Notează în câteva secunde";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Scrie o sumă și alege o categorie. Apple Pay poate chiar să noteze în locul tău.";
+"See where it goes" = "Vezi unde se duc banii";
+"Spending by day, category and account, over any period." = "Cheltuieli pe zi, categorie și cont, în orice perioadă.";
+"Plan ahead" = "Planifică din timp";
+"Budgets, savings goals and debts, in any currency." = "Bugete, obiective de economisire și datorii, în orice monedă.";
+"No sign-up, no ads. Your data stays yours." = "Fără înregistrare, fără reclame. Datele tale rămân ale tale.";
+"Used for %@ and for totals across your accounts." = "Folosită pentru %@ și pentru totalurile din toate conturile.";
+"Set Balance" = "Setează soldul";
+"Turn On Reminders" = "Activează mementourile";
+"Nice start" = "Un început bun";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Atinge o înregistrare ca s-o editezi sau glisează spre stânga ca s-o ștergi. Adaugă un widget Dime pe ecranul principal ca să notezi dintr-o atingere.";

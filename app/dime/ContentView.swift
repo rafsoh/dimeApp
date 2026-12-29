@@ -29,7 +29,9 @@ struct ContentView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
 
-    @State var showIntro: Bool = false
+    /// Onboarding stands in for the home screen rather than covering it. A cover asked for the
+    /// moment this view first appears can be dropped, and then onboarding came only after the first expense.
+    @State private var showIntro = Onboarding.showsAtLaunch
     @State private var preparedStartup = false
     @State private var checkedStartupIntros = false
     @State private var startupIntro: StartupIntro?
@@ -128,13 +130,17 @@ struct ContentView: View {
             let topEdge = proxy.safeAreaInsets.top
             let bottomEdge = proxy.safeAreaInsets.bottom
 
-            HomeView(topEdge: topEdge, bottomEdge: bottomEdge == 0 ? 15 : bottomEdge)
-                .environment(\.windowSafeAreaBottom, proxy.frame(in: .global).maxY)
-                .ignoresSafeArea(.all, edges: .bottom)
-                .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
-                .fullScreenCover(isPresented: $showIntro) {
-                    WelcomeSheetView()
+            Group {
+                if showIntro {
+                    WelcomeSheetView(onFinish: finishOnboarding)
+                        .transition(.opacity)
+                } else {
+                    HomeView(topEdge: topEdge, bottomEdge: bottomEdge == 0 ? 15 : bottomEdge)
+                        .environment(\.windowSafeAreaBottom, proxy.frame(in: .global).maxY)
+                        .ignoresSafeArea(.all, edges: .bottom)
                 }
+            }
+                .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
                 .sheet(item: $startupIntro) { intro in
                     startupSheet(intro)
                         .onAppear {
@@ -196,9 +202,17 @@ struct ContentView: View {
                 defaults.set(1, forKey: "firstDayOfMonth")
             }
 
+            if forcedStartupIntro != nil {
+                showIntro = false
+            }
+            if showIntro {
+                StartupIntroQueue.shared.skipForOnboarding()
+            }
+
             if firstLaunch {
                 if forcedStartupIntro == nil {
-                    showIntro = true
+                    // Until Continue on Accounts, onboarding shows again at the next launch.
+                    defaults.set(showIntro, forKey: Onboarding.pendingKey)
                     firstLaunch = false
                     StartupIntroQueue.shared.skipForOnboarding()
                     WhatsNew.markSeen()
@@ -281,16 +295,12 @@ struct ContentView: View {
             }
 
             #if DEBUG
-            // UI tests start on a fresh simulator, where the welcome flow would cover the screen they test. The
-            // first launch still sets everything else up as usual.
-            if ProcessInfo.processInfo.arguments.contains("-skipOnboarding") {
-                showIntro = false
-            }
-
-            // Force the welcome flow at the page given by `-onboarding welcome|categories|accounts`.
-            if ProcessInfo.processInfo.arguments.contains("-onboarding") {
-                showIntro = true
-                StartupIntroQueue.shared.skipForOnboarding()
+            // `-skipOnboarding` and `-onboarding welcome|accounts|categories|reminders` are read in Onboarding. UI tests
+            // skip it on a fresh simulator; the first launch still sets everything else up as usual.
+            if launchArguments.contains("-onboarding") {
+                // Leaves nothing behind for a later launch without the argument.
+                defaults.set(false, forKey: Onboarding.pendingKey)
+                defaults.removeObject(forKey: Onboarding.seededDateKey)
             }
             #endif
 
@@ -322,9 +332,11 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)) { _ in
             MainCurrencyChangeManager.shared.resumeIfNeeded()
+            Onboarding.removeRepeatedStartingCategories()
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .background {
+                FirstLogTip.shared.appWentToBackground()
                 dataController.save()
                 backupManager.backUpIfNeeded()
                 // Widgets should show the last change while the app is suspended.
@@ -353,6 +365,22 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Goes on to the first log, unless a link that arrived meanwhile has somewhere else to go.
+    private func finishOnboarding() {
+        FirstLogTip.shared.waitForFirstLog()
+        let hasLink = PendingLaunchURL.isHolding
+
+        withAnimation(.easeInOut(duration: 0.3)) {
+            showIntro = false
+        }
+
+        guard !hasLink else { return }
+        // Once the home screen is in place: a sheet asked for as it appears can be dropped.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            NotificationCenter.default.post(name: Onboarding.logFirstTransaction, object: nil)
         }
     }
 

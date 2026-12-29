@@ -1196,3 +1196,18 @@
 "Negative Amount" = "Αρνητικό ποσό";
 "Filter Log" = "Φιλτράρισμα αρχείου";
 "Includes amounts converted to %@ using each transaction's date." = "Περιλαμβάνει ποσά μετατρεπόμενα σε %@ με την ημερομηνία κάθε συναλλαγής.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Η απλή, ιδιωτική εφαρμογή εξόδων";
+"Log in seconds" = "Καταχώριση σε δευτερόλεπτα";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Πληκτρολογήστε ποσό και επιλέξτε κατηγορία. Το Apple Pay μπορεί να καταχωρίζει και για εσάς.";
+"See where it goes" = "Δείτε πού πηγαίνουν τα χρήματα";
+"Spending by day, category and account, over any period." = "Έξοδα ανά ημέρα, κατηγορία και λογαριασμό, για κάθε περίοδο.";
+"Plan ahead" = "Σχεδιάστε από πριν";
+"Budgets, savings goals and debts, in any currency." = "Προϋπολογισμοί, στόχοι αποταμίευσης και χρέη, σε κάθε νόμισμα.";
+"No sign-up, no ads. Your data stays yours." = "Χωρίς εγγραφή, χωρίς διαφημίσεις. Τα δεδομένα σας μένουν δικά σας.";
+"Used for %@ and for totals across your accounts." = "Χρησιμοποιείται για τον λογαριασμό %@ και για τα σύνολα όλων των λογαριασμών σας.";
+"Set Balance" = "Ορισμός υπολοίπου";
+"Turn On Reminders" = "Ενεργοποίηση υπενθυμίσεων";
+"Nice start" = "Ωραία αρχή";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Πατήστε μια καταχώριση για επεξεργασία ή σύρετε αριστερά για διαγραφή. Προσθέστε ένα widget του Dime στην οθόνη Αφετηρίας για καταχώριση με ένα πάτημα.";

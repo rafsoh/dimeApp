@@ -1198,3 +1198,18 @@
 "Negative Amount" = "Отрицательная сумма";
 "Filter Log" = "Фильтровать журнал";
 "Includes amounts converted to %@ using each transaction's date." = "Включает суммы, пересчитанные в %@ по курсу на дату каждой операции.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Простой и приватный учёт расходов";
+"Log in seconds" = "Запись за секунды";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Введите сумму и выберите категорию. Apple Pay может даже записывать за вас.";
+"See where it goes" = "Видно, куда уходят деньги";
+"Spending by day, category and account, over any period." = "Расходы по дням, категориям и счетам за любой период.";
+"Plan ahead" = "Планируйте заранее";
+"Budgets, savings goals and debts, in any currency." = "Бюджеты, цели сбережений и долги в любой валюте.";
+"No sign-up, no ads. Your data stays yours." = "Без регистрации и рекламы. Ваши данные остаются вашими.";
+"Used for %@ and for totals across your accounts." = "Используется для счёта «%@» и для итогов по всем счетам.";
+"Set Balance" = "Указать баланс";
+"Turn On Reminders" = "Включить напоминания";
+"Nice start" = "Хорошее начало";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Нажмите на запись, чтобы изменить её, или смахните влево, чтобы удалить. Добавьте виджет Dime на экран «Домой», чтобы записывать одним касанием.";

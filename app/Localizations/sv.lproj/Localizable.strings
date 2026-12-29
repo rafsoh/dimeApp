@@ -1196,3 +1196,18 @@
 "Negative Amount" = "Negativt belopp";
 "Filter Log" = "Filtrera logg";
 "Includes amounts converted to %@ using each transaction's date." = "Innehåller belopp omräknade till %@ efter varje transaktions datum.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Den enkla, privata utgiftskollen";
+"Log in seconds" = "Logga på några sekunder";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Skriv ett belopp och välj en kategori. Apple Pay kan till och med logga åt dig.";
+"See where it goes" = "Se vart pengarna går";
+"Spending by day, category and account, over any period." = "Utgifter per dag, kategori och konto, under valfri period.";
+"Plan ahead" = "Planera framåt";
+"Budgets, savings goals and debts, in any currency." = "Budgetar, sparmål och skulder, i valfri valuta.";
+"No sign-up, no ads. Your data stays yours." = "Ingen registrering, ingen reklam. Dina data förblir dina.";
+"Used for %@ and for totals across your accounts." = "Används för %@ och för totalsummor över alla dina konton.";
+"Set Balance" = "Ange saldo";
+"Turn On Reminders" = "Slå på påminnelser";
+"Nice start" = "Bra början";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Tryck på en logg för att redigera den, eller svep åt vänster för att radera den. Lägg till en Dime-widget på hemskärmen för att logga med ett tryck.";
