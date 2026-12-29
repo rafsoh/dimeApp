@@ -112,6 +112,7 @@ struct QuickAddView: View {
                 Text(spentToday > 0 ? "Today \(MoneyText.string(spentToday, currencyCode: model.mainCurrency, sign: .expense))" : "Nothing spent today")
                     .dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1)
             }
+            TemplateChips(onLog: log)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 let leads = CurrencyLayout.of(currency).symbolLeads
                 if leads { currencyButton }
@@ -206,6 +207,21 @@ struct QuickAddView: View {
         }
     }
 
+    /// Logs a template now. What's typed in the form stays.
+    private func log(_ template: TemplateTransaction) {
+        guard !template.isGone else { return }
+        let currency = template.currencyCode ?? model.mainCurrency
+        data.logQuickAddTemplate(template)
+        MacCurrency.publishIfUnset(data)
+        model.refreshRatesIfForeign(currency)
+        showAdded(template.wrappedAmount, currency)
+    }
+
+    private func showAdded(_ amount: Double, _ currency: String) {
+        added = String(localized: "Added \(MoneyText.string(amount, currencyCode: currency))")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { added = nil }
+    }
+
     private func add() {
         guard let amount else { return }
         let category = categoryID.flatMap { try? data.container.viewContext.existingObject(with: $0) as? Category }
@@ -218,10 +234,9 @@ struct QuickAddView: View {
         model.didUseCurrency(currency, wasChosen: chosenCurrency != nil, account: choice)
         // The next one starts in the last used currency, or its account's own.
         chosenCurrency = nil
-        added = String(localized: "Added \(MoneyText.string(amount, currencyCode: currency))")
+        showAdded(amount, currency)
         amountText = ""
         note = ""
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { added = nil }
     }
 }
 

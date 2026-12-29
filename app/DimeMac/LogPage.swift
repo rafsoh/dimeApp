@@ -824,6 +824,24 @@ private struct OpenTransactionRow: View {
                 FieldEditor.settle { focus == .name }
             }
         }
+        // Picking from a menu takes the keyboard away from the fields. It comes back here, so Return still saves.
+        .onChange(of: form.draft.chosenCurrency) { _, code in
+            guard code != nil else { return }
+            focus = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                focus = .amount
+                FieldEditor.settle { focus == .amount }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard !(note.object is NSPanel) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                if focus == nil {
+                    focus = .name
+                    FieldEditor.settle { focus == .name }
+                }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("openTransaction")
         .clickProbe("logOpen")
@@ -1006,6 +1024,10 @@ struct TransactionMenu: View {
         }
         .keyboardShortcut("d", modifiers: .command)
         .disabled(single == nil || single?.isTransfer == true)
+        Button { if let single { _ = model.data.addQuickAddTemplate(from: single) } } label: {
+            Label("Save as Quick Add Template", systemImage: "bolt")
+        }
+        .disabled(single == nil || single?.isTransfer == true || !model.data.canAddQuickAddTemplate)
         // Only where there's a repeat to stop. The menu bar's copy keeps its items, so it's dimmed there instead.
         if inMenuBar || (single?.recurringType ?? 0) > 0 {
             Button { if let single { model.stopRecurring(single, undoManager: undo) } } label: {
