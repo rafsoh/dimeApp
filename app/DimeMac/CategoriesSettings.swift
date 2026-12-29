@@ -517,8 +517,7 @@ private struct CategoryListRow: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .animation(DMMotion.hover, value: isHovered)
-        // Alongside the list's own drag: a plain tap gesture can keep a row from being picked up.
-        .simultaneousGesture(TapGesture().onEnded(onOpen))
+        .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .combine)
         .accessibilityHint(group.map { Text("In \($0.wrappedName)") } ?? Text(verbatim: ""))
         .accessibilityAddTraits(.isButton)
@@ -556,8 +555,7 @@ private struct GroupListRow: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .animation(DMMotion.hover, value: isHovered)
-        // Alongside the list's own drag: a plain tap gesture can keep a row from being picked up.
-        .simultaneousGesture(TapGesture().onEnded(onOpen))
+        .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("group-\(group.wrappedName)")
