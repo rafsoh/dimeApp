@@ -245,6 +245,7 @@ struct PickCircle: View {
 
 /// Cancel and Group (or Done, when changing a group), in place of the page's usual bottom bar.
 struct GroupPickingBar: View {
+    let isUnderAddButton: Bool
     let count: Int
     let changingGroup: Bool
     /// Grows for a moment as each emoji lands.
@@ -309,7 +310,7 @@ struct GroupPickingBar: View {
             .accessibilityLabel(changingGroup ? Text("Done") : Text("Make Group"))
             .accessibilityValue(Text("\(count) categories"))
         }
-        .padding(.horizontal, .settingsPageInset)
+        .settingsBarInset(isUnderAddButton: isUnderAddButton)
         .padding(.top, 8)
         .padding(.bottom, 12)
     }

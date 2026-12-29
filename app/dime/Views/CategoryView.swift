@@ -67,7 +67,7 @@ struct CategoryView: View {
         }
             .bottomBar {
                 if let picking {
-                    GroupPickingBar(count: picking.picked.count, changingGroup: picking.target != nil, bump: landedCount, cancel: {
+                    GroupPickingBar(isUnderAddButton: mode == .settings, count: picking.picked.count, changingGroup: picking.target != nil, bump: landedCount, cancel: {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { self.picking = nil }
                     }, confirm: confirmPicking)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -152,7 +152,7 @@ struct CategoryView: View {
             .buttonStyle(.plain)
             .glassBackground(in: Capsule(), tint: .glassTint)
         }
-        .padding(.horizontal, .settingsPageInset)
+        .settingsBarInset(isUnderAddButton: mode == .settings)
         .padding(.top, 8)
         .padding(.bottom, 12)
     }

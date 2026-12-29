@@ -272,7 +272,7 @@ struct HomeView: View {
                 FloatingAddButton(action: startNewTransaction)
                     .id(appFont)
                     // Up and in from the corner, clear of iPadOS's window resize handle there.
-                    .padding(.trailing, 32)
+                    .padding(.trailing, FloatingAddButton.trailingInset)
                     .padding(.bottom, 48)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
