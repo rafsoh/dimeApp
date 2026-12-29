@@ -138,7 +138,7 @@ internal class WidgetPen(
 
     /** iOS `WidgetEmojiTile`: an emoji, or [symbol], on a tint of its category's colour. */
     fun tile(emoji: String, @DrawableRes symbol: Int?, color: Color, start: Float, top: Float, size: Float, background: Boolean = true) {
-        if (background) box(start, top, size, size, size * 0.32f, color.copy(alpha = 0.25f))
+        if (background) box(start, top, size, size, size * 0.32f, color.copy(alpha = if (color == colors.primaryText) 0.1f else 0.25f))
         if (symbol != null) {
             val drawn = size * 0.52f
             icon(symbol, start + (size - drawn) / 2, top + (size - drawn) / 2, drawn, color)

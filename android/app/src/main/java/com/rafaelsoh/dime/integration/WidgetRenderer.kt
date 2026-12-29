@@ -226,15 +226,18 @@ internal class WidgetRenderer(
         }
         // Too narrow for both side by side: the amount goes under the name.
         val narrow = width < 150
-        val tile = if (roomy) 26f else if (narrow) 30f else 22f
+        var tile = if (roomy) 26f else if (narrow) 30f else 22f
         val gap = 7f
         val count = ((end - y + gap) / (tile + gap)).toInt()
+        if (!narrow && count > 0) tile = ((end - y + gap) / count - gap).coerceIn(tile, 27f)
+        // Spread to the bottom when there are enough to reach it.
+        val step = tile + if (count > 1 && recent.size >= count) (end - y - count * tile) / (count - 1) else gap
         val routes = transferRoutes(rows.transactions)
         val names = rows.accounts.associate { it.id to it.name }
         recent.take(count).forEach { transaction ->
             val route = transaction.transferId?.let { routes[it]?.title(names) }
             row(transaction, transaction.displayTitle(route), y, tile, if (roomy) 15f else 13f, narrow)
-            y += tile + gap
+            y += step
         }
     }
 
@@ -404,7 +407,10 @@ internal class WidgetRenderer(
         val limit = budgetMoney.whole(snapshot.amount)
         tile(
             name = category?.name ?: t("Overall"),
+            tint = category?.let { hexColor(it.colour) } ?: pen.colors.primaryText,
             emoji = category?.emoji,
+            symbol = if (category == null) R.drawable.ic_account_chart_pie else null,
+            showsSymbol = false,
             amount = amount(budgetMoney.layout, budgetMoney.number(snapshot.difference), figures.spending.report.approximate),
             word = if (snapshot.isOver) t("over %@", limit) else t("left of %@", limit),
             status = snapshot.widgetStatus,
@@ -443,6 +449,7 @@ internal class WidgetRenderer(
         val money = BudgetMoney(shown.currency, cents)
         tile(
             name = account.name,
+            tint = if (debt) pen.colors.primaryText else pen.colors.incomeGreen,
             symbol = accountIconDrawable(account.icon),
             amount = amount(money.layout, money.number(shown.amount.max(BigDecimal.ZERO)), shown.balance.report.approximate),
             word = shown.text(cents, now, zone).status,
@@ -453,8 +460,8 @@ internal class WidgetRenderer(
 
     /** iOS's small budget tile, which goals and debts share: a name, an amount over what it's of, and a bar. */
     private fun Sheet.tile(
-        name: String, amount: CharSequence, word: String, parts: List<Pair<Double, Color>>,
-        emoji: String? = null, @DrawableRes symbol: Int? = null, status: String? = null, tick: Double? = null, badge: Pair<Int, Color?>? = null,
+        name: String, tint: Color, amount: CharSequence, word: String, parts: List<Pair<Double, Color>>,
+        emoji: String? = null, @DrawableRes symbol: Int? = null, showsSymbol: Boolean = true, status: String? = null, tick: Double? = null, badge: Pair<Int, Color?>? = null,
     ) {
         val colors = pen.colors
         if (pen.height < 80) {
@@ -473,23 +480,32 @@ internal class WidgetRenderer(
             return
         }
 
-        var x = padding
-        if (emoji != null) x += pen.text(emoji, x, padding, width, 15f, WidgetWeight.Medium, colors.primaryText, spoken = false) + 5
-        if (symbol != null) {
-            pen.icon(symbol, x, padding + (pen.lineHeight(15f) - 17) / 2, 17f, colors.subtitleText)
-            x += 22
-        }
+        // An iOS tile is square; upright cells are taller, so there the emoji or symbol gets a tile of its own.
+        val tall = pen.height >= 170 && pen.height > pen.width * 1.3f
         val end = padding + width - if (badge != null) 22 else 0
-        pen.text(name, x, padding, end - x, 15f, WidgetWeight.SemiBold, colors.primaryText, minScale = 0.85f)
-        if (badge != null) pen.icon(badge.first, padding + width - 18, padding + (pen.lineHeight(15f) - 18) / 2, 18f, badge.second)
+        var top = padding + pen.lineHeight(15f)
+        if (tall) {
+            pen.tile(emoji.orEmpty(), if (emoji == null) symbol else null, tint, padding, padding, 40f)
+            if (badge != null) pen.icon(badge.first, padding + width - 20, padding, 20f, badge.second)
+            pen.text(name, padding, padding + 48, width, 15f, WidgetWeight.SemiBold, colors.primaryText, minScale = 0.8f)
+            top += 48
+        } else {
+            var x = padding
+            if (emoji != null) x += pen.text(emoji, x, padding, width, 15f, WidgetWeight.Medium, colors.primaryText, spoken = false) + 5
+            if (symbol != null && showsSymbol) {
+                pen.icon(symbol, x, padding + (pen.lineHeight(15f) - 17) / 2, 17f, colors.subtitleText)
+                x += 22
+            }
+            pen.text(name, x, padding, end - x, 15f, WidgetWeight.SemiBold, colors.primaryText, minScale = 0.85f)
+            if (badge != null) pen.icon(badge.first, padding + width - 18, padding + (pen.lineHeight(15f) - 18) / 2, 18f, badge.second)
+        }
 
         // Up from the bottom, as far as there's room.
         val thick = if (pen.height < 120) 8f else 10f
         var y = bottom - thick
         pen.meter(padding, y, width, thick, parts, tick)
         y -= if (pen.height < 120) 7 else 11
-        val big = if (pen.height < 120) 22f else 28f
-        val top = padding + pen.lineHeight(15f)
+        val big = if (pen.height < 120) 20f else 28f
         val fits = status != null && y - top >= pen.lineHeight(big) + pen.lineHeight(14f) + pen.lineHeight(12f)
         if (fits) y -= pen.lineHeight(12f)
         val statusTop = y
