@@ -221,13 +221,19 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
       delete, suggestions (`ui/category/`); the entry picker's edit and New Category
 - [x] Welcome and first-launch onboarding with suggested categories (`ui/welcome/`); first-launch defaults
 - [x] Main currency change: nothing to convert, since every transaction stores its currency
+- [x] Data safety: a damaged database is set aside and restored from the newest backup, never deleted
+      (`DatabaseRescue.kt`); failed saves say so (`saving {}`); backups can also go to a folder the person picks
+      (`BackupFolder.kt`), stay out of Google's 25 MB copy, and are made before a restore, an erase or an import
 - [ ] Hide the tab bar on Settings subpages, as iOS does (it shows on Android)
 - [x] Accounts page (`AccountsView.swift`), pushed from Settings like Categories: Main and accounts, reorder,
       swipe to edit or delete, suggestions, New, the name editor; also from the account picker's pencil
 - [x] Account icon picker (`AccountIconGrid`), in place of the keyboard as iOS: iOS's 24 icons as Material Symbols
       (`tools/material2vector.py`); a new account's icon follows its name until one is picked
-- [ ] App lock (BiometricPrompt), general transaction notifications and reminders, alternate app icons,
-      What's New, feature tips
+- [x] App lock with the phone's own screen lock (`ui/AppLock.kt`), daily and upcoming-charge reminders
+      (`integration/DailyReminders.kt`, `ui/settings/ReminderPages.kt`)
+- [x] Account currencies, balances on account rows, and Adjust Balance (`ui/account/BalanceAdjustment.kt`)
+- [x] iOS's new onboarding: accounts, categories, reminders, or restoring a backup or CSV (`ui/welcome/`)
+- [ ] Alternate app icons, What's New, feature tips, the review prompt, importing other apps' CSV files
 - [-] iCloud, Font, Tip Jar (StoreKit), Calculator, Animated Charts, Scan Receipts: not on Android for now
 
 ### Phase 7: Platform integration
@@ -284,6 +290,11 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - Sentry on Android: yes or no?
 
 ## Progress log
+
+- 2026-12-29: Launch sweep: data safety, account currencies, app lock, reminders, onboarding, and layouts for seven
+  window sizes (`LayoutSweepTest`). From 600 dp wide the tab bar is a side rail (`SideRail`), pages keep to a column
+  (`pageColumn`), and short windows put the number pad beside the entry (`EntryPage`). Run `:app:lintDebug` before a
+  release: JVM tests don't catch APIs newer than minSdk, such as `LocalDate.EPOCH`.
 
 - 2026-12-29: Budgets, Plan and Log brought up to iOS main: budget accounts, last-day months, dragging into order,
   goal and debt currencies, pull to search, date and amount search, Balances, and tablet layouts (three or four
