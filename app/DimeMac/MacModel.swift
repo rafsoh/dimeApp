@@ -447,7 +447,7 @@ final class MacModel: ObservableObject {
         for transaction in transactions {
             if let category = transaction.category { spentBy[category.objectID, default: 0] += value(transaction) }
         }
-        let split = members.compactMap { member in spentBy[member.objectID].map { (member, $0) } }.sorted { $0.1 > $1.1 }
+        let split: [(category: Category, spent: Double)] = members.compactMap { member in spentBy[member.objectID].map { (category: member, spent: $0) } }.sorted { $0.spent > $1.spent }
         return (BudgetFigures(total: total, spent: total - data.groupBudgetLeftover(budget, members: members).value), split)
     }
 
