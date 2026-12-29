@@ -33,7 +33,7 @@ struct CurrencySymbolButton: View {
         .keyboardShortcut("c", modifiers: [.command, .shift])
         .accessibilityIdentifier("currency")
         .accessibilityLabel(Text("Currency, \(Locale.current.localizedString(forCurrencyCode: code) ?? code)"))
-        .popover(isPresented: $showsList, arrowEdge: .bottom) {
+        .floatingPanel(isPresented: $showsList) {
             CurrencyList(selection: code, suggested: suggested) { picked in
                 code = picked
                 showsList = false
@@ -140,7 +140,7 @@ struct CurrencyList: View {
             }
         }
         .frame(width: 300, height: 340)
-        .background(DM.background)
+        .background(DMFloating.surface)
         .onChange(of: query) { highlighted = nil }
         .onExitCommand(perform: onCancel)
     }

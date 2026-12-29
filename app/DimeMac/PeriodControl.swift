@@ -47,7 +47,7 @@ struct PeriodControl: View {
             .accessibilityLabel(Text(model.periodLabel(interval)))
             .accessibilityHint(Text("Choose a week, month or year"))
             .accessibilityIdentifier("periodButton")
-            .popover(isPresented: $showsPanel, arrowEdge: .bottom) {
+            .floatingPanel(isPresented: $showsPanel) {
                 PeriodPanel { showsPanel = false }
                     .environmentObject(model)
             }
@@ -81,7 +81,7 @@ private struct PeriodPanel: View {
         }
         .padding(12)
         .frame(width: 272)
-        .background(DM.background)
+        .background(DMFloating.surface)
         .onAppear {
             span = model.span
             year = model.calendar.component(.year, from: model.interval().start)

@@ -116,7 +116,7 @@ struct EmojiTileButton: View {
         .onHover { isHovering = $0 }
         .help("Choose Emoji")
         .accessibilityLabel(emoji.isEmpty ? Text("Choose Emoji") : Text("Emoji, \(emoji)"))
-        .popover(isPresented: $showsPicker, arrowEdge: .bottom) {
+        .floatingPanel(isPresented: $showsPicker) {
             EmojiPicker { picked in
                 emoji = picked
                 showsPicker = false
@@ -218,7 +218,7 @@ struct EmojiPicker: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 6)
-                                        .background(DM.background)
+                                        .background(DMFloating.surface)
                                 }
                             }
                             .id(section.group)
@@ -244,7 +244,7 @@ struct EmojiPicker: View {
             }
         }
         .frame(width: CGFloat(Self.columns) * Self.cell + 20, height: 360)
-        .background(DM.background)
+        .background(DMFloating.surface)
         .onAppear { DispatchQueue.main.async { searchFocused = true } }
         .onChange(of: query) { highlighted = nil }
     }

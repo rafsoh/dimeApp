@@ -256,7 +256,7 @@ struct FieldBox<Content: View>: View {
     var body: some View {
         HStack(spacing: 6) { content }
             .font(.system(size: 13))
-            .padding(.horizontal, 8)
+            .padding(.horizontal, DMFloating.textInset)
             .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
             .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -335,90 +335,6 @@ extension View {
     }
 }
 
-/// A pop-up menu drawn as a FieldBox: the choice on the left, ⌃⌄ on the right.
-struct MenuField<Value: Hashable>: View {
-    let options: [(Value, String)]
-    @Binding var selection: Value
-    @State private var anchor: NSView?
-
-    var body: some View {
-        Button {
-            guard let anchor else { return }
-            let entries = options.map { option in
-                MenuEntry(title: option.1, isOn: option.0 == selection) { selection = option.0 }
-            }
-            popUpMenu(entries, below: anchor)
-        } label: {
-            FieldBox {
-                Text(options.first { $0.0 == selection }?.1 ?? "").lineLimit(1).foregroundStyle(DM.ink)
-                Spacer(minLength: 4)
-                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(MenuAnchor(view: $anchor))
-    }
-}
-
-// MARK: - Menus
-
-/// One line of a menu opened with `popUpMenu`.
-struct MenuEntry {
-    var title: String
-    var isOn = false
-    var kind: Kind = .item
-    var action: () -> Void = {}
-
-    enum Kind { case item, header, separator }
-
-    static let separator = MenuEntry(title: "", kind: .separator)
-    static func header(_ title: String) -> MenuEntry { MenuEntry(title: title, kind: .header) }
-}
-
-/// The NSView a menu opens under, so it lines up with the left edge of its field or button.
-struct MenuAnchor: NSViewRepresentable {
-    @Binding var view: NSView?
-
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async { self.view = view }
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {}
-}
-
-private final class MenuActionTarget: NSObject {
-    let action: () -> Void
-    init(_ action: @escaping () -> Void) { self.action = action }
-    @objc func run() { action() }
-}
-
-/// Opens a native menu just below `view`, its left edge on the view's, at least as wide as the view.
-func popUpMenu(_ entries: [MenuEntry], below view: NSView) {
-    let menu = NSMenu()
-    menu.autoenablesItems = false
-    for entry in entries {
-        switch entry.kind {
-        case .separator:
-            menu.addItem(.separator())
-        case .header:
-            menu.addItem(.sectionHeader(title: entry.title))
-        case .item:
-            let target = MenuActionTarget(entry.action)
-            let item = NSMenuItem(title: entry.title, action: #selector(MenuActionTarget.run), keyEquivalent: "")
-            item.target = target
-            item.representedObject = target  // a menu item holds its target weakly
-            item.state = entry.isOn ? .on : .off
-            menu.addItem(item)
-        }
-    }
-    menu.minimumWidth = view.bounds.width
-    let y = view.isFlipped ? view.bounds.height + 4 : -4
-    menu.popUp(positioning: nil, at: NSPoint(x: 0, y: y), in: view)
-}
-
 /// The Log's filter: one account and one category at most, as a native menu under an icon button.
 struct FilterMenu: View {
     @EnvironmentObject private var model: MacModel
@@ -473,7 +389,7 @@ struct AccountScopeMenu: View {
                 Text(model.accountFilterName).font(.system(size: 12.5))
                 DimeIcon("updown", size: 11).foregroundStyle(DM.secondary)
             }
-            .padding(.horizontal, 9)
+            .padding(.horizontal, DMFloating.textInset)
             .frame(height: 28)
             .background(isHovered ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .contentShape(Rectangle())
@@ -486,37 +402,3 @@ struct AccountScopeMenu: View {
     }
 }
 
-/// The date and time as a FieldBox; clicking opens a calendar and a time field.
-struct DateField: View {
-    @Binding var date: Date
-    @State private var showsPicker = false
-
-    var body: some View {
-        Button {
-            showsPicker = true
-        } label: {
-            FieldBox(isFocused: showsPicker) {
-                Text(label).foregroundStyle(DM.ink)
-                Spacer(minLength: 4)
-                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: $showsPicker, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 8) {
-                DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
-                DatePicker("Time", selection: $date, displayedComponents: .hourAndMinute).datePickerStyle(.field).labelsHidden()
-            }
-            .padding(12)
-        }
-    }
-
-    private var label: String {
-        let calendar = Calendar.current
-        let time = date.formatted(date: .omitted, time: .shortened)
-        if calendar.isDateInToday(date) { return "Today, \(time)" }
-        if calendar.isDateInYesterday(date) { return "Yesterday, \(time)" }
-        return "\(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())), \(time)"
-    }
-}
