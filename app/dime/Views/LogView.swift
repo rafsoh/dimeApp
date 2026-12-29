@@ -122,7 +122,6 @@ struct LogView: View {
     }
 
     @State private var entryKind: EntryKind = .expense
-    /// The account whose balance is being adjusted from the account filter.
     @State private var adjustingAccount: AccountChoice?
 
     @Binding var launchSearch: Bool
@@ -395,7 +394,6 @@ struct LogView: View {
             HStack(spacing: 8) {
                 AccountFilterView(account: $accountFilter)
 
-                // Reconciles the account while its ledger is showing.
                 if accountFilter.adjustsBalance {
                     GlassIconButton(systemName: BalanceAdjustmentView.symbol, accessibilityLabel: "Adjust Balance") {
                         adjustingAccount = accountFilter

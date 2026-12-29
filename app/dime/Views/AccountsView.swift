@@ -1126,7 +1126,6 @@ struct AccountEditorSheet: View {
     @State private var showingCurrencies = false
     /// Set when a new currency could convert what Dime keeps for the account, to ask whether to.
     @State private var askingToConvert = false
-    /// The account whose balance is being adjusted, from the editor's header.
     @State private var adjusting: AccountChoice?
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {

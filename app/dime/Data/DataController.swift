@@ -6669,7 +6669,6 @@ final class WidgetReloader {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// Asks for the widgets to reload soon.
     static func reloadAll() {
         shared.reloadAll()
     }
@@ -6679,7 +6678,6 @@ final class WidgetReloader {
         shared.flush()
     }
 
-    /// How long to wait for more calls before reloading.
     let coalescingDelay: TimeInterval
     private let synchronous: Bool
     private let reload: () -> Void
