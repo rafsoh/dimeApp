@@ -28,6 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -182,7 +189,10 @@ internal fun CategoryPicker(
     }
 }
 
-/** iOS `PickerTile`: an icon over a name on a tinted rounded rectangle, filled more and outlined when selected. */
+/**
+ * iOS `PickerTile`: an icon over a name on a tinted rounded rectangle, filled more and outlined when selected, or, when
+ * it [inverts], filled dark with light text.
+ */
 @Composable
 internal fun PickerTile(
     name: String,
@@ -192,9 +202,11 @@ internal fun PickerTile(
     onClick: () -> Unit,
     fill: Float = 0.25f,
     selectedFill: Float = 0.45f,
+    inverts: Boolean = false,
     icon: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
+    val inverted = selected && inverts
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
@@ -202,8 +214,8 @@ internal fun PickerTile(
             .fillMaxWidth()
             .heightIn(min = 84.dp)
             .clip(shape)
-            .background(tint.copy(alpha = if (selected) selectedFill else fill))
-            .then(if (selected) Modifier.border(2.dp, tint, shape) else Modifier)
+            .background(if (inverted) Dime.colors.darkBackground else tint.copy(alpha = if (selected) selectedFill else fill))
+            .then(if (selected && !inverts) Modifier.border(2.dp, tint, shape) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 this.contentDescription = contentDescription
@@ -214,11 +226,43 @@ internal fun PickerTile(
         Box(contentAlignment = Alignment.Center, modifier = Modifier.height(28.dp)) { icon() }
         BasicText(
             name,
-            style = appFont(15, FontWeight.SemiBold).copy(color = Dime.colors.primaryText),
+            style = appFont(15, FontWeight.SemiBold).copy(color = if (inverted) Dime.colors.lightIcon else Dime.colors.primaryText),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             // iOS shrinks it to 80% before cutting it short.
             autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
         )
+    }
+}
+
+/** iOS `NewPickerTile`: the dashed New tile that ends a picker's tiles. */
+@Composable
+internal fun NewPickerTile(contentDescription: String, onClick: () -> Unit) {
+    val colour = Dime.colors.subtitleText
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 84.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .drawBehind {
+                val width = 1.5.dp.toPx()
+                drawRoundRect(
+                    colour.copy(alpha = 0.4f),
+                    Offset(width / 2, width / 2),
+                    Size(size.width - width, size.height - width),
+                    CornerRadius(18.dp.toPx() - width / 2),
+                    Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
+                )
+            }
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { this.contentDescription = contentDescription }
+            .padding(horizontal = 8.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(28.dp)) {
+            Icon(painterResource(R.drawable.ic_sf_plus), contentDescription = null, tint = colour, modifier = Modifier.size(20.dp))
+        }
+        Text(t("New"), style = appFont(15, FontWeight.SemiBold), color = colour, maxLines = 1)
     }
 }

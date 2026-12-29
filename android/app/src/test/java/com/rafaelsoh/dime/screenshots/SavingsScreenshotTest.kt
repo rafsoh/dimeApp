@@ -38,7 +38,7 @@ class SavingsScreenshotTest {
         val progress = accounts.map { savingsProgress(it, emptyList(), converter, Samples.NOW, Samples.ZONE) }
         screenshot(name) {
             Box {
-                SavingsContent(section, {}, progress, true, false, "USD", true, Samples.NOW, Samples.ZONE, {}) {
+                SavingsContent(section, {}, progress, true, false, true, Samples.NOW, Samples.ZONE, {}) {
                     GlassIconButton(R.drawable.ic_sf_plus, section.newLabel, {})
                 }
                 CustomTabBar(Tab.Budget, {}, {}, Modifier.align(Alignment.BottomCenter))

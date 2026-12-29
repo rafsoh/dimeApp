@@ -9,14 +9,23 @@ import androidx.room.Query
 import androidx.room.Upsert
 import com.rafaelsoh.dime.domain.Recurrence
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
+import com.rafaelsoh.dime.domain.currency
 import com.rafaelsoh.dime.domain.ledgerBalance
+import com.rafaelsoh.dime.domain.ledgerConverter
 import com.rafaelsoh.dime.domain.monthlyDebtInterest
+import com.rafaelsoh.dime.domain.rounded
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import androidx.room.Transaction as RoomTransaction
+
+private const val FOREIGN_DATES = """
+    SELECT date FROM transactions WHERE currency != :mainCurrency
+        OR accountId IN (SELECT id FROM accounts WHERE currencyCode IS NOT NULL AND currencyCode != :mainCurrency)
+"""
 
 /** What happens to a deleted category's transactions and Quick Adds. */
 sealed interface CategoryFate {
@@ -53,9 +62,12 @@ abstract class DimeDao {
     @Query("SELECT * FROM transactions WHERE transferId = :transferId")
     abstract suspend fun transfer(transferId: String): List<Transaction>
 
-    /** Dates of transactions in other currencies, whose exchange rates are needed. */
-    @Query("SELECT date FROM transactions WHERE currency != :mainCurrency")
-    abstract suspend fun foreignCurrencyDates(mainCurrency: String): List<java.time.Instant>
+    /** Dates of transactions in other currencies, or in accounts kept in one, whose exchange rates are needed. */
+    @Query(FOREIGN_DATES)
+    abstract suspend fun foreignCurrencyDates(mainCurrency: String): List<Instant>
+
+    @Query(FOREIGN_DATES)
+    abstract fun foreignCurrencyDatesFlow(mainCurrency: String): Flow<List<Instant>>
 
     @Query("SELECT COUNT(*) FROM transactions")
     abstract suspend fun transactionCount(): Int
@@ -90,6 +102,7 @@ abstract class DimeDao {
         income: Transaction,
         converter: CurrencyConverter? = null,
         interestNote: String = "Interest",
+        zone: ZoneId = ZoneId.systemDefault(),
     ): Boolean {
         val id = requireNotNull(expense.transferId)
         require(id == income.transferId && !expense.income && income.income && expense.accountId != income.accountId)
@@ -101,19 +114,24 @@ abstract class DimeDao {
             previous.currency != income.currency || previous.amount.compareTo(income.amount) != 0
         if (repriced) {
             var charge = BigDecimal.ZERO
-            val pricesInterest = previous == null || previous.accountId != income.accountId || hasInterest(id)
+            // What's owed and the interest on it are in the debt's own currency. Only one payment a month carries
+            // interest: a second one in the same month all goes to what's owed.
+            val inDebt = converter?.let { debt.ledgerConverter(it) }
+            val month = YearMonth.from(income.date.atZone(zone))
+            val pricesInterest = (previous == null || previous.accountId != income.accountId || hasInterest(id)) &&
+                interestIn(debt.id, id).none { YearMonth.from(it.atZone(zone)) == month }
             if (pricesInterest && debt.kind == AccountKind.Debt && debt.interestRate.signum() > 0) {
                 converter ?: return false
                 val entries = accountEntries(debt.id, income.date).filter { it.transferId != id && it.splitId != id }
-                val balance = debt.ledgerBalance(entries, converter, income.date)
-                val paid = converter.convert(income.amount, income.currency, income.date) ?: return false
+                val balance = debt.ledgerBalance(entries, inDebt!!, income.date)
+                val paid = inDebt.convert(income.amount, income.currency, income.date) ?: return false
                 if (!balance.report.isComplete) return false
-                charge = monthlyDebtInterest(-balance.value, debt.interestRate, converter.mainCurrency).min(paid)
+                charge = monthlyDebtInterest(-balance.value, debt.interestRate, inDebt.mainCurrency).min(paid)
             }
             deleteInterest(id)
-            if (charge.signum() > 0 && converter != null) {
+            if (charge.signum() > 0) {
                 save(Transaction(
-                    amount = charge, currency = converter.mainCurrency, income = false, date = income.date,
+                    amount = charge, currency = inDebt!!.mainCurrency, income = false, date = income.date,
                     note = interestNote, accountId = debt.id, splitId = id, fromRepeat = income.fromRepeat,
                 ))
             }
@@ -125,6 +143,10 @@ abstract class DimeDao {
 
     @Query("SELECT EXISTS (SELECT 1 FROM transactions WHERE splitId = :id)")
     protected abstract suspend fun hasInterest(id: String): Boolean
+
+    /** When the debt was charged interest by payments other than [transferId]. */
+    @Query("SELECT date FROM transactions WHERE accountId = :debtId AND splitId IS NOT NULL AND splitId != :transferId")
+    protected abstract suspend fun interestIn(debtId: String, transferId: String): List<Instant>
 
     @Query("DELETE FROM transactions WHERE splitId = :id")
     protected abstract suspend fun deleteInterest(id: String)
@@ -183,7 +205,7 @@ abstract class DimeDao {
             } else {
                 val expense = rows.firstOrNull { !it.income }
                 val income = rows.firstOrNull { it.income }
-                expense != null && income != null && saveTransfer(expense, income, converter, interestNote)
+                expense != null && income != null && saveTransfer(expense, income, converter, interestNote, zone)
             }
             if (saved) {
                 (latest.put(key, rows) ?: sources).forEach { save(it.copy(repeat = null)) }
@@ -260,7 +282,11 @@ abstract class DimeDao {
         deleteAccount(account)
     }
 
-    /** Writes plan edits against the current ledger so a simultaneous payment is preserved. */
+    /**
+     * Writes plan edits against the current ledger so a simultaneous payment is preserved. [openingOrOwed] is in the
+     * draft's currency. [convertsAmounts] moves the amounts kept for the account itself to a new currency at the latest
+     * rate; its transactions keep their own currencies either way, so its balance follows.
+     */
     @RoomTransaction
     open suspend fun saveSavings(
         draft: Account,
@@ -268,10 +294,20 @@ abstract class DimeDao {
         openingOrOwed: BigDecimal?,
         converter: CurrencyConverter,
         asOf: Instant,
+        convertsAmounts: Boolean = false,
     ): Boolean {
-        val current = existingId?.let { account(it) ?: return false }
-        if (current?.isMain == true || draft.isMain) return false
-        val balance = current?.ledgerBalance(accountEntries(current.id, asOf), converter, asOf)
+        val stored = existingId?.let { account(it) ?: return false }
+        if (stored?.isMain == true || draft.isMain) return false
+        val previousCurrency = stored?.currency(converter.mainCurrency)
+        val currency = draft.currency(converter.mainCurrency)
+        val current = if (stored == null || !convertsAmounts || previousCurrency == null || previousCurrency == currency) stored else {
+            fun converted(amount: BigDecimal) = converter.rounded(amount, previousCurrency, currency, asOf)
+            stored.copy(
+                startingBalance = converted(stored.startingBalance) ?: return false,
+                targetAmount = converted(stored.targetAmount) ?: return false,
+            )
+        }
+        val balance = current?.ledgerBalance(accountEntries(current.id, asOf), draft.ledgerConverter(converter), asOf)
         val convertingToDebt = draft.kind == AccountKind.Debt && current?.kind != AccountKind.Debt
         if ((convertingToDebt || (draft.kind == AccountKind.Debt && openingOrOwed != null)) &&
             balance?.report?.isComplete == false
@@ -374,6 +410,35 @@ abstract class DimeDao {
         ))
         return true
     }
+
+    // The main currency
+
+    /** How much [changeMainCurrency] would change. Nothing means it can change without asking which way. */
+    @Query("""
+        SELECT (SELECT COUNT(*) FROM transactions WHERE currency = :old) + (SELECT COUNT(*) FROM quick_adds WHERE currency = :old)
+            + (SELECT COUNT(*) FROM accounts WHERE id != 'main' AND (currencyCode IS NULL OR currencyCode = :old))
+    """)
+    abstract suspend fun countInMainCurrency(old: String): Int
+
+    /**
+     * What changing the main currency from [old] to [new] does to the data (iOS `MainCurrencyChanger`). With [relabel],
+     * everything was in [new] all along: amounts stay and take its code. Otherwise nothing is renamed, and accounts
+     * that followed the main currency are pinned to [old], so their targets and starting balances keep their worth.
+     * Doing it again after an interruption changes nothing more.
+     */
+    @RoomTransaction
+    open suspend fun changeMainCurrency(old: String, new: String, relabel: Boolean) {
+        if (relabel) {
+            relabelTransactions(old, new)
+            relabelQuickAdds(old, new)
+            relabelAccounts(old, new)
+        } else pinAccounts(old)
+    }
+
+    @Query("UPDATE transactions SET currency = :new WHERE currency = :old") protected abstract suspend fun relabelTransactions(old: String, new: String)
+    @Query("UPDATE quick_adds SET currency = :new WHERE currency = :old") protected abstract suspend fun relabelQuickAdds(old: String, new: String)
+    @Query("UPDATE accounts SET currencyCode = :new WHERE currencyCode = :old") protected abstract suspend fun relabelAccounts(old: String, new: String)
+    @Query("UPDATE accounts SET currencyCode = :old WHERE currencyCode IS NULL AND id != 'main'") protected abstract suspend fun pinAccounts(old: String)
 
     // Everything
 

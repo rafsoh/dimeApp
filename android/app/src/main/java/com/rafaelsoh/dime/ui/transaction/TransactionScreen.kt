@@ -93,6 +93,7 @@ import com.rafaelsoh.dime.domain.icon
 import com.rafaelsoh.dime.ui.components.FirstThatFits
 import com.rafaelsoh.dime.domain.TransactionDraft
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
+import com.rafaelsoh.dime.ui.components.CurrencyPickerSheet
 import com.rafaelsoh.dime.ui.components.DimePageSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
@@ -106,6 +107,7 @@ import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Date
@@ -125,7 +127,7 @@ fun TransactionScreen(editingId: String?, onDismiss: () -> Unit, start: Transact
     TransactionContent(state, viewModel::edit, viewModel::save, viewModel::delete, onDismiss)
 }
 
-private enum class Sheet { Account, From, To, Category, Date, CustomRepeat, Delete }
+private enum class Sheet { Currency, Account, From, To, Category, Date, CustomRepeat, Delete }
 
 /**
  * The page, in a sheet that fills the screen below the status bar. As on iOS, it can't be swiped away while it
@@ -171,15 +173,19 @@ private fun TransactionPage(
         onChange { it.withKind(kind, state.accountIds) }
     }
     val swipesKind = state.offersIncome && !draft.transfer
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.primaryBackground)
-            .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
-            .padding(start = 17.dp, end = 17.dp, top = 17.dp, bottom = max(17.dp, bottomInset)),
+    EntryPage(
+        Modifier.pointerInput(Unit) { detectTapGestures { focus.clearFocus() } },
+        pad = { padModifier ->
+            NumberPad(
+                entry = draft.entry,
+                onEntryChange = { change -> onChange { it.copy(entry = change(it.entry)) } },
+                onSubmit = { haptic(if (onSave()) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) },
+                haptic = haptic,
+                keyHaptics = state.haptics == 2,
+                modifier = padModifier,
+            )
+        },
     ) {
         // Close, the kind, and repeat.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(top = 3.dp).fillMaxWidth().height(44.dp)) {
@@ -233,7 +239,8 @@ private fun TransactionPage(
                 },
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AmountDisplay(draft.entry, draft.currency) { change -> onChange { it.copy(entry = change(it.entry)) } }
+                AmountDisplay(draft.entry, draft.currency, onCurrencyTap = { open(Sheet.Currency) }) { change -> onChange { it.copy(entry = change(it.entry)) } }
+                if (state.preview != null) Text(state.preview, style = appFont(15, FontWeight.Medium), color = colors.subtitleText, maxLines = 1)
                 NoteField(draft.note) { note -> onChange { it.withNote(note) } }
             }
             if (state.original != null) {
@@ -253,7 +260,7 @@ private fun TransactionPage(
         // onto more lines when it doesn't fit, as iOS's ViewThatFits does.
         val account = state.account(draft.accountId)
         val separator = @Composable { Text("·", style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText.copy(alpha = 0.5f)) }
-        val date = @Composable { DateToken(draft, now) { open(Sheet.Date) } }
+        val date = @Composable { DateButton(draft.date, now) { open(Sheet.Date) } }
         val category = @Composable { CategoryToken(state.category, { open(Sheet.Category) }) }
         val accountToken = @Composable { AccountToken(account?.name ?: t("Main"), account?.icon ?: AccountIcons.DEFAULT, { open(Sheet.Account) }) }
         val transfer = @Composable {
@@ -299,17 +306,14 @@ private fun TransactionPage(
                 }
             },
         )
-
-        NumberPad(
-            entry = draft.entry,
-            onEntryChange = { change -> onChange { it.copy(entry = change(it.entry)) } },
-            onSubmit = { haptic(if (onSave()) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) },
-            haptic = haptic,
-            keyHaptics = state.haptics == 2,
-        )
     }
 
     when (sheet) {
+        Sheet.Currency -> CurrencyPickerSheet(
+            draft.currency, state.pinnedCurrencies,
+            onSelect = { code -> haptic(HapticFeedbackType.SegmentTick); onChange { it.withCurrency(code, chosen = true) } },
+            onDismiss = { sheet = null },
+        )
         Sheet.Account -> AccountPickerSheet(t("Account"), state.accounts, draft.accountId, onSelect = { id -> onChange { it.copy(accountId = id ?: Account.MAIN_ID) } }, onDismiss = { sheet = null })
         Sheet.From -> AccountPickerSheet(t("From"), state.accounts, draft.accountId, onSelect = { id -> onChange { it.withFrom(id ?: Account.MAIN_ID) } }, onDismiss = { sheet = null })
         Sheet.To -> AccountPickerSheet(t("To"), state.accounts, draft.transferTo, onSelect = { id -> if (id != null) onChange { it.withTo(id, state.accountIds) } }, onDismiss = { sheet = null })
@@ -454,12 +458,12 @@ private fun NoteField(note: String, onNoteChange: (String) -> Unit) {
 
 /** iOS `dateToken`: "Today, 9:41 PM" or "Mon, 10 Feb, 9:41 PM", with rays when it's still to come. */
 @Composable
-private fun DateToken(draft: TransactionDraft, now: ZonedDateTime, onClick: () -> Unit) {
+internal fun DateButton(moment: Instant, now: ZonedDateTime, onClick: () -> Unit) {
     val colors = Dime.colors
-    val date = draft.date.atZone(now.zone)
+    val date = moment.atZone(now.zone)
     val time = DateFormat.getTimeFormat(LocalContext.current)
         .apply { timeZone = TimeZone.getTimeZone(now.zone) }
-        .format(Date.from(draft.date))
+        .format(Date.from(moment))
     val text = if (date.toLocalDate() == now.toLocalDate()) t("Today, %@", time) else "${date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))}, $time"
 
     Row(
@@ -470,7 +474,7 @@ private fun DateToken(draft: TransactionDraft, now: ZonedDateTime, onClick: () -
             .semantics(mergeDescendants = true) { contentDescription = "Date, $text" }
             .padding(vertical = 11.dp, horizontal = 4.dp),
     ) {
-        if (draft.date > now.toInstant()) {
+        if (moment > now.toInstant()) {
             Icon(painterResource(R.drawable.ic_sf_rays), null, tint = colors.subtitleText, modifier = Modifier.size(15.dp))
         }
         Text(text, style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis)

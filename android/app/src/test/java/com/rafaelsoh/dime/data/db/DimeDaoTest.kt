@@ -57,6 +57,38 @@ class DimeDaoTest {
         assertEquals(listOf(Account.MAIN_ID), dao.accounts().first().map { it.id })
     }
 
+    @Test fun convertingTheMainCurrencyKeepsWhatAccountsAreWorth() = runTest {
+        val trip = Account(name = "Trip", sortOrder = 1)
+        dao.save(trip)
+        dao.save(expense("5", account = trip.id))
+        dao.changeMainCurrency("SGD", "USD", relabel = false)
+        assertEquals("SGD", dao.transactions().first().single().currency)
+        assertEquals("SGD", dao.accounts().first().single { it.id == trip.id }.currencyCode)
+        assertNull(dao.accounts().first().single { it.isMain }.currencyCode)
+    }
+
+    @Test fun relabellingTheMainCurrencyKeepsAmounts() = runTest {
+        val trip = Account(name = "Trip", sortOrder = 1)
+        val yen = Account(name = "Yen", sortOrder = 2, currencyCode = "JPY")
+        dao.save(trip)
+        dao.save(yen)
+        dao.save(expense("5"))
+        dao.save(expense("900", account = yen.id).copy(currency = "JPY"))
+        assertEquals(2, dao.countInMainCurrency("SGD"))
+        dao.changeMainCurrency("SGD", "USD", relabel = true)
+        assertEquals(setOf("USD", "JPY"), dao.transactions().first().map { it.currency }.toSet())
+        assertEquals(listOf(null, "JPY"), dao.accounts().first().filterNot { it.isMain }.map { it.currencyCode })
+    }
+
+    @Test fun entriesInAnAccountsOwnCurrencyNeedRates() = runTest {
+        val yen = Account(name = "Yen", sortOrder = 1, currencyCode = "JPY")
+        dao.save(yen)
+        dao.save(expense("5"))
+        assertTrue(dao.foreignCurrencyDates("SGD").isEmpty())
+        dao.save(expense("6", account = yen.id))
+        assertEquals(1, dao.foreignCurrencyDates("SGD").size)
+    }
+
     @Test fun amountsAreExact() = runTest {
         // 0.1 + 0.2 is 0.30000000000000004 in Double; the store keeps decimals as they were entered.
         dao.save(expense("0.1"))
