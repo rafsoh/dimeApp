@@ -8,17 +8,29 @@
 import SwiftUI
 
 /// The black button: New, Add Expense, and the first action of an empty state.
+///
+/// Disabled, it isn't the black button faded: it steps back to a quiet grey fill with dimmed text, so it sits behind
+/// Cancel rather than shouting over it, and fades to black without changing size once it can be pressed.
 struct PrimaryButtonStyle: ButtonStyle {
+    /// Onboarding's wider buttons.
+    var wide = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(DM.inkReversed)
-            .padding(.horizontal, 12)
+            .foregroundStyle(isEnabled ? DM.inkReversed : DM.secondary.opacity(contrast == .increased ? 1 : 0.7))
+            .padding(.horizontal, wide ? 16 : 12)
             .frame(height: 28)
-            .background(DM.ink.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.4)
+            .background(isEnabled ? DM.ink.opacity(configuration.isPressed ? 0.8 : 1) : DM.track,
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay {
+                if !isEnabled && contrast == .increased {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(DM.controlBorder, lineWidth: 1)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: isEnabled)
     }
 }
 
@@ -32,12 +44,14 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13))
-            .foregroundStyle(destructive ? DM.over : DM.ink)
+            .foregroundStyle(isEnabled ? (destructive ? DM.over : DM.ink) : DM.secondary.opacity(0.7))
             .padding(.horizontal, 10)
             .frame(height: height)
-            .background(configuration.isPressed ? DM.selection : DM.control, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(DM.controlBorder, lineWidth: 1))
-            .opacity(isEnabled ? 1 : 0.4)
+            .background(isEnabled ? (configuration.isPressed ? DM.selection : DM.control) : DM.background,
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(isEnabled ? DM.controlBorder : DM.line, lineWidth: 1))
+            .animation(.easeOut(duration: 0.15), value: isEnabled)
     }
 }
 
@@ -71,6 +85,8 @@ struct IconButton: View {
 struct Segmented<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
+    /// Stretches to the width it's given, with equal segments, to line up with full-width fields below it.
+    var fills = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -80,10 +96,10 @@ struct Segmented<Value: Hashable>: View {
                 Button {
                     selection = option.0
                 } label: {
-                    Text(option.1)
-                        .font(.system(size: 12.5, weight: isOn ? .medium : .regular))
+                    SteadyText(option.1, size: 12.5, weight: .regular, selectedWeight: .medium, isSelected: isOn)
                         .foregroundStyle(isOn ? DM.ink : DM.secondary)
                         .padding(.horizontal, 12)
+                        .frame(maxWidth: fills ? .infinity : nil)
                         .frame(height: 24)
                         .background {
                             if isOn {
@@ -99,6 +115,35 @@ struct Segmented<Value: Hashable>: View {
         }
         .padding(2)
         .background(DM.track, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+/// Text that gets bolder when selected without getting wider: it always takes the bolder weight's width, so
+/// segments, chips and rows don't shift as their state changes.
+struct SteadyText: View {
+    let text: String
+    let size: CGFloat
+    let weight: Font.Weight
+    let selectedWeight: Font.Weight
+    let isSelected: Bool
+    /// True for someone's own text, such as a category name, which is shown as is rather than looked up.
+    var verbatim = false
+
+    init(_ text: String, size: CGFloat, weight: Font.Weight, selectedWeight: Font.Weight, isSelected: Bool, verbatim: Bool = false) {
+        self.text = text
+        self.size = size
+        self.weight = weight
+        self.selectedWeight = selectedWeight
+        self.isSelected = isSelected
+        self.verbatim = verbatim
+    }
+
+    private var label: Text { verbatim ? Text(verbatim: text) : Text(LocalizedStringKey(text)) }
+
+    var body: some View {
+        label.font(.system(size: size, weight: selectedWeight)).hidden()
+            .overlay { label.font(.system(size: size, weight: isSelected ? selectedWeight : weight)) }
+            .lineLimit(1)
     }
 }
 
@@ -127,7 +172,9 @@ struct SearchField: View {
             }
         }
         .padding(.horizontal, 8)
-        .frame(width: 168, height: 28)
+        // Gives up width first when the toolbar is tight, down to room for a few letters.
+        .frame(minWidth: 110, idealWidth: 168, maxWidth: 168)
+        .frame(height: 28)
         .background(DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 }

@@ -16,7 +16,7 @@ struct RootView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if model.showsSidebar {
+            if model.sidebarVisible {
                 Sidebar()
                     .frame(width: DM.sidebarWidth)
                 Rectangle().fill(DM.line).frame(width: 1)
@@ -39,6 +39,14 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(DM.background)
+        .background(GeometryReader { proxy in
+            Color.clear
+                .onAppear { model.windowResized(to: proxy.size.width) }
+                .onChange(of: proxy.size.width) { _, width in
+                    // Not during the layout pass that measured it.
+                    DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.15)) { model.windowResized(to: width) } }
+                }
+        })
         .background(WindowConfigurator())
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
@@ -113,7 +121,7 @@ struct Sidebar: View {
             HStack {
                 Spacer()
                 IconButton(symbol: "sidebar.left", help: "Hide Sidebar") {
-                    withAnimation(.easeOut(duration: 0.15)) { model.showsSidebar = false }
+                    withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
                 }
             }
             .frame(height: 52)
@@ -199,9 +207,9 @@ struct ShowSidebarButton: View {
     @EnvironmentObject private var model: MacModel
 
     var body: some View {
-        if !model.showsSidebar {
+        if !model.sidebarVisible {
             IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
-                withAnimation(.easeOut(duration: 0.15)) { model.showsSidebar = true }
+                withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
             }
             .padding(.leading, 72)
         }

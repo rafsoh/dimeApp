@@ -28,13 +28,10 @@ struct LogPage: View {
         VStack(spacing: 0) {
             PageHeader(title: "Log", subtitle: subtitle(count: count, net: net, withNet: true),
                        shortSubtitle: subtitle(count: count, net: net, withNet: false)) {
-                Segmented(options: Span.allCases.map { ($0, $0.title) }, selection: Binding(
-                    get: { model.span }, set: { model.span = $0; model.offset = 0 }))
-                PeriodStepper(label: model.periodLabel(interval), back: { model.offset -= 1 }, forward: { model.offset += 1 },
-                              canGoForward: model.offset < 0)
+                PeriodControl()
                 FilterMenu()
-                IconButton(symbol: "sidebar.right", help: model.showsInspector ? "Hide Details" : "Show Details", isOn: model.showsInspector) {
-                    model.showsInspector.toggle()
+                IconButton(symbol: "sidebar.right", help: model.inspectorVisible ? "Hide Details" : "Show Details", isOn: model.inspectorVisible) {
+                    model.toggleInspector()
                 }
                 SearchField(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
@@ -79,7 +76,7 @@ struct LogPage: View {
                         LogTable(days: group(shown), focused: $listFocused)
                     }
                 }
-                if model.showsInspector {
+                if model.inspectorVisible {
                     Rectangle().fill(DM.line).frame(width: 1)
                     Group {
                         if model.selection.count > 1 {
@@ -261,7 +258,7 @@ private struct LogTable: View {
                     return .handled
                 }
                 .onKeyPress(.space) {
-                    afterKeyPress { withAnimation(.easeOut(duration: 0.15)) { model.showsInspector.toggle() } }
+                    afterKeyPress { withAnimation(.easeOut(duration: 0.15)) { model.toggleInspector() } }
                     return .handled
                 }
                 .onKeyPress(.escape) {

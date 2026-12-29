@@ -420,19 +420,6 @@ extension StepFrame where Center == EmptyView {
     }
 }
 
-private struct LargePrimary: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(DM.inkReversed)
-            .padding(.horizontal, 16)
-            .frame(height: 28)
-            .background(DM.ink.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.4)
-    }
-}
-
 private struct LinkButton: View {
     let title: String
     var icon: String?
@@ -463,7 +450,7 @@ private struct WelcomeStep: View {
                     .frame(width: 96, height: 96)
                 Text("Dime").font(.system(size: 30, weight: .bold)).padding(.top, 14)
                 Text("The simple, private expense tracker").font(.system(size: 14)).foregroundStyle(DM.secondary).padding(.top, 4)
-                HStack(alignment: .top, spacing: 48) {
+                HStack(alignment: .top, spacing: 40) {
                     feature(icon: "list.bullet.rectangle.portrait", colour: "#EC7A58", title: "Log in seconds",
                             detail: "Press ⌘N, or add from the menu bar without opening Dime.")
                     feature(icon: "chart.bar.xaxis", colour: "#279AF4", title: "See where it goes",
@@ -485,7 +472,7 @@ private struct WelcomeStep: View {
             EmptyView()
         } trailing: {
             Button("Get Started") { onboarding.getStarted() }
-                .buttonStyle(LargePrimary())
+                .buttonStyle(PrimaryButtonStyle(wide: true))
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -506,9 +493,9 @@ private struct WelcomeStep: View {
         .frame(width: Self.columnWidth(title: title, detail: detail), alignment: .leading)
     }
 
-    /// The widest line of the title, or of the detail once wrapped to at most 220 pt.
+    /// The widest line of the title, or of the detail once wrapped to at most 200 pt, so three fit the narrowest window.
     private static func columnWidth(title: String, detail: String) -> CGFloat {
-        let maximum: CGFloat = 220
+        let maximum: CGFloat = 200
         let titleFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
         let detailFont = NSFont.systemFont(ofSize: 12.5)
         func width(_ text: String, _ font: NSFont) -> CGFloat {
@@ -650,7 +637,7 @@ private struct AccountsStep: View {
             Button("Continue") {
                 onboarding.saveAccounts(currency: currency, mainBalance: AmountInput.parseSigned(mainBalance), accounts: added)
             }
-            .buttonStyle(LargePrimary())
+            .buttonStyle(PrimaryButtonStyle(wide: true))
             .keyboardShortcut(.defaultAction)
         }
     }
@@ -820,7 +807,7 @@ private struct CategoriesStep: View {
             LinkButton(title: "New Category", icon: "plus") { showsNew = true }
         } trailing: {
             Button("Continue") { onboarding.step = .reminders }
-                .buttonStyle(LargePrimary())
+                .buttonStyle(PrimaryButtonStyle(wide: true))
                 .keyboardShortcut(.defaultAction)
         }
         .sheet(isPresented: $showsNew) {
@@ -891,9 +878,15 @@ private struct ChipButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(emoji).font(.system(size: 15))
-                Text(name).font(.system(size: 13, weight: isOn ? .medium : .regular)).foregroundStyle(DM.ink)
-                DimeIcon(isOn ? "checkmark" : "plus", size: 11).foregroundStyle(isOn ? tint : DM.tertiary)
+                SteadyText(name, size: 13, weight: .regular, selectedWeight: .medium, isSelected: isOn, verbatim: true).foregroundStyle(DM.ink)
+                // One 12 pt slot for both symbols, so a chip keeps its width when it's turned on or off.
+                ZStack {
+                    DimeIcon("plus", size: 11).foregroundStyle(DM.tertiary).opacity(isOn ? 0 : 1)
+                    DimeIcon("checkmark", size: 11).foregroundStyle(tint).opacity(isOn ? 1 : 0)
+                }
+                .frame(width: 12, height: 12)
             }
+            .animation(.easeOut(duration: 0.15), value: isOn)
             .padding(.leading, 10)
             .padding(.trailing, 12)
             .frame(height: 30)
@@ -954,29 +947,40 @@ private struct NewCategorySheet: View {
         !name.trimmingCharacters(in: .whitespaces).isEmpty && !emoji.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    @FocusState private var nameFocused: Bool
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("New Category").font(.system(size: 13.5, weight: .semibold))
-            Segmented(options: [(false, "Expense"), (true, "Income")], selection: $income)
-            HStack(spacing: 8) {
-                BoxedTextField(placeholder: "😀", text: $emoji).frame(width: 52)
-                BoxedTextField(placeholder: "Name", text: $name)
+        VStack(spacing: 16) {
+            Text("New Category").font(.system(size: 13, weight: .semibold))
+            // The emoji is a tile that opens the picker, centred above the name, not a text field to type into.
+            EmojiTileButton(emoji: $emoji, size: 64)
+            VStack(spacing: 10) {
+                Segmented(options: [(false, "Expense"), (true, "Income")], selection: $income, fills: true)
+                FieldBox(isFocused: nameFocused) {
+                    TextField("Name", text: $name)
+                        .textFieldStyle(.plain)
+                        .focused($nameFocused)
+                        .onSubmit { if canAdd { add() } }
+                }
             }
-            HStack {
+            HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Add") {
-                    onAdd(name.trimmingCharacters(in: .whitespaces), String(emoji.trimmingCharacters(in: .whitespaces).prefix(1)), income)
-                    dismiss()
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canAdd)
+                Button("Add", action: add)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canAdd)
             }
         }
         .padding(20)
-        .frame(width: 340)
+        .frame(width: 320)
         .background(DM.background)
+        .onAppear { DispatchQueue.main.async { nameFocused = true } }
+    }
+
+    private func add() {
+        onAdd(name.trimmingCharacters(in: .whitespaces), emoji, income)
+        dismiss()
     }
 }
 
@@ -1055,7 +1059,7 @@ private struct RemindersStep: View {
                     }
                 }
             }
-            .buttonStyle(LargePrimary())
+            .buttonStyle(PrimaryButtonStyle(wide: true))
             .keyboardShortcut(.defaultAction)
             .disabled(!dailyReminder)
         }

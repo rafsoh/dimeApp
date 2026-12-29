@@ -67,9 +67,12 @@ struct AccountsPage: View {
                     return .handled
                 }
                 .onAppear { DispatchQueue.main.async { tableFocused = true } }
-                Rectangle().fill(DM.line).frame(width: 1)
-                details(selected, summary: summary)
-                    .frame(width: DM.inspectorWidth)
+                // In a narrow window the details step aside, as in the Log; the row's menu keeps their actions.
+                if model.inspectorVisible {
+                    Rectangle().fill(DM.line).frame(width: 1)
+                    details(selected, summary: summary)
+                        .frame(width: DM.inspectorWidth)
+                }
             }
         }
         .sheet(isPresented: $showsNewAccount) { NewAccountSheet().environmentObject(data).environmentObject(model) }
@@ -87,8 +90,8 @@ struct AccountsPage: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 Text("Account").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                Text("Type").frame(width: 104, alignment: .leading)
-                Text("Currency").frame(width: 110, alignment: .leading)
+                if showsType { Text("Type").frame(width: 104, alignment: .leading) }
+                if showsCurrency { Text("Currency").frame(width: 110, alignment: .leading) }
                 Text("Balance").frame(width: 130, alignment: .trailing)
             }
             .font(.system(size: 12, weight: .medium))
@@ -108,8 +111,12 @@ struct AccountsPage: View {
                     }
                     .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
                     .layoutPriority(1)
-                    Text(typeName(choice)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 104, alignment: .leading)
-                    Text(currencyLabel(choice, balance: balance)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 110, alignment: .leading)
+                    if showsType {
+                        Text(typeName(choice)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 104, alignment: .leading)
+                    }
+                    if showsCurrency {
+                        Text(currencyLabel(choice, balance: balance)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 110, alignment: .leading)
+                    }
                     MoneyText(amount: balance, currencyCode: model.currency(of: choice), sign: balance < 0 ? .expense : .none)
                         .frame(width: 130, alignment: .trailing)
                 }
@@ -125,9 +132,21 @@ struct AccountsPage: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
                 .accessibilityAction { model.selectedAccountKey = choice.key }
+                .contextMenu {
+                    Button("Edit Account…") { model.selectedAccountKey = choice.key; showsEdit = true }
+                    Button("Adjust Balance…") { model.selectedAccountKey = choice.key; showsAdjust = true }
+                }
             }
         }
     }
+
+    /// The table's room: the window, less the sidebar and details when they show. Type goes first, then Currency,
+    /// so names and balances never squeeze.
+    private var tableWidth: CGFloat {
+        model.windowWidth - (model.sidebarVisible ? DM.sidebarWidth + 1 : 0) - (model.inspectorVisible ? DM.inspectorWidth + 1 : 0) - 40
+    }
+    private var showsType: Bool { tableWidth >= 600 }
+    private var showsCurrency: Bool { tableWidth >= 480 }
 
     /// Net worth, and, when an account's currency has no exchange rate yet, which ones it leaves out, so the
     /// total never quietly drops an account.
