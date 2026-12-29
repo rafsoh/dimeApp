@@ -197,6 +197,7 @@ extension EnvironmentValues {
 
 private struct DMCard: ViewModifier {
     let floats: Bool
+    let isOn: Bool
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -204,13 +205,14 @@ private struct DMCard: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous)
         let outline: Color = contrast == .increased ? DM.secondary : (scheme == .dark ? .white.opacity(0.07) : .black.opacity(0.05))
         content
-            .environment(\.dmOnCard, true)
+            .environment(\.dmOnCard, isOn)
             .background {
                 shape.fill(DM.card)
                     .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.07), radius: floats ? 14 : 6, y: floats ? 6 : 2)
                     .shadow(color: .black.opacity(scheme == .dark ? 0.2 : 0.05), radius: 1, y: 0.5)
+                    .opacity(isOn ? 1 : 0)
             }
-            .overlay(shape.strokeBorder(outline, lineWidth: 1).allowsHitTesting(false))
+            .overlay(shape.strokeBorder(outline, lineWidth: 1).opacity(isOn ? 1 : 0).allowsHitTesting(false))
     }
 }
 
@@ -231,8 +233,9 @@ private struct DMFocusRing: ViewModifier {
 
 extension View {
     /// Lifts the view off the page. `floats` is for tooltips and popovers, which sit higher than an open row.
-    func dmCard(floats: Bool = false) -> some View {
-        modifier(DMCard(floats: floats))
+    /// `isOn` lets a row turn into a card and back without becoming a different view.
+    func dmCard(floats: Bool = false, isOn: Bool = true) -> some View {
+        modifier(DMCard(floats: floats, isOn: isOn))
     }
 
     /// Keyboard focus: a 2 pt ring, 2 pt outside the control.
@@ -344,10 +347,33 @@ struct MoneyText: View {
         return symbol.isEmpty ? code : symbol
     }
 
+    /// For a chart's side, where there's little room: "$300", "$12K", "1,2 M €".
+    static func short(_ amount: Double, currencyCode: String) -> String {
+        guard abs(amount) >= 10_000 else {
+            return string(amount, currencyCode: currencyCode, sign: amount < 0 ? .expense : .none, showCents: abs(amount) < 10 && amount != amount.rounded())
+        }
+        let number = abs(amount).formatted(.number.notation(.compactName).precision(.fractionLength(0 ... 1)))
+        let symbol = symbol(for: currencyCode)
+        let sign = amount < 0 ? "−" : ""
+        return CurrencyLayout.of(currencyCode).symbolLeads ? sign + symbol + number : sign + number + "\u{00A0}" + symbol
+    }
+
     static func attributed(_ amount: Double, currencyCode: String, sign: MoneySign, showCents: Bool, colour: Color) -> AttributedString {
         var result = AttributedString(string(amount, currencyCode: currencyCode, sign: sign, showCents: showCents))
         result.foregroundColor = colour
         return result
+    }
+}
+
+/// Remembers the last thing worked out, for figures a page needs on every redraw but that change only with its key.
+final class Memo<Key: Equatable, Value> {
+    private var last: (key: Key, value: Value)?
+
+    func callAsFunction(_ key: Key, _ make: () -> Value) -> Value {
+        if let last, last.key == key { return last.value }
+        let value = make()
+        last = (key, value)
+        return value
     }
 }
 
@@ -363,7 +389,7 @@ struct EmojiTile: View {
         RoundedRectangle(cornerRadius: size / 3, style: .continuous)
             .fill(Color(dimeColour: colour).opacity(0.2))
             .frame(width: size, height: size)
-            .overlay(Text(emoji).font(.system(size: size * 0.6)))
+            .overlay(EmojiGlyph(emoji: emoji, slot: size * 0.75))
     }
 }
 
@@ -376,21 +402,38 @@ struct SymbolTile: View {
         RoundedRectangle(cornerRadius: size / 3, style: .continuous)
             .fill(DM.track)
             .frame(width: size, height: size)
-            .overlay(AccountSymbol(symbol: symbol, size: size * 0.6).foregroundStyle(DM.secondary))
+            .overlay(AccountSymbol(symbol: symbol, slot: size * 2 / 3).foregroundStyle(DM.secondary))
     }
 }
 
-/// An account's icon: an SF Symbol name, or an emoji someone picked.
+/// An emoji in a square slot, drawn to look the size of a `DimeIcon` in the same slot. Emoji are wider than their
+/// font size and some (families, flags on older systems) wider still, so the slot, not the emoji, takes up the
+/// space: text beside one always starts in the same place. Use this for every emoji next to text.
+struct EmojiGlyph: View {
+    let emoji: String
+    var slot: CGFloat = 16
+
+    var body: some View {
+        Text(verbatim: emoji)
+            .font(.system(size: slot * 0.7))
+            .lineLimit(1)
+            .minimumScaleFactor(0.3)
+            .frame(width: slot, height: slot)
+            .accessibilityHidden(true)
+    }
+}
+
+/// An account's icon: an SF Symbol name, or an emoji someone picked, both in the same slot.
 struct AccountSymbol: View {
     let symbol: String
-    var size: CGFloat = 12
+    var slot: CGFloat = 16
 
     var body: some View {
         if symbol.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation }) {
-            Text(symbol).font(.system(size: size))
+            EmojiGlyph(emoji: symbol, slot: slot)
         } else {
             DimeIcon(DimeIcon.assetName(for: symbol) != nil || NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil ? symbol : "wallet.bifold",
-                     size: size * 1.25)
+                     size: slot)
         }
     }
 }

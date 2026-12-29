@@ -80,14 +80,6 @@ struct Bucket: Identifiable {
     var second: Double = 0
 }
 
-struct CategoryTotal: Identifiable {
-    let id: NSManagedObjectID?
-    let emoji: String
-    let colour: String
-    let name: String
-    let total: Double
-}
-
 @MainActor
 final class MacModel: ObservableObject {
     @Published var page: MacPage = .log
@@ -97,7 +89,7 @@ final class MacModel: ObservableObject {
     @Published var accountFilter: String?
     /// The Log's category filter, by category name; nil is every category.
     @Published var categoryFilter: String?
-    @Published var span: Span = .week
+    @Published var span: Span = .month
     @Published var offset = 0
     @Published var search = ""
     /// The Log's selected transactions. One shows its details; several show a summary with bulk actions.
@@ -375,22 +367,6 @@ final class MacModel: ObservableObject {
 
     func earned(_ transactions: [Transaction]) -> Double {
         transactions.filter { counts($0) && $0.income }.reduce(0) { $0 + value($1) }
-    }
-
-    func categoryTotals(_ transactions: [Transaction], income: Bool = false) -> [CategoryTotal] {
-        var totals: [NSManagedObjectID?: Double] = [:]
-        var samples: [NSManagedObjectID?: Transaction] = [:]
-        for transaction in transactions where counts(transaction) && transaction.income == income {
-            let key = transaction.category?.objectID
-            totals[key, default: 0] += value(transaction)
-            samples[key] = transaction
-        }
-        return totals.map { key, total in
-            let sample = samples[key]
-            return CategoryTotal(id: key, emoji: sample?.category?.wrappedEmoji ?? "❓", colour: sample?.wrappedColour ?? "#8E8E93",
-                                 name: sample?.category?.wrappedName ?? "Uncategorised", total: total)
-        }
-        .sorted { $0.total > $1.total }
     }
 
     // MARK: Budgets

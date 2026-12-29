@@ -19,7 +19,7 @@ struct RootView: View {
             if model.sidebarVisible {
                 Sidebar()
                     .frame(width: DM.sidebarWidth)
-                Rectangle().fill(DM.line).frame(width: 1)
+                    .transition(.move(edge: .leading))
             }
             Group {
                 // Until the store is open, an empty page would look like everything was lost.
@@ -121,84 +121,120 @@ struct Sidebar: View {
             HStack {
                 Spacer()
                 IconButton(symbol: "sidebar.left", help: "Hide Sidebar") {
-                    withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
+                    withAnimation(DMMotion.open) { model.toggleSidebar() }
                 }
             }
-            .frame(height: 52)
-            .padding(.trailing, 10)
-
-            VStack(spacing: 2) {
-                ForEach(MacPage.allCases) { page in
-                    SidebarRow(page: page, isOn: model.page == page) { model.page = page }
-                }
-            }
-            .padding(.horizontal, 10)
-
-            Text("Accounts")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(DM.secondary)
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 6)
+            .frame(height: DM.topBar)
+            .padding(.trailing, 12)
 
             VStack(spacing: 0) {
-                ForEach(model.everydayChoices) { choice in
-                    Button {
-                        model.selectedAccountKey = choice.key
-                        model.page = .accounts
-                    } label: {
-                        HStack(spacing: 10) {
-                            Circle().fill(DM.tertiary).frame(width: 6, height: 6).frame(width: 16)
-                            Text(choice.name).font(.system(size: 13)).lineLimit(1)
-                            Spacer(minLength: 8)
-                            MoneyText(amount: summary.balances[choice.key]?.value ?? 0, currencyCode: model.currency(of: choice),
-                                      sign: (summary.balances[choice.key]?.value ?? 0) < 0 ? .expense : .none, size: 12, colour: DM.secondary)
-                                .fixedSize()
-                                .layoutPriority(1)
-                        }
-                        .padding(.horizontal, 10)
-                        .frame(height: 28)
-                        .rowBackground(selected: model.page == .accounts && model.selectedAccountKey == choice.key)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                // Accounts is the heading below.
+                ForEach(MacPage.allCases.filter { $0 != .accounts }) { page in
+                    SidebarRow(title: page.title, isOn: model.page == page, action: { model.page = page }) {
+                        DimeIcon(page.symbol, size: 16)
+                    } trailing: { EmptyView() }
+                    // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
+                    .help("\(page.title) (⌘\(String(page.shortcut.character)))")
                 }
             }
-            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.horizontal, 12)
 
-            Spacer()
+            AccountsHeading(isOn: model.page == .accounts && model.selectedAccountKey.isEmpty) {
+                model.selectedAccountKey = ""
+                model.page = .accounts
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 16)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    ForEach(model.everydayChoices) { choice in
+                        let balance = summary.balances[choice.key]?.value ?? 0
+                        SidebarRow(title: choice.name, isVerbatim: true, isOn: model.page == .accounts && model.selectedAccountKey == choice.key) {
+                            model.selectedAccountKey = choice.key
+                            model.page = .accounts
+                        } icon: {
+                            AccountSymbol(symbol: choice.symbol)
+                        } trailing: {
+                            MoneyText(amount: balance, currencyCode: model.currency(of: choice), sign: balance < 0 ? .expense : .none,
+                                      colour: DM.secondary, style: .detail)
+                                .minimumScaleFactor(0.8)
+                                .layoutPriority(1)
+                        }
+                        .help(choice.name)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+            }
         }
         .background(DM.sidebar)
     }
 }
 
-private struct SidebarRow: View {
-    let page: MacPage
+/// "Accounts" above the accounts: a heading that opens the page with all of them.
+private struct AccountsHeading: View {
     let isOn: Bool
     let action: () -> Void
-
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                DimeIcon(page.symbol, size: 16)
-                    .foregroundStyle(isOn ? DM.ink : DM.secondary)
-                Text(page.title)
-                    .font(.system(size: 13, weight: isOn ? .semibold : .regular))
-                    .foregroundStyle(DM.ink)
-                Spacer()
+            HStack(spacing: 4) {
+                Text("Accounts").dmText(.detail, .medium)
+                DimeIcon("chevron.right", size: 10).opacity(isHovered || isOn ? 1 : 0)
+                Spacer(minLength: 0)
             }
+            .foregroundStyle(isHovered || isOn ? DM.ink : DM.secondary)
             .padding(.horizontal, 10)
-            .frame(height: 28)
-            .background(isOn ? DM.selection : (isHovered ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(height: DM.sidebarRow)
+            .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
-        .help("\(page.title) (⌘\(String(page.shortcut.character)))")
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .help("Accounts (⌘4)")
+        .accessibilityAddTraits(isOn ? [.isHeader, .isSelected] : .isHeader)
+    }
+}
+
+private struct SidebarRow<Icon: View, Trailing: View>: View {
+    let title: String
+    /// True for an account's name, which is the person's own words.
+    var isVerbatim = false
+    let isOn: Bool
+    let action: () -> Void
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let trailing: Trailing
+
+    @State private var isHovered = false
+    @DMMetric private var height = DM.sidebarRow
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                icon.foregroundStyle(isOn ? DM.ink : DM.secondary)
+                (isVerbatim ? Text(verbatim: title) : Text(LocalizedStringKey(title)))
+                    .dmText(.body, .medium)
+                    .foregroundStyle(DM.ink)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                trailing
+            }
+            .padding(.horizontal, 10)
+            .frame(height: height)
+            // On the sidebar's grey, a hover is half a selection.
+            .background(DM.selection.opacity(isOn ? 1 : (isHovered ? 0.5 : 0)), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
     }
 }
 
