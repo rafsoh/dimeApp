@@ -1182,12 +1182,29 @@ struct FilteredSearchView: View {
         return NSCompoundPredicate(orPredicateWithSubpredicates: [narrowed, text])
     }
 
+    /// The categories of every group whose name contains `query`.
+    private static func groupMembers(matching query: String) -> [Category] {
+        let context = DataController.shared.container.viewContext
+        let request = CategoryGroup.fetchRequest()
+        request.predicate = NSPredicate(format: "name CONTAINS[cd] %@", query)
+        guard let groups = try? context.fetch(request), !groups.isEmpty else { return [] }
+        return [false, true].flatMap { income -> [Category] in
+            let resolved = CategoryGroups.resolve(in: context, income: income)
+            return groups.filter { $0.income == income }.flatMap { resolved.members(of: $0) }
+        }
+    }
+
     private static func textPredicate(_ query: String) -> NSPredicate {
         let begins = NSPredicate(format: "%K BEGINSWITH[cd] %@", #keyPath(Transaction.note), query)
         let contains = NSPredicate(format: "%K CONTAINS[cd] %@", #keyPath(Transaction.note), query)
         let category = NSPredicate(format: "%K CONTAINS[cd] %@", #keyPath(Transaction.category.name), query)
         let account = NSPredicate(format: "%K CONTAINS[cd] %@", "account.name", query)
         var parts = [begins, contains, category, account]
+        // A group's name finds its categories' transactions.
+        let members = groupMembers(matching: query)
+        if !members.isEmpty {
+            parts.append(NSPredicate(format: "%K IN %@", #keyPath(Transaction.category), members))
+        }
         // Main has no account object, so its name matches transactions without one.
         if MainAccount.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
             parts.append(NSPredicate(format: "%K == nil", #keyPath(Transaction.account)))
