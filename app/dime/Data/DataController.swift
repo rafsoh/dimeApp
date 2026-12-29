@@ -623,6 +623,11 @@ class DataController: ObservableObject {
 
     // 2.1.3 kept this setting in iCloud key-value storage and honoured it. Carry the user's choice over once.
     private static func migrateLegacyICloudSyncSetting() {
+        #if os(macOS)
+        // That choice was made on an iPhone in 2.1.3, before Dime had a Mac app. The key syncs through iCloud, so a
+        // new Mac would otherwise inherit an old "off" and never sync. Sync on the Mac is chosen in its own Settings.
+        return
+        #else
         guard let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime"),
               defaults.object(forKey: iCloudSyncEnabledKey) == nil,
               let legacyValue = NSUbiquitousKeyValueStore.default.object(forKey: "icloud_sync") as? Bool
@@ -635,6 +640,7 @@ class DataController: ObservableObject {
             "legacy iCloud sync setting carried over",
             flags: ["enabled": legacyValue]
         )
+        #endif
     }
 
     var container = NSPersistentCloudKitContainer(name: "MainModel")
@@ -1195,8 +1201,13 @@ class DataController: ObservableObject {
     /// Main thread.
     private func applyMirroringPause(_ pause: MirroringPause) {
         isCloudKitSyncEnabled = false
+        #if os(macOS)
+        let changedMessage = String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this Mac is removed.")
+        #else
+        let changedMessage = String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this iPhone is removed.")
+        #endif
         syncStatus.pauseMirroring(because: pause.notice == .accountChanged
-            ? CloudSyncStatus.Problem(message: String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this iPhone is removed."), detail: nil)
+            ? CloudSyncStatus.Problem(message: changedMessage, detail: nil)
             : nil)
         recurringGate.accountBecameUnavailable()
         pendingICloudIdentity = pause.identity

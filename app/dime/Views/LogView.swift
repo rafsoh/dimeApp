@@ -457,8 +457,33 @@ struct LogView: View {
         // Bringing up the keyboard blocks the main thread (about 300ms on the first
         // launch), so wait for the expansion to settle rather than freeze it midway.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            focusSearchField(until: Date().addingTimeInterval(1.5))
+        }
+    }
+
+    /// Gives the search field the keyboard once the log has stopped moving, trying again until `deadline` if it
+    /// doesn't take. After a pull the log is still bouncing back to its top when search opens, and on a phone a
+    /// focus asked for then could be dropped, leaving the field open without the keyboard.
+    private func focusSearchField(until deadline: Date) {
+        guard searchMode else { return }
+
+        if pullToSearch.isScrolling, Date() < deadline {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                focusSearchField(until: deadline)
+            }
+            return
+        }
+
+        // Focus that still reads true from before, with no keyboard, would make setting it again do nothing.
+        searchFocused = false
+        DispatchQueue.main.async {
             guard searchMode else { return }
             searchFocused = true
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                guard searchMode, !searchFocused, Date() < deadline else { return }
+                focusSearchField(until: deadline)
+            }
         }
     }
 

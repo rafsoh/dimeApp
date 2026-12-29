@@ -1,0 +1,348 @@
+//
+//  SettingsView.swift
+//  DimeMac
+//
+//  The Settings window: General, Appearance, iCloud, Reminders and Data. Settings Dime shares between devices
+//  live in the app group's defaults, as on the iPhone.
+//
+
+import AppKit
+import CoreData
+import ServiceManagement
+import SwiftUI
+import UniformTypeIdentifiers
+import UserNotifications
+
+/// Dime > Settings… (⌘,).
+struct OpenSettingsButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Settings…") { openWindow(id: SettingsView.windowID) }
+            .keyboardShortcut(",", modifiers: .command)
+    }
+}
+
+struct SettingsView: View {
+    static let windowID = "settings"
+    @State private var tab = 0
+
+    private let tabs: [(String, String)] = [
+        ("General", "gearshape"), ("Appearance", "paintpalette"), ("iCloud", "icloud"), ("Reminders", "bell"), ("Data", "externaldrive"),
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // No title bar, title or hairline: the tab switcher sits at the very top, beside the window buttons, on
+            // one plain background. The window keeps its title (the current tab) for VoiceOver and the Window menu.
+            HStack(spacing: 4) {
+                ForEach(tabs.indices, id: \.self) { index in
+                    let isOn = tab == index
+                    Button {
+                        tab = index
+                    } label: {
+                        VStack(spacing: 4) {
+                            DimeIcon(tabs[index].1, size: 20)
+                            Text(tabs[index].0).font(.system(size: 11, weight: isOn ? .semibold : .medium))
+                        }
+                        .foregroundStyle(isOn ? DM.ink : DM.secondary)
+                        .lineLimit(1)
+                        // Room either side of the longest English label, "Appearance"; a longer translation widens
+                        // its own tab instead of crowding it.
+                        .padding(.horizontal, 12)
+                        .frame(minWidth: 92, minHeight: 52)
+                        .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+
+            Group {
+                switch tab {
+                case 0: GeneralSettings()
+                case 1: AppearanceSettings()
+                case 2: ICloudSettings()
+                case 3: ReminderSettings()
+                default: DataSettings()
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .frame(width: 672, height: 520)
+        .ignoresSafeArea(.container, edges: .top)
+        // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
+        .background(DM.background.ignoresSafeArea())
+        .navigationTitle(tabs[tab].0)
+        .background(SettingsWindowConfigurator())
+        .focusEffectDisabled()
+    }
+}
+
+/// A titled group of rows on a white rounded panel.
+struct SettingsGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary).padding(.leading, 14)
+            VStack(spacing: 0) { content }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 2)
+                .background(DM.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
+        }
+    }
+}
+
+struct SettingsRow<Control: View>: View {
+    let title: String
+    var detail: String = ""
+    @ViewBuilder var control: Control
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 13))
+                if !detail.isEmpty {
+                    Text(detail).font(.system(size: 11.5)).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 16)
+            control
+        }
+        .padding(.vertical, 9)
+        .frame(minHeight: 44)
+    }
+}
+
+private struct SettingsPage<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) { content }
+            .padding(.horizontal, 40)
+            .padding(.top, 12)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .toggleStyle(DimeSwitchStyle())
+            .controlSize(.small)
+    }
+}
+
+struct GeneralSettings: View {
+    @AppStorage("currency", store: dimeDefaults) private var currency: String = Locale.current.currency?.identifier ?? "USD"
+    @AppStorage("showCents", store: dimeDefaults) private var showCents = true
+    @AppStorage("firstWeekday", store: dimeDefaults) private var firstWeekday = 0
+    @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+
+    private var setOnAnotherDevice: Bool { MacCurrency.isSetOnAnotherDevice }
+
+    private var currencies: [(String, String)] {
+        Set(Locale.commonISOCurrencyCodes).union([currency])
+            .map { ($0, "\(Locale.current.localizedString(forCurrencyCode: $0) ?? $0) (\($0))") }
+            .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
+    }
+
+    var body: some View {
+        SettingsPage {
+            SettingsGroup(title: "Money") {
+                if setOnAnotherDevice {
+                    SettingsRow(title: "Primary currency", detail: "Totals and Insights use this. It’s set on your iPhone, and changes here when you change it there.") {
+                        Text("\(Locale.current.localizedString(forCurrencyCode: currency) ?? currency) (\(currency))")
+                            .font(.system(size: 13))
+                    }
+                } else {
+                    // No other device has set one: someone using Dime only on this Mac picks it here.
+                    SettingsRow(title: "Primary currency", detail: "Totals and Insights use this.") {
+                        MenuField(options: currencies, selection: Binding(get: { currency }, set: { code in
+                            MacCurrency.change(to: code, data: DataController.shared)
+                            currency = code
+                        }))
+                        .frame(width: 220)
+                    }
+                }
+                SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
+                SettingsRow(title: "Week starts on") {
+                    MenuField(options: [(0, "System setting"), (1, "Sunday"), (2, "Monday"), (7, "Saturday")], selection: $firstWeekday)
+                        .fixedSize()
+                }
+            }
+            SettingsGroup(title: "On this Mac") {
+                SettingsRow(title: "Show Dime in the menu bar", detail: "Add an expense from anywhere.") {
+                    Toggle("Show Dime in the menu bar", isOn: $showsMenuBar).labelsHidden()
+                }
+                SettingsRow(title: "Open at login") {
+                    Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: { on in
+                        do {
+                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                        } catch {}
+                        opensAtLogin = SMAppService.mainApp.status == .enabled
+                    }))
+                    .labelsHidden()
+                }
+            }
+        }
+    }
+}
+
+struct AppearanceSettings: View {
+    @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
+    @AppStorage("macHidesMenuBarAmount") private var hidesAmount = false
+
+    var body: some View {
+        SettingsPage {
+            SettingsGroup(title: "Look") {
+                SettingsRow(title: "Appearance") {
+                    Segmented(options: [(0, "System"), (1, "Light"), (2, "Dark")], selection: $colourScheme)
+                }
+            }
+            SettingsGroup(title: "Menu bar") {
+                SettingsRow(title: "Hide today’s spending", detail: "Shows only the icon until you open the quick add.") {
+                    Toggle("Hide today’s spending", isOn: $hidesAmount).labelsHidden()
+                }
+            }
+        }
+    }
+}
+
+struct ICloudSettings: View {
+    @ObservedObject private var syncStatus = DataController.shared.syncStatus
+    // Kept on this Mac only, like the iPhone's own switch. It takes effect the next time Dime opens.
+    @AppStorage(DataController.iCloudSyncEnabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+    private var syncsWithICloud = true
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        SettingsPage {
+            SettingsGroup(title: "iCloud") {
+                SettingsRow(title: "Sync with iCloud", detail: "Your iPhone, iPad and Mac share the same data. A change takes effect the next time you open Dime.") {
+                    Toggle("Sync with iCloud", isOn: $syncsWithICloud).labelsHidden()
+                }
+                SettingsRow(title: "Status") {
+                    HStack(spacing: 6) {
+                        Circle().fill(statusColour).frame(width: 6, height: 6)
+                        Text(statusText).font(.system(size: 13))
+                    }
+                }
+                SettingsRow(title: "Last synced") {
+                    Text(syncStatus.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Not yet")
+                        .font(.system(size: 13)).foregroundStyle(DM.secondary)
+                }
+            }
+            SettingsGroup(title: "Troubleshooting") {
+                SettingsRow(title: "Store check", detail: "Shows whether this Mac reaches the same data as your iPhone.") {
+                    Button("Open…") { openWindow(id: "store-check") }.buttonStyle(SecondaryButtonStyle())
+                }
+            }
+        }
+    }
+
+    private var statusText: String {
+        switch syncStatus.summary {
+        case .off: return "Off"
+        case .waiting: return "Waiting"
+        case .syncing: return "Syncing"
+        case .upToDate: return "Up to date"
+        case let .problem(problem): return problem.message
+        }
+    }
+
+    private var statusColour: Color {
+        switch syncStatus.summary {
+        case .upToDate, .syncing: return DM.income
+        case .problem: return DM.over
+        default: return DM.tertiary
+        }
+    }
+}
+
+struct ReminderSettings: View {
+    @AppStorage("macDailyReminder") private var dailyReminder = false
+    @AppStorage("macDailyReminderTime") private var reminderMinutes = 20 * 60
+
+    var body: some View {
+        SettingsPage {
+            SettingsGroup(title: "Reminders") {
+                SettingsRow(title: "Daily reminder", detail: "A nudge to log what you spent.") {
+                    Toggle("Daily reminder", isOn: Binding(get: { dailyReminder }, set: { on in
+                        dailyReminder = on
+                        Self.schedule(on: on, minutes: reminderMinutes)
+                    }))
+                    .labelsHidden()
+                }
+                SettingsRow(title: "Time") {
+                    MenuField(options: stride(from: 6 * 60, through: 23 * 60, by: 30).map { minutes in
+                        (minutes, (Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now)
+                            .formatted(date: .omitted, time: .shortened))
+                    }, selection: Binding(get: { reminderMinutes }, set: { minutes in
+                        reminderMinutes = minutes
+                        Self.schedule(on: dailyReminder, minutes: minutes)
+                    }))
+                    .frame(width: 120)
+                    .disabled(!dailyReminder)
+                    .opacity(dailyReminder ? 1 : 0.5)
+                }
+            }
+        }
+    }
+
+    static func schedule(on: Bool, minutes: Int) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["mac-daily-reminder"])
+        guard on else { return }
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Log today’s spending"
+            content.body = "Take a moment to add what you spent today."
+            let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)
+            center.add(UNNotificationRequest(identifier: "mac-daily-reminder", content: content, trigger: trigger))
+        }
+    }
+}
+
+struct DataSettings: View {
+    @EnvironmentObject private var data: DataController
+    @State private var confirmsErase = false
+    @State private var exportMessage = ""
+
+    var body: some View {
+        SettingsPage {
+            SettingsGroup(title: "Export") {
+                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
+                    Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
+                }
+            }
+            SettingsGroup(title: "Erase") {
+                SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
+                    Button("Erase…") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                }
+            }
+        }
+        .confirmationDialog("Erase all of Dime’s data?", isPresented: $confirmsErase) {
+            Button("Erase Everything", role: .destructive) { data.deleteAll() }
+        } message: {
+            Text("This removes every transaction, category, budget and account from this Mac and from your other devices. It can’t be undone.")
+        }
+    }
+
+    private func export() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.nameFieldStringValue = "Dime \(Date().formatted(.iso8601.year().month().day())).csv"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let transactions = (try? data.container.viewContext.fetch(data.fetchRequestForExport())) ?? []
+        do {
+            try DimeCSV.text(for: transactions).write(to: url, atomically: true, encoding: .utf8)
+            exportMessage = "Exported \(transactions.count) transactions."
+        } catch {
+            exportMessage = "Couldn’t export: \(error.localizedDescription)"
+        }
+    }
+}
