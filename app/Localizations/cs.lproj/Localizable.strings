@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Úprava zůstatku";
 "Adjust Balance" = "Upravit zůstatek";
-"Edit Adjustment" = "Upravit úpravu";
 "Current balance: %@" = "Aktuální zůstatek: %@";
 "Adjustment: %@" = "Úprava: %@";
-"Only updates the balance, never spending, income or budgets" = "Mění jen zůstatek, nikdy výdaje, příjmy ani rozpočty";
 "No change, balance already matches" = "Beze změny, zůstatek už sedí";
 "Type the balance you see in your bank or wallet" = "Zadejte zůstatek, který vidíte v bance nebo peněžence";
 "Delete Adjustment?" = "Smazat úpravu?";

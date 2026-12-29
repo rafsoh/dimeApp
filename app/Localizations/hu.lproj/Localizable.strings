@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Egyenlegkorrekció";
 "Adjust Balance" = "Egyenleg korrigálása";
-"Edit Adjustment" = "Korrekció szerkesztése";
 "Current balance: %@" = "Jelenlegi egyenleg: %@";
 "Adjustment: %@" = "Korrekció: %@";
-"Only updates the balance, never spending, income or budgets" = "Csak az egyenleget frissíti, sosem a kiadásokat, bevételeket vagy kereteket";
 "No change, balance already matches" = "Nincs változás, az egyenleg már egyezik";
 "Type the balance you see in your bank or wallet" = "Írd be az egyenleget, amelyet a bankodban vagy a pénztárcádban látsz";
 "Delete Adjustment?" = "Törlöd a korrekciót?";

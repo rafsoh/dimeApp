@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Saldoanpassung";
 "Adjust Balance" = "Saldo anpassen";
-"Edit Adjustment" = "Anpassung bearbeiten";
 "Current balance: %@" = "Aktueller Saldo: %@";
 "Adjustment: %@" = "Anpassung: %@";
-"Only updates the balance, never spending, income or budgets" = "Ändert nur den Saldo, nie Ausgaben, Einnahmen oder Budgets";
 "No change, balance already matches" = "Keine Änderung, der Saldo stimmt bereits";
 "Type the balance you see in your bank or wallet" = "Gib den Saldo ein, den du bei deiner Bank oder im Geldbeutel siehst";
 "Delete Adjustment?" = "Anpassung löschen?";

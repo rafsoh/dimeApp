@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "تعديل الرصيد";
 "Adjust Balance" = "تعديل الرصيد";
-"Edit Adjustment" = "تعديل التسوية";
 "Current balance: %@" = "الرصيد الحالي: %@";
 "Adjustment: %@" = "التسوية: %@";
-"Only updates the balance, never spending, income or budgets" = "يحدّث الرصيد فقط، ولا يُحتسب ضمن الإنفاق أو الدخل أو الميزانيات";
 "No change, balance already matches" = "لا تغيير، الرصيد مطابق بالفعل";
 "Type the balance you see in your bank or wallet" = "اكتب الرصيد الذي تراه في بنكك أو محفظتك";
 "Delete Adjustment?" = "حذف التسوية؟";

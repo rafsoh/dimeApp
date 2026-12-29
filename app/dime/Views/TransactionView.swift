@@ -388,282 +388,231 @@ struct TransactionView: View {
 
     @State private var usesVerticalBar = VerticalBar.isActiveInKeyWindow
 
-    /// The page's height without a keyboard, and the window size it was measured in. On the Duo the page is laid out
-    /// 34 pt shorter while the note's keyboard is up, which lifted the number pad out from under the keyboard and
-    /// everything above it with it. Keeping the taller height lets the keyboard cover the pad and leaves the rest where
-    /// it was. It's measured again in a new window size, such as after rotating or unfolding.
-    @State private var keyboardFreeHeight: (window: CGSize?, height: CGFloat)?
-
-    func pageHeight(proposed: CGFloat) -> CGFloat {
-        guard let held = keyboardFreeHeight, held.window == KeyboardHeightCache.windowSize else {
-            return proposed
-        }
-
-        return max(held.height, proposed)
-    }
-
-    func recordPageHeight(_ height: CGFloat) {
-        let window = KeyboardHeightCache.windowSize
-
-        if let held = keyboardFreeHeight, held.window == window {
-            if height > held.height {
-                keyboardFreeHeight = (window, height)
-            }
-        } else {
-            keyboardFreeHeight = (window, height)
-        }
-    }
-
     var body: some View {
-        sideBarNavigation {
-            GeometryReader { proxy in
-                let sideOcclusion = proxy.sideOcclusionInsets
-                let floats = KeyboardHeightCache.sheetsFloat
-
-                VStack(spacing: 8) {
-                    // income/expense picker
-                    HStack(spacing: 10) {
-                        if !usesVerticalBar {
-                            GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
-                                dismiss()
-                            }
-
-                            Spacer()
-
-                            if !isTemplate {
-                                RecurringMenu(
-                                    repeatType: $repeatType, repeatCoefficient: $repeatCoefficient,
-                                    showPicker: $showPicker, accessibilityLabel: repeatButtonAccessibility)
-                            }
-                        }
+        EntrySheetLayout(
+            usesVerticalBar: $usesVerticalBar,
+            isLocked: hasUnsavedInput,
+            isDismissDragging: $isDismissDragging,
+            onBackgroundTap: {
+                // Only when the note has the keyboard: resigning waits for the keyboard's pending work (DIME-IOS-33).
+                if textFieldFocused {
+                    self.hideKeyboard()
+                }
+            }
+        ) {
+            // income/expense picker
+            HStack(spacing: 10) {
+                if !usesVerticalBar {
+                    GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
+                        dismiss()
                     }
-                    .frame(height: 44)
-                    .frame(maxWidth: .infinity)
-                    .overlay {
-                        if kindOptions.count > 1 && usesVerticalBar {
-                            // The Duo's sheet has room for every choice side by side.
-                            GlassSegmentedPicker(selection: kindSelection, options: kindOptions, segmentPadding: kindOptions.count > 2 ? 12 : 16)
-                        } else if kindOptions.count > 1 {
-                            EntryKindMenu(selection: kindSelection, options: kindOptions)
-                        } else {
-                            CategoryEditorTitle(title: "Expense")
-                        }
+
+                    Spacer()
+
+                    if !isTemplate {
+                        RecurringMenu(
+                            repeatType: $repeatType, repeatCoefficient: $repeatCoefficient,
+                            showPicker: $showPicker, accessibilityLabel: repeatButtonAccessibility)
                     }
-                    .overlay(alignment: .topTrailing) {
-                        if isEditing && !usesVerticalBar {
-                            GlassIconButton(
-                                systemName: "trash.fill",
-                                accessibilityLabel: "delete transaction",
-                                foreground: Color.AlertRed,
-                                tint: Color.AlertRed.opacity(0.2),
-                                fallback: Color.AlertRed.opacity(0.23)
-                            ) {
-                                toDelete = toEdit
-                                deleteMode = true
-                            }
-                            .offset(y: 44 + 10)
-                        }
+                }
+            }
+            .frame(height: 44)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                if kindOptions.count > 1 && usesVerticalBar {
+                    // The Duo's sheet has room for every choice side by side.
+                    GlassSegmentedPicker(selection: kindSelection, options: kindOptions, segmentPadding: kindOptions.count > 2 ? 12 : 16)
+                } else if kindOptions.count > 1 {
+                    EntryKindMenu(selection: kindSelection, options: kindOptions)
+                } else {
+                    CategoryEditorTitle(title: "Expense")
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if isEditing && !usesVerticalBar {
+                    GlassIconButton(
+                        systemName: "trash.fill",
+                        accessibilityLabel: "delete transaction",
+                        foreground: Color.AlertRed,
+                        tint: Color.AlertRed.opacity(0.2),
+                        fallback: Color.AlertRed.opacity(0.23)
+                    ) {
+                        toDelete = toEdit
+                        deleteMode = true
                     }
-                    .padding(.top, 3)
-                    .zIndex(1)
-
-                    ZStack {
-                        // swipe to change between income and expense
-                        Color.PrimaryBackground
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .simultaneousGesture(
-                                DragGesture()
-                                    .updating(
-                                        $isDragging,
-                                        body: { _, state, _ in
-                                            state = true
-                                        }
-                                    )
-                                    .onChanged { gesture in
-                                        let swipe = gesture.translation.width
-
-                                        guard showsIncomeControls, !isTransfer, abs(swipe) > abs(gesture.translation.height) else { return }
-
-                                        if income {
-                                            if swipe < 0 {
-                                                swipingOffset = max(-capsuleWidth, -pow(abs(swipe), 0.8)) + capsuleWidth
-                                            }
-
-                                        } else {
-                                            if swipe > 0 {
-                                                swipingOffset = min(capsuleWidth, pow(swipe, 0.8))
-                                            }
-                                        }
-                                    }
-                                    .onEnded { _ in
-                                        guard !isTransfer else { return }
-
-                                        if income {
-                                            if swipingOffset < (capsuleWidth / 2) {
-                                                withAnimation {
-                                                    swipingOffset = 0
-                                                    income = false
-                                                }
-                                            } else {
-                                                withAnimation {
-                                                    swipingOffset = capsuleWidth
-                                                }
-                                            }
-                                        } else {
-                                            if swipingOffset > (capsuleWidth / 2) {
-                                                withAnimation {
-                                                    swipingOffset = capsuleWidth
-                                                    income = true
-                                                }
-                                            } else {
-                                                withAnimation {
-                                                    swipingOffset = 0
-                                                }
-                                            }
-                                        }
-                                    }
-                            )
-
-                        // number display and note view
-                        VStack(spacing: 8) {
-                            NumberPadTextView(
-                                price: $price,
-                                isEditingDecimal: $isEditingDecimal,
-                                decimalValuesAssigned: $decimalValuesAssigned,
-                                fractionDigits: fractionDigits,
-                                // Always named, so the number pad doesn't read the main currency from settings on each body (DIME-IOS-1D).
-                                currencyCode: transactionCurrency,
-                                expression: isCalculating ? $expression : nil,
-                                calculatorButton: showCalculator ? NumberPadTextView.CalculatorButton(isShowingOperators: calculatorShown, action: toggleCalculator) : nil,
-                                onCurrencyTap: {
-                                    showCurrencyPicker = true
-                                }
-                            )
-
-                            if let convertedPreview {
-                                Text(convertedPreview)
-                                    .font(.app(.subheadline, weight: .medium))
-                                    .foregroundColor(Color.SubtitleText)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                            }
-
-                            NoteView(note: $note, focused: $textFieldFocused)
-                        }
-                    }
+                    .offset(y: 44 + 10)
+                }
+            }
+        } display: {
+            ZStack {
+                // swipe to change between income and expense
+                Color.PrimaryBackground
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .featureTipHost()
+                    .simultaneousGesture(
+                        DragGesture()
+                            .updating(
+                                $isDragging,
+                                body: { _, state, _ in
+                                    state = true
+                                }
+                            )
+                            .onChanged { gesture in
+                                let swipe = gesture.translation.width
 
-                    if showingNotePicker {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(suggestedTransactions, id: \.self) { transaction in
-                                    Button {
-                                        note = transaction.wrappedNote
-                                        withAnimation {
-                                            if price == 0 {
-                                                price = transaction.wrappedAmount
-                                                selectedCurrency = (transaction.currencyCode ?? currency).uppercased()
-                                            }
-                                            if category == nil {
-                                                category = transaction.category
-                                            }
-                                        }
-                                        self.hideKeyboard()
-                                    } label: {
-                                        HStack(spacing: 3) {
-                                            Text(transaction.wrappedNote)
-                                                .foregroundStyle(Color.PrimaryText)
-                                                .lineLimit(1)
-                                                .padding(.vertical, 3.5)
-                                                .padding(.horizontal, 7)
+                                guard showsIncomeControls, !isTransfer, abs(swipe) > abs(gesture.translation.height) else { return }
 
-                                            Text(verbatim: CurrencyLayout.of(transaction.currencyCode ?? currency).string(String(Int(round(transaction.wrappedAmount)))))
-                                                .lineLimit(1)
-                                                .foregroundStyle(Color(hex: transaction.wrappedColour))
-                                                .padding(.vertical, 3.5)
-                                                .padding(.horizontal, 5)
-                                                .background(
-                                                    Color(hex: transaction.wrappedColour).opacity(0.23),
-                                                    in: RoundedRectangle(cornerRadius: 6.5, style: .continuous))
-                                        }
-                                        .font(.app(.body, weight: .semibold))
-                                        .padding(5)
-                                        .background(
-                                            Color.SecondaryBackground,
-                                            in: RoundedRectangle(cornerRadius: 11.5, style: .continuous))
+                                if income {
+                                    if swipe < 0 {
+                                        swipingOffset = max(-capsuleWidth, -pow(abs(swipe), 0.8)) + capsuleWidth
+                                    }
+
+                                } else {
+                                    if swipe > 0 {
+                                        swipingOffset = min(capsuleWidth, pow(swipe, 0.8))
                                     }
                                 }
                             }
-                        }
-                        .padding(.bottom, 5)
-                    } else {
-                        dateCategoryLine
-                            .disabled(isDismissDragging)
-                            .padding(.bottom, 4)
-                    }
+                            .onEnded { _ in
+                                guard !isTransfer else { return }
 
-                    NumberPad(
+                                if income {
+                                    if swipingOffset < (capsuleWidth / 2) {
+                                        withAnimation {
+                                            swipingOffset = 0
+                                            income = false
+                                        }
+                                    } else {
+                                        withAnimation {
+                                            swipingOffset = capsuleWidth
+                                        }
+                                    }
+                                } else {
+                                    if swipingOffset > (capsuleWidth / 2) {
+                                        withAnimation {
+                                            swipingOffset = capsuleWidth
+                                            income = true
+                                        }
+                                    } else {
+                                        withAnimation {
+                                            swipingOffset = 0
+                                        }
+                                    }
+                                }
+                            }
+                    )
+
+                // number display and note view
+                VStack(spacing: 8) {
+                    NumberPadTextView(
                         price: $price,
-                        category: $category,
                         isEditingDecimal: $isEditingDecimal,
                         decimalValuesAssigned: $decimalValuesAssigned,
-                        showingNotePicker: showingNotePicker,
-                        fillsSheet: floats,
                         fractionDigits: fractionDigits,
+                        // Always named, so the number pad doesn't read the main currency from settings on each body (DIME-IOS-1D).
+                        currencyCode: transactionCurrency,
                         expression: isCalculating ? $expression : nil,
-                        submit: submit,
-                        equals: useTotal
-                    )
-                    .disabled(isDismissDragging)
-                }
-                .padding(.vertical, 17)
-                .padding(.leading, max(17, sideOcclusion.leading))
-                .padding(.trailing, max(17, sideOcclusion.trailing))
-                // A floating sheet's keyboard doesn't come up over the page, so there's no height to hold for it, and
-                // holding one taller than the sheet cut off the number pad's bottom row.
-                .frame(width: proxy.size.width, height: floats ? proxy.size.height : pageHeight(proposed: proxy.size.height), alignment: .top)
-                .background(Color.PrimaryBackground)
-                .onAppear {
-                    recordPageHeight(proxy.size.height)
-                }
-                .onChange(of: proxy.size.height) { height in
-                    recordPageHeight(height)
-                }
-                .onTapGesture {
-                    // Only when the note has the keyboard: resigning waits for the keyboard's pending work (DIME-IOS-33).
-                    if textFieldFocused {
-                        self.hideKeyboard()
-                    }
-                }
-                .confirmationSheet(
-                    isPresented: $deleteMode,
-                    title: isTemplate ? "Delete Template?" : (toEdit?.isTransfer == true ? "Delete Transfer?" : (toEdit?.income == true ? "Delete Income?" : "Delete Expense?")),
-                    message: isTemplate ? "Transactions you've logged with it stay as they are." : (toEdit?.isTransfer == true ? "Both of its accounts lose it. This action cannot be undone." : "This action cannot be undone."),
-                    onDismiss: {
-                        // One sheet at a time: this sheet only closes once the confirmation is gone, and the
-                        // delete waits for it to close (onDisappear). Closing both at once and deleting under them
-                        // left the edit sheet's presenter out of step, and it opened again, empty, then closed.
-                        if deleteConfirmed {
-                            dismiss()
-                        } else {
-                            toDelete = nil
+                        calculatorButton: showCalculator ? NumberPadTextView.CalculatorButton(isShowingOperators: calculatorShown, action: toggleCalculator) : nil,
+                        onCurrencyTap: {
+                            showCurrencyPicker = true
                         }
+                    )
+
+                    if let convertedPreview {
+                        Text(convertedPreview)
+                            .font(.app(.subheadline, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                ) {
-                    deleteConfirmed = true
+
+                    NoteView(note: $note, focused: $textFieldFocused)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .featureTipHost()
+        } footer: {
+            if showingNotePicker {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(suggestedTransactions, id: \.self) { transaction in
+                            Button {
+                                note = transaction.wrappedNote
+                                withAnimation {
+                                    if price == 0 {
+                                        price = transaction.wrappedAmount
+                                        selectedCurrency = (transaction.currencyCode ?? currency).uppercased()
+                                    }
+                                    if category == nil {
+                                        category = transaction.category
+                                    }
+                                }
+                                self.hideKeyboard()
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Text(transaction.wrappedNote)
+                                        .foregroundStyle(Color.PrimaryText)
+                                        .lineLimit(1)
+                                        .padding(.vertical, 3.5)
+                                        .padding(.horizontal, 7)
+
+                                    Text(verbatim: CurrencyLayout.of(transaction.currencyCode ?? currency).string(String(Int(round(transaction.wrappedAmount)))))
+                                        .lineLimit(1)
+                                        .foregroundStyle(Color(hex: transaction.wrappedColour))
+                                        .padding(.vertical, 3.5)
+                                        .padding(.horizontal, 5)
+                                        .background(
+                                            Color(hex: transaction.wrappedColour).opacity(0.23),
+                                            in: RoundedRectangle(cornerRadius: 6.5, style: .continuous))
+                                }
+                                .font(.app(.body, weight: .semibold))
+                                .padding(5)
+                                .background(
+                                    Color.SecondaryBackground,
+                                    in: RoundedRectangle(cornerRadius: 11.5, style: .continuous))
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 5)
+            } else {
+                dateCategoryLine
+                    .disabled(isDismissDragging)
+                    .padding(.bottom, 4)
+            }
+        } pad: { floats in
+            NumberPad(
+                price: $price,
+                category: $category,
+                isEditingDecimal: $isEditingDecimal,
+                decimalValuesAssigned: $decimalValuesAssigned,
+                showingNotePicker: showingNotePicker,
+                fillsSheet: floats,
+                fractionDigits: fractionDigits,
+                expression: isCalculating ? $expression : nil,
+                submit: submit,
+                equals: useTotal
+            )
+            .disabled(isDismissDragging)
+        } sideBarItems: {
+            sideBarItems
         }
-        .readsVerticalBar($usesVerticalBar)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .ignoresSafeArea(.keyboard, edges: .all)
-        .frame(maxHeight: .infinity)
-        .background(Color.PrimaryBackground)
-        .edgesIgnoringSafeArea(.all)
-        .modifier(SwipeDownToDismiss(isLocked: hasUnsavedInput, isDragging: $isDismissDragging))
-        .interactiveDismissDisabled(hasUnsavedInput)
-        .modifier(TransactionSheetPresentation())
+        .confirmationSheet(
+            isPresented: $deleteMode,
+            title: isTemplate ? "Delete Template?" : (toEdit?.isTransfer == true ? "Delete Transfer?" : (toEdit?.income == true ? "Delete Income?" : "Delete Expense?")),
+            message: isTemplate ? "Transactions you've logged with it stay as they are." : (toEdit?.isTransfer == true ? "Both of its accounts lose it. This action cannot be undone." : "This action cannot be undone."),
+            onDismiss: {
+                // One sheet at a time: this sheet only closes once the confirmation is gone, and the
+                // delete waits for it to close (onDisappear). Closing both at once and deleting under them
+                // left the edit sheet's presenter out of step, and it opened again, empty, then closed.
+                if deleteConfirmed {
+                    dismiss()
+                } else {
+                    toDelete = nil
+                }
+            }
+        ) {
+            deleteConfirmed = true
+        }
         .onDisappear {
             guard deleteConfirmed else { return }
             deleteConfirmed = false
@@ -1011,14 +960,6 @@ struct TransactionView: View {
         dataController.ensureLatestExchangeRates()
     }
 
-    var dateTokenText: String {
-        if isDateToday(date: date) {
-            return String(format: NSLocalizedString("Today, %@", comment: ""), getTimeString(date: date))
-        } else {
-            return getDateString(date: date) + ", " + getTimeString(date: date)
-        }
-    }
-
     /// The date, then what the entry is filed under: a category and, with accounts, an account; or for a
     /// transfer, the two accounts. Wraps onto more lines when it doesn't fit.
     @ViewBuilder var dateCategoryLine: some View {
@@ -1205,38 +1146,10 @@ struct TransactionView: View {
     }
 
     var dateToken: some View {
-        Button {
+        EntryDateToken(date: date, animateIcon: animateIcon) {
             UIApplication.shared.endEditing()
             showingDatePicker = true
-        } label: {
-            HStack(spacing: 5) {
-                if date > Date.now {
-                    Group {
-                        if #available(iOS 17.0, *) {
-                            Image(systemName: "rays")
-                                .symbolEffect(
-                                    .variableColor.iterative.dimInactiveLayers.nonReversing,
-                                    options: .repeating, value: animateIcon)
-                        } else {
-                            Image(systemName: "slowmo")
-                        }
-                    }
-                    .font(.app(.subheadline, weight: .semibold))
-                }
-
-                Text(dateTokenText)
-                    .font(.app(.body, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundColor(Color.SubtitleText)
-            .padding(.vertical, 11)
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Date") + Text(", ") + Text(dateTokenText))
-        .accessibilityAddTraits(.isButton)
     }
 
     var lineSeparator: some View {
@@ -1251,30 +1164,6 @@ struct TransactionView: View {
             UIApplication.shared.endEditing()
             showCategorySheet = true
         }
-    }
-
-    func isDateToday(date: Date) -> Bool {
-        let calendar = Calendar.current
-
-        return calendar.isDateInToday(date)
-    }
-
-    func getDateString(date: Date) -> String {
-        let formatter = DateFormatter()
-
-        if isDateToday(date: date) {
-            formatter.setLocalizedDateFormatFromTemplate("dMMM")
-
-            return formatter.string(from: date)
-        } else {
-            formatter.setLocalizedDateFormatFromTemplate("EdMMM")
-
-            return formatter.string(from: date)
-        }
-    }
-
-    func getTimeString(date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
     }
 
     func submit() {
@@ -1641,24 +1530,6 @@ struct TransactionView: View {
         self.template = template
     }
 
-    @ViewBuilder
-    private func sideBarNavigation<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        if #available(iOS 16.0, *), usesVerticalBar {
-            NavigationStack {
-                content()
-                    .ignoresSafeArea(.container, edges: .vertical)
-                    // The page's own keyboard setting doesn't reach inside the stack, so repeat it here.
-                    // Without this the page shrinks for the note keyboard instead of letting it cover the number pad.
-                    .ignoresSafeArea(.keyboard, edges: .all)
-                    .toolbar { sideBarItems }
-            }
-            .ignoresSafeArea(.keyboard, edges: .all)
-        } else {
-            content()
-        }
-    }
-
-    @available(iOS 16.0, *)
     @ToolbarContentBuilder
     private var sideBarItems: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
@@ -2221,6 +2092,180 @@ struct DateTimePickerSheet: View {
             SideBarCloseItem { dismiss() }
             SideBarConfirmItem(title: "Done") { dismiss() }
         }
+    }
+}
+
+/// The page an amount is entered on: New Transaction's and the balance adjustment's. Top to bottom, a 44 pt header,
+/// the amount and what goes under it, a line of tokens, then the number pad, with the same margins, keyboard handling,
+/// swipe to close and iPhone Duo side bar, so the two pages can't drift apart.
+struct EntrySheetLayout<Header: View, Display: View, Footer: View, Pad: View, SideBarItems: ToolbarContent>: View {
+    @Binding var usesVerticalBar: Bool
+    /// Whether there's input that a swipe down shouldn't throw away.
+    let isLocked: Bool
+    @Binding var isDismissDragging: Bool
+    let onBackgroundTap: () -> Void
+    let header: Header
+    let display: Display
+    let footer: Footer
+    /// Given whether sheets float, which sizes the pad to the sheet rather than the keyboard.
+    let pad: (Bool) -> Pad
+    let sideBarItems: () -> SideBarItems
+
+    /// The page's height without a keyboard, and the window size it was measured in. On the Duo the page is laid out
+    /// 34 pt shorter while the note's keyboard is up, which lifted the number pad out from under the keyboard and
+    /// everything above it with it. Keeping the taller height lets the keyboard cover the pad and leaves the rest where
+    /// it was. It's measured again in a new window size, such as after rotating or unfolding.
+    @State private var keyboardFreeHeight: (window: CGSize?, height: CGFloat)?
+
+    init(
+        usesVerticalBar: Binding<Bool>,
+        isLocked: Bool,
+        isDismissDragging: Binding<Bool>,
+        onBackgroundTap: @escaping () -> Void = {},
+        @ViewBuilder header: () -> Header,
+        @ViewBuilder display: () -> Display,
+        @ViewBuilder footer: () -> Footer,
+        @ViewBuilder pad: @escaping (Bool) -> Pad,
+        @ToolbarContentBuilder sideBarItems: @escaping () -> SideBarItems
+    ) {
+        _usesVerticalBar = usesVerticalBar
+        self.isLocked = isLocked
+        _isDismissDragging = isDismissDragging
+        self.onBackgroundTap = onBackgroundTap
+        self.header = header()
+        self.display = display()
+        self.footer = footer()
+        self.pad = pad
+        self.sideBarItems = sideBarItems
+    }
+
+    var body: some View {
+        sideBarNavigation {
+            GeometryReader { proxy in
+                let sideOcclusion = proxy.sideOcclusionInsets
+                let floats = KeyboardHeightCache.sheetsFloat
+
+                VStack(spacing: 8) {
+                    header
+                        .padding(.top, 3)
+                        .zIndex(1)
+
+                    display
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    footer
+
+                    pad(floats)
+                }
+                .padding(.vertical, 17)
+                .padding(.leading, max(17, sideOcclusion.leading))
+                .padding(.trailing, max(17, sideOcclusion.trailing))
+                // A floating sheet's keyboard doesn't come up over the page, so there's no height to hold for it, and
+                // holding one taller than the sheet cut off the number pad's bottom row.
+                .frame(width: proxy.size.width, height: floats ? proxy.size.height : pageHeight(proposed: proxy.size.height), alignment: .top)
+                .background(Color.PrimaryBackground)
+                .onAppear {
+                    recordPageHeight(proxy.size.height)
+                }
+                .onChange(of: proxy.size.height) { height in
+                    recordPageHeight(height)
+                }
+                .onTapGesture(perform: onBackgroundTap)
+            }
+        }
+        .readsVerticalBar($usesVerticalBar)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .ignoresSafeArea(.keyboard, edges: .all)
+        .frame(maxHeight: .infinity)
+        .background(Color.PrimaryBackground)
+        .edgesIgnoringSafeArea(.all)
+        .modifier(SwipeDownToDismiss(isLocked: isLocked, isDragging: $isDismissDragging))
+        .interactiveDismissDisabled(isLocked)
+        .modifier(TransactionSheetPresentation())
+    }
+
+    private func pageHeight(proposed: CGFloat) -> CGFloat {
+        guard let held = keyboardFreeHeight, held.window == KeyboardHeightCache.windowSize else {
+            return proposed
+        }
+
+        return max(held.height, proposed)
+    }
+
+    private func recordPageHeight(_ height: CGFloat) {
+        let window = KeyboardHeightCache.windowSize
+
+        if let held = keyboardFreeHeight, held.window == window {
+            if height > held.height {
+                keyboardFreeHeight = (window, height)
+            }
+        } else {
+            keyboardFreeHeight = (window, height)
+        }
+    }
+
+    @ViewBuilder
+    private func sideBarNavigation<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        if #available(iOS 16.0, *), usesVerticalBar {
+            NavigationStack {
+                content()
+                    .ignoresSafeArea(.container, edges: .vertical)
+                    // The page's own keyboard setting doesn't reach inside the stack, so repeat it here.
+                    // Without this the page shrinks for the note keyboard instead of letting it cover the number pad.
+                    .ignoresSafeArea(.keyboard, edges: .all)
+                    .toolbar { sideBarItems() }
+            }
+            .ignoresSafeArea(.keyboard, edges: .all)
+        } else {
+            content()
+        }
+    }
+}
+
+/// An entry's date and time above its number pad, which opens the date picker. A date ahead shows a glimmer.
+struct EntryDateToken: View {
+    let date: Date
+    var animateIcon = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if date > Date.now {
+                    Group {
+                        if #available(iOS 17.0, *) {
+                            Image(systemName: "rays")
+                                .symbolEffect(
+                                    .variableColor.iterative.dimInactiveLayers.nonReversing,
+                                    options: .repeating, value: animateIcon)
+                        } else {
+                            Image(systemName: "slowmo")
+                        }
+                    }
+                    .font(.app(.subheadline, weight: .semibold))
+                }
+
+                Text(text)
+                    .font(.app(.body, weight: .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundColor(Color.SubtitleText)
+            .padding(.vertical, 11)
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Date") + Text(", ") + Text(text))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var text: String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        if Calendar.current.isDateInToday(date) {
+            return String(format: NSLocalizedString("Today, %@", comment: ""), time)
+        }
+        return CachedFormatter.date(template: "EdMMM").string(from: date) + ", " + time
     }
 }
 

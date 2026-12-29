@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Usklađivanje salda";
 "Adjust Balance" = "Uskladi saldo";
-"Edit Adjustment" = "Uredi usklađivanje";
 "Current balance: %@" = "Trenutačni saldo: %@";
 "Adjustment: %@" = "Usklađivanje: %@";
-"Only updates the balance, never spending, income or budgets" = "Mijenja samo saldo, nikad troškove, prihode ni budžete";
 "No change, balance already matches" = "Nema promjene, saldo se već podudara";
 "Type the balance you see in your bank or wallet" = "Upišite saldo koji vidite u banci ili novčaniku";
 "Delete Adjustment?" = "Izbrisati usklađivanje?";

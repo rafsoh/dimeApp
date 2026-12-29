@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "残高調整";
 "Adjust Balance" = "残高を調整";
-"Edit Adjustment" = "調整を編集";
 "Current balance: %@" = "現在の残高：%@";
 "Adjustment: %@" = "調整額：%@";
-"Only updates the balance, never spending, income or budgets" = "残高だけを更新し、支出・収入・予算には含まれません";
 "No change, balance already matches" = "変更なし、残高はすでに一致しています";
 "Type the balance you see in your bank or wallet" = "銀行や財布で確認した残高を入力してください";
 "Delete Adjustment?" = "調整を削除しますか？";

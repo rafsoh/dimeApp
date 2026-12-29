@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "余额调整";
 "Adjust Balance" = "调整余额";
-"Edit Adjustment" = "编辑调整";
 "Current balance: %@" = "当前余额：%@";
 "Adjustment: %@" = "调整：%@";
-"Only updates the balance, never spending, income or budgets" = "仅更新余额，不计入支出、收入或预算";
 "No change, balance already matches" = "无变化，余额已一致";
 "Type the balance you see in your bank or wallet" = "输入你在银行或钱包里看到的余额";
 "Delete Adjustment?" = "删除调整？";

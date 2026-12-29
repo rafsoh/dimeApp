@@ -1181,10 +1181,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "બેલેન્સ ગોઠવણ";
 "Adjust Balance" = "બેલેન્સ ગોઠવો";
-"Edit Adjustment" = "ગોઠવણ સંપાદિત કરો";
 "Current balance: %@" = "હાલનું બેલેન્સ: %@";
 "Adjustment: %@" = "ગોઠવણ: %@";
-"Only updates the balance, never spending, income or budgets" = "ફક્ત બેલેન્સ અપડેટ કરે છે, ક્યારેય ખર્ચ, આવક કે બજેટમાં ગણાતું નથી";
 "No change, balance already matches" = "કોઈ ફેરફાર નથી, બેલેન્સ પહેલેથી મેળ ખાય છે";
 "Type the balance you see in your bank or wallet" = "તમારી બેંક અથવા વૉલેટમાં દેખાતું બેલેન્સ લખો";
 "Delete Adjustment?" = "ગોઠવણ કાઢી નાખવી છે?";

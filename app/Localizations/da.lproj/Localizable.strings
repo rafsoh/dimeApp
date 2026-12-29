@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Saldojustering";
 "Adjust Balance" = "Justér saldo";
-"Edit Adjustment" = "Rediger justering";
 "Current balance: %@" = "Nuværende saldo: %@";
 "Adjustment: %@" = "Justering: %@";
-"Only updates the balance, never spending, income or budgets" = "Opdaterer kun saldoen, aldrig forbrug, indtægt eller budgetter";
 "No change, balance already matches" = "Ingen ændring, saldoen passer allerede";
 "Type the balance you see in your bank or wallet" = "Indtast den saldo, du ser i din bank eller pung";
 "Delete Adjustment?" = "Slet justering?";

@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Pelarasan baki";
 "Adjust Balance" = "Laraskan Baki";
-"Edit Adjustment" = "Edit Pelarasan";
 "Current balance: %@" = "Baki semasa: %@";
 "Adjustment: %@" = "Pelarasan: %@";
-"Only updates the balance, never spending, income or budgets" = "Hanya mengemas kini baki, tidak sekali-kali dikira sebagai perbelanjaan, pendapatan atau belanjawan";
 "No change, balance already matches" = "Tiada perubahan, baki sudah sepadan";
 "Type the balance you see in your bank or wallet" = "Taip baki yang anda lihat di bank atau dompet anda";
 "Delete Adjustment?" = "Padam Pelarasan?";

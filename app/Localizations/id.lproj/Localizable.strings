@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Penyesuaian saldo";
 "Adjust Balance" = "Sesuaikan Saldo";
-"Edit Adjustment" = "Edit Penyesuaian";
 "Current balance: %@" = "Saldo saat ini: %@";
 "Adjustment: %@" = "Penyesuaian: %@";
-"Only updates the balance, never spending, income or budgets" = "Hanya memperbarui saldo, tidak pernah dihitung sebagai pengeluaran, pemasukan, atau anggaran";
 "No change, balance already matches" = "Tidak ada perubahan, saldo sudah cocok";
 "Type the balance you see in your bank or wallet" = "Ketik saldo yang Anda lihat di bank atau dompet Anda";
 "Delete Adjustment?" = "Hapus Penyesuaian?";

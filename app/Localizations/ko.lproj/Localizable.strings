@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "잔액 조정";
 "Adjust Balance" = "잔액 조정";
-"Edit Adjustment" = "조정 편집";
 "Current balance: %@" = "현재 잔액: %@";
 "Adjustment: %@" = "조정 금액: %@";
-"Only updates the balance, never spending, income or budgets" = "잔액만 업데이트하며 지출, 수입, 예산에는 포함되지 않습니다";
 "No change, balance already matches" = "변경 없음, 잔액이 이미 일치합니다";
 "Type the balance you see in your bank or wallet" = "은행이나 지갑에서 보이는 잔액을 입력하세요";
 "Delete Adjustment?" = "조정을 삭제하시겠습니까?";

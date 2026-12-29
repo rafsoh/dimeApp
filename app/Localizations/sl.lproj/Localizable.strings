@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Uskladitev stanja";
 "Adjust Balance" = "Uskladi stanje";
-"Edit Adjustment" = "Uredi uskladitev";
 "Current balance: %@" = "Trenutno stanje: %@";
 "Adjustment: %@" = "Uskladitev: %@";
-"Only updates the balance, never spending, income or budgets" = "Spremeni le stanje, nikoli porabe, prihodkov ali proračunov";
 "No change, balance already matches" = "Brez spremembe, stanje se že ujema";
 "Type the balance you see in your bank or wallet" = "Vnesite stanje, ki ga vidite v banki ali denarnici";
 "Delete Adjustment?" = "Želite izbrisati uskladitev?";
