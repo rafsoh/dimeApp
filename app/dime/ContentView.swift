@@ -100,27 +100,55 @@ struct ContentView: View {
         #endif
     }
 
+    /// Set on a fresh install to the currency it started with, until iCloud's copy of the main currency arrives.
+    private static let awaitingICloudCurrencyKey = "currencyAwaitingICloud"
+
     /// Takes the main currency from iCloud key-value storage, or stores `fallback` there when it has none.
+    /// With no `fallback`, nothing is stored: a fresh install's copy of the store is often still empty, and
+    /// writing the region's currency there would replace the one the user's other devices already use.
     ///
     /// Reading it can wait on the system's sync daemon; at launch on the main thread, that ended in the
     /// watchdog killing the app (DIME-IOS-W). It's read on a background queue, and the currency changes on the
     /// main thread only if nobody picked one meanwhile, such as during onboarding.
-    private func adoptICloudCurrency(storingIfMissing fallback: String) {
+    private func adoptICloudCurrency(storingIfMissing fallback: String?) {
         let currencyBefore = currency
 
         DispatchQueue.global(qos: .userInitiated).async {
             let store = NSUbiquitousKeyValueStore.default
 
             guard let stored = store.string(forKey: "currency") else {
-                store.set(fallback, forKey: "currency")
+                if let fallback {
+                    store.set(fallback, forKey: "currency")
+                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: Self.awaitingICloudCurrencyKey)
+                }
                 return
             }
 
             DispatchQueue.main.async {
+                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: Self.awaitingICloudCurrencyKey)
                 guard currency == currencyBefore, stored != currency else { return }
                 currency = stored
                 dataController.refreshExchangeRates()
             }
+        }
+    }
+
+    /// Adopts iCloud's main currency when it arrives after a fresh install's first launch, unless the user
+    /// picked one in the meantime. Called on the queue that posted the change, so the read stays off the main thread.
+    private func adoptArrivingICloudCurrency(_ notification: Notification) {
+        let changed = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] ?? []
+        guard changed.contains("currency"),
+              let startedWith = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: Self.awaitingICloudCurrencyKey),
+              let stored = NSUbiquitousKeyValueStore.default.string(forKey: "currency")
+        else {
+            return
+        }
+
+        DispatchQueue.main.async {
+            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: Self.awaitingICloudCurrencyKey)
+            guard currency == startedWith, stored != currency else { return }
+            currency = stored
+            dataController.refreshExchangeRates()
         }
     }
 
@@ -240,7 +268,11 @@ struct ContentView: View {
                 if isUsingDemoData {
                     // Demo data sets its own currency, and must not reach iCloud's copy.
                 } else {
-                    adoptICloudCurrency(storingIfMissing: Locale.current.currencyCode ?? "USD")
+                    // Don't store the region's currency yet: iCloud's copy may not have arrived, and the user's
+                    // other devices would adopt it. It's adopted when it arrives, and the next launch stores
+                    // this device's currency if iCloud still has none.
+                    defaults.set(currency, forKey: Self.awaitingICloudCurrencyKey)
+                    adoptICloudCurrency(storingIfMissing: nil)
                 }
 
                 defaults.set(2, forKey: "numberEntryType")
@@ -331,6 +363,10 @@ struct ContentView: View {
         }
         .task(id: canPresentStartupIntro) {
             await presentStartupIntroIfReady()
+        }
+        // Only the default store posts this, so it isn't named here: naming it would create it on the main thread.
+        .onReceive(NotificationCenter.default.publisher(for: NSUbiquitousKeyValueStore.didChangeExternallyNotification)) { notification in
+            adoptArrivingICloudCurrency(notification)
         }
         .onReceive(NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)) { _ in
             MainCurrencyChangeManager.shared.resumeIfNeeded()
