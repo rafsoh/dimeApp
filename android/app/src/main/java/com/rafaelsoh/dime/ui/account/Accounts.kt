@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.account
 
+import androidx.annotation.DrawableRes
 import com.rafaelsoh.dime.ui.rememberTick
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -160,10 +161,12 @@ private val IconDrawables = mapOf(
     "chart.bar" to R.drawable.ic_account_chart_line_uptrend_xyaxis,
 )
 
+@DrawableRes internal fun accountIconDrawable(symbol: String) = IconDrawables[symbol] ?: R.drawable.ic_account_wallet_bifold
+
 /** iOS `AccountIconView`: a plain symbol in the colour of the text around it, never a coloured tile. */
 @Composable
 fun AccountIcon(symbol: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) =
-    Icon(painterResource(IconDrawables[symbol] ?: R.drawable.ic_account_wallet_bifold), null, tint = tint, modifier = modifier.size(size))
+    Icon(painterResource(accountIconDrawable(symbol)), null, tint = tint, modifier = modifier.size(size))
 
 /**
  * iOS `AccountIconGrid`: every account icon, six to a row, the picked one on a dark circle. The account editor

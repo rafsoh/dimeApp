@@ -4,6 +4,8 @@
     android:minHeight="146dp"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
+    android:description="@string/widget_quick_add_about"
+    android:previewImage="@drawable/widget_preview_quick_add"
     android:initialLayout="@layout/dime_widget"
     android:initialKeyguardLayout="@layout/dime_widget"
     android:resizeMode="horizontal|vertical"

@@ -9,5 +9,13 @@
     <string name="widget_new_expense">New Expense</string>
     <string name="widget_quick_add">Quick Add</string>
     <string name="widget_savings">Goal or Debt</string>
+    <string name="widget_recent_about">View your latest expenses.</string>
+    <string name="widget_insights_about">Analyse your expenditure breakdowns over various time periods.</string>
+    <string name="widget_budget_about">Monitor how you are sticking to your budgets.</string>
+    <string name="widget_lock_budget_about">What’s left of a budget, in one row.</string>
+    <string name="widget_overall_about">Monitor how you are sticking to your overall budgets.</string>
+    <string name="widget_new_expense_about">A convenient button to log new purchases.</string>
+    <string name="widget_quick_add_about">Log your templates with one tap, without opening Dime.</string>
+    <string name="widget_savings_about">See how a goal or debt is going.</string>
     <string name="shortcut_search">Search</string>
 </resources>

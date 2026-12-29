@@ -282,6 +282,7 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 | 2026-11-30 | Screenshot tests on the JVM (Robolectric and Roborazzi) | No emulator in the cloud sandbox; also gives CI visual artifacts |
 | 2026-12-02 | Account icons are Material Symbols Rounded (weight 500, Apache 2.0), one per iOS SF Symbol, stored under the iOS names | SF Symbols can't ship; one consistent set beats hand-drawn stand-ins, and backups keep iOS's names |
 | 2026-12-11 | Native RemoteViews widgets and a Quick Settings tile | Android launchers host resizable AppWidgets. Keyguard hosts can offer compact variants where the platform supports them. |
+| 2026-12-29 | Widgets are drawn as pictures under tap targets, not built from Android views | Views in a launcher can't use Allo, measure text or place rows by size. The drawing carries a description for TalkBack |
 | 2026-12-11 | Goal and debt reminders use local monthly alarms and notification permission | Android delivers inexact alarms when the device allows, with separate settings per goal and debt. |
 | 2026-12-02 | Every page sheet is `DimePageSheet`: it stops 10 dp under the status bar like iOS's large sheets, and `expandable` opens it at half height (iOS `[.medium, .large]`) | Raw `ModalBottomSheet`s with zeroed insets ran under the status bar |
 
@@ -292,6 +293,12 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - Sentry on Android: yes or no?
 
 ## Progress log
+
+- 2026-12-29: Widgets redrawn to match iOS (`integration/WidgetRenderer.kt`). Each is one drawing (`WidgetPen.kt`) at the exact
+  size its launcher gives, with tap targets laid over it: launchers don't load an app's fonts in widgets, and the old
+  layouts sized themselves for a phone on its side. `WidgetScreenshotTest` draws them as a launcher would, and writes the
+  widget picker's previews (`res/drawable-xxhdpi` and `-night-xxhdpi`) to `build/screenshots/widget-previews`; copy
+  them over when a widget's look changes. The picker's names and descriptions are English only.
 
 - 2026-12-29: Fixes from the first run on a phone. Pages read the clock as they're worked out, never before
   (`ui/Live.kt`): against an earlier reading, an entry just saved counts as still to come. `SettingsStore.all` is one
