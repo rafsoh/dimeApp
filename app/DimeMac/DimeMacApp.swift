@@ -1,0 +1,103 @@
+//
+//  DimeMacApp.swift
+//  DimeMac
+//
+//  The native Mac app: the main window, Settings, the menu bar quick add, and the store check window for
+//  troubleshooting sync. It opens the same store as the iPhone app through DataController.
+//
+
+import SwiftUI
+
+@main
+struct DimeMacApp: App {
+    @StateObject private var dataController: DataController
+    @StateObject private var model: MacModel
+    @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
+    @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
+
+    init() {
+        // A Mac has no "protected data" lock like an iPhone's: files are readable whenever the user is signed in.
+        DataController.isProtectedDataAvailable = { true }
+        MacDemo.prepareDefaults()
+        let data = DataController.shared
+        _dataController = StateObject(wrappedValue: data)
+        _model = StateObject(wrappedValue: MacModel(data: data))
+    }
+
+    private var scheme: ColorScheme? {
+        switch colourScheme {
+        case 1: return .light
+        case 2: return .dark
+        default: return nil
+        }
+    }
+
+    /// The menu bar panel ignores `preferredColorScheme`, so Dime's light or dark
+    /// choice is set app-wide; 0 follows the system.
+    private func applyAppearance() {
+        switch colourScheme {
+        case 1: NSApp.appearance = NSAppearance(named: .aqua)
+        case 2: NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: NSApp.appearance = nil
+        }
+    }
+
+    var body: some Scene {
+        // A WindowGroup, not a Window: macOS reopens it on launch and from the Dock even when it was closed
+        // last time, which a single Window scene didn't (the window sometimes never appeared). New Window is
+        // removed from the File menu, so in practice there's one.
+        WindowGroup("Dime", id: "main") {
+            RootView()
+                .environment(\.managedObjectContext, dataController.container.viewContext)
+                .environmentObject(dataController)
+                .environmentObject(model)
+                .frame(minWidth: 1000, minHeight: 540)
+                .preferredColorScheme(scheme)
+                .focusEffectDisabled()
+                .onAppear { applyAppearance() }
+                .onChange(of: colourScheme) { applyAppearance() }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 1280, height: 800)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("New Transaction") { model.editor = EditorRequest() }.keyboardShortcut("n", modifiers: .command)
+                Button("New Income") { model.editor = EditorRequest(income: true) }.keyboardShortcut("n", modifiers: [.command, .shift])
+                Button("New Transfer") { model.editor = EditorRequest(transfer: true) }.keyboardShortcut("t", modifiers: [.command, .shift])
+            }
+            CommandGroup(after: .sidebar) {
+                Button(model.showsInspector ? "Hide Details" : "Show Details") { model.showsInspector.toggle() }
+                    .keyboardShortcut("i", modifiers: [.command, .option])
+            }
+        }
+
+        Settings {
+            SettingsView()
+                .environmentObject(dataController)
+                .environmentObject(model)
+                .preferredColorScheme(scheme)
+        }
+
+        MenuBarExtra(isInserted: $showsMenuBar) {
+            QuickAddView()
+                .environmentObject(dataController)
+                .environmentObject(model)
+                .preferredColorScheme(scheme)
+                .focusEffectDisabled()
+                .onAppear { applyAppearance() }
+        } label: {
+            MenuBarLabel()
+                .environmentObject(model)
+        }
+        .menuBarExtraStyle(.window)
+
+        Window("Store Check", id: "store-check") {
+            StoreCheckView()
+                .environment(\.managedObjectContext, dataController.container.viewContext)
+                .environmentObject(dataController)
+                .frame(minWidth: 520, minHeight: 420)
+        }
+        .windowResizability(.contentMinSize)
+    }
+}
