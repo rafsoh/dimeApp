@@ -29,10 +29,12 @@ struct ContentView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
 
-    /// Onboarding stands in for the home screen rather than covering it. A cover asked for the
-    /// moment this view first appears can be dropped, and then onboarding came only after the first expense.
+    /// Onboarding stands in for the home screen rather than covering it: iOS drops a cover asked for while an alert,
+    /// such as the one about paused iCloud Sync, is on screen.
     @State private var showIntro = Onboarding.showsAtLaunch
     @State private var preparedStartup = false
+    /// Onboarding is done, and the first log opens once the sync notice is closed.
+    @State private var logsFirstAfterSyncNotice = false
     @State private var checkedStartupIntros = false
     @State private var startupIntro: StartupIntro?
 
@@ -184,7 +186,7 @@ struct ContentView: View {
             )
         }
         .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
-        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager))
+        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager, holdsSyncNotice: !preparedStartup || showIntro))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
@@ -334,6 +336,11 @@ struct ContentView: View {
             MainCurrencyChangeManager.shared.resumeIfNeeded()
             Onboarding.removeRepeatedStartingCategories()
         }
+        .onChange(of: dataController.syncPausedNotice == nil) { isClosed in
+            guard isClosed, logsFirstAfterSyncNotice else { return }
+            logsFirstAfterSyncNotice = false
+            openFirstLog()
+        }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .background {
                 FirstLogTip.shared.appWentToBackground()
@@ -378,6 +385,15 @@ struct ContentView: View {
         }
 
         guard !hasLink else { return }
+        // The notice was held during onboarding and shows now. Only one of the two can be on screen.
+        if dataController.syncPausedNotice != nil {
+            logsFirstAfterSyncNotice = true
+        } else {
+            openFirstLog()
+        }
+    }
+
+    private func openFirstLog() {
         // Once the home screen is in place: a sheet asked for as it appears can be dropped.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             NotificationCenter.default.post(name: Onboarding.logFirstTransaction, object: nil)
@@ -435,12 +451,14 @@ struct ContentView: View {
 private struct DataSafetyAlerts: ViewModifier {
     @ObservedObject var dataController: DataController
     @ObservedObject var backupManager: BackupManager
+    /// The sync notice waits for the welcome flow, so a new user isn't met by an alert.
+    let holdsSyncNotice: Bool
     @Environment(\.openURL) private var openURL
 
     func body(content: Content) -> some View {
         content
             .background(
-                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
+                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil && !holdsSyncNotice ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
                     switch notice.reason {
                     case .noAccount:
                         return Alert(
