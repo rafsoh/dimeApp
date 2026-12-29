@@ -14,7 +14,7 @@ struct InsightsPage: View {
     @EnvironmentObject private var model: MacModel
 
     @State private var chosenSide: InsightsSide = .spent
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     @State private var opened: String?
     @State private var cursor: String?
     @State private var sort = CategorySort()

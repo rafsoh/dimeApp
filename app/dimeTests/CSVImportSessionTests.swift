@@ -48,6 +48,23 @@ final class CSVImportSessionTests: XCTestCase {
         return session
     }
 
+    func testAnImportThatCouldNotBeSavedLeavesNothingBehind() throws {
+        // One account already there, so the rows also link to something that stays.
+        let card = data.addAccount(named: "Session card")
+        card.currencyCode = "USD"
+        try context.save()
+        let start = try everything()
+
+        XCTAssertNil(try session().run(in: data, colours: ["#279AF4", "#EC7A58"], save: { _ in false }))
+        XCTAssertEqual(try everything(), start)
+        XCTAssertEqual((card.transactions as? Set<Transaction>)?.count ?? 0, 0)
+        XCTAssertFalse(context.hasChanges)
+
+        // Trying again then adds each row once.
+        XCTAssertEqual(try session().run(in: data, colours: ["#279AF4", "#EC7A58"]), 4)
+        XCTAssertEqual((card.transactions as? Set<Transaction>)?.count, 3)
+    }
+
     func testAddsRowsCategoriesAccountsAndTransfers() throws {
         XCTAssertEqual(try session().run(in: data, colours: ["#279AF4", "#EC7A58"]), 4)
 

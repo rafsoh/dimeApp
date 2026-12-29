@@ -31,6 +31,8 @@ final class TransactionForm: ObservableObject {
         var toAccountKey = AccountChoice.main.key
         var date = Date()
         var repeatType = 0
+        /// 2 for every other day, week or month.
+        var repeatEvery = 1
     }
 
     @Published var draft = Draft() {
@@ -68,6 +70,7 @@ final class TransactionForm: ObservableObject {
             start.accountKey = editing.accountChoice.key
             start.date = editing.wrappedDate
             start.repeatType = Int(editing.recurringType)
+            start.repeatEvery = max(1, Int(editing.recurringCoefficient))
         }
         original = start
         draft = start
@@ -184,9 +187,10 @@ final class TransactionForm: ObservableObject {
         if draft.accountKey != original.accountKey { editing.account = model.choice(forKey: draft.accountKey).account }
         if draft.date != original.date { data.setDate(draft.date, on: editing) }
         // As on the iPhone: a repeat set here schedules the next ones, and Never stops it.
-        if draft.repeatType != original.repeatType || draft.date != original.date {
+        let changesRepeat = draft.repeatType != original.repeatType || draft.repeatEvery != original.repeatEvery
+        if changesRepeat || draft.date != original.date {
             editing.recurringType = Int16(draft.repeatType)
-            if editing.recurringCoefficient < 1 { editing.recurringCoefficient = 1 }
+            if changesRepeat || editing.recurringCoefficient < 1 { editing.recurringCoefficient = Int16(draft.repeatEvery) }
             if draft.repeatType > 0 {
                 editing.onceRecurring = true
                 _ = data.updateRecurringTransaction(transaction: editing) { inserted.append($0) }
@@ -207,7 +211,7 @@ final class TransactionForm: ObservableObject {
         if draft.kind == .transfer {
             let legs = data.saveTransfer(from: account, to: model.choice(forKey: draft.toAccountKey), amount: amount,
                                          currencyCode: currency, date: draft.date, note: draft.name,
-                                         repeatType: draft.repeatType, repeatCoefficient: 1) { repeats.append($0) }
+                                         repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery) { repeats.append($0) }
             data.save()
             // Deleting one leg takes the other with it.
             model.added([legs.outgoing] + repeats.filter { !$0.income }, undoManager: undoManager, actionName: "New Transfer")
@@ -215,7 +219,7 @@ final class TransactionForm: ObservableObject {
             let isIncome = draft.kind == .income
             let transaction = data.newTransaction(note: draft.name, category: category, income: isIncome, amount: amount,
                                                   currencyCode: currency, account: account.account, date: draft.date,
-                                                  repeatType: draft.repeatType, repeatCoefficient: 1, delay: false) { repeats.append($0) }
+                                                  repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, delay: false) { repeats.append($0) }
             model.select(transaction.objectID)
             model.added([transaction] + repeats, undoManager: undoManager, actionName: isIncome ? "New Income" : "New Expense")
         }

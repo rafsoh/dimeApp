@@ -28,8 +28,7 @@ enum DMFloating {
     /// What menus measure their items with: body text at the person's Text size.
     static var font: NSFont {
         let size = DMText.body.size * DMScale.clamped(dimeDefaults?.object(forKey: DMScale.key) as? Double ?? 1)
-        let plain = NSFont.systemFont(ofSize: size, weight: .medium)
-        return plain.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? plain
+        return AppFont.current.nsFont(size: size, weight: .medium)
     }
     static let fadeIn = 0.1
     static let fadeOut = 0.08
@@ -53,7 +52,7 @@ private struct FloatingSurface<Content: View>: View {
 
     var body: some View {
         content
-            .fontDesign(.rounded)
+            .dmFontDesign()
             .environment(\.dmOnCard, true)
             .background(DMFloating.surface)
             .clipShape(RoundedRectangle(cornerRadius: DMFloating.radius, style: .continuous))
@@ -116,7 +115,7 @@ final class FloatingPanel {
         let hosting = NSHostingView(rootView: FloatingSurface(content: content) { [weak self] in self?.place(size: $0) })
         hosting.sizingOptions = []
         window.contentView = hosting
-        let measured = NSHostingView(rootView: content.fontDesign(.rounded).fixedSize()).fittingSize
+        let measured = NSHostingView(rootView: content.dmFontDesign().fixedSize()).fittingSize
         place(size: measured, choosingSide: true)
 
         parent.addChildWindow(window, ordered: .above)

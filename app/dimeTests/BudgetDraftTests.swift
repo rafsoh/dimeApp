@@ -141,12 +141,53 @@ final class BudgetDraftTests: XCTestCase {
     }
 
     func testEditingKeepsTheAccountsABudgetCounts() throws {
+        // With no other account, Main alone is every account, and is saved as that.
+        created.append(dataController.addAccount(named: "Draft Other"))
         let budget = try dataController.saveBudget(draft(.overall, amount: 500), editing: nil).get()
         budget.accountScope = AccountChoice.main.key
         let stored = budget.accountScope
 
-        _ = try dataController.saveBudget(draft(.overall, amount: 700), editing: budget).get()
+        var edited = BudgetDraft(editing: budget, firstWeekday: 1)
+        edited.amount = 700
+        _ = try dataController.saveBudget(edited, editing: budget).get()
+        XCTAssertEqual(budget.amount, 700)
         XCTAssertEqual(budget.accountScope, stored)
+    }
+
+    func testChoosingAccounts() throws {
+        let card = dataController.addAccount(named: "Draft Card")
+        created.append(card)
+        let cardOnly = AccountScope([.account(card)])
+        let before = snapshot()
+
+        var typed = draft(.overall, amount: 500)
+        typed.rollover = true
+        typed.accounts = cardOnly
+        let budget = try dataController.saveBudget(typed, editing: nil).get()
+        XCTAssertEqual(budget.countedAccounts, cardOnly)
+        XCTAssertEqual(BudgetDraft(editing: budget, firstWeekday: 1).accounts, cardOnly)
+
+        // Other accounts restart rollover, as another category does.
+        XCTAssertEqual(dataController.rolloverChange(saving: typed, over: budget), .unchanged)
+        typed.accounts = .all
+        XCTAssertEqual(dataController.rolloverChange(saving: typed, over: budget), .reset)
+
+        // Every account picked is all of them, so one added later counts too.
+        typed.accounts = AccountScope(dataController.budgetAccountChoices)
+        _ = try dataController.saveBudget(typed, editing: budget).get()
+        XCTAssertTrue(budget.countedAccounts.isAll)
+        XCTAssertEqual(snapshot(), before)
+    }
+
+    func testADeletedAccountLeavesTheBudget() throws {
+        let card = dataController.addAccount(named: "Draft Gone")
+        created.append(card)
+        var typed = draft(.overall, amount: 500)
+        typed.accounts = AccountScope([.account(card)])
+        let budget = try dataController.saveBudget(typed, editing: nil).get()
+
+        dataController.deleteAccount(card, fate: .move(to: .main))
+        XCTAssertTrue(BudgetDraft(editing: budget, firstWeekday: 1).accounts.isAll)
     }
 
     // MARK: - Helpers

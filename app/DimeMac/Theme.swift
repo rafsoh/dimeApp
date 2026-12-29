@@ -76,7 +76,7 @@ enum DM {
 
 // MARK: - Type
 
-/// The six text sizes. SF Pro Rounded with equal-width digits, as on the iPhone.
+/// The six text sizes, in the font chosen in Settings with equal-width digits where it has them.
 enum DMText {
     /// One amount per page at most.
     case display
@@ -133,14 +133,15 @@ private struct DMTextModifier: ViewModifier {
     let style: DMText
     let weight: Font.Weight?
     @AppStorage(DMScale.key, store: dimeDefaults) private var scale = 1.0
+    @AppStorage(AppFont.storageKey, store: dimeDefaults) private var storedFont = 0
 
     func body(content: Content) -> some View {
         let scale = DMScale.clamped(scale)
+        let font = AppFont(rawValue: storedFont) ?? .sfProRounded
         content
-            .font(.system(size: style.size * scale, weight: weight ?? style.weight, design: .rounded))
+            .font(font.font(size: style.size * scale, weight: weight ?? style.weight))
             .monospacedDigit()
-            // SF Pro's own line is about 1.19 times its size.
-            .lineSpacing(max(0, style.lineHeight - style.size * 1.19) * scale)
+            .lineSpacing(max(0, style.lineHeight - style.size * font.lineRatio) * scale)
     }
 }
 
@@ -314,7 +315,7 @@ struct MoneyText: View {
         if let style {
             text.dmText(style, weight)
         } else {
-            text.font(.system(size: size, weight: weight)).monospacedDigit()
+            text.dmFont(size: size, weight: weight).monospacedDigit()
         }
     }
 

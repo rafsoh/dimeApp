@@ -239,7 +239,7 @@ private struct PanelCell: View {
     var body: some View {
         Button(action: action) {
             Text(verbatim: title)
-                .font(.system(size: 13, weight: isCurrent ? .semibold : .regular))
+                .dmFont(size: 13, weight: isCurrent ? .semibold : .regular)
                 .foregroundStyle(isOn ? DM.inkReversed : DM.ink)
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)

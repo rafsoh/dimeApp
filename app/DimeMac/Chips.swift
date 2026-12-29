@@ -133,25 +133,74 @@ struct DateChip: View {
 
 struct RepeatChip: View {
     @Binding var type: Int
-    /// "Every 2 weeks", for one set up on an iPhone, while it's unchanged.
-    var custom: String?
+    @Binding var every: Int
+    @State private var showsInterval = false
 
-    static func name(_ type: Int) -> String {
-        switch type {
-        case 1: return String(localized: "Daily")
-        case 2: return String(localized: "Weekly")
-        case 3: return String(localized: "Monthly")
+    static func name(_ type: Int, every: Int = 1) -> String {
+        switch (type, every > 1) {
+        case (1, false): return String(localized: "Daily")
+        case (2, false): return String(localized: "Weekly")
+        case (3, false): return String(localized: "Monthly")
+        case (1, true): return String(localized: "Every \(every) days")
+        case (2, true): return String(localized: "Every \(every) weeks")
+        case (3, true): return String(localized: "Every \(every) months")
         default: return String(localized: "Never")
         }
     }
 
     var body: some View {
-        MenuChip(label: String(localized: "Repeat"), title: type == 0 ? String(localized: "Repeat") : custom ?? Self.name(type),
-                 value: custom ?? Self.name(type), isSet: type != 0) {
-            (0 ... 3).map { value in MenuEntry(title: Self.name(value), isOn: value == type && (custom == nil || value == 0)) { type = value } }
+        let isCustom = type != 0 && every > 1
+        MenuChip(label: String(localized: "Repeat"), title: type == 0 ? String(localized: "Repeat") : Self.name(type, every: every),
+                 value: Self.name(type, every: every), isSet: type != 0) {
+            (0 ... 3).map { value in
+                MenuEntry(title: Self.name(value), isOn: value == type && !isCustom) {
+                    type = value
+                    every = 1
+                }
+            } + [
+                .separator,
+                // Once the menu has gone, or it would take the panel with it.
+                MenuEntry(title: String(localized: "Custom Interval…"), isOn: isCustom) { DispatchQueue.main.async { showsInterval = true } },
+            ]
         } icon: {
             DimeIcon("repeat", size: 16)
         }
+        .floatingPanel(isPresented: $showsInterval) {
+            RepeatIntervalPanel(type: isCustom ? type : 2, every: isCustom ? every : 2) { newType, newEvery in
+                type = newType
+                every = newEvery
+                showsInterval = false
+            }
+        }
+    }
+}
+
+/// Every 2 to 30 days, weeks or months, the iPhone's range. Nothing changes until Set.
+private struct RepeatIntervalPanel: View {
+    @State var type: Int
+    @State var every: Int
+    let onSet: (Int, Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 4) {
+                Text("Repeats every").dmText(.body).foregroundStyle(DM.ink)
+                Spacer(minLength: 12)
+                IconButton(symbol: "minus", help: String(localized: "Decrease interval")) { every -= 1 }
+                    .disabled(every <= 2)
+                Text(verbatim: String(every)).dmText(.body, .medium).monospacedDigit().foregroundStyle(DM.ink)
+                    .frame(width: 28)
+                    .accessibilityLabel(Text(verbatim: RepeatChip.name(type, every: every)))
+                IconButton(symbol: "plus", help: String(localized: "Increase interval")) { every += 1 }
+                    .disabled(every >= 30)
+            }
+            Segmented(options: [(1, "Days"), (2, "Weeks"), (3, "Months")], selection: $type, fills: true)
+            Button { onSet(type, every) } label: { Text("Set").frame(maxWidth: .infinity) }
+                .buttonStyle(PrimaryButtonStyle())
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(12)
+        .frame(width: 260)
     }
 }
 

@@ -13,8 +13,8 @@ struct MonthStartRow: View {
     @AppStorage("firstDayOfMonth", store: dimeDefaults) private var startDay = 1
 
     var body: some View {
-        SettingsRow(title: String(localized: "Month starts on"), detail: String(localized: "On this Mac. Set the same day on your iPhone to see the same months.")) {
-            MenuField(options: Self.options, selection: Binding(get: { Self.shown(startDay) }, set: { startDay = $0 }))
+        SettingsRow(title: String(localized: "Month starts on"), detail: String(localized: "The same on every device that syncs with iCloud.")) {
+            MenuField(options: Self.options, selection: Binding(get: { Self.shown(startDay) }, set: { PeriodStarts.choose($0, for: .month) }))
                 .fixedSize()
                 .accessibilityIdentifier("monthStart")
         }

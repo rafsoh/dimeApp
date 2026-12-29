@@ -496,8 +496,8 @@ private struct WelcomeStep: View {
     /// The widest line of the title, or of the detail once wrapped to at most 200 pt, so three fit the narrowest window.
     private static func columnWidth(title: String, detail: String) -> CGFloat {
         let maximum: CGFloat = 200
-        let titleFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
-        let detailFont = NSFont.systemFont(ofSize: 12.5)
+        let titleFont = AppFont.current.nsFont(size: 13.5, weight: .semibold)
+        let detailFont = AppFont.current.nsFont(size: 12.5, weight: .regular)
         func width(_ text: String, _ font: NSFont) -> CGFloat {
             NSAttributedString(string: text, attributes: [.font: font])
                 .boundingRect(with: NSSize(width: maximum, height: .greatestFiniteMagnitude),

@@ -161,7 +161,7 @@ extension MacModel {
 /// What came in and went out in the rows shown, and the filters that are on.
 private struct LogTotals: View {
     let transactions: [Transaction]
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     @EnvironmentObject private var model: MacModel
 
     var body: some View {
@@ -849,19 +849,7 @@ private struct OpenTransactionRow: View {
 
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
-        RepeatChip(type: $form.draft.repeatType, custom: customRepeat)
-    }
-
-    /// "Every 2 weeks", set on an iPhone.
-    private var customRepeat: String? {
-        let every = Int(transaction.recurringCoefficient)
-        guard every > 1, form.draft.repeatType == form.original.repeatType else { return nil }
-        switch form.draft.repeatType {
-        case 1: return String(localized: "Every \(every) days")
-        case 2: return String(localized: "Every \(every) weeks")
-        case 3: return String(localized: "Every \(every) months")
-        default: return nil
-        }
+        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery)
     }
 
     @ViewBuilder private var conversion: some View {

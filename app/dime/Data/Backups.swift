@@ -719,8 +719,7 @@ final class BackupManager: ObservableObject {
     /// Off on the Mac: deletions are only counted on the device that made them, so entries deleted on an iPhone can
     /// look missing here, and an accepted offer would bring them back on every device.
     var offersRestores = true
-    /// On for the Mac: a restore also waits until sync has brought everything in, see `RestoreReadiness`. The iPhone
-    /// still goes by the shared gate alone.
+    /// On for the Mac: a restore also waits until sync has brought everything in, see `RestoreReadiness`.
     var requiresFinishedSync = false
     /// The last automatic backup was skipped because the store holds far less than the newest backup.
     @Published private(set) var isAutomaticBackupPaused = false

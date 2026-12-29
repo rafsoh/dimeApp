@@ -198,8 +198,8 @@ struct SteadyText: View {
     private var label: Text { verbatim ? Text(verbatim: text) : Text(LocalizedStringKey(text)) }
 
     var body: some View {
-        label.font(.system(size: size, weight: selectedWeight, design: .rounded)).hidden()
-            .overlay { label.font(.system(size: size, weight: isSelected ? selectedWeight : weight, design: .rounded)) }
+        label.dmFont(size: size, weight: selectedWeight).hidden()
+            .overlay { label.dmFont(size: size, weight: isSelected ? selectedWeight : weight) }
             .lineLimit(1)
     }
 }

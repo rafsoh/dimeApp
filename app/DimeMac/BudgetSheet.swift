@@ -35,6 +35,7 @@ struct BudgetSheet: View {
     @State private var notice: Notice?
     @State private var confirmsDelete = false
     @State private var problem: String?
+    @State private var addsAccount = false
 
     private struct Notice: Identifiable {
         let id = UUID()
@@ -69,6 +70,7 @@ struct BudgetSheet: View {
                 }
                 // Always there, so the sheet doesn't change height as the period changes.
                 row("Starts") { startField }
+                row("Counts") { BudgetAccountsField(scope: $draft.accounts) { addsAccount = true } }
                 row("Rollover") {
                     HStack(spacing: 8) {
                         Text("Carry what’s left into the next \(periodNoun)")
@@ -117,6 +119,14 @@ struct BudgetSheet: View {
             Button("Cancel", role: .cancel) {}
         } message: { notice in
             Text(notice.message)
+        }
+        .sheet(isPresented: $addsAccount) {
+            NewAccountSheet(onAdd: { account in
+                // Every account counts the new one already.
+                if let keys = draft.accounts.keys { draft.accounts = AccountScope(keys: keys.union([account.key])) }
+            })
+            .environmentObject(data)
+            .environmentObject(model)
         }
         .confirmationDialog(deleteTitle, isPresented: $confirmsDelete) {
             Button("Delete Budget", role: .destructive, action: delete)
@@ -277,15 +287,15 @@ struct BudgetSheet: View {
         case .reset:
             guard hasCarry || !startedThisPeriod else { return nil }
             let typeChanged = budget.type != draft.type
+            let categoryChanged = (budget as? Budget).map { draft.target != $0.category.map { .category($0.objectID) } } ?? false
             let message: String
-            if hasCarry {
-                message = typeChanged
-                    ? String(localized: "Changing how often this budget repeats clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
-                    : String(localized: "Changing the category clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
-            } else {
-                message = typeChanged
-                    ? String(localized: "Changing how often this budget repeats restarts rollover from this period.")
-                    : String(localized: "Changing the category restarts rollover from this period.")
+            switch (hasCarry, typeChanged, categoryChanged) {
+            case (true, true, _): message = String(localized: "Changing how often this budget repeats clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
+            case (true, false, true): message = String(localized: "Changing the category clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
+            case (true, false, false): message = String(localized: "Changing which accounts count clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
+            case (false, true, _): message = String(localized: "Changing how often this budget repeats restarts rollover from this period.")
+            case (false, false, true): message = String(localized: "Changing the category restarts rollover from this period.")
+            case (false, false, false): message = String(localized: "Changing which accounts count restarts rollover from this period.")
             }
             return Notice(change: change, title: String(localized: "Reset rollover?"), message: message,
                           confirm: String(localized: "Save"), isDestructive: true)
@@ -305,6 +315,119 @@ struct BudgetSheet: View {
             return Notice(change: change, title: String(localized: "Apply from this period?"), message: first + second,
                           confirm: String(localized: "Save"), isDestructive: false)
         }
+    }
+}
+
+/// Which accounts a budget counts. The list stays open while accounts are picked; at least one always is.
+struct BudgetAccountsField: View {
+    @Binding var scope: AccountScope
+    let onCreate: () -> Void
+    @EnvironmentObject private var data: DataController
+    @State private var showsList = false
+
+    var body: some View {
+        let title = Self.title(scope, choices: data.budgetAccountChoices)
+        Button { showsList.toggle() } label: {
+            FieldBox(isFocused: showsList) {
+                Text(verbatim: title).foregroundStyle(DM.ink).lineLimit(1)
+                Spacer(minLength: 4)
+                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Accounts")
+        .accessibilityValue(title)
+        .accessibilityIdentifier("budgetAccounts")
+        .floatingPanel(isPresented: $showsList) {
+            BudgetAccountsList(scope: $scope, choices: data.budgetAccountChoices) {
+                showsList = false
+                onCreate()
+            }
+        }
+    }
+
+    /// "All Accounts", "Card", "Card + Cash" or "3 accounts", as on the iPhone.
+    static func title(_ scope: AccountScope, choices: [AccountChoice]) -> String {
+        let names = scope.isAll ? [] : choices.filter(scope.includes).map(\.name)
+        switch names.count {
+        case 0: return String(localized: "All Accounts")
+        case 1: return names[0]
+        case 2: return names[0] + " + " + names[1]
+        default: return String(localized: "\(names.count) accounts")
+        }
+    }
+}
+
+private struct BudgetAccountsList: View {
+    @Binding var scope: AccountScope
+    let choices: [AccountChoice]
+    let onCreate: () -> Void
+
+    /// The panel keeps the view it opened with, so what's picked while it's open is tracked here too.
+    @State private var picked: AccountScope?
+    private var current: AccountScope { picked ?? scope }
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 0) {
+                BudgetAccountRow(title: String(localized: "All Accounts"), symbol: nil, isOn: current.isAll) { pick(.all) }
+                Rectangle().fill(DM.line).frame(height: 1).padding(.vertical, 5)
+                ForEach(choices) { choice in
+                    BudgetAccountRow(title: choice.name, symbol: choice.symbol, isOn: !current.isAll && current.includes(choice)) { toggle(choice) }
+                }
+                Rectangle().fill(DM.line).frame(height: 1).padding(.vertical, 5)
+                BudgetAccountRow(title: String(localized: "New Account…"), symbol: nil, isOn: false, action: onCreate)
+            }
+            .padding(DMFloating.inset)
+        }
+        .frame(width: 260)
+        .frame(maxHeight: DMFloating.maximumHeight)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func toggle(_ choice: AccountChoice) {
+        var keys = current.keys ?? []
+        if keys.contains(choice.key) {
+            guard keys.count > 1 else { return }
+            keys.remove(choice.key)
+        } else {
+            keys.insert(choice.key)
+        }
+        pick(AccountScope(keys: keys))
+    }
+
+    private func pick(_ new: AccountScope) {
+        picked = new
+        scope = new
+    }
+}
+
+private struct BudgetAccountRow: View {
+    let title: String
+    let symbol: String?
+    let isOn: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+    @DMMetric private var height = DMFloating.rowHeight
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                DimeIcon("checkmark", size: 12).opacity(isOn ? 1 : 0).frame(width: 12).accessibilityHidden(true)
+                if let symbol { AccountSymbol(symbol: symbol) }
+                Text(verbatim: title).dmText(.body).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(DM.ink)
+            .padding(.horizontal, 6)
+            .frame(height: height)
+            .background(isHovered ? DMFloating.highlight : .clear, in: RoundedRectangle(cornerRadius: DMFloating.rowRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

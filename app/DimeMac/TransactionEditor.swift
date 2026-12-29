@@ -27,7 +27,7 @@ struct TransactionEditor: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var form = TransactionForm()
     @State private var creating: Creation?
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     /// "Added $4.50", after ⌘Return.
     @State private var added: String?
     @FocusState private var focus: Field?
@@ -172,7 +172,7 @@ struct TransactionEditor: View {
 
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
-        RepeatChip(type: $form.draft.repeatType)
+        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery)
     }
 
     private var hint: String {
