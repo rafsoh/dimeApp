@@ -169,17 +169,18 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
       observable if that's noticeable
 
 ### Phase 4: Insights tab (`ui/insights/`)
-Ported to today's iOS dashboard of cards (`InsightsSummaryBlock.swift` is dead code on iOS, so it wasn't ported).
-- [x] Header and the floating period stepper (week, month, year), as far back as the first transaction
-- [x] Spent card: total, Canvas bar chart, dashed average with its label, forecast, change against the last period
-- [x] Income and Net card with the cash flow chart; Top categories; Largest expenses; Recurring
-- [x] Selected bar and category sheets with their transactions (`domain/Insights.kt`, tested)
-- [x] Account filter (`insightsAccount`), "All Accounts" menu, "Spending by account" card
-- [x] Every iOS route in the detail sheet: bucket, category, all categories (ring), account, all accounts, largest,
-      cash flow (selectable), recurring; every card opens its sheet, as iOS's tappable cards
-- [ ] Stepper drag-to-scrub, the reveal animations (`animated` setting)
-- [ ] Ask the maintainer: iOS's year forecast multiplies the daily pace by the months to come, giving figures
-      like "↑ 25809%" early in a year. Ported faithfully for now
+Matches iOS main as of 2026-12-29 (`InsightsDashboard` in `InsightsView.swift`).
+- [x] Week, month, quarter and year periods with a stepper, and custom ranges (`domain/InsightsPeriod.kt`)
+- [x] Net worth, or one account's balance in its own currency, with its line (`domain/InsightsOverview.kt`)
+- [x] Pace card for a goal or debt (`domain/InsightsPace.kt`); goals and debts card
+- [x] Spent, Income and Transfers tiles, which pick what the chart and the cards below show (`insightsSide`)
+- [x] Bar charts by day, week, month or year, with a year's bars following the last-day-of-month setting
+- [x] Every sheet the iOS cards open. The cash flow sheet is gone: iOS only reaches it from a debug argument
+- [x] Two columns when Insights is given 700 dp or more
+- [ ] Stepper drag-to-scrub
+- [ ] Ask the maintainer: iOS's year forecast extends the daily pace over the months to come, which runs high early
+      in a year. Ported faithfully for now
+- [ ] Translate the new keys in `untranslatedOnIos` (iOS hasn't translated them either)
 
 ### Phase 5: Budget tab (`ui/budget/`)
 Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detail; `DonutSemicircle` is no longer used).
@@ -197,7 +198,6 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
       `LocalOrder` is)
 - [ ] Stepper scrubbing
 - [ ] Settings toggle for `budgetViewStyle` (the one-column layout is already read)
-- [ ] Use the shared `GlassStepperCapsule` in Insights (it has its own near-copy)
 
 ### Plan: Goals and debts
 - [x] Goals and debts in their own currency, converting or keeping the amounts when it changes; interest once a

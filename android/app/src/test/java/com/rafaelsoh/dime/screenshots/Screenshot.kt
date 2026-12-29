@@ -23,3 +23,15 @@ const val PHONE = "w393dp-h852dp-xxhdpi"
 /** A 10-inch tablet, on its side and upright. */
 const val TABLET = "w1280dp-h800dp-land-xhdpi"
 const val TABLET_UPRIGHT = "w800dp-h1280dp-port-xhdpi"
+
+/** The same width, tall enough for a page of cards without scrolling. */
+const val TALL_PHONE = "w393dp-h1900dp-xhdpi"
+
+/** A small phone, where long amounts run out of room first. */
+const val SMALL_PHONE = "w340dp-h1900dp-xhdpi"
+
+/** A 10-inch tablet on its side. */
+const val TALL_TABLET = "w1280dp-h1000dp-land-mdpi"
+
+/** A small tablet, or an unfolded phone, upright. */
+const val SMALL_TABLET = "w720dp-h1400dp-xhdpi"

@@ -138,9 +138,12 @@ internal fun DatePeriodMenu(
     selection: TimeFrame?,
     options: List<TimeFrame?>,
     onTimeFrame: (TimeFrame?) -> Unit,
-) {
+) = PeriodMenu(selection, options, { t(it?.name?.lowercase(Locale.ROOT) ?: "custom") }, onTimeFrame)
+
+/** The calendar button that picks a time frame from [options] (iOS `DatePeriodMenu`). */
+@Composable
+internal fun <T> PeriodMenu(selection: T, options: List<T>, label: (T) -> String, onSelect: (T) -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
-    fun label(frame: TimeFrame?) = t(frame?.name?.lowercase(Locale.ROOT) ?: "custom")
     Box {
         GlassIconButton(
             R.drawable.ic_sf_calendar,
@@ -154,7 +157,7 @@ internal fun DatePeriodMenu(
                 options.forEach { frame ->
                     GlassPopoverRow(label(frame), selected = frame == selection, onClick = {
                         menuOpen = false
-                        onTimeFrame(frame)
+                        onSelect(frame)
                     })
                 }
             }
