@@ -437,6 +437,31 @@ final class MacModel: ObservableObject {
         choice.currency(mainCurrency: mainCurrency)
     }
 
+    /// What an amount being entered is worth, as on the iPhone: "≈ $21.60" in the currency of the account it lands in
+    /// when that has its own, otherwise in the main currency. Nil when it's already in that currency.
+    func conversionPreview(_ amount: Double?, currencyCode: String, landingIn account: AccountChoice, on date: Date) -> String? {
+        let code = currencyCode.uppercased()
+        let landing = currency(of: account).uppercased()
+        let target = landing == code ? mainCurrency.uppercased() : landing
+        guard target != code else { return nil }
+        guard let converted = converter.converting(into: target).convert(amount ?? 0, from: code, on: date) else {
+            return String(localized: "No exchange rate yet")
+        }
+        return amount == nil ? nil : "≈ " + MoneyText.string(converted, currencyCode: target)
+    }
+
+    /// After saving something new: remembers its currency for next time, and gets its exchange rate.
+    func didUseCurrency(_ code: String, wasChosen: Bool, account: AccountChoice) {
+        if TransactionEditRules.recordsAsLastUsed(code, wasChosen: wasChosen, accountCurrency: currency(of: account), mainCurrency: mainCurrency) {
+            CurrencyPreferences.record(code, in: dimeDefaults)
+        }
+        refreshRatesIfForeign(code)
+    }
+
+    func refreshRatesIfForeign(_ code: String?) {
+        if !CurrencyPreferences.isSameCurrency(code, as: nil, mainCurrency: mainCurrency) { data.refreshExchangeRates() }
+    }
+
     /// Every account, goals and debts included, so a key from a goal or debt payment never falls back to Main.
     func choice(forKey key: String) -> AccountChoice {
         if let found = everydayChoices.first(where: { $0.key == key }) { return found }

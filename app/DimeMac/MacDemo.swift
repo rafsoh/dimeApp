@@ -34,6 +34,7 @@ enum MacDemo {
     static func prepareDefaults() {
         guard isRequested else { return }
         dimeDefaults?.set("USD", forKey: "currency")
+        dimeDefaults?.removeObject(forKey: CurrencyPreferences.recentCurrenciesKey)
         dimeDefaults?.set(1, forKey: "firstWeekday")
         dimeDefaults?.set(true, forKey: "showCents")
         if isStoreShots {

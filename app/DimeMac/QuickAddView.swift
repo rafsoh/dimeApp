@@ -42,16 +42,32 @@ struct QuickAddView: View {
     @State private var added: String?
     @FocusState private var amountFocused: Bool
 
+    @State private var chosenCurrency: String?
+
     private var amount: Double? {
-        guard let value = AmountInput.parse(amountText), value > 0 else { return nil }
-        return value
+        guard let typed = AmountInput.parse(amountText) else { return nil }
+        let value = TransactionEditRules.amount(typed: typed, currencyCode: currency)
+        return value > 0 ? value : nil
+    }
+
+    /// The one picked here, otherwise the account's own, otherwise the last used, as on the iPhone.
+    private var currency: String {
+        chosenCurrency ?? data.currencyForNewEntry(in: model.choice(forKey: accountKey))
+    }
+
+    private var currencyButton: some View {
+        CurrencySymbolButton(code: Binding(get: { currency }, set: { code in
+            chosenCurrency = code
+            amountFocused = true
+        }), suggested: [model.currency(of: model.choice(forKey: accountKey)), model.mainCurrency],
+        size: 30, colour: amountText.isEmpty ? DM.tertiary : DM.ink)
     }
 
     var body: some View {
         let _ = model.revision
         let categories = Array(data.getAllCategories(income: income).prefix(6))
         let today = model.transactions(in: Calendar.current.dateInterval(of: .day, for: .now) ?? DateInterval())
-        let currency = model.currency(of: model.choice(forKey: accountKey))
+        let currency = currency
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
@@ -62,14 +78,19 @@ struct QuickAddView: View {
                     .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(symbol(currency)).font(.system(size: 30, weight: .semibold)).foregroundStyle(amountText.isEmpty ? DM.tertiary : DM.ink)
+                if CurrencyLayout.of(currency).symbolLeads { currencyButton }
                 TextField("0", text: $amountText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 30, weight: .semibold))
                     .monospacedDigit()
                     .focused($amountFocused)
-                    .sanitizingAmount($amountText)
+                    .sanitizingAmount($amountText, currencyCode: currency)
+                    .fittingAmount($amountText, to: currency)
                     .onSubmit(add)
+                if !CurrencyLayout.of(currency).symbolLeads { currencyButton }
+                if let preview = model.conversionPreview(amount, currencyCode: currency, landingIn: model.choice(forKey: accountKey), on: .now) {
+                    Text(preview).font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit().lineLimit(1).fixedSize()
+                }
             }
             FlowChips(categories: categories, selection: $categoryID)
                 .onAppear {
@@ -118,21 +139,24 @@ struct QuickAddView: View {
         .frame(width: 340)
         .background(DM.background)
         .onAppear { amountFocused = true }
-    }
-
-    private func symbol(_ currency: String) -> String {
-        MoneyText.symbol(for: currency)
+        .onChange(of: currency) { _, code in
+            if code != model.mainCurrency.uppercased() { data.ensureLatestExchangeRates() }
+        }
     }
 
     private func add() {
         guard let amount else { return }
         let category = categoryID.flatMap { try? data.container.viewContext.existingObject(with: $0) as? Category }
         let choice = model.choice(forKey: accountKey)
+        let currency = currency
         _ = data.newTransaction(note: note, category: category, income: income, amount: amount,
-                                currencyCode: model.currency(of: choice), account: choice.account, date: .now,
+                                currencyCode: currency, account: choice.account, date: .now,
                                 repeatType: 0, repeatCoefficient: 1, delay: false)
         MacCurrency.publishIfUnset(data)
-        added = "Added \(MoneyText.string(amount, currencyCode: model.currency(of: choice)))"
+        model.didUseCurrency(currency, wasChosen: chosenCurrency != nil, account: choice)
+        // The next one starts in the last used currency, or its account's own.
+        chosenCurrency = nil
+        added = "Added \(MoneyText.string(amount, currencyCode: currency))"
         amountText = ""
         note = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { added = nil }

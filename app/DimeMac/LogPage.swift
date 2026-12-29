@@ -34,7 +34,8 @@ struct LogPage: View {
             PageHeader(title: "Log", subtitle: isSubtitleHidden ? "" : subtitle(count: count, net: net, withNet: true),
                        shortSubtitle: isSubtitleHidden ? "" : subtitle(count: count, net: net, withNet: false)) {
                 PeriodControl()
-                FilterMenu()
+                // The open search field needs its room when the sidebar is open in the smallest window.
+                if isSearchCollapsed || !model.isPageTiny { FilterMenu() }
                 // There's no room beside the list for the details in a narrow window; the View menu still has them.
                 if !model.isPageNarrow || model.inspectorVisible {
                     IconButton(symbol: "sidebar.right", help: model.inspectorVisible ? "Hide Details" : "Show Details", isOn: model.inspectorVisible) {

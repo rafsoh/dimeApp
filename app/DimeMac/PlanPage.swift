@@ -35,6 +35,7 @@ struct PlanPage: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .fixedSize()
                     .accessibilityIdentifier("newBudget")
                     .clickProbe("newBudget")
                 } else {
@@ -47,6 +48,7 @@ struct PlanPage: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .fixedSize()
                     .accessibilityIdentifier("newGoalOrDebt")
                 }
             }

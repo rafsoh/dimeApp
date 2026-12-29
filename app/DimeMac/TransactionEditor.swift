@@ -21,6 +21,9 @@ struct TransactionEditor: View {
 
     @State private var kind: Kind = .expense
     @State private var amountText = ""
+    /// What the amount field started with, to tell whether an edit changed it.
+    @State private var loadedAmountText = ""
+    @State private var chosenCurrency: String?
     @State private var name = ""
     @State private var categoryID: NSManagedObjectID?
     @State private var accountKey = AccountChoice.main.key
@@ -33,18 +36,28 @@ struct TransactionEditor: View {
     private var editing: Transaction? { model.transaction(with: request.editing) }
 
     private var amount: Double? {
-        guard let value = AmountInput.parse(amountText), value > 0 else { return nil }
-        return value
+        guard let typed = AmountInput.parse(amountText) else { return nil }
+        let isUnchanged = amountText == loadedAmountText
+            && CurrencyPreferences.isSameCurrency(editing?.currencyCode, as: currency, mainCurrency: model.mainCurrency)
+        let value = TransactionEditRules.amount(typed: typed, stored: editing?.wrappedAmount, isUnchanged: isUnchanged, currencyCode: currency)
+        return value > 0 ? value : nil
     }
 
-    /// The amount's currency: what the transaction was logged in while its account stays the same, otherwise
-    /// the chosen account's.
+    /// The amount's currency: the one picked here, otherwise what the transaction was logged in, otherwise what the
+    /// iPhone would start with for this account. A transfer is in the currency of where it comes from.
     private var currency: String {
-        let choice = model.choice(forKey: accountKey)
-        if let editing, accountKey == editing.accountChoice.key, let stored = editing.currencyCode, !stored.isEmpty {
-            return stored
+        if let chosenCurrency { return chosenCurrency }
+        if let editing {
+            let stored = editing.currencyCode ?? ""
+            return (stored.isEmpty ? model.mainCurrency : stored).uppercased()
         }
-        return model.currency(of: choice)
+        return data.currencyForNewEntry(in: model.choice(forKey: accountKey))
+    }
+
+    private func pickCurrency(_ code: String) {
+        guard code != currency else { return }
+        chosenCurrency = code
+        amountFocused = true
     }
 
     private var categories: [Category] { data.getAllCategories(income: kind == .income) }
@@ -64,17 +77,22 @@ struct TransactionEditor: View {
 
             VStack(spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(currencySymbol).font(.system(size: 34, weight: .semibold)).foregroundStyle(amountText.isEmpty ? DM.tertiary : DM.ink)
+                    if CurrencyLayout.of(currency).symbolLeads { currencyButton }
                     TextField("0", text: $amountText)
                         .textFieldStyle(.plain)
                         .font(.system(size: 34, weight: .semibold))
                         .monospacedDigit()
                         .fixedSize()
                         .focused($amountFocused)
-                        .sanitizingAmount($amountText)
+                        .sanitizingAmount($amountText, currencyCode: currency, stored: loadedAmountText)
+                        // Opening a saved one isn't a change of currency.
+                        .fittingAmount($amountText, to: currency) { request.editing != nil && chosenCurrency == nil }
+                        .accessibilityIdentifier("amount")
+                    if !CurrencyLayout.of(currency).symbolLeads { currencyButton }
                 }
-                Text(Locale.current.localizedString(forCurrencyCode: currency) ?? currency)
-                    .font(.system(size: 12)).foregroundStyle(DM.secondary)
+                Text([Locale.current.localizedString(forCurrencyCode: currency) ?? currency, preview].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
+                    .accessibilityIdentifier("currencyName")
             }
             .padding(.top, 18)
             .padding(.bottom, 18)
@@ -117,6 +135,9 @@ struct TransactionEditor: View {
         .frame(width: 460)
         .background(DM.background)
         .onAppear(perform: load)
+        .onChange(of: currency) { _, code in
+            if code != model.mainCurrency.uppercased() { data.ensureLatestExchangeRates() }
+        }
         .onChange(of: kind) { _, _ in
             if let id = categoryID, !categories.contains(where: { $0.objectID == id }) { categoryID = nil }
         }
@@ -131,8 +152,15 @@ struct TransactionEditor: View {
         }
     }
 
-    private var currencySymbol: String {
-        MoneyText.symbol(for: currency)
+    private var currencyButton: some View {
+        CurrencySymbolButton(code: Binding(get: { currency }, set: pickCurrency),
+                             suggested: [model.currency(of: model.choice(forKey: accountKey)), model.mainCurrency],
+                             size: 34, colour: amountText.isEmpty ? DM.tertiary : DM.ink)
+    }
+
+    private var preview: String? {
+        let landing = model.choice(forKey: kind == .transfer ? toAccountKey : accountKey)
+        return model.conversionPreview(amount, currencyCode: currency, landingIn: landing, on: date)
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -157,7 +185,8 @@ struct TransactionEditor: View {
         amountFocused = true
         if let editing {
             kind = editing.income ? .income : .expense
-            amountText = AmountInput.text(for: editing.wrappedAmount)
+            amountText = AmountInput.sanitized(AmountInput.text(for: editing.wrappedAmount))
+            loadedAmountText = amountText
             name = editing.wrappedNote
             categoryID = editing.category?.objectID
             accountKey = editing.accountChoice.key
@@ -185,6 +214,7 @@ struct TransactionEditor: View {
         }
         let category = categoryID.flatMap { try? data.container.viewContext.existingObject(with: $0) as? Category }
         let choice = model.choice(forKey: accountKey)
+        let currency = currency
 
         if let editing {
             let before = ObjectSnapshot(editing)
@@ -195,8 +225,8 @@ struct TransactionEditor: View {
             if editing.category?.objectID != categoryID { editing.category = category }
             let accountChanged = accountKey != editing.accountChoice.key
             if accountChanged { editing.account = choice.account }
-            editing.currencyCode = TransactionEditRules.currency(stored: editing.currencyCode, accountChanged: accountChanged,
-                                                                 newAccountCurrency: model.currency(of: choice))
+            editing.currencyCode = TransactionEditRules.currency(stored: editing.currencyCode, chosen: chosenCurrency,
+                                                                 mainCurrency: model.mainCurrency)
             data.setDate(date, on: editing)
             // As on the iPhone: a repeat set here schedules the next ones, and Never stops it.
             editing.recurringType = Int16(repeatType)
@@ -209,19 +239,24 @@ struct TransactionEditor: View {
             }
             data.save()
             model.edited(editing, before: before, inserted: inserted, undoManager: undoManager)
+            model.refreshRatesIfForeign(editing.currencyCode)
         } else if kind == .transfer {
+            var repeats: [Transaction] = []
             let legs = data.saveTransfer(from: choice, to: model.choice(forKey: toAccountKey), amount: amount,
-                                         currencyCode: model.currency(of: choice), date: date, note: name,
-                                         repeatType: repeatType, repeatCoefficient: 1)
+                                         currencyCode: currency, date: date, note: name,
+                                         repeatType: repeatType, repeatCoefficient: 1) { repeats.append($0) }
             data.save()
-            // Deleting one leg takes the other with it.
-            model.added([legs.outgoing], undoManager: undoManager, actionName: "New Transfer")
+            // Deleting one leg takes the other with it. Repeats already due go too.
+            model.added([legs.outgoing] + repeats.filter { !$0.income }, undoManager: undoManager, actionName: "New Transfer")
+            model.didUseCurrency(currency, wasChosen: chosenCurrency != nil, account: choice)
         } else {
+            var repeats: [Transaction] = []
             let transaction = data.newTransaction(note: name, category: category, income: kind == .income, amount: amount,
-                                                  currencyCode: model.currency(of: choice), account: choice.account, date: date,
-                                                  repeatType: repeatType, repeatCoefficient: 1, delay: false)
+                                                  currencyCode: currency, account: choice.account, date: date,
+                                                  repeatType: repeatType, repeatCoefficient: 1, delay: false) { repeats.append($0) }
             model.select(transaction.objectID)
-            model.added([transaction], undoManager: undoManager, actionName: kind == .income ? "New Income" : "New Expense")
+            model.added([transaction] + repeats, undoManager: undoManager, actionName: kind == .income ? "New Income" : "New Expense")
+            model.didUseCurrency(currency, wasChosen: chosenCurrency != nil, account: choice)
         }
         MacCurrency.publishIfUnset(data)
         dismiss()
