@@ -32,6 +32,7 @@ struct SettingsView: View {
     /// Kept in defaults, so "Manage Categories…" can open its tab and Settings reopens where it was.
     static let tabKey = "macSettingsTab"
     static let categoriesTab = 2
+    static let dataTab = 4
     @AppStorage(SettingsView.tabKey) private var tab = 0
 
     private let tabs: [(name: String, icon: String)] = [
@@ -57,7 +58,7 @@ struct SettingsView: View {
                 case 1: SettingsPage { AppearanceSettings() }
                 case Self.categoriesTab: CategoriesSettings()
                 case 3: SettingsPage { ReminderSettings() }
-                case 4: SettingsPage { DataSettings() }
+                case Self.dataTab: SettingsPage { DataSettings() }
                 default: SettingsPage { GeneralSettings() }
                 }
             }
@@ -209,12 +210,14 @@ struct GeneralSettings: View {
                     }
                 }
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
+                IncomeTrackingRow()
             }
             SettingsGroup(title: "Periods") {
                 SettingsRow(title: "Week starts on") {
                     MenuField(options: weekStartOptions, selection: $firstWeekday)
                         .fixedSize()
                 }
+                MonthStartRow()
             }
             SettingsGroup(title: "This Mac") {
                 SettingsRow(title: "Quick Add in the menu bar") {
@@ -224,6 +227,7 @@ struct GeneralSettings: View {
                     Toggle("Show today’s spending beside it", isOn: Binding(get: { !hidesAmount }, set: { hidesAmount = !$0 })).labelsHidden()
                         .disabled(!showsMenuBar)
                 }
+                QuickAddShortcutRow()
                 SettingsRow(title: "Open at login") {
                     Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: { on in
                         do {
@@ -457,8 +461,9 @@ struct DataSettings: View {
         VStack(alignment: .leading, spacing: 24) {
             ICloudSettings()
             BackupRows()
-            SettingsGroup(title: "Export") {
-                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
+            SettingsGroup(title: "Import and export") {
+                ImportRow()
+                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." : exportMessage) {
                     Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
                 }
             }
@@ -480,8 +485,8 @@ struct DataSettings: View {
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "Dime \(Date().formatted(.iso8601.year().month().day())).csv"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let transactions = (try? data.container.viewContext.fetch(data.fetchRequestForExport())) ?? []
         do {
+            let transactions = try data.container.viewContext.fetch(data.fetchRequestForExport())
             try DimeCSV.text(for: transactions).write(to: url, atomically: true, encoding: .utf8)
             exportMessage = "Exported \(transactions.count) transactions."
         } catch {

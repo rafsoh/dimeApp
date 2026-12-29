@@ -1207,3 +1207,6 @@
 "Turn On Reminders" = "Hatırlatmaları Aç";
 "Nice start" = "Güzel başlangıç";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Düzenlemek için kayda dokun, silmek için sola kaydır. Tek dokunuşla kaydetmek için Ana Ekranına bir Dime araç takımı ekle.";
+"Skip Possible Duplicates" = "Olası Yinelenenleri Atla";
+"Found in other accounts: %lld" = "Diğer hesaplarda bulunan: %lld";
+"View Transactions" = "İşlemleri Göster";

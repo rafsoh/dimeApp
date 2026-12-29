@@ -13,6 +13,7 @@ import SwiftUI
 final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MacAppLock.shared.start()
+        MacBackups.shared.start()
         NSApp.activate(ignoringOtherApps: true)
         // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
         // behind other apps. Ordering the main window front regardless brings it into view either way.
@@ -49,9 +50,12 @@ struct DimeMacApp: App {
         DataController.isProtectedDataAvailable = { true }
         MacDemo.prepareDefaults()
         let data = DataController.shared
+        let model = MacModel(data: data)
+        let onboarding = MacOnboarding(data: data)
         _dataController = StateObject(wrappedValue: data)
-        _model = StateObject(wrappedValue: MacModel(data: data))
-        _onboarding = StateObject(wrappedValue: MacOnboarding(data: data))
+        _model = StateObject(wrappedValue: model)
+        _onboarding = StateObject(wrappedValue: onboarding)
+        QuickAddShortcut.shared.start(data: data, model: model, onboarding: onboarding)
     }
 
     private var scheme: ColorScheme? {
@@ -139,7 +143,7 @@ struct DimeMacApp: App {
                 .preferredColorScheme(scheme)
                 .fontDesign(.rounded)
                 .focusEffectDisabled()
-                .onAppear { applyAppearance() }
+                .onAppear { applyAppearance(); MacAppLock.shared.lockIfExpired() }
         } label: {
             MenuBarLabel()
                 .environmentObject(model)
@@ -160,13 +164,16 @@ struct DimeMacApp: App {
 /// the editor follows once it's there.
 private struct NewItemCommands: View {
     let isEnabled: Bool
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Group {
             Button("New Transaction") { open(EditorRequest()) }.keyboardShortcut("n", modifiers: .command)
-            Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            if tracksIncome {
+                Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            }
             Button("New Transfer") { open(EditorRequest(transfer: true)) }.keyboardShortcut("t", modifiers: [.command, .shift])
         }
         .disabled(!isEnabled)

@@ -1208,3 +1208,6 @@
 "Turn On Reminders" = "रिमाइंडर चालू करें";
 "Nice start" = "अच्छी शुरुआत";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "एंट्री बदलने के लिए उस पर टैप करें या हटाने के लिए बाईं ओर स्वाइप करें। एक टैप में दर्ज करने के लिए होम स्क्रीन पर Dime विजेट जोड़ें।";
+"Skip Possible Duplicates" = "संभावित डुप्लिकेट छोड़ें";
+"Found in other accounts: %lld" = "अन्य खातों में मिले: %lld";
+"View Transactions" = "लेनदेन देखें";

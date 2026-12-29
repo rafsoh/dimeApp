@@ -27,6 +27,21 @@ final class InsightsFiguresTests: XCTestCase {
         return InsightsFigures(entries: entries, periods: periods, unit: .day, firstEntry: entries.map(\.date).min(), now: now, calendar: calendar)
     }
 
+    // Months that start on their last day: a year's second column runs 31 Jan to 27 Feb, and nothing is lost or
+    // counted twice.
+    func testAYearsColumnsFollowTheStartOfMonth() {
+        let year = calendar.dateInterval(of: .year, for: date(1, 1))!
+        let days = [(1, 1), (1, 31), (2, 28), (3, 31), (4, 30), (5, 31), (6, 30), (7, 31), (8, 31), (9, 30), (10, 31), (11, 30)]
+        let starts = days.map { calendar.startOfDay(for: date($0.0, $0.1)) }
+        let entries = [entry(1, 30, 1), entry(1, 31, 2, hour: 0), entry(2, 27, 4), entry(2, 28, 8), entry(12, 31, 16)]
+        let result = InsightsFigures(entries: entries, periods: [year], unit: .month, columnStarts: starts, firstEntry: date(1, 1),
+                                     now: calendar.date(byAdding: .month, value: 1, to: year.end)!, calendar: calendar)
+        XCTAssertEqual(result.columns.count, 12)
+        XCTAssertEqual(result.columns.map(\.spent), [1, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 16])
+        XCTAssertEqual(result.spent, 31)
+        XCTAssertEqual(result.columns.last?.interval.end, year.end)
+    }
+
     func testColumnsAddUpToTheTotals() {
         let result = figures([entry(12, 1, 10), entry(12, 1, 5, hour: 0), entry(12, 29, 7), entry(12, 1, 100, "pay", income: true)],
                              last: 12, now: date(12, 29, 18))

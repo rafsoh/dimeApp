@@ -271,7 +271,7 @@ struct AccountsContent {
 
         func line(_ choice: AccountChoice, _ kind: AccountKind, note: String) -> AccountLine {
             let buckets = months.indices.map { index in
-                Bucket(id: index, label: intervals[index].start.formatted(.dateTime.month(.abbreviated)),
+                Bucket(id: index, label: model.namedMonth(startingAt: intervals[index].start).formatted(.dateTime.month(.abbreviated)),
                        value: abs(months[index].incoming[choice.key]?.value ?? 0), second: abs(months[index].outgoing[choice.key]?.value ?? 0))
             }
             return AccountLine(choice: choice, kind: kind, currency: choice.currency(mainCurrency: main), note: note,

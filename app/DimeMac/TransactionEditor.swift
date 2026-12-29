@@ -27,17 +27,24 @@ struct TransactionEditor: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var form = TransactionForm()
     @State private var creating: Creation?
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     /// "Added $4.50", after ⌘Return.
     @State private var added: String?
     @FocusState private var focus: Field?
 
     private var isNew: Bool { request.editing == nil }
 
+    private var kinds: [(TransactionForm.Kind, String)] {
+        tracksIncome || form.draft.kind == .income
+            ? [(.expense, "Expense"), (.income, "Income"), (.transfer, "Transfer")]
+            : [(.expense, "Expense"), (.transfer, "Transfer")]
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 if isNew {
-                    Segmented(options: [(TransactionForm.Kind.expense, "Expense"), (.income, "Income"), (.transfer, "Transfer")], selection: $form.draft.kind)
+                    Segmented(options: kinds, selection: $form.draft.kind)
                 } else {
                     Text("Edit Transaction").dmText(.heading)
                 }

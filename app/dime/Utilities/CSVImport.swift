@@ -167,6 +167,7 @@ enum ImportField: CaseIterable, Hashable {
         }
     }
 
+    #if os(iOS)
     var systemImage: String {
         switch self {
         case .date: return "calendar"
@@ -178,6 +179,7 @@ enum ImportField: CaseIterable, Hashable {
         case .account: return AccountSymbol.filled
         }
     }
+    #endif
 
     var isRequired: Bool {
         switch self {
@@ -205,9 +207,9 @@ enum ImportParsing {
     static let dateFormats = [
         "yyyy-MM-dd HH:mm:ss Z", "yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd'T'HH:mm:ss",
         "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd", "yyyy/MM/dd HH:mm", "yyyy/MM/dd", "yyyy.MM.dd", "yyyyMMdd",
-        "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm", "dd/MM/yyyy", "dd/MM/yy", "dd-MM-yyyy", "dd.MM.yyyy",
-        "MM/dd/yyyy HH:mm:ss", "MM/dd/yyyy h:mm a", "MM/dd/yyyy HH:mm", "MM/dd/yyyy", "MM/dd/yy", "MM-dd-yyyy",
-        "d MMM yyyy", "dd MMM yyyy", "d MMMM yyyy", "MMM d, yyyy", "MMMM d, yyyy", "dd-MMM-yyyy", "d-MMM-yy"
+        "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm", "dd/MM/yyyy", "dd/MM/yy", "dd-MM-yyyy", "dd-MM-yy", "dd.MM.yyyy", "dd.MM.yy",
+        "MM/dd/yyyy HH:mm:ss", "MM/dd/yyyy h:mm a", "MM/dd/yyyy HH:mm", "MM/dd/yyyy", "MM/dd/yy", "MM-dd-yyyy", "MM-dd-yy",
+        "d MMM yyyy", "dd MMM yyyy", "d MMM yy", "d MMMM yyyy", "MMM d, yyyy", "MMMM d, yyyy", "dd-MMM-yyyy", "d-MMM-yy"
     ]
 
     private static var formatters: [String: DateFormatter] = [:]
@@ -236,8 +238,15 @@ enum ImportParsing {
     static func date(_ raw: String, format: String) -> Date? {
         let value = raw.trimmingCharacters(in: .whitespaces)
         guard !value.isEmpty, separatorsMatch(value, format: format) else { return nil }
-        return formatter(for: format).date(from: value)
+        guard let date = formatter(for: format).date(from: value),
+              // "yyyy" reads "03/01/24" as the year 24, which looks right on screen and lands 2,000 years back.
+              gregorian.component(.year, from: date) >= earliestYear
+        else { return nil }
+        return date
     }
+
+    private static let gregorian = Calendar(identifier: .gregorian)
+    private static let earliestYear = 1900
 
     /// DateFormatter accepts any separator in place of the format's, so "03.01.2024" would read as "dd/MM/yyyy".
     private static func separatorsMatch(_ value: String, format: String) -> Bool {
@@ -293,8 +302,63 @@ enum ImportParsing {
         return isDayFirst == dayFirst ? 0 : 1
     }
 
-    /// Reads amounts like "1,234.50", "1.234,50", "-$12", "(12.00)", "12.00-", "€ 9" and "1'000".
-    static func amount(_ raw: String) -> Double? {
+    /// Which of "," and "." the amounts in a column use for decimals, going by those that can only be read one way.
+    /// Nil when none says, or as many say each.
+    static func decimalSeparator(in values: [String]) -> Character? {
+        var counts: [Character: Int] = [:]
+        for value in values where amount(value) != nil {
+            let digits = value.filter { ($0.isASCII && $0.isNumber) || $0 == "," || $0 == "." }
+            switch separators(in: digits) {
+            case let .decimal(separator): counts[separator, default: 0] += 1
+            case let .grouping(separator): counts[separator == "," ? "." : ",", default: 0] += 1
+            case .none, .unclear: break
+            }
+        }
+        let commas = counts[",", default: 0]
+        let dots = counts[".", default: 0]
+        return commas == dots ? nil : (commas > dots ? "," : ".")
+    }
+
+    private enum Separators {
+        case none
+        case decimal(Character)
+        case grouping(Character)
+        /// One separator with three digits after it, as in "1.234": thousands in one country, decimals in another.
+        case unclear(Character)
+    }
+
+    private static func separators(in digits: String) -> Separators {
+        let marks = digits.filter { $0 == "," || $0 == "." }
+        guard let last = marks.last, let index = digits.lastIndex(of: last) else { return .none }
+
+        if Set(marks).count == 2 { return .decimal(last) }
+        if marks.count > 1 { return .grouping(last) }
+
+        let whole = digits[..<index]
+        let fraction = digits.distance(from: index, to: digits.endIndex) - 1
+        // Thousands are grouped in threes, after one to three digits that don't start with a zero.
+        return fraction == 3 && (1 ... 3).contains(whole.count) && whole.first != "0" ? .unclear(last) : .decimal(last)
+    }
+
+    /// The currency an amount names itself, as in "€9", "GBP 12" or "12 PLN". Nil for signs that several countries
+    /// use, such as "$" and "¥".
+    static func currency(inAmount raw: String) -> String? {
+        let affixes = raw.filter { !$0.isNumber }
+        let symbols = affixes.filter(\.isCurrencySymbol)
+        if symbols.count == 1, let symbol = symbols.first, let code = ownSymbols[symbol] {
+            return code
+        }
+        return Currency.knownCode(String(affixes.filter(\.isLetter)))
+    }
+
+    private static let ownSymbols: [Character: String] = [
+        "€": "EUR", "£": "GBP", "₹": "INR", "₩": "KRW", "₽": "RUB", "₺": "TRY", "₫": "VND", "₴": "UAH", "฿": "THB",
+        "₱": "PHP", "₪": "ILS", "₦": "NGN", "₸": "KZT"
+    ]
+
+    /// Reads amounts like "1,234.50", "1.234,50", "-$12", "(12.00)", "12.00-", "€ 9" and "1'000". `decimal` is what
+    /// the rest of the column uses for decimals, which settles amounts like "1.234".
+    static func amount(_ raw: String, decimal: Character? = nil) -> Double? {
         var value = raw.trimmingCharacters(in: .whitespaces)
         guard !value.isEmpty else { return nil }
 
@@ -332,21 +396,16 @@ enum ImportParsing {
             }
         }
 
-        let lastComma = digits.lastIndex(of: ",")
-        let lastDot = digits.lastIndex(of: ".")
         let decimalSeparator: Character?
 
-        switch (lastComma, lastDot) {
-        case let (comma?, dot?):
-            decimalSeparator = comma > dot ? "," : "."
-        case let (comma?, nil):
-            let commas = digits.filter { $0 == "," }.count
-            let fraction = digits.distance(from: comma, to: digits.endIndex) - 1
-            decimalSeparator = commas == 1 && fraction <= 2 ? "," : nil
-        case (nil, _?):
-            decimalSeparator = digits.filter { $0 == "." }.count == 1 ? "." : nil
-        case (nil, nil):
+        switch separators(in: digits) {
+        case .none, .grouping:
             decimalSeparator = nil
+        case let .decimal(separator):
+            decimalSeparator = separator
+        case let .unclear(separator):
+            // With nothing else to go by, a dot is for decimals and a comma for thousands.
+            decimalSeparator = separator == (decimal ?? ".") ? separator : nil
         }
 
         var normalised = ""
@@ -577,7 +636,7 @@ struct ImportedRow {
     let categoryName: String
     /// Set when the file says whether the row is income, through a type column or signed amounts.
     let income: Bool?
-    /// From the file's currency column; nil means the main currency.
+    /// From the file's currency column or the amount itself; nil means the currency of the account it goes into.
     var currencyCode: String?
     /// From the file's account column; empty means Main.
     var accountName = ""
@@ -586,8 +645,9 @@ struct ImportedRow {
     /// A balance adjustment Dime exported. It's imported as one, without a category.
     var isBalanceAdjustment = false
 
-    func money(income: Bool) -> MoneyEntry {
-        MoneyEntry(id: nil, amount: amount, currencyCode: currencyCode, date: date, income: income)
+    /// `currency` is the one it will be saved in when the file doesn't say.
+    func money(income: Bool, currency: String? = nil) -> MoneyEntry {
+        MoneyEntry(id: nil, amount: amount, currencyCode: currencyCode ?? currency, date: date, income: income)
     }
 
     /// The account name as it's matched: without case or surrounding spaces.
@@ -638,7 +698,8 @@ struct ImportParseResult {
             return ImportParseResult(rows: [], skipped: [:])
         }
 
-        let amounts = table.rows.map { ImportParsing.amount($0[amountColumn]) }
+        let decimal = ImportParsing.decimalSeparator(in: table.column(amountColumn))
+        let amounts = table.rows.map { ImportParsing.amount($0[amountColumn], decimal: decimal) }
         // When a file has both signs, negative amounts are expenses and positive ones are income.
         let signsSayIncome = amounts.contains { ($0 ?? 0) < 0 } && amounts.contains { ($0 ?? 0) > 0 }
 
@@ -671,6 +732,8 @@ struct ImportParseResult {
                     continue
                 }
                 currencyCode = code
+            } else {
+                currencyCode = ImportParsing.currency(inAmount: row[amountColumn])
             }
 
             let transferLeg = mapping[.type].flatMap { ImportParsing.transferLeg(row[$0]) }

@@ -76,7 +76,7 @@ final class BackupRoundTripTests: XCTestCase {
         let backup = try store.write(from: source, mainCurrency: nil)
 
         let target = try makeContext()
-        let result = try store.restore(backup, into: target)
+        let result = try store.restore(backup, into: target, asOf: written)
         try target.save()
 
         XCTAssertEqual(result.transactions, 3)
@@ -201,7 +201,7 @@ final class BackupRoundTripTests: XCTestCase {
         XCTAssertEqual(codes.compactMap { $0 }.sorted(), ["EUR", "JPY"])
 
         let target = try makeContext()
-        _ = try store.restore(backup, into: target)
+        _ = try store.restore(backup, into: target, asOf: written)
         try target.save()
 
         XCTAssertEqual(try transactionValues(in: target), try transactionValues(in: source))
@@ -307,7 +307,7 @@ final class BackupRoundTripTests: XCTestCase {
         let backup = try store.write(from: source, mainCurrency: nil)
 
         let target = try makeContext()
-        let result = try store.restore(backup, into: target)
+        let result = try store.restore(backup, into: target, asOf: written)
         try target.save()
 
         XCTAssertEqual(result.accounts, 2)
@@ -497,6 +497,9 @@ final class BackupRoundTripTests: XCTestCase {
     private func all<T: NSManagedObject>(_: T.Type, in context: NSManagedObjectContext) throws -> [T] {
         try context.fetch(NSFetchRequest<T>(entityName: String(describing: T.self)))
     }
+
+    /// When `populate`'s entries were written: their schedules weren't due yet, so a restore keeps them.
+    private let written = Date(timeIntervalSinceReferenceDate: 700_000_000.5)
 
     private func populate(_ context: NSManagedObjectContext) throws {
         let start = Date(timeIntervalSinceReferenceDate: 700_000_000.5)

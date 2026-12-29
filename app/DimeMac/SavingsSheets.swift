@@ -423,6 +423,10 @@ struct DeleteAccountSheet: View {
                 Text(isGone ? "" : String(localized: "Delete ‘\(account.wrappedName)’?")).dmText(.heading)
                 Text(message(count: transactions.count)).dmText(.body).foregroundStyle(DM.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let startingNote {
+                    Text(startingNote).dmText(.body).foregroundStyle(DM.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if asks {
                 VStack(alignment: .leading, spacing: 8) {
@@ -451,6 +455,17 @@ struct DeleteAccountSheet: View {
             }
         }
         .dmSheet(width: 400)
+        // Deleted on another device while this was open: there's nothing left to ask about.
+        .onChange(of: isGone) { _, gone in if gone { dismiss() } }
+    }
+
+    /// What was in the account before Dime has no transaction to move, so it goes with the account.
+    private var startingNote: String? {
+        guard !isGone, abs(account.startingBalance) >= 0.005 else { return nil }
+        let amount = MoneyText.string(abs(account.startingBalance), currencyCode: account.currency(mainCurrency: model.mainCurrency))
+        return account.startingBalance < 0
+            ? String(localized: "The \(amount) already owed on it is no longer counted.")
+            : String(localized: "The \(amount) that was already in it is no longer counted.")
     }
 
     private var deleteTitle: String {

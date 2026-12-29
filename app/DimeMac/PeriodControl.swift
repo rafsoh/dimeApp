@@ -122,7 +122,8 @@ private struct PeriodPanel: View {
         .background(DMFloating.surface)
         .onAppear {
             span = model.span
-            year = model.calendar.component(.year, from: model.interval().start)
+            let start = model.interval().start
+            year = model.calendar.component(.year, from: model.span == .month ? model.namedMonth(startingAt: start) : start)
         }
     }
 
@@ -151,7 +152,8 @@ private struct PeriodPanel: View {
 
     private var months: some View {
         let calendar = model.calendar
-        let now = Date.now
+        // The month this period goes by, which can be next month's when months start late.
+        let now = model.namedMonth(startingAt: model.interval(.month, offset: 0).start)
         let thisYear = calendar.component(.year, from: now)
         let thisMonth = calendar.component(.month, from: now)
         let names = calendar.shortStandaloneMonthSymbols

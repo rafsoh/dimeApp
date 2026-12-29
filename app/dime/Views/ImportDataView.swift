@@ -18,19 +18,6 @@ private enum ImportStep: Int, Comparable {
     }
 }
 
-/// Where a file's account name goes: into an account Dime has (Main included), or a new one named as in the file.
-private enum ImportAccountChoice: Hashable {
-    case create
-    case existing(AccountChoice)
-}
-
-private enum ImportCategoryChoice: Hashable {
-    case create
-    case existing(Category)
-    /// Imported without a category.
-    case uncategorised
-}
-
 struct ImportDataView: View {
     @Environment(\.dismiss) var dismiss
     @ObservedObject var dataController = DataController.shared
@@ -41,30 +28,20 @@ struct ImportDataView: View {
     @State private var movingForward = true
 
     @State private var fileName = ""
-    @State private var table: CSVTable?
-    @State private var mapping = ColumnMapping()
-    @State private var dateFormat = ""
-    @State private var dateFormatOptions: [String] = []
+    /// What the file holds and where its rows go. The Mac's import uses the same one.
+    @State private var session = CSVImportSession()
     @State private var customDateFormat = ""
     @State private var editingCustomFormat = false
-    @State private var parsed = ImportParseResult(rows: [], skipped: [:])
 
-    @State private var categories: [Category] = []
-    @State private var choices: [ImportCategoryKey: ImportCategoryChoice] = [:]
-    @State private var incomeOverrides: [ImportCategoryKey: Bool] = [:]
 
-    @State private var accounts: [Account] = []
-    /// What each account name in the file was linked to, by `ImportedRow.accountKey`.
-    @State private var accountLinks: [String: ImportAccountChoice] = [:]
-    /// Where every row goes when the file doesn't name accounts.
-    @State private var destination: AccountChoice = .main
     @State private var creatingAccount = false
 
-    @State private var duplicateRows: Set<Int> = []
-    @State private var skipDuplicates = true
 
     @State private var isImporting = false
     @State private var importedCount = 0
+    @State private var importFailed = false
+    @State private var showsDuplicates = false
+    @State private var showsPossibleDuplicates = false
     @State private var confetti = 0
 
     @State private var choosingFile = false
@@ -101,6 +78,11 @@ struct ImportDataView: View {
         .background(Color.PrimaryBackground)
         .modifier(TransactionSheetPresentation())
         .interactiveDismissDisabled((step != .start && step != .finished) || isImporting)
+        .alert("Nothing was imported", isPresented: $importFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Dime couldn't save the transactions. Make sure this device has free storage, then try again.")
+        }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText]) { result in
             switch result {
             case let .success(url):
@@ -161,13 +143,13 @@ struct ImportDataView: View {
                 if showsAccountsStep {
                     advance(to: .accounts)
                 } else {
-                    findDuplicates()
+                    session.findDuplicates(in: dataController, mainCurrency: currency)
                     advance(to: .review)
                 }
             }
         case .accounts:
             PrimaryImportButton(title: "Continue") {
-                findDuplicates()
+                session.findDuplicates(in: dataController, mainCurrency: currency)
                 advance(to: .review)
             }
         case .review:
@@ -665,8 +647,8 @@ struct ImportDataView: View {
         // A leg without its other half, or a transfer that doesn't say which way it went, is imported as it reads.
         let unpairedTransfers = rows.indices.filter { rows[$0].isTransferLeg && !transferRows.contains($0) }.count
         let counted = rows.enumerated().filter { !transferRows.contains($0.offset) }.map(\.element)
-        let expenseTotal = converter.total(of: counted.filter { !income(for: $0) }.map { $0.money(income: false) })
-        let incomeTotal = converter.total(of: counted.filter { income(for: $0) }.map { $0.money(income: true) })
+        let expenseTotal = converter.total(of: counted.filter { !income(for: $0) }.map { $0.money(income: false, currency: session.currency(of: $0, mainCurrency: currency)) })
+        let incomeTotal = converter.total(of: counted.filter { income(for: $0) }.map { $0.money(income: true, currency: session.currency(of: $0, mainCurrency: currency)) })
         let expenses = expenseTotal.value
         let incomes = incomeTotal.value
         let newCategories = parsed.categoryKeys.filter { choice(for: $0.key) == .create }.count
@@ -707,7 +689,7 @@ struct ImportDataView: View {
                     if !duplicateRows.isEmpty {
                         Divider()
 
-                        Toggle(isOn: $skipDuplicates.animation()) {
+                        Toggle(isOn: $session.skipDuplicates.animation()) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Skip Duplicates")
                                     .font(.app(.body, weight: .medium))
@@ -720,6 +702,28 @@ struct ImportDataView: View {
                         }
                         .tint(.green)
                         .importRowHeight()
+
+                        matchedRows(duplicateRows, isShown: $showsDuplicates)
+                    }
+
+                    if !session.possibleDuplicateRows.isEmpty {
+                        Divider()
+
+                        Toggle(isOn: $session.skipPossibleDuplicates.animation()) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Skip Possible Duplicates")
+                                    .font(.app(.body, weight: .medium))
+                                    .foregroundColor(Color.PrimaryText)
+
+                                Text("Found in other accounts: \(session.possibleDuplicateRows.count)")
+                                    .font(.app(.footnote))
+                                    .foregroundColor(Color.SubtitleText)
+                            }
+                        }
+                        .tint(.green)
+                        .importRowHeight()
+
+                        matchedRows(session.possibleDuplicateRows, isShown: $showsPossibleDuplicates)
                     }
                 }
                 .settingsSectionRows()
@@ -744,6 +748,68 @@ struct ImportDataView: View {
             .padding(.top, 16)
             .padding(.bottom, 20)
             .padding(.horizontal, .settingsPageInset)
+        }
+    }
+
+    /// The rows a switch above skips, so a real purchase among them can be spotted before importing.
+    @ViewBuilder private func matchedRows(_ indices: Set<Int>, isShown: Binding<Bool>) -> some View {
+        let rows = indices.sorted().filter { parsed.rows.indices.contains($0) }.map { parsed.rows[$0] }
+        let shown = rows.prefix(100)
+
+        Divider()
+
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { isShown.wrappedValue.toggle() }
+        } label: {
+            HStack {
+                Text("View Transactions")
+                    .font(.app(.body, weight: .medium))
+                    .foregroundColor(Color.PrimaryText)
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.down")
+                    .font(.app(.footnote, weight: .semibold))
+                    .foregroundColor(Color.SubtitleText)
+                    .rotationEffect(.degrees(isShown.wrappedValue ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .importRowHeight()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isShown.wrappedValue ? Text("Shown") : Text("Hidden"))
+
+        if isShown.wrappedValue {
+            VStack(spacing: 8) {
+                ForEach(shown.indices, id: \.self) { index in
+                    let row = shown[index]
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: row.note.isEmpty ? row.categoryName : row.note)
+                                .foregroundColor(Color.PrimaryText)
+                                .lineLimit(1)
+
+                            Text(row.date.formatted(date: .abbreviated, time: .omitted))
+                                .foregroundColor(Color.SubtitleText)
+                        }
+
+                        Spacer(minLength: 8)
+
+                        Text(verbatim: MoneyFormatter.string(row.amount, currencyCode: session.currency(of: row, mainCurrency: currency)))
+                            .foregroundColor(Color.PrimaryText)
+                            .monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+
+                if rows.count > shown.count {
+                    Text(verbatim: "+\(rows.count - shown.count)")
+                        .foregroundColor(Color.SubtitleText)
+                }
+            }
+            .font(.app(.footnote))
+            .padding(.bottom, 12)
         }
     }
 
@@ -840,8 +906,7 @@ struct ImportDataView: View {
             return
         }
 
-        // Spreadsheet apps often save CSVs in a legacy encoding.
-        guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? String(data: data, encoding: .isoLatin1) else {
+        guard let text = CSVTable.text(from: data) else {
             toast("Couldn't Read File")
             return
         }
@@ -851,18 +916,9 @@ struct ImportDataView: View {
             return
         }
 
-        self.table = table
         fileName = url.lastPathComponent
-        mapping = ColumnMapping.detect(in: table)
-        categories = dataController.getAllCategories(income: false) + dataController.getAllCategories(income: true)
-        accounts = dataController.accounts()
-        accountLinks = [:]
-        destination = .main
-        choices = [:]
-        incomeOverrides = [:]
         editingCustomFormat = false
-        detectDateFormat()
-        reparse()
+        session.load(table, from: dataController)
 
         advance(to: .columns)
     }
@@ -875,30 +931,6 @@ struct ImportDataView: View {
         reparse()
     }
 
-    func detectDateFormat() {
-        guard let table, let column = mapping[.date] else {
-            dateFormatOptions = []
-            dateFormat = ""
-            return
-        }
-        dateFormatOptions = ImportParsing.dateFormats(fitting: Array(table.column(column).prefix(200)))
-        dateFormat = dateFormatOptions.first ?? ""
-    }
-
-    func setDateFormat(_ format: String) {
-        guard format != dateFormat else { return }
-        dateFormat = format
-        reparse()
-    }
-
-    func reparse() {
-        guard let table, mapping.isComplete, !dateFormat.isEmpty else {
-            parsed = ImportParseResult(rows: [], skipped: [:])
-            return
-        }
-        parsed = ImportParseResult.build(table: table, mapping: mapping, dateFormat: dateFormat)
-    }
-
     func confirmColumns() {
         if let missing = ImportField.allCases.first(where: { $0.isRequired && mapping[$0] == nil }) {
             toast(String(format: NSLocalizedString("Choose a %@ Column", comment: "a column must be picked for a field"), NSLocalizedString(missing.title, comment: "")))
@@ -909,283 +941,92 @@ struct ImportDataView: View {
         }
     }
 
-    // MARK: - Categories
+    // MARK: - The session
 
-    func income(for key: ImportCategoryKey) -> Bool {
-        key.income ?? incomeOverrides[key] ?? false
+    private var mapping: ColumnMapping {
+        get { session.mapping }
+        nonmutating set { session.mapping = newValue }
     }
 
-    func income(for row: ImportedRow) -> Bool {
-        income(for: ImportCategoryKey(name: row.categoryName, income: row.income))
+    private var dateFormat: String {
+        get { session.dateFormat }
+        nonmutating set { session.dateFormat = newValue }
     }
 
-    /// The user's choice while it still fits the category's type, otherwise a category with the same name, otherwise a new one.
-    private func choice(for key: ImportCategoryKey) -> ImportCategoryChoice {
-        let income = income(for: key)
-
-        switch choices[key] {
-        case let .existing(category) where category.income == income:
-            return .existing(category)
-        case .create where !key.name.isEmpty:
-            return .create
-        case .uncategorised:
-            return .uncategorised
-        case .existing, .create, nil:
-            break
-        }
-
-        // A row without a category name can't name a new category.
-        if key.name.isEmpty {
-            return .uncategorised
-        }
-
-        if let match = categories.first(where: { $0.income == income && $0.wrappedName.compare(key.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
-            return .existing(match)
-        }
-        return .create
+    private var parsed: ImportParseResult {
+        get { session.parsed }
+        nonmutating set { session.parsed = newValue }
     }
 
-    // MARK: - Accounts
-
-    /// Whether the file names accounts, so each name is linked to one in Dime.
-    var linksAccounts: Bool {
-        mapping[.account] != nil && parsed.accountNames.contains { !$0.name.isEmpty }
+    private var categories: [Category] {
+        get { session.categories }
+        nonmutating set { session.categories = newValue }
     }
 
-    /// Accounts get a step when the file names them, or when there's more than Main to put its rows in.
-    /// Someone with only Main, importing a file without accounts, never sees accounts at all.
-    var showsAccountsStep: Bool {
-        linksAccounts || !accounts.isEmpty
+    private var choices: [ImportCategoryKey: ImportCategoryChoice] {
+        get { session.choices }
+        nonmutating set { session.choices = newValue }
     }
+
+    private var incomeOverrides: [ImportCategoryKey: Bool] {
+        get { session.incomeOverrides }
+        nonmutating set { session.incomeOverrides = newValue }
+    }
+
+    private var accounts: [Account] {
+        get { session.accounts }
+        nonmutating set { session.accounts = newValue }
+    }
+
+    private var accountLinks: [String: ImportAccountChoice] {
+        get { session.accountLinks }
+        nonmutating set { session.accountLinks = newValue }
+    }
+
+    private var destination: AccountChoice {
+        get { session.destination }
+        nonmutating set { session.destination = newValue }
+    }
+
+    private var table: CSVTable? { session.table }
+    private var dateFormatOptions: [String] { session.dateFormatOptions }
+    private var duplicateRows: Set<Int> { session.duplicateRows }
+
+    private var linksAccounts: Bool { session.linksAccounts }
+    private var showsAccountsStep: Bool { session.showsAccountsStep }
+    private var accountOptions: [AccountChoice] { session.accountOptions }
+    private var rowsToImport: [ImportedRow] { session.rowsToImport }
+
+    private func detectDateFormat() { session.detectDateFormat() }
+    private func setDateFormat(_ format: String) { session.setDateFormat(format) }
+    private func reparse() { session.reparse() }
+    private func income(for key: ImportCategoryKey) -> Bool { session.income(for: key) }
+    private func income(for row: ImportedRow) -> Bool { session.income(for: row) }
+    private func choice(for key: ImportCategoryKey) -> ImportCategoryChoice { session.choice(for: key) }
+    private func accountChoice(for name: String) -> ImportAccountChoice { session.accountChoice(for: name) }
 
     private var steps: [ImportStep] {
         [.columns, .categories] + (showsAccountsStep ? [.accounts] : []) + [.review]
     }
 
-    var accountOptions: [AccountChoice] {
-        [.main] + accounts.filter { !$0.isGone }.map(AccountChoice.account)
-    }
-
-    /// The account a name in the file already is: Main by its name, an account by its name, or Main by
-    /// Dime's own name for it, which is what Dime's exports say when Main was never renamed.
-    func matchedAccount(_ name: String) -> AccountChoice? {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !trimmed.isEmpty else {
-            return .main
-        }
-
-        func same(_ other: String) -> Bool {
-            other.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-        }
-
-        if same(MainAccount.name) {
-            return .main
-        }
-
-        if let account = accounts.first(where: { !$0.isGone && same($0.wrappedName) }) {
-            return .account(account)
-        }
-
-        if same(MainAccount.defaultName) || same("Main") {
-            return .main
-        }
-
-        return nil
-    }
-
-    /// The user's link while its account still exists, otherwise an account with the same name, otherwise a new one.
-    private func accountChoice(for name: String) -> ImportAccountChoice {
-        let key = ImportedRow.normalizedAccountName(name)
-
-        switch accountLinks[key] {
-        case let .existing(choice) where choice.account?.isGone != true:
-            return .existing(choice)
-        case .create where !key.isEmpty:
-            return .create
-        case .existing, .create, nil:
-            break
-        }
-
-        return matchedAccount(name).map(ImportAccountChoice.existing) ?? .create
-    }
-
-    // MARK: - Duplicates
-
-    var rowsToImport: [ImportedRow] {
-        guard skipDuplicates, !duplicateRows.isEmpty else { return parsed.rows }
-        return parsed.rows.enumerated().filter { !duplicateRows.contains($0.offset) }.map(\.element)
-    }
-
-    func duplicateKey(date: Date, amount: Double, note: String, income: Bool, currencyCode: String?) -> String {
-        let day = Calendar.current.startOfDay(for: date).timeIntervalSinceReferenceDate
-        // Kept as a Double: a stored amount too large for Int, once in cents, used to crash here (DIME-IOS-4H).
-        let cents = (amount * 100).rounded()
-        return "\(day)|\(cents)|\(note.trimmingCharacters(in: .whitespaces).lowercased())|\(income)|\((currencyCode ?? currency).uppercased())"
-    }
-
-    /// Rows that match a transaction already in Dime by day, amount, note and type. Each existing transaction matches
-    /// one row, so repeated purchases in the file beyond what Dime has are still imported.
-    func findDuplicates() {
-        let dates = parsed.rows.map(\.date)
-        guard let first = dates.min(), let last = dates.max(),
-              let end = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: last))
-        else {
-            duplicateRows = []
-            return
-        }
-
-        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = NSPredicate(format: "date >= %@ AND date < %@", Calendar.current.startOfDay(for: first) as NSDate, end as NSDate)
-
-        var existing: [String: Int] = [:]
-        for transaction in dataController.results(for: request) {
-            existing[duplicateKey(date: transaction.wrappedDate, amount: transaction.amount, note: transaction.wrappedNote, income: transaction.income, currencyCode: transaction.currencyCode), default: 0] += 1
-        }
-
-        var duplicates = Set<Int>()
-        for (index, row) in parsed.rows.enumerated() {
-            // Notes left empty are saved as the category's name.
-            let savedNote = row.note.isEmpty ? row.categoryName : row.note
-            let key = duplicateKey(date: row.date, amount: row.amount, note: savedNote, income: income(for: row), currencyCode: row.currencyCode)
-            if let count = existing[key], count > 0 {
-                existing[key] = count - 1
-                duplicates.insert(index)
-            }
-        }
-        duplicateRows = duplicates
-    }
-
     // MARK: - Import
 
     func runImport() {
-        let rows = rowsToImport
-        guard !rows.isEmpty else { return }
+        // Entries can sync in while this is being looked over. If the answer changed, it's shown before anything is added.
+        guard !session.findDuplicates(in: dataController, mainCurrency: currency), !rowsToImport.isEmpty else { return }
 
         isImporting = true
         advance(to: .finished)
-        let transactionsBefore = dataController.transactionCount()
 
         // Lets the progress view appear before the main thread is busy.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            var created: [String: Category] = [:]
-            var nextOrder: [Bool: Int64] = [
-                false: (categories.filter { !$0.income }.map(\.order).max() ?? -1) + 1,
-                true: (categories.filter { $0.income }.map(\.order).max() ?? -1) + 1
-            ]
-            var unusedColours = Color.colorArray.filter { colour in !categories.contains { $0.wrappedColour == colour } }
-
-            // Accounts as linked on the accounts step. A name linked to a new account makes it once; a file
-            // that names no accounts goes into the one picked for it, Main unless there are others. An account
-            // deleted meanwhile, such as by sync, can't be linked, so its rows go to Main.
-            var createdAccounts: [String: Account] = [:]
-            var nextAccountOrder = (dataController.accounts().map(\.order).max() ?? -1) + 1
-            let usesLinks = linksAccounts
-            let fileDestination = destination.account.flatMap { $0.isGone ? nil : $0 }
-
-            func account(named name: String) -> Account? {
-                guard usesLinks else {
-                    return fileDestination
-                }
-
-                switch accountChoice(for: name) {
-                case let .existing(choice):
-                    return choice.account.flatMap { $0.isGone ? nil : $0 }
-                case .create:
-                    let key = ImportedRow.normalizedAccountName(name)
-
-                    if let made = createdAccounts[key] {
-                        return made
-                    }
-
-                    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let new = Account(context: dataController.container.viewContext)
-                    new.id = UUID()
-                    new.name = trimmed
-                    new.symbol = AccountIcons.guess(for: trimmed)
-                    new.dateCreated = Date.now
-                    new.order = nextAccountOrder
-                    nextAccountOrder += 1
-                    createdAccounts[key] = new
-                    return new
-                }
+            guard let count = session.run(in: dataController, colours: Color.colorArray) else {
+                isImporting = false
+                importFailed = true
+                advance(to: .review)
+                return
             }
-
-            // A leg without its other half is imported as an ordinary expense or income, so nothing is dropped.
-            var pairedIndices = Set<Int>()
-
-            for (outIndex, inIndex) in ImportedRow.transferPairs(in: rows) {
-                pairedIndices.insert(outIndex)
-                pairedIndices.insert(inIndex)
-
-                let transferID = UUID()
-                // Both legs move the same amount, in what it left in: without a currency, the currency of the
-                // account it came from.
-                let sent = rows[outIndex].currencyCode ?? dataController.currencyForNewTransaction(in: AccountChoice(account(named: rows[outIndex].accountName)))
-                for (index, isIncome) in [(outIndex, false), (inIndex, true)] {
-                    let leg = rows[index]
-                    let transaction = dataController.insertTransaction(note: leg.note, category: nil, income: isIncome, amount: leg.amount, currencyCode: sent, account: account(named: leg.accountName), date: leg.date)
-                    transaction.transferID = transferID
-                }
-            }
-
-            for (index, row) in rows.enumerated() where !pairedIndices.contains(index) {
-                // In its account's currency when the file doesn't say, like anything new in the account.
-                if row.isBalanceAdjustment, let income = row.income {
-                    let transaction = dataController.insertTransaction(note: row.note, category: nil, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date)
-                    transaction.transferID = transaction.id
-                    continue
-                }
-
-                let key = ImportCategoryKey(name: row.categoryName, income: row.income)
-                let income = income(for: key)
-                let category: Category?
-
-                switch choice(for: key) {
-                case let .existing(existing):
-                    category = existing
-                case .uncategorised:
-                    category = nil
-                case .create:
-                    let createdKey = "\(row.categoryName.lowercased())|\(income)"
-                    if let match = created[createdKey] {
-                        category = match
-                    } else {
-                        let new = Category(context: dataController.container.viewContext)
-                        new.id = UUID()
-                        new.name = row.categoryName
-                        new.emoji = ImportCategoryDefaults.emoji(for: row.categoryName, income: income)
-                        new.dateCreated = Date.now
-                        new.income = income
-                        new.order = nextOrder[income] ?? 0
-                        nextOrder[income] = new.order + 1
-                        if income {
-                            new.colour = "#76FBB1"
-                        } else {
-                            new.colour = unusedColours.isEmpty ? Color.colorArray[created.count % Color.colorArray.count] : unusedColours.removeFirst()
-                        }
-                        created[createdKey] = new
-                        category = new
-                    }
-                }
-
-                _ = dataController.insertTransaction(note: row.note, category: category, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date)
-            }
-
-            dataController.save()
-            dataController.refreshExchangeRates()
-            DataIntegrityLog.breadcrumb(
-                "csv import finished",
-                numbers: [
-                    "rows": rows.count,
-                    "categoriesCreated": created.count,
-                    "accountsCreated": createdAccounts.count,
-                    "transactionsBefore": transactionsBefore,
-                    "transactionsAfter": dataController.transactionCount()
-                ]
-            )
-
-            importedCount = rows.count
+            importedCount = count
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(stepAnimation) {
                 isImporting = false

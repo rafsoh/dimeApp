@@ -101,8 +101,10 @@ struct InsightsFigures {
     ///   - entries: everything from the first of `periods` on, up to now.
     ///   - periods: oldest first; the last is the one shown.
     ///   - unit: a column's length: days, or months for a year.
+    ///   - columnStarts: where each column starts, when they aren't a `unit` apart: a year's months that don't start
+    ///     on the 1st.
     ///   - firstEntry: the first thing ever logged, so periods before it don't drag averages down.
-    init(entries: [InsightsEntry], periods: [DateInterval], unit: Calendar.Component, firstEntry: Date?, now: Date, calendar: Calendar) {
+    init(entries: [InsightsEntry], periods: [DateInterval], unit: Calendar.Component, columnStarts: [Date]? = nil, firstEntry: Date?, now: Date, calendar: Calendar) {
         let shown = periods.last ?? DateInterval(start: now, duration: 1)
         let inProgress = shown.start <= now && now < shown.end
         isInProgress = inProgress
@@ -110,7 +112,8 @@ struct InsightsFigures {
         var columns: [Column] = []
         var cursor = shown.start
         while cursor < shown.end, columns.count < 62 {
-            let next = min(calendar.date(byAdding: unit, value: 1, to: cursor) ?? shown.end, shown.end)
+            let following = columnStarts.map { starts in starts.first { $0 > cursor } } ?? calendar.date(byAdding: unit, value: 1, to: cursor)
+            let next = min(following ?? shown.end, shown.end)
             guard next > cursor else { break }
             columns.append(Column(id: columns.count, interval: DateInterval(start: cursor, end: next),
                                   isFuture: cursor > now, isCurrent: inProgress && cursor <= now && now < next))

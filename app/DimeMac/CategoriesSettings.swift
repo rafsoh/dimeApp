@@ -14,6 +14,7 @@ struct CategoriesSettings: View {
     @EnvironmentObject private var data: DataController
     @AppStorage("categorySuggestions", store: dimeDefaults) private var showsSuggestions = true
     @State private var income = false
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @State private var showsNew = false
     /// The open one. What's typed is kept in `draft` until it closes.
     @State private var editing: Category?
@@ -40,7 +41,11 @@ struct CategoriesSettings: View {
 
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Segmented(options: [(false, "Expenses"), (true, "Income")], selection: Binding(get: { income }, set: { if close() { income = $0 } }))
+                if tracksIncome {
+                    Segmented(options: [(false, "Expenses"), (true, "Income")], selection: Binding(get: { income }, set: { if close() { income = $0 } }))
+                } else {
+                    Text("Expenses").dmText(.body, .medium)
+                }
                 Spacer()
                 Button {
                     if close() { showsNew = true }
@@ -99,7 +104,7 @@ struct CategoriesSettings: View {
         .padding(.top, 12)
         .onDisappear { _ = close() }
         .sheet(isPresented: $showsNew) {
-            CategorySheet(startsWithIncome: income, onSave: { income = $0.income }).environmentObject(data)
+            CategorySheet(fixedIncome: tracksIncome ? nil : false, startsWithIncome: income, onSave: { income = $0.income }).environmentObject(data)
         }
         .sheet(item: $deleting) { category in
             DeleteCategorySheet(category: category).environmentObject(data)

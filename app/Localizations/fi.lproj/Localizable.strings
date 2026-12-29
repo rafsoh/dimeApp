@@ -1207,3 +1207,6 @@
 "Turn On Reminders" = "Ota muistutukset käyttöön";
 "Nice start" = "Hyvä alku";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Muokkaa kirjausta napauttamalla tai poista se pyyhkäisemällä vasemmalle. Lisää Dime-widget Koti-valikkoon, niin kirjaat yhdellä napautuksella.";
+"Skip Possible Duplicates" = "Ohita mahdolliset kaksoiskappaleet";
+"Found in other accounts: %lld" = "Löytyi muilta tileiltä: %lld";
+"View Transactions" = "Näytä tapahtumat";

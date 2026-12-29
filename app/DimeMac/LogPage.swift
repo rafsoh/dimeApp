@@ -57,7 +57,7 @@ struct LogPage: View {
                 } else {
                     EmptyState(symbol: "list.bullet.rectangle.portrait", title: "No transactions yet",
                                message: model.offset == 0
-                                   ? "Add an expense or income with ⌘N. Everything you log on your iPhone shows up here too."
+                                   ? "Add a transaction with ⌘N. Everything you log on your iPhone shows up here too."
                                    : "Nothing was logged in \(model.periodLabel(interval)).") {
                         NewTransactionButton(title: "New Transaction")
                     }
@@ -160,6 +160,7 @@ extension MacModel {
 /// What came in and went out in the rows shown, and the filters that are on.
 private struct LogTotals: View {
     let transactions: [Transaction]
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @EnvironmentObject private var model: MacModel
 
     var body: some View {
@@ -167,8 +168,10 @@ private struct LogTotals: View {
         let earned = model.earned(transactions)
         HStack(spacing: 24) {
             total("Spent", spent)
-            total("Income", earned)
-            total("Net", earned - spent, sign: .signed)
+            if tracksIncome {
+                total("Income", earned)
+                total("Net", earned - spent, sign: .signed)
+            }
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if model.accountFilter != nil { FilterChip(title: model.accountFilterName) { model.accountFilter = nil } }

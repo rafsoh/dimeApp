@@ -263,9 +263,26 @@ final class MacModel: ObservableObject {
         let span = span ?? self.span
         let offset = offset ?? self.offset
         let calendar = calendar
+        if span == .month {
+            // Months start on the day chosen in Settings, by the iPhone's own rules.
+            let day = monthStartDaySetting()
+            let current = calculateStartOfMonthPeriod(earliestDate: now, startOfMonthDay: day, calendar: calendar)
+            let start = monthPeriodStart(after: current, months: offset, startDay: day, calendar: calendar)
+            return DateInterval(start: start, end: monthPeriodStart(after: start, startDay: day, calendar: calendar))
+        }
         let current = calendar.dateInterval(of: span.component, for: now) ?? DateInterval(start: now, duration: 1)
         let start = calendar.date(byAdding: span.component, value: offset, to: current.start) ?? current.start
         return calendar.dateInterval(of: span.component, for: start) ?? current
+    }
+
+    /// The calendar month a month period goes by: the one most of it falls in, as on the iPhone.
+    func namedMonth(startingAt start: Date) -> Date {
+        monthPeriodNamedMonth(start: start, calendar: calendar)
+    }
+
+    /// The first day of each of a year's twelve columns: the month periods named after its months, kept inside it.
+    func yearColumnStarts(_ year: Date) -> [Date] {
+        yearMonthBarStarts(year: year, calendar: calendar)
     }
 
     func periodLabel(_ interval: DateInterval) -> String {
@@ -277,10 +294,17 @@ final class MacModel: ObservableObject {
             let finish = sameMonth ? end.formatted(.dateTime.day()) : end.formatted(.dateTime.month(.abbreviated).day())
             return "\(start) – \(finish)"
         case .month:
-            return interval.start.formatted(.dateTime.month(.wide).year())
+            return monthLabel(interval)
         case .year:
             return interval.start.formatted(.dateTime.year())
         }
+    }
+
+    /// "December 2026", or its days when months don't start on the 1st: "Nov 25 – Dec 24".
+    private func monthLabel(_ interval: DateInterval) -> String {
+        let end = interval.end.addingTimeInterval(-1)
+        guard calendar.component(.day, from: interval.start) != 1 else { return interval.start.formatted(.dateTime.month(.wide).year()) }
+        return "\(interval.start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day()))"
     }
 
     /// Every label the period control can show, for sizing it to the widest: each month of this year in full, a
@@ -299,6 +323,10 @@ final class MacModel: ObservableObject {
             samples.append("\(start) – \(twentyEighth.formatted(.dateTime.day()))")
             let crossStart = twentyEighth.formatted(.dateTime.month(.abbreviated).day())
             samples.append("\(crossStart) – \(crossing.formatted(.dateTime.month(.abbreviated).day()))")
+        }
+        // The labels themselves for four years of months that don't start on the 1st, so a leap year is in there too.
+        if monthStartDaySetting() != 1 {
+            samples += (-47 ... 0).map { monthLabel(interval(.month, offset: $0)) }
         }
         return Array(Set(samples)).sorted()
     }
@@ -653,30 +681,6 @@ struct EditorRequest: Identifiable {
     var editing: NSManagedObjectID?
     var income = false
     var transfer = false
-}
-
-/// Transactions as CSV, for Settings' export and Insights' share button.
-enum DimeCSV {
-    static func text(for transactions: [Transaction]) -> String {
-        var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
-        let formatter = ISO8601DateFormatter()
-        for transaction in transactions {
-            let currency = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
-            // As many decimals as the currency has: 3 for KWD, none for JPY.
-            let digits = CurrencyDigits.fractionDigits(for: currency)
-            let fields = [
-                formatter.string(from: transaction.wrappedDate),
-                transaction.wrappedNote,
-                transaction.wrappedCategoryName,
-                transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : "Expense"),
-                String(format: "%.\(digits)f", transaction.wrappedAmount),
-                currency,
-                transaction.accountName,
-            ]
-            lines.append(fields.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ","))
-        }
-        return lines.joined(separator: "\n")
-    }
 }
 
 /// Insights' share button: the period's transactions as a CSV file, through the system share menu.
