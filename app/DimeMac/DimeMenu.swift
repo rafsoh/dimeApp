@@ -53,6 +53,8 @@ struct MenuAnchor: NSViewRepresentable {
 struct MenuField<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
+    /// A heading to put above the option with each of these values, such as a category group's name.
+    var headers: [Value: String] = [:]
     @State private var anchor: NSView?
 
     private var title: String { options.first { $0.0 == selection }?.1 ?? "" }
@@ -75,8 +77,9 @@ struct MenuField<Value: Hashable>: View {
     }
 
     private func open(from view: NSView) {
-        popUpMenu(options.map { option in
-            MenuEntry(title: option.1, isOn: option.0 == selection) { selection = option.0 }
+        popUpMenu(options.flatMap { option -> [MenuEntry] in
+            let item = MenuEntry(title: option.1, isOn: option.0 == selection) { selection = option.0 }
+            return headers[option.0].map { [.header($0), item] } ?? [item]
         }, below: view)
     }
 }
