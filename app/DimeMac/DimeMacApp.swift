@@ -12,6 +12,8 @@ import SwiftUI
 /// for a Dock click.
 final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MacAppLock.shared.start()
+        MacBackups.shared.start()
         NSApp.activate(ignoringOtherApps: true)
         // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
         // behind other apps. Ordering the main window front regardless brings it into view either way.
@@ -38,6 +40,7 @@ struct DimeMacApp: App {
     @StateObject private var dataController: DataController
     @StateObject private var model: MacModel
     @StateObject private var onboarding: MacOnboarding
+    @ObservedObject private var appLock = MacAppLock.shared
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
     @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
 
@@ -46,10 +49,14 @@ struct DimeMacApp: App {
         // A Mac has no "protected data" lock like an iPhone's: files are readable whenever the user is signed in.
         DataController.isProtectedDataAvailable = { true }
         MacDemo.prepareDefaults()
+        AppFont.registerBundledFaces()
         let data = DataController.shared
+        let model = MacModel(data: data)
+        let onboarding = MacOnboarding(data: data)
         _dataController = StateObject(wrappedValue: data)
-        _model = StateObject(wrappedValue: MacModel(data: data))
-        _onboarding = StateObject(wrappedValue: MacOnboarding(data: data))
+        _model = StateObject(wrappedValue: model)
+        _onboarding = StateObject(wrappedValue: onboarding)
+        QuickAddShortcut.shared.start(data: data, model: model, onboarding: onboarding)
     }
 
     private var scheme: ColorScheme? {
@@ -80,6 +87,7 @@ struct DimeMacApp: App {
                     MacOnboardingView(onboarding: onboarding)
                 } else {
                     RootView()
+                        .modifier(BackupSafety(data: dataController, status: dataController.syncStatus))
                 }
             }
                 .environment(\.managedObjectContext, dataController.container.viewContext)
@@ -87,6 +95,7 @@ struct DimeMacApp: App {
                 .environmentObject(model)
                 .frame(minWidth: 700, minHeight: 540)
                 .preferredColorScheme(scheme)
+                .dmFontDesign()
                 .focusEffectDisabled()
                 .onAppear { applyAppearance(); model.openMainWindows += 1 }
                 .onDisappear { model.openMainWindows -= 1 }
@@ -100,17 +109,17 @@ struct DimeMacApp: App {
                 OpenSettingsButton()
             }
             CommandGroup(replacing: .newItem) {
-                NewItemCommands(isEnabled: !onboarding.isActive)
+                NewItemCommands(isEnabled: !onboarding.isActive && !appLock.isLocked)
                     .environmentObject(model)
             }
             CommandMenu("Transaction") {
-                TransactionMenu(transactions: onboarding.isActive ? [] : model.selectedTransactions, inMenuBar: true)
+                TransactionMenu(transactions: onboarding.isActive || appLock.isLocked ? [] : model.selectedTransactions, inMenuBar: true)
                     .environmentObject(model)
             }
             CommandGroup(after: .sidebar) {
                 ViewCommands()
                     .environmentObject(model)
-                    .disabled(onboarding.isActive)
+                    .disabled(onboarding.isActive || appLock.isLocked)
             }
         }
 
@@ -121,6 +130,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .dmFontDesign()
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -132,8 +142,9 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .dmFontDesign()
                 .focusEffectDisabled()
-                .onAppear { applyAppearance() }
+                .onAppear { applyAppearance(); MacAppLock.shared.lockIfExpired() }
         } label: {
             MenuBarLabel()
                 .environmentObject(model)
@@ -154,13 +165,16 @@ struct DimeMacApp: App {
 /// the editor follows once it's there.
 private struct NewItemCommands: View {
     let isEnabled: Bool
+    @TracksIncome private var tracksIncome
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Group {
             Button("New Transaction") { open(EditorRequest()) }.keyboardShortcut("n", modifiers: .command)
-            Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            if tracksIncome {
+                Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            }
             Button("New Transfer") { open(EditorRequest(transfer: true)) }.keyboardShortcut("t", modifiers: [.command, .shift])
         }
         .disabled(!isEnabled)
@@ -177,7 +191,7 @@ private struct NewItemCommands: View {
     }
 }
 
-/// The View menu: the four pages, the sidebar and details, and the period, so every one has a shortcut that works
+/// The View menu: the four pages, the sidebar, and the period, so every one has a shortcut that works
 /// with the sidebar hidden too.
 private struct ViewCommands: View {
     @EnvironmentObject private var model: MacModel
@@ -188,12 +202,9 @@ private struct ViewCommands: View {
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
-            withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
+            withAnimation(DMMotion.open) { model.toggleSidebar() }
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
-        Button(model.inspectorVisible ? "Hide Details" : "Show Details") { model.toggleInspector() }
-            .keyboardShortcut("i", modifiers: [.command, .option])
-            .disabled(model.page != .log)
         Divider()
         // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
         let hasPeriod = model.page == .log || model.page == .insights

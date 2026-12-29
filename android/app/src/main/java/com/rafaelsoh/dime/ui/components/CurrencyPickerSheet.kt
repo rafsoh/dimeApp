@@ -43,6 +43,7 @@ import com.rafaelsoh.dime.domain.Currencies
 import com.rafaelsoh.dime.domain.CurrencyOption
 import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.TapHighlight
 import com.rafaelsoh.dime.ui.theme.appFont
 
 /** iOS `CurrencyPickerSheet`: [pinned] currencies, the main one and those used lately, then every currency, with search. */
@@ -76,7 +77,7 @@ internal fun CurrencyPicker(selected: String, pinned: List<String>, onSelect: (S
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button) { onSelect(currency.code) }
+            .clickable(interactionSource = null, indication = TapHighlight(Dime.colors.primaryText, outset = 10.dp), role = Role.Button) { onSelect(currency.code) }
             .semantics { this.selected = currency.code == selected },
     ) {
         Text(currency.code, style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText, maxLines = 1, modifier = Modifier.widthIn(min = 50.dp))

@@ -1219,3 +1219,6 @@
 "Turn On Reminders" = "Uključi podsjetnike";
 "Nice start" = "Dobar početak";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Dodirnite zapis da biste ga uredili ili povucite ulijevo da biste ga izbrisali. Dodajte Dime widget na početni zaslon i upisujte jednim dodirom.";
+"Skip Possible Duplicates" = "Preskoči moguće duplikate";
+"Found in other accounts: %lld" = "Pronađeno na drugim računima: %lld";
+"View Transactions" = "Prikaži transakcije";

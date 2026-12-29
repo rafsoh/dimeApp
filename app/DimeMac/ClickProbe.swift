@@ -116,33 +116,28 @@ enum ClickProbe {
         await go(to: .log, model)
         await periodControls("\(name), Log", model, window)
         await clickToOpen("filter", "\(name), Log filter", window)
-        let details = model.inspectorVisible
-        // The button steps aside in a narrow window.
-        if !model.isPageNarrow || details {
-            await click("details", "\(name), Log details", window) { model.inspectorVisible != details }
-            if model.inspectorVisible != details { model.toggleInspector() }
-        }
         await wait(0.3)
         window.makeFirstResponder(nil)
         await click("search", "\(name), Log search", window) { window.firstResponder is NSTextView }
         window.makeFirstResponder(nil)
         await clickToOpen("newTransaction", "\(name), Log New", window)
+        await click("logRow", "\(name), Log row, double-click", window, times: 2) { marker("logOpen") != nil }
 
         await go(to: .insights, model)
         await periodControls("\(name), Insights", model, window)
         await clickToOpen("accountScope", "\(name), Insights account", window)
         await clickToOpen("share", "\(name), Insights share", window)
+        await click("insightsRow", "\(name), Insights category", window) { marker("insightsOpen") != nil }
 
         await go(to: .plan, model)
-        model.planTab = 0
-        await wait(0.3)
-        await clickToOpen("newBudget", "\(name), Plan New Budget", window)
-        await click("planTabs", "\(name), Plan Goals & debts tab", window, across: 0.75) { model.planTab == 1 }
-        await click("planTabs", "\(name), Plan Budgets tab", window, across: 0.2) { model.planTab == 0 }
+        await clickToOpen("newPlan", "\(name), Plan New", window)
+        await click("planRow", "\(name), Plan budget", window) { marker("planOpen") != nil }
 
         await go(to: .accounts, model)
-        await clickToOpen("adjustBalance", "\(name), Accounts Adjust Balance", window)
-        await clickToOpen("newAccount", "\(name), Accounts New Account", window)
+        await clickToOpen("newAccount", "\(name), Accounts New", window)
+        model.selectedAccountKey = ""
+        await click("accountRow", "\(name), Accounts row", window) { !model.selectedAccountKey.isEmpty }
+        model.selectedAccountKey = ""
 
         if !model.sidebarVisible {
             for page in MacPage.allCases {
@@ -170,7 +165,7 @@ enum ClickProbe {
     /// The bar's controls keep their places for every week, month and year.
     private static func checkFramesStayPut(model: MacModel) async {
         await go(to: .log, model)
-        let names = ["previousPeriod", "periodButton", "nextPeriod", "filter", "details", "search", "newTransaction"]
+        let names = ["previousPeriod", "nextPeriod", "filter", "search", "newTransaction"]
         func frames() -> [NSRect] { names.map { marker($0).map { $0.convert($0.bounds, to: nil) } ?? .zero } }
         let (span, offset) = (model.span, model.offset)
         let first = frames()
@@ -193,14 +188,14 @@ enum ClickProbe {
     // MARK: Clicking
 
     private static func marker(_ name: String) -> NSView? {
-        // The highest one: an empty page has a second New button in its middle, and the title row's is the one to test.
-        markers.filter { $0.name == name }.compactMap(\.view.view).filter { $0.window != nil }
-            .max { $0.convert($0.bounds, to: nil).midY < $1.convert($1.bounds, to: nil).midY }
+        // The top row of a list, which may be reached after a row further down was drawn.
+        let shown = markers.filter { $0.name == name && $0.view.view?.window != nil }.compactMap(\.view.view)
+        return shown.max { $0.convert($0.bounds, to: nil).midY < $1.convert($1.bounds, to: nil).midY }
     }
 
     /// Clicks the control and waits up to two seconds for `check`. The hit view shows what took the click.
     @discardableResult
-    private static func click(_ id: String, _ name: String, _ window: NSWindow, across: CGFloat = 0.5, expecting check: () -> Bool) async -> Bool {
+    private static func click(_ id: String, _ name: String, _ window: NSWindow, across: CGFloat = 0.5, times: Int = 1, expecting check: () -> Bool) async -> Bool {
         if let content = window.contentView, let header = marker(id).map({ $0.convert($0.bounds, to: nil) }),
            header.minX < 0 || header.maxX > content.bounds.width {
             failed += 1
@@ -213,13 +208,15 @@ enum ClickProbe {
         }
         let point = view.convert(NSPoint(x: view.bounds.width * across, y: view.bounds.midY), to: nil)
         let hit = window.contentView?.superview?.hitTest(point).map { String(describing: type(of: $0)) } ?? "nothing"
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
-                                              pressure: type == .leftMouseDown ? 1 : 0) {
-                NSApp.postEvent(event, atStart: false)
+        for count in 1 ... times {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count,
+                                                  pressure: type == .leftMouseDown ? 1 : 0) {
+                    NSApp.postEvent(event, atStart: false)
+                }
+                await wait(0.05)
             }
-            await wait(0.05)
         }
         var happened = check()
         for _ in 0..<20 where !happened {

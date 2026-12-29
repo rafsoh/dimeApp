@@ -300,6 +300,10 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
   widget picker's previews (`res/drawable-xxhdpi` and `-night-xxhdpi`) to `build/screenshots/widget-previews`; copy
   them over when a widget's look changes. The picker's names and descriptions are English only.
 
+- 2026-12-29: Taps show a soft round-cornered fill everywhere (`ui/theme/TapHighlight.kt`, provided as `LocalIndication`),
+  not Android's ripple, which filled the rectangle of anything not clipped to a shape. A label that's only text uses
+  `labelHighlight()`, and cards and menus set how far their rows' fill reaches.
+
 - 2026-12-29: Fixes from the first run on a phone. Pages read the clock as they're worked out, never before
   (`ui/Live.kt`): against an earlier reading, an entry just saved counts as still to come. `SettingsStore.all` is one
   flow for good; as a getter it made `MainActivity` redraw nonstop. The welcome page is laid out in full from the first

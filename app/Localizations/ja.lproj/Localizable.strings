@@ -1217,3 +1217,6 @@
 "Turn On Reminders" = "リマインダーをオンにする";
 "Nice start" = "いいスタートです";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "記録をタップすると編集、左にスワイプすると削除できます。ホーム画面にDimeのウィジェットを追加すると、ワンタップで記録できます。";
+"Skip Possible Duplicates" = "重複の可能性がある項目をスキップ";
+"Found in other accounts: %lld" = "ほかの口座で見つかった件数：%lld";
+"View Transactions" = "取引を表示";

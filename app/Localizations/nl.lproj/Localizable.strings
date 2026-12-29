@@ -1216,3 +1216,6 @@
 "Turn On Reminders" = "Herinneringen aanzetten";
 "Nice start" = "Goed begin";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Tik op een notitie om die te bewerken, of veeg naar links om die te verwijderen. Zet een Dime-widget op je beginscherm om met één tik te noteren.";
+"Skip Possible Duplicates" = "Mogelijke duplicaten overslaan";
+"Found in other accounts: %lld" = "Gevonden in andere rekeningen: %lld";
+"View Transactions" = "Bekijk transacties";

@@ -2,8 +2,9 @@
 //  InsightsPage.swift
 //  DimeMac
 //
-//  A dashboard for the period: what was spent each day (or week, or month), money in and out over the last six
-//  periods, then categories, the largest expenses and budgets.
+//  Where the money went. One chart, switched between spent, income and net by the three totals above it, then every
+//  category with its share, how it compares with the period before, and what's usual. A category opens in place to
+//  its largest transactions, and the chart shows its part of each day.
 //
 
 import CoreData
@@ -11,244 +12,764 @@ import SwiftUI
 
 struct InsightsPage: View {
     @EnvironmentObject private var model: MacModel
-    @EnvironmentObject private var data: DataController
+
+    @State private var chosenSide: InsightsSide = .spent
+    @TracksIncome private var tracksIncome
+    @State private var opened: String?
+    @State private var cursor: String?
+    @State private var sort = CategorySort()
+    @State private var memo = Memo<InsightsContent.Key, InsightsContent>()
+    @FocusState private var tableFocused: Bool
+
+    /// Spending alone while income isn't tracked. The choice comes back with it.
+    private var side: InsightsSide { tracksIncome ? chosenSide : .spent }
 
     var body: some View {
-        let _ = model.revision
-        let interval = model.interval()
-        let transactions = model.filteredTransactions(in: interval)
-        let spent = model.spent(transactions)
-
+        let content = memo(InsightsContent.Key(revision: model.revision, span: model.span, offset: model.offset, account: model.accountFilter)) {
+            InsightsContent(model: model)
+        }
         VStack(spacing: 0) {
-            PageHeader(title: "Insights", subtitle: "\(model.periodLabel(interval)) · \(model.accountFilterName)") {
+            PageBar {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        if !model.sidebarVisible { Text("Insights").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
+                        PeriodTitle()
+                    }
+                    PeriodTitle()
+                }
+            } trailing: {
                 AccountScopeMenu()
-                PeriodControl()
-                ShareCSVButton(fileName: "Dime \(model.periodLabel(interval))") {
-                    model.filteredTransactions(in: interval).oneLegPerTransfer()
+                PeriodSteps()
+                ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") {
+                    model.filteredTransactions(in: model.interval()).oneLegPerTransfer()
                 }
             }
 
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 12) {
-                    HStack(alignment: .top, spacing: 12) {
-                        spendingPanel(interval: interval, transactions: transactions, spent: spent)
-                            .frame(maxWidth: .infinity)
-                            .layoutPriority(2)
-                        netPanel()
-                            .frame(width: 300)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    HStack(alignment: .top, spacing: 12) {
-                        categoryPanel(transactions, spent: spent)
-                        largestPanel(transactions)
-                        budgetsPanel()
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+            if content.isFirstRun {
+                EmptyState(symbol: "chart.bar.xaxis", title: "Nothing to show yet",
+                           message: "Log an expense and see where your money goes, day by day and category by category.") {
+                    NewTransactionButton(title: "New Transaction")
                 }
-                .padding(.top, 4)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-            }
-        }
-    }
-
-    // MARK: Spending
-
-    private func spendingPanel(interval: DateInterval, transactions: [Transaction], spent: Double) -> some View {
-        let buckets = spendingBuckets(interval: interval, transactions: transactions)
-        let current = currentBucket(interval: interval, count: buckets.count)
-        let elapsed = max(1, (current ?? (buckets.count - 1)) + 1)
-        let average = spent / Double(elapsed)
-        let previous = model.spent(model.filteredTransactions(in: model.interval(offset: model.offset - 1)))
-        let change = previous > 0 ? (spent - previous) / previous * 100 : 0
-        let unit = model.span == .week ? "day" : (model.span == .month ? "week" : "month")
-
-        return ChartPanel(label: "Spent \(model.periodName.lowercased())",
-                          value: AnyView(MoneyText(amount: spent, currencyCode: model.mainCurrency, size: 24, weight: .semibold)),
-                          footLeading: "\(MoneyText.string(average, currencyCode: model.mainCurrency)) a \(unit) on average",
-                          footTrailing: AnyView(changeText(change, hasPrevious: previous > 0))) {
-            EmptyView()
-        } chart: {
-            ColumnChart(buckets: buckets, current: current, height: 200, average: average,
-                        averageLabel: "avg \(MoneyText.string(average, currencyCode: model.mainCurrency, showCents: false))",
-                        format: { MoneyText.string($0, currencyCode: model.mainCurrency) })
-        }
-    }
-
-    private func changeText(_ change: Double, hasPrevious: Bool) -> some View {
-        Group {
-            if hasPrevious {
-                Text("\(change <= 0 ? "↓" : "↑") \(Int(abs(change).rounded()))% vs last \(model.span.title.lowercased())")
-                    .foregroundStyle(change <= 0 ? DM.incomeText : DM.over)
-            } else {
-                Text("")
-            }
-        }
-    }
-
-    private func spendingBuckets(interval: DateInterval, transactions: [Transaction]) -> [Bucket] {
-        let calendar = model.calendar
-        var starts: [Date] = []
-        let step: Calendar.Component
-        switch model.span {
-        case .week: step = .day
-        case .month: step = .weekOfYear
-        case .year: step = .month
-        }
-        var cursor = model.span == .month ? (calendar.dateInterval(of: .weekOfYear, for: interval.start)?.start ?? interval.start) : interval.start
-        while cursor < interval.end, starts.count < 12 {
-            starts.append(cursor)
-            cursor = calendar.date(byAdding: step, value: 1, to: cursor) ?? interval.end
-        }
-        return starts.enumerated().map { index, start in
-            let end = index + 1 < starts.count ? starts[index + 1] : interval.end
-            let inBucket = transactions.filter { $0.wrappedDate >= start && $0.wrappedDate < end }
-            let label: String
-            switch model.span {
-            case .week: label = start.formatted(.dateTime.weekday(.abbreviated))
-            case .month: label = max(start, interval.start).formatted(.dateTime.month(.abbreviated).day())
-            case .year: label = start.formatted(.dateTime.month(.abbreviated))
-            }
-            return Bucket(id: index, label: label, value: model.spent(inBucket))
-        }
-    }
-
-    private func currentBucket(interval: DateInterval, count: Int) -> Int? {
-        guard model.offset == 0 else { return count - 1 }
-        let calendar = model.calendar
-        let now = Date()
-        switch model.span {
-        case .week:
-            return calendar.dateComponents([.day], from: interval.start, to: calendar.startOfDay(for: now)).day
-        case .month:
-            let first = calendar.dateInterval(of: .weekOfYear, for: interval.start)?.start ?? interval.start
-            return calendar.dateComponents([.weekOfYear], from: first, to: now).weekOfYear
-        case .year:
-            return calendar.component(.month, from: now) - 1
-        }
-    }
-
-    // MARK: Net
-
-    private func netPanel() -> some View {
-        let buckets: [Bucket] = (0..<6).map { index in
-            let offset = model.offset - 5 + index
-            let interval = model.interval(offset: offset)
-            let transactions = model.filteredTransactions(in: interval)
-            let label: String
-            switch model.span {
-            case .week: label = interval.start.formatted(.dateTime.month(.abbreviated).day())
-            case .month: label = interval.start.formatted(.dateTime.month(.abbreviated))
-            case .year: label = interval.start.formatted(.dateTime.year())
-            }
-            return Bucket(id: index, label: label, value: model.earned(transactions), second: model.spent(transactions))
-        }
-        let current = buckets[5]
-        let net = current.value - current.second
-
-        return ChartPanel(label: "Net \(model.periodName.lowercased())",
-                          value: AnyView(MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : .income,
-                                                   size: 24, weight: .semibold)),
-                          footLeading: "Income \(MoneyText.string(current.value, currencyCode: model.mainCurrency))",
-                          footTrailing: AnyView(Text("Spent \(MoneyText.string(current.second, currencyCode: model.mainCurrency))"))) {
-            Legend(items: [(DM.income, "In"), (DM.ink, "Out")])
-        } chart: {
-            PairChart(buckets: buckets, current: 5, height: 200)
-        }
-    }
-
-    // MARK: Lists
-
-    private func categoryPanel(_ transactions: [Transaction], spent: Double) -> some View {
-        let totals = model.categoryTotals(transactions)
-        return Panel {
-            PanelTitle(title: "By category", trailing: "\(totals.count) categor\(totals.count == 1 ? "y" : "ies")")
-            if totals.isEmpty {
-                Text("Nothing spent yet.").font(.system(size: 13)).foregroundStyle(DM.secondary)
             } else {
                 GeometryReader { proxy in
-                    HStack(spacing: 2) {
-                        ForEach(totals) { total in
-                            Rectangle().fill(Color(dimeColour: total.colour))
-                                .frame(width: max(2, (proxy.size.width - CGFloat(totals.count - 1) * 2) * CGFloat(total.total / max(spent, 0.01))))
+                    let margin = DM.pageMargin(width: proxy.size.width)
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            totals(content)
+                            chart(content).padding(.top, 16)
+                            table(content, width: proxy.size.width - margin * 2).padding(.top, 20)
+                        }
+                        .padding(.top, 4)
+                        .padding(.horizontal, margin)
+                        .padding(.bottom, 32)
+                    }
+                }
+            }
+        }
+        .onChange(of: model.span) { opened = nil }
+        .onAppear { DispatchQueue.main.async { tableFocused = true } }
+    }
+
+    // MARK: Totals
+
+    private func totals(_ content: InsightsContent) -> some View {
+        let figures = content.figures
+        return HStack(spacing: 4) {
+            total(.spent, "Spent", figures.spent, note: comparison(figures.spent, figures.previousSpent, content))
+            if tracksIncome {
+                total(.income, "Income", figures.income, note: comparison(figures.income, figures.previousIncome, content))
+                total(.net, "Net", figures.net, note: netNote(figures))
+            }
+        }
+        // The first one's text lines up with the chart and table; its fill reaches past them.
+        .padding(.horizontal, -16)
+    }
+
+    private func total(_ value: InsightsSide, _ title: LocalizedStringKey, _ amount: Double, note: String) -> some View {
+        InsightsTotal(title: title, amount: amount, currencyCode: model.mainCurrency,
+                      sign: value == .net ? .signed : .none, note: note, isOn: side == value) {
+            withAnimation(DMMotion.chart) {
+                chosenSide = value
+                opened = nil
+            }
+        }
+    }
+
+    private func comparison(_ amount: Double, _ previous: Double?, _ content: InsightsContent) -> String {
+        guard let previous else { return "" }
+        let name = content.comparisonName
+        guard previous > 0 else { return amount > 0 ? String(localized: "Nothing in \(name)") : String(localized: "Same as \(name)") }
+        let percent = Int(min((abs(amount - previous) / previous * 100).rounded(), 99_999))
+        if percent == 0 { return String(localized: "Same as \(name)") }
+        return amount > previous ? String(localized: "\(percent)% more than \(name)") : String(localized: "\(percent)% less than \(name)")
+    }
+
+    private func netNote(_ figures: InsightsFigures) -> String {
+        if figures.income <= 0 { return figures.spent > 0 ? String(localized: "No income yet") : "" }
+        if figures.net < 0 { return String(localized: "Spent more than came in") }
+        return String(localized: "\(Int((figures.net / figures.income * 100).rounded()))% of income kept")
+    }
+
+    // MARK: Chart
+
+    private func chart(_ content: InsightsContent) -> some View {
+        let figures = content.figures
+        let row = rows(content).first { $0.id == opened }
+        let average: Double? = row.map { $0.total / Double(figures.elapsedColumns) }
+            ?? (side == .spent || model.span == .year ? figures.average(side) : nil)
+        let items = figures.columns.map { column in
+            PeriodChart.Item(value: column.value(side), highlight: row.map { $0.columns[column.id] },
+                             isFuture: column.isFuture, isCurrent: column.isCurrent,
+                             label: content.axisLabel(column), spokenLabel: content.columnName(column))
+        }
+        return PeriodChart(items: items, average: average,
+                           colour: side == .income ? DM.income : DM.ink, pastColour: side == .income ? DM.incomePast : DM.barPast,
+                           highlightColour: row.map { content.look($0.id).colour } ?? DM.ink,
+                           currencyCode: model.mainCurrency) { index in
+            select(figures.columns[index], content)
+        } detail: { index in
+            detail(figures.columns[index], row: row, content)
+        }
+    }
+
+    private func detail(_ column: InsightsFigures.Column, row: InsightsFigures.CategoryRow?, _ content: InsightsContent) -> ChartDetail {
+        let title = content.columnName(column)
+        func money(_ amount: Double, _ sign: MoneySign = .none) -> String { MoneyText.string(amount, currencyCode: model.mainCurrency, sign: sign) }
+        guard side != .net else {
+            return ChartDetail(title: title, value: money(column.value(.net), .signed),
+                               lines: [(String(localized: "Income"), money(column.income)), (String(localized: "Spent"), money(column.spent))])
+        }
+        let entries = column.entries.filter { $0.isIncome == (side == .income) && (row == nil || $0.category == row?.id) }
+        let sum = entries.reduce(0) { $0 + $1.amount }
+        var lines = entries.prefix(entries.count == 3 ? 3 : 2).map { (name: content.name($0), value: money($0.amount)) }
+        let rest = entries.dropFirst(lines.count)
+        if !rest.isEmpty { lines.append((String(localized: "\(rest.count) more"), money(rest.reduce(0) { $0 + $1.amount }))) }
+        return ChartDetail(title: title, value: money(sum), lines: lines)
+    }
+
+    /// A month's column opens that month; a day's goes to it in the Log.
+    private func select(_ column: InsightsFigures.Column, _ content: InsightsContent) {
+        if model.span == .year {
+            let calendar = model.calendar
+            // Between the months both go by, whatever day they start on.
+            let current = model.namedMonth(startingAt: model.interval(.month, offset: 0).start)
+            let year = calendar.dateInterval(of: .year, for: column.interval.start)?.start ?? column.interval.start
+            let picked = calendar.date(byAdding: .month, value: column.id, to: year) ?? year
+            let months = calendar.dateComponents([.month], from: current, to: picked).month ?? 0
+            model.span = .month
+            model.offset = months
+        } else if let first = column.entries.max(by: { $0.date < $1.date }) {
+            model.showInLog(content.transactions[first.index])
+        }
+    }
+
+    // MARK: Table
+
+    private func rows(_ content: InsightsContent) -> [InsightsFigures.CategoryRow] {
+        switch side {
+        case .spent: return content.figures.spending
+        case .income: return content.figures.earning
+        case .net: return []
+        }
+    }
+
+    @ViewBuilder private func table(_ content: InsightsContent, width: CGFloat) -> some View {
+        if side == .net {
+            PeriodsTable(content: content, columns: InsightsColumns(width: width)) { offset in
+                withAnimation(DMMotion.chart) { model.offset += offset }
+            }
+        } else {
+            let rows = sort.apply(to: self.rows(content), name: { content.look($0).name })
+            let largest = rows.map(\.total).max() ?? 0
+            let columns = InsightsColumns(width: width)
+            if rows.isEmpty {
+                VStack(spacing: 12) {
+                    Text(side == .spent ? "Nothing spent in this period." : "No income in this period.").dmText(.body).foregroundStyle(DM.secondary)
+                    if model.accountFilter != nil {
+                        Button("Show All Accounts") { model.accountFilter = nil }.buttonStyle(SecondaryButtonStyle())
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 40)
+            } else {
+                VStack(spacing: 0) {
+                    header(columns, content)
+                    ForEach(rows) { row in
+                        CategoryTableRow(row: row, content: content, columns: columns, largest: largest,
+                                         isOpen: opened == row.id, isCurrent: tableFocused && cursor == row.id && opened != row.id) {
+                            tableFocused = true
+                            cursor = row.id
+                            toggle(row.id)
                         }
                     }
-                    .clipShape(Capsule())
                 }
-                .frame(height: 8)
-                .padding(.bottom, 8)
-                ForEach(totals.prefix(6)) { total in
-                    HStack(spacing: 10) {
-                        EmojiTile(emoji: total.emoji, colour: total.colour)
-                        Text(total.name).lineLimit(1).layoutPriority(1)
-                        Spacer(minLength: 8)
-                        Text("\(Int((total.total / max(spent, 0.01) * 100).rounded()))%").font(.system(size: 12)).monospacedDigit()
-                            .foregroundStyle(DM.secondary).fixedSize()
-                        MoneyText(amount: total.total, currencyCode: model.mainCurrency).fixedSize()
-                    }
-                    .font(.system(size: 13))
-                    .frame(height: 32)
+                .padding(.horizontal, -DM.rowInset)
+                .focusable()
+                .focused($tableFocused)
+                .focusEffectDisabled()
+                .onKeyPress(.downArrow) { move(1, in: rows) }
+                .onKeyPress(.upArrow) { move(-1, in: rows) }
+                .onKeyPress(keys: [.return, .space]) { _ in
+                    guard let cursor else { return .ignored }
+                    toggle(cursor)
+                    return .handled
+                }
+                .onKeyPress(.escape) {
+                    guard opened != nil else { return .ignored }
+                    withAnimation(DMMotion.open) { opened = nil }
+                    return .handled
                 }
             }
         }
     }
 
-    private func largestPanel(_ transactions: [Transaction]) -> some View {
-        let largest = transactions.filter { model.counts($0) && !$0.income }.sorted { model.value($0) > model.value($1) }.prefix(5)
-        return Panel {
-            PanelTitle(title: "Largest expenses", trailing: model.periodName)
-            if largest.isEmpty {
-                Text("Nothing spent yet.").font(.system(size: 13)).foregroundStyle(DM.secondary)
+    private func toggle(_ id: String) {
+        withAnimation(DMMotion.open) { opened = opened == id ? nil : id }
+    }
+
+    private func move(_ step: Int, in rows: [InsightsFigures.CategoryRow]) -> KeyPress.Result {
+        guard !rows.isEmpty else { return .ignored }
+        let index = rows.firstIndex { $0.id == cursor }.map { min(max($0 + step, 0), rows.count - 1) } ?? 0
+        cursor = rows[index].id
+        return .handled
+    }
+
+    private func header(_ columns: InsightsColumns, _ content: InsightsContent) -> some View {
+        columns.row {
+            SortHeader("Category", key: .name, sort: $sort, alignment: .leading)
+        } meter: {
+            Color.clear.frame(height: 1)
+        } amount: {
+            SortHeader(side == .income ? "Income" : "Spent", key: .total, sort: $sort)
+        } share: {
+            SortHeader("Share", key: .total, sort: $sort, showsArrow: false)
+        } change: {
+            SortHeader(verbatim: content.changeTitle, key: .change, sort: $sort)
+        } average: {
+            SortHeader(verbatim: content.averageTitle, key: .average, sort: $sort)
+        } count: {
+            SortHeader("Count", key: .count, sort: $sort)
+        }
+        .padding(.horizontal, DM.rowInset)
+        .frame(height: 28)
+        .padding(.bottom, 4)
+    }
+}
+
+// MARK: - Content
+
+/// Everything the page shows for one period, worked out once and kept until the data or period changes.
+@MainActor
+struct InsightsContent {
+    struct Key: Equatable {
+        let revision: Int
+        let span: Span
+        let offset: Int
+        let account: String?
+    }
+
+    struct Look {
+        let name: String
+        let emoji: String?
+        let hex: String
+        let isIncome: Bool
+        var colour: Color { Color(dimeColour: hex) }
+    }
+
+    let figures: InsightsFigures
+    let transactions: [Transaction]
+    let span: Span
+    /// Nothing has ever been logged.
+    let isFirstRun: Bool
+    private let looks: [String: Look]
+    private let titles: (Transaction) -> String
+
+    init(model: MacModel) {
+        let now = Date()
+        span = model.span
+        let periods = (0 ... 6).reversed().map { model.interval(offset: model.offset - $0, now: now) }
+        let all = DateInterval(start: periods[0].start, end: max(periods[6].end, periods[0].start))
+        let transactions = model.filteredTransactions(in: all).filter { model.counts($0) }
+        self.transactions = transactions
+
+        var ids: [NSManagedObjectID: String] = [:]
+        var looks: [String: Look] = [:]
+        var entries: [InsightsEntry] = []
+        entries.reserveCapacity(transactions.count)
+        for (index, transaction) in transactions.enumerated() {
+            let id: String
+            if let category = transaction.category {
+                let known = ids[category.objectID]
+                id = known ?? category.objectID.uriRepresentation().absoluteString
+                if known == nil {
+                    ids[category.objectID] = id
+                    looks[id] = Look(name: category.wrappedName, emoji: category.wrappedEmoji, hex: category.wrappedColour, isIncome: category.income)
+                }
+            } else {
+                id = "none"
+                if looks[id] == nil { looks[id] = Look(name: Uncategorised.name, emoji: nil, hex: Uncategorised.colour, isIncome: transaction.income) }
             }
-            ForEach(Array(largest), id: \.objectID) { transaction in
-                Button {
-                    model.select(transaction.objectID)
-                    model.page = .log
-                } label: {
-                    HStack(spacing: 10) {
-                        EmojiTile(emoji: transaction.category?.wrappedEmoji ?? "❓", colour: transaction.wrappedColour)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(model.title(transaction)).lineLimit(1)
-                            Text(transaction.wrappedDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                                .font(.system(size: 11.5)).foregroundStyle(DM.secondary).lineLimit(1)
+            entries.append(InsightsEntry(date: transaction.wrappedDate, amount: model.value(transaction), isIncome: transaction.income,
+                                      category: id, index: index))
+        }
+        self.looks = looks
+        titles = { model.title($0) }
+        let first = model.firstTransactionDate
+        isFirstRun = first == nil
+        figures = InsightsFigures(entries: entries, periods: periods, unit: model.span == .year ? .month : .day,
+                                  columnStarts: model.span == .year ? model.yearColumnStarts(model.interval(now: now).start) : nil,
+                                  firstEntry: first, now: now, calendar: model.calendar)
+    }
+
+    func look(_ id: String) -> Look {
+        looks[id] ?? Look(name: Uncategorised.name, emoji: nil, hex: Uncategorised.colour, isIncome: false)
+    }
+
+    func name(_ entry: InsightsEntry) -> String { titles(transactions[entry.index]) }
+
+    // MARK: Words
+
+    /// "Nov 1 – 29" part way through a month, "November" once it's over.
+    var comparisonName: String {
+        let compared = figures.comparison
+        guard figures.isInProgress else {
+            switch span {
+            case .week: return String(localized: "the week before")
+            case .month: return monthPeriodNamedMonth(start: compared.start).formatted(.dateTime.month(.wide))
+            case .year: return compared.start.formatted(.dateTime.year())
+            }
+        }
+        let last = max(compared.start.addingTimeInterval(1), compared.end.addingTimeInterval(-1))
+        let style = Date.IntervalFormatStyle().month(.abbreviated).day()
+        return (compared.start ..< last).formatted(span == .year ? style.year() : style)
+    }
+
+    var changeTitle: String {
+        switch span {
+        case .week: return String(localized: "vs week before")
+        case .month: return String(localized: "vs \(monthPeriodNamedMonth(start: figures.comparison.start).formatted(.dateTime.month(.abbreviated)))")
+        case .year: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.year()))")
+        }
+    }
+
+    /// Says how many periods it covers, since someone new has fewer than six.
+    var averageTitle: String {
+        let count = figures.history.count - 1
+        guard count > 0 else { return String(localized: "Average") }
+        switch span {
+        case .week: return String(localized: "\(count)-wk avg")
+        case .month: return String(localized: "\(count)-mo avg")
+        case .year: return String(localized: "\(count)-yr avg")
+        }
+    }
+
+    /// A year's columns are its months in order. One can start late in the month before.
+    private func month(of column: InsightsFigures.Column) -> Date {
+        let first = figures.columns.first?.interval.start ?? column.interval.start
+        return Calendar.current.date(byAdding: .month, value: column.id, to: first) ?? column.interval.start
+    }
+
+    func columnName(_ column: InsightsFigures.Column) -> String {
+        span == .year ? month(of: column).formatted(.dateTime.month(.wide))
+            : column.interval.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+
+    /// Every weekday or month by name; a month's days by number, one a week and the last.
+    func axisLabel(_ column: InsightsFigures.Column) -> String? {
+        switch span {
+        case .week: return column.interval.start.formatted(.dateTime.weekday(.abbreviated))
+        case .year: return month(of: column).formatted(.dateTime.month(.abbreviated))
+        case .month:
+            let last = figures.columns.count - 1
+            let today = figures.columns.first(where: \.isCurrent)?.id
+            if !column.isCurrent {
+                // Never two side by side: today wins over its neighbours, and the 29th over the 30th.
+                if let today, abs(today - column.id) == 1 { return nil }
+                guard column.id % 7 == 0 || (column.id == last && last % 7 > 1) else { return nil }
+            }
+            return column.interval.start.formatted(.dateTime.day())
+        }
+    }
+}
+
+extension MacModel {
+    /// When the first thing was logged, so averages for someone new skip the time before it.
+    var firstTransactionDate: Date? {
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSPredicate(format: "%K != nil", #keyPath(Transaction.date))
+        request.sortDescriptors = [NSSortDescriptor(key: #keyPath(Transaction.date), ascending: true)]
+        request.fetchLimit = 1
+        return (try? context.fetch(request))?.first?.date
+    }
+
+    /// Opens the Log with this transaction selected, clearing filters that would hide it.
+    func showInLog(_ transaction: Transaction) {
+        search = ""
+        categoryFilter = nil
+        select(transaction.objectID)
+        page = .log
+    }
+}
+
+// MARK: - Pieces
+
+/// One of the three totals; picking it changes the chart and table below.
+private struct InsightsTotal: View {
+    let title: LocalizedStringKey
+    let amount: Double
+    let currencyCode: String
+    let sign: MoneySign
+    let note: String
+    let isOn: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).dmText(.detail, .medium).foregroundStyle(isOn ? DM.ink : DM.secondary)
+                MoneyText(amount: amount, currencyCode: currencyCode, sign: sign, weight: .semibold,
+                          colour: isOn || isHovered ? DM.ink : DM.secondary, style: .title)
+                    .minimumScaleFactor(0.5)
+                // Keeps its line when there's nothing to compare with.
+                Text(verbatim: note.isEmpty ? " " : note).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).help(note)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: 224, alignment: .leading)
+            .background(isOn ? DM.panel : .clear, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// The table's columns. As the page narrows the least important go first, never squeezing names or amounts.
+struct InsightsColumns {
+    let showsMeter: Bool
+    let showsChange: Bool
+    let showsAverage: Bool
+    let showsCount: Bool
+
+    init(width: CGFloat) {
+        showsCount = width >= 780
+        showsAverage = width >= 710
+        showsMeter = width >= 580
+        showsChange = width >= 440
+    }
+
+    static let gap: CGFloat = 16
+
+    func row<Name: View, Bar: View, Amount: View, Share: View, Change: View, Average: View, Count: View>(
+        @ViewBuilder name: () -> Name, @ViewBuilder meter: () -> Bar, @ViewBuilder amount: () -> Amount, @ViewBuilder share: () -> Share,
+        @ViewBuilder change: () -> Change, @ViewBuilder average: () -> Average, @ViewBuilder count: () -> Count
+    ) -> some View {
+        HStack(spacing: Self.gap) {
+            if showsMeter {
+                name().frame(width: 180, alignment: .leading)
+                meter().frame(minWidth: 40, maxWidth: .infinity, alignment: .leading)
+            } else {
+                name().frame(maxWidth: .infinity, alignment: .leading)
+            }
+            amount().frame(width: 112, alignment: .trailing)
+            share().frame(width: 48, alignment: .trailing)
+            if showsChange { change().frame(width: 96, alignment: .trailing) }
+            if showsAverage { average().frame(width: 88, alignment: .trailing) }
+            if showsCount { count().frame(width: 52, alignment: .trailing) }
+        }
+    }
+}
+
+/// How the category table is sorted. Clicking the same heading again turns it round.
+struct CategorySort: Equatable {
+    enum Key { case name, total, change, average, count }
+
+    var key = Key.total
+    var isAscending = false
+
+    mutating func pick(_ key: Key) {
+        if self.key == key { isAscending.toggle() } else { self = CategorySort(key: key, isAscending: key == .name) }
+    }
+
+    func apply(to rows: [InsightsFigures.CategoryRow], name: (String) -> String) -> [InsightsFigures.CategoryRow] {
+        func number(_ row: InsightsFigures.CategoryRow) -> Double {
+            switch key {
+            case .name, .total: return row.total
+            case .change: return row.change ?? 0
+            case .average: return row.average ?? 0
+            case .count: return Double(row.entries.count)
+            }
+        }
+        if key == .name {
+            return rows.sorted { (name($0.id).localizedStandardCompare(name($1.id)) == .orderedAscending) == isAscending }
+        }
+        return rows.sorted { isAscending ? number($0) < number($1) : number($0) > number($1) }
+    }
+}
+
+private struct SortHeader: View {
+    let title: Text
+    let key: CategorySort.Key
+    @Binding var sort: CategorySort
+    let alignment: Alignment
+    let showsArrow: Bool
+    @State private var isHovered = false
+
+    init(_ title: LocalizedStringKey, key: CategorySort.Key, sort: Binding<CategorySort>, alignment: Alignment = .trailing, showsArrow: Bool = true) {
+        self.title = Text(title)
+        self.key = key
+        _sort = sort
+        self.alignment = alignment
+        self.showsArrow = showsArrow
+    }
+
+    init(verbatim title: String, key: CategorySort.Key, sort: Binding<CategorySort>) {
+        self.title = Text(verbatim: title)
+        self.key = key
+        _sort = sort
+        alignment = .trailing
+        showsArrow = true
+    }
+
+    var body: some View {
+        let isOn = sort.key == key && showsArrow
+        Button { withAnimation(DMMotion.open) { sort.pick(key) } } label: {
+            HStack(spacing: 4) {
+                title.dmText(.detail, .medium).lineLimit(1).minimumScaleFactor(0.8)
+                if isOn { DimeIcon("chevron.down", size: 10).rotationEffect(.degrees(sort.isAscending ? 180 : 0)) }
+            }
+            .foregroundStyle(isOn || isHovered ? DM.ink : DM.secondary)
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: alignment)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityHint("Sorts the table")
+    }
+}
+
+/// A category's line, and once open its largest transactions, on one card.
+private struct CategoryTableRow: View {
+    let row: InsightsFigures.CategoryRow
+    let content: InsightsContent
+    let columns: InsightsColumns
+    let largest: Double
+    let isOpen: Bool
+    /// Where the keyboard is.
+    let isCurrent: Bool
+    let onToggle: () -> Void
+
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovered = false
+    @DMMetric private var height = DM.row
+
+    var body: some View {
+        let look = content.look(row.id)
+        VStack(spacing: 0) {
+            Button(action: onToggle) {
+                columns.row {
+                    HStack(spacing: 12) {
+                        if let emoji = look.emoji {
+                            EmojiTile(emoji: emoji, colour: look.hex)
+                        } else {
+                            SymbolTile(symbol: Uncategorised.symbol(income: row.isIncome))
                         }
-                        .layoutPriority(1)
-                        Spacer(minLength: 8)
-                        MoneyText(amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency, sign: .expense)
-                            .fixedSize()
+                        Text(verbatim: look.name).dmText(.body, .medium).lineLimit(1).help(look.name)
                     }
-                    .font(.system(size: 13))
-                    .frame(height: 38)
-                    .contentShape(Rectangle())
+                } meter: {
+                    Meter(share: largest > 0 ? row.total / largest : 0, colour: look.colour)
+                } amount: {
+                    MoneyText(amount: row.total, currencyCode: model.mainCurrency, weight: .medium, style: .body).minimumScaleFactor(0.6)
+                } share: {
+                    secondary(share)
+                } change: {
+                    secondary(change)
+                } average: {
+                    secondary(row.average.map { MoneyText.string($0, currencyCode: model.mainCurrency, showCents: false) } ?? "—")
+                } count: {
+                    secondary(row.entries.count.formatted())
+                }
+                .padding(.horizontal, DM.rowInset)
+                .frame(height: height)
+                .background(isCurrent ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
+                            in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .clickProbe("insightsRow")
+            .focusable(false)
+            .onHover { isHovered = $0 }
+            .animation(DMMotion.hover, value: isHovered)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(isOpen ? "Closes it" : "Shows its largest transactions")
+
+            if isOpen {
+                VStack(spacing: 0) {
+                    ForEach(row.entries.prefix(3).map(\.index), id: \.self) { index in
+                        EntryLine(transaction: content.transactions[index], columns: columns)
+                    }
+                    if row.entries.isEmpty {
+                        Text("Nothing was logged in \(model.periodLabel(model.interval())).").dmText(.body).foregroundStyle(DM.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                            .padding(.leading, DM.rowInset + DM.tile + 12)
+                    } else {
+                        ShowAllLine(count: row.entries.count) {
+                            model.search = ""
+                            model.categoryFilter = look.name
+                            model.select(nil)
+                            model.page = .log
+                        }
+                    }
+                }
+                .padding(.bottom, 4)
+                .clickProbe("insightsOpen")
+                .transition(.opacity)
+            }
+        }
+        .padding(.vertical, isOpen ? 4 : 0)
+        .clipShape(RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
+        .dmCard(isOn: isOpen)
+        .padding(.vertical, isOpen ? 8 : 0)
+        .zIndex(isOpen ? 1 : 0)
+    }
+
+    private func secondary(_ text: String) -> some View {
+        Text(verbatim: text).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).minimumScaleFactor(0.6)
+    }
+
+    private var share: String {
+        let percent = row.share * 100
+        return percent > 0 && percent < 1 ? "<1%" : (percent / 100).formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    private var change: String {
+        guard let change = row.change, abs(change) >= 0.5 else { return "—" }
+        return MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed, showCents: false)
+    }
+}
+
+/// One transaction inside an open category, its amount under the category's. Clicking shows it in the Log.
+private struct EntryLine: View {
+    @ObservedObject var transaction: Transaction
+    let columns: InsightsColumns
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovered = false
+    @DMMetric private var height: CGFloat = 32
+
+    var body: some View {
+        let day = transaction.wrappedDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        Button { model.showInLog(transaction) } label: {
+            columns.row {
+                Text(verbatim: model.title(transaction)).dmText(.body).lineLimit(1).padding(.leading, DM.tile + 12).help(model.title(transaction))
+            } meter: {
+                Text(verbatim: day).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+            } amount: {
+                // In the main currency like the total above it, so the lines add up.
+                MoneyText(amount: model.value(transaction), currencyCode: model.mainCurrency, style: .body).minimumScaleFactor(0.6)
+            } share: { EmptyCell() } change: { EmptyCell() } average: { EmptyCell() } count: { EmptyCell() }
+            .padding(.horizontal, DM.rowInset - 4)
+            .frame(height: height)
+            .background(isHovered ? DM.hoverOnCard : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .help("Show in Log")
+    }
+}
+
+/// Holds a column's width with nothing in it.
+private struct EmptyCell: View {
+    var body: some View { Color.clear.frame(height: 1) }
+}
+
+private struct ShowAllLine: View {
+    let count: Int
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(count == 1 ? "Show in Log" : "Show all \(count) in Log").dmText(.body)
+                DimeIcon("chevron.right", size: 12)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(isHovered ? DM.ink : DM.secondary)
+            .padding(.leading, DM.rowInset + DM.tile + 12)
+            .frame(height: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+    }
+}
+
+/// Net's table: this period and the ones before it, with what came in, went out and was kept.
+private struct PeriodsTable: View {
+    let content: InsightsContent
+    let columns: InsightsColumns
+    let onSelect: (Int) -> Void
+    @EnvironmentObject private var model: MacModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            line(name: Text("Period"), meter: EmptyCell(), income: Text("Income"), spent: Text("Spent"), net: Text("Net"))
+                .dmText(.detail, .medium)
+                .foregroundStyle(DM.secondary)
+                .padding(.horizontal, DM.rowInset)
+                .frame(height: 28)
+                .padding(.bottom, 4)
+            ForEach(content.figures.history) { period in
+                Button { if period.id != 0 { onSelect(period.id) } } label: {
+                    line(name: Text(verbatim: model.periodLabel(period.interval)).fontWeight(.medium),
+                         meter: Meter(share: period.income > 0 ? max(period.net, 0) / period.income : 0, colour: DM.income),
+                         income: money(period.income), spent: money(period.spent),
+                         net: money(period.net, .signed).fontWeight(.medium))
+                        .dmText(.body)
+                        .padding(.horizontal, DM.rowInset)
+                        .frame(height: DM.row)
+                        .rowBackground(selected: period.id == 0)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .focusable(false)
+                .help("The bar is the share of income kept")
+                .accessibilityElement(children: .combine)
             }
         }
+        .padding(.horizontal, -DM.rowInset)
     }
 
-    private func budgetsPanel() -> some View {
-        let budgets = data.getAllBudgets().filter { $0.category != nil }.prefix(4)
-        return Panel {
-            PanelTitle(title: "Budgets", trailing: Date().formatted(.dateTime.month(.wide)))
-            if budgets.isEmpty {
-                Text("No budgets yet. Add one in Plan.").font(.system(size: 13)).foregroundStyle(DM.secondary)
+    private func money(_ amount: Double, _ sign: MoneySign = .none) -> Text {
+        Text(verbatim: MoneyText.string(amount, currencyCode: model.mainCurrency, sign: sign))
+    }
+
+    private func line<Bar: View>(name: Text, meter: Bar, income: Text, spent: Text, net: Text) -> some View {
+        HStack(spacing: InsightsColumns.gap) {
+            if columns.showsMeter {
+                name.frame(width: 180, alignment: .leading)
+                meter.frame(minWidth: 40, maxWidth: .infinity, alignment: .leading)
+            } else {
+                name.frame(maxWidth: .infinity, alignment: .leading)
             }
-            ForEach(Array(budgets), id: \.objectID) { budget in
-                let figures = model.figures(for: budget)
-                let spent = figures.spent
-                let over = figures.isOver
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(budget.wrappedName).font(.system(size: 13)).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text("\(MoneyText.string(spent, currencyCode: model.mainCurrency)) of \(MoneyText.string(figures.total, currencyCode: model.mainCurrency, showCents: false))")
-                            .font(.system(size: 12)).monospacedDigit()
-                            .foregroundStyle(over ? DM.over : DM.secondary)
-                    }
-                    ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
-                }
-                .padding(.bottom, 12)
+            Group {
+                if columns.showsChange { income; spent }
+                net
             }
+            .frame(width: 112, alignment: .trailing)
+            .minimumScaleFactor(0.6)
         }
+        .lineLimit(1)
     }
 }

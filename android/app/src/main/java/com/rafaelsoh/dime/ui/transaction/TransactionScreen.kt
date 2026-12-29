@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.InputTransformation
 import com.rafaelsoh.dime.t
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -470,7 +471,7 @@ internal fun DateButton(moment: Instant, now: ZonedDateTime, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = labelHighlight(), role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "Date, $text" }
             .padding(vertical = 11.dp, horizontal = 4.dp),
     ) {

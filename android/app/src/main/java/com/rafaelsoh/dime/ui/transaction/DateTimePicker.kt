@@ -58,6 +58,7 @@ import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.sheetBackground
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -303,7 +304,7 @@ internal fun ClockDialog(time: LocalTime, is24Hour: Boolean, onDone: (LocalTime)
                 color = colors.primaryText,
                 modifier = Modifier
                     .align(Alignment.End)
-                    .clickable(role = Role.Button, onClick = done)
+                    .clickable(interactionSource = null, indication = labelHighlight(), role = Role.Button, onClick = done)
                     .padding(12.dp),
             )
         }
