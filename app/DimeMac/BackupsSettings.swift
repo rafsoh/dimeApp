@@ -193,6 +193,13 @@ final class MacBackups {
             }
             .store(in: &cancellables)
 
+        // The app's own alert, not the window's: Settings and the menu bar save with the window closed too.
+        data.$saveFailure
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { failure in Self.showSaveFailure(failure) }
+            .store(in: &cancellables)
+
         // Someone who left to free up space comes back to it being saved.
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { _ in DataController.shared.retryFailedSave() }
@@ -204,6 +211,24 @@ final class MacBackups {
                 BackupManager.shared.backUpIfNeeded()
             }
             .store(in: &cancellables)
+    }
+}
+
+private extension MacBackups {
+    /// The changes are still in memory, and are saved again when Dime is next brought forward. Quitting before that
+    /// loses them.
+    static func showSaveFailure(_ failure: DataController.SaveFailure) {
+        let data = DataController.shared
+        // Taken back meanwhile, as an import does with rows it couldn't save.
+        guard data.saveFailure == failure else { return }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Dime couldn’t save your changes")
+        alert.informativeText = failure.isOutOfSpace
+            ? String(localized: "This Mac is out of storage. Free up some space, then come back to Dime to save them. Don’t quit Dime before then, or they’ll be lost.")
+            : String(localized: "Dime will try again when you next switch to it. Don’t quit Dime before then, or they’ll be lost.")
+        alert.addButton(withTitle: String(localized: "OK"))
+        alert.runModal()
+        data.acknowledgeSaveFailure()
     }
 }
 

@@ -50,7 +50,6 @@ struct RootView: View {
         })
         .background(WindowConfigurator())
         .background { switchFailedAlert }
-        .background { saveFailedAlert }
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
             TransactionEditor(request: request, undoManager: undoManager)
@@ -91,18 +90,6 @@ struct RootView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Nothing has changed, and iCloud Sync is still paused. Make sure this Mac has free space, then reopen Dime to try again.")
-        }
-    }
-
-    /// The changes are still in memory, and are saved again when Dime is next brought forward. Quitting before that
-    /// loses them.
-    private var saveFailedAlert: some View {
-        Color.clear.alert(item: Binding(get: { data.saveFailure }, set: { if $0 == nil { data.acknowledgeSaveFailure() } })) { failure in
-            Alert(title: Text("Dime couldn’t save your changes"),
-                  message: failure.isOutOfSpace
-                      ? Text("This Mac is out of storage. Free up some space, then come back to Dime to save them. Don’t quit Dime before then, or they’ll be lost.")
-                      : Text("Dime will try again when you next switch to it. Don’t quit Dime before then, or they’ll be lost."),
-                  dismissButton: .default(Text("OK")))
         }
     }
 

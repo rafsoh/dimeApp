@@ -92,6 +92,7 @@ struct ImportSheet: View {
     @State private var importedCount = 0
     @State private var importFailed = false
     @State private var showsSkipped = false
+    @State private var showsPossible = false
     /// Goes up when iCloud's entries are in, which nothing here would otherwise notice.
     @State private var arrivals = 0
 
@@ -317,14 +318,14 @@ struct ImportSheet: View {
             if summary.newAccounts > 0 { value(String(localized: "New accounts"), "\(summary.newAccounts)") }
             if !session.linksAccounts, session.showsAccountsStep { value(String(localized: "Account"), session.destination.name) }
             if !session.duplicateRows.isEmpty {
-                row(String(localized: "Skip duplicates"), detail: String(localized: "\(session.duplicateRows.count) are already in Dime.")) {
-                    HStack(spacing: 12) {
-                        Button(showsSkipped ? String(localized: "Hide") : String(localized: "Show")) { showsSkipped.toggle() }
-                            .buttonStyle(SecondaryButtonStyle())
-                        Toggle("Skip duplicates", isOn: $session.skipDuplicates).labelsHidden().toggleStyle(DimeSwitchStyle()).controlSize(.small)
-                    }
-                }
-                if showsSkipped { duplicates }
+                duplicates(session.duplicateRows, title: String(localized: "Skip duplicates"),
+                           detail: String(localized: "\(session.duplicateRows.count) are already in Dime."),
+                           skips: $session.skipDuplicates, isShown: $showsSkipped)
+            }
+            if !session.possibleDuplicateRows.isEmpty {
+                duplicates(session.possibleDuplicateRows, title: String(localized: "Skip possible duplicates"),
+                           detail: String(localized: "\(session.possibleDuplicateRows.count) look like entries in another account."),
+                           skips: $session.skipPossibleDuplicates, isShown: $showsPossible)
             }
             if readiness == .mayDuplicate {
                 note(String(localized: "This Mac hadn’t finished syncing when iCloud was turned off. If you turn it on again, entries in this file that iCloud already has may appear twice."))
@@ -339,9 +340,20 @@ struct ImportSheet: View {
         }
     }
 
-    /// The rows taken for ones already in Dime, so a real one among them can be spotted.
-    @ViewBuilder private var duplicates: some View {
-        let rows = session.duplicateRows.sorted().filter { session.parsed.rows.indices.contains($0) }.map { session.parsed.rows[$0] }
+    /// The switch for rows taken for ones already in Dime, and a list of them, so a real one can be spotted.
+    @ViewBuilder private func duplicates(_ indices: Set<Int>, title: String, detail: String, skips: Binding<Bool>, isShown: Binding<Bool>) -> some View {
+        row(title, detail: detail) {
+            HStack(spacing: 12) {
+                Button(isShown.wrappedValue ? String(localized: "Hide") : String(localized: "Show")) { isShown.wrappedValue.toggle() }
+                    .buttonStyle(SecondaryButtonStyle())
+                Toggle(title, isOn: skips).labelsHidden().toggleStyle(DimeSwitchStyle()).controlSize(.small)
+            }
+        }
+        if isShown.wrappedValue { duplicateRows(indices) }
+    }
+
+    @ViewBuilder private func duplicateRows(_ indices: Set<Int>) -> some View {
+        let rows = indices.sorted().filter { session.parsed.rows.indices.contains($0) }.map { session.parsed.rows[$0] }
         let shown = rows.prefix(100)
         ForEach(shown.indices, id: \.self) { index in
             let item = shown[index]
