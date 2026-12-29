@@ -183,6 +183,12 @@ struct InsightsFigures {
                                         entries: entries.sorted { $0.amount > $1.amount },
                                         columns: columnTotals.map { $0[category] ?? 0 }))
             }
+            // What was in the period before and isn't in this one, so the changes add up to the total's.
+            for (category, sum) in previousTotals where hasPrevious && sum > 0 && grouped[category] == nil {
+                let average: Double? = used.isEmpty ? nil : (averageTotals[category] ?? 0) / Double(used.count)
+                rows.append(CategoryRow(id: category, isIncome: income, total: 0, share: 0, previous: sum, average: average,
+                                        entries: [], columns: columns.map { _ in 0 }))
+            }
             return rows.sorted { $0.total == $1.total ? $0.id < $1.id : $0.total > $1.total }
         }
         spending = rows(income: false, of: spent)

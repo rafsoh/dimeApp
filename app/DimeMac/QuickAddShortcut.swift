@@ -251,7 +251,7 @@ private struct QuickAddPanelForm: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous)
         QuickAddView(opened: Self.shown.eraseToAnyPublisher())
-            .dmFontDesign()
+            .fontDesign(.rounded)
             .focusEffectDisabled()
             .clipShape(shape)
             .overlay(shape.strokeBorder(DMFloating.border, lineWidth: 1))
@@ -277,8 +277,7 @@ struct QuickAddShortcutRow: View {
     var body: some View {
         SettingsRow(title: String(localized: "Quick Add shortcut"), detail: detail) {
             HStack(spacing: 4) {
-                // Keeps its place when there's nothing to remove, so the button never moves, and comes first so the button lines up with
-                // the other rows' controls.
+                // Keeps its place when there's nothing to remove, so nothing moves.
                 IconButton(symbol: "xmark", help: String(localized: "Remove Shortcut")) {
                     stop()
                     shortcuts.set(nil)

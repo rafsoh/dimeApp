@@ -64,8 +64,9 @@ struct SettingsView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(width: 640, height: 620)
+        // Up into the title bar first, so the page still reaches the window's bottom edge.
         .ignoresSafeArea(.container, edges: .top)
+        .frame(width: 640, height: 620)
         // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
         .background(DM.background.ignoresSafeArea())
         .navigationTitle(LocalizedStringKey(tabs[tabs.indices.contains(tab) ? tab : 0].name))

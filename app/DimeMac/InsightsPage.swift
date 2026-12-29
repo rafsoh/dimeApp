@@ -615,11 +615,17 @@ private struct CategoryTableRow: View {
                     ForEach(row.entries.prefix(3).map(\.index), id: \.self) { index in
                         EntryLine(transaction: content.transactions[index], columns: columns)
                     }
-                    ShowAllLine(count: row.entries.count) {
-                        model.search = ""
-                        model.categoryFilter = look.name
-                        model.select(nil)
-                        model.page = .log
+                    if row.entries.isEmpty {
+                        Text("Nothing was logged in \(model.periodLabel(model.interval())).").dmText(.body).foregroundStyle(DM.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                            .padding(.leading, DM.rowInset + DM.tile + 12)
+                    } else {
+                        ShowAllLine(count: row.entries.count) {
+                            model.search = ""
+                            model.categoryFilter = look.name
+                            model.select(nil)
+                            model.page = .log
+                        }
                     }
                 }
                 .padding(.bottom, 4)

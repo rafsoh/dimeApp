@@ -406,7 +406,8 @@ struct SymbolTile: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: size / 3, style: .continuous)
-            .fill(DM.track)
+            // See-through, so it still shows on a selected row.
+            .fill(DM.ink.opacity(0.09))
             .frame(width: size, height: size)
             .overlay(AccountSymbol(symbol: symbol, slot: size * 2 / 3).foregroundStyle(DM.secondary))
     }

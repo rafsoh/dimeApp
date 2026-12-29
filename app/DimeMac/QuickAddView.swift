@@ -43,7 +43,7 @@ struct QuickAddView: View {
     @State private var categoryID: NSManagedObjectID?
     @State private var accountKey = AccountChoice.main.key
     @State private var income = false
-    @TracksIncome private var tracksIncome
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @State private var added: String?
     @FocusState private var amountFocused: Bool
     /// New Category or New Account, shown in place of the form: a sheet can't open over the menu bar's panel. The
@@ -127,8 +127,6 @@ struct QuickAddView: View {
                     Text(preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
                 }
             }
-            // The symbol's own padding, so the amount lines up with everything else.
-            .padding(.leading, CurrencyLayout.of(currency).symbolLeads ? -4 : 0)
             BoxedTextField(placeholder: "Name", text: $note, onSubmit: add)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach([0, 3], id: \.self) { start in
@@ -196,8 +194,8 @@ struct QuickAddView: View {
             if !tracks, income { income = false; categoryID = nil }
         }
         .onAppear { amountFocused = true }
-        // Asking while the window is still opening is ignored but remembered, so it has to be let go of before asking again.
         .onReceive(opened) {
+            // Set again even if it's on already: a window that has just opened hasn't given anything the keyboard yet.
             amountFocused = false
             DispatchQueue.main.async { amountFocused = true }
         }
