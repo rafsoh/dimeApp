@@ -201,7 +201,7 @@ struct TransactionEditor: View {
             let transaction = data.newTransaction(note: name, category: category, income: kind == .income, amount: amount,
                                                   currencyCode: model.currency(of: choice), account: choice.account, date: date,
                                                   repeatType: repeatType, repeatCoefficient: 1, delay: false)
-            model.selection = transaction.objectID
+            model.select(transaction.objectID)
         }
         MacCurrency.publishIfUnset(data)
         dismiss()

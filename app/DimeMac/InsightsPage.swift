@@ -206,7 +206,7 @@ struct InsightsPage: View {
             }
             ForEach(Array(largest), id: \.objectID) { transaction in
                 Button {
-                    model.selection = transaction.objectID
+                    model.select(transaction.objectID)
                     model.page = .log
                 } label: {
                     HStack(spacing: 10) {
