@@ -184,8 +184,10 @@ struct TemplateSheet: View {
 
     private func row<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         GridRow {
-            Text(title).dmText(.body).foregroundStyle(DM.secondary).gridColumnAlignment(.leading).frame(width: 64, alignment: .leading)
-            content()
+            Text(title).dmText(.detail).foregroundStyle(DM.secondary)
+                .frame(width: 64, alignment: .trailing)
+                .gridColumnAlignment(.trailing)
+            content().frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
