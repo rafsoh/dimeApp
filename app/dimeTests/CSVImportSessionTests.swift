@@ -144,9 +144,9 @@ final class CSVImportSessionTests: XCTestCase {
         _ = data.insertTransaction(note: "", category: nil, income: false, amount: 30, currencyCode: "USD", account: card, date: day)
         try context.save()
 
-        let session = try session()
-        XCTAssertEqual(session.duplicateRows, [])
-        XCTAssertEqual(ImportedRow.transferPairs(in: session.rowsToImport).count, 1)
+        let result = try session()
+        XCTAssertEqual(result.duplicateRows, [])
+        XCTAssertEqual(ImportedRow.transferPairs(in: result.rowsToImport).count, 1)
     }
 
     func testEntriesThatArriveBeforeImportingAreFound() throws {
