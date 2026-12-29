@@ -397,6 +397,8 @@ private struct LogRow: View {
             Text(transaction.isTransfer ? "Transfer" : transaction.wrappedCategoryName)
                 .frame(width: columns.category, alignment: .leading)
                 .foregroundStyle(DM.secondary)
+                // A long name is cut off to fit the column; the whole one shows on hover.
+                .help(transaction.isTransfer ? "" : transaction.wrappedCategoryName)
             if columns.showsAccount {
                 Text(model.accountLabel(transaction))
                     .frame(width: columns.account, alignment: .leading)

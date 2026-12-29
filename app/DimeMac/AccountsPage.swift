@@ -15,6 +15,7 @@ struct AccountsPage: View {
     @State private var showsNewAccount = false
     @State private var showsAdjust = false
     @State private var showsEdit = false
+    @FocusState private var tableFocused: Bool
 
     var body: some View {
         let _ = model.revision
@@ -46,6 +47,26 @@ struct AccountsPage: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 20)
                 }
+                // ↑ and ↓ pick an account and Return edits it, as in the Log; no system focus ring.
+                .focusable()
+                .focused($tableFocused)
+                .focusEffectDisabled()
+                .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                    // Changed on the next run loop turn: SwiftUI calls key handlers during a view update.
+                    let key: String
+                    if let index = choices.firstIndex(where: { $0.key == model.selectedAccountKey }) {
+                        key = choices[press.key == .upArrow ? max(index - 1, 0) : min(index + 1, choices.count - 1)].key
+                    } else {
+                        key = choices.first?.key ?? AccountChoice.main.key
+                    }
+                    DispatchQueue.main.async { model.selectedAccountKey = key }
+                    return .handled
+                }
+                .onKeyPress(.return) {
+                    DispatchQueue.main.async { showsEdit = true }
+                    return .handled
+                }
+                .onAppear { DispatchQueue.main.async { tableFocused = true } }
                 Rectangle().fill(DM.line).frame(width: 1)
                 details(selected, summary: summary)
                     .frame(width: DM.inspectorWidth)
@@ -97,7 +118,13 @@ struct AccountsPage: View {
                 .frame(height: 36)
                 .rowBackground(selected: isOn)
                 .contentShape(Rectangle())
-                .onTapGesture { model.selectedAccountKey = choice.key }
+                .onTapGesture {
+                    model.selectedAccountKey = choice.key
+                    tableFocused = true
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
+                .accessibilityAction { model.selectedAccountKey = choice.key }
             }
         }
     }
@@ -186,7 +213,11 @@ struct AccountsPage: View {
                 Button("Edit Account…") { showsEdit = true }
                     .buttonStyle(SecondaryButtonStyle())
                 Button("Show in Log") {
-                    model.search = choice.name
+                    // The account filter, not a search for its name, which would also match transactions that
+                    // merely mention it and miss transfers into it.
+                    model.accountFilter = choice.key
+                    model.categoryFilter = nil
+                    model.search = ""
                     model.span = .month
                     model.offset = 0
                     model.page = .log
@@ -211,6 +242,9 @@ struct NewAccountSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("New Account").font(.system(size: 15, weight: .semibold))
             BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
+            if data.accountNameCheck(name) == .duplicateName {
+                Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
+            }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
@@ -223,7 +257,7 @@ struct NewAccountSheet: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(data.accountNameCheck(name) != .none)
             }
         }
         .padding(20)
@@ -246,6 +280,9 @@ struct EditAccountSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Edit \(choice.name)").font(.system(size: 15, weight: .semibold))
             BoxedTextField(placeholder: "Name", text: $name)
+            if data.accountNameCheck(name, editing: choice) == .duplicateName {
+                Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
+            }
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: 8), count: 6), alignment: .leading, spacing: 8) {
                 ForEach(Self.symbols, id: \.self) { item in
                     Button {
@@ -269,7 +306,7 @@ struct EditAccountSheet: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(data.accountNameCheck(name, editing: choice) != .none)
             }
         }
         .padding(20)
@@ -301,8 +338,12 @@ struct AdjustBalanceSheet: View {
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Adjust") {
                     guard let value = AmountInput.parseSigned(text) else { return }
-                    _ = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
-                    data.save()
+                    // The balance it already shows logs nothing, rather than a correction of zero.
+                    let smallest = pow(10, -Double(CurrencyDigits.fractionDigits(for: currency))) / 2
+                    if abs(value - balance) >= smallest {
+                        _ = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
+                        data.save()
+                    }
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())

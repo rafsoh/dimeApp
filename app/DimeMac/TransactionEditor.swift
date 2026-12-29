@@ -10,6 +10,8 @@ import SwiftUI
 
 struct TransactionEditor: View {
     let request: EditorRequest
+    /// The main window's, so the edit can be undone there once the sheet is gone.
+    let undoManager: UndoManager?
 
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
@@ -169,10 +171,17 @@ struct TransactionEditor: View {
 
     private func save() {
         guard let amount else { return }
+        // Deleted meanwhile, say on the iPhone: saving would bring it back as a new transaction.
+        if request.editing != nil, editing == nil {
+            dismiss()
+            return
+        }
         let category = categoryID.flatMap { try? data.container.viewContext.existingObject(with: $0) as? Category }
         let choice = model.choice(forKey: accountKey)
 
         if let editing {
+            let before = ObjectSnapshot(editing)
+            var inserted: [Transaction] = []
             editing.amount = amount
             editing.note = name
             editing.income = kind == .income
@@ -187,21 +196,25 @@ struct TransactionEditor: View {
             if editing.recurringCoefficient < 1 { editing.recurringCoefficient = 1 }
             if repeatType > 0 {
                 editing.onceRecurring = true
-                _ = data.updateRecurringTransaction(transaction: editing)
+                _ = data.updateRecurringTransaction(transaction: editing) { inserted.append($0) }
             } else {
                 editing.onceRecurring = false
             }
             data.save()
+            model.edited(editing, before: before, inserted: inserted, undoManager: undoManager)
         } else if kind == .transfer {
-            _ = data.saveTransfer(from: choice, to: model.choice(forKey: toAccountKey), amount: amount,
-                                  currencyCode: model.currency(of: choice), date: date, note: name,
-                                  repeatType: repeatType, repeatCoefficient: 1)
+            let legs = data.saveTransfer(from: choice, to: model.choice(forKey: toAccountKey), amount: amount,
+                                         currencyCode: model.currency(of: choice), date: date, note: name,
+                                         repeatType: repeatType, repeatCoefficient: 1)
             data.save()
+            // Deleting one leg takes the other with it.
+            model.added([legs.outgoing], undoManager: undoManager, actionName: "New Transfer")
         } else {
             let transaction = data.newTransaction(note: name, category: category, income: kind == .income, amount: amount,
                                                   currencyCode: model.currency(of: choice), account: choice.account, date: date,
                                                   repeatType: repeatType, repeatCoefficient: 1, delay: false)
             model.select(transaction.objectID)
+            model.added([transaction], undoManager: undoManager, actionName: kind == .income ? "New Income" : "New Expense")
         }
         MacCurrency.publishIfUnset(data)
         dismiss()

@@ -140,6 +140,10 @@ struct GeneralSettings: View {
     @AppStorage("firstWeekday", store: dimeDefaults) private var firstWeekday = 0
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @ObservedObject private var changeManager = MainCurrencyChangeManager.shared
+    /// A currency picked while there are transactions: they're asked, as on the iPhone, whether to relabel or convert.
+    @State private var proposedCurrency: String?
+    @State private var changeError: String?
 
     private var setOnAnotherDevice: Bool { MacCurrency.isSetOnAnotherDevice }
 
@@ -160,11 +164,12 @@ struct GeneralSettings: View {
                 } else {
                     // No other device has set one: someone using Dime only on this Mac picks it here.
                     SettingsRow(title: "Primary currency", detail: "Totals and Insights use this.") {
-                        MenuField(options: currencies, selection: Binding(get: { currency }, set: { code in
-                            MacCurrency.change(to: code, data: DataController.shared)
-                            currency = code
-                        }))
-                        .frame(width: 220)
+                        HStack(spacing: 8) {
+                            if changeManager.isWorking { ProgressView().controlSize(.small) }
+                            MenuField(options: currencies, selection: Binding(get: { currency }, set: pick))
+                                .frame(width: 220)
+                                .disabled(changeManager.isWorking)
+                        }
                     }
                 }
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
@@ -187,6 +192,54 @@ struct GeneralSettings: View {
                     .labelsHidden()
                 }
             }
+        }
+        .confirmationDialog(Text("Change your primary currency?"),
+                            isPresented: Binding(get: { proposedCurrency != nil }, set: { if !$0 { proposedCurrency = nil } }),
+                            titleVisibility: .visible, presenting: proposedCurrency) { code in
+            Button("My transactions were actually in \(code)") { change(to: code, kind: .relabel) }
+            Button("Convert to \(code)") { change(to: code, kind: .convert) }
+            Button("Cancel", role: .cancel) {}
+        } message: { code in
+            Text("Relabelling keeps every amount as it is and treats your \(currency) transactions as \(code). Converting keeps them in \(currency) and shows them in \(code) at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first.")
+        }
+        .alert(Text("Currency not changed"),
+               isPresented: Binding(get: { changeError != nil }, set: { if !$0 { changeError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(changeError ?? "")
+        }
+    }
+}
+
+extension GeneralSettings {
+    /// With nothing logged yet the currency just changes. Otherwise it goes through the iPhone's change, which backs
+    /// up first and relabels or converts the amounts, so budgets and old transactions keep their meaning.
+    private func pick(_ code: String) {
+        guard code != currency, !changeManager.isWorking else { return }
+        if changeManager.changeDuringSetup(to: code) {
+            MacCurrency.didChange(to: code)
+        } else {
+            proposedCurrency = code
+        }
+    }
+
+    private func change(to code: String, kind: MainCurrencyChangePlan.Kind) {
+        changeManager.change(to: code, kind: kind) { result in
+            switch result {
+            case .success:
+                MacCurrency.didChange(to: code)
+            case .failure(let error):
+                changeError = message(for: error)
+            }
+        }
+    }
+
+    private func message(for error: MainCurrencyChangeManager.ChangeError) -> String {
+        switch error {
+        case .busy: return String(localized: "Dime is still finishing your last currency change. Try again in a moment.")
+        case .waitingForICloud: return String(localized: "Dime is still catching up with iCloud. Try again once it's up to date.")
+        case .backupFailed: return String(localized: "Dime couldn't back up your data first, so nothing was changed. Please try again.")
+        case .failed: return String(localized: "Dime couldn't finish changing your currency. Nothing was lost, and it will finish the next time you open Dime.")
         }
     }
 }
