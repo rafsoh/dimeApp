@@ -175,7 +175,7 @@ The phase lists the dSYM's DWARF file and `Info.plist` as input files, so Xcode 
 sentry-cli debug-files upload --org dime-1x --project dime-ios /path/to/dime.xcarchive/dSYMs
 ```
 
-A missing `sentry-cli`, a missing token, a missing dSYM, or a failed upload prints a warning and exits 0. That includes Debug builds, simulator builds, and forks that do not have a token. The GitHub TestFlight workflow requires its Sentry token and waits for Sentry to process the finished archive’s app dSYM before exporting the build. It compares the archived app and dSYM UUIDs and stops before upload if they differ or Sentry rejects the symbols.
+A missing `sentry-cli`, a missing token, a missing dSYM, or a failed upload prints a warning and exits 0. That includes Debug builds, simulator builds, and forks that do not have a token. With `VERIFY_ARCHIVED_DSYM=1`, the TestFlight lane waits for Sentry to process the finished archive’s app dSYM before exporting the build. It compares the archived app and dSYM UUIDs and stops before upload if they differ or Sentry rejects the symbols.
 
 ### Where the token lives
 
@@ -208,7 +208,7 @@ brew install getsentry/tools/sentry-cli
 
 ### CI
 
-The Mac build agent archives the `dime` scheme for every merge to `main` and uploads it to TestFlight (see Builds on the Mac in [README.md](README.md)). It reads `SENTRY_AUTH_TOKEN` from `~/.sentryclirc`. `.github/workflows/testflight.yml` does the same when started by hand as a fallback. That archive is a Release build, so this script runs. The workflow installs sentry-cli (`brew install getsentry/tools/sentry-cli`) and passes the existing repository secret `SENTRY_AUTH_TOKEN` (the Sentry org:ci token) into the archive step as `SENTRY_AUTH_TOKEN`. That secret is listed with the App Store Connect secrets in the TestFlight section of [README.md](README.md).
+The Mac build agent archives the `dime` scheme for every merge to `main` and uploads it to TestFlight (see Builds on the Mac in [README.md](README.md)). It reads `SENTRY_AUTH_TOKEN` from `~/.sentryclirc`. That archive is a Release build, so this script runs. GitHub Actions no longer archives or uploads iOS builds.
 
 `.github/workflows/ios.yml` (manual only now) runs tests in Debug and does not upload symbols. There is no Xcode Cloud `ci_scripts` directory. An Xcode Cloud archive would use the same variable: a secret environment variable named `SENTRY_AUTH_TOKEN` on the workflow, and `brew install getsentry/tools/sentry-cli` in `ci_scripts/ci_post_clone.sh`, because the image may not include the CLI.
 
