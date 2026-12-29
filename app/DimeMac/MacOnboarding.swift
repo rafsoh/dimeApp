@@ -811,10 +811,7 @@ private struct CategoriesStep: View {
                 .keyboardShortcut(.defaultAction)
         }
         .sheet(isPresented: $showsNew) {
-            NewCategorySheet { name, emoji, income in
-                onboarding.addCategory(name: name, emoji: emoji, colour: nil, income: income)
-                data.save()
-            }
+            CategorySheet().environmentObject(data)
         }
     }
 
@@ -933,54 +930,6 @@ private struct ChipFlow: Layout {
             x += size.width + spacing
             line = max(line, size.height)
         }
-    }
-}
-
-private struct NewCategorySheet: View {
-    let onAdd: (String, String, Bool) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var emoji = ""
-    @State private var income = false
-
-    private var canAdd: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty && !emoji.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    @FocusState private var nameFocused: Bool
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("New Category").font(.system(size: 13, weight: .semibold))
-            // The emoji is a tile that opens the picker, centred above the name, not a text field to type into.
-            EmojiTileButton(emoji: $emoji, size: 64)
-            VStack(spacing: 10) {
-                Segmented(options: [(false, "Expense"), (true, "Income")], selection: $income, fills: true)
-                FieldBox(isFocused: nameFocused) {
-                    TextField("Name", text: $name)
-                        .textFieldStyle(.plain)
-                        .focused($nameFocused)
-                        .onSubmit { if canAdd { add() } }
-                }
-            }
-            HStack(spacing: 8) {
-                Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Add", action: add)
-                    .buttonStyle(PrimaryButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canAdd)
-            }
-        }
-        .padding(20)
-        .frame(width: 320)
-        .background(DM.background)
-        .onAppear { DispatchQueue.main.async { nameFocused = true } }
-    }
-
-    private func add() {
-        onAdd(name.trimmingCharacters(in: .whitespaces), emoji, income)
-        dismiss()
     }
 }
 

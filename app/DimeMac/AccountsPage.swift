@@ -253,6 +253,10 @@ struct AccountsPage: View {
 }
 
 struct NewAccountSheet: View {
+    /// Closes it where it isn't a sheet, as in the menu bar.
+    var close: (() -> Void)?
+    /// Called with the new account instead of selecting it on the Accounts page, such as by the transaction editor.
+    var onAdd: ((Account) -> Void)?
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
@@ -262,18 +266,19 @@ struct NewAccountSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("New Account").font(.system(size: 15, weight: .semibold))
             BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
-            if data.accountNameCheck(name) == .duplicateName {
-                Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
-            }
+            // Its line is always kept, so the sheet doesn't jump when it appears.
+            Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
+                .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
+                .accessibilityHidden(data.accountNameCheck(name) != .duplicateName)
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button("Cancel", action: finish).buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Add Account") {
                     let account = data.addAccount(named: name.trimmingCharacters(in: .whitespaces))
                     MacCurrency.stamp(account, with: model.mainCurrency)
                     data.save()
-                    model.selectedAccountKey = account.key
-                    dismiss()
+                    if let onAdd { onAdd(account) } else { model.selectedAccountKey = account.key }
+                    finish()
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
@@ -282,6 +287,11 @@ struct NewAccountSheet: View {
         }
         .padding(20)
         .frame(width: 360)
+        .background(DM.background)
+    }
+
+    private func finish() {
+        if let close { close() } else { dismiss() }
     }
 }
 

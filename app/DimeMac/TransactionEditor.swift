@@ -8,6 +8,43 @@
 import CoreData
 import SwiftUI
 
+/// A menu that picks one of several things, or makes a new one.
+enum PickOrCreate<Value: Hashable>: Hashable {
+    case pick(Value)
+    case create
+
+    /// The menu's selection: picking sets `value`, and the last item calls `create` and leaves the choice as it was.
+    static func binding(_ value: Binding<Value>, create: @escaping () -> Void) -> Binding<PickOrCreate<Value>> {
+        Binding(get: { .pick(value.wrappedValue) }, set: { choice in
+            switch choice {
+            case let .pick(picked): value.wrappedValue = picked
+            case .create: create()
+            }
+        })
+    }
+}
+
+extension PickOrCreate where Value == NSManagedObjectID? {
+    /// None, each category, then New Category….
+    static func options(_ categories: [Category], none: String) -> [(PickOrCreate, String)] {
+        var options: [(PickOrCreate, String)] = [(.pick(nil), none)]
+        for category in categories {
+            options.append((.pick(category.objectID), "\(category.wrappedEmoji)  \(category.wrappedName)"))
+        }
+        options.append((.create, String(localized: "New Category…")))
+        return options
+    }
+}
+
+extension PickOrCreate where Value == String {
+    /// Each account by its key, then New Account….
+    static func options(_ accounts: [AccountChoice]) -> [(PickOrCreate, String)] {
+        var options: [(PickOrCreate, String)] = accounts.map { (.pick($0.key), $0.name) }
+        options.append((.create, String(localized: "New Account…")))
+        return options
+    }
+}
+
 struct TransactionEditor: View {
     let request: EditorRequest
     /// The main window's, so the edit can be undone there once the sheet is gone.
@@ -19,6 +56,12 @@ struct TransactionEditor: View {
 
     private enum Kind: Hashable { case expense, income, transfer }
 
+    /// What New Category… or New Account… opened a sheet for. The sheet sits over this one, so what's typed stays.
+    private enum Creation: String, Identifiable {
+        case category, account, toAccount
+        var id: String { rawValue }
+    }
+
     @State private var kind: Kind = .expense
     @State private var amountText = ""
     @State private var name = ""
@@ -28,6 +71,7 @@ struct TransactionEditor: View {
     @State private var date = Date()
     @State private var repeatType = 0
     @State private var loaded = false
+    @State private var creating: Creation?
     @FocusState private var amountFocused: Bool
 
     private var editing: Transaction? { model.transaction(with: request.editing) }
@@ -81,17 +125,17 @@ struct TransactionEditor: View {
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 if kind == .transfer {
-                    row("From") { accountPicker($accountKey) }
-                    row("To") { accountPicker($toAccountKey) }
+                    row("From") { accountPicker($accountKey, creating: .account) }
+                    row("To") { accountPicker($toAccountKey, creating: .toAccount) }
                     row("Note") { BoxedTextField(placeholder: "Optional", text: $name, onSubmit: save) }
                 } else {
                     row("Name") { BoxedTextField(placeholder: kind == .income ? "Salary" : "Lunch with Sam", text: $name, onSubmit: save) }
                     row("Category") {
-                        MenuField(options: [(NSManagedObjectID?.none, "None")]
-                                      + categories.map { (Optional($0.objectID), "\($0.wrappedEmoji)  \($0.wrappedName)") },
-                                  selection: $categoryID)
+                        MenuField(options: PickOrCreate.options(categories, none: String(localized: "None")),
+                                  selection: PickOrCreate.binding($categoryID) { creating = .category })
+                            .accessibilityIdentifier("editorCategory")
                     }
-                    row("Account") { accountPicker($accountKey) }
+                    row("Account") { accountPicker($accountKey, creating: .account) }
                 }
                 row("Date") { DateField(date: $date) }
                 row("Repeat") {
@@ -117,6 +161,17 @@ struct TransactionEditor: View {
         .frame(width: 460)
         .background(DM.background)
         .onAppear(perform: load)
+        .sheet(item: $creating) { creation in
+            switch creation {
+            case .category:
+                CategorySheet(fixedIncome: kind == .income, onSave: { categoryID = $0.objectID })
+                    .environmentObject(data)
+            case .account:
+                NewAccountSheet(onAdd: { accountKey = $0.key }).environmentObject(data).environmentObject(model)
+            case .toAccount:
+                NewAccountSheet(onAdd: { toAccountKey = $0.key }).environmentObject(data).environmentObject(model)
+            }
+        }
         .onChange(of: kind) { _, _ in
             if let id = categoryID, !categories.contains(where: { $0.objectID == id }) { categoryID = nil }
         }
@@ -142,13 +197,14 @@ struct TransactionEditor: View {
         }
     }
 
-    private func accountPicker(_ selection: Binding<String>) -> some View {
+    private func accountPicker(_ selection: Binding<String>, creating creation: Creation) -> some View {
         // A goal or debt payment being edited keeps its own account in the list, so saving never moves it.
         var choices = model.everydayChoices
         if let editing, !choices.contains(where: { $0.key == editing.accountChoice.key }) {
             choices.append(editing.accountChoice)
         }
-        return MenuField(options: choices.map { ($0.key, $0.name) }, selection: selection)
+        return MenuField(options: PickOrCreate.options(choices), selection: PickOrCreate.binding(selection) { creating = creation })
+            .accessibilityIdentifier(creation == .toAccount ? "editorToAccount" : "editorAccount")
     }
 
     private func load() {

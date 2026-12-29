@@ -41,6 +41,11 @@ struct QuickAddView: View {
     @State private var income = false
     @State private var added: String?
     @FocusState private var amountFocused: Bool
+    /// New Category or New Account, shown in place of the form: a sheet can't open over the menu bar's panel. The
+    /// form's values live here, so they're still there when it comes back.
+    @State private var creating: Creation?
+
+    private enum Creation { case category, account }
 
     private var amount: Double? {
         guard let value = AmountInput.parse(amountText), value > 0 else { return nil }
@@ -48,8 +53,31 @@ struct QuickAddView: View {
     }
 
     var body: some View {
+        Group {
+            switch creating {
+            case .category:
+                CategorySheet(fixedIncome: income, close: { creating = nil }, onSave: { categoryID = $0.objectID })
+            case .account:
+                NewAccountSheet(close: { creating = nil }, onAdd: { accountKey = $0.key })
+            case nil:
+                form
+            }
+        }
+    }
+
+    /// The first six categories, with the chosen one always among them.
+    private func chips(_ all: [Category]) -> [Category] {
+        var chips = Array(all.prefix(6))
+        if let chosen = all.first(where: { $0.objectID == categoryID }), !chips.contains(chosen), !chips.isEmpty {
+            chips[chips.count - 1] = chosen
+        }
+        return chips
+    }
+
+    private var form: some View {
         let _ = model.revision
-        let categories = Array(data.getAllCategories(income: income).prefix(6))
+        let all = data.getAllCategories(income: income)
+        let categories = chips(all)
         let today = model.transactions(in: Calendar.current.dateInterval(of: .day, for: .now) ?? DateInterval())
         let currency = model.currency(of: model.choice(forKey: accountKey))
 
@@ -72,8 +100,11 @@ struct QuickAddView: View {
                     .onSubmit(add)
             }
             FlowChips(categories: categories, selection: $categoryID)
+            // Every category, not just the chips.
+            MenuField(options: PickOrCreate.options(all, none: String(localized: "No Category")),
+                      selection: PickOrCreate.binding($categoryID) { creating = .category })
             HStack(spacing: 8) {
-                MenuField(options: model.everydayChoices.map { ($0.key, $0.name) }, selection: $accountKey)
+                MenuField(options: PickOrCreate.options(model.everydayChoices), selection: PickOrCreate.binding($accountKey) { creating = .account })
                     .frame(width: 110)
                 BoxedTextField(placeholder: "Note", text: $note, onSubmit: add)
             }
