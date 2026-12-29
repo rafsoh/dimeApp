@@ -20,6 +20,12 @@ final class PullToSearchModel: NSObject, ObservableObject {
     private var observation: NSKeyValueObservation?
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
 
+    /// The list is still being dragged, or still bouncing or gliding after a release.
+    var isScrolling: Bool {
+        guard let scrollView else { return false }
+        return scrollView.isDragging || scrollView.isDecelerating
+    }
+
     func attach(to scrollView: UIScrollView) {
         guard scrollView !== self.scrollView else { return }
         detach()
