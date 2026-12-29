@@ -66,7 +66,7 @@
 // new transaction page
 "Today, %@" = "Сегодня, %@";
 "Add Note" = "Примечание";
-"Category" = "категории";
+"Category" = "Категория";
 "none" = "Нет";
 "daily" = "Ежедневно";
 "weekly" = "Еженедельно";
@@ -1671,7 +1671,7 @@
 "New Transaction (⌘N)" = "Новая операция (⌘N)";
 "By a date" = "К дате";
 "Settings…" = "Настройки…";
-"Open…" = "Открыто…";
+"Open…" = "Открыть…";
 "Erase…" = "Стереть…";
 "Store Check" = "Проверка данных";
 "Accounts (⌘4)" = "Счета (⌘4)";

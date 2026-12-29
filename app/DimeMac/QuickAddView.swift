@@ -113,16 +113,22 @@ struct QuickAddView: View {
                     .dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1)
             }
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if CurrencyLayout.of(currency).symbolLeads { currencyButton }
+                let leads = CurrencyLayout.of(currency).symbolLeads
+                if leads { currencyButton }
                 TextField("0", text: $amountText)
                     .textFieldStyle(.plain)
                     .dmText(.display)
+                    // A symbol after the number sits beside it, not at the panel's far edge.
+                    .fixedSize(horizontal: !leads, vertical: false)
                     .focused($amountFocused)
                     .sanitizingAmount($amountText, currencyCode: currency)
                     .fittingAmount($amountText, to: currency)
                     .onSubmit(add)
                     .accessibilityLabel("Amount")
-                if !CurrencyLayout.of(currency).symbolLeads { currencyButton }
+                if !leads {
+                    currencyButton.padding(.leading, 8)
+                    Spacer(minLength: 8)
+                }
                 if let preview = model.conversionPreview(amount, currencyCode: currency, landingIn: model.choice(forKey: accountKey), on: .now) {
                     Text(preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
                 }

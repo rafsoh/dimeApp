@@ -313,6 +313,13 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
                     self?.placeTrafficLights()
                 })
             }
+            // AppKit also lays them out again when the title changes, which is on every switch of tab.
+            for view in WindowConfigurator.ConfiguratorView.trafficLightViews(in: window) {
+                view.postsFrameChangedNotifications = true
+                observers.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: view, queue: nil) { [weak self] _ in
+                    DispatchQueue.main.async { self?.placeTrafficLights() }
+                })
+            }
             DispatchQueue.main.async { [weak self] in self?.placeTrafficLights() }
             // One plain background from the top edge down: the title is hidden (it's still set, for VoiceOver and
             // the Window menu) and the tabs sit where a title bar would be. The empty areas still drag the window.
@@ -440,6 +447,13 @@ struct WindowConfigurator: NSViewRepresentable {
         /// they're left alone.
         private func placeTrafficLights() {
             if let window { Self.placeTrafficLights(in: window) }
+        }
+
+        /// What to watch to know that AppKit has moved them.
+        static func trafficLightViews(in window: NSWindow) -> [NSView] {
+            guard let close = window.standardWindowButton(.closeButton) else { return [] }
+            let views: [NSView?] = [close, close.superview?.superview]
+            return views.compactMap { $0 }
         }
 
         static func placeTrafficLights(in window: NSWindow) {

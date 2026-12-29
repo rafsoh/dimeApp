@@ -64,7 +64,8 @@ final class TransactionForm: ObservableObject {
             start.toAccountKey = model.everydayChoices.dropFirst().first?.key ?? AccountChoice.main.key
         } else if let editing {
             start.kind = editing.income ? .income : .expense
-            start.amountText = AmountInput.sanitized(AmountInput.text(for: editing.wrappedAmount))
+            start.amountText = AmountInput.sanitized(AmountInput.text(for: editing.wrappedAmount,
+                                                                     currencyCode: editing.currencyCode ?? model.mainCurrency))
             start.name = editing.wrappedNote
             start.categoryID = editing.category?.objectID
             start.accountKey = editing.accountChoice.key

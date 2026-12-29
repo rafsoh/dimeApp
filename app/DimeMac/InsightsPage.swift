@@ -685,6 +685,7 @@ private struct CategoryTableRow: View {
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)
+        .geometryGroup()
         .clipShape(RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
@@ -839,7 +840,7 @@ private struct PeriodsTable: View {
                 .padding(.bottom, 4)
             ForEach(content.figures.history) { period in
                 Button { if period.id != 0 { onSelect(period.id) } } label: {
-                    line(name: Text(verbatim: model.periodLabel(period.interval)).fontWeight(.medium),
+                    line(name: Text(verbatim: model.periodLabel(period.interval).sentenceCased).fontWeight(.medium),
                          meter: Meter(share: period.income > 0 ? max(period.net, 0) / period.income : 0, colour: DM.income),
                          income: money(period.income), spent: money(period.spent),
                          net: money(period.net, .signed).fontWeight(.medium))

@@ -144,7 +144,7 @@ struct PlanPage: View {
                 HStack {
                     Text("\(MoneyText.string(overall.spent, currencyCode: model.mainCurrency)) spent")
                     Spacer(minLength: 16)
-                    LinkText("\(MoneyText.string(overall.total, currencyCode: model.mainCurrency, showCents: overall.total != overall.total.rounded())) overall budget",
+                    LinkText(String(localized: "\(MoneyText.string(overall.total, currencyCode: model.mainCurrency, showCents: overall.total != overall.total.rounded())) overall budget"),
                              label: String(localized: "Edit Overall Budget…")) {
                         budgetSheet = .edit(overall.object)
                     }
@@ -411,8 +411,8 @@ struct PlanContent {
     /// "December 2026", or the days themselves when the budget's month doesn't start on the 1st.
     private static func title(from start: Date, to end: Date, type: Int16, calendar: Calendar) -> String {
         switch type {
-        case 1: return start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
-        case 3 where calendar.component(.day, from: start) == 1: return start.formatted(.dateTime.month(.wide).year())
+        case 1: return start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).sentenceCased
+        case 3 where calendar.component(.day, from: start) == 1: return start.formatted(.dateTime.month(.wide).year()).sentenceCased
         case 4 where calendar.ordinality(of: .day, in: .year, for: start) == 1: return start.formatted(.dateTime.year())
         default: return (start ..< max(end.addingTimeInterval(-1), start.addingTimeInterval(1))).formatted(Date.IntervalFormatStyle().month(.abbreviated).day())
         }
@@ -644,6 +644,7 @@ private struct BudgetTableRow: View {
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)
+        .geometryGroup()
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
         .onHover { isHovered = $0 }
@@ -655,10 +656,7 @@ private struct BudgetTableRow: View {
     private var nameCell: some View {
         HStack(spacing: 12) {
             if budget.isGroup { GroupTile(colour: budget.hex) } else { EmojiTile(emoji: budget.emoji ?? "", colour: budget.hex) }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: budget.name).dmText(.body, .medium).layoutPriority(1).help(budget.name)
-                if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
-            }
+            NameAndNote(name: budget.name, note: budget.periodNote)
         }
         // A long name is cut off. Only amounts shrink to fit.
         .minimumScaleFactor(1)
@@ -858,10 +856,7 @@ private struct GoalTableRow: View {
     private var nameCell: some View {
         HStack(spacing: 12) {
             SymbolTile(symbol: goal.symbol)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: goal.name).dmText(.body, .medium).layoutPriority(1).help(goal.name)
-                if let note = goal.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
-            }
+            NameAndNote(name: goal.name, note: goal.note)
         }
         .minimumScaleFactor(1)
     }
@@ -912,4 +907,25 @@ struct LinkText: View {
 struct NewGoalRequest: Identifiable {
     let id = UUID()
     let isDebt: Bool
+}
+
+/// A row's name with its quieter note. When there isn't room for both, the name keeps the space and the note moves to the tooltip.
+private struct NameAndNote: View {
+    let name: String
+    let note: String?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                title.fixedSize()
+                if let note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
+            }
+            title
+        }
+        .help([name, note].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [name, note].compactMap { $0 }.joined(separator: ", ")))
+    }
+
+    private var title: some View { Text(verbatim: name).dmText(.body, .medium).lineLimit(1) }
 }

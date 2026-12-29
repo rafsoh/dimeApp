@@ -249,7 +249,7 @@ struct CategoriesSettings: View {
         withAnimation(DMMotion.open) { editing = category }
         DispatchQueue.main.async {
             nameFocused = true
-            DispatchQueue.main.async { FieldEditor.settle() }
+            FieldEditor.settle { nameFocused }
         }
     }
 
@@ -261,7 +261,7 @@ struct CategoriesSettings: View {
         withAnimation(DMMotion.open) { editingGroup = group }
         DispatchQueue.main.async {
             nameFocused = true
-            DispatchQueue.main.async { FieldEditor.settle() }
+            FieldEditor.settle { nameFocused }
         }
     }
 
@@ -300,7 +300,7 @@ struct CategoriesSettings: View {
                     .focused($nameFocused)
                     // Clicked into again, after the emoji picker say.
                     .onChange(of: nameFocused) { _, isFocused in
-                        if isFocused { DispatchQueue.main.async { FieldEditor.settle(movesCursor: false) } }
+                        if isFocused { FieldEditor.settle(movesCursor: false) { nameFocused } }
                     }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("categoryName")
@@ -334,7 +334,7 @@ struct CategoriesSettings: View {
                     .dmText(.heading)
                     .focused($nameFocused)
                     .onChange(of: nameFocused) { _, isFocused in
-                        if isFocused { DispatchQueue.main.async { FieldEditor.settle(movesCursor: false) } }
+                        if isFocused { FieldEditor.settle(movesCursor: false) { nameFocused } }
                     }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("groupName")

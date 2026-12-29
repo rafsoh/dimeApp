@@ -56,7 +56,7 @@ enum DM {
     static let incomePast = Color(light: 0x9ADFC2, dark: 0x2F7A58)
 
     // Spacing: 4, 8, 12, 16, 24, 32 and nothing between.
-    static let sidebarWidth: CGFloat = 216
+    static let sidebarWidth: CGFloat = 240
     static let edge: CGFloat = 16
     /// The space either side of a page's text. Rows, cards and the bar's buttons reach `rowInset` past it, to 12 pt
     /// from the edge, the same as the space above and below the buttons in the bar.
@@ -164,11 +164,26 @@ extension View {
 enum FieldEditor {
     /// Puts the cursor at the end of a field that has just been given the keyboard, rather than selecting it all, and
     /// clears the square background AppKit draws behind a field that's being edited inside a list.
-    static func settle(movesCursor: Bool = true) {
+    ///
+    /// A few times over a sixth of a second: when the keyboard comes from another field, the window hands its editor
+    /// over late, and the new text is selected only then.
+    static func settle(movesCursor: Bool = true, while isCurrent: @escaping () -> Bool = { true }) {
+        for step in 0..<10 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) / 60) {
+                if isCurrent() { settleNow(movesCursor: movesCursor) }
+            }
+        }
+    }
+
+    private static func settleNow(movesCursor: Bool) {
         guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor else { return }
         editor.drawsBackground = false
         (editor.superview as? NSClipView)?.drawsBackground = false
-        if movesCursor { editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0)) }
+        // Only while all of it is selected, so it never moves a cursor that someone has placed.
+        let length = (editor.string as NSString).length
+        if movesCursor, length > 0, editor.selectedRange() == NSRange(location: 0, length: length) {
+            editor.setSelectedRange(NSRange(location: length, length: 0))
+        }
     }
 }
 
@@ -197,9 +212,10 @@ enum DMMotion {
     static var popover: Animation { unlessReduced(.easeOut(duration: 0.18)) }
     /// A row opening in place, the sidebar.
     static var open: Animation { unlessReduced(.smooth(duration: 0.3)) }
-    /// What's inside a row that opens. It's gone before the rows below have moved over it.
+    /// What's inside a row that opens. It comes in from the first frame, so the row never looks empty, and it's gone
+    /// before the rows below have moved over it.
     static var detail: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(unlessReduced(.easeOut(duration: 0.18).delay(0.06))), removal: .opacity.animation(.easeOut(duration: 0.08)))
+        .asymmetric(insertion: .opacity.animation(unlessReduced(.easeOut(duration: 0.15))), removal: .opacity.animation(.easeOut(duration: 0.08)))
     }
     static var chart: Animation { unlessReduced(.easeInOut(duration: 0.25)) }
 }
@@ -606,4 +622,9 @@ struct DimeIcon: View {
                 .frame(width: size, height: size)
         }
     }
+}
+
+extension String {
+    /// With a capital first letter, for a date used as a title: Russian, French and others write "декабрь" in lowercase.
+    var sentenceCased: String { prefix(1).uppercased(with: .current) + dropFirst() }
 }

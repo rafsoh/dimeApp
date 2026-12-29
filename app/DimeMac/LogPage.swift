@@ -410,6 +410,9 @@ private struct LogTable: View {
                     .transition(DMMotion.detail)
                 }
             }
+            // The form moves with the row it's in. Without this it's drawn where the row will end up, so its name slides
+            // into view from under the edge.
+            .geometryGroup()
             .clipped()
             .dmCard(isOn: row != nil)
             // Scrolling to it stops this far from the edges, clear of the fade under the bar.
@@ -567,7 +570,7 @@ private struct LogTable: View {
         let calendar = model.calendar
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
-        return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+        return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).sentenceCased
     }
 }
 
@@ -743,7 +746,7 @@ private struct LogRow: View {
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
         .accessibilityAction { onClick() }
-        .accessibilityAction(named: "Open") { onOpen() }
+        .accessibilityAction(named: "Open…") { onOpen() }
         .accessibilityAction(named: "Delete") { model.delete(transaction, undoManager: undoManager) }
         .opacity(isOpen ? 0 : 1)
         .animation(DMMotion.hover, value: isOpen)
@@ -818,7 +821,7 @@ private struct OpenTransactionRow: View {
             DispatchQueue.main.async {
                 focus = .name
                 // A field selects all its text when it gets the keyboard, so a stray key would replace the name.
-                DispatchQueue.main.async { if focus == .name { FieldEditor.settle() } }
+                FieldEditor.settle { focus == .name }
             }
         }
         .accessibilityElement(children: .contain)
@@ -859,7 +862,11 @@ private struct OpenTransactionRow: View {
                         .accessibilityIdentifier("amount")
                         .padding(.leading, -12)
                 }
-            if !leads { currency }
+            if !leads {
+                // The space every other amount has before its symbol.
+                Text(verbatim: "\u{00A0}").dmText(.title, .semibold)
+                currency
+            }
         }
         .foregroundStyle(DM.ink)
         .layoutPriority(1)

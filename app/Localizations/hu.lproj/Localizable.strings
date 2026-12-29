@@ -1264,8 +1264,8 @@
 // The Mac app
 
 "Opens a menu" = "Menüt nyit";
-"In" = "Be";
-"Out" = "Ki";
+"In" = "Bejövő";
+"Out" = "Kimenő";
 "Paid" = "Befizetve";
 "Added" = "Hozzáadva";
 "Without %@: there’s no exchange rate yet." = "Ezek nélkül: %@. Még nincs árfolyam.";
@@ -1360,7 +1360,7 @@
 "Enter a name." = "Adj meg nevet.";
 "avg %@" = "átl. %@";
 "Average %@" = "Átlag: %@";
-"In %@, out %@" = "Be: %@, ki: %@";
+"In %@, out %@" = "Bejövő: %@, kimenő: %@";
 "%@: in %@, out %@" = "%@: be %@, ki %@";
 "Repeat" = "Ismétlődés";
 "Decrease interval" = "Időköz csökkentése";
@@ -1668,7 +1668,7 @@
 "New Transaction (⌘N)" = "Új tranzakció (⌘N)";
 "By a date" = "Egy dátumig";
 "Settings…" = "Beállítások…";
-"Open…" = "Nyitva…";
+"Open…" = "Megnyitás…";
 "Erase…" = "Törlés…";
 "Store Check" = "Adatellenőrzés";
 "Accounts (⌘4)" = "Számlák (⌘4)";

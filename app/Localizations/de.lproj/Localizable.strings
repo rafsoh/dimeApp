@@ -1263,8 +1263,8 @@
 // The Mac app
 
 "Opens a menu" = "Öffnet ein Menü";
-"In" = "Ein";
-"Out" = "Aus";
+"In" = "Eingang";
+"Out" = "Ausgang";
 "Paid" = "Gezahlt";
 "Added" = "Hinzugekommen";
 "Without %@: there’s no exchange rate yet." = "Ohne %@: Es gibt noch keinen Wechselkurs.";
@@ -1359,7 +1359,7 @@
 "Enter a name." = "Gib einen Namen ein.";
 "avg %@" = "Ø %@";
 "Average %@" = "Durchschnitt %@";
-"In %@, out %@" = "Ein %@, aus %@";
+"In %@, out %@" = "Eingang %@, Ausgang %@";
 "%@: in %@, out %@" = "%@: ein %@, aus %@";
 "Repeat" = "Wiederholen";
 "Decrease interval" = "Intervall verkürzen";
@@ -1622,7 +1622,7 @@
 "Add and Start Another" = "Hinzufügen und weitere erfassen";
 "A transfer needs a second account." = "Eine Umbuchung braucht ein zweites Konto.";
 "Pick two different accounts." = "Wähle zwei verschiedene Konten.";
-"⌘↩ adds and starts another" = "⌘↩ fügt hinzu und beginnt eine weitere";
+"⌘↩ adds and starts another" = "⌘↩ Hinzufügen und weiter";
 "Add Transfer" = "Umbuchung hinzufügen";
 "Adjust Balance…" = "Saldo anpassen…";
 "Edit…" = "Bearbeiten…";
@@ -1667,11 +1667,11 @@
 "New Transaction (⌘N)" = "Neue Buchung (⌘N)";
 "By a date" = "Bis zu einem Datum";
 "Settings…" = "Einstellungen…";
-"Open…" = "Geöffnet…";
+"Open…" = "Öffnen…";
 "Erase…" = "Löschen…";
 "Store Check" = "Datenprüfung";
 "Accounts (⌘4)" = "Konten (⌘4)";
-"Show upcoming transactions" = "Anstehende Transaktionen anzeigen";
+"Show upcoming transactions" = "Anstehende Buchungen anzeigen";
 "Only the next 14 days" = "Nur die nächsten 14 Tage";
 "Nothing logged yet" = "Noch nichts erfasst";
 "Nothing logged in this period" = "Nichts erfasst in diesem Zeitraum";

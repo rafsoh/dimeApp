@@ -397,6 +397,7 @@ private struct AccountTableRow: View {
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)
+        .geometryGroup()
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
     }
