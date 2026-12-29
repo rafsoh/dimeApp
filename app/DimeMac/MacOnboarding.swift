@@ -327,8 +327,7 @@ struct MacOnboardingView: View {
         .background(DM.background)
         .background(WindowConfigurator())
         .ignoresSafeArea(.container, edges: .top)
-        .toggleStyle(.switch)
-        .tint(DM.ink)
+        .toggleStyle(DimeSwitchStyle())
         .animation(.easeInOut(duration: 0.2), value: onboarding.step)
     }
 }

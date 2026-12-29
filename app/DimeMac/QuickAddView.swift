@@ -57,7 +57,8 @@ struct QuickAddView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(income ? "New income" : "New expense").font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Text("Today −\(MoneyText.string(model.spent(today), currencyCode: model.mainCurrency))")
+                let spentToday = model.spent(today)
+                Text(spentToday > 0 ? "Today −\(MoneyText.string(spentToday, currencyCode: model.mainCurrency))" : "Nothing spent today")
                     .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {

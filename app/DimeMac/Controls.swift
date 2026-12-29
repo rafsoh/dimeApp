@@ -113,7 +113,7 @@ struct SearchField: View {
                 .font(.system(size: 13))
                 .focused(focus)
             if text.isEmpty {
-                Text("⌘F").font(.system(size: 11)).foregroundStyle(DM.tertiary)
+                Text("⌘F").font(.system(size: 11)).foregroundStyle(DM.secondary)
                     .padding(.horizontal, 4).frame(height: 16)
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(DM.controlBorder, lineWidth: 0.5))
             } else {

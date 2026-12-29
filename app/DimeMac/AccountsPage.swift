@@ -95,7 +95,7 @@ struct AccountsPage: View {
                 .font(.system(size: 13))
                 .padding(.horizontal, 8)
                 .frame(height: 36)
-                .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .rowBackground(selected: isOn)
                 .contentShape(Rectangle())
                 .onTapGesture { model.selectedAccountKey = choice.key }
             }
@@ -176,7 +176,7 @@ struct AccountsPage: View {
             MoneyText(amount: balance, currencyCode: currency, sign: balance < 0 ? .expense : .none, size: 28, weight: .semibold)
                 .padding(.top, 20).padding(.bottom, 12)
             PropertyRow(label: "In this month") {
-                MoneyText(amount: flow.income, currencyCode: model.mainCurrency, sign: .income, colour: DM.income)
+                MoneyText(amount: flow.income, currencyCode: model.mainCurrency, sign: .income, colour: DM.incomeText)
             }
             PropertyRow(label: "Out this month") {
                 MoneyText(amount: flow.spent, currencyCode: model.mainCurrency, sign: .expense)

@@ -113,8 +113,7 @@ private struct SettingsPage<Content: View>: View {
             .padding(.top, 12)
             .padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .toggleStyle(.switch)
-            .tint(DM.ink)
+            .toggleStyle(DimeSwitchStyle())
             .controlSize(.small)
     }
 }

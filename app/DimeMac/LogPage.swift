@@ -29,9 +29,8 @@ struct LogPage: View {
                        shortSubtitle: subtitle(count: count, net: net, withNet: false)) {
                 Segmented(options: Span.allCases.map { ($0, $0.title) }, selection: Binding(
                     get: { model.span }, set: { model.span = $0; model.offset = 0 }))
-                IconButton(symbol: "chevron.left", help: "Previous") { model.offset -= 1 }
-                IconButton(symbol: "chevron.right", help: "Next") { model.offset += 1 }
-                    .disabled(model.offset >= 0).opacity(model.offset >= 0 ? 0.35 : 1)
+                PeriodStepper(label: model.periodLabel(interval), back: { model.offset -= 1 }, forward: { model.offset += 1 },
+                              canGoForward: model.offset < 0)
                 FilterMenu()
                 IconButton(symbol: "sidebar.right", help: model.showsInspector ? "Hide Details" : "Show Details", isOn: model.showsInspector) {
                     model.showsInspector.toggle()
@@ -129,7 +128,7 @@ struct LogDay: Identifiable {
 }
 
 /// Column widths for the Log table. Name always keeps the most room: below
-/// 760 pt the Time column goes, and below 620 pt Account goes too, the way
+/// 680 pt the Time column goes, and below 620 pt Account goes too, the way
 /// Finder drops columns rather than squeezing names.
 struct LogColumns: Equatable {
     var showsAccount = true
@@ -140,7 +139,7 @@ struct LogColumns: Equatable {
     let amount: CGFloat = 104
 
     init(width: CGFloat) {
-        showsTime = width >= 760
+        showsTime = width >= 680
         showsAccount = width >= 620
     }
 }
@@ -213,6 +212,7 @@ private struct LogRow: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
     @Environment(\.undoManager) private var undoManager
+    @State private var isHovering = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -244,16 +244,19 @@ private struct LogRow: View {
                     .frame(width: columns.time, alignment: .leading)
                     .foregroundStyle(DM.secondary)
             }
+            // An amount is never cut off: a long one shrinks a little instead.
             MoneyText(amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency,
                       sign: transaction.income || transaction.isTransfer ? .none : .expense)
+                .minimumScaleFactor(0.7)
                 .frame(width: columns.amount, alignment: .trailing)
         }
         .font(.system(size: 13))
         .lineLimit(1)
         .padding(.horizontal, 8)
         .frame(height: 36)
-        .background(isSelected ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .contentShape(Rectangle())
+        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
         .onTapGesture(count: 2) {
             if !transaction.isTransfer { model.editor = EditorRequest(editing: transaction.objectID) }
         }

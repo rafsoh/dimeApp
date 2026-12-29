@@ -149,6 +149,7 @@ struct Sidebar: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 28)
+                        .rowBackground(selected: model.page == .accounts && model.selectedAccountKey == choice.key)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

@@ -83,7 +83,7 @@ struct InsightsPage: View {
         Group {
             if hasPrevious {
                 Text("\(change <= 0 ? "↓" : "↑") \(Int(abs(change).rounded()))% vs last \(model.span.title.lowercased())")
-                    .foregroundStyle(change <= 0 ? DM.income : DM.over)
+                    .foregroundStyle(change <= 0 ? DM.incomeText : DM.over)
             } else {
                 Text("")
             }
