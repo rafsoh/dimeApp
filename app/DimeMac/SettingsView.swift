@@ -374,15 +374,19 @@ struct DataSettings: View {
     @State private var exportMessage = ""
 
     var body: some View {
-        SettingsPage {
-            SettingsGroup(title: "Export") {
-                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
-                    Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
+        // Backups can make this taller than the window.
+        ScrollView {
+            SettingsPage {
+                SettingsGroup(title: "Export") {
+                    SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
+                        Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
+                    }
                 }
-            }
-            SettingsGroup(title: "Erase") {
-                SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
-                    Button("Erase…") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                BackupRows()
+                SettingsGroup(title: "Erase") {
+                    SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
+                        Button("Erase…") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                    }
                 }
             }
         }

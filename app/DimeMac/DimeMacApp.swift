@@ -75,6 +75,7 @@ struct DimeMacApp: App {
                     MacOnboardingView(onboarding: onboarding)
                 } else {
                     RootView()
+                        .modifier(BackupSafety(data: dataController, status: dataController.syncStatus))
                 }
             }
                 .environment(\.managedObjectContext, dataController.container.viewContext)
