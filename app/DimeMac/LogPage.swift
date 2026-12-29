@@ -13,6 +13,8 @@ struct LogPage: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.undoManager) private var undoManager
     @FocusState private var searchFocused: Bool
+    /// In a narrow window the search is an icon until it's used.
+    @State private var showsSearch = false
     @FocusState private var listFocused: Bool
 
     var body: some View {
@@ -26,29 +28,43 @@ struct LogPage: View {
         let net = model.earned(all) - model.spent(all)
 
         VStack(spacing: 0) {
-            PageHeader(title: "Log", subtitle: subtitle(count: count, net: net, withNet: true),
-                       shortSubtitle: subtitle(count: count, net: net, withNet: false)) {
+            // The open search field needs the subtitle's room in a narrow window.
+            let isSearchCollapsed = model.isPageNarrow && !showsSearch && model.search.isEmpty
+            let isSubtitleHidden = model.isPageTiny || (model.isPageNarrow && !isSearchCollapsed)
+            PageHeader(title: "Log", subtitle: isSubtitleHidden ? "" : subtitle(count: count, net: net, withNet: true),
+                       shortSubtitle: isSubtitleHidden ? "" : subtitle(count: count, net: net, withNet: false)) {
                 PeriodControl()
                 FilterMenu()
-                IconButton(symbol: "sidebar.right", help: model.inspectorVisible ? "Hide Details" : "Show Details", isOn: model.inspectorVisible) {
-                    model.toggleInspector()
+                // There's no room beside the list for the details in a narrow window; the View menu still has them.
+                if !model.isPageNarrow || model.inspectorVisible {
+                    IconButton(symbol: "sidebar.right", help: model.inspectorVisible ? "Hide Details" : "Show Details", isOn: model.inspectorVisible) {
+                        model.toggleInspector()
+                    }
+                    .clickProbe("details")
                 }
-                .clickProbe("details")
-                SearchField(text: $model.search, focus: $searchFocused)
-                    .clickProbe("search")
-                    // Return goes to the results, with the first one selected; Esc clears the search and goes back.
-                    .onSubmit {
-                        if let first = shown.first { model.select(first.objectID) }
-                        listFocused = true
-                    }
-                    .onExitCommand {
-                        model.search = ""
-                        listFocused = true
-                    }
+                if isSearchCollapsed {
+                    IconButton(symbol: "magnifyingglass", help: "Search (⌘F)") { openSearch() }
+                        .clickProbe("search")
+                } else {
+                    SearchField(text: $model.search, focus: $searchFocused)
+                        .clickProbe("search")
+                        // Return goes to the results, with the first one selected; Esc clears the search and goes back.
+                        .onSubmit {
+                            if let first = shown.first { model.select(first.objectID) }
+                            listFocused = true
+                        }
+                        .onExitCommand {
+                            model.search = ""
+                            listFocused = true
+                        }
+                        .onChange(of: searchFocused) { _, isFocused in
+                            if !isFocused { showsSearch = false }
+                        }
+                }
                 NewTransactionButton()
             }
             .background {
-                Button("Find") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).hidden()
+                Button("Find") { openSearch() }.keyboardShortcut("f", modifiers: .command).hidden()
             }
 
             HStack(spacing: 0) {
@@ -99,6 +115,12 @@ struct LogPage: View {
             // Arrow keys work as soon as the Log shows, without clicking a row first.
             DispatchQueue.main.async { if !searchFocused { listFocused = true } }
         }
+    }
+
+    private func openSearch() {
+        showsSearch = true
+        // Once the field is there to take the cursor.
+        DispatchQueue.main.async { searchFocused = true }
     }
 
     private func subtitle(count: Int, net: Double, withNet: Bool) -> String {

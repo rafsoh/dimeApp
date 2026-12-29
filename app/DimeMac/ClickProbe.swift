@@ -84,7 +84,7 @@ enum ClickProbe {
         await wait(0.5)
         say("PROBE: toolbar \(window.toolbar == nil ? "none" : "present"), active \(NSApp.isActive), key \(window.isKeyWindow)")
 
-        for (width, hidesSidebar) in [(1280.0, false), (1280, true), (700, true)] {
+        for (width, hidesSidebar) in [(1280.0, false), (1280, true), (700, true), (700, false)] {
             window.setContentSize(NSSize(width: width, height: 640))
             await wait(1)
             await checkEveryPage("\(Int(width)) wide", model: model, window: window, hidesSidebar: hidesSidebar)
@@ -94,7 +94,8 @@ enum ClickProbe {
         await checkFramesStayPut(model: model)
 
         window.toggleFullScreen(nil)
-        await wait(3)
+        for _ in 0..<30 where !window.styleMask.contains(.fullScreen) { await wait(0.5) }
+        await wait(2)
         if window.styleMask.contains(.fullScreen) {
             await checkEveryPage("full screen", model: model, window: window, hidesSidebar: true)
         } else {
@@ -116,8 +117,11 @@ enum ClickProbe {
         await periodControls("\(name), Log", model, window)
         await clickToOpen("filter", "\(name), Log filter", window)
         let details = model.inspectorVisible
-        await click("details", "\(name), Log details", window) { model.inspectorVisible != details }
-        if model.inspectorVisible != details { model.toggleInspector() }
+        // The button steps aside in a narrow window.
+        if !model.isPageNarrow || details {
+            await click("details", "\(name), Log details", window) { model.inspectorVisible != details }
+            if model.inspectorVisible != details { model.toggleInspector() }
+        }
         await wait(0.3)
         window.makeFirstResponder(nil)
         await click("search", "\(name), Log search", window) { window.firstResponder is NSTextView }
@@ -195,6 +199,11 @@ enum ClickProbe {
     /// Clicks the control and waits up to two seconds for `check`. The hit view shows what took the click.
     @discardableResult
     private static func click(_ id: String, _ name: String, _ window: NSWindow, across: CGFloat = 0.5, expecting check: () -> Bool) async -> Bool {
+        if let content = window.contentView, let header = marker(id).map({ $0.convert($0.bounds, to: nil) }),
+           header.minX < 0 || header.maxX > content.bounds.width {
+            failed += 1
+            say("CLIPPED: \(name), \(Int(header.minX)) to \(Int(header.maxX)) in \(Int(content.bounds.width))")
+        }
         guard let view = marker(id) else {
             failed += 1
             say("MISSING: \(name)")

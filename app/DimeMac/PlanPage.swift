@@ -131,13 +131,16 @@ struct PlanPage: View {
     }
 
     private func budgetTable(_ budgets: [Budget]) -> some View {
-        VStack(spacing: 0) {
+        // Narrower columns in a narrow window, so the progress bars keep room to mean something.
+        let isNarrow = model.isPageNarrow
+        let (name, resetsWidth, amounts, leftWidth): (CGFloat, CGFloat, CGFloat, CGFloat) = isNarrow ? (150, 76, 170, 112) : (220, 100, 220, 120)
+        return VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text("Budget").frame(width: 220, alignment: .leading)
-                Text("Resets").frame(width: 100, alignment: .leading)
+                Text("Budget").frame(width: name, alignment: .leading)
+                if !model.isPageTiny { Text("Resets").frame(width: resetsWidth, alignment: .leading) }
                 Text("Progress").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Spent").frame(width: 220, alignment: .trailing)
-                Text("Left").frame(width: 120, alignment: .trailing)
+                Text("Spent").frame(width: amounts, alignment: .trailing)
+                Text("Left").frame(width: leftWidth, alignment: .trailing)
             }
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(DM.secondary)
@@ -156,10 +159,13 @@ struct PlanPage: View {
                         EmojiTile(emoji: budget.wrappedEmoji, colour: budget.wrappedColour)
                         Text(budget.wrappedName).lineLimit(1)
                     }
-                    .frame(width: 220, alignment: .leading)
-                    Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
+                    .frame(width: name, alignment: .leading)
+                    if !model.isPageTiny {
+                        Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: resetsWidth, alignment: .leading)
+                    }
                     ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                         .frame(maxWidth: 240)
+                        .padding(.trailing, isNarrow ? 8 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 4) {
                         MoneyText(amount: spent, currencyCode: model.mainCurrency)
@@ -167,11 +173,11 @@ struct PlanPage: View {
                         MoneyText(amount: figures.total, currencyCode: model.mainCurrency, allowsCents: false)
                     }
                     .fixedSize()
-                    .frame(width: 220, alignment: .trailing)
+                    .frame(width: amounts, alignment: .trailing)
                     Text(over ? "\(MoneyText.string(-left, currencyCode: model.mainCurrency)) over" : "\(MoneyText.string(left, currencyCode: model.mainCurrency)) left")
                         .monospacedDigit()
                         .foregroundStyle(over ? DM.over : DM.secondary)
-                        .frame(width: 120, alignment: .trailing)
+                        .frame(width: leftWidth, alignment: .trailing)
                 }
                 .font(.system(size: 13))
                 .padding(.horizontal, 8)
