@@ -26,7 +26,7 @@ class HeaderClickUITests: XCTestCase {
 
     private func launch(width: Int, height: Int = 640) {
         app = XCUIApplication()
-        app.launchArguments = ["-demoData", "empty", "-macDemo", "-macWindowSize", "\(width)x\(height)"] + extraArguments
+        app.launchArguments = ["-demoData", "empty", "-macDemo", "YES", "-macWindowSize", "\(width)x\(height)"] + extraArguments
         app.launch()
         app.activate()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
@@ -66,15 +66,7 @@ class HeaderClickUITests: XCTestCase {
         XCTAssertTrue(happened, "Clicking \(name) did nothing", file: file, line: line)
     }
 
-    private var periodLabel: String {
-        let label = app.staticTexts.matching(identifier: "periodLabel").firstMatch
-        return (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
-    }
-
     private func checkPeriodControls(page: String) {
-        let before = app.buttons["periodButton"].label
-        click(app.buttons["previousPeriod"], "\(page): previous period") { app.buttons["periodButton"].label != before }
-        click(app.buttons["nextPeriod"], "\(page): next period") { app.buttons["periodButton"].label == before }
         click(app.buttons["periodButton"], "\(page): period panel") { app.descendants(matching: .any)["floatingPanel"].firstMatch.exists }
         dismissMenusAndPopovers()
     }
@@ -85,12 +77,8 @@ class HeaderClickUITests: XCTestCase {
         checkPeriodControls(page: "Log")
         click(app.buttons["Filter"], "Log: filter") { app.buttons["menu-All accounts"].exists }
         dismissMenusAndPopovers()
-        let details = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Details", "Hide Details"])).firstMatch
-        let detailsBefore = details.label
-        click(details, "Log: details") { details.label != detailsBefore }
-        details.click()
         let search = app.textFields.firstMatch
-        click(search, "Log: search") { true }
+        click(app.buttons["search"], "Log: search") { search.exists }
         app.typeText("q")
         XCTAssertEqual(search.value as? String, "q", "Clicking search didn't put the cursor in it")
         app.typeKey(.escape, modifierFlags: [])
@@ -162,7 +150,7 @@ class HeaderClickUITests: XCTestCase {
         launch(width: 1100)
         go(to: 1)
         func frames() -> [CGRect] {
-            ["previousPeriod", "periodButton", "nextPeriod", "Filter", "newTransaction"].map { app.buttons[$0].frame }
+            ["Filter", "search", "newTransaction"].map { app.buttons[$0].frame }
         }
         let month = frames()
         for span in ["Week", "Year", "Month"] {
@@ -172,10 +160,10 @@ class HeaderClickUITests: XCTestCase {
             dismissMenusAndPopovers()
             XCTAssertEqual(frames(), month, "The bar moved after switching to \(span)")
             for _ in 0..<3 {
-                app.buttons["previousPeriod"].click()
+                app.typeKey("[", modifierFlags: .command)
                 XCTAssertEqual(frames(), month, "The bar moved while stepping through \(span)s")
             }
-            app.buttons["nextPeriod"].click()
+            app.typeKey("0", modifierFlags: .command)
         }
     }
 }

@@ -530,5 +530,150 @@
 			<string>%lld فئة</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>one</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>two</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>few</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>many</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>other</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>one</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>two</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>few</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>many</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>other</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>one</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>two</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>few</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>many</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>other</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>one</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>two</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>few</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>many</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>other</key>
+            <string>العمليات حتى الآن: %lld</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>one</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>two</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>few</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>many</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>other</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>one</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>two</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>few</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>many</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>other</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

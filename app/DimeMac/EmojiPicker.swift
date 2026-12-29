@@ -109,7 +109,7 @@ struct EmojiTileButton: View {
             }
             .frame(width: size, height: size)
             .overlay(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .strokeBorder(showsPicker ? DM.ink.opacity(0.55) : (isHovering ? DM.tertiary : .clear), lineWidth: 1))
+                .strokeBorder(showsPicker || isHovering ? DM.tertiary : .clear, lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

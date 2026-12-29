@@ -78,6 +78,12 @@ enum AmountInput {
     static func text(for amount: Double, maximumFractionDigits: Int = 6, locale: Locale = .current) -> String {
         amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(0...maximumFractionDigits)))
     }
+
+    /// The same, with an amount that has cents written the way its currency writes them: "93.70", not "93.7".
+    static func text(for amount: Double, currencyCode: String, locale: Locale = .current) -> String {
+        let digits = amount == amount.rounded() ? 0 : CurrencyDigits.fractionDigits(for: currencyCode)
+        return amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits...max(digits, 6))))
+    }
 }
 
 /// What entering or editing a transaction stores, following the iPhone's entry screen.

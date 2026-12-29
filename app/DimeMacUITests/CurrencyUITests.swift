@@ -69,7 +69,7 @@ final class CurrencyUITests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         openSelected()
         expectCurrency("Euro")
-        XCTAssertEqual(app.textFields["amount"].value as? String, "20.5")
+        XCTAssertEqual(app.textFields["amount"].value as? String, "20.50")
         closeEditor(saving: false)
 
         app.typeKey("z", modifierFlags: [.command, .shift])

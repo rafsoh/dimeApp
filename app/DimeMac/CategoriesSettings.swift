@@ -109,58 +109,64 @@ struct CategoriesSettings: View {
             .padding(.horizontal, DM.rowInset)
 
             // A List, for its own drag to reorder.
-            List {
-                ForEach(rows) { row in
-                    Group {
-                        switch row {
-                        case let .category(category, group):
-                            if editing == category {
-                                openRow(category, in: categories)
-                                    .padding(.leading, group == nil ? 0 : GroupIndent.width)
-                            } else {
-                                CategoryListRow(category: category, group: group) { if close() { open(category) } }
-                                    .contextMenu { menu(category, in: group, rows: rows, groups: resolved.groups) }
-                            }
-                        case let .group(group, members):
-                            if editingGroup == group {
-                                openGroupRow(group)
-                            } else {
-                                GroupListRow(group: group, members: members) { if close() { open(group) } }
-                                    .contextMenu { menu(group, rows: rows) }
+            ScrollViewReader { scroller in
+                List {
+                    ForEach(rows) { row in
+                        Group {
+                            switch row {
+                            case let .category(category, group):
+                                if editing == category {
+                                    openRow(category, in: categories)
+                                        .padding(.leading, group == nil ? 0 : GroupIndent.width)
+                                } else {
+                                    CategoryListRow(category: category, group: group) { if close() { open(category) } }
+                                        .contextMenu { menu(category, in: group, rows: rows, groups: resolved.groups) }
+                                }
+                            case let .group(group, members):
+                                if editingGroup == group {
+                                    openGroupRow(group)
+                                } else {
+                                    GroupListRow(group: group, members: members) { if close() { open(group) } }
+                                        .contextMenu { menu(group, rows: rows) }
+                                }
                             }
                         }
+                        // Not while one is open: a drag could change the categories it shows as ticked.
+                        .moveDisabled(editing != nil || editingGroup != nil)
                     }
-                    // Not while one is open: a drag could change the categories it shows as ticked.
-                    .moveDisabled(editing != nil || editingGroup != nil)
-                }
-                .onMove { source, destination in
-                    guard let source = source.first else { return }
-                    let lines = rows.map(\.line)
-                    apply(CategoryGroups.moving(lines, from: source, to: destination), over: lines, moved: lines[source].category)
-                }
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                    .onMove { source, destination in
+                        guard let source = source.first else { return }
+                        let lines = rows.map(\.line)
+                        apply(CategoryGroups.moving(lines, from: source, to: destination), over: lines, moved: lines[source].category)
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
 
-                if !suggestions.isEmpty {
-                    suggestionsHeader
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    if showsSuggestions {
-                        ForEach(suggestions, id: \.self) { suggestion in suggestionRow(suggestion, existing: categories) }
+                    if !suggestions.isEmpty {
+                        suggestionsHeader
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
+                        if showsSuggestions {
+                            ForEach(suggestions, id: \.self) { suggestion in suggestionRow(suggestion, existing: categories) }
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                        }
                     }
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollIndicators(.never)
+                .environment(\.defaultMinListRowHeight, DM.row)
+                // A List insets its rows by this much, whatever their own insets are.
+                .padding(.horizontal, -8)
+                .onChange(of: editing?.objectID ?? editingGroup?.objectID) { _, id in
+                    guard let id else { return }
+                    DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
+                }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollIndicators(.never)
-            .environment(\.defaultMinListRowHeight, DM.row)
-            // A List insets its rows by this much, whatever their own insets are.
-            .padding(.horizontal, -8)
         }
         .padding(.horizontal, 40 - DM.rowInset)
         .padding(.top, 12)
@@ -216,8 +222,8 @@ struct CategoriesSettings: View {
             if let order { data.reorderCategories(order, income: income) } else { data.save() }
         }
         if let emptied = editor.groupsEmptied(byMoving: [category], into: group).first {
-            question = Question(title: emptied.budget == nil ? String(localized: "Remove the ‘\(emptied.wrappedName)’ group?") : String(localized: "Remove the ‘\(emptied.wrappedName)’ group and its budget?"),
-                                message: String(localized: "‘\(category.wrappedName)’ is its last category. Your categories and transactions stay as they are."),
+            let warning = GroupRemovalWarning([emptied])
+            question = Question(title: warning?.title ?? "", message: warning?.message ?? "",
                                 action: String(localized: "Move and Remove"), perform: perform)
         } else {
             perform()
@@ -225,9 +231,9 @@ struct CategoriesSettings: View {
     }
 
     private func askToUngroup(_ group: CategoryGroup, then: @escaping () -> Void = {}) {
-        question = Question(title: String(localized: "Ungroup ‘\(group.wrappedName)’?"),
+        question = Question(title: String(localized: "Ungroup \(group.wrappedName)?"),
                             message: group.budget == nil ? String(localized: "Its categories stay, with all their transactions and budgets.")
-                                : String(localized: "Its categories stay, with all their transactions and budgets. Only the group’s own budget is removed."),
+                                : String(localized: "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed."),
                             action: String(localized: "Ungroup")) {
             guard !group.isGone else { return }
             if editingGroup == group { withAnimation(DMMotion.open) { editingGroup = nil } }
@@ -242,7 +248,10 @@ struct CategoriesSettings: View {
     private func open(_ category: Category) {
         draft = CategoryDraft(category)
         withAnimation(DMMotion.open) { editing = category }
-        DispatchQueue.main.async { nameFocused = true }
+        DispatchQueue.main.async {
+            nameFocused = true
+            FieldEditor.settle { nameFocused }
+        }
     }
 
     private func open(_ group: CategoryGroup) {
@@ -251,7 +260,10 @@ struct CategoriesSettings: View {
         guard !members.isEmpty else { return }
         groupDraft = GroupDraft(group, members: members)
         withAnimation(DMMotion.open) { editingGroup = group }
-        DispatchQueue.main.async { nameFocused = true }
+        DispatchQueue.main.async {
+            nameFocused = true
+            FieldEditor.settle { nameFocused }
+        }
     }
 
     /// Saves the open category or group and closes it. False when it can't be saved, and it stays open to say why.
@@ -287,6 +299,10 @@ struct CategoriesSettings: View {
                     .textFieldStyle(.plain)
                     .dmText(.heading)
                     .focused($nameFocused)
+                    // Clicked into again, after the emoji picker say.
+                    .onChange(of: nameFocused) { _, isFocused in
+                        if isFocused { FieldEditor.settle(movesCursor: false) { nameFocused } }
+                    }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("categoryName")
                 IconButton(symbol: "trash", help: String(localized: "Delete…")) { deleting = category }
@@ -318,6 +334,9 @@ struct CategoriesSettings: View {
                     .textFieldStyle(.plain)
                     .dmText(.heading)
                     .focused($nameFocused)
+                    .onChange(of: nameFocused) { _, isFocused in
+                        if isFocused { FieldEditor.settle(movesCursor: false) { nameFocused } }
+                    }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("groupName")
                 Button("Ungroup…") { askToUngroup(group) }.buttonStyle(SecondaryButtonStyle())
@@ -348,18 +367,18 @@ struct CategoriesSettings: View {
         Divider()
         let others = groups.filter { $0 != group }
         if others.isEmpty {
-            Button("New Group with ‘\(category.wrappedName)’…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
+            Button("New Group with \(category.wrappedName)…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
         } else {
             Menu("Move to Group") {
                 ForEach(others, id: \.objectID) { other in
                     Button(other.wrappedName) { if close() { move(category, to: other) } }
                 }
                 Divider()
-                Button("New Group with ‘\(category.wrappedName)’…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
+                Button("New Group with \(category.wrappedName)…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
             }
         }
         if let group {
-            Button("Remove from ‘\(group.wrappedName)’") {
+            Button("Remove from \(group.wrappedName)") {
                 guard close() else { return }
                 if editor.groupEmptied(byTaking: category) != nil {
                     askToUngroup(group)
@@ -540,7 +559,7 @@ private struct GroupListRow: View {
                 .accessibilityLabel(Text("\(group.wrappedName), group"))
             Spacer(minLength: 12)
             // As on a category's row, the handle takes this text's place on hover.
-            Text(members.count == 1 ? String(localized: "1 category") : String(localized: "\(members.count) categories"))
+            Text("\(members.count) categories")
                 .dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
                 .opacity(isHovered ? 0 : 1)
                 .overlay(alignment: .trailing) {

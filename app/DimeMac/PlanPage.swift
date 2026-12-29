@@ -27,14 +27,7 @@ struct PlanPage: View {
         let content = memo(model.revision) { PlanContent(model: model) }
         VStack(spacing: 0) {
             PageBar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        if !model.sidebarVisible { Text("Plan").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
-                        Text(verbatim: content.title).dmText(.title).fixedSize()
-                    }
-                    Text(verbatim: content.title).dmText(.title).lineLimit(1)
-                }
-                .accessibilityAddTraits(.isHeader)
+                Text(verbatim: content.title).dmText(.title).lineLimit(1).accessibilityAddTraits(.isHeader)
             } trailing: {
                 Button { if let newAnchor { showNewMenu(from: newAnchor) } } label: {
                     HStack(spacing: 5) {
@@ -51,24 +44,30 @@ struct PlanPage: View {
             }
 
             if content.isEmpty {
-                EmptyState(symbol: "clock", title: "Plan what you’ll spend",
-                           message: "Set a limit for all your spending, or for one category, and Dime shows how much is left each day.") {
+                EmptyState(symbol: "clock", title: String(localized: "Plan what you’ll spend"),
+                           message: String(localized: "Set a limit for all your spending, or for one category, and Dime shows how much is left each day.")) {
                     Button("Set Overall Budget") { budgetSheet = .new(.overall) }.buttonStyle(PrimaryButtonStyle())
                     Button("Set Category Budget") { budgetSheet = .new() }.buttonStyle(SecondaryButtonStyle())
                 }
             } else {
                 GeometryReader { proxy in
-                    let margin = DM.pageMargin(width: proxy.size.width)
+                    let margin = DM.pageMargin
                     let columns = PlanColumns(width: proxy.size.width - margin * 2)
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            hero(content)
-                            if !content.budgets.isEmpty { budgetTable(content, columns).padding(.top, 20) }
-                            if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
+                    ScrollViewReader { scroller in
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                hero(content)
+                                if !content.budgets.isEmpty { budgetTable(content, columns).padding(.top, 20) }
+                                if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
+                            }
+                            .padding(.top, 4)
+                            .padding(.horizontal, margin)
+                            .padding(.bottom, 32)
                         }
-                        .padding(.top, 4)
-                        .padding(.horizontal, margin)
-                        .padding(.bottom, 32)
+                        .onChange(of: opened) { _, id in
+                            guard let id else { return }
+                            DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
+                        }
                     }
                 }
             }
@@ -145,7 +144,7 @@ struct PlanPage: View {
                 HStack {
                     Text("\(MoneyText.string(overall.spent, currencyCode: model.mainCurrency)) spent")
                     Spacer(minLength: 16)
-                    LinkText("\(MoneyText.string(overall.total, currencyCode: model.mainCurrency, showCents: overall.total != overall.total.rounded())) overall budget",
+                    LinkText(String(localized: "\(MoneyText.string(overall.total, currencyCode: model.mainCurrency, showCents: overall.total != overall.total.rounded())) overall budget"),
                              label: String(localized: "Edit Overall Budget…")) {
                         budgetSheet = .edit(overall.object)
                     }
@@ -186,6 +185,7 @@ struct PlanPage: View {
                                },
                                onEdit: { budgetSheet = .edit(budget.object) },
                                onDelete: { askToDelete(budget.object) })
+                    .id(budget.id)
                     .contextMenu { budgetMenu(budget.object) }
             }
         }
@@ -411,8 +411,8 @@ struct PlanContent {
     /// "December 2026", or the days themselves when the budget's month doesn't start on the 1st.
     private static func title(from start: Date, to end: Date, type: Int16, calendar: Calendar) -> String {
         switch type {
-        case 1: return start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
-        case 3 where calendar.component(.day, from: start) == 1: return start.formatted(.dateTime.month(.wide).year())
+        case 1: return start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).sentenceCased
+        case 3 where calendar.component(.day, from: start) == 1: return start.formatted(.dateTime.month(.wide).year()).sentenceCased
         case 4 where calendar.ordinality(of: .day, in: .year, for: start) == 1: return start.formatted(.dateTime.year())
         default: return (start ..< max(end.addingTimeInterval(-1), start.addingTimeInterval(1))).formatted(Date.IntervalFormatStyle().month(.abbreviated).day())
         }
@@ -573,8 +573,9 @@ private struct PaceMeter: View {
             Text(verbatim: Self.verdict(budget, currencyCode: currencyCode)).dmText(.body, .semibold)
             Text("Even spending would be \(MoneyText.string(budget.total * pace, currencyCode: currencyCode)) by today").dmText(.detail).foregroundStyle(DM.secondary)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        // Longer languages take a second line rather than being cut off.
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(width: 244, alignment: .leading)
@@ -640,10 +641,11 @@ private struct BudgetTableRow: View {
                     .padding(.trailing, DM.rowInset)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
-                    .transition(.opacity)
+                    .transition(DMMotion.detail)
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)
+        .geometryGroup()
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
         .onHover { isHovered = $0 }
@@ -655,11 +657,10 @@ private struct BudgetTableRow: View {
     private var nameCell: some View {
         HStack(spacing: 12) {
             if budget.isGroup { GroupTile(colour: budget.hex) } else { EmojiTile(emoji: budget.emoji ?? "", colour: budget.hex) }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: budget.name).dmText(.body, .medium).layoutPriority(1).help(budget.name)
-                if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
-            }
+            NameAndNote(name: budget.name, note: budget.periodNote)
         }
+        // A long name is cut off. Only amounts shrink to fit.
+        .minimumScaleFactor(1)
     }
 
     private var limitCell: some View {
@@ -794,7 +795,9 @@ private struct BudgetOpenDetail: View {
             }
         }
         .overlay(alignment: .top) {
-            if highest > 0 {
+            if !history.periods.contains(where: { $0.spent > 0 }) {
+                EmptyChartLabel(text: String(localized: "Nothing spent yet")).frame(height: height)
+            } else if highest > 0 {
                 LimitLine().stroke(DM.ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(height: 1.5)
                     .padding(.top, height * CGFloat(1 - budget.total / highest))
                     .allowsHitTesting(false)
@@ -854,11 +857,9 @@ private struct GoalTableRow: View {
     private var nameCell: some View {
         HStack(spacing: 12) {
             SymbolTile(symbol: goal.symbol)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: goal.name).dmText(.body, .medium).layoutPriority(1).help(goal.name)
-                if let note = goal.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
-            }
+            NameAndNote(name: goal.name, note: goal.note)
         }
+        .minimumScaleFactor(1)
     }
 
     private static let nothing = Text(verbatim: "—")
@@ -907,4 +908,25 @@ struct LinkText: View {
 struct NewGoalRequest: Identifiable {
     let id = UUID()
     let isDebt: Bool
+}
+
+/// A row's name with its quieter note. When there isn't room for both, the name keeps the space and the note moves to the tooltip.
+private struct NameAndNote: View {
+    let name: String
+    let note: String?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                title.fixedSize()
+                if let note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
+            }
+            title
+        }
+        .help([name, note].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [name, note].compactMap { $0 }.joined(separator: ", ")))
+    }
+
+    private var title: some View { Text(verbatim: name).dmText(.body, .medium).lineLimit(1) }
 }

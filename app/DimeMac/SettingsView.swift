@@ -252,6 +252,7 @@ struct GeneralSettings: View {
                     .labelsHidden()
                 }
             }
+            QuickAddTemplatesGroup()
             AppLockRows()
         }
         .confirmationDialog(Text("Change your primary currency?"),
@@ -315,16 +316,41 @@ struct AppearanceSettings: View {
                 Segmented(options: [(0, "System"), (1, "Light"), (2, "Dark")], selection: $colourScheme)
             }
             SettingsRow(title: "Text size") {
+                // The letters keep their size and the slider its place while the text around it changes, so the knob
+                // stays under the pointer.
                 HStack(spacing: 10) {
-                    Text(verbatim: "A").dmFont(size: 11, weight: .medium).foregroundStyle(DM.secondary)
+                    Text(verbatim: "A").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(DM.secondary)
                     TextSizeSlider(scale: $textScale)
-                    Text(verbatim: "A").dmFont(size: 18, weight: .medium)
+                    Text(verbatim: "A").font(.system(size: 18, weight: .medium, design: .rounded)).foregroundStyle(DM.ink)
                 }
+                .fixedSize()
+                .environment(\.layoutDirection, .leftToRight)
                 .accessibilityElement(children: .combine)
             }
         }
         FontRows()
     }
+}
+
+/// Follows the mouse from the moment it's pressed. The Settings window moves when its background is dragged, and takes
+/// drags from SwiftUI's own gestures; an AppKit view can say that it doesn't move the window.
+private struct DragSurface: NSViewRepresentable {
+    let onMove: (CGFloat) -> Void
+
+    final class Surface: NSView {
+        var onMove: (CGFloat) -> Void = { _ in }
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) { follow(event) }
+        override func mouseDragged(with event: NSEvent) { follow(event) }
+        override func isAccessibilityElement() -> Bool { false }
+
+        private func follow(_ event: NSEvent) { onMove(convert(event.locationInWindow, from: nil).x) }
+    }
+
+    func makeNSView(context: Context) -> Surface { Surface() }
+
+    func updateNSView(_ view: Surface, context: Context) { view.onMove = onMove }
 }
 
 /// Seven sizes on a line, standard at the third. It snaps, so the same size is easy to come back to.
@@ -348,11 +374,9 @@ private struct TextSizeSlider: View {
                 .offset(x: CGFloat(index) * gap)
         }
         .frame(width: Self.width, height: DM.controlHeight)
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-            let step = Int(((value.location.x - Self.knob / 2) / gap).rounded())
-            choose(step)
-        })
+        .overlay {
+            DragSurface { x in choose(Int(((x - Self.knob / 2) / gap).rounded())) }
+        }
         .accessibilityElement()
         .accessibilityLabel("Text size")
         .accessibilityValue(Self.steps[index].formatted(.percent.precision(.fractionLength(0))))
@@ -391,7 +415,7 @@ struct ICloudSettings: View {
                     }
                 }
                 SettingsRow(title: "Last synced") {
-                    Text(syncStatus.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Not yet")
+                    Text(syncStatus.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? String(localized: "Not yet"))
                         .dmText(.body).foregroundStyle(DM.secondary)
                 }
             }
@@ -406,10 +430,10 @@ struct ICloudSettings: View {
     private var statusText: String {
         switch syncStatus.summary {
         // Just turned on: it starts with the next launch.
-        case .off: return syncsWithICloud ? "Starts when you reopen Dime" : "Off"
-        case .waiting: return "Waiting"
-        case .syncing: return "Syncing"
-        case .upToDate: return "Up to date"
+        case .off: return syncsWithICloud ? String(localized: "Starts when you reopen Dime") : String(localized: "Off")
+        case .waiting: return String(localized: "Waiting")
+        case .syncing: return String(localized: "Syncing")
+        case .upToDate: return String(localized: "Up to date")
         case let .problem(problem): return problem.message
         }
     }
@@ -459,8 +483,8 @@ struct ReminderSettings: View {
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Log today’s spending"
-            content.body = "Take a moment to add what you spent today."
+            content.title = String(localized: "Log today’s spending")
+            content.body = String(localized: "Take a moment to add what you spent today.")
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)
             center.add(UNNotificationRequest(identifier: "mac-daily-reminder", content: content, trigger: trigger))
         }
@@ -503,9 +527,9 @@ struct DataSettings: View {
         do {
             let transactions = try data.container.viewContext.fetch(data.fetchRequestForExport())
             try DimeCSV.text(for: transactions).write(to: url, atomically: true, encoding: .utf8)
-            exportMessage = "Exported \(transactions.count) transactions."
+            exportMessage = String(localized: "Exported \(transactions.count) transactions.")
         } catch {
-            exportMessage = "Couldn’t export: \(error.localizedDescription)"
+            exportMessage = String(localized: "Couldn’t export: \(error.localizedDescription)")
         }
     }
 }

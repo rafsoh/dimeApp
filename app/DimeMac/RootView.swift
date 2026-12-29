@@ -26,14 +26,14 @@ struct RootView: View {
             Group {
                 // Until the store is open, an empty page would look like everything was lost.
                 if data.storeLoadFailure != nil {
-                    StoreStateView(title: "Dime couldn’t open your data",
-                                   message: "Nothing has been deleted. Try again, or restart your Mac if it keeps happening.") {
+                    StoreStateView(title: String(localized: "Dime couldn’t open your data"),
+                                   message: String(localized: "Nothing has been deleted. Try again, or restart your Mac if it keeps happening.")) {
                         Button("Try Again") { data.retryLoadingStore() }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else if data.storeActivity == .updating {
-                    StoreStateView(title: "Updating your data", message: "This takes a moment after an update.", isWorking: true) { EmptyView() }
+                    StoreStateView(title: String(localized: "Updating your data"), message: String(localized: "This takes a moment after an update."), isWorking: true) { EmptyView() }
                 } else if data.storeActivity == .opening {
-                    StoreStateView(title: "Opening Dime", message: "", isWorking: true) { EmptyView() }
+                    StoreStateView(title: String(localized: "Opening Dime"), message: "", isWorking: true) { EmptyView() }
                 } else {
                     page
                 }
@@ -141,7 +141,7 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Spacer()
-                IconButton(symbol: "sidebar.left", help: "Hide Sidebar") {
+                IconButton(symbol: "sidebar.left", help: String(localized: "Hide Sidebar")) {
                     withAnimation(DMMotion.open) { model.toggleSidebar() }
                 }
                 .clickProbe("hideSidebar")
@@ -179,10 +179,18 @@ struct Sidebar: View {
                         } icon: {
                             AccountSymbol(symbol: choice.symbol)
                         } trailing: {
-                            MoneyText(amount: balance, currencyCode: model.currency(of: choice), sign: balance < 0 ? .expense : .none,
-                                      colour: DM.secondary, style: .detail)
-                                .minimumScaleFactor(0.8)
-                                .layoutPriority(1)
+                            let code = model.currency(of: choice)
+                            Group {
+                                // Millions are shortened, so the account's name keeps its room.
+                                if abs(balance) >= 1_000_000 {
+                                    Text(verbatim: MoneyText.short(balance, currencyCode: code)).dmText(.detail).foregroundStyle(DM.secondary)
+                                } else {
+                                    MoneyText(amount: balance, currencyCode: code, sign: balance < 0 ? .expense : .none, colour: DM.secondary, style: .detail)
+                                }
+                            }
+                            .minimumScaleFactor(0.8)
+                            .layoutPriority(1)
+                            .help(MoneyText.string(balance, currencyCode: code, sign: balance < 0 ? .expense : .none))
                         }
                         .help(choice.name)
                     }
@@ -237,13 +245,13 @@ private struct SidebarRow<Icon: View, Trailing: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                icon.foregroundStyle(isOn ? DM.ink : DM.secondary)
+            HStack(spacing: 0) {
+                icon.foregroundStyle(isOn ? DM.ink : DM.secondary).padding(.trailing, 10)
                 (isVerbatim ? Text(verbatim: title) : Text(LocalizedStringKey(title)))
                     .dmText(.body, .medium)
                     .foregroundStyle(DM.ink)
                     .lineLimit(1)
-                Spacer(minLength: 4)
+                Spacer(minLength: 8)
                 trailing
             }
             .padding(.horizontal, 10)
@@ -266,7 +274,7 @@ struct ShowSidebarButton: View {
 
     var body: some View {
         if !model.sidebarVisible {
-            IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
+            IconButton(symbol: "sidebar.left", help: String(localized: "Show Sidebar")) {
                 withAnimation(DMMotion.open) { model.toggleSidebar() }
             }
             .clickProbe("showSidebar")
@@ -305,6 +313,13 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
                     self?.placeTrafficLights()
                 })
             }
+            // AppKit also lays them out again when the title changes, which is on every switch of tab.
+            for view in WindowConfigurator.ConfiguratorView.trafficLightViews(in: window) {
+                view.postsFrameChangedNotifications = true
+                observers.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: view, queue: nil) { [weak self] _ in
+                    DispatchQueue.main.async { self?.placeTrafficLights() }
+                })
+            }
             DispatchQueue.main.async { [weak self] in self?.placeTrafficLights() }
             // One plain background from the top edge down: the title is hidden (it's still set, for VoiceOver and
             // the Window menu) and the tabs sit where a title bar would be. The empty areas still drag the window.
@@ -322,7 +337,7 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
 /// The black New button that every page shares, with ⌘N.
 struct NewTransactionButton: View {
     @EnvironmentObject private var model: MacModel
-    var title = "New"
+    var title = String(localized: "New")
 
     var body: some View {
         Button {
@@ -337,7 +352,7 @@ struct NewTransactionButton: View {
         .fixedSize()
         .help("New Transaction (⌘N)")
         .accessibilityIdentifier("newTransaction")
-        .clickProbe(title == "New" ? "newTransaction" : "newTransactionEmpty")
+        .clickProbe(title == String(localized: "New") ? "newTransaction" : "newTransactionEmpty")
     }
 }
 
@@ -434,6 +449,13 @@ struct WindowConfigurator: NSViewRepresentable {
             if let window { Self.placeTrafficLights(in: window) }
         }
 
+        /// What to watch to know that AppKit has moved them.
+        static func trafficLightViews(in window: NSWindow) -> [NSView] {
+            guard let close = window.standardWindowButton(.closeButton) else { return [] }
+            let views: [NSView?] = [close, close.superview?.superview]
+            return views.compactMap { $0 }
+        }
+
         static func placeTrafficLights(in window: NSWindow) {
             guard !window.styleMask.contains(.fullScreen),
                   let close = window.standardWindowButton(.closeButton),
@@ -448,10 +470,13 @@ struct WindowConfigurator: NSViewRepresentable {
                 container.frame = frame
                 titlebar.frame = container.bounds
             }
-            let spacing = miniaturize.frame.minX - close.frame.minX
+            let spacing = abs(miniaturize.frame.minX - close.frame.minX)
             let gap = spacing > 0 ? spacing : 20
+            // On the right in right-to-left languages, over the sidebar there, with Close still the outermost.
+            let isMirrored = NSApp.userInterfaceLayoutDirection == .rightToLeft
             for (index, button) in [close, miniaturize, zoom].enumerated() {
-                let origin = NSPoint(x: Self.trafficLightsInset + CGFloat(index) * gap,
+                let inset = Self.trafficLightsInset + CGFloat(index) * gap
+                let origin = NSPoint(x: isMirrored ? titlebar.bounds.width - inset - button.frame.width : inset,
                                      y: ((height - button.frame.height) / 2).rounded())
                 if button.frame.origin != origin { button.setFrameOrigin(origin) }
             }

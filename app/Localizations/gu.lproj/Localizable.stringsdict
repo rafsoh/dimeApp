@@ -370,5 +370,102 @@
 			<string>%lld કેટેગરી</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld પહેલેથી Dimeમાં છે.</string>
+            <key>other</key>
+            <string>%lld પહેલેથી Dimeમાં છે.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld બીજા ખાતાની એન્ટ્રી જેવા લાગે છે.</string>
+            <key>other</key>
+            <string>%lld બીજા ખાતાની એન્ટ્રી જેવા લાગે છે.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ટ્રાન્સફરનો બીજો ભાગ મળ્યો નથી, તેથી તે સામાન્ય ખર્ચ કે આવક તરીકે ઉમેરાશે.</string>
+            <key>other</key>
+            <string>%lld ટ્રાન્સફરનો બીજો ભાગ મળ્યો નથી, તેથી તે સામાન્ય ખર્ચ કે આવક તરીકે ઉમેરાશે.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>અત્યાર સુધી %lld વ્યવહારો</string>
+            <key>other</key>
+            <string>અત્યાર સુધી %lld વ્યવહારો</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>બજેટથી વધુ, %lld દિવસ બાકી</string>
+            <key>other</key>
+            <string>બજેટથી વધુ, %lld દિવસ બાકી</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld વ્યવહારો નિકાસ કર્યા.</string>
+            <key>other</key>
+            <string>%lld વ્યવહારો નિકાસ કર્યા.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>
