@@ -158,13 +158,14 @@ struct BudgetGlanceView: View {
                 Gauge(value: budget.share) {
                     Text("Budget")
                 } currentValueLabel: {
-                    EmptyView()
+                    Text("")
                 } minimumValueLabel: {
-                    EmptyView()
+                    Text("")
                 } maximumValueLabel: {
-                    Text(glance.money(budget.amount)).amountPrivacy(glance)
+                    Text(glance.money(budget.amount))
                 }
                 .gaugeStyle(.accessoryLinear)
+                .amountPrivacy(glance)
                 .widgetAccentable()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
