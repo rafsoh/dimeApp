@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -45,6 +46,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -101,6 +103,7 @@ import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.components.GlassWindow
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.TapHighlight
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.theme.hexColor
 import com.rafaelsoh.dime.ui.transaction.GlassToast
@@ -342,7 +345,9 @@ internal fun HeaderButton(icon: Int, description: String, tint: Color, onClick: 
 /** iOS's inset grouped list section: rows on a rounded card. */
 @Composable
 internal fun Section(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Dime.colors.settings), content = content)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Dime.colors.settings)) {
+        CompositionLocalProvider(LocalIndication provides TapHighlight(Dime.colors.primaryText, corner = 20.dp, outset = (-4).dp)) { content() }
+    }
 }
 
 @Composable

@@ -65,6 +65,7 @@ import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.glassTint
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.YearMonth
@@ -138,7 +139,7 @@ private fun BackupRow(backup: BackupSummary, zone: ZoneId, enabled: Boolean, onR
             t("Restore"),
             style = appFont(17, FontWeight.Medium),
             color = colors.incomeGreen,
-            modifier = Modifier.alpha(if (enabled) 1f else 0.4f).clickable(enabled = enabled, role = Role.Button, onClick = onRestore),
+            modifier = Modifier.alpha(if (enabled) 1f else 0.4f).clickable(interactionSource = null, indication = labelHighlight(), enabled = enabled, role = Role.Button, onClick = onRestore),
         )
     }
 }

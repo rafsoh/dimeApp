@@ -3,6 +3,7 @@ package com.rafaelsoh.dime.ui.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +56,7 @@ import com.rafaelsoh.dime.ui.components.SheetHeader
 import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.TapHighlight
 import com.rafaelsoh.dime.ui.theme.appFont
 import java.util.Locale
 
@@ -157,12 +160,14 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, trailin
 @Composable
 internal fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        content = content,
-        modifier = modifier
+        modifier
             .fillMaxWidth()
             .background(Dime.colors.settings, RoundedCornerShape(22.dp))
             .padding(horizontal = RowInset, vertical = 4.dp),
-    )
+    ) {
+        // Reaches past the rows' text to just inside the card.
+        CompositionLocalProvider(LocalIndication provides TapHighlight(Dime.colors.primaryText, corner = 18.dp, outset = RowInset - 4.dp)) { content() }
+    }
 }
 
 @Composable
