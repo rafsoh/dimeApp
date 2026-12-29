@@ -96,8 +96,6 @@ memberships. It returns, per type:
 - the top-level list: groups (at their first member's position) and ungrouped categories, by `Category.order`, then
   `dateCreated`, then id; members inside their group in the same order.
 
-Ids are compared lowercased, whatever case a backup or an older build wrote.
-
 A group with no live members is **hidden, not deleted**. During an iCloud import a group can arrive before its
 categories, and deleting it then would lose it on every device. Hidden groups take no part in totals, filters, pickers,
 budgets, widgets or Shortcuts, and neither do their budgets.
