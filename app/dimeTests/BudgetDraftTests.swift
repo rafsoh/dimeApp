@@ -112,6 +112,45 @@ final class BudgetDraftTests: XCTestCase {
         XCTAssertEqual(food.budget?.amount, 50)
     }
 
+    func testAGroupBudgetCountsItsCategoriesAndThereIsOnlyOne() throws {
+        let group = try CategoryGroupEditor(context: context).makeGroup(name: "Draft Group", colour: nil, categories: [food, travel]).group
+        created.append(group)
+        try context.save()
+        let before = snapshot()
+
+        var typed = draft(.group(group.objectID), amount: 200)
+        typed.rollover = true
+        let budget = try XCTUnwrap(dataController.saveBudget(typed, editing: nil).get() as? GroupBudget)
+        XCTAssertEqual(budget.group, group)
+        XCTAssertNotNil(budget.id)
+        XCTAssertEqual(BudgetDraft(editing: budget, firstWeekday: 1).target, .group(group.objectID))
+        XCTAssertEqual(problem(dataController.saveBudget(draft(.group(group.objectID), amount: 10), editing: nil)), .groupUnavailable)
+        XCTAssertEqual(group.budget?.amount, 200)
+        XCTAssertEqual(dataController.rolloverChange(saving: typed, over: budget), .unchanged)
+
+        // Its categories can still have budgets of their own.
+        _ = try dataController.saveBudget(draft(.category(food.objectID), amount: 50), editing: nil).get()
+        XCTAssertEqual(snapshot(), before)
+
+        dataController.delete(budget)
+        XCTAssertNil(group.budget)
+        XCTAssertFalse(group.isGone)
+        XCTAssertEqual(snapshot(), before)
+    }
+
+    func testAGroupWithNoCategoriesOrOfIncomeCantHaveABudget() throws {
+        let empty = CategoryGroup(context: context)
+        empty.id = UUID()
+        empty.name = "Draft Empty"
+        created.append(empty)
+        XCTAssertEqual(problem(dataController.saveBudget(draft(.group(empty.objectID), amount: 10), editing: nil)), .groupUnavailable)
+        let income = CategoryGroup(context: context)
+        income.id = UUID()
+        income.income = true
+        created.append(income)
+        XCTAssertEqual(problem(dataController.saveBudget(draft(.group(income.objectID), amount: 10), editing: nil)), .groupUnavailable)
+    }
+
     func testMissingValuesAndDeletedBudgetsAreRefused() throws {
         XCTAssertEqual(problem(dataController.saveBudget(draft(.overall, amount: 0), editing: nil)), .missingAmount)
         XCTAssertEqual(problem(dataController.saveBudget(draft(nil, amount: 10), editing: nil)), .missingTarget)

@@ -312,5 +312,19 @@
 			<string>이체 %lld건에 짝이 맞는 상대 항목이 없어 지출 또는 수입으로 가져옵니다.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>카테고리 %lld개</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

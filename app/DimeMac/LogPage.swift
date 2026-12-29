@@ -19,10 +19,11 @@ struct LogPage: View {
     var body: some View {
         let _ = model.revision
         let interval = model.interval()
-        let all = model.filteredTransactions(in: interval).filter { matchesCategory($0) }
+        let filter = model.activeCategoryFilter
+        let all = model.filteredTransactions(in: interval).filter { filter?.includes($0) ?? true }
         let shown = searched(all)
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
-        let upcoming = showsUpcoming && model.offset == 0 && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil).filter { matchesCategory($0.transaction) } : []
+        let upcoming = showsUpcoming && model.offset == 0 && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil).filter { filter?.includes($0.transaction) ?? true } : []
 
         VStack(spacing: 0) {
             PageBar {
@@ -87,18 +88,19 @@ struct LogPage: View {
         }
     }
 
-    private func matchesCategory(_ transaction: Transaction) -> Bool {
-        model.categoryFilter == nil || transaction.wrappedCategoryName == model.categoryFilter
-    }
-
     private func searched(_ transactions: [Transaction]) -> [Transaction] {
         // A transfer has two legs, money out of one account and into another: the log shows it once, by
         // whichever leg is here (only the incoming one when filtered to the account it went into).
         let transactions = transactions.oneLegPerTransfer()
         let query = model.search.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return transactions }
+        // A group's name finds everything in its categories.
+        let resolved = CategoryGroups.resolve(in: model.context)
+        let grouped = Set(resolved.groups.filter { $0.wrappedName.localizedCaseInsensitiveContains(query) }
+            .flatMap { resolved.members(of: $0) }.map(\.objectID))
         return transactions.filter {
-            model.title($0).localizedCaseInsensitiveContains(query)
+            ($0.category.map { grouped.contains($0.objectID) } ?? false)
+                || model.title($0).localizedCaseInsensitiveContains(query)
                 || $0.wrappedCategoryName.localizedCaseInsensitiveContains(query)
                 || model.accountLabel($0).localizedCaseInsensitiveContains(query)
         }
@@ -172,7 +174,7 @@ private struct LogTotals: View {
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if model.accountFilter != nil { FilterChip(title: model.accountFilterName) { model.accountFilter = nil } }
-                if let category = model.categoryFilter { FilterChip(title: category) { model.categoryFilter = nil } }
+                if let filter = model.activeCategoryFilter { FilterChip(title: filter.name) { model.categoryFilter = nil } }
             }
         }
         .frame(height: 28)
@@ -408,6 +410,9 @@ private struct LogTable: View {
                     .transition(DMMotion.detail)
                 }
             }
+            // The form moves with the row it's in. Without this it's drawn where the row will end up, so its name slides
+            // into view from under the edge.
+            .geometryGroup()
             .clipped()
             .dmCard(isOn: row != nil)
             // Scrolling to it stops this far from the edges, clear of the fade under the bar.
@@ -816,7 +821,7 @@ private struct OpenTransactionRow: View {
             DispatchQueue.main.async {
                 focus = .name
                 // A field selects all its text when it gets the keyboard, so a stray key would replace the name.
-                DispatchQueue.main.async { if focus == .name { FieldEditor.settle() } }
+                FieldEditor.settle { focus == .name }
             }
         }
         .accessibilityElement(children: .contain)
@@ -938,12 +943,11 @@ private struct SelectionBar: View {
                 .padding(.leading, 6)
                 .padding(.trailing, 12)
             MenuChip(label: String(localized: "Category"), title: String(localized: "Category")) {
-                categories.map { category in
-                    MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji,
-                              isOn: transactions.allSatisfy { $0.category?.objectID == category.objectID }) {
-                        model.setCategory(category, of: transactions, undoManager: undoManager)
-                    }
-                }
+                model.categoryMenuEntries(income: transactions.first?.income ?? false, isOn: { category in
+                    transactions.allSatisfy { $0.category?.objectID == category.objectID }
+                }, pick: { category in
+                    model.setCategory(category, of: transactions, undoManager: undoManager)
+                })
             } icon: {
                 DimeIcon("tag", size: 16)
             }
@@ -976,6 +980,17 @@ struct TransactionMenu: View {
     private var undo: UndoManager? { inMenuBar ? NSApp.keyWindow?.undoManager : undoManager }
     private var single: Transaction? { transactions.count == 1 ? transactions.first : nil }
 
+    /// The system checkmark is beside the category they all share already.
+    private func categoryToggles(_ categories: [Category]) -> some View {
+        ForEach(categories, id: \.objectID) { category in
+            Toggle(isOn: Binding(
+                get: { transactions.allSatisfy { $0.category?.objectID == category.objectID } },
+                set: { _ in model.setCategory(category, of: transactions, undoManager: undo) })) {
+                Text("\(category.wrappedEmoji)  \(category.wrappedName)")
+            }
+        }
+    }
+
     var body: some View {
         let categories = model.sharedCategories(for: transactions)
         Button { if let single { model.edit(single) } } label: {
@@ -996,12 +1011,13 @@ struct TransactionMenu: View {
         }
         Divider()
         Menu {
-            ForEach(categories, id: \.objectID) { category in
-                // The system checkmark beside the category they all share already.
-                Toggle(isOn: Binding(
-                    get: { transactions.allSatisfy { $0.category?.objectID == category.objectID } },
-                    set: { _ in model.setCategory(category, of: transactions, undoManager: undo) })) {
-                    Text("\(category.wrappedEmoji)  \(category.wrappedName)")
+            if !categories.isEmpty {
+                ForEach(Array(model.categorySections(income: transactions.first?.income ?? false).enumerated()), id: \.offset) { _, section in
+                    if let group = section.group {
+                        Section(group.wrappedName) { categoryToggles(section.categories) }
+                    } else {
+                        categoryToggles(section.categories)
+                    }
                 }
             }
         } label: {

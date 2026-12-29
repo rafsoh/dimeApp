@@ -164,11 +164,26 @@ extension View {
 enum FieldEditor {
     /// Puts the cursor at the end of a field that has just been given the keyboard, rather than selecting it all, and
     /// clears the square background AppKit draws behind a field that's being edited inside a list.
-    static func settle(movesCursor: Bool = true) {
+    ///
+    /// A few times over a sixth of a second: when the keyboard comes from another field, the window hands its editor
+    /// over late, and the new text is selected only then.
+    static func settle(movesCursor: Bool = true, while isCurrent: @escaping () -> Bool = { true }) {
+        for step in 0..<10 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) / 60) {
+                if isCurrent() { settleNow(movesCursor: movesCursor) }
+            }
+        }
+    }
+
+    private static func settleNow(movesCursor: Bool) {
         guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor else { return }
         editor.drawsBackground = false
         (editor.superview as? NSClipView)?.drawsBackground = false
-        if movesCursor { editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0)) }
+        // Only while all of it is selected, so it never moves a cursor that someone has placed.
+        let length = (editor.string as NSString).length
+        if movesCursor, length > 0, editor.selectedRange() == NSRange(location: 0, length: length) {
+            editor.setSelectedRange(NSRange(location: length, length: 0))
+        }
     }
 }
 
@@ -197,9 +212,10 @@ enum DMMotion {
     static var popover: Animation { unlessReduced(.easeOut(duration: 0.18)) }
     /// A row opening in place, the sidebar.
     static var open: Animation { unlessReduced(.smooth(duration: 0.3)) }
-    /// What's inside a row that opens. It's gone before the rows below have moved over it.
+    /// What's inside a row that opens. It comes in from the first frame, so the row never looks empty, and it's gone
+    /// before the rows below have moved over it.
     static var detail: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(unlessReduced(.easeOut(duration: 0.18).delay(0.06))), removal: .opacity.animation(.easeOut(duration: 0.08)))
+        .asymmetric(insertion: .opacity.animation(unlessReduced(.easeOut(duration: 0.15))), removal: .opacity.animation(.easeOut(duration: 0.08)))
     }
     static var chart: Animation { unlessReduced(.easeInOut(duration: 0.25)) }
 }
@@ -424,6 +440,23 @@ struct EmojiTile: View {
     }
 }
 
+/// A category group's tile: a folder in its colour, where a category has its emoji.
+struct GroupTile: View {
+    /// Nil while editing a group of income categories, which have no colour to pick.
+    let colour: String?
+    var size: CGFloat = DM.tile
+    @Environment(\.dmOnCard) private var onCard
+
+    var body: some View {
+        let tint = colour.map { Color(dimeColour: $0) }
+        RoundedRectangle(cornerRadius: size / 3, style: .continuous)
+            .fill(tint?.opacity(0.2) ?? (onCard ? DM.trackOnCard : DM.track))
+            .frame(width: size, height: size)
+            .overlay(DimeIcon("folder.fill", size: size * 0.62).foregroundStyle(tint ?? DM.secondary))
+            .accessibilityHidden(true)
+    }
+}
+
 /// A plain tile for rows without a category, such as transfers and accounts.
 struct SymbolTile: View {
     let symbol: String
@@ -560,6 +593,7 @@ struct DimeIcon: View {
         "icloud": "cloud", "bell": "bell", "externaldrive": "db", "building.columns": "bank", "banknote": "cash",
         "wallet.bifold": "wallet", "pencil": "edit", "doc.on.doc": "dup", "trash": "trash", "ellipsis": "more",
         "square.and.arrow.up": "share", "line.3.horizontal.decrease": "filter", "tag": "tag",
+        "folder": "folder", "folder.fill": "folderfill",
         "updown": "updown", "chevron.up.chevron.down": "updown", "chevron.down": "down", "arrow.up.arrow.down": "sort",
     ]
 

@@ -22,6 +22,12 @@ import java.time.Instant
 /** 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes. 4 added Account.currencyCode. */
 const val BACKUP_CURRENT_VERSION = 4
 
+/**
+ * 5 added iOS category groups and their budgets. Android has no groups yet, so it reads a version 5 backup for
+ * everything else it holds and leaves the groups out. It still writes version 4.
+ */
+const val BACKUP_READABLE_VERSION = 5
+
 /** Apple's reference date, 2001-01-01T00:00:00Z, in Unix seconds. */
 private const val APPLE_REFERENCE_EPOCH_SECONDS = 978_307_200L
 
@@ -167,7 +173,7 @@ object BackupJson {
     /** Throws [NewerVersionException] for a backup from a newer app, whose extra fields would be lost. */
     fun decode(text: String): BackupFile {
         val file = json.decodeFromString(BackupFile.serializer(), text)
-        if (file.version > BACKUP_CURRENT_VERSION) throw NewerVersionException(file.version)
+        if (file.version > BACKUP_READABLE_VERSION) throw NewerVersionException(file.version)
         return file
     }
 

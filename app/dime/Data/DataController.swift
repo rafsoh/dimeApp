@@ -2106,7 +2106,10 @@ class DataController: ObservableObject {
             Budget.fetchRequest(),
             MainBudget.fetchRequest(),
             Category.fetchRequest(),
-            Account.fetchRequest()
+            Account.fetchRequest(),
+            GroupMembership.fetchRequest(),
+            GroupBudget.fetchRequest(),
+            CategoryGroup.fetchRequest()
         ]
 
         for fetchRequest in fetchRequests {
@@ -2137,7 +2140,7 @@ class DataController: ObservableObject {
         var deletedCounts: [String: Int] = [:]
         for object in deletedObjects {
             guard let name = object.entity.name,
-                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction"].contains(name)
+                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "CategoryGroup", "GroupBudget", "GroupMembership"].contains(name)
             else {
                 continue
             }
@@ -2513,6 +2516,14 @@ class DataController: ObservableObject {
         }
 
         mainBudget.forEach { budget in
+            while budget.endDate <= Date.now, budget.endDate > budget.wrappedDate {
+                budget.startDate = budget.endDate
+            }
+        }
+
+        // Group budgets move on to the current period the same way. Only the budget's own dates are written.
+        let groupBudgets = (try? container.viewContext.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget"))) ?? []
+        groupBudgets.forEach { budget in
             while budget.endDate <= Date.now, budget.endDate > budget.wrappedDate {
                 budget.startDate = budget.endDate
             }
@@ -4246,9 +4257,13 @@ class DataController: ObservableObject {
 
     /// What rolls into the period starting at `start`, or nil when the budget doesn't roll over or the period starts before rollover did.
     func rolloverCarryIn(for budget: RolloverBudget, category: Category?, at start: Date) -> Double? {
+        rolloverCarryIn(for: budget, scope: category.map(BudgetScope.category) ?? .overall, at: start)
+    }
+
+    func rolloverCarryIn(for budget: RolloverBudget, scope: BudgetScope, at start: Date) -> Double? {
         guard let rollover = BudgetRollover(budget), rollover.periods(until: start) != nil else { return nil }
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, category: category, accounts: budget.accountPredicate)
+        request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, scope: scope, accounts: budget.accountPredicate)
         let spent = results(for: request).total(using: currencyConverter).value
         return rollover.carryIn(at: start, spentSinceAnchor: spent)
     }
@@ -4809,7 +4824,10 @@ class DataController: ObservableObject {
             "Budget": "budgets",
             "MainBudget": "mainBudgets",
             "TemplateTransaction": "templates",
-            "Account": "accounts"
+            "Account": "accounts",
+            "CategoryGroup": "categoryGroups",
+            "GroupBudget": "groupBudgets",
+            "GroupMembership": "groupMemberships"
         ]
 
         var counts: [String: Int] = [:]
@@ -5070,7 +5088,7 @@ extension Transaction {
 }
 
 extension NSManagedObjectContext {
-    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account"]
+    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account", "CategoryGroup", "GroupBudget", "GroupMembership"]
 
     /// A save in any context that changed Dime's records, delivered on the main queue.
     ///
@@ -6348,6 +6366,16 @@ extension DataController {
                 seedDemoGoals(firstOfMonth: firstOfMonth)
             }
             seedDemoBudgets(food: food, groceries: groceries, coffee: coffee, shopping: shopping, health: health)
+
+            // `-demoGroups` puts Food, Groceries and Coffee in an "Eating & drinking" group with its own budget,
+            // for screenshots of category groups. Without it, no groups, as for anyone who never makes one.
+            if ProcessInfo.processInfo.arguments.contains("-demoGroups") {
+                let editor = CategoryGroupEditor(context: context)
+                if let made = try? editor.makeGroup(name: DemoLocale.text("Eating & drinking"), colour: nil, categories: [food, groceries, coffee]) {
+                    let month = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+                    _ = editor.makeBudget(for: made.group, amount: DemoLocale.amount(1400), type: 3, startDate: month, accountScope: nil)
+                }
+            }
 
             // Groceries all go on the card, so limiting its budget to the card shows the account line
             // without changing what it has spent.

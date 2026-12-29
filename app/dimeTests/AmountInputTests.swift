@@ -57,6 +57,11 @@ final class AmountInputTests: XCTestCase {
         XCTAssertEqual(AmountInput.text(for: 12.5, locale: germany), "12,5")
         XCTAssertEqual(AmountInput.text(for: 1234.567, locale: us), "1234.567")
         XCTAssertEqual(AmountInput.text(for: 1500, locale: us), "1500")
+        XCTAssertEqual(AmountInput.text(for: 93.7, currencyCode: "USD", locale: us), "93.70")
+        XCTAssertEqual(AmountInput.text(for: 93.7, currencyCode: "EUR", locale: germany), "93,70")
+        XCTAssertEqual(AmountInput.text(for: 1500, currencyCode: "USD", locale: us), "1500")
+        XCTAssertEqual(AmountInput.text(for: 12.345, currencyCode: "USD", locale: us), "12.345")
+        XCTAssertEqual(AmountInput.text(for: 1500, currencyCode: "JPY", locale: us), "1500")
         // What the edit field shows reads back as the same amount.
         for amount in [0.1, 12.345, 9_999.99, 150_000] {
             XCTAssertEqual(AmountInput.parse(AmountInput.text(for: amount, locale: germany), locale: germany), amount)

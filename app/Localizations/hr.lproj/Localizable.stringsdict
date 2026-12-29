@@ -396,5 +396,23 @@
 			<string>%lld prijenosa nema odgovarajući drugi dio i uvest će se kao troškovi ili prihodi.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld kategorija</string>
+			<key>few</key>
+			<string>%lld kategorije</string>
+			<key>other</key>
+			<string>%lld kategorija</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

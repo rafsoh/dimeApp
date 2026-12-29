@@ -141,11 +141,7 @@ struct QuickAddView: View {
                             MenuChip(label: String(localized: "Category"), title: String(localized: "More"),
                                      value: all.first { $0.objectID == categoryID }?.wrappedName ?? String(localized: "None")) {
                                 var entries = [MenuEntry(title: String(localized: "None"), isOn: categoryID == nil) { categoryID = nil }]
-                                for category in all {
-                                    entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: categoryID == category.objectID) {
-                                        categoryID = category.objectID
-                                    })
-                                }
+                                entries += model.categoryMenuEntries(income: income, isOn: { $0.objectID == categoryID }) { categoryID = $0.objectID }
                                 return entries + [.separator, MenuEntry(title: String(localized: "New Category…")) { creating = .category }]
                             } icon: {
                                 DimeIcon("tag", size: 16)

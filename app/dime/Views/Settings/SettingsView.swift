@@ -170,6 +170,7 @@ struct SettingsView: View {
   @State private var debugAuthenticationPage = false
   @State private var debugTimeFramesPage = false
   @State private var debugCurrencyPage = false
+  @State private var debugCategoriesPage = false
   #endif
 
   // iPad and the unfolded Duo: the list and a page side by side, like the log and a transaction.
@@ -272,6 +273,11 @@ struct SettingsView: View {
         } label: {
           EmptyView()
         }
+        NavigationLink(isActive: $debugCategoriesPage) {
+          SettingsCategoryView()
+        } label: {
+          EmptyView()
+        }
       }
       .hidden()
     )
@@ -286,6 +292,8 @@ struct SettingsView: View {
             debugTimeFramesPage = true
           } else if page == "currency" {
             debugCurrencyPage = true
+          } else if page == "categories" {
+            debugCategoriesPage = true
           } else if page == "export" {
             showExportSheet = true
           }

@@ -221,11 +221,19 @@ struct DeleteCategorySheet: View {
         case 1: transactions = String(localized: "It has 1 transaction. What should happen to it?")
         default: transactions = String(localized: "It has \(count) transactions. What should happen to them?")
         }
-        return category.budget == nil ? transactions : String(localized: "Its budget is deleted too.") + " " + transactions
+        var parts: [String] = []
+        if category.budget != nil { parts.append(String(localized: "Its budget is deleted too.")) }
+        // A group is never empty, so its last category takes it along.
+        if let group = CategoryGroupEditor(context: data.container.viewContext).groupEmptied(byTaking: category) {
+            parts.append(group.budget == nil ? String(localized: "It’s the last category in ‘\(group.wrappedName)’, so the group goes too.")
+                : String(localized: "It’s the last category in ‘\(group.wrappedName)’, so the group and its budget go too."))
+        }
+        return (parts + [transactions]).joined(separator: " ")
     }
 
     private func delete() {
         let target = destination.flatMap { try? data.container.viewContext.existingObject(with: $0) as? Category }
+        _ = CategoryGroupEditor(context: data.container.viewContext).categoryWillBeDeleted(category)
         data.deleteCategory(category, fate: deletesTransactions ? .delete : .move(to: target))
         dismiss()
         onDelete()

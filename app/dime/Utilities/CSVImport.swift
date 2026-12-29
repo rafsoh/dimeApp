@@ -16,6 +16,10 @@ enum CSVExport {
     static let primaryCurrencyColumn = "Primary Currency"
     static let convertedHeader = "Date,Note,Amount,Category,Type,Currency,Account,\(primaryAmountColumn),\(primaryCurrencyColumn)\n"
 
+    /// Added last when an exported transaction's category is in a group: the group's name. Import ignores it, as a
+    /// category's group isn't something a row can set.
+    static let groupColumn = "Group"
+
     /// A transfer's legs have their own types, so importing an export recreates the transfer rather than
     /// counting it as an expense and an income.
     static let transferOutType = "Transfer Out"
@@ -531,9 +535,13 @@ struct ColumnMapping: Equatable {
         var mapping = ColumnMapping()
         var free = Set(0 ..< table.columnCount)
 
-        // A Dime export's converted amounts are worked out from Amount and Currency, wherever they've been moved to.
+        // A Dime export's converted amounts are worked out from Amount and Currency, wherever they've been moved to,
+        // and its Group column isn't the category.
         if table.hasHeaderRow {
-            let derived = [CSVExport.primaryAmountColumn, CSVExport.primaryCurrencyColumn].map { $0.lowercased() }
+            var derived = [CSVExport.primaryAmountColumn, CSVExport.primaryCurrencyColumn].map { $0.lowercased() }
+            // Only beside a Category column: another app's "Group" column may be its categories.
+            let headers = table.headers.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }
+            if headers.contains("category") { derived.append(CSVExport.groupColumn.lowercased()) }
             free = free.filter { !derived.contains(table.headers[$0].lowercased().trimmingCharacters(in: .whitespaces)) }
         }
 

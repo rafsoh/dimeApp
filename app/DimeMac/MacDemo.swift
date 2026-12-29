@@ -242,6 +242,15 @@ enum MacDemo {
                              deadline: deadline, alreadySaved: 1_234_567.89)
         }
 
+        // `-demoGroups` puts Food, Groceries and Coffee in a group with its own budget, as on the iPhone.
+        if ProcessInfo.processInfo.arguments.contains("-demoGroups") {
+            let editor = CategoryGroupEditor(context: context)
+            if let made = try? editor.makeGroup(name: "Eating & drinking", colour: nil, categories: [food, groceries, coffee]) {
+                _ = editor.makeBudget(for: made.group, amount: 1400, type: 3,
+                                      startDate: calendar.dateInterval(of: .month, for: now)?.start ?? now, accountScope: nil)
+            }
+        }
+
         data.save()
         data.refreshExchangeRates(force: true)
     }
