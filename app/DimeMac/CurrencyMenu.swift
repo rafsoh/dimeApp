@@ -13,7 +13,6 @@ struct CurrencySymbolButton: View {
     @Binding var code: String
     /// Listed first: the account's currency and the main currency.
     let suggested: [String]
-    let symbol: String
     var size: CGFloat = 34
     var colour: Color = DM.ink
     @State private var showsList = false
@@ -21,7 +20,7 @@ struct CurrencySymbolButton: View {
 
     var body: some View {
         Button { showsList = true } label: {
-            Text(symbol)
+            Text(MoneyText.symbol(for: code))
                 .font(.system(size: size, weight: .semibold))
                 .foregroundStyle(colour)
                 .padding(.horizontal, 4)
@@ -32,10 +31,13 @@ struct CurrencySymbolButton: View {
         .onHover { isHovering = $0 }
         .help(String(localized: "Change Currency (⇧⌘C)"))
         .keyboardShortcut("c", modifiers: [.command, .shift])
+        .accessibilityIdentifier("currency")
         .accessibilityLabel(Text("Currency, \(Locale.current.localizedString(forCurrencyCode: code) ?? code)"))
         .popover(isPresented: $showsList, arrowEdge: .bottom) {
             CurrencyList(selection: code, suggested: suggested) { picked in
                 code = picked
+                showsList = false
+            } onCancel: {
                 showsList = false
             }
         }
@@ -46,6 +48,7 @@ struct CurrencyList: View {
     let selection: String
     let suggested: [String]
     let onPick: (String) -> Void
+    let onCancel: () -> Void
     @State private var query = ""
     @State private var highlighted: String?
     @FocusState private var searchFocused: Bool
@@ -61,7 +64,8 @@ struct CurrencyList: View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty {
             let matches = all.filter {
-                $0.code.localizedCaseInsensitiveContains(trimmed) || $0.name.localizedCaseInsensitiveContains(trimmed)
+                $0.code.localizedCaseInsensitiveContains(trimmed) || $0.name.localizedStandardContains(trimmed)
+                    || MoneyText.symbol(for: $0.code) == trimmed
             }
             return [(String(localized: "Results"), matches)]
         }
@@ -77,6 +81,8 @@ struct CurrencyList: View {
     var body: some View {
         let sections = sections
         let flat = sections.flatMap { $0.rows.map(\.code) }
+        // Return picks the first match unless the arrows moved off it.
+        let active = highlighted ?? (query.isEmpty ? nil : flat.first)
         ScrollViewReader { scroller in
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
@@ -84,7 +90,7 @@ struct CurrencyList: View {
                     TextField("Search", text: $query)
                         .textFieldStyle(.plain)
                         .focused($searchFocused)
-                        .onSubmit { if let code = highlighted ?? flat.first { onPick(code) } }
+                        .onSubmit { if let code = active ?? flat.first { onPick(code) } }
                 }
                 .font(.system(size: 13))
                 .padding(.horizontal, 8)
@@ -108,7 +114,7 @@ struct CurrencyList: View {
                                     .padding(.top, 8)
                                     .padding(.bottom, 4)
                                 ForEach(section.rows) { row in
-                                    rowView(row).id(row.code)
+                                    rowView(row, isActive: active == row.code).id(row.code)
                                 }
                             }
                         }
@@ -119,7 +125,7 @@ struct CurrencyList: View {
             .onKeyPress(keys: [.upArrow, .downArrow]) { press in
                 DispatchQueue.main.async {
                     guard !flat.isEmpty else { return }
-                    let current = highlighted.flatMap { flat.firstIndex(of: $0) }
+                    let current = active.flatMap { flat.firstIndex(of: $0) }
                     let next = current.map { min(max($0 + (press.key == .upArrow ? -1 : 1), 0), flat.count - 1) } ?? 0
                     highlighted = flat[next]
                     scroller.scrollTo(flat[next])
@@ -136,9 +142,10 @@ struct CurrencyList: View {
         .frame(width: 300, height: 340)
         .background(DM.background)
         .onChange(of: query) { highlighted = nil }
+        .onExitCommand(perform: onCancel)
     }
 
-    private func rowView(_ row: Row) -> some View {
+    private func rowView(_ row: Row, isActive: Bool) -> some View {
         Button { onPick(row.code) } label: {
             HStack(spacing: 10) {
                 Text(row.code).font(.system(size: 12, weight: .semibold)).foregroundStyle(DM.secondary).monospaced()
@@ -150,12 +157,13 @@ struct CurrencyList: View {
             }
             .padding(.horizontal, 8)
             .frame(height: 28)
-            .background(highlighted == row.code ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(isActive ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .padding(.horizontal, 6)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { if $0 { highlighted = row.code } }
+        .accessibilityIdentifier("currency-\(row.code)")
         .accessibilityAddTraits(row.code == selection ? .isSelected : [])
     }
 }

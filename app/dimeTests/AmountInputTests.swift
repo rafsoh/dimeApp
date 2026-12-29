@@ -64,10 +64,47 @@ final class AmountInputTests: XCTestCase {
         }
     }
 
-    func testEditKeepsTheLoggedCurrencyUnlessTheAccountChanges() {
-        XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", accountChanged: false, newAccountCurrency: "USD"), "EUR")
-        XCTAssertNil(TransactionEditRules.currency(stored: nil, accountChanged: false, newAccountCurrency: "USD"))
-        XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", accountChanged: true, newAccountCurrency: "JPY"), "JPY")
+    func testEditKeepsTheLoggedCurrencyUnlessAnotherIsPicked() {
+        XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", chosen: nil, mainCurrency: "USD"), "EUR")
+        XCTAssertNil(TransactionEditRules.currency(stored: nil, chosen: nil, mainCurrency: "USD"))
+        XCTAssertNil(TransactionEditRules.currency(stored: nil, chosen: "USD", mainCurrency: "USD"))
+        XCTAssertEqual(TransactionEditRules.currency(stored: nil, chosen: "eur", mainCurrency: "USD"), "EUR")
+        XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", chosen: "JPY", mainCurrency: "USD"), "JPY")
+        XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", chosen: "USD", mainCurrency: "USD"), "USD")
+    }
+
+    func testAmountsKeepTheirCurrencysDecimals() {
+        XCTAssertEqual(TransactionEditRules.amount(typed: 12.5, currencyCode: "JPY"), 12)
+        XCTAssertEqual(TransactionEditRules.amount(typed: 1.25, currencyCode: "KWD"), 1.25)
+        XCTAssertEqual(TransactionEditRules.amount(typed: 1.234, currencyCode: "KWD"), 1.234)
+        XCTAssertEqual(TransactionEditRules.amount(typed: 1.239, currencyCode: "EUR"), 1.23)
+        // An untouched amount is stored exactly as it was, even with more decimals than its currency has.
+        XCTAssertEqual(TransactionEditRules.amount(typed: 1.239, stored: 1.2391, isUnchanged: true, currencyCode: "EUR"), 1.2391)
+        XCTAssertEqual(TransactionEditRules.amount(typed: 1.239, stored: 5, isUnchanged: false, currencyCode: "EUR"), 1.23)
+    }
+
+    func testTypingStopsAtTheCurrencysDecimals() {
+        func allows(_ text: String, _ code: String, _ locale: Locale) -> Bool {
+            TransactionEditRules.allowsTyping(text, after: String(text.dropLast()), currencyCode: code, locale: locale)
+        }
+        XCTAssertTrue(allows("12.50", "USD", us))
+        XCTAssertFalse(allows("12.505", "USD", us))
+        XCTAssertFalse(allows("12.5", "JPY", us))
+        XCTAssertTrue(allows("1.250", "KWD", us))
+        XCTAssertFalse(allows("1.2505", "KWD", us))
+        XCTAssertFalse(allows("12,505", "EUR", germany))
+        // Thousands separators, pastes and deleting are never blocked.
+        XCTAssertTrue(allows("1,500", "JPY", us))
+        XCTAssertTrue(allows("1.500", "JPY", germany))
+        XCTAssertTrue(TransactionEditRules.allowsTyping("12.505", after: "", currencyCode: "USD", locale: us))
+        XCTAssertTrue(TransactionEditRules.allowsTyping("12.50", after: "12.505", currencyCode: "USD", locale: us))
+    }
+
+    func testOnlyAChosenCurrencyOrOneFromMainIsRemembered() {
+        XCTAssertFalse(TransactionEditRules.recordsAsLastUsed("JPY", wasChosen: false, accountCurrency: "JPY", mainCurrency: "USD"))
+        XCTAssertTrue(TransactionEditRules.recordsAsLastUsed("JPY", wasChosen: true, accountCurrency: "JPY", mainCurrency: "USD"))
+        XCTAssertTrue(TransactionEditRules.recordsAsLastUsed("USD", wasChosen: false, accountCurrency: "usd", mainCurrency: "USD"))
+        XCTAssertTrue(TransactionEditRules.recordsAsLastUsed("EUR", wasChosen: true, accountCurrency: "USD", mainCurrency: "USD"))
     }
 
     func testSanitizedKeepsOnlyAnAmount() {

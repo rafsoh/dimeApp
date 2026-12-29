@@ -313,9 +313,13 @@ struct AmountField: View {
 
 extension View {
     /// Keeps only an amount in `text` as it's typed or pasted, for amount fields drawn their own way.
-    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false) -> some View {
-        onChange(of: text.wrappedValue) { _, typed in
-            let clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+    /// With a currency, it also stops at the decimals that currency has: two for dollars, none for yen.
+    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false, currencyCode: String? = nil) -> some View {
+        onChange(of: text.wrappedValue) { previous, typed in
+            var clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+            if let currencyCode, !TransactionEditRules.allowsTyping(clean, after: previous, currencyCode: currencyCode) {
+                clean = previous
+            }
             if clean != typed { text.wrappedValue = clean }
         }
     }

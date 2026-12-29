@@ -74,11 +74,38 @@ enum AmountInput {
     }
 }
 
-/// What an edit keeps of the transaction it changes.
+/// What entering or editing a transaction stores, following the iPhone's entry screen.
 enum TransactionEditRules {
-    /// The currency to store after an edit. A transaction keeps the currency it was logged in, say 20 EUR on a
-    /// USD account, unless it moves to another account, when it takes that account's currency, as on the iPhone.
-    static func currency(stored: String?, accountChanged: Bool, newAccountCurrency: String) -> String? {
-        accountChanged ? newAccountCurrency : stored
+    /// The currency to store after an edit. A transaction keeps the currency it was logged in, say 20 EUR on a USD
+    /// account, even when it moves to another account: relabelling it would change what it was worth. Only picking
+    /// another currency changes it. A missing currency means the main one, and picking that leaves it missing.
+    static func currency(stored: String?, chosen: String?, mainCurrency: String) -> String? {
+        guard let chosen, !CurrencyPreferences.isSameCurrency(stored, as: chosen, mainCurrency: mainCurrency) else {
+            return stored
+        }
+        return chosen.uppercased()
+    }
+
+    /// The amount to store. An edit that changed neither the amount nor the currency keeps exactly what was stored,
+    /// however many decimals that has; anything typed is cut to what the currency has, so ¥12.5 is ¥12.
+    static func amount(typed: Double, stored: Double? = nil, isUnchanged: Bool = false, currencyCode: String) -> Double {
+        if let stored, isUnchanged { return stored }
+        return AmountEntry.truncated(typed, fractionDigits: CurrencyDigits.fractionDigits(for: currencyCode))
+    }
+
+    /// Whether typing one more character is allowed: not a decimal the currency doesn't have. Pasted and existing
+    /// text is left alone, and so are thousands separators.
+    static func allowsTyping(_ text: String, after previous: String, currencyCode: String, locale: Locale = .current) -> Bool {
+        guard text.count == previous.count + 1 else { return true }
+        let parts = text.components(separatedBy: locale.decimalSeparator ?? ".")
+        guard parts.count == 2 else { return true }
+        return parts[1].count <= CurrencyDigits.fractionDigits(for: currencyCode)
+    }
+
+    /// Whether a new transaction's currency becomes the last used one. Not when it only came from an account with a
+    /// currency of its own: the next one in Main shouldn't start in a travel card's currency.
+    static func recordsAsLastUsed(_ code: String, wasChosen: Bool, accountCurrency: String, mainCurrency: String) -> Bool {
+        let account = accountCurrency.uppercased()
+        return wasChosen || account == mainCurrency.uppercased() || code.uppercased() != account
     }
 }
