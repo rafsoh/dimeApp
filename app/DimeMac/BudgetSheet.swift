@@ -60,20 +60,20 @@ struct BudgetSheet: View {
                 .padding(.bottom, 16)
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
-                row("For") { targetField }
-                row("Amount") { AmountField(text: $amountText, currencyCode: model.mainCurrency, placeholder: "400").accessibilityIdentifier("budgetAmount") }
-                row("Resets") {
+                row(String(localized: "For")) { targetField }
+                row(String(localized: "Amount")) { AmountField(text: $amountText, currencyCode: model.mainCurrency, placeholder: "400").accessibilityIdentifier("budgetAmount") }
+                row(String(localized: "Resets")) {
                     MenuField(options: [(Int16(1), String(localized: "Every day")), (Int16(2), String(localized: "Every week")),
                                         (Int16(3), String(localized: "Every month")), (Int16(4), String(localized: "Every year"))],
                               selection: $draft.type)
                         .accessibilityIdentifier("budgetPeriod")
                 }
                 // Always there, so the sheet doesn't change height as the period changes.
-                row("Starts") { startField }
-                row("Counts") { BudgetAccountsField(scope: $draft.accounts) { addsAccount = true } }
-                row("Rollover") {
+                row(String(localized: "Starts")) { startField }
+                row(String(localized: "Counts")) { BudgetAccountsField(scope: $draft.accounts) { addsAccount = true } }
+                row(String(localized: "Rollover")) {
                     HStack(spacing: 8) {
-                        Text("Carry what’s left into the next \(periodNoun)")
+                        Text("Carry what’s left into the next period")
                             .dmText(.body)
                             .foregroundStyle(DM.ink)
                             .lineLimit(1)
@@ -213,15 +213,6 @@ struct BudgetSheet: View {
         formatter.numberStyle = .ordinal
         let ordinal = formatter.string(from: NSNumber(value: day)) ?? "\(day)"
         return String(localized: "The \(ordinal) of the month")
-    }
-
-    private var periodNoun: String {
-        switch draft.type {
-        case 1: return String(localized: "day")
-        case 2: return String(localized: "week")
-        case 4: return String(localized: "year")
-        default: return String(localized: "month")
-        }
     }
 
     private var deleteTitle: String {

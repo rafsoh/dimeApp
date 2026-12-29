@@ -2,25 +2,24 @@
 //  PeriodControl.swift
 //  DimeMac
 //
-//  The Log's and Insights' period: "December 2026" between ‹ and ›, on one line at any width. Clicking the name
-//  opens a panel to switch between weeks, months and years and to jump to any of them, in the same family as the
-//  emoji picker. It replaces the separate Week, Month and Year switch.
+//  The Log's and Insights' period, as the page's title: "December 2026". Clicking it opens a panel to switch between
+//  weeks, months and years and to jump to any of them, in the same family as the emoji picker. It's the only period
+//  control in the bar; ⌘[, ⌘] and ⌘0 step through periods from the View menu.
 //
 
 import SwiftUI
 
-/// The period as the page's title. It can be any width: nothing that's clicked repeatedly sits beside it.
+/// The period as the page's title.
 struct PeriodTitle: View {
-    var style: DMText = .title
     @EnvironmentObject private var model: MacModel
     @State private var showsPanel = false
     @State private var isHovering = false
 
     var body: some View {
-        let label = model.periodLabel(model.interval())
+        let label = model.periodLabel(model.interval()).sentenceCased
         Button { showsPanel.toggle() } label: {
             HStack(spacing: 6) {
-                Text(label).dmText(style, style == .title ? nil : .medium).foregroundStyle(DM.ink).lineLimit(1)
+                Text(label).dmText(.title).foregroundStyle(DM.ink).lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .fixedSize(horizontal: !model.isPageTiny, vertical: true)
                 DimeIcon("chevron.down", size: 12).foregroundStyle(isHovering || showsPanel ? DM.ink : DM.tertiary)
@@ -41,60 +40,6 @@ struct PeriodTitle: View {
         .floatingPanel(isPresented: $showsPanel) {
             PeriodPanel { showsPanel = false }.environmentObject(model)
         }
-    }
-}
-
-/// ‹ Today ›, a fixed width in a fixed place, so stepping through months never moves the arrow under the pointer.
-struct PeriodSteps: View {
-    @EnvironmentObject private var model: MacModel
-    @State private var isHovering = false
-
-    var body: some View {
-        let isCurrent = model.offset >= 0
-        HStack(spacing: 0) {
-            IconButton(symbol: "chevron.left", help: String(localized: "Previous Period (⌘[)")) { model.offset -= 1 }
-                .accessibilityIdentifier("previousPeriod")
-                .clickProbe("previousPeriod")
-            // The smallest window keeps only the arrows; ⌘0 still goes back to now.
-            if !model.isPageTiny { today }
-            IconButton(symbol: "chevron.right", help: String(localized: "Next Period (⌘])")) { model.offset += 1 }
-                .accessibilityIdentifier("nextPeriod")
-                .clickProbe("nextPeriod")
-                .disabled(isCurrent)
-        }
-    }
-
-    private var today: some View {
-        Button { model.offset = 0 } label: {
-            Text("Today").dmText(.body, .medium).lineLimit(1).fixedSize()
-                .foregroundStyle(DM.ink)
-                .padding(.horizontal, 8)
-                .frame(height: DM.controlHeight)
-                .background(isHovering ? DM.fill : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .onHover { isHovering = $0 }
-        .help(String(localized: "Go to Now (⌘0)"))
-        .accessibilityIdentifier("currentPeriod")
-    }
-}
-
-/// Both together, for a page that hasn’t moved the period into its title.
-struct PeriodControl: View {
-    @EnvironmentObject private var model: MacModel
-
-    var body: some View {
-        HStack(spacing: 8) {
-            // As wide as the widest label in this language, so the controls after it stay put.
-            ZStack(alignment: .trailing) {
-                ForEach(model.periodLabelSamples, id: \.self) { Text($0).dmText(.body, .medium).fixedSize().padding(.trailing, 18).hidden() }
-                PeriodTitle(style: .body)
-            }
-            PeriodSteps()
-        }
-        .fixedSize()
     }
 }
 

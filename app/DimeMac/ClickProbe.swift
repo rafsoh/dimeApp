@@ -152,20 +152,13 @@ enum ClickProbe {
     }
 
     private static func periodControls(_ name: String, _ model: MacModel, _ window: NSWindow) async {
-        let offset = model.offset
-        await click("previousPeriod", "\(name) previous period", window) { model.offset == offset - 1 }
-        // Set by hand if that failed, so Next is enabled and gets a fair try.
-        model.offset = offset - 1
-        await wait(0.2)
-        await click("nextPeriod", "\(name) next period", window) { model.offset == offset }
-        model.offset = offset
         await clickToOpen("periodButton", "\(name) period panel", window)
     }
 
     /// The bar's controls keep their places for every week, month and year.
     private static func checkFramesStayPut(model: MacModel) async {
         await go(to: .log, model)
-        let names = ["previousPeriod", "nextPeriod", "filter", "search", "newTransaction"]
+        let names = ["filter", "search", "newTransaction"]
         func frames() -> [NSRect] { names.map { marker($0).map { $0.convert($0.bounds, to: nil) } ?? .zero } }
         let (span, offset) = (model.span, model.offset)
         let first = frames()

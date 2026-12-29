@@ -47,7 +47,7 @@ struct AccountsPage: View {
             }
 
             GeometryReader { proxy in
-                let margin = DM.pageMargin(width: proxy.size.width)
+                let margin = DM.pageMargin
                 let columns = AccountColumns(width: proxy.size.width - margin * 2)
                 ScrollViewReader { scroller in
                     ScrollView(.vertical, showsIndicators: false) {
@@ -130,7 +130,9 @@ struct AccountsPage: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 MoneyText(amount: total, currencyCode: model.mainCurrency, sign: total < 0 ? .expense : .none, weight: .semibold, style: .display)
                     .minimumScaleFactor(0.6)
-                Text("\(MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed)) this month").dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+                if abs(change) >= 0.005 {
+                    Text("\(MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed)) this month").dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+                }
             }
             if !missing.isEmpty {
                 Text("Without \(missing.formatted(.list(type: .and))): there’s no exchange rate yet.").dmText(.detail).foregroundStyle(DM.secondary).padding(.top, 4)
@@ -307,17 +309,20 @@ struct AccountsContent {
 struct AccountColumns {
     let showsNote: Bool
     let showsFlow: Bool
+    /// Room for a long currency's name and what it comes to, when there is any.
+    private let noteWidth: CGFloat
     private static let gap: CGFloat = 16
 
     init(width: CGFloat) {
         showsNote = width >= 700
         showsFlow = width >= 500
+        noteWidth = width >= 860 ? 224 : 168
     }
 
     func row<Name: View, Note: View, In: View, Out: View, Balance: View>(name: Name, note: Note, moneyIn: In, moneyOut: Out, balance: Balance) -> some View {
         HStack(spacing: Self.gap) {
             name.frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
-            if showsNote { note.frame(width: 168, alignment: .leading) }
+            if showsNote { note.frame(width: noteWidth, alignment: .leading) }
             if showsFlow {
                 moneyIn.frame(width: 112, alignment: .trailing)
                 moneyOut.frame(width: 112, alignment: .trailing)
@@ -345,7 +350,7 @@ private struct AccountTableRow: View {
     var body: some View {
         VStack(spacing: 0) {
             Button(action: onToggle) {
-                columns.row(name: nameCell, note: Text(verbatim: line.note).foregroundStyle(DM.secondary),
+                columns.row(name: nameCell, note: Text(verbatim: line.note).foregroundStyle(DM.secondary).minimumScaleFactor(1).help(line.note),
                             moneyIn: flow(line.moneyIn), moneyOut: flow(line.moneyOut), balance: balanceCell)
                     .dmText(.body)
                     .lineLimit(1)
@@ -377,9 +382,10 @@ private struct AccountTableRow: View {
                             Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
                         }
                         Spacer(minLength: 12)
-                        Legend(items: line.kind == .debt ? [(DM.income, "Paid"), (DM.ink, "Added")] : [(DM.income, "In"), (DM.ink, "Out")])
+                        Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
                     }
-                    PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22) {
+                    PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22,
+                              emptyText: String(localized: "Nothing in or out yet")) {
                         MoneyText.string($0, currencyCode: line.currency)
                     }
                 }
@@ -387,10 +393,11 @@ private struct AccountTableRow: View {
                 .padding(.trailing, DM.rowInset)
                 .padding(.top, 8)
                 .padding(.bottom, 16)
-                .transition(.opacity)
+                .transition(DMMotion.detail)
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)
+        .geometryGroup()
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
     }
@@ -400,6 +407,8 @@ private struct AccountTableRow: View {
             SymbolTile(symbol: line.choice.symbol)
             Text(verbatim: line.choice.name).fontWeight(.medium).help(line.choice.name)
         }
+        // A long name is cut off. Only amounts shrink to fit.
+        .minimumScaleFactor(1)
     }
 
     private func flow(_ amount: Double) -> some View {
@@ -425,7 +434,7 @@ struct NewAccountSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("New Account").dmText(.heading)
-            BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
+            BoxedTextField(placeholder: String(localized: "Name, such as Savings or Card"), text: $name)
             // Its line is always kept, so the sheet doesn't jump when it appears.
             Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
                 .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
@@ -467,7 +476,7 @@ struct EditAccountSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Edit \(choice.name)").dmText(.heading)
-            BoxedTextField(placeholder: "Name", text: $name)
+            BoxedTextField(placeholder: String(localized: "Name"), text: $name)
             if data.accountNameCheck(name, editing: choice) == .duplicateName {
                 Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
             }
@@ -519,7 +528,7 @@ struct AdjustBalanceSheet: View {
             Text("Adjust \(choice.name)’s Balance").dmText(.heading)
             Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
                 .dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
-            AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: "New balance")
+            AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: String(localized: "New balance"))
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)

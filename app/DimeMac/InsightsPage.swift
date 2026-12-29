@@ -30,38 +30,37 @@ struct InsightsPage: View {
         }
         VStack(spacing: 0) {
             PageBar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        if !model.sidebarVisible { Text("Insights").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
-                        PeriodTitle()
-                    }
-                    PeriodTitle()
-                }
+                PeriodTitle()
             } trailing: {
                 AccountScopeMenu()
-                PeriodSteps()
                 ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") {
                     model.filteredTransactions(in: model.interval()).oneLegPerTransfer()
                 }
             }
 
             if content.isFirstRun {
-                EmptyState(symbol: "chart.bar.xaxis", title: "Nothing to show yet",
-                           message: "Log an expense and see where your money goes, day by day and category by category.") {
-                    NewTransactionButton(title: "New Transaction")
+                EmptyState(symbol: "chart.bar.xaxis", title: String(localized: "Nothing to show yet"),
+                           message: String(localized: "Log an expense and see where your money goes, day by day and category by category.")) {
+                    NewTransactionButton(title: String(localized: "New Transaction"))
                 }
             } else {
                 GeometryReader { proxy in
-                    let margin = DM.pageMargin(width: proxy.size.width)
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            totals(content)
-                            chart(content).padding(.top, 16)
-                            table(content, width: proxy.size.width - margin * 2).padding(.top, 20)
+                    let margin = DM.pageMargin
+                    ScrollViewReader { scroller in
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                totals(content)
+                                chart(content).padding(.top, 16)
+                                table(content, width: proxy.size.width - margin * 2).padding(.top, 20)
+                            }
+                            .padding(.top, 4)
+                            .padding(.horizontal, margin)
+                            .padding(.bottom, 32)
                         }
-                        .padding(.top, 4)
-                        .padding(.horizontal, margin)
-                        .padding(.bottom, 32)
+                        .onChange(of: opened) { _, id in
+                            guard let id else { return }
+                            DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
+                        }
                     }
                 }
             }
@@ -82,7 +81,7 @@ struct InsightsPage: View {
             }
         }
         // The first one's text lines up with the chart and table; its fill reaches past them.
-        .padding(.horizontal, -16)
+        .padding(.horizontal, -DM.rowInset)
     }
 
     private func total(_ value: InsightsSide, _ title: LocalizedStringKey, _ amount: Double, note: String) -> some View {
@@ -125,10 +124,19 @@ struct InsightsPage: View {
         return PeriodChart(items: items, average: average,
                            colour: side == .income ? DM.income : DM.ink, pastColour: side == .income ? DM.incomePast : DM.barPast,
                            highlightColour: row.map { content.look($0.id).colour } ?? DM.ink,
-                           currencyCode: model.mainCurrency) { index in
+                           currencyCode: model.mainCurrency, emptyText: emptyText) { index in
             select(figures.columns[index], content)
         } detail: { index in
             detail(figures.columns[index], row: row, content)
+        }
+    }
+
+    /// The iPhone's words for a chart with nothing in it.
+    private var emptyText: String {
+        switch side {
+        case .income: return String(localized: "No income this period")
+        case .spent: return model.offset == 0 ? String(localized: "Nothing spent yet") : String(localized: "No spending in this period")
+        case .net: return model.offset == 0 ? String(localized: "Nothing logged yet") : String(localized: "Nothing logged in this period")
         }
     }
 
@@ -183,14 +191,11 @@ struct InsightsPage: View {
             let largest = rows.map(\.total).max() ?? 0
             let columns = InsightsColumns(width: width)
             if rows.isEmpty {
-                VStack(spacing: 12) {
-                    Text(side == .spent ? "Nothing spent in this period." : "No income in this period.").dmText(.body).foregroundStyle(DM.secondary)
-                    if model.accountFilter != nil {
-                        Button("Show All Accounts") { model.accountFilter = nil }.buttonStyle(SecondaryButtonStyle())
-                    }
+                // The chart says there's nothing.
+                if model.accountFilter != nil {
+                    Button("Show All Accounts") { model.accountFilter = nil }.buttonStyle(SecondaryButtonStyle())
+                        .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 40)
             } else {
                 VStack(spacing: 0) {
                     header(columns, content)
@@ -201,6 +206,7 @@ struct InsightsPage: View {
                             cursor = row.id
                             toggle(row.id)
                         }
+                        .id(row.id)
                     }
                 }
                 .padding(.horizontal, -DM.rowInset)
@@ -471,7 +477,7 @@ private struct InsightsTotal: View {
                 // Keeps its line when there's nothing to compare with.
                 Text(verbatim: note.isEmpty ? " " : note).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).help(note)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, DM.rowInset)
             .padding(.vertical, 10)
             .frame(maxWidth: 224, alignment: .leading)
             .background(isOn ? DM.panel : .clear, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
@@ -675,10 +681,11 @@ private struct CategoryTableRow: View {
                 }
                 .padding(.bottom, 4)
                 .clickProbe("insightsOpen")
-                .transition(.opacity)
+                .transition(DMMotion.detail)
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)
+        .geometryGroup()
         .clipShape(RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
@@ -833,7 +840,7 @@ private struct PeriodsTable: View {
                 .padding(.bottom, 4)
             ForEach(content.figures.history) { period in
                 Button { if period.id != 0 { onSelect(period.id) } } label: {
-                    line(name: Text(verbatim: model.periodLabel(period.interval)).fontWeight(.medium),
+                    line(name: Text(verbatim: model.periodLabel(period.interval).sentenceCased).fontWeight(.medium),
                          meter: Meter(share: period.income > 0 ? max(period.net, 0) / period.income : 0, colour: DM.income),
                          income: money(period.income), spent: money(period.spent),
                          net: money(period.net, .signed).fontWeight(.medium))

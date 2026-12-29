@@ -96,7 +96,7 @@ struct SavingsSheet: View {
                         }
                     }
                 } else {
-                    row("Save") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("savingsAmount") }
+                    row("Target") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("savingsAmount") }
                     row("When") {
                         HStack(spacing: 8) {
                             MenuField(options: [(Timing.anyTime, String(localized: "No deadline")), (.byDate, String(localized: "By a date")),

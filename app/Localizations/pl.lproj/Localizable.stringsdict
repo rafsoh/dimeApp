@@ -458,5 +458,126 @@
 			<string>%lld kategorii</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Już w Dime: %lld.</string>
+            <key>few</key>
+            <string>Już w Dime: %lld.</string>
+            <key>many</key>
+            <string>Już w Dime: %lld.</string>
+            <key>other</key>
+            <string>Już w Dime: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Podobne do wpisów na innym koncie: %lld.</string>
+            <key>few</key>
+            <string>Podobne do wpisów na innym koncie: %lld.</string>
+            <key>many</key>
+            <string>Podobne do wpisów na innym koncie: %lld.</string>
+            <key>other</key>
+            <string>Podobne do wpisów na innym koncie: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld przelew nie ma drugiej części, więc zostanie dodany jako zwykły wydatek lub przychód.</string>
+            <key>few</key>
+            <string>%lld przelewy nie mają drugiej części, więc zostaną dodane jako zwykłe wydatki lub przychody.</string>
+            <key>many</key>
+            <string>%lld przelewów nie ma drugiej części, więc zostaną dodane jako zwykłe wydatki lub przychody.</string>
+            <key>other</key>
+            <string>%lld przelewów nie ma drugiej części, więc zostaną dodane jako zwykłe wydatki lub przychody.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Na razie %lld transakcja</string>
+            <key>few</key>
+            <string>Na razie %lld transakcje</string>
+            <key>many</key>
+            <string>Na razie %lld transakcji</string>
+            <key>other</key>
+            <string>Na razie %lld transakcji</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Budżet przekroczony, został %lld dzień</string>
+            <key>few</key>
+            <string>Budżet przekroczony, zostały %lld dni</string>
+            <key>many</key>
+            <string>Budżet przekroczony, zostało %lld dni</string>
+            <key>other</key>
+            <string>Budżet przekroczony, zostało %lld dni</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Wyeksportowano %lld transakcję.</string>
+            <key>few</key>
+            <string>Wyeksportowano %lld transakcje.</string>
+            <key>many</key>
+            <string>Wyeksportowano %lld transakcji.</string>
+            <key>other</key>
+            <string>Wyeksportowano %lld transakcji.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

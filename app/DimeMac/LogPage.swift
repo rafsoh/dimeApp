@@ -27,16 +27,8 @@ struct LogPage: View {
 
         VStack(spacing: 0) {
             PageBar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        if !model.sidebarVisible { Text("Log").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
-                        PeriodTitle()
-                    }
-                    PeriodTitle()
-                }
+                PeriodTitle()
             } trailing: {
-                // The smallest window has no room for these beside an open search.
-                if !(model.isPageTiny && (searchFocused || !model.search.isEmpty)) { PeriodSteps() }
                 FilterMenu()
                 SearchButton(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
@@ -53,26 +45,26 @@ struct LogPage: View {
 
             if all.isEmpty && upcoming.isEmpty && !isSearching {
                 if model.accountFilter != nil || model.categoryFilter != nil {
-                    EmptyState(symbol: "line.3.horizontal.decrease", title: "Nothing matches these filters",
-                               message: "Nothing in \(model.periodLabel(interval)) matches the account or category you picked.") {
+                    EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "Nothing matches these filters"),
+                               message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the account or category you picked.")) {
                         Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else {
-                    EmptyState(symbol: "list.bullet.rectangle.portrait", title: "No transactions yet",
+                    EmptyState(symbol: "list.bullet.rectangle.portrait", title: String(localized: "No transactions yet"),
                                message: model.offset == 0
-                                   ? "Add a transaction with ⌘N. Everything you log on your iPhone shows up here too."
-                                   : "Nothing was logged in \(model.periodLabel(interval)).") {
-                        NewTransactionButton(title: "New Transaction")
+                                   ? String(localized: "Add a transaction with ⌘N. Everything you log on your iPhone shows up here too.")
+                                   : String(localized: "Nothing was logged in \(model.periodLabel(interval)).")) {
+                        NewTransactionButton(title: String(localized: "New Transaction"))
                     }
                 }
             } else {
                 GeometryReader { proxy in
-                    let margin = DM.pageMargin(width: proxy.size.width)
+                    let margin = DM.pageMargin
                     VStack(spacing: 0) {
                         LogTotals(transactions: shown).padding(.horizontal, margin)
                         if shown.isEmpty && isSearching {
-                            EmptyState(symbol: "magnifyingglass", title: "No results for “\(model.search)”",
-                                       message: "Nothing in \(model.periodLabel(interval)) matches.") {
+                            EmptyState(symbol: "magnifyingglass", title: String(localized: "No results for “\(model.search)”"),
+                                       message: String(localized: "Nothing in \(model.periodLabel(interval)) matches.")) {
                                 if model.span != .year {
                                     Button("Search This Year") { model.span = .year; model.offset = 0 }.buttonStyle(PrimaryButtonStyle())
                                 }
@@ -171,12 +163,14 @@ private struct LogTotals: View {
     var body: some View {
         let spent = model.spent(transactions)
         let earned = model.earned(transactions)
-        HStack(spacing: 24) {
-            total("Spent", spent)
-            if tracksIncome {
-                total("Income", earned)
-                total("Net", earned - spent, sign: .signed)
+        HStack(spacing: 12) {
+            // All three at one size: closer together before any of them shrinks.
+            ViewThatFits(in: .horizontal) {
+                totals(spent, earned, spacing: 24).fixedSize()
+                totals(spent, earned, spacing: 12).fixedSize()
+                totals(spent, earned, spacing: 12)
             }
+            .layoutPriority(1)
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if model.accountFilter != nil { FilterChip(title: model.accountFilterName) { model.accountFilter = nil } }
@@ -185,6 +179,16 @@ private struct LogTotals: View {
         }
         .frame(height: 28)
         .padding(.bottom, 4)
+    }
+
+    private func totals(_ spent: Double, _ earned: Double, spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            total("Spent", spent)
+            if tracksIncome {
+                total("Income", earned)
+                total("Net", earned - spent, sign: .signed)
+            }
+        }
     }
 
     private func total(_ title: LocalizedStringKey, _ amount: Double, sign: MoneySign = .none) -> some View {
@@ -292,12 +296,9 @@ private struct LogTable: View {
         ScrollViewReader { scroller in
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
-                    FirstLogTipCard(hasLogs: days.contains { $0.transactions.contains { !$0.isBalanceAdjustment } })
-                        .padding(.horizontal, margin)
-                        .padding(.top, 4)
                     LazyVStack(spacing: 0) {
                         ForEach(items) { item in
-                            line(item, joins: joins)
+                            line(item, joins: joins, scroller: scroller)
                         }
                     }
                     .padding(.horizontal, margin - DM.rowInset)
@@ -370,47 +371,59 @@ private struct LogTable: View {
         .onDisappear { close(refocuses: false) }
     }
 
-    @ViewBuilder private func line(_ item: LogItem, joins: [NSManagedObjectID: (above: Bool, below: Bool)]) -> some View {
+    @ViewBuilder private func line(_ item: LogItem, joins: [NSManagedObjectID: (above: Bool, below: Bool)], scroller: ScrollViewProxy) -> some View {
         switch item {
         case .upcoming:
             UpcomingHeading(items: upcoming, isOpen: showsUpcoming) { withAnimation(DMMotion.open) { showsUpcoming.toggle() } }
+                // Clear of the fade under the bar.
+                .padding(.top, 12)
         case .upcomingRow(let item):
             UpcomingRow(item: item, columns: columns)
         case .day(let day):
             dayHeader(day)
         case .row(let transaction):
             let id = transaction.objectID
-            if let row = open, row.id == id {
-                Group {
-                    if let form = row.form {
-                        OpenTransactionRow(transaction: transaction, form: form, onSave: { close(isAsked: true) }, onCancel: cancel) {
-                            close()
-                            model.duplicate(transaction, undoManager: undoManager)
-                        } onDelete: {
-                            deleteOpen(transaction)
-                        }
-                    } else {
-                        OpenTransferRow(transaction: transaction) { deleteOpen(transaction) }
-                    }
-                }
-                .padding(.vertical, 8)
-                .transition(.opacity)
-            } else {
-                LogRow(transaction: transaction, isSelected: model.selection.contains(id),
+            let row = open.flatMap { $0.id == id ? $0 : nil }
+            // One view whether it's open or not, so opening grows the row where it is, and closing one while opening
+            // another is a single movement.
+            ZStack(alignment: .top) {
+                LogRow(transaction: transaction, isSelected: model.selection.contains(id), isOpen: row != nil,
                        joinsAbove: joins[id]?.above ?? false, joinsBelow: joins[id]?.below ?? false,
                        columns: columns, actOn: rowsToActOn(transaction)) {
-                    click(id)
+                    click(transaction, scroller: scroller)
                 } onOpen: {
-                    openRow(transaction, scroller: nil)
+                    openRow(transaction, scroller: scroller)
                 }
-                .transition(.opacity)
+                if let row {
+                    Group {
+                        if let form = row.form {
+                            OpenTransactionRow(transaction: transaction, form: form, onSave: { close(isAsked: true) }, onCancel: cancel) {
+                                close()
+                                model.duplicate(transaction, undoManager: undoManager)
+                            } onDelete: {
+                                deleteOpen(transaction)
+                            }
+                        } else {
+                            OpenTransferRow(transaction: transaction) { deleteOpen(transaction) }
+                        }
+                    }
+                    .transition(DMMotion.detail)
+                }
             }
+            // The form moves with the row it's in. Without this it's drawn where the row will end up, so its name slides
+            // into view from under the edge.
+            .geometryGroup()
+            .clipped()
+            .dmCard(isOn: row != nil)
+            // Scrolling to it stops this far from the edges, clear of the fade under the bar.
+            .padding(.vertical, row != nil ? 12 : 0)
+            .zIndex(row != nil ? 1 : 0)
         }
     }
 
     // MARK: Opening in place
 
-    private func openRow(_ transaction: Transaction, scroller: ScrollViewProxy?) {
+    private func openRow(_ transaction: Transaction, scroller: ScrollViewProxy) {
         guard open?.id != transaction.objectID else { return }
         close(refocuses: false)
         var form: TransactionForm?
@@ -422,7 +435,8 @@ private struct LogTable: View {
         let id = transaction.objectID
         model.select(id)
         withAnimation(DMMotion.open) { open = OpenRow(id: id, form: form) }
-        if let scroller { afterKeyPress { withAnimation(DMMotion.open) { scroller.scrollTo(LogItem.ID.row(id)) } } }
+        // Once it has its new height: scrolls no more than it takes to show all of it.
+        afterKeyPress { withAnimation(DMMotion.open) { scroller.scrollTo(LogItem.ID.row(id)) } }
     }
 
     /// Saves and closes. When it can't be saved as it is, someone who pressed Return is told and stays; someone who
@@ -477,12 +491,20 @@ private struct LogTable: View {
         { model.selection.contains(transaction.objectID) ? model.selectedTransactions : [transaction] }
     }
 
-    private func click(_ id: NSManagedObjectID) {
+    private func click(_ transaction: Transaction, scroller: ScrollViewProxy) {
+        let id = transaction.objectID
         // The second half of a double-click arrives here too, just after it opened the row.
         guard open?.id != id else { return }
+        let flags = NSEvent.modifierFlags
+        if open != nil, flags.isDisjoint(with: [.command, .shift]) {
+            // While one is open, a click moves on to the next. The rows shift as it does, so the second click of a
+            // double-click can land on a different one, and isn't meant for it.
+            guard (NSApp.currentEvent?.clickCount ?? 1) < 2 else { return }
+            openRow(transaction, scroller: scroller)
+            return
+        }
         close(refocuses: false)
         focused.wrappedValue = true
-        let flags = NSEvent.modifierFlags
         model.logSelection.click(id, in: order, command: flags.contains(.command), shift: flags.contains(.shift))
     }
 
@@ -548,7 +570,7 @@ private struct LogTable: View {
         let calendar = model.calendar
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
-        return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+        return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).sentenceCased
     }
 }
 
@@ -674,6 +696,8 @@ private struct LogAmount: View {
 private struct LogRow: View {
     @ObservedObject var transaction: Transaction
     let isSelected: Bool
+    /// Open for editing, with the form drawn over it.
+    let isOpen: Bool
     /// Whether the selected row above or below is selected too: the corners between them are square.
     var joinsAbove = false
     var joinsBelow = false
@@ -711,7 +735,8 @@ private struct LogRow: View {
         .animation(DMMotion.hover, value: joinsAbove)
         .animation(DMMotion.hover, value: joinsBelow)
         .contentShape(Rectangle())
-        .onHover { hovering in withAnimation(DMMotion.hover) { isHovering = hovering } }
+        .onHover { hovering in withAnimation(DMMotion.hover) { isHovering = hovering && !isOpen } }
+        .onChange(of: isOpen) { isHovering = false }
         .onTapGesture(count: 2, perform: onOpen)
         .simultaneousGesture(TapGesture().onEnded(onClick))
         .clickProbe("logRow")
@@ -721,14 +746,18 @@ private struct LogRow: View {
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
         .accessibilityAction { onClick() }
-        .accessibilityAction(named: "Open") { onOpen() }
+        .accessibilityAction(named: "Open…") { onOpen() }
         .accessibilityAction(named: "Delete") { model.delete(transaction, undoManager: undoManager) }
+        .opacity(isOpen ? 0 : 1)
+        .animation(DMMotion.hover, value: isOpen)
+        .allowsHitTesting(!isOpen)
+        .accessibilityHidden(isOpen)
     }
 
     private var accessibilityText: String {
         let amount = MoneyText.string(transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency,
                                       sign: transaction.income || transaction.isTransfer ? .none : .expense)
-        let kind = transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : transaction.wrappedCategoryName)
+        let kind = transaction.isTransfer ? String(localized: "Transfer") : (transaction.income ? String(localized: "Income") : transaction.wrappedCategoryName)
         let time = transaction.wrappedDate.formatted(date: .omitted, time: .shortened)
         return [model.title(transaction), amount, kind, model.accountLabel(transaction), time].joined(separator: ", ")
     }
@@ -745,9 +774,10 @@ private struct OpenTransactionRow: View {
 
     private enum Field { case name, amount }
     @FocusState private var focus: Field?
+    @DMMetric private var height = DM.row
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 tile
                 TextField(namePlaceholder, text: $form.draft.name)
@@ -758,7 +788,8 @@ private struct OpenTransactionRow: View {
                     .accessibilityIdentifier("name")
                 amount
             }
-            .frame(minHeight: 36)
+            // As tall as the row was, so its picture and name stay where they were.
+            .frame(minHeight: height)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
                     propertyChips
@@ -780,21 +811,34 @@ private struct OpenTransactionRow: View {
             .padding(.leading, DM.tile + 12)
         }
         .padding(.horizontal, DM.rowInset)
-        .padding(.top, 8)
         .padding(.bottom, 12)
         .contentShape(Rectangle())
         // A click on the card itself isn't a click away from it.
         .onTapGesture {}
-        .dmCard()
         .onSubmit(onSave)
         .onExitCommand(perform: onCancel)
         .onAppear {
             DispatchQueue.main.async {
                 focus = .name
                 // A field selects all its text when it gets the keyboard, so a stray key would replace the name.
-                DispatchQueue.main.async {
-                    guard focus == .name, let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
-                    editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+                FieldEditor.settle { focus == .name }
+            }
+        }
+        // Picking from a menu takes the keyboard away from the fields. It comes back here, so Return still saves.
+        .onChange(of: form.draft.chosenCurrency) { _, code in
+            guard code != nil else { return }
+            focus = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                focus = .amount
+                FieldEditor.settle { focus == .amount }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard !(note.object is NSPanel) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                if focus == nil {
+                    focus = .name
+                    FieldEditor.settle { focus == .name }
                 }
             }
         }
@@ -836,7 +880,11 @@ private struct OpenTransactionRow: View {
                         .accessibilityIdentifier("amount")
                         .padding(.leading, -12)
                 }
-            if !leads { currency }
+            if !leads {
+                // The space every other amount has before its symbol.
+                Text(verbatim: "\u{00A0}").dmText(.title, .semibold)
+                currency
+            }
         }
         .foregroundStyle(DM.ink)
         .layoutPriority(1)
@@ -874,16 +922,18 @@ private struct OpenTransferRow: View {
     @ObservedObject var transaction: Transaction
     let onDelete: () -> Void
     @EnvironmentObject private var model: MacModel
+    @DMMetric private var height = DM.row
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 LogTile(transaction: transaction)
                 Text(verbatim: model.title(transaction)).dmText(.heading).lineLimit(2)
                 Spacer(minLength: 12)
                 LogAmount(transaction: transaction, style: .title, weight: .semibold)
             }
-            .frame(minHeight: 36)
+            // As tall as the row was, so its picture and name stay where they were.
+            .frame(minHeight: height)
             HStack(spacing: 6) {
                 Text(verbatim: "\(model.accountLabel(transaction)) · \(DateField.text(for: transaction.wrappedDate))")
                     .dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
@@ -893,11 +943,9 @@ private struct OpenTransferRow: View {
             .padding(.leading, DM.tile + 12)
         }
         .padding(.horizontal, DM.rowInset)
-        .padding(.top, 8)
         .padding(.bottom, 12)
         .contentShape(Rectangle())
         .onTapGesture {}
-        .dmCard()
     }
 }
 

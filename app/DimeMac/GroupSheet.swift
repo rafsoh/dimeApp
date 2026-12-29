@@ -66,17 +66,23 @@ struct GroupDraft {
     }
 }
 
-/// What to ask before other groups go, with their budgets.
+/// What to ask before other groups go, with any budgets they have.
 struct GroupRemovalWarning {
     let title: String
     let message: String
 
     init?(_ groups: [CategoryGroup]) {
         guard let first = groups.first else { return nil }
-        title = groups.count == 1 ? String(localized: "Remove the ‘\(first.wrappedName)’ group and its budget?")
-            : String(localized: "Remove \(ListFormatter.localizedString(byJoining: groups.map(\.wrappedName))) and their budgets?")
-        message = groups.count == 1 ? String(localized: "It would have no categories left. Your categories and transactions stay as they are.")
-            : String(localized: "They would have no categories left. Your categories and transactions stay as they are.")
+        if groups.count > 1 {
+            title = String(localized: "Remove \(ListFormatter.localizedString(byJoining: groups.map(\.wrappedName))) and their budgets?")
+            message = String(localized: "They would have no categories left. Your categories and transactions stay as they are.")
+        } else if first.budget != nil {
+            title = String(localized: "Remove \(first.wrappedName) and its budget?")
+            message = String(localized: "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are.")
+        } else {
+            title = String(localized: "Remove \(first.wrappedName)?")
+            message = String(localized: "\(first.wrappedName) would have no categories left, so it goes.")
+        }
     }
 }
 
@@ -187,8 +193,8 @@ struct GroupCategoriesField: View {
                 GroupCategoriesList(members: $members, categories: all, group: group, groupNames: names(in: resolved))
             }
             ForEach(emptied(by: ticked), id: \.objectID) { other in
-                Text(other.budget == nil ? String(localized: "‘\(other.wrappedName)’ would have no categories left, so it goes.")
-                    : String(localized: "‘\(other.wrappedName)’ would have no categories left, so it goes, with its budget."))
+                Text(other.budget == nil ? String(localized: "\(other.wrappedName) would have no categories left, so it goes.")
+                    : String(localized: "\(other.wrappedName) would have no categories left, so it goes, with its budget."))
                     .dmText(.detail)
                     .foregroundStyle(DM.secondary)
                     .fixedSize(horizontal: false, vertical: true)

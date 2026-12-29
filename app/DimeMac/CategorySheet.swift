@@ -225,8 +225,8 @@ struct DeleteCategorySheet: View {
         if category.budget != nil { parts.append(String(localized: "Its budget is deleted too.")) }
         // A group is never empty, so its last category takes it along.
         if let group = CategoryGroupEditor(context: data.container.viewContext).groupEmptied(byTaking: category) {
-            parts.append(group.budget == nil ? String(localized: "It’s the last category in ‘\(group.wrappedName)’, so the group goes too.")
-                : String(localized: "It’s the last category in ‘\(group.wrappedName)’, so the group and its budget go too."))
+            parts.append(group.budget == nil ? String(localized: "It’s the last category in \(group.wrappedName), so the group goes too.")
+                : String(localized: "It’s the last category in \(group.wrappedName), so the group and its budget go too."))
         }
         return (parts + [transactions]).joined(separator: " ")
     }

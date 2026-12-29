@@ -31,7 +31,7 @@ struct QuickAddTemplatesGroup: View {
                 TemplateRow(template: template) { request = TemplateRequest(editing: template) }
                     .contextMenu { menu(template, in: templates) }
             }
-            SettingsRow(title: "New template", detail: "Up to \(TemplateTransaction.quickAddLimit), logged with one click in Quick Add and the widgets.") {
+            SettingsRow(title: "New template", detail: String(localized: "Up to \(TemplateTransaction.quickAddLimit), logged with one click in Quick Add and the widgets.")) {
                 Button("Add…") { request = TemplateRequest() }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(templates.count >= TemplateTransaction.quickAddLimit)

@@ -43,8 +43,8 @@ struct DateField: View {
     static func text(for date: Date) -> String {
         let calendar = Calendar.current
         let time = date.formatted(date: .omitted, time: .shortened)
-        if calendar.isDateInToday(date) { return "Today, \(time)" }
-        if calendar.isDateInYesterday(date) { return "Yesterday, \(time)" }
+        if calendar.isDateInToday(date) { return String(localized: "Today, \(time)") }
+        if calendar.isDateInYesterday(date) { return String(localized: "Yesterday, \(time)") }
         // Another year is named, or last January would read as this one.
         let style: Date.FormatStyle = calendar.isDate(date, equalTo: .now, toGranularity: .year)
             ? .dateTime.weekday(.abbreviated).month(.abbreviated).day()
@@ -145,8 +145,6 @@ struct CalendarPicker: View {
                         .onSubmit { if commitTime() { onDone() } }
                         .frame(width: 84, height: 28)
                         .background(DMFloating.highlight, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
-                            .strokeBorder(focus == .time ? DM.ink.opacity(0.55) : .clear, lineWidth: 1))
                         .accessibilityIdentifier("time")
                 }
             }
