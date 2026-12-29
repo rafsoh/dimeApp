@@ -73,6 +73,84 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(WatchReply.self, from: oversized), .tooLarge)
     }
 
+    func testGlanceRoundTripAndPeriodsThatEnd() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let midnight = now.addingTimeInterval(3600)
+        let sunday = now.addingTimeInterval(3 * 86400)
+        var glance = WatchGlance(currency: "USD", digits: 2,
+                                 today: .init(spent: 12.5, until: midnight), week: .init(spent: 80, until: sunday),
+                                 month: .init(spent: 300, until: sunday, approximate: true),
+                                 budget: .init(amount: 500, spent: 620, until: midnight), hidesAmounts: false, made: now)
+        let data = try JSONEncoder().encode(glance)
+        XCTAssertEqual(try JSONDecoder().decode(WatchGlance.self, from: data), glance)
+
+        XCTAssertEqual(glance.spent(glance.today, at: now), 12.5)
+        XCTAssertEqual(glance.spent(glance.today, at: midnight), 0)
+        XCTAssertEqual(glance.spent(glance.week, at: midnight), 80)
+        XCTAssertEqual(glance.changes(after: now), [midnight, sunday])
+        XCTAssertEqual(glance.changes(after: midnight), [sunday])
+        guard case .current(let budget) = glance.budget(at: now) else { return XCTFail("Expected the current budget") }
+        XCTAssertTrue(budget.isOver)
+        XCTAssertEqual(budget.left, -120)
+        XCTAssertEqual(budget.share, 1)
+        XCTAssertEqual(glance.budget(at: midnight), .ended)
+
+        var later = glance
+        later.made = now.addingTimeInterval(60)
+        XCTAssertTrue(later.hasSameFigures(as: glance))
+        later.today.spent = 13
+        XCTAssertFalse(later.hasSameFigures(as: glance))
+        glance.budget = nil
+        XCTAssertEqual(glance.budget(at: now), .noBudget)
+
+        // A phone from before complications sent no glance, and a newer Watch still reads its summary.
+        let summary = WatchSummary(currency: "USD", digits: 2, recent: [], categories: [], incomeCategories: [],
+                                   accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold")],
+                                   suggestedID: nil, suggestedIncomeID: nil, suggestedAccount: "main", glance: glance)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(summary)) as? [String: Any])
+        json["glance"] = nil
+        let old = try JSONDecoder().decode(WatchSummary.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(old.glance)
+        XCTAssertEqual(try JSONDecoder().decode(WatchSummary.self, from: JSONEncoder().encode(summary)).glance, glance)
+    }
+
+    func testGlanceMoneyDropsCentsFromAHundred() {
+        let glance = WatchGlance(currency: "USD", digits: 2, today: .init(spent: 0, until: .distantFuture),
+                                 week: .init(spent: 0, until: .distantFuture), month: .init(spent: 0, until: .distantFuture),
+                                 made: Date())
+        XCTAssertTrue(glance.money(4.5).contains("50"))
+        XCTAssertFalse(glance.money(312.4).contains("40"))
+        XCTAssertTrue(glance.money(4.5, approximate: true).hasPrefix("≈"))
+    }
+
+    @MainActor
+    func testGlanceCountsTodaysSpendingButNotTransfersOrIncome() async throws {
+        let controller = DataController.shared
+        await controller.waitForStoreOpen()
+        let context = controller.container.viewContext
+        let before = try XCTUnwrap(controller.watchGlance())
+        let expense = controller.insertTransaction(note: "Watch glance test", category: nil, income: false, amount: 7.25,
+                                                   currencyCode: controller.mainCurrency, date: Date().addingTimeInterval(-1))
+        let income = controller.insertTransaction(note: "Watch glance test", category: nil, income: true, amount: 100,
+                                                  currencyCode: controller.mainCurrency, date: Date().addingTimeInterval(-1))
+        try context.save()
+        defer {
+            context.delete(expense)
+            context.delete(income)
+            controller.save()
+        }
+
+        let after = try XCTUnwrap(controller.watchGlance())
+        XCTAssertEqual(after.today.spent - before.today.spent, 7.25, accuracy: 0.001)
+        XCTAssertEqual(after.week.spent - before.week.spent, 7.25, accuracy: 0.001)
+        XCTAssertEqual(after.month.spent - before.month.spent, 7.25, accuracy: 0.001)
+        XCTAssertEqual(after.currency, controller.mainCurrency)
+        let now = Date()
+        for total in [after.today, after.week, after.month] { XCTAssertGreaterThan(total.until, now) }
+        XCTAssertLessThanOrEqual(after.today.until, after.week.until)
+        XCTAssertLessThanOrEqual(after.today.until, Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now)
+    }
+
     func testLostRepliesOnlyAllowStatusChecksAcrossRelaunch() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }

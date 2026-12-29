@@ -38,7 +38,13 @@ Dime is a 100% free, open-source personal finance tracker built with iOS design 
 
 The companion targets watchOS 10 and later. For a walkthrough without a paired phone, select the **DimeWatch** scheme and open the interactive previews in [DimeWatchApp.swift](app/DimeWatch/DimeWatchApp.swift). Both previews use sample data.
 
-To test with real data, run **dime** on the paired iPhone first, then **DimeWatch** on the watch. The phone must be reachable. If App Lock is enabled, keep Dime open and unlocked on the phone. The circular **New expense** complication opens the keypad.
+To test with real data, run **dime** on the paired iPhone first, then **DimeWatch** on the watch. The phone must be reachable. If App Lock is enabled, keep Dime open and unlocked on the phone. Three complications come with it, for watch faces and the Smart Stack:
+
+- **New Transaction** (circular, corner, rectangular) opens the keypad. The rectangle also shows what you've spent today.
+- **Spending** (all four accessory sizes) shows what you've spent today, with this week and this month on the rectangle, counted like the Log's totals.
+- **Overall Budget** (all four sizes) shows what's left of the overall budget on a gauge.
+
+The iPhone works the totals out and sends them after each change while Dime runs, and the Watch asks for them about hourly in the background. The Watch keeps only the latest totals, in its app group, for the complications to read. They follow the phone's setting for hiding widget amounts when locked. Double Tap presses Continue, Save and Done on watchOS 11 and later. For screenshots of the complications, launch DimeWatch with `-watchPreview complications` (or `complications-over`).
 
 The watch shows up to 50 recent transactions and can add expenses, income and transfers in the phone’s main currency, or in an account’s own currency when it has one. The iPhone writes to its usual Core Data store, including both transfer legs and any debt interest in a single save. Confirmation means the phone committed the write. Backups and optional iCloud sync follow the phone’s normal schedule.
 

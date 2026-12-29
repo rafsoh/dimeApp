@@ -286,6 +286,11 @@
 		E6D1A0012F40000100C0FFEE /* DeleteTransactionSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D1A0022F40000100C0FFEE /* DeleteTransactionSheetUITests.swift */; };
 		A1B2C3D4E5F60718293A4B5F /* ReorderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */; };
 		3CF230EDD9CA12B1509BD898 /* DimeWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B03E3B72859C60F144FE7D4 /* DimeWatchApp.swift */; };
+		0CC1424DAFF9C00F327F5DDB /* WatchGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A343115349A228AEC31169B /* WatchGlance.swift */; };
+		05B623A3F946D74A6918AE6A /* WatchGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A343115349A228AEC31169B /* WatchGlance.swift */; };
+		30156BF1B3ECD4A408EE18C1 /* WatchGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A343115349A228AEC31169B /* WatchGlance.swift */; };
+		822D3D446DED08EA0FE47DB7 /* WatchGlanceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21222516FD975B7E65297F42 /* WatchGlanceViews.swift */; };
+		9133AF87CF678BD9413077D3 /* WatchGlanceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21222516FD975B7E65297F42 /* WatchGlanceViews.swift */; };
 		2615C66A262F808383D5D189 /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82FDDCD8FDB2FA843C569642 /* WatchModels.swift */; };
 		F48BE4AFD2D7D7B39F291DD3 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4771830939EEF839CF47E6DF /* WatchViews.swift */; };
 		529B3CD51F151BC9C96C3BF1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E763FD1DCFF033686EE20492 /* Assets.xcassets */; };
@@ -825,6 +830,10 @@
 		E6D1A0032F40000100C0FFEE /* dimeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = dimeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B03E3B72859C60F144FE7D4 /* DimeWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DimeWatchApp.swift; sourceTree = "<group>"; };
 		82FDDCD8FDB2FA843C569642 /* WatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModels.swift; sourceTree = "<group>"; };
+		7A343115349A228AEC31169B /* WatchGlance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchGlance.swift; sourceTree = "<group>"; };
+		21222516FD975B7E65297F42 /* WatchGlanceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchGlanceViews.swift; sourceTree = "<group>"; };
+		0D22DCFE7E0851E386B3C394 /* DimeWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DimeWatch.entitlements; sourceTree = "<group>"; };
+		57B87958192079C1159A458C /* WatchExpense.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WatchExpense.entitlements; sourceTree = "<group>"; };
 		4771830939EEF839CF47E6DF /* WatchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchViews.swift; sourceTree = "<group>"; };
 		E763FD1DCFF033686EE20492 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F2A3480C36EB1E0B67705F85 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -1357,7 +1366,10 @@
 			children = (
 				5B03E3B72859C60F144FE7D4 /* DimeWatchApp.swift */,
 				82FDDCD8FDB2FA843C569642 /* WatchModels.swift */,
+				7A343115349A228AEC31169B /* WatchGlance.swift */,
+				21222516FD975B7E65297F42 /* WatchGlanceViews.swift */,
 				4771830939EEF839CF47E6DF /* WatchViews.swift */,
+				0D22DCFE7E0851E386B3C394 /* DimeWatch.entitlements */,
 				E763FD1DCFF033686EE20492 /* Assets.xcassets */,
 				F2A3480C36EB1E0B67705F85 /* Info.plist */,
 			);
@@ -1369,6 +1381,7 @@
 			children = (
 				3FBF854E6A71B730DA55AB0A /* WatchExpenseWidget.swift */,
 				C77769173E01A388D2526957 /* WidgetInfo.plist */,
+				57B87958192079C1159A458C /* WatchExpense.entitlements */,
 			);
 			path = WatchExpense;
 			sourceTree = "<group>";
@@ -2091,6 +2104,7 @@
 				5362CF322A92750800244744 /* ImportDataView.swift in Sources */,
 				5327D287287C697400F76ADF /* dimeApp.swift in Sources */,
 				4C545BBCAD13DF3D8244FBA1 /* WatchModels.swift in Sources */,
+				0CC1424DAFF9C00F327F5DDB /* WatchGlance.swift in Sources */,
 				BF0E60D919B6FBD8808E25B7 /* WatchBridge.swift in Sources */,
 				53A4147728B3B559008C30E7 /* WelcomeSheetView.swift in Sources */,
 				53D6BDD82AF73CFC00F5728E /* SettingsEraseView.swift in Sources */,
@@ -2186,6 +2200,8 @@
 			files = (
 				3CF230EDD9CA12B1509BD898 /* DimeWatchApp.swift in Sources */,
 				2615C66A262F808383D5D189 /* WatchModels.swift in Sources */,
+				05B623A3F946D74A6918AE6A /* WatchGlance.swift in Sources */,
+				822D3D446DED08EA0FE47DB7 /* WatchGlanceViews.swift in Sources */,
 				F48BE4AFD2D7D7B39F291DD3 /* WatchViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2195,6 +2211,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				141AD6F5F73BE9F85102578D /* WatchExpenseWidget.swift in Sources */,
+				30156BF1B3ECD4A408EE18C1 /* WatchGlance.swift in Sources */,
+				9133AF87CF678BD9413077D3 /* WatchGlanceViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2983,6 +3001,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DimeWatch/DimeWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UNNTHMF44;
@@ -3007,6 +3026,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DimeWatch/DimeWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UNNTHMF44;
@@ -3031,6 +3051,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = WatchExpense/WatchExpense.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UNNTHMF44;
@@ -3054,6 +3075,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = WatchExpense/WatchExpense.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UNNTHMF44;
