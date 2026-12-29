@@ -362,7 +362,7 @@ struct BudgetAccountsField: View {
             FieldBox(isFocused: showsList) {
                 Text(verbatim: title).foregroundStyle(DM.ink).lineLimit(1)
                 Spacer(minLength: 4)
-                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
+                DimeIcon("chevron.down", size: 12).foregroundStyle(DM.secondary)
             }
             .contentShape(Rectangle())
         }

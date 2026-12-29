@@ -98,6 +98,7 @@
 		C4B1D2E3F4A5061728395A02 /* MonthStartRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */; };
 		C4B1D2E3F4A5061728395A04 /* IncomeTrackingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */; };
 		C4B1D2E3F4A5061728395A06 /* QuickAddShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A05 /* QuickAddShortcut.swift */; };
+		C4B1D2E3F4A5061728395B06 /* QuickAddTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */; };
 		C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2AF287C6AFB00F76ADF /* Authentication.swift */; };
 		C4B1D2E3F4A5061728394C02 /* BackupSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */; };
 		C4B1D2E3F4A5061728394F02 /* CSVImportSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394F01 /* CSVImportSessionTests.swift */; };
@@ -596,6 +597,7 @@
 		C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthStartRow.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomeTrackingRow.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395A05 /* QuickAddShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddShortcut.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddTemplates.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSafetyTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394F01 /* CSVImportSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVImportSessionTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728397033 /* PeriodStartsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodStartsTests.swift; sourceTree = "<group>"; };
@@ -1627,6 +1629,7 @@
 				C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */,
 				C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */,
 				C4B1D2E3F4A5061728395A05 /* QuickAddShortcut.swift */,
+				C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */,
 				C4B1D2E3F4A5061728397031 /* MacFont.swift */,
 				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
 				B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */,
@@ -2582,6 +2585,7 @@
 				C4B1D2E3F4A5061728395A02 /* MonthStartRow.swift in Sources */,
 				C4B1D2E3F4A5061728395A04 /* IncomeTrackingRow.swift in Sources */,
 				C4B1D2E3F4A5061728395A06 /* QuickAddShortcut.swift in Sources */,
+				C4B1D2E3F4A5061728395B06 /* QuickAddTemplates.swift in Sources */,
 				C4B1D2E3F4A5061728397030 /* FontExtension.swift in Sources */,
 				C4B1D2E3F4A5061728397032 /* MacFont.swift in Sources */,
 				C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */,

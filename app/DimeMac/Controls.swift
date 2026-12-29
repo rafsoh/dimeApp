@@ -141,6 +141,7 @@ struct Segmented<Value: Hashable>: View {
     @Environment(\.dmOnCard) private var onCard
     @Environment(\.colorScheme) private var scheme
     @DMMetric private var height = DM.controlHeight
+    @FocusState private var focused: Int?
 
     /// White on the grey track in light, a lighter grey in dark.
     private var raised: Color { scheme == .dark ? DM.selectionOnCard : DM.card }
@@ -167,6 +168,12 @@ struct Segmented<Value: Hashable>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Dime's ring, round like the segment: the system's is square around a plain button.
+                .focused($focused, equals: index)
+                .focusEffectDisabled()
+                .dmFocusRing(focused == index, radius: 6)
+                // Above the next segment, which would cover the ring's edge.
+                .zIndex(focused == index ? 1 : 0)
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }

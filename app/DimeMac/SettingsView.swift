@@ -252,6 +252,7 @@ struct GeneralSettings: View {
                     .labelsHidden()
                 }
             }
+            QuickAddTemplatesGroup()
             AppLockRows()
         }
         .confirmationDialog(Text("Change your primary currency?"),

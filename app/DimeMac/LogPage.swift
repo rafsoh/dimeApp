@@ -976,6 +976,10 @@ struct TransactionMenu: View {
         }
         .keyboardShortcut("d", modifiers: .command)
         .disabled(single == nil || single?.isTransfer == true)
+        Button { if let single { _ = model.data.addQuickAddTemplate(from: single) } } label: {
+            Label("Save as Quick Add Template", systemImage: "bolt")
+        }
+        .disabled(single == nil || single?.isTransfer == true || !model.data.canAddQuickAddTemplate)
         // Only where there's a repeat to stop. The menu bar's copy keeps its items, so it's dimmed there instead.
         if inMenuBar || (single?.recurringType ?? 0) > 0 {
             Button { if let single { model.stopRecurring(single, undoManager: undo) } } label: {
