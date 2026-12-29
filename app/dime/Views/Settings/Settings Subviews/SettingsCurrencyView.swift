@@ -89,7 +89,7 @@ struct SettingsCurrencyView: View {
       }
       .settingsSectionBackground()
     }
-    .modifier(SettingsSubviewModifier(title: "Primary Currency", initialScrollTarget: currencyCode))
+    .modifier(SettingsSubviewModifier(title: "Primary Currency", initialScrollTarget: currencyCode, isInOnboarding: isSetup))
     .overlay {
       if changeManager.isWorking {
         ProgressView()

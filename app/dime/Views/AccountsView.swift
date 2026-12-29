@@ -858,6 +858,7 @@ struct AccountsView: View {
         .environment(\.editMode, .constant(isReordering ? EditMode.active : EditMode.inactive))
         .environment(\.defaultMinListRowHeight, .settingsRowHeight)
         .settingsListMargins()
+        .modifier(OnboardingListMargin(isOn: mode == .welcome))
 
         if #available(iOS 16.0, *) {
             list
@@ -1868,6 +1869,19 @@ private struct DeleteAccountSheet: View {
             .layoutPriority(1)
             .accessibilityLabel(Text("Move to"))
             .accessibilityValue(Text(destination.name))
+        }
+    }
+}
+
+/// In onboarding's narrower column on iPad, a List keeps a smaller margin at the end than at the start. This evens them.
+private struct OnboardingListMargin: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), isOn, UIDevice.current.userInterfaceIdiom == .pad {
+            content.contentMargins(.trailing, .settingsPageInset, for: .scrollContent)
+        } else {
+            content
         }
     }
 }

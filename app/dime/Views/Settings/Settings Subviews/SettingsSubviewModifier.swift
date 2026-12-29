@@ -27,6 +27,8 @@ struct SettingsSubviewModifier: ViewModifier {
     var scrollable: Bool = true
     /// The id of a row to start scrolled to, centred, such as the selected one in a long list.
     var initialScrollTarget: String? = nil
+    /// Pushed in onboarding, whose pages use the system navigation bar and keep to a column on wide screens.
+    var isInOnboarding: Bool = false
 
     func body(content: Content) -> some View {
         Group {
@@ -53,7 +55,7 @@ struct SettingsSubviewModifier: ViewModifier {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.PrimaryBackground.ignoresSafeArea())
-        .modifier(SettingsPageHeader(title: title))
+        .modifier(SettingsPageHeader(title: title, usesSystemBar: isInOnboarding))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
@@ -61,6 +63,7 @@ struct SettingsSubviewModifier: ViewModifier {
         content
             .padding(.horizontal, .settingsPageInset)
             .padding(.top, 8)
+            .onboardingColumn(isInOnboarding ? 560 : .infinity)
             .frame(maxWidth: .infinity, alignment: .top)
     }
 }
@@ -76,8 +79,22 @@ struct SettingsPageHeader: ViewModifier {
     @Environment(\.isPresented) private var isPresented
 
     let title: LocalizedStringKey
+    /// Matches the page beneath, where that shows the system bar.
+    var usesSystemBar: Bool = false
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if usesSystemBar {
+            content
+                .navigationTitle(Text(title))
+                .navigationBarTitleDisplayMode(.inline)
+                .settingsNavigationBar(hidden: false)
+                .tint(Color.PrimaryText)
+        } else {
+            settingsHeader(content)
+        }
+    }
+
+    private func settingsHeader(_ content: Content) -> some View {
         content
             .tabHeader(solid: !isPresented) {
                 if isPresented {
