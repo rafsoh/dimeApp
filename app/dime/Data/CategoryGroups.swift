@@ -143,11 +143,8 @@ enum CategoryGroups {
     static func resolve(in context: NSManagedObjectContext, income: Bool? = nil) -> Resolved {
         let groupRequest = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
         let categoryRequest = NSFetchRequest<Category>(entityName: "Category")
-        if let income {
-            // Groups are filtered in memory below: a group synced without its type is an expense group, which a
-            // stored "income == NO" wouldn't match.
-            categoryRequest.predicate = NSPredicate(format: "income == %@", NSNumber(value: income))
-        }
+        // Both are filtered by type in memory below. One stored without its type counts as an expense, which a
+        // predicate of "income == NO" wouldn't match: a group would then look empty while its categories are here.
         let groups = (try? context.fetch(groupRequest)) ?? []
         let categories = (try? context.fetch(categoryRequest)) ?? []
         return resolve(groups: groups, categories: categories, income: income)
