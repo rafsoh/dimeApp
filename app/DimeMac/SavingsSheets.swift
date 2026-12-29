@@ -47,7 +47,7 @@ struct SavingsSheet: View {
 
     private var isDebt: Bool { editing?.isDebt ?? newIsDebt }
     private var currency: String { editing?.currency(mainCurrency: model.mainCurrency) ?? model.mainCurrency }
-    private var nameError: AccountNameError { data.accountNameCheck(name, editing: editing.map(AccountChoice.account)) }
+    private var nameError: DataController.AccountNameError { data.accountNameCheck(name, editing: editing.map(AccountChoice.account)) }
 
     private var symbol: String {
         if let pickedSymbol { return pickedSymbol }

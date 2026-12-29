@@ -75,7 +75,7 @@ struct QuickAddView: View {
         return chips
     }
 
-    private var form: some View {
+    @ViewBuilder private var form: some View {
         let _ = model.revision
         let all = data.getAllCategories(income: income)
         let categories = chips(all)
