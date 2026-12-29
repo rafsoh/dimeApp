@@ -374,6 +374,7 @@
 "Restore complete" = "กู้คืนเสร็จแล้ว";
 "Everything in this backup is already in Dime." = "ทุกอย่างในข้อมูลสำรองนี้มีอยู่ใน Dime แล้ว";
 "Items added back: %lld." = "รายการที่เพิ่มกลับ: %lld";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "อุปกรณ์นี้ยังซิงค์ไม่เสร็จตอนที่ปิดการซิงค์ iCloud ถ้าเปิดอีกครั้ง รายการเหล่านี้อาจแสดงซ้ำสองครั้ง";
 "The %@ that was already in it is no longer counted." = "ยอด %@ ที่มีอยู่ในนั้นแต่แรกจะไม่ถูกนับอีกต่อไป";
 "The %@ already owed on it is no longer counted." = "ยอด %@ ที่ค้างอยู่แต่แรกจะไม่ถูกนับอีกต่อไป";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "รายการที่เกิดซ้ำซึ่งถึงกำหนดแล้วกลับมาโดยไม่เกิดซ้ำ เพื่อไม่ให้บันทึกเกิน เปิดการเกิดซ้ำอีกครั้งสำหรับรายการที่คุณยังต้องการ";

@@ -373,6 +373,7 @@
 "Restore complete" = "Palautus valmis";
 "Everything in this backup is already in Dime." = "Kaikki tästä varmuuskopiosta on jo Dimessä.";
 "Items added back: %lld." = "Takaisin lisätty: %lld kohdetta.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Tämä laite ei ollut vielä synkronoinut kaikkea, kun iCloud-synkronointi laitettiin pois päältä, joten jos laitat sen taas päälle, nämä merkinnät voivat näkyä kahdesti.";
 "The %@ that was already in it is no longer counted." = "Siinä jo ollutta %@ ei enää lasketa mukaan.";
 "The %@ already owed on it is no longer counted." = "Siihen jo velkana ollutta %@ ei enää lasketa mukaan.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Jo erääntyneet toistuvat merkinnät palasivat ilman toistoa, joten mitään ylimääräistä ei kirjata. Laita toisto takaisin päälle niille, jotka haluat yhä.";

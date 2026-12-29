@@ -374,6 +374,7 @@
 "Restore complete" = "Pemulihan selesai";
 "Everything in this backup is already in Dime." = "Semua isi cadangan ini sudah ada di Dime.";
 "Items added back: %lld." = "Item yang ditambahkan kembali: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Perangkat ini belum selesai menyinkronkan saat Sinkronisasi iCloud dimatikan, jadi jika Anda menyalakannya lagi, entri ini mungkin muncul dua kali.";
 "The %@ that was already in it is no longer counted." = "%@ yang sudah ada di dalamnya tidak lagi dihitung.";
 "The %@ already owed on it is no longer counted." = "%@ yang sudah terutang padanya tidak lagi dihitung.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Entri berulang yang sudah jatuh tempo kembali tanpa berulang, jadi tidak ada yang tercatat berlebih. Aktifkan lagi pengulangan untuk yang masih Anda inginkan.";

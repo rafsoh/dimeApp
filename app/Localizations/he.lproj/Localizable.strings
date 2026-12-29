@@ -374,6 +374,7 @@
 "Restore complete" = "השחזור הושלם";
 "Everything in this backup is already in Dime." = "כל מה שבגיבוי הזה כבר נמצא ב-Dime.";
 "Items added back: %lld." = "פריטים שהוחזרו: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "המכשיר לא סיים לסנכרן כשסנכרון iCloud כובה, כך שאם תפעיל אותו שוב, הרשומות האלה עלולות להופיע פעמיים.";
 "The %@ that was already in it is no longer counted." = "‏%@ שכבר היו בו לא נספרים יותר.";
 "The %@ already owed on it is no longer counted." = "‏%@ שכבר היו חוב עליו לא נספרים יותר.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "רשומות חוזרות שמועדן כבר הגיע חזרו בלי חזרה, כך ששום דבר לא יירשם פעמיים. הפעל שוב את החזרה עבור אלה שאתה עדיין רוצה.";

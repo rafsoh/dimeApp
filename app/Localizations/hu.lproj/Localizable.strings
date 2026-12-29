@@ -374,6 +374,7 @@
 "Restore complete" = "A visszaállítás kész";
 "Everything in this backup is already in Dime." = "Minden, ami ebben a mentésben van, már a Dime-ban is megvan.";
 "Items added back: %lld." = "Visszaállított tételek: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Ez az eszköz még nem fejezte be a szinkronizálást, amikor az iCloud-szinkronizálás ki lett kapcsolva, így ha újra bekapcsolod, ezek a bejegyzések kétszer is megjelenhetnek.";
 "The %@ that was already in it is no longer counted." = "A benne már meglévő %@ többé nem számít bele.";
 "The %@ already owed on it is no longer counted." = "A rajta már fennálló %@ tartozás többé nem számít bele.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "A már esedékes ismétlődő bejegyzések ismétlés nélkül kerültek vissza, így semmi sem kerül be kétszer. Kapcsold vissza az ismétlést azoknál, amelyekre még szükséged van.";

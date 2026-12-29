@@ -375,6 +375,7 @@
 "Restore complete" = "Відновлення завершено";
 "Everything in this backup is already in Dime." = "Усе з цієї копії вже є в Dime.";
 "Items added back: %lld." = "Додано назад: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Цей пристрій не завершив синхронізацію, коли синхронізацію з iCloud вимкнули, тож якщо ви знову її ввімкнете, ці записи можуть з’явитися двічі.";
 "The %@ that was already in it is no longer counted." = "%@, які вже були в ньому, більше не враховуються.";
 "The %@ already owed on it is no longer counted." = "%@, які вже були винні за ним, більше не враховуються.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Повторювані записи, строк яких уже настав, повернулися без повтору, щоб не записалося нічого зайвого. Знову ввімкніть повтор для тих, що ще потрібні.";

@@ -373,6 +373,7 @@
 "Restore complete" = "復元が完了しました";
 "Everything in this backup is already in Dime." = "このバックアップの内容はすべてDimeにあります。";
 "Items added back: %lld." = "復元した項目：%lld件";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud同期をオフにしたとき、このデバイスの同期はまだ終わっていませんでした。再びオンにすると、これらの項目が重複して表示されることがあります。";
 "The %@ that was already in it is no longer counted." = "最初から入っていた%@は計算に含まれなくなります。";
 "The %@ already owed on it is no longer counted." = "最初からあった借入額%@は計算に含まれなくなります。";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "すでに期日を過ぎていた繰り返し項目は、繰り返しなしで戻りました。余分な記録は作られません。続けたいものは繰り返しを再度オンにしてください。";

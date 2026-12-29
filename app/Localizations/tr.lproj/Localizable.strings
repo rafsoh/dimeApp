@@ -373,6 +373,7 @@
 "Restore complete" = "Geri yükleme tamamlandı";
 "Everything in this backup is already in Dime." = "Bu yedekteki her şey zaten Dime’da var.";
 "Items added back: %lld." = "Geri eklenen öğe: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud Eşzamanlama kapatıldığında bu aygıt eşzamanlamayı bitirmemişti, bu yüzden yeniden açarsan bu kayıtlar iki kez görünebilir.";
 "The %@ that was already in it is no longer counted." = "İçinde zaten olan %@ artık hesaba katılmaz.";
 "The %@ already owed on it is no longer counted." = "Üzerinde zaten borç olan %@ artık hesaba katılmaz.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Vadesi gelmiş tekrarlanan kayıtlar tekrarlanmadan geri geldi, böylece fazladan bir şey kaydedilmez. Hâlâ istediklerin için tekrarı yeniden aç.";

@@ -110,7 +110,8 @@ struct SettingsBackupsView: View {
       case let .confirmRestore(backup):
         return Alert(
           title: Text("Restore this backup?"),
-          message: Text("Anything missing from Dime will be added back from the backup made \(backup.createdAt.formatted(date: .abbreviated, time: .shortened)). That includes entries you deleted since. Entries in \(MainAccount.name) go back to the account they were in then. This happens on every device and can't be undone."),
+          message: Text("Anything missing from Dime will be added back from the backup made \(backup.createdAt.formatted(date: .abbreviated, time: .shortened)). That includes entries you deleted since. Entries in \(MainAccount.name) go back to the account they were in then. This happens on every device and can't be undone.")
+            + (backupManager.restoreMayDuplicate ? Text(verbatim: " ") + Text("This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice.") : Text(verbatim: "")),
           primaryButton: .default(Text("Restore")) {
             restore(backup)
           },

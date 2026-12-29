@@ -375,6 +375,7 @@
 "Restore complete" = "Η επαναφορά ολοκληρώθηκε";
 "Everything in this backup is already in Dime." = "Ό,τι έχει αυτό το αντίγραφο είναι ήδη στο Dime.";
 "Items added back: %lld." = "Επανήλθαν %lld στοιχεία.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Αυτή η συσκευή δεν είχε ολοκληρώσει τον συγχρονισμό όταν απενεργοποιήθηκε ο συγχρονισμός iCloud, οπότε αν τον ενεργοποιήσεις ξανά, αυτές οι καταχωρήσεις μπορεί να εμφανιστούν δύο φορές.";
 "The %@ that was already in it is no longer counted." = "Τα %@ που υπήρχαν ήδη σε αυτόν δεν υπολογίζονται πλέον.";
 "The %@ already owed on it is no longer counted." = "Τα %@ που οφείλονταν ήδη σε αυτόν δεν υπολογίζονται πλέον.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Οι επαναλαμβανόμενες καταχωρήσεις που είχαν ήδη λήξει επέστρεψαν χωρίς επανάληψη, ώστε να μην καταγραφεί τίποτα επιπλέον. Ενεργοποίησε ξανά την επανάληψη σε όσες θέλεις ακόμη.";

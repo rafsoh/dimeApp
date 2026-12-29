@@ -373,6 +373,7 @@
 "Restore complete" = "복원 완료";
 "Everything in this backup is already in Dime." = "이 백업의 모든 항목이 이미 Dime에 있습니다.";
 "Items added back: %lld." = "복원된 항목: %lld개";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud 동기화를 끌 때 이 기기의 동기화가 끝나지 않았기 때문에, 다시 켜면 이 항목이 두 번 나타날 수 있습니다.";
 "The %@ that was already in it is no longer counted." = "처음부터 들어 있던 %@은(는) 더 이상 계산되지 않습니다.";
 "The %@ already owed on it is no longer counted." = "처음부터 있던 부채 %@은(는) 더 이상 계산되지 않습니다.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "이미 기한이 지난 반복 항목은 반복 없이 복원되어 추가로 기록되지 않습니다. 계속 원하는 항목은 반복을 다시 켜 주세요.";

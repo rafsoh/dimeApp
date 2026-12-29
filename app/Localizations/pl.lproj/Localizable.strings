@@ -374,6 +374,7 @@
 "Restore complete" = "Przywracanie gotowe";
 "Everything in this backup is already in Dime." = "Wszystko z tej kopii jest już w Dime.";
 "Items added back: %lld." = "Przywrócono pozycji: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "To urządzenie nie skończyło synchronizacji, gdy wyłączono synchronizację z iCloud, więc jeśli włączysz ją ponownie, te wpisy mogą pojawić się dwa razy.";
 "The %@ that was already in it is no longer counted." = "Kwota %@, która już w nim była, przestaje być liczona.";
 "The %@ already owed on it is no longer counted." = "Kwota %@, która już była na nim do spłaty, przestaje być liczona.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Cykliczne wpisy, których termin już minął, wróciły bez powtarzania, więc nic nie zostanie zapisane dodatkowo. Włącz powtarzanie ponownie dla tych, których nadal chcesz.";

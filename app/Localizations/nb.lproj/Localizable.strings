@@ -375,6 +375,7 @@
 "Restore complete" = "Gjenoppretting fullført";
 "Everything in this backup is already in Dime." = "Alt i denne sikkerhetskopien finnes allerede i Dime.";
 "Items added back: %lld." = "Elementer lagt tilbake: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Enheten var ikke ferdig med å synkronisere da iCloud-synkronisering ble slått av, så hvis du slår den på igjen, kan disse oppføringene vises to ganger.";
 "The %@ that was already in it is no longer counted." = "De %@ som allerede stod i den, telles ikke lenger med.";
 "The %@ already owed on it is no longer counted." = "De %@ som allerede var skyldig på den, telles ikke lenger med.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Gjentakende oppføringer som allerede hadde forfalt, kom tilbake uten gjentakelse, så ingenting ekstra blir loggført. Slå på gjentakelse igjen for dem du fortsatt vil ha.";

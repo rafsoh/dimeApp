@@ -374,6 +374,7 @@
 "Restore complete" = "Restaurare gata";
 "Everything in this backup is already in Dime." = "Tot ce e în copia asta e deja în Dime.";
 "Items added back: %lld." = "Elemente puse înapoi: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Dispozitivul nu terminase sincronizarea când sincronizarea iCloud a fost oprită, așa că dacă o pornești din nou, aceste intrări pot apărea de două ori.";
 "The %@ that was already in it is no longer counted." = "Cei %@ care erau deja în el nu mai sunt luați în calcul.";
 "The %@ already owed on it is no longer counted." = "Cei %@ care erau deja datorați nu mai sunt luați în calcul.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Intrările recurente care erau deja scadente au revenit fără repetare, ca să nu se înregistreze nimic în plus. Reactivează repetarea pentru cele pe care încă le vrei.";

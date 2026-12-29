@@ -374,6 +374,7 @@
 "Restore complete" = "மீட்டமைப்பு முடிந்தது";
 "Everything in this backup is already in Dime." = "இந்தக் காப்புப்பிரதியில் உள்ள அனைத்தும் ஏற்கனவே Dime இல் உள்ளன.";
 "Items added back: %lld." = "மீண்டும் சேர்க்கப்பட்டவை: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud ஒத்திசைவு முடக்கப்பட்டபோது இந்தச் சாதனத்தின் ஒத்திசைவு முடியவில்லை, எனவே மீண்டும் இயக்கினால் இந்தப் பதிவுகள் இருமுறை தோன்றலாம்.";
 "The %@ that was already in it is no longer counted." = "அதில் முன்பே இருந்த %@ இனி கணக்கில் சேராது.";
 "The %@ already owed on it is no longer counted." = "அதில் முன்பே நிலுவையில் இருந்த %@ இனி கணக்கில் சேராது.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ஏற்கனவே நேரம் வந்திருந்த தொடர் பதிவுகள் மீண்டும் வராமல் திரும்பியுள்ளன, எனவே கூடுதலாக எதுவும் பதிவாகாது. இன்னும் வேண்டியவற்றுக்குத் தொடர்வதை மீண்டும் இயக்கவும்.";

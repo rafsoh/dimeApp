@@ -375,6 +375,7 @@
 "Restore complete" = "Återställningen är klar";
 "Everything in this backup is already in Dime." = "Allt i den här säkerhetskopian finns redan i Dime.";
 "Items added back: %lld." = "Poster som lagts tillbaka: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Enheten var inte klar med synkroniseringen när iCloud-synkronisering stängdes av, så om du slår på den igen kan de här posterna visas två gånger.";
 "The %@ that was already in it is no longer counted." = "De %@ som redan fanns i det räknas inte längre.";
 "The %@ already owed on it is no longer counted." = "De %@ som redan var skuld på det räknas inte längre.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Återkommande poster som redan hade förfallit kom tillbaka utan upprepning, så att inget extra loggas. Slå på upprepning igen för dem du fortfarande vill ha.";

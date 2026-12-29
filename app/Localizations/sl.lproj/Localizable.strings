@@ -374,6 +374,7 @@
 "Restore complete" = "Obnovitev je končana";
 "Everything in this backup is already in Dime." = "Vse iz te varnostne kopije je že v aplikaciji Dime.";
 "Items added back: %lld." = "Nazaj dodanih: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Ta naprava ni dokončala sinhronizacije, ko je bila sinhronizacija z iCloudom izklopljena, zato se lahko ti vnosi, če jo znova vklopiš, prikažejo dvakrat.";
 "The %@ that was already in it is no longer counted." = "Znesek %@, ki je bil že v njem, se ne šteje več.";
 "The %@ already owed on it is no longer counted." = "Znesek %@, ki je bil že dolgovan, se ne šteje več.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Ponavljajoči se vnosi, ki so že zapadli, so se vrnili brez ponavljanja, da se nič ne zabeleži dvakrat. Za tiste, ki jih še želiš, znova vklopi ponavljanje.";

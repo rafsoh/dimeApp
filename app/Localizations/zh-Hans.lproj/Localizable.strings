@@ -373,6 +373,7 @@
 "Restore complete" = "恢复完成";
 "Everything in this backup is already in Dime." = "此备份中的所有内容都已在 Dime 中。";
 "Items added back: %lld." = "已补回 %lld 项。";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "关闭 iCloud 同步时，此设备尚未完成同步，因此如果你重新开启，这些条目可能会出现两次。";
 "The %@ that was already in it is no longer counted." = "原本就在其中的%@将不再计入。";
 "The %@ already owed on it is no longer counted." = "原本就欠下的%@将不再计入。";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "已到期的重复条目恢复后不再重复，因此不会多记任何内容。对仍需要的条目，请重新开启重复。";

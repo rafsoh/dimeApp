@@ -374,6 +374,7 @@
 "Restore complete" = "Obnovenie je hotové";
 "Everything in this backup is already in Dime." = "Všetko z tejto zálohy už v Dime je.";
 "Items added back: %lld." = "Doplnené položky: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Toto zariadenie nedokončilo synchronizáciu, keď bola synchronizácia s iCloudom vypnutá, takže ak ju znova zapneš, tieto položky sa môžu zobraziť dvakrát.";
 "The %@ that was already in it is no longer counted." = "Suma %@, ktorá v ňom už bola, sa prestane započítavať.";
 "The %@ already owed on it is no longer counted." = "Suma %@, ktorá na ňom už bola dlžná, sa prestane započítavať.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Opakované položky, ktoré už boli splatné, sa vrátili bez opakovania, aby sa nič nezapísalo navyše. Pri tých, ktoré stále chceš, opakovanie znova zapni.";

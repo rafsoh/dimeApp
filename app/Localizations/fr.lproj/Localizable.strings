@@ -375,6 +375,7 @@
 "Restore complete" = "Restauration terminée";
 "Everything in this backup is already in Dime." = "Tout le contenu de cette sauvegarde est déjà dans Dime.";
 "Items added back: %lld." = "Éléments rajoutés : %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Cet appareil n’avait pas fini de se synchroniser quand la synchronisation iCloud a été désactivée. Si vous la réactivez, ces entrées pourraient apparaître en double.";
 "The %@ that was already in it is no longer counted." = "Les %@ qui s’y trouvaient déjà ne sont plus comptés.";
 "The %@ already owed on it is no longer counted." = "Les %@ déjà dus sur cette dette ne sont plus comptés.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Les entrées récurrentes déjà échues sont revenues sans se répéter, pour ne rien enregistrer en trop. Réactivez la répétition de celles que vous voulez garder.";

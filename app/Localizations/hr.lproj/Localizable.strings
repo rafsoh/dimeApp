@@ -375,6 +375,7 @@
 "Restore complete" = "Vraćanje je gotovo";
 "Everything in this backup is already in Dime." = "Sve iz ove kopije već je u Dimeu.";
 "Items added back: %lld." = "Vraćeno stavki: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Ovaj uređaj nije dovršio sinkronizaciju kad je iCloud sinkronizacija isključena, pa ako je ponovno uključiš, ovi se unosi mogu pojaviti dvaput.";
 "The %@ that was already in it is no longer counted." = "Iznos od %@ koji je već bio u njemu više se ne računa.";
 "The %@ already owed on it is no longer counted." = "Iznos od %@ koji se već dugovao više se ne računa.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Ponavljajući unosi koji su već dospjeli vraćeni su bez ponavljanja, da se ništa ne zabilježi dvaput. Ponovno uključi ponavljanje za one koje još želiš.";

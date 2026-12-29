@@ -374,6 +374,7 @@
 "Restore complete" = "રિસ્ટોર પૂર્ણ થયું";
 "Everything in this backup is already in Dime." = "આ બેકઅપમાંનું બધું પહેલેથી Dimeમાં છે.";
 "Items added back: %lld." = "પાછી ઉમેરાયેલી આઇટમ: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud સિંક બંધ કરાયું ત્યારે આ ડિવાઇસનું સિંક પૂરું થયું ન હતું, તેથી તેને ફરી ચાલુ કરશો તો આ એન્ટ્રીઓ બે વાર દેખાઈ શકે છે.";
 "The %@ that was already in it is no longer counted." = "તેમાં પહેલેથી રહેલા %@ હવે ગણાશે નહીં.";
 "The %@ already owed on it is no longer counted." = "તેના પર પહેલેથી બાકી %@ હવે ગણાશે નહીં.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "જેનો સમય થઈ ગયો હતો તે પુનરાવર્તિત એન્ટ્રીઓ પુનરાવર્તન વિના પાછી આવી છે, જેથી કંઈ વધારાનું નોંધાય નહીં. જે હજુ જોઈએ તેના માટે પુનરાવર્તન ફરી ચાલુ કરો.";

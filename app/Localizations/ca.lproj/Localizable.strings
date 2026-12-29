@@ -375,6 +375,7 @@
 "Restore complete" = "Restauració feta";
 "Everything in this backup is already in Dime." = "Tot el que hi ha en aquesta còpia ja és a Dime.";
 "Items added back: %lld." = "Elements recuperats: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Aquest dispositiu no havia acabat de sincronitzar quan es va desactivar la sincronització d’iCloud, així que si la tornes a activar, aquestes entrades poden aparèixer dues vegades.";
 "The %@ that was already in it is no longer counted." = "Els %@ que ja hi havia deixen de comptar.";
 "The %@ already owed on it is no longer counted." = "Els %@ que ja s’hi devien deixen de comptar.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Les entrades periòdiques que ja havien vençut han tornat sense repetir-se, perquè no es registri res de més. Torna a activar la repetició de les que encara vulguis.";

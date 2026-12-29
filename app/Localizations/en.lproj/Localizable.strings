@@ -375,6 +375,7 @@
 "Restore complete" = "Restore complete";
 "Everything in this backup is already in Dime." = "Everything in this backup is already in Dime.";
 "Items added back: %lld." = "Items added back: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice.";
 "The %@ that was already in it is no longer counted." = "The %@ that was already in it is no longer counted.";
 "The %@ already owed on it is no longer counted." = "The %@ already owed on it is no longer counted.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want.";

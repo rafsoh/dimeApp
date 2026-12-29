@@ -374,6 +374,7 @@
 "Restore complete" = "Đã khôi phục xong";
 "Everything in this backup is already in Dime." = "Mọi thứ trong bản sao lưu này đã có trong Dime.";
 "Items added back: %lld." = "Số mục đã thêm lại: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Thiết bị này chưa đồng bộ xong khi Đồng bộ iCloud bị tắt, nên nếu bạn bật lại, các mục này có thể xuất hiện hai lần.";
 "The %@ that was already in it is no longer counted." = "Số %@ đã có sẵn trong đó sẽ không còn được tính.";
 "The %@ already owed on it is no longer counted." = "Số %@ đã nợ sẵn trên đó sẽ không còn được tính.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Các mục định kỳ đã đến hạn được khôi phục mà không lặp lại, để không ghi thêm gì. Hãy bật lại lặp lại cho những mục bạn vẫn muốn.";

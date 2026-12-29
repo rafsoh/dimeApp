@@ -373,6 +373,7 @@
 "Restore complete" = "Herstel voltooid";
 "Everything in this backup is already in Dime." = "Alles uit deze reservekopie staat al in Dime.";
 "Items added back: %lld." = "Teruggezette items: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Dit apparaat was nog niet klaar met synchroniseren toen iCloud-synchronisatie werd uitgezet. Als je het weer aanzet, kunnen deze items dubbel verschijnen.";
 "The %@ that was already in it is no longer counted." = "De %@ die er al in zat, telt niet meer mee.";
 "The %@ already owed on it is no longer counted." = "De %@ die er al op openstond, telt niet meer mee.";
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Terugkerende items die al verschuldigd waren, komen terug zonder herhaling, zodat er niets extra wordt vastgelegd. Zet herhalen weer aan voor de items die je nog wilt.";
