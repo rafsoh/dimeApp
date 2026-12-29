@@ -48,6 +48,8 @@ struct MenuChip<Icon: View>: View {
     /// What it's for, for VoiceOver: "Category".
     let label: String
     let title: String
+    /// What it reads as when that differs from what it shows, such as "Never" on a chip that says Repeat.
+    var value: String?
     var isSet = true
     let entries: () -> [MenuEntry]
     @ViewBuilder let icon: Icon
@@ -61,23 +63,28 @@ struct MenuChip<Icon: View>: View {
         .overlay(MenuAnchor(view: $anchor) { popUpMenu(entries(), below: $0) }.accessibilityHidden(true))
         .help(title)
         .accessibilityLabel(label)
-        .accessibilityValue(title)
+        .accessibilityValue(value ?? title)
         .accessibilityHint(Text("Opens a menu"))
     }
 }
 
 struct CategoryChip: View {
     @ObservedObject var form: TransactionForm
+    /// Adds New Category… to the menu.
+    var onCreate: (() -> Void)?
 
     var body: some View {
         let categories = form.categories
         let picked = categories.first { $0.objectID == form.draft.categoryID }
         MenuChip(label: String(localized: "Category"), title: picked?.wrappedName ?? String(localized: "Category"), isSet: picked != nil) {
-            [MenuEntry(title: String(localized: "None"), isOn: picked == nil) { form.draft.categoryID = nil }] + categories.map { category in
-                MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)", isOn: category.objectID == form.draft.categoryID) {
+            var entries = [MenuEntry(title: String(localized: "None"), isOn: picked == nil) { form.draft.categoryID = nil }]
+            for category in categories {
+                entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)", isOn: category.objectID == form.draft.categoryID) {
                     form.draft.categoryID = category.objectID
-                }
+                })
             }
+            if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Category…"), action: onCreate)] }
+            return entries
         } icon: {
             if let picked { EmojiGlyph(emoji: picked.wrappedEmoji) } else { DimeIcon("tag", size: 16) }
         }
@@ -88,11 +95,15 @@ struct AccountChip: View {
     let label: String
     let accounts: [AccountChoice]
     @Binding var key: String
+    /// Adds New Account… to the menu.
+    var onCreate: (() -> Void)?
 
     var body: some View {
         let picked = accounts.first { $0.key == key }
         MenuChip(label: label, title: picked?.name ?? AccountChoice.main.name) {
-            accounts.map { account in MenuEntry(title: account.name, isOn: account.key == key) { key = account.key } }
+            var entries = accounts.map { account in MenuEntry(title: account.name, isOn: account.key == key) { key = account.key } }
+            if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Account…"), action: onCreate)] }
+            return entries
         } icon: {
             AccountSymbol(symbol: picked?.symbol ?? AccountChoice.main.symbol)
         }
@@ -132,7 +143,8 @@ struct RepeatChip: View {
     }
 
     var body: some View {
-        MenuChip(label: String(localized: "Repeat"), title: type == 0 ? String(localized: "Repeat") : custom ?? Self.name(type), isSet: type != 0) {
+        MenuChip(label: String(localized: "Repeat"), title: type == 0 ? String(localized: "Repeat") : custom ?? Self.name(type),
+                 value: custom ?? Self.name(type), isSet: type != 0) {
             (0 ... 3).map { value in MenuEntry(title: Self.name(value), isOn: value == type && (custom == nil || value == 0)) { type = value } }
         } icon: {
             DimeIcon("repeat", size: 16)

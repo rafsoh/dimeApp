@@ -14,11 +14,12 @@ struct MenuBarLabel: View {
     static let icon = DimeIcon.nsImage("dm-bolt", size: 16)
 
     @EnvironmentObject private var model: MacModel
+    @ObservedObject private var appLock = MacAppLock.shared
     @AppStorage("macHidesMenuBarAmount") private var hidesAmount = false
 
     var body: some View {
         let _ = model.revision
-        if hidesAmount {
+        if hidesAmount || appLock.isLocked {
             Image(nsImage: MenuBarLabel.icon)
         } else {
             let today = model.transactions(in: Calendar.current.dateInterval(of: .day, for: .now) ?? DateInterval())
@@ -41,6 +42,11 @@ struct QuickAddView: View {
     @State private var income = false
     @State private var added: String?
     @FocusState private var amountFocused: Bool
+    /// New Category or New Account, shown in place of the form: a sheet can't open over the menu bar's panel. The
+    /// form's values live here, so they're still there when it comes back.
+    @State private var creating: Creation?
+
+    private enum Creation { case category, account }
 
     @State private var chosenCurrency: String?
 
@@ -64,8 +70,31 @@ struct QuickAddView: View {
     }
 
     var body: some View {
+        Group {
+            switch creating {
+            case .category:
+                CategorySheet(fixedIncome: income, close: { creating = nil }, onSave: { categoryID = $0.objectID })
+            case .account:
+                NewAccountSheet(close: { creating = nil }, onAdd: { accountKey = $0.key })
+            case nil:
+                form
+            }
+        }
+    }
+
+    /// The first six categories, with the chosen one always among them.
+    private func chips(_ all: [Category]) -> [Category] {
+        var chips = Array(all.prefix(6))
+        if let chosen = all.first(where: { $0.objectID == categoryID }), !chips.contains(chosen), !chips.isEmpty {
+            chips[chips.count - 1] = chosen
+        }
+        return chips
+    }
+
+    private var form: some View {
         let _ = model.revision
-        let categories = Array(data.getAllCategories(income: income).prefix(6))
+        let all = data.getAllCategories(income: income)
+        let categories = chips(all)
         let today = model.transactions(in: Calendar.current.dateInterval(of: .day, for: .now) ?? DateInterval())
         let currency = currency
 
@@ -100,8 +129,11 @@ struct QuickAddView: View {
                     note = "Poke bowl"
                     categoryID = categories.first?.objectID
                 }
+            // Every category, not just the chips.
+            MenuField(options: PickOrCreate.options(all, none: String(localized: "No Category")),
+                      selection: PickOrCreate.binding($categoryID) { creating = .category })
             HStack(spacing: 8) {
-                MenuField(options: model.everydayChoices.map { ($0.key, $0.name) }, selection: $accountKey)
+                MenuField(options: PickOrCreate.options(model.everydayChoices), selection: PickOrCreate.binding($accountKey) { creating = .account })
                     .frame(width: 110)
                 BoxedTextField(placeholder: "Note", text: $note, onSubmit: add)
             }

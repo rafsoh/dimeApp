@@ -21,15 +21,11 @@ final class CurrencyUITests: XCTestCase {
 
     override func tearDown() { app.terminate() }
 
-    private func text(_ identifier: String) -> String {
-        let element = app.staticTexts[identifier]
-        return (element.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? element.label
-    }
-
     private func expectCurrency(_ name: String, line: UInt = #line) {
+        let currency = app.buttons["currency"].firstMatch
         let deadline = Date().addingTimeInterval(3)
-        while !text("currencyName").hasPrefix(name) && Date() < deadline { usleep(100_000) }
-        XCTAssertTrue(text("currencyName").hasPrefix(name), "Shows \(text("currencyName")), not \(name)", line: line)
+        while !currency.label.hasSuffix(name) && Date() < deadline { usleep(100_000) }
+        XCTAssertTrue(currency.label.hasSuffix(name), "Shows \(currency.label), not \(name)", line: line)
     }
 
     private func closeEditor(saving: Bool) {

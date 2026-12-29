@@ -76,7 +76,7 @@ struct PlanPage: View {
             DispatchQueue.main.async { tableFocused = true }
         }
         .sheet(item: $newGoal) { request in
-            NewGoalSheet(isDebt: request.isDebt).environmentObject(data).environmentObject(model)
+            SavingsSheet(isDebt: request.isDebt).environmentObject(data).environmentObject(model)
         }
         .sheet(item: $budgetSheet) { request in
             BudgetSheet(request: request).environmentObject(data).environmentObject(model)
@@ -820,97 +820,4 @@ struct LinkText: View {
 struct NewGoalRequest: Identifiable {
     let id = UUID()
     let isDebt: Bool
-}
-
-/// A new goal (save up to an amount, or an amount every month) or debt (what's owed, the rate, the monthly payment).
-struct NewGoalSheet: View {
-    @EnvironmentObject private var data: DataController
-    @EnvironmentObject private var model: MacModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var isDebt: Bool
-    @State private var name = ""
-    @State private var symbol: String
-    @State private var amount = ""
-    @State private var monthly = false
-    @State private var rate = ""
-    @State private var payment = ""
-
-    init(isDebt: Bool = false) {
-        _isDebt = State(initialValue: isDebt)
-        _symbol = State(initialValue: isDebt ? "creditcard" : "target")
-    }
-
-    private static let goalSymbols = ["target", "airplane", "house", "car", "gift", "graduationcap", "heart", "umbrella"]
-    private static let debtSymbols = ["creditcard", "car", "house", "graduationcap", "building.columns", "banknote"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Spacer()
-                Segmented(options: [(false, "Goal"), (true, "Debt")], selection: $isDebt)
-                Spacer()
-            }
-            row("Name") { BoxedTextField(placeholder: isDebt ? "Car loan" : "Japan trip", text: $name) }
-            row("Icon") {
-                HStack(spacing: 6) {
-                    ForEach(isDebt ? Self.debtSymbols : Self.goalSymbols, id: \.self) { item in
-                        Button { symbol = item } label: {
-                            DimeIcon(item, size: 15)
-                                .foregroundStyle(symbol == item ? DM.inkReversed : DM.secondary)
-                                .frame(width: 30, height: 28)
-                                .background(symbol == item ? DM.ink : DM.track, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(item)
-                    }
-                }
-            }
-            if isDebt {
-                row("Owed") { BoxedTextField(placeholder: "0", text: $amount).sanitizingAmount($amount) }
-                row("Interest") { BoxedTextField(placeholder: "% a year, optional", text: $rate).sanitizingAmount($rate) }
-                row("Payment") { BoxedTextField(placeholder: "A month, optional", text: $payment).sanitizingAmount($payment) }
-            } else {
-                row("Target") { BoxedTextField(placeholder: "0", text: $amount).sanitizingAmount($amount) }
-                row("") {
-                    Toggle("Save this much every month", isOn: $monthly).toggleStyle(.checkbox).tint(DM.ink)
-                }
-            }
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(isDebt ? "Add Debt" : "Add Goal", action: add)
-                    .buttonStyle(PrimaryButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || number(amount) <= 0)
-            }
-            .padding(.top, 6)
-        }
-        .padding(20)
-        .frame(width: 420)
-        .onChange(of: isDebt) { symbol = isDebt ? "creditcard" : "target" }
-    }
-
-    private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(spacing: 12) {
-            Text(label).font(.system(size: 13)).foregroundStyle(DM.secondary).frame(width: 64, alignment: .trailing)
-            content()
-        }
-    }
-
-    private func number(_ text: String) -> Double {
-        AmountInput.parse(text) ?? 0
-    }
-
-    private func add() {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        let account: Account
-        if isDebt {
-            account = data.addDebt(named: trimmed, symbol: symbol, owed: number(amount), yearlyRate: number(rate), payment: number(payment))
-        } else {
-            account = data.addGoal(named: trimmed, symbol: symbol, target: number(amount), repeatsMonthly: monthly, deadline: nil, alreadySaved: 0)
-        }
-        MacCurrency.stamp(account, with: model.mainCurrency)
-        data.save()
-        dismiss()
-    }
 }

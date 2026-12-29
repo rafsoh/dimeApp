@@ -371,6 +371,52 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(unrelated.account, other)
     }
 
+    // Deleting the contents undoes what they did to every other account, and changes nothing else.
+    func testDeletingAnAccountsContentsLeavesTheOtherBalancesRight() throws {
+        let source = makeAccount("Source")
+        let other = makeAccount("Other")
+        let bystander = makeAccount("Bystander")
+        source.startingBalance = 500
+        other.startingBalance = 200
+        bystander.startingBalance = 70
+        add(12, account: source)
+        add(90, income: true, account: source)
+        add(15, account: other)
+        add(8, account: bystander)
+        transfer(30, from: .account(other), to: .account(source))
+        transfer(20, from: .account(source), to: .account(other))
+        try context.save()
+        func balance(_ account: Account) -> Double { account.balance(using: dataController.currencyConverter).value }
+        XCTAssertEqual(balance(source), 588, accuracy: 0.001)
+        XCTAssertEqual(balance(other), 175, accuracy: 0.001)
+        XCTAssertEqual(balance(bystander), 62, accuracy: 0.001)
+
+        dataController.deleteAccount(source, fate: .delete)
+
+        // 200 less its own 15: both transfers are gone from this side too.
+        XCTAssertEqual(balance(other), 185, accuracy: 0.001)
+        XCTAssertEqual(balance(bystander), 62, accuracy: 0.001)
+    }
+
+    func testMovingADeletedAccountsContentsLeavesTheOtherBalancesRight() throws {
+        let source = makeAccount("Source")
+        let destination = makeAccount("Destination")
+        let bystander = makeAccount("Bystander")
+        destination.startingBalance = 200
+        add(12, account: source)
+        add(90, income: true, account: source)
+        transfer(30, from: .account(destination), to: .account(source))
+        transfer(20, from: .account(source), to: .account(bystander))
+        try context.save()
+        func balance(_ account: Account) -> Double { account.balance(using: dataController.currencyConverter).value }
+
+        dataController.deleteAccount(source, fate: .move(to: .account(destination)))
+
+        // It takes on the 12 and the 90, gets its own 30 back, and is now where the 20 came from.
+        XCTAssertEqual(balance(destination), 258, accuracy: 0.001)
+        XCTAssertEqual(balance(bystander), 20, accuracy: 0.001)
+    }
+
     func testDeletingAnAccountNeverCountsAsABulkDeletion() throws {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let previous = defaults?.object(forKey: DataController.lastBulkDeletionKey)

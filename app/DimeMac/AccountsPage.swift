@@ -19,6 +19,8 @@ struct AccountsPage: View {
     @State private var cursor: String?
     @State private var newAnchor: NSView?
     @State private var memo = Memo<Int, AccountsContent>()
+    @State private var deleting: Account?
+    @State private var moving: MoneyMove?
     @FocusState private var tableFocused: Bool
 
     /// The open row, which is also the one the sidebar shows as selected. Empty for none.
@@ -85,10 +87,20 @@ struct AccountsPage: View {
         .onAppear { DispatchQueue.main.async { tableFocused = true } }
         .sheet(isPresented: $showsNewAccount) { NewAccountSheet().environmentObject(data).environmentObject(model) }
         .sheet(item: $newGoal) { request in
-            NewGoalSheet(isDebt: request.isDebt).environmentObject(data).environmentObject(model)
+            SavingsSheet(isDebt: request.isDebt).environmentObject(data).environmentObject(model)
         }
         .sheet(item: $editing) { choice in
-            EditAccountSheet(choice: choice).environmentObject(data).environmentObject(model)
+            if case let .account(account) = choice, account.isGoal || account.isDebt {
+                SavingsSheet(editing: account).environmentObject(data).environmentObject(model)
+            } else {
+                EditAccountSheet(choice: choice).environmentObject(data).environmentObject(model)
+            }
+        }
+        .sheet(item: $deleting) { account in
+            DeleteAccountSheet(account: account).environmentObject(data).environmentObject(model)
+        }
+        .sheet(item: $moving) { move in
+            SavingsMoneySheet(account: move.account, action: move.action).environmentObject(data).environmentObject(model)
         }
         .sheet(item: $adjusting) { choice in
             AdjustBalanceSheet(choice: choice, balance: content.summary.balances[choice.key]?.value ?? 0)
@@ -146,13 +158,19 @@ struct AccountsPage: View {
                                     toggle(line.id)
                                 },
                                 onEdit: { editing = line.choice },
-                                onAdjust: line.kind == .everyday ? { adjusting = line.choice } : nil)
+                                onAdjust: line.kind == .everyday ? { adjusting = line.choice } : nil,
+                                onMove: { action in if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } })
                     .id(line.id)
                     .contextMenu {
-                        Button("Edit Account…") { editing = line.choice }
+                        ForEach(line.actions) { action in
+                            Button("\(action.title)…") { if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } }
+                        }
                         if line.kind == .everyday { Button("Adjust Balance…") { adjusting = line.choice } }
-                        Divider()
                         Button("Show in Log") { model.showInLog(account: line.id) }
+                        Divider()
+                        Button("Edit…") { editing = line.choice }
+                        // Main can't be deleted.
+                        if let account = line.choice.account { Button("Delete…", role: .destructive) { deleting = account } }
                     }
             }
         }
@@ -204,6 +222,22 @@ struct AccountLine: Identifiable {
     let months: [Bucket]
 
     var id: String { choice.key }
+
+    /// How money goes in and out of a goal or debt.
+    var actions: [SavingsAction] {
+        switch kind {
+        case .goal: return [.addMoney, .takeOut]
+        case .debt: return [.pay, .charge]
+        default: return []
+        }
+    }
+}
+
+/// Money about to be moved into or out of a goal or debt.
+struct MoneyMove: Identifiable {
+    let id = UUID()
+    let account: Account
+    let action: SavingsAction
 }
 
 /// Everything Accounts shows, worked out once and kept until the data changes.
@@ -300,6 +334,7 @@ private struct AccountTableRow: View {
     let onToggle: () -> Void
     let onEdit: () -> Void
     let onAdjust: (() -> Void)?
+    let onMove: (SavingsAction) -> Void
 
     @EnvironmentObject private var model: MacModel
     @State private var isHovered = false
@@ -324,11 +359,15 @@ private struct AccountTableRow: View {
             .onHover { isHovered = $0 }
             .animation(DMMotion.hover, value: isHovered)
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("savings-\(line.choice.name)")
             .accessibilityHint(isOpen ? "Closes it" : "Shows its last six months")
 
             if isOpen {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 6) {
+                        ForEach(line.actions) { action in
+                            Button("\(action.title)…") { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+                        }
                         Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
                         Button("Edit…", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
                         if let onAdjust {
@@ -371,6 +410,10 @@ private struct AccountTableRow: View {
 }
 
 struct NewAccountSheet: View {
+    /// Closes it where it isn't a sheet, as in the menu bar.
+    var close: (() -> Void)?
+    /// Called with the new account instead of selecting it on the Accounts page, such as by the transaction editor.
+    var onAdd: ((Account) -> Void)?
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
@@ -380,18 +423,19 @@ struct NewAccountSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("New Account").font(.system(size: 15, weight: .semibold))
             BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
-            if data.accountNameCheck(name) == .duplicateName {
-                Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
-            }
+            // Its line is always kept, so the sheet doesn't jump when it appears.
+            Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
+                .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
+                .accessibilityHidden(data.accountNameCheck(name) != .duplicateName)
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button("Cancel", action: finish).buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Add Account") {
                     let account = data.addAccount(named: name.trimmingCharacters(in: .whitespaces))
                     MacCurrency.stamp(account, with: model.mainCurrency)
                     data.save()
-                    model.selectedAccountKey = account.key
-                    dismiss()
+                    if let onAdd { onAdd(account) } else { model.selectedAccountKey = account.key }
+                    finish()
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
@@ -400,6 +444,11 @@ struct NewAccountSheet: View {
         }
         .padding(20)
         .frame(width: 360)
+        .background(DM.background)
+    }
+
+    private func finish() {
+        if let close { close() } else { dismiss() }
     }
 }
 

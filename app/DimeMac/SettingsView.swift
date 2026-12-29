@@ -20,15 +20,22 @@ struct OpenSettingsButton: View {
     var body: some View {
         Button("Settings…") { openWindow(id: SettingsView.windowID) }
             .keyboardShortcut(",", modifiers: .command)
+        Button("Manage Categories…") {
+            UserDefaults.standard.set(SettingsView.categoriesTab, forKey: SettingsView.tabKey)
+            openWindow(id: SettingsView.windowID)
+        }
     }
 }
 
 struct SettingsView: View {
     static let windowID = "settings"
-    @State private var tab = 0
+    /// Kept in defaults, so "Manage Categories…" can open its tab and Settings reopens where it was.
+    static let tabKey = "macSettingsTab"
+    static let categoriesTab = 1
+    @AppStorage(SettingsView.tabKey) private var tab = 0
 
     private let tabs: [(String, String)] = [
-        ("General", "gearshape"), ("Appearance", "paintpalette"), ("iCloud", "icloud"), ("Reminders", "bell"), ("Data", "externaldrive"),
+        ("General", "gearshape"), ("Categories", "tag"), ("Appearance", "paintpalette"), ("iCloud", "icloud"), ("Reminders", "bell"), ("Data", "externaldrive"),
     ]
 
     var body: some View {
@@ -63,16 +70,17 @@ struct SettingsView: View {
 
             Group {
                 switch tab {
-                case 0: GeneralSettings()
-                case 1: AppearanceSettings()
-                case 2: ICloudSettings()
-                case 3: ReminderSettings()
+                case 0: ScrollView { GeneralSettings() }
+                case Self.categoriesTab: CategoriesSettings()
+                case 2: AppearanceSettings()
+                case 3: ICloudSettings()
+                case 4: ReminderSettings()
                 default: DataSettings()
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(width: 672, height: 520)
+        .frame(width: 760, height: 520)
         .ignoresSafeArea(.container, edges: .top)
         // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
         .background(DM.background.ignoresSafeArea())
@@ -199,6 +207,7 @@ struct GeneralSettings: View {
                     .labelsHidden()
                 }
             }
+            AppLockRows()
         }
         .confirmationDialog(Text("Change your primary currency?"),
                             isPresented: Binding(get: { proposedCurrency != nil }, set: { if !$0 { proposedCurrency = nil } }),
@@ -373,15 +382,19 @@ struct DataSettings: View {
     @State private var exportMessage = ""
 
     var body: some View {
-        SettingsPage {
-            SettingsGroup(title: "Export") {
-                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
-                    Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
+        // Backups can make this taller than the window.
+        ScrollView {
+            SettingsPage {
+                SettingsGroup(title: "Export") {
+                    SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
+                        Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
+                    }
                 }
-            }
-            SettingsGroup(title: "Erase") {
-                SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
-                    Button("Erase…") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                BackupRows()
+                SettingsGroup(title: "Erase") {
+                    SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
+                        Button("Erase…") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                    }
                 }
             }
         }

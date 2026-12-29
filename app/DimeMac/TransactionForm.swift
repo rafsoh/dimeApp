@@ -76,6 +76,17 @@ final class TransactionForm: ObservableObject {
     /// Drops every change, for Esc on a row edited in place.
     func discard() { draft = original }
 
+    /// After adding one, an empty form for the next, with the same kind and accounts.
+    func startAnother() {
+        var next = original
+        next.kind = draft.kind
+        next.accountKey = draft.accountKey
+        next.toAccountKey = draft.toAccountKey
+        next.date = .now
+        original = next
+        draft = next
+    }
+
     var hasChanges: Bool { draft != original }
 
     // MARK: What's shown

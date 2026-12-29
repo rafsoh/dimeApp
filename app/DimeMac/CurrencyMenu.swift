@@ -15,17 +15,32 @@ struct CurrencySymbolButton: View {
     let suggested: [String]
     var size: CGFloat = 34
     var colour: Color = DM.ink
+    /// "USD" with a chevron, as a control of its own, rather than the symbol beside an amount.
+    var showsCode = false
     @State private var showsList = false
     @State private var isHovering = false
+    @DMMetric private var codeHeight = DM.controlHeight
 
     var body: some View {
         Button { showsList = true } label: {
-            Text(MoneyText.symbol(for: code))
-                .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(colour)
-                .padding(.horizontal, 4)
-                .background((isHovering || showsList) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                .contentShape(Rectangle())
+            Group {
+                if showsCode {
+                    HStack(spacing: 6) {
+                        Text(verbatim: code).dmText(.body, .medium)
+                        DimeIcon("chevron.down", size: 12)
+                    }
+                    .foregroundStyle(isHovering || showsList ? DM.ink : DM.secondary)
+                    .padding(.horizontal, 8)
+                    .frame(height: codeHeight)
+                } else {
+                    Text(MoneyText.symbol(for: code))
+                        .font(.system(size: size, weight: .semibold))
+                        .foregroundStyle(colour)
+                        .padding(.horizontal, 4)
+                }
+            }
+            .background((isHovering || showsList) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
