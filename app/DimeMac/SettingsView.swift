@@ -22,12 +22,8 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // The window's own title is hidden: this one sits centred on the traffic lights' line, with no
-            // hairline under it, as in the design.
-            Text(tabs[tab].0)
-                .font(.system(size: 13.5, weight: .semibold))
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
+            // No title bar, title or hairline: the tab switcher sits at the very top, beside the window buttons, on
+            // one plain background. The window keeps its title (the current tab) for VoiceOver and the Window menu.
             HStack(spacing: 4) {
                 ForEach(tabs.indices, id: \.self) { index in
                     let isOn = tab == index
@@ -47,6 +43,7 @@ struct SettingsView: View {
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
+            .padding(.top, 10)
             .padding(.bottom, 8)
 
             Group {
@@ -60,7 +57,7 @@ struct SettingsView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(width: 672, height: 552)
+        .frame(width: 672, height: 520)
         .background(DM.background)
         .ignoresSafeArea(.container, edges: .top)
         .navigationTitle(tabs[tab].0)
