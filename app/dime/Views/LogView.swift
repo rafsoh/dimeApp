@@ -1185,7 +1185,7 @@ struct FilteredSearchView: View {
     /// The categories of every group whose name contains `query`.
     private static func groupMembers(matching query: String) -> [Category] {
         let context = DataController.shared.container.viewContext
-        let request = CategoryGroup.fetchRequest()
+        let request = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
         request.predicate = NSPredicate(format: "name CONTAINS[cd] %@", query)
         guard let groups = try? context.fetch(request), !groups.isEmpty else { return [] }
         return [false, true].flatMap { income -> [Category] in

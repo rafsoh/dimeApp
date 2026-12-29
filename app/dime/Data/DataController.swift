@@ -2354,7 +2354,7 @@ class DataController: ObservableObject {
         }
 
         // Group budgets move on to the current period the same way. Only the budget's own dates are written.
-        let groupBudgets = (try? container.viewContext.fetch(GroupBudget.fetchRequest())) ?? []
+        let groupBudgets = (try? container.viewContext.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget"))) ?? []
         groupBudgets.forEach { budget in
             while budget.endDate <= Date.now, budget.endDate > budget.wrappedDate {
                 budget.startDate = budget.endDate

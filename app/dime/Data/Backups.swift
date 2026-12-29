@@ -254,7 +254,7 @@ struct BackupStore {
     // Call on the context's queue.
     @discardableResult
     func write(from context: NSManagedObjectContext, at date: Date = .now, mainCurrency: String? = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: "currency")) throws -> BackupSummary {
-        let categories: [Category] = try context.fetch(Category.fetchRequest())
+        let categories: [Category] = try context.fetch(NSFetchRequest<Category>(entityName: "Category"))
         let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         transactionRequest.relationshipKeyPathsForPrefetching = ["category"]
         let transactions = try context.fetch(transactionRequest)
@@ -262,7 +262,7 @@ struct BackupStore {
         let mainBudgets: [MainBudget] = try context.fetch(MainBudget.fetchRequest())
         let templates: [TemplateTransaction] = try context.fetch(TemplateTransaction.fetchRequest())
         let accounts: [Account] = try context.fetch(Account.fetchRequest())
-        let groups: [CategoryGroup] = try context.fetch(CategoryGroup.fetchRequest())
+        let groups: [CategoryGroup] = try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))
         let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
 
         var file = BackupFile(
@@ -568,12 +568,12 @@ struct BackupStore {
     /// already lists stays in that group: the restored group only gets the rest, and isn't made if nothing's left.
     private func restoreGroups(_ records: [GroupRecord], categoriesByRef: [String: Category], restoredScope: (String?) -> String?, into context: NSManagedObjectContext, result: inout RestoreResult) throws {
         guard !records.isEmpty else { return }
-        let existing: [CategoryGroup] = try context.fetch(CategoryGroup.fetchRequest())
+        let existing: [CategoryGroup] = try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))
         var groupIDs = Set(existing.compactMap(\.id))
         var claimed = Set(existing.filter { !$0.isDeleted }.flatMap { CategoryGroups.parse($0.memberIDs) })
-        let categories: [Category] = try context.fetch(Category.fetchRequest())
+        let categories: [Category] = try context.fetch(NSFetchRequest<Category>(entityName: "Category"))
         let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
-        let existingGroupBudgetIDs = Set(try context.fetch(GroupBudget.fetchRequest()).compactMap(\.id))
+        let existingGroupBudgetIDs = Set(try context.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget")).compactMap(\.id))
 
         for record in records {
             if let id = record.id, groupIDs.contains(id) {

@@ -29,7 +29,7 @@ extension DataController {
     /// Group budgets whose group can be seen: a hidden group's budget shows nowhere.
     func visibleGroupBudgets(in context: NSManagedObjectContext? = nil) -> [(budget: GroupBudget, group: CategoryGroup, members: [Category])] {
         let context = context ?? container.viewContext
-        let budgets = (try? context.fetch(GroupBudget.fetchRequest())) ?? []
+        let budgets = (try? context.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget"))) ?? []
         guard !budgets.isEmpty else { return [] }
         let resolved = CategoryGroups.resolve(in: context, income: false)
         return budgets.compactMap { budget in

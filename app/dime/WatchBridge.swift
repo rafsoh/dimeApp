@@ -326,7 +326,7 @@ extension DataController {
             request.shouldRefreshRefetchedObjects = true
             let fetched = try context.fetch(request)
             // Ungrouped categories first, then each group's, as the phone's picker lists them.
-            let resolved = CategoryGroups.resolve(groups: try context.fetch(CategoryGroup.fetchRequest()), categories: fetched, income: income)
+            let resolved = CategoryGroups.resolve(groups: try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")), categories: fetched, income: income)
             var ordered: [(Category, String?)] = resolved.rows.compactMap { row in
                 if case let .category(category) = row { return (category, nil) }
                 return nil

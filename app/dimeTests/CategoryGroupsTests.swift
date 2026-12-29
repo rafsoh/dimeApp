@@ -89,7 +89,7 @@ final class CategoryGroupsTests: XCTestCase {
 
         XCTAssertEqual(names(resolved()), ["[Food & drink: Food,Groceries,Coffee]", "Transport", "Shopping"])
         // Older versions sort by Category.order alone: they see the members together.
-        let flat = try context.fetch(Category.fetchRequest()).sorted { $0.order < $1.order }.map(\.wrappedName)
+        let flat = try context.fetch(NSFetchRequest<Category>(entityName: "Category")).sorted { $0.order < $1.order }.map(\.wrappedName)
         XCTAssertEqual(flat, ["Food", "Groceries", "Coffee", "Transport", "Shopping"])
     }
 
@@ -325,8 +325,8 @@ final class CategoryGroupsTests: XCTestCase {
         try context.save()
 
         XCTAssertEqual(try snapshot(), before)
-        XCTAssertEqual(try context.count(for: CategoryGroup.fetchRequest()), 0)
-        XCTAssertEqual(try context.count(for: GroupBudget.fetchRequest()), 0)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")), 0)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<GroupBudget>(entityName: "GroupBudget")), 0)
     }
 
     func testUngroupKeepsCategoriesWhereTheGroupWas() throws {
@@ -364,7 +364,7 @@ final class CategoryGroupsTests: XCTestCase {
         rows.append(group)
         editor.reorder(rows)
         XCTAssertEqual(names(resolved()), ["Transport", "Coffee", "Shopping", "[One: Food,Groceries]"])
-        let flat = try context.fetch(Category.fetchRequest()).sorted { $0.order < $1.order }.map(\.wrappedName)
+        let flat = try context.fetch(NSFetchRequest<Category>(entityName: "Category")).sorted { $0.order < $1.order }.map(\.wrappedName)
         XCTAssertEqual(flat, ["Transport", "Coffee", "Shopping", "Food", "Groceries"])
     }
 
@@ -386,7 +386,7 @@ final class CategoryGroupsTests: XCTestCase {
         try context.save()
 
         let members = resolved().members(of: group)
-        let request = Transaction.fetchRequest()
+        let request = NSFetchRequest<Transaction>(entityName: "Transaction")
         request.predicate = CategoryGroups.transactionPredicate(members: members)
         let groupTotal = try context.fetch(request).reduce(0) { $0 + $1.amount }
         XCTAssertEqual(groupTotal, 10 + 2.5 + 4.35 + 54.9, accuracy: 1e-9)
@@ -394,7 +394,7 @@ final class CategoryGroupsTests: XCTestCase {
         // Top-level rows add up to every categorised transaction, each once.
         var topLevel = 0.0
         for row in resolved().rows {
-            let request = Transaction.fetchRequest()
+            let request = NSFetchRequest<Transaction>(entityName: "Transaction")
             switch row {
             case let .group(_, members): request.predicate = CategoryGroups.transactionPredicate(members: members)
             case let .category(category): request.predicate = NSPredicate(format: "category == %@", category)
@@ -406,7 +406,7 @@ final class CategoryGroupsTests: XCTestCase {
 
     func testAnEmptyMemberListMatchesNothingNotEverything() throws {
         transaction(category("Food", order: 0), 10)
-        let request = Transaction.fetchRequest()
+        let request = NSFetchRequest<Transaction>(entityName: "Transaction")
         request.predicate = CategoryGroups.transactionPredicate(members: [])
         XCTAssertEqual(try context.count(for: request), 0)
     }
@@ -423,7 +423,7 @@ final class CategoryGroupsTests: XCTestCase {
         try context.save()
 
         let members = resolved().members(of: group)
-        let request = Transaction.fetchRequest()
+        let request = NSFetchRequest<Transaction>(entityName: "Transaction")
         request.predicate = budgetPredicate(from: start.addingTimeInterval(-86_400 * 30), to: Date.distantFuture, scope: .members(members))
         let amounts = try context.fetch(request).map(\.amount).sorted()
         XCTAssertEqual(amounts, [4, 10])

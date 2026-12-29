@@ -141,8 +141,8 @@ enum CategoryGroups {
 
     /// Fetches and resolves in one go, for code that has no fetch requests of its own.
     static func resolve(in context: NSManagedObjectContext, income: Bool? = nil) -> Resolved {
-        let groupRequest = CategoryGroup.fetchRequest()
-        let categoryRequest = Category.fetchRequest()
+        let groupRequest = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
+        let categoryRequest = NSFetchRequest<Category>(entityName: "Category")
         if let income {
             groupRequest.predicate = NSPredicate(format: "income == %@", NSNumber(value: income))
             categoryRequest.predicate = NSPredicate(format: "income == %@", NSNumber(value: income))
@@ -226,7 +226,7 @@ enum CategoryGroups {
 
     /// Every category id any group lists, live or not. Deletes the app makes by itself skip these.
     static func listedCategoryIDs(in context: NSManagedObjectContext) -> Set<UUID> {
-        let groups = (try? context.fetch(CategoryGroup.fetchRequest())) ?? []
+        let groups = (try? context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))) ?? []
         return Set(groups.flatMap { parse($0.memberIDs) })
     }
 

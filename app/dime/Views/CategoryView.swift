@@ -33,6 +33,8 @@ struct CategoryView: View {
     @State private var landedCount = 0
     /// The categories a new group is being named for.
     @State private var naming: NamingGroup?
+    @State private var removalWarning: GroupRemovalWarning?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct NamingGroup: Identifiable {
         let id = UUID()
@@ -56,8 +58,9 @@ struct CategoryView: View {
 
     private var content: some View {
         CategoryListView(income: $income, mode: mode, picking: $picking) { emoji, origin in
-            guard groupButtonFrame != .zero else { return }
-            let target = CGPoint(x: groupButtonFrame.minX + 34, y: groupButtonFrame.midY)
+            guard groupButtonFrame != .zero, !reduceMotion else { return }
+            // The Group button's contents are centred: its folder sits a little before the middle.
+            let target = CGPoint(x: groupButtonFrame.midX - 30, y: groupButtonFrame.midY)
             flights.append(EmojiFlight(emoji: emoji, from: origin, to: target))
         }
             .bottomBar {
@@ -88,7 +91,13 @@ struct CategoryView: View {
                 NewCategoryAlert(income: $income, bottomSpacers: true)
             }
         }
-        .diagnosedSheet("newGroup", item: $naming) { naming in
+        .groupRemovalWarning($removalWarning)
+        .diagnosedSheet("newGroup", item: $naming, onDismiss: {
+            // Closed without making the group: the ticked rows come back, still ticked.
+            if picking?.folding == true {
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { picking?.folding = false }
+            }
+        }) { naming in
             if #available(iOS 16.0, *) {
                 NewGroupSheet(categories: naming.categories, income: income, bottomSpacers: false, create: makeGroup)
                     .presentationDetents([.height(330)])
@@ -154,9 +163,17 @@ struct CategoryView: View {
         guard let current = picking else { return }
         let categories = pickedCategories(current)
         guard !categories.isEmpty else { return }
+        let target = current.target.flatMap { try? moc.existingObject(with: $0) as? CategoryGroup }
+        if let warning = GroupRemovalWarning.make(moving: categories, into: target, editor: CategoryGroupEditor(context: moc), proceed: { applyPicking(current, categories: categories) }) {
+            removalWarning = warning
+            return
+        }
+        applyPicking(current, categories: categories)
+    }
 
+    private func applyPicking(_ current: GroupPicking, categories: [Category]) {
         if let targetID = current.target {
-            guard let group = try? moc.existingObject(with: targetID) as? CategoryGroup, !group.isDeleted else {
+            guard let group = try? moc.existingObject(with: targetID) as? CategoryGroup, !group.isGone else {
                 picking = nil
                 return
             }
@@ -195,8 +212,8 @@ struct CategoryView: View {
                 announce(outcome)
             }
         } catch {
+            // The editor checks before it writes anything, so there's nothing to undo.
             GroupHaptics.refuse()
-            moc.rollback()
         }
     }
 
@@ -243,6 +260,7 @@ struct CategoryListView: View {
     @State private var toEdit: Category?
     @State private var toEditGroup: CategoryGroup?
     @State private var toUngroup: CategoryGroup?
+    @State private var removalWarning: GroupRemovalWarning?
     @State private var rowFrames: [NSManagedObjectID: CGRect] = [:]
 
     var sectionHeader: LocalizedStringKey {
@@ -257,6 +275,7 @@ struct CategoryListView: View {
     }
 
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
 
     private var resolved: CategoryGroups.Resolved {
         CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), income: income)
@@ -629,6 +648,7 @@ struct CategoryListView: View {
         } message: {
             Text("Its categories stay, with all their transactions and budgets. Only the group's own budget is removed.")
         }
+        .groupRemovalWarning($removalWarning)
         .onChange(of: showSuggestions) { newValue in
             if !newValue {
                 Toasts.shared.show(.done("Suggestions Hidden", systemImage: "eye.slash"))
@@ -666,13 +686,23 @@ struct CategoryListView: View {
             GroupHaptics.tick()
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { picking = current }
             if let frame = rowFrames[category.objectID] {
-                let leading = frame.minX + .settingsRowInset + 36 + 12
-                ticked(category.wrappedEmoji, CGPoint(x: leading, y: frame.midY))
+                // The emoji tile sits after the tick circle, at the row's leading edge.
+                let offset: CGFloat = 24 + 12 + 18
+                let x = layoutDirection == .rightToLeft ? frame.maxX - offset : frame.minX + offset
+                ticked(category.wrappedEmoji, CGPoint(x: x, y: frame.midY))
             }
         }
     }
 
     private func move(_ category: Category, to group: CategoryGroup) {
+        if let warning = GroupRemovalWarning.make(moving: [category], into: group, editor: editor, proceed: { applyMove(category, to: group) }) {
+            removalWarning = warning
+            return
+        }
+        applyMove(category, to: group)
+    }
+
+    private func applyMove(_ category: Category, to group: CategoryGroup) {
         do {
             let outcome = try editor.move(category, to: group)
             withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { dataController.save() }
@@ -683,7 +713,6 @@ struct CategoryListView: View {
                 Toasts.shared.show(.done(String(localized: "Moved to \(group.wrappedName)"), systemImage: "folder.fill"))
             }
         } catch {
-            moc.rollback()
             GroupHaptics.refuse()
         }
     }

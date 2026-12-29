@@ -59,7 +59,8 @@ struct GroupCollage: View {
                 VStack(spacing: 0) {
                     ForEach(rows.indices, id: \.self) { row in
                         HStack(spacing: 0) {
-                            ForEach(rows[row], id: \.self) { item in
+                            ForEach(rows[row].indices, id: \.self) { column in
+                                let item = rows[row][column]
                                 Group {
                                     if item.hasPrefix("+") {
                                         Text(verbatim: item)
@@ -77,9 +78,40 @@ struct GroupCollage: View {
             }
         }
         .frame(width: size, height: size)
-        .environment(\.layoutDirection, .leftToRight)
-        .flipsForRightToLeftLayoutDirection(true)
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Removing a group with a budget
+
+/// Shown before a move takes the last categories out of a group that has a budget, as the group goes with it.
+struct GroupRemovalWarning: Identifiable {
+    let id = UUID()
+    let groupName: String
+    let proceed: () -> Void
+
+    /// Nil when no group with a budget would go, so the move can go ahead.
+    static func make(moving categories: [Category], into target: CategoryGroup?, editor: CategoryGroupEditor, proceed: @escaping () -> Void) -> GroupRemovalWarning? {
+        let budgeted = editor.groupsEmptied(byMoving: categories, into: target).filter { $0.budget.map { !$0.isGone } ?? false }
+        guard let first = budgeted.first else { return nil }
+        return GroupRemovalWarning(groupName: first.wrappedName, proceed: proceed)
+    }
+}
+
+extension View {
+    /// Asks before a move removes a group and its budget.
+    func groupRemovalWarning(_ warning: Binding<GroupRemovalWarning?>) -> some View {
+        confirmationDialog(
+            warning.wrappedValue.map { Text("Remove \($0.groupName) and its budget?") } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { warning.wrappedValue != nil }, set: { if !$0 { warning.wrappedValue = nil } }),
+            titleVisibility: .visible,
+            presenting: warning.wrappedValue
+        ) { pending in
+            Button("Move and Remove", role: .destructive) { pending.proceed() }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are.")
+        }
     }
 }
 
@@ -159,10 +191,10 @@ private struct FlyingEmoji: View {
             .font(.system(size: 26))
             .fixedSize()
             .modifier(ArcEffect(progress: progress, from: flight.from, to: flight.to))
-            .opacity(progress > 0.97 ? 0 : 1)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { progress = 1 }
+                // Removed as it reaches the button, which bumps to take it.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { landed() }
             }
     }
@@ -219,6 +251,7 @@ struct GroupPickingBar: View {
     let bump: Int
     let cancel: () -> Void
     let confirm: () -> Void
+    @State private var swelling = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -239,8 +272,13 @@ struct GroupPickingBar: View {
                 HStack(spacing: 9) {
                     Image(systemName: "folder.fill")
                         .font(.app(.body, weight: .semibold))
-                        .scaleEffect(bump.isMultiple(of: 2) ? 1 : 1.25)
-                        .animation(.spring(response: 0.28, dampingFraction: 0.45), value: bump)
+                        .scaleEffect(swelling ? 1.25 : 1)
+                        .onChange(of: bump) { _ in
+                            withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) { swelling = true }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { swelling = false }
+                            }
+                        }
                     Group {
                         if changingGroup {
                             Text("Done")
@@ -387,6 +425,7 @@ struct GroupSheet: View {
     @State private var nameFocusRequest = 0
     @State private var nameFocused = false
     @State private var shake = 0
+    private let openingColour: String
 
     init(group: CategoryGroup, bottomSpacers: Bool, addCategories: @escaping () -> Void, ungroup: @escaping () -> Void) {
         self.group = group
@@ -397,18 +436,24 @@ struct GroupSheet: View {
         _categories = FetchRequest(sortDescriptors: [SortDescriptor(\.order)], predicate: type)
         _groups = FetchRequest(sortDescriptors: [], predicate: type)
         _name = State(initialValue: group.wrappedName)
-        _colour = State(initialValue: group.colour ?? Color.colorArray[0])
+        // A group with no colour of its own shows its first category's. Only a colour the person picks is saved.
+        let shown = group.wrappedColour(members: CategoryGroups.resolve(in: group.managedObjectContext ?? DataController.shared.container.viewContext, income: group.income).members(of: group))
+        _colour = State(initialValue: shown)
+        openingColour = shown
     }
 
-    private var members: [Category] {
-        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories)).members(of: group)
+    private var resolved: CategoryGroups.Resolved {
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories))
     }
 
     private var editor: CategoryGroupEditor { CategoryGroupEditor(context: moc) }
 
     var body: some View {
-        let members = members
+        let resolved = resolved
+        let members = resolved.members(of: group)
         let tint = group.income ? Color.IncomeGreen : Color(hex: colour)
+        // Deleted, or hidden because its categories went, on another device.
+        let gone = group.isGone || !resolved.isVisible(group)
 
         VStack(spacing: 0) {
             HStack {
@@ -482,14 +527,17 @@ struct GroupSheet: View {
                 .padding(.leading, 4)
                 .accessibilityAddTraits(.isHeader)
 
-            Group {
-                if #available(iOS 16.0, *) {
-                    GroupChipFlow(spacing: 8) { chips(members) }
-                } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) { chips(members) }
+            ScrollView(showsIndicators: false) {
+                Group {
+                    if #available(iOS 16.0, *) {
+                        GroupChipFlow(spacing: 8) { chips(members) }
+                    } else {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) { chips(members) }
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 4)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
@@ -497,6 +545,12 @@ struct GroupSheet: View {
         .frame(maxHeight: bottomSpacers ? 520 : .infinity, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .sheetBackground()
+        .onChange(of: gone) { isGone in
+            if isGone { dismiss() }
+        }
+        .onAppear {
+            if gone { dismiss() }
+        }
         .onDisappear {
             // A name or colour typed but not confirmed with the check is kept, as the person left it.
             saveNameAndColour()
@@ -505,7 +559,7 @@ struct GroupSheet: View {
 
     @ViewBuilder private func chips(_ members: [Category]) -> some View {
         ForEach(members, id: \.objectID) { category in
-            MemberChip(category: category) { remove(category, members: members) }
+            MemberChip(category: category, isLast: members.count == 1) { remove(category, members: members) }
         }
 
         Button(action: addCategories) {
@@ -537,10 +591,10 @@ struct GroupSheet: View {
     }
 
     private func saveNameAndColour() {
-        guard !group.isDeleted, group.managedObjectContext != nil else { return }
+        guard !group.isGone else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty { try? editor.rename(group, to: trimmed) }
-        if !group.income { editor.recolour(group, to: colour) }
+        if !trimmed.isEmpty, trimmed != group.name { try? editor.rename(group, to: trimmed) }
+        if !group.income, colour != openingColour { editor.recolour(group, to: colour) }
         if moc.hasChanges { DataController.shared.save() }
     }
 
@@ -559,6 +613,8 @@ struct GroupSheet: View {
 
 private struct MemberChip: View {
     let category: Category
+    /// The group's only category: its × is dimmed, as a group can't be left empty.
+    let isLast: Bool
     let remove: () -> Void
 
     var body: some View {
@@ -570,21 +626,23 @@ private struct MemberChip: View {
                 .lineLimit(1)
             Button(action: remove) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.app(.caption2, weight: .bold))
                     .foregroundColor(Color.SubtitleText)
-                    .frame(width: 22, height: 22)
-                    .contentShape(Circle())
+                    .opacity(isLast ? 0.4 : 1)
+                    .frame(width: 30, height: 38)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Remove \(category.wrappedName)"))
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.leading, 11)
-        .padding(.trailing, 6)
+        .padding(.trailing, 2)
         .frame(height: 38)
         .glassField(in: Capsule(), isFocused: false)
-        .accessibilityElement(children: .combine)
-        .accessibilityAction(named: Text("Remove from group"), remove)
+        // One element: its name, with Remove as an action, so activating the chip doesn't remove it.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(category.wrappedName))
+        .accessibilityAction(named: Text("Remove from Group"), remove)
     }
 }
 

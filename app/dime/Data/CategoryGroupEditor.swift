@@ -126,9 +126,35 @@ struct CategoryGroupEditor {
     // MARK: - Ungroup and delete
 
     /// Removes the group and its own budget. Its categories, their transactions and budgets stay as they are.
+    /// A hidden group that also lists them (one made on another device at the same time, that lost them in sync)
+    /// lets them go too, so it doesn't come back holding them.
     func ungroup(_ group: CategoryGroup) {
         guard !group.isDeleted, group.managedObjectContext != nil else { return }
+        let resolved = CategoryGroups.resolve(in: context, income: group.income)
+        let leaving = Set(resolved.members(of: group).compactMap(\.id))
         context.delete(group)
+        guard !leaving.isEmpty else { return }
+        for other in allGroups() where other != group && !other.isDeleted && other.income == group.income {
+            let ids = CategoryGroups.parse(other.memberIDs)
+            guard ids.contains(where: leaving.contains) else { continue }
+            let kept = ids.filter { !leaving.contains($0) }
+            if kept.isEmpty, !resolved.isVisible(other) {
+                context.delete(other)
+            } else {
+                setIDs(kept, of: other)
+            }
+        }
+    }
+
+    /// The groups that moving `categories` into `target` (or a new group, if nil) would leave empty, and so remove,
+    /// with their budgets. Ask before going ahead when one has a budget.
+    func groupsEmptied(byMoving categories: [Category], into target: CategoryGroup?) -> [CategoryGroup] {
+        guard let income = categories.first?.income else { return [] }
+        let resolved = CategoryGroups.resolve(in: context, income: income)
+        let moving = Set(categories.map(\.objectID))
+        return resolved.groups.filter { group in
+            group != target && resolved.isVisible(group) && resolved.members(of: group).allSatisfy { moving.contains($0.objectID) }
+        }
     }
 
     /// Called by the person's own delete of a category, before it's deleted. Takes the category out of its group and
@@ -183,7 +209,7 @@ struct CategoryGroupEditor {
     }
 
     private func allGroups() -> [CategoryGroup] {
-        (try? context.fetch(CategoryGroup.fetchRequest())) ?? []
+        (try? context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))) ?? []
     }
 
     private func setIDs(_ ids: [UUID], of group: CategoryGroup) {
