@@ -302,6 +302,7 @@ struct DimeSwitchStyle: ToggleStyle {
             .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                 Circle()
                     .fill(configuration.isOn ? DM.inkReversed : Color.white)
+                    .frame(width: 14, height: 14)
                     .shadow(color: .black.opacity(0.2), radius: 1, y: 0.5)
                     .padding(2)
             }

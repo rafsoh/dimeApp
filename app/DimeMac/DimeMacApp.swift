@@ -75,6 +75,23 @@ struct DimeMacApp: App {
                 Button("New Income") { model.editor = EditorRequest(income: true) }.keyboardShortcut("n", modifiers: [.command, .shift])
                 Button("New Transfer") { model.editor = EditorRequest(transfer: true) }.keyboardShortcut("t", modifiers: [.command, .shift])
             }
+            CommandGroup(after: .pasteboard) {
+                Divider()
+                Button("Duplicate") {
+                    if let transaction = model.selectedTransaction, !transaction.isTransfer {
+                        model.duplicate(transaction, undoManager: NSApp.keyWindow?.undoManager)
+                    }
+                }
+                .keyboardShortcut("d", modifiers: .command)
+                .disabled(model.selection == nil)
+                Button("Delete Transaction") {
+                    if let transaction = model.selectedTransaction {
+                        model.delete(transaction, undoManager: NSApp.keyWindow?.undoManager)
+                    }
+                }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(model.selection == nil)
+            }
             CommandGroup(after: .sidebar) {
                 Button(model.showsInspector ? "Hide Details" : "Show Details") { model.showsInspector.toggle() }
                     .keyboardShortcut("i", modifiers: [.command, .option])

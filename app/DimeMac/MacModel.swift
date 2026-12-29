@@ -354,10 +354,20 @@ final class MacModel: ObservableObject {
 
     // MARK: Changes
 
-    func duplicate(_ transaction: Transaction) {
-        _ = data.newTransaction(note: transaction.wrappedNote, category: transaction.category, income: transaction.income,
-                                amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
-                                date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
+    func duplicate(_ transaction: Transaction, undoManager: UndoManager? = nil) {
+        let copy = data.newTransaction(note: transaction.wrappedNote, category: transaction.category, income: transaction.income,
+                                       amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
+                                       date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
+        selection = copy.objectID
+        undoManager?.registerUndo(withTarget: self) { model in
+            model.delete(copy, undoManager: nil)
+        }
+        undoManager?.setActionName("Duplicate")
+    }
+
+    /// The Edit menu's Duplicate and Delete, for the selected transaction.
+    var selectedTransaction: Transaction? {
+        transaction(with: selection).flatMap { $0.isGone ? nil : $0 }
     }
 
     /// Deletes it (and a transfer's other leg and interest), with Undo in the Edit menu to bring them back.

@@ -1028,7 +1028,6 @@
 		5327D284287C697400F76ADF /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */,
 				5327D283287C697400F76ADF /* dime.app */,
 				C3103E2CDF4FD8EF87BBD91E /* WatchExpense.appex */,
 				6222839873FB562AB09D75A0 /* DimeWatch.app */,
@@ -1074,7 +1073,6 @@
 		5327D28C287C697C00F76ADF /* Preview Content */ = {
 			isa = PBXGroup;
 			children = (
-				A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */,
 				5327D28D287C697C00F76ADF /* Preview Assets.xcassets */,
 			);
 			path = "Preview Content";
@@ -1110,6 +1108,7 @@
 		5327D297287C69A900F76ADF /* Data */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */,
 				823A3BD58AB1C6E3436CF9FC /* Accounts.swift */,
 				620F7033456C64048A5F8C4C /* Goals.swift */,
 				53BC2A3F2A8B21920019E4A8 /* MainModel.xcdatamodeld */,
@@ -1320,6 +1319,7 @@
 		B8DB26B861DD0B3E954ADC57 /* dimeTests */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */,
 				64D591C139E5526C2F17E652 /* AccountsTests.swift */,
 				BE3D920CC4528BDE830475E4 /* GoalsTests.swift */,
 				726F48F68CFB577527C9FD9B /* StoreMigrationTests.swift */,
@@ -1380,8 +1380,6 @@
 		E977F2BD18576B76D4FAB753 /* WatchExpense */ = {
 			isa = PBXGroup;
 			children = (
-				A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */,
-				A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */,
 				3FBF854E6A71B730DA55AB0A /* WatchExpenseWidget.swift */,
 				C77769173E01A388D2526957 /* WidgetInfo.plist */,
 			);
@@ -1391,6 +1389,8 @@
 		871699D95E7BE675B253E559 /* DimeMac */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */,
+				A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */,
 				5452988A57435D9A1C35599D /* DimeMacApp.swift */,
 				20C86FC995582D10EBB594D0 /* StoreCheckView.swift */,
 				D1AC0FF1CE5A7E3B2C4D9E02 /* PrivacyInfo.xcprivacy */,

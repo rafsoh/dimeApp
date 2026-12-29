@@ -267,7 +267,7 @@ private struct LogRow: View {
     @ViewBuilder private var menu: some View {
         if !transaction.isTransfer {
             Button { model.editor = EditorRequest(editing: transaction.objectID) } label: { Label("Edit…", systemImage: "pencil") }
-            Button { model.duplicate(transaction) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+            Button { model.duplicate(transaction, undoManager: undoManager) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
                 .keyboardShortcut("d", modifiers: .command)
             Divider()
             Menu {
@@ -338,7 +338,7 @@ struct TransactionDetails: View {
                     if !transaction.isTransfer {
                         Button("Edit…") { model.editor = EditorRequest(editing: transaction.objectID) }
                             .buttonStyle(SecondaryButtonStyle())
-                        Button("Duplicate") { model.duplicate(transaction) }
+                        Button("Duplicate") { model.duplicate(transaction, undoManager: undoManager) }
                             .buttonStyle(SecondaryButtonStyle())
                     }
                     Button("Delete") { model.delete(transaction, undoManager: undoManager) }

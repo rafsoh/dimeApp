@@ -10,6 +10,7 @@
 import Combine
 import CoreData
 import SwiftUI
+import UserNotifications
 
 /// Main thread only.
 final class MacOnboarding: ObservableObject {
@@ -36,6 +37,14 @@ final class MacOnboarding: ObservableObject {
     private var lastChange = Date()
     /// A screenshot run stays on its step.
     private var isPinnedForScreenshots = false
+    /// Whether the first look at the open store has happened. Data already here then is this Mac's own.
+    private var hasLookedAtStore = false
+    /// What setup saved, so going Back and on again doesn't save it twice, and so it can be taken back if the
+    /// person's data turns up from iCloud after all.
+    private var savedAccounts: [NSManagedObjectID] = []
+    private var savedAdjustments: [NSManagedObjectID] = []
+    /// Transactions on this Mac right after setup saved, so later arrivals from iCloud stand out.
+    private var countAfterSave: Int?
 
     init(data: DataController) {
         self.data = data
@@ -92,10 +101,25 @@ final class MacOnboarding: ObservableObject {
             lastChange = .now
         }
 
+        // Data already in the store when it first opens was brought in before: nothing to set up or wait for.
+        if !hasLookedAtStore {
+            hasLookedAtStore = true
+            if hasData {
+                finish(setUp: false)
+                return
+            }
+        }
+
         switch step {
         case .welcome:
             // Someone who already uses Dime: their data is arriving, so there's nothing to set up.
             if hasData { step = .importing }
+        case .accounts where savedAccounts.isEmpty && countAfterSave == nil:
+            // It arrived after the wait, before anything was saved: no setup after all.
+            if hasData { step = .importing }
+        case .accounts, .categories, .reminders:
+            // It arrived after setup saved: take back what setup added, so balances aren't counted twice.
+            if let baseline = countAfterSave, newCount > baseline { undoSetupForArrivedData() }
         case .importing:
             if hasData {
                 let settled = Date.now.timeIntervalSince(lastChange) > 20
@@ -137,20 +161,28 @@ final class MacOnboarding: ObservableObject {
         dimeDefaults?.set(code, forKey: "currency")
         dimeDefaults?.set(true, forKey: Self.doneKey)
 
+        // Back from Categories and Continue again: what was saved the first time is replaced, not added to.
+        removeSaved()
+
         if let mainBalance, mainBalance != 0 {
-            _ = data.saveBalanceAdjustment(in: .main, difference: mainBalance, currencyCode: code, date: .now, note: "")
+            let adjustment = data.saveBalanceAdjustment(in: .main, difference: mainBalance, currencyCode: code, date: .now, note: "")
+            savedAdjustments.append(adjustment.objectID)
         }
         for entry in accounts {
             let name = entry.name.trimmingCharacters(in: .whitespaces)
             guard !name.isEmpty else { continue }
             let account = data.addAccount(named: name, symbol: entry.symbol)
             MacCurrency.stamp(account, with: code)
+            savedAccounts.append(account.objectID)
             if let balance = AmountInput.parseSigned(entry.balance), balance != 0 {
-                _ = data.saveBalanceAdjustment(in: .account(account), difference: balance, currencyCode: code, date: .now, note: "")
+                let adjustment = data.saveBalanceAdjustment(in: .account(account), difference: balance, currencyCode: code, date: .now, note: "")
+                savedAdjustments.append(adjustment.objectID)
             }
         }
         seedStartingCategories()
         data.save()
+        transactionCount = count("Transaction")
+        countAfterSave = transactionCount
         MacCurrency.publishIfUnset(data)
         step = .categories
     }
@@ -169,6 +201,24 @@ final class MacOnboarding: ObservableObject {
         }
         dimeDefaults?.set(ids.filter { !$0.isEmpty }, forKey: Self.seededCategoriesKey)
         dimeDefaults?.set(Date.now, forKey: Self.seededDateKey)
+    }
+
+    private func removeSaved() {
+        let context = data.container.viewContext
+        for id in savedAdjustments + savedAccounts {
+            if let object = try? context.existingObject(with: id), !object.isDeleted { context.delete(object) }
+        }
+        savedAdjustments = []
+        savedAccounts = []
+    }
+
+    /// The person's data reached this Mac during setup: setup's accounts and balances go, its starting categories
+    /// go where they repeat (`removeRepeatedStartingCategories`), and Dime shows their data.
+    private func undoSetupForArrivedData() {
+        removeSaved()
+        data.save()
+        countAfterSave = nil
+        finish(setUp: false)
     }
 
     @discardableResult
@@ -563,7 +613,7 @@ private struct AccountsStep: View {
                 .frame(maxWidth: .infinity)
             }
         } leading: {
-            Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle())
+            Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
             LinkButton(title: "New Account", icon: "plus") {
                 added.append(MacOnboardingAccount(name: "", symbol: "wallet.bifold"))
             }
@@ -652,7 +702,7 @@ private struct CategoriesStep: View {
                 .frame(maxWidth: .infinity)
             }
         } leading: {
-            Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle())
+            Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
             LinkButton(title: "New Category", icon: "plus") { showsNew = true }
         } trailing: {
             Button("Continue") { onboarding.step = .reminders }
@@ -875,14 +925,21 @@ private struct RemindersStep: View {
             .frame(width: 520)
             .padding(.top, 12)
         } leading: {
-            Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle())
+            Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
         } trailing: {
             Button("Not Now", action: onFinish).buttonStyle(SecondaryButtonStyle())
             Button("Turn On Reminders") {
-                savedReminder = true
                 savedMinutes = minutes
-                ReminderSettings.schedule(on: true, minutes: minutes)
-                onFinish()
+                // On only if the Mac lets Dime send notifications; Not Allowed leaves Settings as it was.
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                    DispatchQueue.main.async {
+                        if granted {
+                            savedReminder = true
+                            ReminderSettings.schedule(on: true, minutes: minutes)
+                        }
+                        onFinish()
+                    }
+                }
             }
             .buttonStyle(LargePrimary())
             .keyboardShortcut(.defaultAction)
