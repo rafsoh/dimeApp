@@ -131,9 +131,15 @@ final class MacModel: ObservableObject {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
                 guard let self else { return }
-                // `-macSelect 3` selects the newest three instead, to show the multi-select panel.
-                if let index = arguments.firstIndex(of: "-macSelect"), index + 1 < arguments.count, let count = Int(arguments[index + 1]) {
-                    let ids = transactions(in: interval()).oneLegPerTransfer().prefix(count).map(\.objectID)
+                // `-macSelect 3` selects the newest three instead, to show the multi-select panel, and `-macSelect 0,1,3,4`
+                // selects those rows, counted from the top, to show separate runs.
+                if let index = arguments.firstIndex(of: "-macSelect"), index + 1 < arguments.count {
+                    let rows = transactions(in: interval()).oneLegPerTransfer()
+                    let value = arguments[index + 1]
+                    let picked = value.contains(",")
+                        ? value.split(separator: ",").compactMap { Int($0) }.filter(rows.indices.contains)
+                        : Array(0 ..< min(Int(value) ?? 1, rows.count))
+                    let ids = picked.map { rows[$0].objectID }
                     select(ids.first)
                     logSelection.selected = Set(ids)
                 } else {
