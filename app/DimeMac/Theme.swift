@@ -58,10 +58,8 @@ enum DM {
     // Spacing: 4, 8, 12, 16, 24, 32 and nothing between.
     static let sidebarWidth: CGFloat = 216
     static let edge: CGFloat = 16
-    static let pageMargin: CGFloat = 32
-    /// The page margin in a window whose page is narrower than `narrowPage`.
-    static let pageMarginNarrow: CGFloat = 24
-    static let narrowPage: CGFloat = 640
+    /// The space either side of a page `width` wide: less on a narrow one.
+    static func pageMargin(width: CGFloat) -> CGFloat { width < 640 ? 24 : 32 }
     static let topBar: CGFloat = 52
     static let sidebarRow: CGFloat = 32
     static let row: CGFloat = 40

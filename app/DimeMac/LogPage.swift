@@ -64,7 +64,7 @@ struct LogPage: View {
                 }
             } else {
                 GeometryReader { proxy in
-                    let margin = proxy.size.width < DM.narrowPage ? DM.pageMarginNarrow : DM.pageMargin
+                    let margin = DM.pageMargin(width: proxy.size.width)
                     VStack(spacing: 0) {
                         LogTotals(transactions: shown).padding(.horizontal, margin)
                         if shown.isEmpty && isSearching {

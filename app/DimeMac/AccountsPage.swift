@@ -46,7 +46,7 @@ struct AccountsPage: View {
             }
 
             GeometryReader { proxy in
-                let margin = proxy.size.width < DM.narrowPage ? DM.pageMarginNarrow : DM.pageMargin
+                let margin = DM.pageMargin(width: proxy.size.width)
                 let columns = AccountColumns(width: proxy.size.width - margin * 2)
                 ScrollViewReader { scroller in
                     ScrollView(.vertical, showsIndicators: false) {

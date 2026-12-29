@@ -52,7 +52,7 @@ struct InsightsPage: View {
                 }
             } else {
                 GeometryReader { proxy in
-                    let margin = proxy.size.width < DM.narrowPage ? DM.pageMarginNarrow : DM.pageMargin
+                    let margin = DM.pageMargin(width: proxy.size.width)
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
                             totals(content)
