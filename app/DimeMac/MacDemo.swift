@@ -22,12 +22,26 @@ enum MacDemo {
         #endif
     }
 
+    /// `-storeShots` (with `-macDemo`) tunes the demo for the App Store screenshots: the week ends today, so the
+    /// Log and Insights show seven full days whatever day the shots are taken, the week has more entries, and
+    /// the main window opens at its default 1280 × 800 pt. Light appearance, or dark with `-storeDark`.
+    static var isStoreShots: Bool {
+        isRequested && ProcessInfo.processInfo.arguments.contains("-storeShots")
+    }
+
     /// Settings the demo depends on, set before anything reads them.
     static func prepareDefaults() {
         guard isRequested else { return }
         dimeDefaults?.set("USD", forKey: "currency")
         dimeDefaults?.set(1, forKey: "firstWeekday")
         dimeDefaults?.set(true, forKey: "showCents")
+        if isStoreShots {
+            // The week starts tomorrow's weekday, so it runs from six days ago to today.
+            let today = Calendar.current.component(.weekday, from: Date())
+            dimeDefaults?.set(today % 7 + 1, forKey: "firstWeekday")
+            let dark = ProcessInfo.processInfo.arguments.contains("-storeDark")
+            dimeDefaults?.set(dark ? 2 : 1, forKey: "colourScheme")
+        }
     }
 
     @MainActor
@@ -97,6 +111,21 @@ enum MacDemo {
         add("Groceries", groceries, 82.30, card, daysAgo: 9, hour: 18)
         add("Dinner out", food, 72.60, card, daysAgo: 10, hour: 20)
         add("Dentist", health, 92.20, card, daysAgo: 11, hour: 10)
+        if isStoreShots {
+            // A fuller week for the store, every day with something on it.
+            add("Bagel & coffee", coffee, 7.25, cash, daysAgo: 1, hour: 8, minute: 15)
+            add("Trader Joe's", groceries, 54.18, card, daysAgo: 1, hour: 18, minute: 25)
+            add("Bubble tea", coffee, 6.50, cash, daysAgo: 2, hour: 15, minute: 10)
+            add("Freelance design", salary, 650, daysAgo: 3, hour: 10, minute: 30, income: true)
+            add("Spotify", fun, 11.99, card, daysAgo: 3, hour: 7)
+            add("Sushi lunch", food, 22.40, card, daysAgo: 3, hour: 12, minute: 45)
+            add("Bookstore", shopping, 34.90, card, daysAgo: 4, hour: 17, minute: 30)
+            add("Farmers market", groceries, 27.60, cash, daysAgo: 5, hour: 10, minute: 20)
+            add("Yoga class", health, 18.00, daysAgo: 5, hour: 7, minute: 30)
+            add("Brunch with Sam", food, 41.30, card, daysAgo: 6, hour: 11, minute: 30)
+            add("Train to the coast", transport, 24.80, daysAgo: 6, hour: 9, minute: 10)
+            add("Ice cream", food, 8.75, cash, daysAgo: 6, hour: 16, minute: 40)
+        }
 
         // Six months of history before that: pay on the 1st, rent on the 3rd, and steady everyday spending.
         var seed: UInt64 = 42
