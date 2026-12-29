@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		B7C1D2E3F4A50617283A5C02 /* HeaderClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */; };
+		C4B1D2E3F4A5061728394A09 /* BudgetClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */; };
 		A1B2C3D4E5F60718293A4F01 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D63B20462D8728C300CAFB20 /* Localizable.strings */; };
 		A1B2C3D4E5F60718293A4F02 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = D63B20482D8728C300CAFB20 /* Localizable.stringsdict */; };
 		B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */; };
@@ -24,6 +25,10 @@
 		A1B2C3D4E5F60718293A4B02 /* AmountInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */; };
 		A1B2C3D4E5F60718293A4B03 /* AmountInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */; };
 		A1B2C3D4E5F60718293A4B05 /* AmountInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */; };
+		C4B1D2E3F4A5061728394A02 /* BudgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */; };
+		C4B1D2E3F4A5061728394A03 /* BudgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */; };
+		C4B1D2E3F4A5061728394A05 /* BudgetSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A04 /* BudgetSheet.swift */; };
+		C4B1D2E3F4A5061728394A07 /* BudgetDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */; };
 		47E69EBDA458EA10E57086BF /* ReceiptScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */; };
 		CFF0014C803363EB836B4D39 /* ReceiptCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00F5445C225F65E48A38A87 /* ReceiptCameraView.swift */; };
 		0979286F969DB26F49B29EEE /* ReceiptScanRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F812614BFBACA90AB87FEAAE /* ReceiptScanRow.swift */; };
@@ -461,6 +466,7 @@
 
 /* Begin PBXFileReference section */
 		B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeaderClickUITests.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetClickUITests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5C03 /* DimeMacUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DimeMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPicker.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiData.swift; sourceTree = "<group>"; };
@@ -471,6 +477,9 @@
 		A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOnboarding.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountInput.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountInputTests.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraft.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728394A04 /* BudgetSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetSheet.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraftTests.swift; sourceTree = "<group>"; };
 		5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScannerTests.swift; sourceTree = "<group>"; };
 		A00F5445C225F65E48A38A87 /* ReceiptCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptCameraView.swift; sourceTree = "<group>"; };
 		F812614BFBACA90AB87FEAAE /* ReceiptScanRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScanRow.swift; sourceTree = "<group>"; };
@@ -992,6 +1001,7 @@
 			isa = PBXGroup;
 			children = (
 				B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */,
+				C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */,
 			);
 			path = DimeMacUITests;
 			sourceTree = "<group>";
@@ -1158,6 +1168,7 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */,
+				C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */,
 				823A3BD58AB1C6E3436CF9FC /* Accounts.swift */,
 				620F7033456C64048A5F8C4C /* Goals.swift */,
 				53BC2A3F2A8B21920019E4A8 /* MainModel.xcdatamodeld */,
@@ -1370,6 +1381,7 @@
 			children = (
 				B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */,
 				A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */,
+				C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */,
 				64D591C139E5526C2F17E652 /* AccountsTests.swift */,
 				BE3D920CC4528BDE830475E4 /* GoalsTests.swift */,
 				726F48F68CFB577527C9FD9B /* StoreMigrationTests.swift */,
@@ -1446,6 +1458,7 @@
 			children = (
 				B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */,
 				B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */,
+				C4B1D2E3F4A5061728394A04 /* BudgetSheet.swift */,
 				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
 				B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */,
 				A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */,
@@ -2027,6 +2040,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B7C1D2E3F4A50617283A5C02 /* HeaderClickUITests.swift in Sources */,
+				C4B1D2E3F4A5061728394A09 /* BudgetClickUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2037,6 +2051,7 @@
 				B7C1D2E3F4A50617283A5A05 /* ListSelectionTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5A03 /* ListSelection.swift in Sources */,
 				A1B2C3D4E5F60718293A4B05 /* AmountInputTests.swift in Sources */,
+				C4B1D2E3F4A5061728394A07 /* BudgetDraftTests.swift in Sources */,
 				0282B1BC151D564BA7E0C016 /* AutoCategorizerTests.swift in Sources */,
 				3094E98A62064ABFAE608383 /* StartupIntroQueueTests.swift in Sources */,
 				A71C0B5E2F9D4E0C8B316D01 /* OnboardingTests.swift in Sources */,
@@ -2111,6 +2126,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1B2C3D4E5F60718293A4B02 /* AmountInput.swift in Sources */,
+				C4B1D2E3F4A5061728394A02 /* BudgetDraft.swift in Sources */,
 				FE601A583AA09DF87A1AB05E /* AutoCategoryQueue.swift in Sources */,
 				7563F4F2D3E6E6F64F82694D /* AutoCategoryGlimmer.swift in Sources */,
 				0979286F969DB26F49B29EEE /* ReceiptScanRow.swift in Sources */,
@@ -2327,6 +2343,7 @@
 			files = (
 				B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */,
 				B7C1D2E3F4A50617283A5B06 /* PeriodControl.swift in Sources */,
+				C4B1D2E3F4A5061728394A05 /* BudgetSheet.swift in Sources */,
 				B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */,
 				B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */,
 				A1B2C3D4E5F60718293A4E02 /* MacSentry.swift in Sources */,
@@ -2335,6 +2352,7 @@
 				A1B2C3D4E5F60718293A4C00 /* Backups.swift in Sources */,
 				A1B2C3D4E5F60718293A4C01 /* MainCurrencyChange.swift in Sources */,
 				A1B2C3D4E5F60718293A4B03 /* AmountInput.swift in Sources */,
+				C4B1D2E3F4A5061728394A03 /* BudgetDraft.swift in Sources */,
 				0FB29E14770FAB88A686BD6E /* WidgetConfiguration.intentdefinition in Sources */,
 				4DB12D708F945B1A7479BEF9 /* DimeMacApp.swift in Sources */,
 				5EA477838A9B852BBC2091E1 /* StoreCheckView.swift in Sources */,

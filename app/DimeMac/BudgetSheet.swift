@@ -60,11 +60,12 @@ struct BudgetSheet: View {
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 row("For") { targetField }
-                row("Amount") { AmountField(text: $amountText, currencyCode: model.mainCurrency, placeholder: "400") }
+                row("Amount") { AmountField(text: $amountText, currencyCode: model.mainCurrency, placeholder: "400").accessibilityIdentifier("budgetAmount") }
                 row("Resets") {
                     MenuField(options: [(Int16(1), String(localized: "Every day")), (Int16(2), String(localized: "Every week")),
                                         (Int16(3), String(localized: "Every month")), (Int16(4), String(localized: "Every year"))],
                               selection: $draft.type)
+                        .accessibilityIdentifier("budgetPeriod")
                 }
                 // Always there, so the sheet doesn't change height as the period changes.
                 row("Starts") { startField }

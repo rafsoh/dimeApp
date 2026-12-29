@@ -147,7 +147,7 @@ struct PlanPage: View {
                         Text("\(MoneyText.string(total, currencyCode: model.mainCurrency, showCents: false)) budget")
                     }
                     .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     ProgressBar(share: spent / total, colour: left < 0 ? DM.over : DM.ink, height: 8)
                 }
                 .padding(.bottom, 6)
@@ -173,9 +173,9 @@ struct PlanPage: View {
     private func budgetTable(_ budgets: [Budget]) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text("Budget").frame(width: 220, alignment: .leading)
+                Text("Budget").frame(minWidth: 120, maxWidth: 220, alignment: .leading)
                 Text("Resets").frame(width: 100, alignment: .leading)
-                Text("Progress").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Progress").lineLimit(1).frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
                 Text("Spent").frame(width: 220, alignment: .trailing)
                 Text("Left").frame(width: 120, alignment: .trailing)
             }
@@ -196,11 +196,12 @@ struct PlanPage: View {
                         EmojiTile(emoji: budget.wrappedEmoji, colour: budget.wrappedColour)
                         Text(budget.wrappedName).lineLimit(1)
                     }
-                    .frame(width: 220, alignment: .leading)
+                    // Gives way in a narrow window, by the same rule as its column header, so the two stay lined up.
+                    .frame(minWidth: 120, maxWidth: 220, alignment: .leading)
                     Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
                     ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                         .frame(maxWidth: 240)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 4) {
                         MoneyText(amount: spent, currencyCode: model.mainCurrency)
                         Text("of").foregroundStyle(DM.secondary)
