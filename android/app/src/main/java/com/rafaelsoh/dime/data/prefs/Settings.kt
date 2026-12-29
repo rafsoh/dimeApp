@@ -39,6 +39,21 @@ object Keys {
     val savingsReminderDays = text("savingsReminderDays", "")
     val savingsIntroSeen = flag("savingsIntroSeen", false)
     val firstLaunch = flag("firstLaunch", true)
+    /** Set at the first launch and cleared at Continue on onboarding's Accounts, so leaving before that shows it again. */
+    val onboardingPending = flag("onboardingPending", false)
+    // Settings > Notifications.
+    val showNotifications = flag("showNotifications", false)
+    val dailyReminder = flag("dailyReminderEnabled", true)
+    val upcomingCharges = flag("upcomingChargeRemindersEnabled", true)
+    /** How many days ahead a charge is announced, 0…7. */
+    val upcomingChargeLeadDays = number("upcomingChargeLeadDays", 1)
+    /** 1 every morning, 2 every evening, 3 [customHour] and [customMinute]. */
+    val notificationOption = number("notificationOption", 1)
+    val customHour = number("customHour", 20)
+    val customMinute = number("customMinute", 0)
+    val appLockEnabled = flag("appLockEnabled", false)
+    /** Seconds after unlocking in which Dime stays unlocked. */
+    val appLockGracePeriod = number("appLockGracePeriod", 0)
     /** Android's own: the folder automatic backups are copied to, as a tree URI, or empty for none. */
     val backupFolder = text("backupFolder", "")
     /** Android's own: the last copy to [backupFolder] couldn't be saved. */
@@ -108,15 +123,17 @@ class SettingsStore(private val context: Context) {
     }
 
     /**
-     * True on the first launch only (iOS `ContentView.onAppear`): it stores the first-launch defaults and clears
-     * [Keys.firstLaunch] as it answers, so onboarding is offered once even if it's left unfinished.
+     * Whether this launch opens on onboarding (iOS `Onboarding.isPending`): the first one, and any after it until
+     * [Keys.onboardingPending] is cleared. The first stores the first-launch defaults and clears [Keys.firstLaunch].
      */
     suspend fun takeFirstLaunch(): Boolean {
         var first = false
         context.dataStore.edit { prefs ->
-            first = prefs[Keys.firstLaunch.key] ?: Keys.firstLaunch.default
-            if (first) {
+            val isNew = prefs[Keys.firstLaunch.key] ?: Keys.firstLaunch.default
+            first = isNew || prefs[Keys.onboardingPending.key] == true
+            if (isNew) {
                 prefs[Keys.firstLaunch.key] = false
+                prefs[Keys.onboardingPending.key] = true
                 prefs[Keys.savingsIntroSeen.key] = true
                 Keys.firstLaunchDefaults.forEach { prefs.pin(it) }
             }

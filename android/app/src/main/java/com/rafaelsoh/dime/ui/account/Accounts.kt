@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,7 +77,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.db.AccountKind
+import com.rafaelsoh.dime.data.db.normalized
+import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.domain.AccountIcons
+import com.rafaelsoh.dime.domain.Money
+import com.rafaelsoh.dime.domain.adjustsBalance
+import com.rafaelsoh.dime.domain.currency
+import com.rafaelsoh.dime.domain.currency.CurrencyConverter
+import com.rafaelsoh.dime.domain.ledgerBalance
+import com.rafaelsoh.dime.domain.ledgerConverter
 import com.rafaelsoh.dime.domain.icon
 import com.rafaelsoh.dime.domain.sameAccountName
 import com.rafaelsoh.dime.t
@@ -88,7 +97,12 @@ import com.rafaelsoh.dime.ui.category.SectionHeader
 import com.rafaelsoh.dime.ui.category.Separator
 import com.rafaelsoh.dime.ui.category.SwipeRow
 import com.rafaelsoh.dime.ui.category.glassField
+import com.rafaelsoh.dime.ui.components.CapsuleButton
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
+import com.rafaelsoh.dime.ui.components.CurrencyPickerSheet
+import com.rafaelsoh.dime.ui.components.pageColumn
+import com.rafaelsoh.dime.ui.welcome.OnboardingBar
+import com.rafaelsoh.dime.ui.welcome.OnboardingButton
 import com.rafaelsoh.dime.ui.components.DimePageSheet
 import com.rafaelsoh.dime.ui.components.DimeSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
@@ -102,8 +116,12 @@ import com.rafaelsoh.dime.ui.saving
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.transaction.GlassToast
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // iOS AccountsView.swift: the accounts page, the account editor, the picker and the entry page's token.
 
@@ -252,7 +270,7 @@ private fun PickerRow(name: String, symbol: String?, selected: Boolean, onClick:
 }
 
 /** Where the accounts page is shown, which sets its header (iOS `AccountsViewMode`). */
-enum class AccountsMode { Settings, Picker }
+enum class AccountsMode { Settings, Picker, Welcome }
 
 /** iOS `SettingsAccountsView`: pushed from Settings over the whole screen, tab bar included. */
 @Composable
@@ -273,11 +291,47 @@ interface AccountActions {
     fun delete(account: Account) {}
     fun reorder(accounts: List<Account>) {}
     fun add(name: String) {}
+    fun setMainCurrency(code: String) {}
+}
+
+/** What the page shows beside the accounts themselves. */
+data class AccountBalances(
+    val mainCurrency: String = "USD",
+    /** Each account's balance, in its own currency; empty until they're worked out. */
+    val values: Map<String, BigDecimal> = emptyMap(),
+    val showCents: Boolean = true,
+    /** An amount in one currency in another at today's rate, or null without one. */
+    val convert: (amount: BigDecimal, from: String, to: String) -> BigDecimal? = { _, _, _ -> null },
+) {
+    fun text(account: Account): String? = values[account.id]?.let {
+        (if (it.signum() < 0) "-" else "") + Money.format(it.abs(), account.currency(mainCurrency), showCents)
+    }
+}
+
+/** Every account's balance (iOS `loadAccountBalances`), kept current. */
+@Composable
+internal fun rememberAccountBalances(accounts: List<Account>?): AccountBalances {
+    val app = dimeApp()
+    val rows by remember { app.dao.transactions() }.collectAsStateWithLifecycle(initialValue = null)
+    val settings by remember { app.settings.all }.collectAsStateWithLifecycle(initialValue = null)
+    val main = settings?.get(Keys.currency) ?: return AccountBalances()
+    val showCents = settings?.get(Keys.showCents) ?: true
+    val converter = remember(main) { CurrencyConverter(main, app.exchangeRates) }
+    val values by produceState(emptyMap<String, BigDecimal>(), rows, accounts, main) {
+        val transactions = rows ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            val now = Instant.now()
+            val byAccount = transactions.groupBy { it.accountId }
+            accounts.orEmpty().associate { it.id to it.ledgerBalance(byAccount[it.id].orEmpty(), it.ledgerConverter(converter), now).value }
+        }
+    }
+    return AccountBalances(main, values, showCents) { amount, from, to -> converter.converting(to).convert(amount, from, Instant.now()) }
 }
 
 @Composable
-private fun Accounts(mode: AccountsMode, onClose: () -> Unit) {
-    val dao = dimeApp().dao
+internal fun Accounts(mode: AccountsMode, onClose: () -> Unit, onContinue: () -> Unit = {}) {
+    val app = dimeApp()
+    val dao = app.dao
     val scope = rememberCoroutineScope()
     val allAccounts by remember(dao) { dao.accounts() }.collectAsStateWithLifecycle(initialValue = null)
     val accounts = allAccounts?.filter { it.kind == AccountKind.Everyday }
@@ -290,9 +344,11 @@ private fun Accounts(mode: AccountsMode, onClose: () -> Unit) {
                 val last = allAccounts.orEmpty().maxOfOrNull { it.sortOrder } ?: 0L
                 scope.saving { dao.save(Account(name = name, sortOrder = last + 1)) }
             }
+            override fun setMainCurrency(code: String) { scope.saving { app.settings.set(Keys.currency, code) } }
         }
     }
-    accounts?.let { AccountsContent(it, actions, mode, onClose, allAccounts.orEmpty()) }
+    val balances = rememberAccountBalances(allAccounts)
+    accounts?.let { AccountsContent(it, actions, mode, onClose, allAccounts.orEmpty(), balances, onContinue) }
 }
 
 /** Who the editor is for: an account, or a new one when null. */
@@ -305,7 +361,7 @@ private data class AccountEditorTarget(val account: Account?)
 @Composable
 fun AccountsContent(
     accounts: List<Account>, actions: AccountActions, mode: AccountsMode, onClose: () -> Unit = {},
-    allAccounts: List<Account> = accounts,
+    allAccounts: List<Account> = accounts, balances: AccountBalances = AccountBalances(), onContinue: () -> Unit = {},
 ) {
     val colors = Dime.colors
     val feedback = LocalHapticFeedback.current
@@ -314,6 +370,12 @@ fun AccountsContent(
     var reordering by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<AccountEditorTarget?>(null) }
     var deleting by remember { mutableStateOf<Account?>(null) }
+    var adjusting by remember { mutableStateOf<Account?>(null) }
+    var choosingCurrency by remember { mutableStateOf(false) }
+    val welcome = mode == AccountsMode.Welcome
+    val row: @Composable RowScope.(Account) -> Unit = {
+        AccountRow(it, balances.text(it).takeUnless { _ -> welcome && balances.values[it.id]?.signum() == 0 }, deleting?.id == it.id, onSetBalance = if (welcome) ({ adjusting = it }) else null)
+    }
     val top = if (mode == AccountsMode.Picker) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val suggestions = AccountIcons.suggestions.filter { suggestion -> allAccounts.none { it.name.sameAccountName(suggestion) } }
@@ -324,8 +386,32 @@ fun AccountsContent(
                 .fillMaxSize()
                 .glassSource()
                 .verticalScroll(rememberScrollState())
+                .pageColumn()
                 .padding(start = 16.dp, end = 16.dp, top = top + 64.dp + 10.dp, bottom = bottom + 80.dp),
         ) {
+            if (welcome) {
+                Section {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = RowHeight)
+                            .clickable(role = Role.Button) { choosingCurrency = true }
+                            .padding(horizontal = 14.dp),
+                    ) {
+                        Text(t("Primary Currency"), style = appFont(17), color = colors.primaryText, modifier = Modifier.weight(1f))
+                        Text(balances.mainCurrency, style = appFont(17), color = colors.subtitleText)
+                        Icon(painterResource(R.drawable.ic_sf_chevron_up_chevron_down), null, tint = colors.subtitleText, modifier = Modifier.size(13.dp))
+                    }
+                }
+                Text(
+                    t("Used for %@ and for totals across your accounts.", main.name),
+                    style = appFont(13),
+                    color = colors.subtitleText,
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 18.dp),
+                )
+            }
             SectionHeader(t("Accounts")) {
                 if (others.size > 1) HeaderButton(
                     if (reordering) R.drawable.ic_sf_checkmark else R.drawable.ic_sf_arrow_up_arrow_down,
@@ -340,10 +426,10 @@ fun AccountsContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth().background(colors.settings).heightIn(min = RowHeight).padding(horizontal = 14.dp),
-                    ) { AccountRow(main) }
+                    ) { row(main) }
                 }
                 ReorderableRows(others, reordering, onEdit = { editing = AccountEditorTarget(it) }, onDelete = { deleting = it }, onReorder = actions::reorder, showsFirstSeparator = true) {
-                    AccountRow(it, deleting?.id == it.id)
+                    row(it)
                 }
             }
             Text(
@@ -383,15 +469,19 @@ fun AccountsContent(
 
         // iOS's navigation bar: back in Settings, close in a sheet.
         Box(Modifier.fillMaxWidth().headerFade().padding(top = top)) {
-            SheetHeader(t("Accounts"), onClose, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), back = mode == AccountsMode.Settings)
+            SheetHeader(t("Accounts"), onClose, Modifier.pageColumn().padding(start = 20.dp, end = 20.dp, top = 20.dp), back = mode != AccountsMode.Picker) {
+                if (welcome) GlassIconButton(R.drawable.ic_sf_plus, t("New Account"), { editing = AccountEditorTarget(null) })
+            }
         }
 
+        if (welcome) OnboardingBar(Modifier.align(Alignment.BottomCenter)) { OnboardingButton(t("Continue"), onContinue) }
         // iOS's bottom bar: New.
-        Row(
+        else Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(0f to colors.primaryBackground.copy(alpha = 0f), 0.5f to colors.primaryBackground))
+                .pageColumn()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 12.dp),
         ) {
             Spacer(Modifier.weight(1f))
@@ -413,8 +503,10 @@ fun AccountsContent(
     }
 
     editing?.let { target ->
-        AccountEditorSheet(target.account, allAccounts, onSave = actions::save, onDismiss = { editing = null })
+        AccountEditorSheet(target.account, allAccounts, balances, onSave = actions::save, onDismiss = { editing = null }, onAdjust = { adjusting = it })
     }
+    adjusting?.let { BalanceAdjustmentSheet(it, onDismiss = { adjusting = null }) }
+    if (choosingCurrency) CurrencyPickerSheet(balances.mainCurrency, emptyList(), onSelect = actions::setMainCurrency, onDismiss = { choosingCurrency = false })
     deleting?.let { account ->
         ConfirmationSheet(
             title = t("Delete '%@'?", account.name),
@@ -428,16 +520,18 @@ fun AccountsContent(
     }
 }
 
-/** A row of the accounts section: its icon in grey, then its name. */
+/** A row of the accounts section: its icon in grey, its name, and its balance, which onboarding makes a button that sets it. */
 @Composable
-private fun RowScope.AccountRow(account: Account, deleting: Boolean = false) {
+private fun RowScope.AccountRow(account: Account, balance: String?, deleting: Boolean, onSetBalance: (() -> Unit)?) {
     val colors = Dime.colors
     Box(Modifier.width(26.dp).heightIn(min = RowHeight), contentAlignment = Alignment.Center) { AccountIcon(account.icon, colors.subtitleText) }
     Text(account.name, style = appFont(17), color = if (deleting) colors.alertRed else colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    if (onSetBalance != null) Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onSetBalance),
+    ) { Text(balance ?: t("Set Balance"), style = appFont(17), color = colors.subtitleText, maxLines = 1) }
+    else if (balance != null) Text(balance, style = appFont(17), color = colors.subtitleText, maxLines = 1)
 }
-
-/** Names compare as iOS does: ignoring case and accents, and surrounding spaces. */
-
 
 /**
  * iOS `AccountEditorSheet`: names a new account or renames one, laid out like the category editor: the title (or
@@ -446,13 +540,20 @@ private fun RowScope.AccountRow(account: Account, deleting: Boolean = false) {
  * restores its name.
  */
 @Composable
-private fun AccountEditorSheet(editing: Account?, accounts: List<Account>, onSave: (Account) -> Unit, onDismiss: () -> Unit, startsOnIcons: Boolean = false) {
-    DimeSheet(onDismiss) { dismiss -> AccountEditor(editing, accounts, onSave = { onSave(it); dismiss() }, onClose = dismiss, startsOnIcons) }
+private fun AccountEditorSheet(
+    editing: Account?, accounts: List<Account>, balances: AccountBalances, onSave: (Account) -> Unit, onDismiss: () -> Unit, onAdjust: (Account) -> Unit,
+) {
+    DimeSheet(onDismiss) { dismiss ->
+        AccountEditor(editing, accounts, onSave = { onSave(it); dismiss() }, onClose = dismiss, balances = balances, onAdjust = onAdjust)
+    }
 }
 
 /** The editor's content, apart from the sheet. */
 @Composable
-internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (Account) -> Unit, onClose: () -> Unit, startsOnIcons: Boolean = false) {
+internal fun AccountEditor(
+    editing: Account?, accounts: List<Account>, onSave: (Account) -> Unit, onClose: () -> Unit, startsOnIcons: Boolean = false,
+    balances: AccountBalances = AccountBalances(), onAdjust: (Account) -> Unit = {},
+) {
     val colors = Dime.colors
     val feedback = LocalHapticFeedback.current
     val name = rememberTextFieldState(editing?.name.orEmpty())
@@ -474,11 +575,24 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
         problem = null
     }
     LaunchedEffect(Unit) { if (!startsOnIcons) focus.requestFocus() }
+    // Once the choice has shown, the icons give way to the name's keyboard, as on iOS.
+    var picks by remember { mutableIntStateOf(0) }
+    LaunchedEffect(picks) {
+        if (picks == 0) return@LaunchedEffect
+        delay(250)
+        focus.requestFocus()
+        choosingIcon = false
+    }
     BackHandler(enabled = choosingIcon) { choosingIcon = false }
     val typed = name.text.toString().trim()
     // The icon picked here; until one is, a new account's icon follows its name.
     var picked by remember { mutableStateOf(editing?.icon) }
     val symbol = picked ?: AccountIcons.guess(typed)
+    // Main always uses the main currency, so only other accounts pick one.
+    val previous = editing?.currency(balances.mainCurrency) ?: balances.mainCurrency
+    var currency by remember(previous) { mutableStateOf(previous) }
+    var choosingCurrency by remember { mutableStateOf(false) }
+    var converting by remember { mutableStateOf<Account?>(null) }
 
     fun save() {
         val isMain = editing?.isMain == true
@@ -495,7 +609,14 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
         feedback.performHapticFeedback(HapticFeedbackType.Confirm)
         keyboard?.hide()
         val saved = typed.ifEmpty { t("Main") }
-        onSave(editing?.copy(name = saved, symbol = symbol) ?: Account(name = saved, symbol = symbol, sortOrder = (accounts.maxOfOrNull { it.sortOrder } ?: 0L) + 1L))
+        val account = (editing ?: Account(name = saved, sortOrder = (accounts.maxOfOrNull { it.sortOrder } ?: 0L) + 1L)).copy(name = saved, symbol = symbol)
+        // An account in the main currency follows it, unless it had this one of its own already.
+        val code = currency.uppercase().takeUnless { isMain || (it == balances.mainCurrency.uppercase() && editing?.currencyCode == null) }
+        val updated = account.copy(currencyCode = code)
+        // What Dime keeps for the account, apart from its entries, which have currencies of their own.
+        val kept = listOf(account.startingBalance, account.targetAmount, account.paymentAmount).any { it.signum() != 0 }
+        if (kept && currency != previous && balances.convert(BigDecimal.ONE, previous, currency) != null) converting = updated
+        else onSave(updated)
     }
 
     Column(Modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))) {
@@ -506,6 +627,7 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
                     if (shown != null) GlassToast(shown, R.drawable.ic_sf_character_cursor_ibeam, colors.alertRed)
                     else Text(t(if (editing == null) "New Account" else "Edit Account"), style = appFont(20, FontWeight.SemiBold), color = colors.primaryText)
                 }
+                if (editing?.adjustsBalance == true) GlassIconButton(R.drawable.ic_sf_plusminus, t("Adjust Balance"), { onAdjust(editing) }, Modifier.align(Alignment.CenterEnd))
             }
             Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
             Box(
@@ -525,6 +647,19 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
             Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val style = appFont(17, FontWeight.Medium)
+                if (editing?.isMain != true) Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .height(50.dp)
+                        .glassField(CircleShape, choosingCurrency)
+                        .clickable(role = Role.Button) { keyboard?.hide(); choosingCurrency = true }
+                        .semantics(mergeDescendants = true) { contentDescription = t("Currency") }
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Text(currency, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
+                    Icon(painterResource(R.drawable.ic_sf_chevron_up_chevron_down), null, tint = colors.subtitleText, modifier = Modifier.size(12.dp))
+                }
                 BasicTextField(
                     state = name,
                     textStyle = style.copy(color = colors.primaryText),
@@ -559,8 +694,21 @@ internal fun AccountEditor(editing: Account?, accounts: List<Account>, onSave: (
         }
         if (choosingIcon) {
             Box(Modifier.fillMaxWidth().height(iconsHeight).verticalScroll(rememberScrollState())) {
-                AccountIconGrid(symbol, onPick = { picked = it }, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp))
+                AccountIconGrid(symbol, onPick = { picked = it; picks++ }, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp))
             }
+        }
+    }
+
+    if (choosingCurrency) CurrencyPickerSheet(currency, listOf(balances.mainCurrency), onSelect = { currency = it }, onDismiss = { choosingCurrency = false })
+    converting?.let { account ->
+        ConfirmationSheet(t("Currency"), "%s to %s".format(previous, currency), onDismiss = { converting = null }) { dismiss ->
+            CapsuleButton(t("Convert to %@", currency), colors.lightIcon, colors.darkBackground) {
+                fun BigDecimal.converted() = balances.convert(this, previous, currency)?.setScale(Money.fractionDigits(currency), RoundingMode.HALF_UP)?.normalized() ?: this
+                converting = null
+                onSave(account.copy(startingBalance = account.startingBalance.converted(), targetAmount = account.targetAmount.converted(), paymentAmount = account.paymentAmount.converted()))
+            }
+            CapsuleButton(t("Keep the Same Amounts"), colors.primaryText, colors.glassTint) { converting = null; onSave(account) }
+            CapsuleButton(t("Cancel"), colors.primaryText, colors.glassTint, dismiss)
         }
     }
 }

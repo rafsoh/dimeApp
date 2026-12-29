@@ -96,6 +96,7 @@ interface SettingsActions {
     /** Asks for a folder to copy automatic backups to. */
     fun chooseBackupFolder() {}
     fun stopBackupFolder() {}
+    fun setAppLock(on: Boolean) {}
     fun open(link: Link) {}
 }
 
@@ -129,6 +130,9 @@ class SettingsViewModel(
     fun <T> set(setting: Setting<T>, value: T) {
         viewModelScope.launch { settings.set(setting, value) }
     }
+
+    /** Saves something changed outside this view model. */
+    fun perform(block: suspend () -> Unit) { work { block() } }
 
     suspend fun refreshRates(): RefreshResult {
         val result = rates.refresh(dao.foreignCurrencyDates(settings.flow(Keys.currency).first()), Instant.now(), force = true)
@@ -221,6 +225,15 @@ class SettingsViewModel(
                 is BackupRead.Newer -> notify(title, t("This backup is from a newer version of Dime. Update Dime, then try again."))
                 BackupRead.Unreadable -> notify(title, t("This file isn't a Dime backup, or it's damaged."))
             }
+        }
+    }
+
+    /** From onboarding: a backup or a CSV, whichever [uri] is. A backup is JSON, and a CSV can't start as one does. */
+    fun importFile(uri: Uri?) {
+        if (uri == null) return
+        viewModelScope.launch {
+            val text = read(uri) ?: return@launch
+            if (text.trimStart('\uFEFF', ' ', '\n', '\r').startsWith("{")) importBackup(uri) else importCsv(uri)
         }
     }
 

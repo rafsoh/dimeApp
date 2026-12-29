@@ -61,6 +61,7 @@ import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.transaction.AmountDisplay
 import com.rafaelsoh.dime.ui.transaction.DateButton
 import com.rafaelsoh.dime.ui.transaction.DateTimePickerSheet
+import com.rafaelsoh.dime.ui.transaction.EntryPage
 import com.rafaelsoh.dime.ui.transaction.GlassToast
 import com.rafaelsoh.dime.ui.transaction.NumberPad
 import kotlinx.coroutines.delay
@@ -174,7 +175,6 @@ internal fun BalanceAdjustmentPage(
     val feedback = LocalHapticFeedback.current
     val haptic: (HapticFeedbackType) -> Unit = { if (haptics != 0) feedback.performHapticFeedback(it) }
     val difference = state.difference
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var pickingDate by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
@@ -190,12 +190,34 @@ internal fun BalanceAdjustmentPage(
         else -> ""
     } + Money.format(value.abs(), state.currency)
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.primaryBackground)
-            .padding(start = 17.dp, end = 17.dp, top = 17.dp, bottom = max(17.dp, bottomInset)),
+    EntryPage(
+        pad = { padModifier ->
+            NumberPad(
+                entry = state.entry,
+                onEntryChange = { onChange(state.type(it)) },
+                onSubmit = {
+                    when {
+                        saved -> Unit
+                        difference == null || difference.signum() == 0 -> {
+                            // With something typed but no difference yet, today's balance is still being worked out.
+                            if (difference != null || !state.hasEntry) {
+                                haptic(HapticFeedbackType.Reject)
+                                problem = t(if (state.original == null && difference != null) "Balance Already Matches" else "Missing Amount")
+                                problems++
+                            }
+                        }
+                        else -> {
+                            saved = true
+                            haptic(HapticFeedbackType.Confirm)
+                            onSave()
+                        }
+                    }
+                },
+                haptic = haptic,
+                keyHaptics = haptics == 2,
+                modifier = padModifier,
+            )
+        },
     ) {
         // Close, the account and what it holds today, and the sign.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(top = 3.dp).fillMaxWidth().height(44.dp)) {
@@ -206,7 +228,7 @@ internal fun BalanceAdjustmentPage(
                 modifier = Modifier.padding(horizontal = 54.dp).semantics(mergeDescendants = true) { heading() },
             ) {
                 Text(state.accountName, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val balance = state.balance?.let { money(it) + if (state.isMainCurrency) "" else " " + state.currency }
+                val balance = state.balance?.let { money(it).let { text -> if (state.isMainCurrency || state.currency in text) text else "$text ${state.currency}" } }
                 Text(
                     if (balance != null) t("Current balance: %@", balance) else "",
                     style = appFont(15, FontWeight.Medium), color = colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -257,31 +279,6 @@ internal fun BalanceAdjustmentPage(
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
             DateButton(state.date, now) { pickingDate = true }
         }
-
-        NumberPad(
-            entry = state.entry,
-            onEntryChange = { onChange(state.type(it)) },
-            onSubmit = {
-                when {
-                    saved -> Unit
-                    difference == null || difference.signum() == 0 -> {
-                        // With something typed but no difference yet, today's balance is still being worked out.
-                        if (difference != null || !state.hasEntry) {
-                            haptic(HapticFeedbackType.Reject)
-                            problem = t(if (state.original == null && difference != null) "Balance Already Matches" else "Missing Amount")
-                            problems++
-                        }
-                    }
-                    else -> {
-                        saved = true
-                        haptic(HapticFeedbackType.Confirm)
-                        onSave()
-                    }
-                }
-            },
-            haptic = haptic,
-            keyHaptics = haptics == 2,
-        )
     }
 
     if (pickingDate) DateTimePickerSheet(
@@ -292,7 +289,7 @@ internal fun BalanceAdjustmentPage(
         haptic = haptic,
         onDismiss = { pickingDate = false },
         // A balance is reconciled as it is today or was before, never ahead of time.
-        days = LocalDate.EPOCH.minusYears(70)..now.toLocalDate(),
+        days = LocalDate.ofEpochDay(0).minusYears(70)..now.toLocalDate(),
     )
     if (deleting) ConfirmationSheet(
         title = t("Delete Adjustment?"),

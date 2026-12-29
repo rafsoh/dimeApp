@@ -6,6 +6,8 @@ import android.util.Log
 import com.rafaelsoh.dime.data.prefs.savingsReminderDays
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.integration.refreshWidgets
+import com.rafaelsoh.dime.integration.reminderTime
+import com.rafaelsoh.dime.integration.scheduleDailyReminders
 import com.rafaelsoh.dime.integration.scheduleSavingsReminders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,12 +19,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import com.rafaelsoh.dime.data.backup.BackupStore
 import com.rafaelsoh.dime.data.backup.BackupFolder
 import com.rafaelsoh.dime.data.backup.BackupService
 import com.rafaelsoh.dime.data.backup.restoreRows
 import com.rafaelsoh.dime.data.db.DatabaseRescue
+import com.rafaelsoh.dime.ui.AppLock
 import com.rafaelsoh.dime.ui.Problems
 import com.rafaelsoh.dime.ui.settings.dateTimeText
 import com.rafaelsoh.dime.data.db.DimeDao
@@ -45,6 +49,8 @@ class DimeApplication : Application() {
     val backups by lazy { BackupService(dao, settings, BackupStore(File(filesDir, "backups")), BackupFolder(contentResolver)) }
     val exchangeRates by lazy { ExchangeRateStore(File(filesDir, "exchange_rates.json")) }
 
+    val appLock = AppLock()
+
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
@@ -57,6 +63,10 @@ class DimeApplication : Application() {
             ) { _, _ -> Unit }.collect { updateWidgets() }
         }
         keepRatesCurrent()
+        background.launch {
+            settings.all.distinctUntilChangedBy { v -> listOf(v[Keys.showNotifications], v[Keys.dailyReminder], v[Keys.upcomingCharges]) to reminderTime(v) }
+                .collect { attempt("schedule reminders") { scheduleDailyReminders(this@DimeApplication, it) } }
+        }
         background.launch {
             combine(dao.accounts(), settings.flow(Keys.savingsReminderDays).distinctUntilChanged()) { accounts, days ->
                 accounts to savingsReminderDays(days)

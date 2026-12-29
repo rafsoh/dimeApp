@@ -267,42 +267,45 @@ private fun TimeRow(time: LocalTime, onTimeChange: (LocalTime) -> Unit, modifier
         )
     }
 
-    if (picking) {
-        val state = rememberTimePickerState(time.hour, time.minute, is24Hour)
-        val done = {
-            onTimeChange(LocalTime.of(state.hour, state.minute))
-            picking = false
-        }
-        BasicAlertDialog(onDismissRequest = done) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+    if (picking) ClockDialog(time, is24Hour) { onTimeChange(it); picking = false }
+}
+
+/** The clock, over everything; closing it keeps the time on it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ClockDialog(time: LocalTime, is24Hour: Boolean, onDone: (LocalTime) -> Unit) {
+    val colors = Dime.colors
+    val state = rememberTimePickerState(time.hour, time.minute, is24Hour)
+    val done = { onDone(LocalTime.of(state.hour, state.minute)) }
+    BasicAlertDialog(onDismissRequest = done) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .clip(RoundedCornerShape(28.dp))
+                .background(colors.sheetBackground)
+                .padding(20.dp),
+        ) {
+            TimePicker(
+                state,
+                colors = TimePickerDefaults.colors(
+                    clockDialColor = colors.primaryText.copy(alpha = 0.06f),
+                    selectorColor = colors.darkBackground,
+                    timeSelectorSelectedContainerColor = colors.darkBackground,
+                    timeSelectorSelectedContentColor = colors.lightIcon,
+                    timeSelectorContainerColor = colors.primaryText.copy(alpha = 0.06f),
+                    periodSelectorSelectedContainerColor = colors.darkBackground,
+                    periodSelectorSelectedContentColor = colors.lightIcon,
+                ),
+            )
+            Text(
+                t("Done"),
+                style = appFont(17, FontWeight.SemiBold),
+                color = colors.primaryText,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(colors.sheetBackground)
-                    .padding(20.dp),
-            ) {
-                TimePicker(
-                    state,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = colors.primaryText.copy(alpha = 0.06f),
-                        selectorColor = colors.darkBackground,
-                        timeSelectorSelectedContainerColor = colors.darkBackground,
-                        timeSelectorSelectedContentColor = colors.lightIcon,
-                        timeSelectorContainerColor = colors.primaryText.copy(alpha = 0.06f),
-                        periodSelectorSelectedContainerColor = colors.darkBackground,
-                        periodSelectorSelectedContentColor = colors.lightIcon,
-                    ),
-                )
-                Text(
-                    t("Done"),
-                    style = appFont(17, FontWeight.SemiBold),
-                    color = colors.primaryText,
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .clickable(role = Role.Button, onClick = done)
-                        .padding(12.dp),
-                )
-            }
+                    .align(Alignment.End)
+                    .clickable(role = Role.Button, onClick = done)
+                    .padding(12.dp),
+            )
         }
     }
 }

@@ -43,6 +43,7 @@ import java.time.Instant
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.SheetHeader
+import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.saving
 import com.rafaelsoh.dime.ui.theme.Dime
@@ -70,7 +71,7 @@ internal fun QuickAddScreen(onClose: () -> Unit) {
                 GlassIconButton(R.drawable.ic_sf_plus, t("Add a template"), { editor = "" })
             }
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).pageColumn().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (rows != null && templates.isEmpty()) Text(t("Add templates in Settings to log them from here."),
                 Modifier.padding(16.dp), style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText)

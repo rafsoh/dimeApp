@@ -1,30 +1,34 @@
 package com.rafaelsoh.dime.ui.welcome
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +36,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,47 +45,118 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.rafaelsoh.dime.BuildConfig
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.t
-import com.rafaelsoh.dime.ui.category.Categories
-import com.rafaelsoh.dime.ui.category.CategoriesMode
+import com.rafaelsoh.dime.ui.account.Accounts
+import com.rafaelsoh.dime.ui.account.AccountsMode
+import com.rafaelsoh.dime.ui.category.CategoriesViewModel
+import com.rafaelsoh.dime.ui.components.pageColumn
+import com.rafaelsoh.dime.ui.dimeApp
+import com.rafaelsoh.dime.ui.saving
+import com.rafaelsoh.dime.ui.settings.PromptSheet
+import com.rafaelsoh.dime.ui.settings.SettingsActions
+import com.rafaelsoh.dime.ui.settings.SettingsViewModel
+import com.rafaelsoh.dime.ui.settings.rememberNotificationRequest
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
-/** iOS `WelcomeSheetFeatureRow`. */
-private class Feature(val icon: Int, val header: String, val subtitle: String)
+private class Feature(val icon: Int, val colour: Color, val header: String, val subtitle: String)
 
+/** iOS's, without its mention of Apple Pay. */
 private val Features = listOf(
-    Feature(R.drawable.ic_sf_list_bullet_rectangle_fill, "welcome_header_1", "welcome_subtitle_1"),
-    Feature(R.drawable.ic_sf_chart_bar_xaxis, "welcome_header_2", "welcome_subtitle_2"),
-    Feature(R.drawable.ic_sf_archivebox_fill, "welcome_header_3", "welcome_subtitle_3"),
+    Feature(R.drawable.ic_sf_list_bullet_rectangle_fill, Color(0xFFEC7A58), "Log in seconds", "Type an amount and pick a category."),
+    Feature(R.drawable.ic_sf_chart_bar_xaxis, Color(0xFF279AF4), "See where it goes", "Spending by day, category and account, over any period."),
+    Feature(R.drawable.ic_goal, Color(0xFF6FD298), "Plan ahead", "Budgets, savings goals and debts, in any currency."),
 )
 
+/** Onboarding's pages, in order. */
+private enum class Step { Welcome, Accounts, Categories, Reminders }
+
 /**
- * iOS `WelcomeSheetView`, which covers the app on the first launch: the welcome page, then the categories to start
- * with. [onFinish] closes it. iOS's accounts step and import link come with accounts and the import screen.
+ * iOS `WelcomeSheetView`, in place of the home screen until it's done: welcome, accounts, categories, reminders.
+ * [onFinish] closes it. Leaving before Continue on Accounts shows it again next time.
  */
 @Composable
 fun WelcomeScreen(onFinish: () -> Unit) {
-    var started by rememberSaveable { mutableStateOf(false) }
-    Crossfade(started, label = "onboarding") { categories ->
-        if (categories) Categories(CategoriesMode.Welcome, income = false, onClose = onFinish)
-        else WelcomePage(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString(), onStart = { started = true })
+    val app = dimeApp()
+    val scope = rememberCoroutineScope()
+    var step by rememberSaveable { mutableStateOf(Step.Welcome) }
+    BackHandler(enabled = step != Step.Welcome) { step = Step.entries[step.ordinal - 1] }
+
+    // Someone who already has Dime can bring their data in first. The next pages then show what came, to tidy up.
+    val importer = viewModel { SettingsViewModel(app.dao, app.settings, app.backups, app.exchangeRates, app.contentResolver) }
+    val importState by importer.state.collectAsStateWithLifecycle()
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> importer.importFile(uri) }
+    val importActions = remember(importer) {
+        object : SettingsActions {
+            override fun confirm() = importer.confirm()
+            override fun dismissPrompt() {
+                importer.dismissPrompt()
+                scope.saving { if (app.dao.transactionCount() > 0 && step == Step.Welcome) step = Step.Accounts }
+            }
+        }
     }
+    var choice by remember { mutableStateOf<ReminderChoice?>(null) }
+    val request = rememberNotificationRequest { allowed ->
+        val picked = choice
+        scope.saving {
+            if (allowed && picked != null) {
+                app.settings.set(Keys.dailyReminder, picked.daily)
+                app.settings.set(Keys.upcomingCharges, picked.upcoming)
+                app.settings.set(Keys.customHour, picked.custom.hour)
+                app.settings.set(Keys.customMinute, picked.custom.minute)
+                app.settings.set(Keys.notificationOption, picked.option)
+                app.settings.set(Keys.showNotifications, true)
+            }
+            onFinish()
+        }
+    }
+
+    AnimatedContent(
+        step,
+        transitionSpec = {
+            val forward = targetState > initialState
+            slideInHorizontally(tween(350)) { if (forward) it else -it / 3 } togetherWith slideOutHorizontally(tween(350)) { if (forward) -it / 3 else it }
+        },
+        label = "onboarding",
+    ) { shown ->
+        when (shown) {
+            Step.Welcome -> WelcomePage(onStart = { step = Step.Accounts }, onImport = { open.launch(arrayOf("*/*")) })
+            Step.Accounts -> Accounts(AccountsMode.Welcome, onClose = { step = Step.Welcome }) {
+                scope.saving {
+                    // Past here onboarding doesn't come back, so whoever leaves now still has categories to log with.
+                    if (app.settings.flow(Keys.onboardingPending).first() && app.dao.categories().first().isEmpty()) startingCategories().forEach { app.dao.save(it) }
+                    app.settings.set(Keys.onboardingPending, false)
+                    step = Step.Categories
+                }
+            }
+            Step.Categories -> {
+                val categories = viewModel { CategoriesViewModel(app.dao, app.settings) }
+                val state by categories.state.collectAsStateWithLifecycle()
+                OnboardingCategories(state, categories, onBack = { step = Step.Accounts }, onContinue = { step = Step.Reminders })
+            }
+            Step.Reminders -> OnboardingReminders(onBack = { step = Step.Categories }, onSkip = onFinish, onTurnOn = { choice = it; request() })
+        }
+    }
+    importState.prompt?.let { PromptSheet(it, importState, importActions) }
 }
 
-/** The welcome page: the app, its version, and its three features, which slide in one after another. */
+/** The welcome page: the app and its three features, which slide in one after another. */
 @Composable
-fun WelcomePage(version: String, build: String, onStart: () -> Unit) {
+fun WelcomePage(onStart: () -> Unit, onImport: () -> Unit) {
     val colors = Dime.colors
     var shown by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
@@ -88,19 +165,24 @@ fun WelcomePage(version: String, build: String, onStart: () -> Unit) {
             shown++
         }
     }
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(44.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.primaryBackground)
-            .padding(WindowInsets.systemBars.asPaddingValues())
-            .padding(start = 28.dp, end = 28.dp, top = 30.dp, bottom = 16.dp),
-    ) {
-        Spacer(Modifier.weight(1f))
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.primaryBackground)) {
+        // On a big screen the buttons stay with the text rather than at the far bottom edge.
+        val wide = maxWidth >= 600.dp
+        val height = maxHeight
+        val buttons = @Composable {
+            OnboardingButton(t("Get Started"), onStart)
+            OnboardingLink("Restore a Backup or CSV", onImport)
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            // Centred when it fits, and scrolls when it doesn't, such as with large text.
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageColumn(476.dp).heightIn(min = height)
+                .padding(start = 28.dp, end = 28.dp, top = top + 24.dp, bottom = bottom + if (wide) 24.dp else 150.dp),
+        ) {
             val shape = RoundedCornerShape(21.dp)
             Image(
                 painterResource(R.drawable.welcome_app_icon),
@@ -110,51 +192,38 @@ fun WelcomePage(version: String, build: String, onStart: () -> Unit) {
                     .dropShadow(shape, Shadow(radius = 16.dp, color = Color.Black.copy(alpha = 0.25f), offset = DpOffset(0.dp, 8.dp)))
                     .clip(shape),
             )
-            Text(t("dime_name"), style = appFont(34, FontWeight.Bold), color = colors.primaryText, modifier = Modifier.padding(top = 22.dp))
-            Text(t("Version %@ (%@)", version, build), style = appFont(16, FontWeight.Medium), color = colors.subtitleText, modifier = Modifier.padding(top = 4.dp))
-        }
+            Text(t("dime_name"), style = appFont(34, FontWeight.Bold), color = colors.primaryText, modifier = Modifier.padding(top = 22.dp).semantics { heading() })
+            Text(t("The simple, private expense tracker"), style = appFont(17), color = colors.subtitleText, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(26.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 230.dp).padding(horizontal = 5.dp),
-        ) {
-            Features.forEachIndexed { index, feature ->
-                AnimatedVisibility(index < shown, enter = fadeIn(tween(400)) + slideInHorizontally(tween(400)) { -it }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(15.dp)) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).clearGlass(RoundedCornerShape(14.dp), colors.primaryBackground)) {
-                            Icon(painterResource(feature.icon), null, tint = colors.primaryText)
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(t(feature.header), style = appFont(20, FontWeight.SemiBold), color = colors.primaryText)
-                            Text(t(feature.subtitle), style = appFont(17), color = colors.subtitleText)
-                        }
+            // Each keeps its place from the start, so the page doesn't grow as they arrive.
+            Column(verticalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.fillMaxWidth().padding(top = 44.dp, start = 5.dp, end = 5.dp)) {
+                Features.forEachIndexed { index, feature ->
+                    Box(Modifier.heightIn(min = 48.dp)) {
+                        androidx.compose.animation.AnimatedVisibility(index < shown, enter = fadeIn(tween(400)) + slideInHorizontally(tween(400)) { -it / 8 }) { FeatureRow(feature) }
                     }
                 }
             }
-        }
 
-        Spacer(Modifier.weight(1f))
-
-        // iOS's white glass button, white in either appearance.
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .clearGlass(CircleShape, Color.White)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onStart),
-        ) {
-            Text(t("Get Started"), style = appFont(17, FontWeight.SemiBold), color = Color.Black)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 28.dp)) {
+                Icon(painterResource(R.drawable.ic_sf_lock_fill), null, tint = colors.subtitleText, modifier = Modifier.size(13.dp))
+                Text(t("No sign-up, no ads. Your data stays yours."), style = appFont(15, FontWeight.Medium), color = colors.subtitleText)
+            }
+            if (wide) Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 32.dp)) { buttons() }
         }
+        if (!wide) OnboardingBar(Modifier.align(Alignment.BottomCenter)) { buttons() }
     }
 }
 
-/** What untinted iOS glass looks like over a plain page: its [fill], a soft shadow and a faint rim. */
 @Composable
-private fun Modifier.clearGlass(shape: Shape, fill: Color): Modifier {
+private fun FeatureRow(feature: Feature) {
     val colors = Dime.colors
-    return dropShadow(shape, Shadow(radius = 12.dp, color = Color.Black.copy(alpha = if (colors.isDark) 0.4f else 0.08f), offset = DpOffset(0.dp, 4.dp)))
-        .background(fill, shape)
-        .border(1.dp, colors.primaryText.copy(alpha = 0.08f), shape)
+    Row(horizontalArrangement = Arrangement.spacedBy(15.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).background(feature.colour.copy(alpha = if (colors.isDark) 0.26f else 0.14f), RoundedCornerShape(14.dp))) {
+            Icon(painterResource(feature.icon), null, tint = feature.colour, modifier = Modifier.size(24.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(t(feature.header), style = appFont(20, FontWeight.SemiBold), color = colors.primaryText)
+            Text(if (feature.header == "Log in seconds") feature.subtitle else t(feature.subtitle), style = appFont(17), color = colors.subtitleText)
+        }
+    }
 }

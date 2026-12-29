@@ -74,7 +74,7 @@ object DimeCsv {
      * twice adds nothing.
      */
     fun read(text: String, existing: Snapshot, mainCurrency: String): Result {
-        val records = records(text.removePrefix("﻿"))
+        val records = records(text.removePrefix("\uFEFF"))
         val header = records.firstOrNull()?.map { it.trim().lowercase() } ?: return Result.Unreadable(null)
         val columns = HEADER.lowercase().split(',').associateWith { header.indexOf(it) }
         if (listOf("date", "note", "amount", "category", "type").any { columns[it]!! < 0 }) return Result.Unreadable(1)
