@@ -180,13 +180,16 @@ struct AppearanceSettings: View {
 
 struct ICloudSettings: View {
     @ObservedObject private var syncStatus = DataController.shared.syncStatus
+    // Kept on this Mac only, like the iPhone's own switch. It takes effect the next time Dime opens.
+    @AppStorage(DataController.iCloudSyncEnabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+    private var syncsWithICloud = true
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         SettingsPage {
             SettingsGroup(title: "iCloud") {
-                SettingsRow(title: "Sync with iCloud", detail: "Your iPhone, iPad and Mac share the same data. Turn it on or off on your iPhone.") {
-                    Text(DataController.isICloudSyncPreferred ? "On" : "Off").font(.system(size: 13)).foregroundStyle(DM.secondary)
+                SettingsRow(title: "Sync with iCloud", detail: "Your iPhone, iPad and Mac share the same data. A change takes effect the next time you open Dime.") {
+                    Toggle("Sync with iCloud", isOn: $syncsWithICloud).labelsHidden()
                 }
                 SettingsRow(title: "Status") {
                     HStack(spacing: 6) {

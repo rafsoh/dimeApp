@@ -137,6 +137,22 @@ final class MacModel: ObservableObject {
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak data] _ in data?.refreshExchangeRates() }
             .store(in: &cancellables)
+        // The iPhone's return-to-foreground work: retry a failed save, merge widget writes, add recurring
+        // transactions that came due and roll budgets into the new period. A Mac app is rarely relaunched, so
+        // this runs when Dime comes back to the front after a while, and when the Mac wakes from sleep.
+        let activations = NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .dropFirst()
+            .throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: false)
+            .map { _ in () }
+        let wakes = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .receive(on: DispatchQueue.main)
+            .map { _ in () }
+        activations.merge(with: wakes)
+            .sink { [weak data] in
+                data?.applicationWillEnterForeground()
+                if data?.isStoreLoaded == true { data?.updateBudgetDates() }
+            }
+            .store(in: &cancellables)
         if !MacDemo.isRequested {
             MacCurrency.follow(data: data, cancellables: &cancellables)
         }
@@ -287,8 +303,11 @@ final class MacModel: ObservableObject {
         choice.currency(mainCurrency: mainCurrency)
     }
 
+    /// Every account, goals and debts included, so a key from a goal or debt payment never falls back to Main.
     func choice(forKey key: String) -> AccountChoice {
-        everydayChoices.first { $0.key == key } ?? .main
+        if let found = everydayChoices.first(where: { $0.key == key }) { return found }
+        let others = (data.accounts(of: .goal) + data.accounts(of: .debt)).map(AccountChoice.account)
+        return others.first { $0.key == key } ?? .main
     }
 
     func accountLabel(_ transaction: Transaction) -> String {

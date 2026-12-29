@@ -31,12 +31,19 @@ struct TransactionEditor: View {
     private var editing: Transaction? { model.transaction(with: request.editing) }
 
     private var amount: Double? {
-        let cleaned = amountText.replacingOccurrences(of: ",", with: "").trimmingCharacters(in: .whitespaces)
-        guard let value = Double(cleaned), value > 0 else { return nil }
+        guard let value = AmountInput.parse(amountText), value > 0 else { return nil }
         return value
     }
 
-    private var currency: String { model.currency(of: model.choice(forKey: accountKey)) }
+    /// The amount's currency: what the transaction was logged in while its account stays the same, otherwise
+    /// the chosen account's.
+    private var currency: String {
+        let choice = model.choice(forKey: accountKey)
+        if let editing, accountKey == editing.accountChoice.key, let stored = editing.currencyCode, !stored.isEmpty {
+            return stored
+        }
+        return model.currency(of: choice)
+    }
 
     private var categories: [Category] { data.getAllCategories(income: kind == .income) }
 
@@ -133,7 +140,12 @@ struct TransactionEditor: View {
     }
 
     private func accountPicker(_ selection: Binding<String>) -> some View {
-        MenuField(options: model.everydayChoices.map { ($0.key, $0.name) }, selection: selection)
+        // A goal or debt payment being edited keeps its own account in the list, so saving never moves it.
+        var choices = model.everydayChoices
+        if let editing, !choices.contains(where: { $0.key == editing.accountChoice.key }) {
+            choices.append(editing.accountChoice)
+        }
+        return MenuField(options: choices.map { ($0.key, $0.name) }, selection: selection)
     }
 
     private func load() {
@@ -142,7 +154,7 @@ struct TransactionEditor: View {
         amountFocused = true
         if let editing {
             kind = editing.income ? .income : .expense
-            amountText = String(format: "%.2f", editing.wrappedAmount)
+            amountText = AmountInput.text(for: editing.wrappedAmount)
             name = editing.wrappedNote
             categoryID = editing.category?.objectID
             accountKey = editing.accountChoice.key
@@ -164,9 +176,11 @@ struct TransactionEditor: View {
             editing.amount = amount
             editing.note = name
             editing.income = kind == .income
-            editing.category = category
-            editing.account = choice.account
-            editing.currencyCode = model.currency(of: choice)
+            if editing.category?.objectID != categoryID { editing.category = category }
+            let accountChanged = accountKey != editing.accountChoice.key
+            if accountChanged { editing.account = choice.account }
+            editing.currencyCode = TransactionEditRules.currency(stored: editing.currencyCode, accountChanged: accountChanged,
+                                                                 newAccountCurrency: model.currency(of: choice))
             editing.recurringType = Int16(repeatType)
             if editing.recurringCoefficient < 1 { editing.recurringCoefficient = 1 }
             data.setDate(date, on: editing)

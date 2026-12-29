@@ -71,11 +71,12 @@ struct PlanPage: View {
                 }
             }
         }
+        .onAppear { if data.isStoreLoaded { data.updateBudgetDates() } }
         .sheet(isPresented: $showsNewGoal) {
             NewGoalSheet().environmentObject(data).environmentObject(model)
         }
         .sheet(isPresented: $showsNewBudget) {
-            NewBudgetSheet().environmentObject(data)
+            NewBudgetSheet().environmentObject(data).environmentObject(model)
         }
     }
 
@@ -320,6 +321,7 @@ struct GoalCard: View {
 /// A category budget: which category, how much, and how often it resets.
 struct NewBudgetSheet: View {
     @EnvironmentObject private var data: DataController
+    @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @State private var categoryID: NSManagedObjectID?
     @State private var amountText = ""
@@ -359,7 +361,7 @@ struct NewBudgetSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Add Budget", action: save).buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
-                    .disabled(categoryID == nil || (Double(amountText) ?? 0) <= 0)
+                    .disabled(categoryID == nil || (AmountInput.parse(amountText) ?? 0) <= 0)
             }
         }
         .padding(20)
@@ -368,8 +370,8 @@ struct NewBudgetSheet: View {
 
     private func save() {
         guard let id = categoryID, let category = try? data.container.viewContext.existingObject(with: id) as? Category,
-              let amount = Double(amountText), amount > 0 else { return }
-        let calendar = Calendar.current
+              let amount = AmountInput.parse(amountText), amount > 0 else { return }
+        let calendar = model.calendar // Weeks start on the day chosen in Settings, as on the iPhone.
         let today = calendar.startOfDay(for: .now)
         let start: Date
         switch type {
@@ -461,8 +463,7 @@ struct NewGoalSheet: View {
     }
 
     private func number(_ text: String) -> Double {
-        let cleaned = text.filter { $0.isNumber || $0 == "." || $0 == "," }.replacingOccurrences(of: ",", with: "")
-        return Double(cleaned) ?? 0
+        AmountInput.parse(text) ?? 0
     }
 
     private func add() {

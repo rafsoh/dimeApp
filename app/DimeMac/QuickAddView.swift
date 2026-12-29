@@ -43,7 +43,7 @@ struct QuickAddView: View {
     @FocusState private var amountFocused: Bool
 
     private var amount: Double? {
-        guard let value = Double(amountText.replacingOccurrences(of: ",", with: "")), value > 0 else { return nil }
+        guard let value = AmountInput.parse(amountText), value > 0 else { return nil }
         return value
     }
 

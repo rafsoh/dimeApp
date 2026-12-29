@@ -31,6 +31,30 @@ struct RootView: View {
                 .environmentObject(model)
                 .environmentObject(data)
         }
+        .alert(item: $data.syncPausedNotice) { notice in
+            switch notice.reason {
+            case .noAccount:
+                return Alert(
+                    title: Text("iCloud Sync is paused"),
+                    message: Text("You're not signed in to iCloud, so your entries are kept only on this Mac. Sign in to iCloud in System Settings to sync them with your iPhone."),
+                    dismissButton: .default(Text("OK"))
+                )
+            case .accountChanged:
+                return Alert(
+                    title: Text("A different iCloud account is signed in"),
+                    message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this Mac as it was. To sync with this account, Dime backs up this Mac first and starts syncing the next time you open it."),
+                    primaryButton: .default(Text("Sync With This Account")) {
+                        BackupManager.shared.backUpNow { succeeded in
+                            // Without a fresh backup, switching could lose what only this Mac has.
+                            if succeeded {
+                                data.useCurrentICloudAccount()
+                            }
+                        }
+                    },
+                    secondaryButton: .cancel(Text("Not Now"))
+                )
+            }
+        }
     }
 
     @ViewBuilder private var page: some View {

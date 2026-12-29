@@ -299,14 +299,14 @@ struct AdjustBalanceSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Adjust") {
-                    guard let value = Double(text.replacingOccurrences(of: ",", with: "")) else { return }
+                    guard let value = AmountInput.parseSigned(text) else { return }
                     _ = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
                     data.save()
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
-                .disabled(Double(text.replacingOccurrences(of: ",", with: "")) == nil)
+                .disabled(AmountInput.parseSigned(text) == nil)
             }
         }
         .padding(20)
