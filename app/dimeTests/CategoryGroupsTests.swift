@@ -89,7 +89,7 @@ final class CategoryGroupsTests: XCTestCase {
 
         XCTAssertEqual(names(resolved()), ["[Food & drink: Food,Groceries,Coffee]", "Transport", "Shopping"])
         // Older versions sort by Category.order alone: they see the members together.
-        let flat = try context.fetch(NSFetchRequest<Category>(entityName: "Category")).sorted { $0.order < $1.order }.map(\.wrappedName)
+        let flat = try context.fetch(NSFetchRequest<dime.Category>(entityName: "Category")).sorted { $0.order < $1.order }.map(\.wrappedName)
         XCTAssertEqual(flat, ["Food", "Groceries", "Coffee", "Transport", "Shopping"])
     }
 
@@ -369,7 +369,7 @@ final class CategoryGroupsTests: XCTestCase {
         rows.append(group)
         editor.reorder(rows)
         XCTAssertEqual(names(resolved()), ["Transport", "Coffee", "Shopping", "[One: Food,Groceries]"])
-        let flat = try context.fetch(NSFetchRequest<Category>(entityName: "Category")).sorted { $0.order < $1.order }.map(\.wrappedName)
+        let flat = try context.fetch(NSFetchRequest<dime.Category>(entityName: "Category")).sorted { $0.order < $1.order }.map(\.wrappedName)
         XCTAssertEqual(flat, ["Transport", "Coffee", "Shopping", "Food", "Groceries"])
     }
 

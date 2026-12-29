@@ -18,8 +18,8 @@ struct LogPage: View {
     var body: some View {
         let _ = model.revision
         let interval = model.interval()
-        let group = model.filteredGroup
-        let all = model.filteredTransactions(in: interval).filter { model.passesCategoryFilter($0, group: group) }
+        let groupFilter = model.filteredGroup
+        let all = model.filteredTransactions(in: interval).filter { model.passesCategoryFilter($0, group: groupFilter) }
         let count = all.oneLegPerTransfer().count
         let shown = filtered(all)
         let net = model.earned(all) - model.spent(all)
