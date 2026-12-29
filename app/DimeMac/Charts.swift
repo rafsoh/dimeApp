@@ -330,7 +330,7 @@ struct PairChart: View {
                     }
                     .frame(height: height, alignment: .bottom)
                     Text(bucket.label)
-                        .font(.system(size: 11, weight: isCurrent ? .semibold : .regular))
+                        .dmText(.axis, isCurrent ? .semibold : .regular)
                         .foregroundStyle(isCurrent ? DM.ink : DM.secondary)
                         .lineLimit(1)
                 }
@@ -358,7 +358,7 @@ struct Legend: View {
             ForEach(items.indices, id: \.self) { index in
                 HStack(spacing: 6) {
                     Circle().fill(items[index].0).frame(width: 8, height: 8)
-                    Text(items[index].1).font(.system(size: 12)).foregroundStyle(DM.secondary)
+                    Text(items[index].1).dmText(.detail).foregroundStyle(DM.secondary)
                 }
             }
         }

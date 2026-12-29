@@ -9,43 +9,6 @@
 import CoreData
 import SwiftUI
 
-/// A menu that picks one of several things, or makes a new one.
-enum PickOrCreate<Value: Hashable>: Hashable {
-    case pick(Value)
-    case create
-
-    /// The menu's selection: picking sets `value`, and the last item calls `create` and leaves the choice as it was.
-    static func binding(_ value: Binding<Value>, create: @escaping () -> Void) -> Binding<PickOrCreate<Value>> {
-        Binding(get: { .pick(value.wrappedValue) }, set: { choice in
-            switch choice {
-            case let .pick(picked): value.wrappedValue = picked
-            case .create: create()
-            }
-        })
-    }
-}
-
-extension PickOrCreate where Value == NSManagedObjectID? {
-    /// None, each category, then New Category….
-    static func options(_ categories: [Category], none: String) -> [(PickOrCreate, String)] {
-        var options: [(PickOrCreate, String)] = [(.pick(nil), none)]
-        for category in categories {
-            options.append((.pick(category.objectID), "\(category.wrappedEmoji)  \(category.wrappedName)"))
-        }
-        options.append((.create, String(localized: "New Category…")))
-        return options
-    }
-}
-
-extension PickOrCreate where Value == String {
-    /// Each account by its key, then New Account….
-    static func options(_ accounts: [AccountChoice]) -> [(PickOrCreate, String)] {
-        var options: [(PickOrCreate, String)] = accounts.map { (.pick($0.key), $0.name) }
-        options.append((.create, String(localized: "New Account…")))
-        return options
-    }
-}
-
 struct TransactionEditor: View {
     let request: EditorRequest
     /// The main window's, so it can be undone there once the sheet is gone.
@@ -130,10 +93,7 @@ struct TransactionEditor: View {
                 }
             }
         }
-        .padding(20)
-        .frame(width: 520)
-        .environment(\.dmOnCard, true)
-        .background(DM.card)
+        .dmSheet(width: 520)
         .onSubmit(save)
         .onAppear {
             form.load(request, model: model, data: data)

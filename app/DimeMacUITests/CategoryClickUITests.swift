@@ -89,7 +89,7 @@ final class CategoryClickUITests: XCTestCase {
         row("Food").click()
         typeName("Eating Out")
         screenshot("category-edit")
-        sheet.buttons["Save"].click()
+        app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(row("Eating Out").waitForExistence(timeout: 2))
 
         // Drag the first below the third.

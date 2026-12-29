@@ -57,7 +57,6 @@
 		C4B1D2E3F4A5061728394B17 /* BackupsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */; };
 		C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394D01 /* AppLock.swift */; };
 		C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2AF287C6AFB00F76ADF /* Authentication.swift */; };
-		C4B1D2E3F4A5061728394A07 /* BudgetDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */; };
 		C4B1D2E3F4A5061728394C02 /* BackupSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */; };
 		47E69EBDA458EA10E57086BF /* ReceiptScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */; };
 		CFF0014C803363EB836B4D39 /* ReceiptCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00F5445C225F65E48A38A87 /* ReceiptCameraView.swift */; };

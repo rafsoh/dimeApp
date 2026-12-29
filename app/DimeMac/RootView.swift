@@ -100,9 +100,9 @@ private struct StoreStateView<Actions: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if isWorking { ProgressView().controlSize(.small).padding(.bottom, 14) }
-            Text(title).font(.system(size: 15, weight: .semibold))
+            Text(title).dmText(.heading)
             if !message.isEmpty {
-                Text(message).font(.system(size: 13)).foregroundStyle(DM.secondary)
+                Text(message).dmText(.body).foregroundStyle(DM.secondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 320).padding(.top, 4)
             }
             actions.padding(.top, 16)

@@ -109,7 +109,7 @@ private struct AppLockCover: View {
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "lock.fill").font(.system(size: 28)).foregroundStyle(DM.secondary)
-            Text("Dime is locked").font(.system(size: 15, weight: .semibold))
+            Text("Dime is locked").dmText(.heading)
             Button("Unlock…") { MacAppLock.shared.unlock() }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)

@@ -421,10 +421,10 @@ struct NewAccountSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("New Account").font(.system(size: 15, weight: .semibold))
+            Text("New Account").dmText(.heading)
             BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
             // Its line is always kept, so the sheet doesn't jump when it appears.
-            Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
+            Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
                 .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
                 .accessibilityHidden(data.accountNameCheck(name) != .duplicateName)
             HStack {
@@ -442,9 +442,7 @@ struct NewAccountSheet: View {
                 .disabled(data.accountNameCheck(name) != .none)
             }
         }
-        .padding(20)
-        .frame(width: 360)
-        .background(DM.background)
+        .dmSheet(width: 360)
     }
 
     private func finish() {
@@ -465,10 +463,10 @@ struct EditAccountSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Edit \(choice.name)").font(.system(size: 15, weight: .semibold))
+            Text("Edit \(choice.name)").dmText(.heading)
             BoxedTextField(placeholder: "Name", text: $name)
             if data.accountNameCheck(name, editing: choice) == .duplicateName {
-                Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
+                Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: 8), count: 6), alignment: .leading, spacing: 8) {
                 ForEach(Self.symbols, id: \.self) { item in
@@ -478,7 +476,7 @@ struct EditAccountSheet: View {
                         DimeIcon(item, size: 16)
                             .foregroundStyle(symbol == item ? DM.inkReversed : DM.secondary)
                             .frame(width: 36, height: 32)
-                            .background(symbol == item ? DM.ink : DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .background(symbol == item ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item)
@@ -496,8 +494,7 @@ struct EditAccountSheet: View {
                 .disabled(data.accountNameCheck(name, editing: choice) != .none)
             }
         }
-        .padding(20)
-        .frame(width: 360)
+        .dmSheet(width: 360)
         .onAppear {
             name = choice.name
             symbol = choice.symbol
@@ -516,9 +513,9 @@ struct AdjustBalanceSheet: View {
     var body: some View {
         let currency = model.currency(of: choice)
         VStack(alignment: .leading, spacing: 16) {
-            Text("Adjust \(choice.name)’s Balance").font(.system(size: 15, weight: .semibold))
+            Text("Adjust \(choice.name)’s Balance").dmText(.heading)
             Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
-                .font(.system(size: 12)).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
+                .dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
             AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: "New balance")
             HStack {
                 Spacer()
@@ -538,7 +535,6 @@ struct AdjustBalanceSheet: View {
                 .disabled(AmountInput.parseSigned(text) == nil)
             }
         }
-        .padding(20)
-        .frame(width: 380)
+        .dmSheet(width: 380)
     }
 }

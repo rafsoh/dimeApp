@@ -43,7 +43,7 @@ struct CategorySheet: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text(editing == nil ? "New Category" : "Edit Category").font(.system(size: 13, weight: .semibold))
+            Text(editing == nil ? "New Category" : "Edit Category").dmText(.body, .semibold)
             EmojiTileButton(emoji: $emoji, size: 64, colour: isIncome || colour.isEmpty ? DM.track : Color(dimeColour: colour).opacity(0.2))
             VStack(spacing: 10) {
                 if editing == nil && fixedIncome == nil {
@@ -65,7 +65,7 @@ struct CategorySheet: View {
                     .accessibilityHidden(isIncome)
             }
             Text(problem ?? " ")
-                .font(.system(size: 12))
+                .dmText(.detail)
                 .foregroundStyle(DM.over)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -82,9 +82,7 @@ struct CategorySheet: View {
                     .disabled(!canSave)
             }
         }
-        .padding(20)
-        .frame(width: 340)
-        .background(DM.background)
+        .dmSheet(width: 400)
         .onAppear(perform: load)
         .onChange(of: name) { problem = nil }
         .onChange(of: emoji) { problem = nil }
@@ -130,34 +128,30 @@ struct CategorySheet: View {
             onSave(category)
             finish()
         case let .failure(failure):
-            switch failure.reason {
-            case .duplicate: problem = String(localized: "You already have this category.")
-            case .duplicateEmoji: problem = String(localized: "Another category uses this emoji.")
-            case .duplicateName: problem = String(localized: "Another category has this name.")
-            case .missingEmoji: problem = String(localized: "Choose an emoji.")
-            default: problem = String(localized: "Enter a name.")
-            }
+            problem = failure.message
         }
     }
 }
 
-/// The iPhone's 24 category colours. Ones other categories use are dimmed and can't be picked, until all are in use.
-private struct CategoryColours: View {
+/// The iPhone's 24 category colours, in two rows. Ones other categories use are dimmed and can't be picked, until all
+/// are in use. A colour from elsewhere, such as an older version of Dime, gets its own swatch at the end.
+struct CategoryColours: View {
     @Binding var selection: String
     let used: [String]
 
     var body: some View {
         let palette = MacOnboardingCategories.palette
         let canReuse = Set(palette).isSubset(of: Set(used))
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 8), spacing: 6) {
-            ForEach(palette, id: \.self) { colour in
+        let colours = selection.isEmpty || palette.contains(selection) ? palette : palette + [selection]
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(26), spacing: 4), count: 12), alignment: .leading, spacing: 4) {
+            ForEach(colours, id: \.self) { colour in
                 let isOn = colour == selection
                 let isAvailable = canReuse || isOn || !used.contains(colour)
                 Button { selection = colour } label: {
                     Circle()
                         .fill(Color(dimeColour: colour))
-                        .frame(width: 22, height: 22)
-                        .padding(4)
+                        .frame(width: 18, height: 18)
+                        .frame(width: 26, height: 26)
                         .overlay(Circle().strokeBorder(isOn ? DM.ink : .clear, lineWidth: 2))
                         .opacity(isAvailable ? 1 : 0.2)
                         .contentShape(Circle())
@@ -165,7 +159,7 @@ private struct CategoryColours: View {
                 .buttonStyle(.plain)
                 .disabled(!isAvailable)
                 .help(isAvailable ? "" : String(localized: "Another category uses this colour"))
-                .accessibilityLabel(Text("Colour"))
+                .accessibilityLabel(Text("Colour \((colours.firstIndex(of: colour) ?? 0) + 1)"))
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
@@ -189,8 +183,8 @@ struct DeleteCategorySheet: View {
         let count = isGone ? 0 : category.transactionCount
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isGone ? "" : String(localized: "Delete ‘\(category.wrappedName)’?")).font(.system(size: 15, weight: .semibold))
-                Text(isGone ? "" : message(count)).font(.system(size: 13)).foregroundStyle(DM.secondary)
+                Text(isGone ? "" : String(localized: "Delete ‘\(category.wrappedName)’?")).dmText(.heading)
+                Text(isGone ? "" : message(count)).dmText(.body).foregroundStyle(DM.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if count > 0 {
@@ -212,9 +206,7 @@ struct DeleteCategorySheet: View {
                 Button("Delete Category", action: delete).buttonStyle(SecondaryButtonStyle(destructive: true))
             }
         }
-        .padding(20)
-        .frame(width: 380)
-        .background(DM.background)
+        .dmSheet(width: 380)
     }
 
     private var others: [Category] {
@@ -236,5 +228,17 @@ struct DeleteCategorySheet: View {
         data.deleteCategory(category, fate: deletesTransactions ? .delete : .move(to: target))
         dismiss()
         onDelete()
+    }
+}
+
+extension CategoryProblem {
+    var message: String {
+        switch reason {
+        case .duplicate: return String(localized: "You already have this category.")
+        case .duplicateEmoji: return String(localized: "Another category uses this emoji.")
+        case .duplicateName: return String(localized: "Another category has this name.")
+        case .missingEmoji: return String(localized: "Choose an emoji.")
+        default: return String(localized: "Enter a name.")
+        }
     }
 }

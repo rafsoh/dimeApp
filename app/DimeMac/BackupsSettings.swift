@@ -52,7 +52,7 @@ struct BackupRows: View {
                     Button(showsAll ? String(localized: "Show Fewer") : String(localized: "Show All \(backups.count)")) { showsAll.toggle() }
                         .buttonStyle(SecondaryButtonStyle())
                 }
-                .frame(minHeight: 44)
+                .frame(minHeight: DM.row)
             }
         }
         .onAppear { manager.refreshList() }
@@ -60,7 +60,7 @@ struct BackupRows: View {
             Button("Restore on Every Device") { restore(backup) }
             Button("Cancel", role: .cancel) {}
         } message: { backup in
-Text("Anything that’s in the backup from \(backup.createdAt.formatted(date: .abbreviated, time: .shortened)) but not in Dime now is added back, including entries you deleted since. With iCloud on, they come back on your iPhone and every other device too. Nothing you have now is removed or changed, and Dime backs up this Mac first.")
+            Text("Anything that’s in the backup from \(backup.createdAt.formatted(date: .abbreviated, time: .shortened)) but not in Dime now is added back, including entries you deleted since. With iCloud on, they come back on your iPhone and every other device too. Nothing you have now is removed or changed, and Dime backs up this Mac first.")
         }
         // On its own view, so it can follow the confirmation straight away.
         .background {

@@ -2,7 +2,8 @@
 //  CategoriesSettings.swift
 //  DimeMac
 //
-//  Settings > Categories: add, edit, reorder and delete categories, and add suggested ones, as on the iPhone.
+//  Settings > Categories: add, reorder and delete categories, and add suggested ones, as on the iPhone. A category
+//  opens in place to change its name, emoji and colour.
 //
 
 import CoreData
@@ -14,7 +15,10 @@ struct CategoriesSettings: View {
     @AppStorage("categorySuggestions", store: dimeDefaults) private var showsSuggestions = true
     @State private var income = false
     @State private var showsNew = false
+    /// The open one. What's typed is kept in `draft` until it closes.
     @State private var editing: Category?
+    @State private var draft = CategoryDraft()
+    @FocusState private var nameFocused: Bool
     @State private var deleting: Category?
 
     /// What the list draws. Groups can join as another case, with their categories under them.
@@ -34,27 +38,34 @@ struct CategoriesSettings: View {
         let rows = categories.map(Row.category)
         let suggestions = suggestions(for: categories)
 
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Segmented(options: [(false, "Expenses"), (true, "Income")], selection: $income)
+                Segmented(options: [(false, "Expenses"), (true, "Income")], selection: Binding(get: { income }, set: { if close() { income = $0 } }))
                 Spacer()
                 Button {
-                    showsNew = true
+                    if close() { showsNew = true }
                 } label: {
-                    HStack(spacing: 5) {
-                        DimeIcon("plus", size: 13)
+                    HStack(spacing: 6) {
+                        DimeIcon("plus", size: 14)
                         Text("New Category")
                     }
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("newCategory")
             }
+            .padding(.horizontal, DM.rowInset)
 
             // A List, for its own drag to reorder.
             List {
                 ForEach(rows) { row in
                     switch row {
-                    case let .category(category): categoryRow(category, in: categories)
+                    case let .category(category):
+                        if editing == category {
+                            openRow(category, in: categories)
+                        } else {
+                            CategoryListRow(category: category) { if close() { open(category) } }
+                                .contextMenu { menu(category, in: categories) }
+                        }
                     }
                 }
                 .onMove { source, destination in
@@ -82,50 +93,80 @@ struct CategoriesSettings: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollIndicators(.never)
-            .padding(6)
-            .background(DM.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
+            .environment(\.defaultMinListRowHeight, DM.row)
         }
-        .padding(.horizontal, 40)
+        .padding(.horizontal, 40 - DM.rowInset)
         .padding(.top, 12)
-        .padding(.bottom, 20)
+        .onDisappear { _ = close() }
         .sheet(isPresented: $showsNew) {
             CategorySheet(startsWithIncome: income, onSave: { income = $0.income }).environmentObject(data)
-        }
-        .sheet(item: $editing) { category in
-            CategorySheet(editing: category).environmentObject(data)
         }
         .sheet(item: $deleting) { category in
             DeleteCategorySheet(category: category).environmentObject(data)
         }
     }
 
-    private func categoryRow(_ category: Category, in categories: [Category]) -> some View {
+    // MARK: Editing in place
+
+    private func open(_ category: Category) {
+        draft = CategoryDraft(category)
+        withAnimation(DMMotion.open) { editing = category }
+        DispatchQueue.main.async { nameFocused = true }
+    }
+
+    /// Saves the open category and closes it. False when it can't be saved, and it stays open to say why.
+    private func close() -> Bool {
+        guard let category = editing else { return true }
+        // Deleted meanwhile, say on the iPhone.
+        let isGone = category.isDeleted || category.managedObjectContext == nil
+        if !isGone, draft.isChanged(from: category),
+           case let .failure(failure) = data.updateCategory(category, name: draft.name, emoji: draft.emoji, colour: draft.colour) {
+            draft.problem = failure.message
+            return false
+        }
+        withAnimation(DMMotion.open) { editing = nil }
+        return true
+    }
+
+    private func openRow(_ category: Category, in categories: [Category]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                EmojiTileButton(emoji: $draft.emoji, size: DM.tile, colour: category.income ? DM.trackOnCard : Color(dimeColour: draft.colour).opacity(0.2))
+                TextField("Name", text: $draft.name)
+                    .textFieldStyle(.plain)
+                    .dmText(.heading)
+                    .focused($nameFocused)
+                    .onSubmit { _ = close() }
+                    .accessibilityIdentifier("categoryName")
+                IconButton(symbol: "trash", help: String(localized: "Delete…")) { deleting = category }
+            }
+            // Income categories have no colour of their own.
+            if !category.income {
+                CategoryColours(selection: $draft.colour, used: categories.filter { $0 != category }.map(\.wrappedColour))
+                    .padding(.leading, DM.tile + 8)
+            }
+            if let problem = draft.problem {
+                Text(problem).dmText(.detail).foregroundStyle(DM.over).padding(.leading, DM.tile + 12)
+            }
+        }
+        .padding(DM.rowInset)
+        .dmCard()
+        // Room for the card's shadow, which the list would cut off.
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
+        .onExitCommand { withAnimation(DMMotion.open) { editing = nil } }
+        .onChange(of: draft.name) { draft.problem = nil }
+        .onChange(of: draft.emoji) { draft.problem = nil }
+    }
+
+    @ViewBuilder private func menu(_ category: Category, in categories: [Category]) -> some View {
         let index = categories.firstIndex(of: category) ?? 0
-        return HStack(spacing: 10) {
-            EmojiTile(emoji: category.wrappedEmoji, colour: category.wrappedColour, size: 24)
-            Text(category.wrappedName).font(.system(size: 13)).lineLimit(1)
-            Spacer(minLength: 12)
-            Text(category.transactionCount == 1 ? String(localized: "1 transaction") : String(localized: "\(category.transactionCount) transactions"))
-                .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 36)
-        .rowBackground()
-        .contentShape(Rectangle())
-        .onTapGesture { editing = category }
-        .contextMenu {
-            Button("Edit…") { editing = category }
-            Divider()
-            Button("Move Up") { move(index, to: index - 1, in: categories) }.disabled(index == 0)
-            Button("Move Down") { move(index, to: index + 1, in: categories) }.disabled(index == categories.count - 1)
-            Divider()
-            Button("Delete…", role: .destructive) { deleting = category }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("category-\(category.wrappedName)")
-        .accessibilityAction { editing = category }
+        Button("Edit") { if close() { open(category) } }
+        Divider()
+        Button("Move Up") { move(index, to: index - 1, in: categories) }.disabled(index == 0)
+        Button("Move Down") { move(index, to: index + 1, in: categories) }.disabled(index == categories.count - 1)
+        Divider()
+        Button("Delete…", role: .destructive) { deleting = category }
     }
 
     private func move(_ index: Int, to target: Int, in categories: [Category]) {
@@ -152,15 +193,15 @@ struct CategoriesSettings: View {
 
     private var suggestionsHeader: some View {
         HStack {
-            Text("Suggested").font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary)
+            Text("Suggested").dmText(.detail, .medium).foregroundStyle(DM.secondary)
             Spacer()
             Button(showsSuggestions ? "Hide" : "Show") { showsSuggestions.toggle() }
                 .buttonStyle(.plain)
-                .font(.system(size: 12))
+                .dmText(.detail)
                 .foregroundStyle(DM.secondary)
                 .accessibilityLabel(showsSuggestions ? Text("Hide Suggestions") : Text("Show Suggestions"))
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, DM.rowInset)
         .padding(.top, 12)
         .frame(height: 40)
     }
@@ -170,19 +211,74 @@ struct CategoriesSettings: View {
             _ = data.addCategory(name: localizedName(suggestion), emoji: suggestion.emoji,
                                  colour: MacOnboardingCategories.nextColour(used: existing.map(\.wrappedColour)), income: income)
         } label: {
-            HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(DM.track).frame(width: 24, height: 24)
-                    .overlay(Text(suggestion.emoji).font(.system(size: 14)))
-                Text(localizedName(suggestion)).font(.system(size: 13)).lineLimit(1)
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: DM.radius, style: .continuous).fill(DM.track).frame(width: DM.tile, height: DM.tile)
+                    .overlay(EmojiGlyph(emoji: suggestion.emoji, slot: 18))
+                Text(localizedName(suggestion)).dmText(.body).lineLimit(1)
                 Spacer(minLength: 12)
-                DimeIcon("plus", size: 13).foregroundStyle(DM.secondary)
+                DimeIcon("plus", size: 16).foregroundStyle(DM.secondary)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, DM.rowInset)
             .frame(height: 36)
             .rowBackground()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Add \(localizedName(suggestion))"))
+    }
+}
+
+/// What's been changed about the open category.
+private struct CategoryDraft {
+    var name = ""
+    var emoji = ""
+    var colour = ""
+    var problem: String?
+
+    init() {}
+
+    init(_ category: Category) {
+        name = category.wrappedName
+        emoji = category.wrappedEmoji
+        colour = category.wrappedColour
+    }
+
+    func isChanged(from category: Category) -> Bool {
+        name != category.wrappedName || emoji != category.wrappedEmoji || colour != category.wrappedColour
+    }
+}
+
+private struct CategoryListRow: View {
+    @ObservedObject var category: Category
+    let onOpen: () -> Void
+    @State private var isHovered = false
+    @DMMetric private var height = DM.row
+
+    var body: some View {
+        HStack(spacing: 12) {
+            EmojiTile(emoji: category.wrappedEmoji, colour: category.wrappedColour)
+            Text(category.wrappedName).dmText(.body, .medium).lineLimit(1)
+            Spacer(minLength: 12)
+            // The handle takes the count's place while the pointer is over the row, so nothing moves.
+            Text(category.transactionCount == 1 ? String(localized: "1 transaction") : String(localized: "\(category.transactionCount) transactions"))
+                .dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+                .opacity(isHovered ? 0 : 1)
+                .overlay(alignment: .trailing) {
+                    Image(systemName: "line.3.horizontal").font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary)
+                        .opacity(isHovered ? 1 : 0)
+                        .help("Drag to reorder")
+                }
+        }
+        .padding(.horizontal, DM.rowInset)
+        .frame(height: height)
+        .background(isHovered ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .onTapGesture(perform: onOpen)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("category-\(category.wrappedName)")
+        .accessibilityAction { onOpen() }
     }
 }

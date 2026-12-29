@@ -237,6 +237,14 @@ extension View {
         modifier(DMCard(floats: floats, isOn: isOn))
     }
 
+    /// Every sheet: one margin, on the card surface, with the controls inside drawn for it.
+    func dmSheet(width: CGFloat) -> some View {
+        padding(20)
+            .frame(width: width)
+            .environment(\.dmOnCard, true)
+            .background(DM.card)
+    }
+
     /// Keyboard focus: a 2 pt ring, 2 pt outside the control.
     func dmFocusRing(_ isFocused: Bool, radius: CGFloat = DM.radius) -> some View {
         modifier(DMFocusRing(isFocused: isFocused, radius: radius))
@@ -467,8 +475,8 @@ struct EmptyState<Actions: View>: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous).fill(DM.track).frame(width: 48, height: 48)
                 .overlay(DimeIcon(symbol, size: 24).foregroundStyle(DM.secondary))
                 .padding(.bottom, 12)
-            Text(title).font(.system(size: 15, weight: .semibold))
-            Text(message).font(.system(size: 13)).foregroundStyle(DM.secondary).multilineTextAlignment(.center)
+            Text(title).dmText(.heading)
+            Text(message).dmText(.body).foregroundStyle(DM.secondary).multilineTextAlignment(.center)
                 .frame(maxWidth: 340).padding(.top, 4)
             HStack(spacing: 8) { actions }.padding(.top, 16)
         }

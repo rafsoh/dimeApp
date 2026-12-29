@@ -66,7 +66,7 @@ struct QuickAddView: View {
             chosenCurrency = code
             amountFocused = true
         }), suggested: [model.currency(of: model.choice(forKey: accountKey)), model.mainCurrency],
-        size: 30, colour: amountText.isEmpty ? DM.tertiary : DM.ink)
+        size: DMText.display.size, colour: amountText.isEmpty ? DM.tertiary : DM.ink)
     }
 
     var body: some View {
@@ -82,9 +82,9 @@ struct QuickAddView: View {
         }
     }
 
-    /// The first six categories, with the chosen one always among them.
+    /// The first five categories, with the chosen one always among them.
     private func chips(_ all: [Category]) -> [Category] {
-        var chips = Array(all.prefix(6))
+        var chips = Array(all.prefix(5))
         if let chosen = all.first(where: { $0.objectID == categoryID }), !chips.contains(chosen), !chips.isEmpty {
             chips[chips.count - 1] = chosen
         }
@@ -99,77 +99,91 @@ struct QuickAddView: View {
         let currency = currency
 
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(income ? "New income" : "New expense").font(.system(size: 13, weight: .semibold))
-                Spacer()
+            HStack(spacing: 12) {
+                Segmented(options: [(false, "Expense"), (true, "Income")], selection: Binding(get: { income }, set: { income = $0; categoryID = nil }))
+                Spacer(minLength: 0)
                 let spentToday = model.spent(today)
-                Text(spentToday > 0 ? "Today −\(MoneyText.string(spentToday, currencyCode: model.mainCurrency))" : "Nothing spent today")
-                    .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
+                Text(spentToday > 0 ? "Today \(MoneyText.string(spentToday, currencyCode: model.mainCurrency, sign: .expense))" : "Nothing spent today")
+                    .dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
                 if CurrencyLayout.of(currency).symbolLeads { currencyButton }
                 TextField("0", text: $amountText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 30, weight: .semibold))
-                    .monospacedDigit()
+                    .dmText(.display)
                     .focused($amountFocused)
                     .sanitizingAmount($amountText, currencyCode: currency)
                     .fittingAmount($amountText, to: currency)
                     .onSubmit(add)
+                    .accessibilityLabel("Amount")
                 if !CurrencyLayout.of(currency).symbolLeads { currencyButton }
                 if let preview = model.conversionPreview(amount, currencyCode: currency, landingIn: model.choice(forKey: accountKey), on: .now) {
-                    Text(preview).font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit().lineLimit(1).fixedSize()
+                    Text(preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
                 }
             }
-            FlowChips(categories: categories, selection: $categoryID)
-                .onAppear {
-                    // The App Store screenshot shows an expense being filled in.
-                    guard MacDemo.isStoreShots, amountText.isEmpty else { return }
-                    amountText = "14.50"
-                    note = "Poke bowl"
-                    categoryID = categories.first?.objectID
+            // The symbol's own padding, so the amount lines up with everything else.
+            .padding(.leading, CurrencyLayout.of(currency).symbolLeads ? -4 : 0)
+            BoxedTextField(placeholder: "Name", text: $note, onSubmit: add)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach([0, 3], id: \.self) { start in
+                    HStack(spacing: 6) {
+                        ForEach(categories.dropFirst(start).prefix(3), id: \.objectID) { category in
+                            CategoryPick(category: category, isOn: categoryID == category.objectID) {
+                                categoryID = categoryID == category.objectID ? nil : category.objectID
+                            }
+                        }
+                        // Every category, not just these.
+                        if start == 3 {
+                            MenuChip(label: String(localized: "Category"), title: String(localized: "More"),
+                                     value: all.first { $0.objectID == categoryID }?.wrappedName ?? String(localized: "None")) {
+                                var entries = [MenuEntry(title: String(localized: "None"), isOn: categoryID == nil) { categoryID = nil }]
+                                for category in all {
+                                    entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)", isOn: categoryID == category.objectID) {
+                                        categoryID = category.objectID
+                                    })
+                                }
+                                return entries + [.separator, MenuEntry(title: String(localized: "New Category…")) { creating = .category }]
+                            } icon: {
+                                DimeIcon("tag", size: 16)
+                            }
+                        }
+                    }
                 }
-            // Every category, not just the chips.
-            MenuField(options: PickOrCreate.options(all, none: String(localized: "No Category")),
-                      selection: PickOrCreate.binding($categoryID) { creating = .category })
-            HStack(spacing: 8) {
-                MenuField(options: PickOrCreate.options(model.everydayChoices), selection: PickOrCreate.binding($accountKey) { creating = .account })
-                    .frame(width: 110)
-                BoxedTextField(placeholder: "Note", text: $note, onSubmit: add)
             }
+            .onAppear {
+                // The App Store screenshot shows an expense being filled in.
+                guard MacDemo.isStoreShots, amountText.isEmpty else { return }
+                amountText = "14.50"
+                note = "Poke bowl"
+                categoryID = categories.first?.objectID
+            }
+            AccountChip(label: String(localized: "Account"), accounts: model.everydayChoices, key: $accountKey) { creating = .account }
             Button(action: add) {
-                HStack(spacing: 6) {
-                    Text(added ?? (income ? "Add Income" : "Add Expense"))
-                    if added == nil { DimeIcon("return", size: 12).opacity(0.6) }
-                }
-                .frame(maxWidth: .infinity)
+                Text(added ?? (income ? String(localized: "Add Income") : String(localized: "Add Expense"))).frame(maxWidth: .infinity)
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(amount == nil)
-            HStack {
-                Button("Open Dime") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") ?? false }) {
-                        window.makeKeyAndOrderFront(nil)
-                    } else {
-                        openWindow(id: "main")
-                    }
+            .padding(.top, 4)
+            Button("Open Dime") {
+                NSApp.activate(ignoringOtherApps: true)
+                if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") ?? false }) {
+                    window.makeKeyAndOrderFront(nil)
+                } else {
+                    openWindow(id: "main")
                 }
-                .buttonStyle(.plain)
-                .font(.system(size: 12))
-                .underline()
-                .foregroundStyle(DM.secondary)
-                Spacer()
-                Button(income ? "Expense ⌘E" : "Income ⌘I") { income.toggle(); categoryID = nil }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 12))
-                    .foregroundStyle(DM.secondary)
-                    .keyboardShortcut(KeyEquivalent(income ? "e" : "i"), modifiers: .command)
             }
+            .buttonStyle(.plain)
+            .dmText(.detail, .medium)
+            .foregroundStyle(DM.secondary)
+            .frame(maxWidth: .infinity)
         }
-        .padding(16)
-        .frame(width: 340)
-        .background(DM.background)
+        .dmSheet(width: 360)
+        .background {
+            Button("Expense or Income") { income.toggle(); categoryID = nil }
+                .keyboardShortcut(KeyEquivalent(income ? "e" : "i"), modifiers: .command)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
         .onAppear { amountFocused = true }
         .onChange(of: currency) { _, code in
             if code != model.mainCurrency.uppercased() { data.ensureLatestExchangeRates() }
@@ -195,35 +209,30 @@ struct QuickAddView: View {
     }
 }
 
-/// Category chips that wrap onto a second line.
-private struct FlowChips: View {
-    let categories: [Category]
-    @Binding var selection: NSManagedObjectID?
+/// One of the most used categories: a click picks it, another takes it off.
+private struct CategoryPick: View {
+    @ObservedObject var category: Category
+    let isOn: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+    @DMMetric private var height = DM.controlHeight
 
     var body: some View {
-        let rows = stride(from: 0, to: categories.count, by: 3).map { Array(categories[$0..<min($0 + 3, categories.count)]) }
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(rows.indices, id: \.self) { index in
-                HStack(spacing: 6) {
-                    ForEach(rows[index], id: \.objectID) { category in
-                        let isOn = selection == category.objectID
-                        Button {
-                            selection = isOn ? nil : category.objectID
-                        } label: {
-                            HStack(spacing: 6) {
-                                EmojiTile(emoji: category.wrappedEmoji, colour: category.wrappedColour, size: 18)
-                                Text(category.wrappedName).font(.system(size: 12.5)).lineLimit(1)
-                            }
-                            .padding(.leading, 5)
-                            .padding(.trailing, 10)
-                            .frame(height: 28)
-                            .foregroundStyle(isOn ? DM.inkReversed : DM.ink)
-                            .background(isOn ? DM.ink : DM.track, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+        Button(action: action) {
+            HStack(spacing: 6) {
+                EmojiGlyph(emoji: category.wrappedEmoji)
+                Text(category.wrappedName).dmText(.body, .medium).lineLimit(1)
             }
+            .padding(.horizontal, 10)
+            .frame(height: height)
+            .foregroundStyle(isOn ? DM.inkReversed : DM.ink)
+            .background(isOn ? DM.ink : (isHovered ? DM.fillHoverOnCard : DM.fillOnCard), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .help(category.wrappedName)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

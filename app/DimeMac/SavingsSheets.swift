@@ -68,7 +68,7 @@ struct SavingsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 15, weight: .semibold)).padding(.bottom, 16)
+            Text(title).dmText(.heading).padding(.bottom, 16)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 if editing == nil {
                     row("Kind") { Segmented(options: [(false, String(localized: "Goal")), (true, String(localized: "Debt"))], selection: $newIsDebt, fills: true) }
@@ -90,7 +90,7 @@ struct SavingsSheet: View {
                     row("Payment") {
                         HStack(spacing: 8) {
                             AmountField(text: $paymentText, currencyCode: currency)
-                            Text("a month").font(.system(size: 13)).foregroundStyle(DM.secondary).fixedSize()
+                            Text("a month").dmText(.body).foregroundStyle(DM.secondary).fixedSize()
                         }
                     }
                 } else {
@@ -107,7 +107,7 @@ struct SavingsSheet: View {
                 }
             }
             Text(note.text)
-                .font(.system(size: 12))
+                .dmText(.detail)
                 .foregroundStyle(note.isProblem ? DM.over : DM.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
@@ -119,9 +119,7 @@ struct SavingsSheet: View {
                 Button(saveTitle, action: save).buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction).disabled(!canSave)
             }
         }
-        .padding(20)
-        .frame(width: 460)
-        .background(DM.background)
+        .dmSheet(width: 460)
         .onAppear(perform: load)
         .onChange(of: newIsDebt) { pickedSymbol = nil }
         .onChange(of: name) { problem = nil }
@@ -145,7 +143,7 @@ struct SavingsSheet: View {
                     AccountSymbol(symbol: item)
                         .foregroundStyle(isOn ? DM.inkReversed : DM.secondary)
                         .frame(width: 30, height: 28)
-                        .background(isOn ? DM.ink : DM.track, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .background(isOn ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -157,7 +155,7 @@ struct SavingsSheet: View {
 
     private func row<Content: View>(_ label: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         GridRow {
-            Text(label).font(.system(size: 12)).foregroundStyle(DM.secondary)
+            Text(label).dmText(.detail).foregroundStyle(DM.secondary)
                 .frame(width: 84, alignment: .trailing)
                 .gridColumnAlignment(.trailing)
             content().frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
@@ -310,8 +308,8 @@ struct SavingsMoneySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(action.title).font(.system(size: 15, weight: .semibold))
-            Text(account.isGone ? "" : account.wrappedName).font(.system(size: 13)).foregroundStyle(DM.secondary).padding(.bottom, 16)
+            Text(action.title).dmText(.heading)
+            Text(account.isGone ? "" : account.wrappedName).dmText(.body).foregroundStyle(DM.secondary).padding(.bottom, 16)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 row("Amount") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("moneyAmount") }
                 if action != .charge {
@@ -323,7 +321,7 @@ struct SavingsMoneySheet: View {
                 row("Note") { BoxedTextField(placeholder: String(localized: "Optional"), text: $note) }
             }
             Text(problem ?? hint)
-                .font(.system(size: 12))
+                .dmText(.detail)
                 .foregroundStyle(problem == nil ? DM.secondary : DM.over)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
@@ -335,9 +333,7 @@ struct SavingsMoneySheet: View {
                 Button(action.title, action: save).buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction).disabled(amount <= 0)
             }
         }
-        .padding(20)
-        .frame(width: 400)
-        .background(DM.background)
+        .dmSheet(width: 400)
         .onAppear(perform: load)
         .onChange(of: amountText) { problem = nil }
         .onChange(of: date) { problem = nil }
@@ -351,7 +347,7 @@ struct SavingsMoneySheet: View {
 
     private func row<Content: View>(_ label: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         GridRow {
-            Text(label).font(.system(size: 12)).foregroundStyle(DM.secondary)
+            Text(label).dmText(.detail).foregroundStyle(DM.secondary)
                 .frame(width: 64, alignment: .trailing)
                 .gridColumnAlignment(.trailing)
             content().frame(maxWidth: .infinity, alignment: .leading)
@@ -424,8 +420,8 @@ struct DeleteAccountSheet: View {
         let asks = !isSavings && (!transactions.isEmpty || hasTemplates)
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isGone ? "" : String(localized: "Delete ‘\(account.wrappedName)’?")).font(.system(size: 15, weight: .semibold))
-                Text(message(count: transactions.count)).font(.system(size: 13)).foregroundStyle(DM.secondary)
+                Text(isGone ? "" : String(localized: "Delete ‘\(account.wrappedName)’?")).dmText(.heading)
+                Text(message(count: transactions.count)).dmText(.body).foregroundStyle(DM.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if asks {
@@ -436,7 +432,7 @@ struct DeleteAccountSheet: View {
                                   selection: Binding(get: { destination.key }, set: { destinationKey = $0; deletesContents = false }))
                     }
                     RadioButton(title: String(localized: "Delete everything in it"), isOn: deletesContents) { deletesContents = true }
-                    Text(transferNote(transactions)).font(.system(size: 12)).foregroundStyle(DM.secondary)
+                    Text(transferNote(transactions)).dmText(.detail).foregroundStyle(DM.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
                 }
@@ -454,9 +450,7 @@ struct DeleteAccountSheet: View {
                 .buttonStyle(SecondaryButtonStyle(destructive: true))
             }
         }
-        .padding(20)
-        .frame(width: 400)
-        .background(DM.background)
+        .dmSheet(width: 400)
     }
 
     private var deleteTitle: String {
@@ -501,7 +495,7 @@ struct RadioButton: View {
                 Circle()
                     .strokeBorder(isOn ? DM.ink : DM.secondary, lineWidth: isOn ? 5 : 1)
                     .frame(width: 16, height: 16)
-                Text(title).font(.system(size: 13)).fixedSize()
+                Text(title).dmText(.body).fixedSize()
             }
             .frame(height: 28)
             .contentShape(Rectangle())
