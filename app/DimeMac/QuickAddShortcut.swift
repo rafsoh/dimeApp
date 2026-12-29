@@ -250,7 +250,7 @@ private struct QuickAddPanelForm: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous)
         QuickAddView(opened: Self.shown.eraseToAnyPublisher())
-            .fontDesign(.rounded)
+            .dmFontDesign()
             .focusEffectDisabled()
             .clipShape(shape)
             .overlay(shape.strokeBorder(DMFloating.border, lineWidth: 1))

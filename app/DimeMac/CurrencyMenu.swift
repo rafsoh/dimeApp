@@ -34,7 +34,7 @@ struct CurrencySymbolButton: View {
                     .frame(height: codeHeight)
                 } else {
                     Text(MoneyText.symbol(for: code))
-                        .font(.system(size: size, weight: .semibold))
+                        .dmFont(size: size, weight: .semibold)
                         .foregroundStyle(colour)
                         .padding(.horizontal, 4)
                 }

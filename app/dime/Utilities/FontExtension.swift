@@ -5,9 +5,12 @@
 //  Created by Rafael Soh on 29/7/22.
 //
 
-import UIKit
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
+#if canImport(UIKit)
 extension UIFont {
 
     static func getBodyFontSize(dynamicTypeSize: DynamicTypeSize) -> CGFloat {
@@ -53,6 +56,7 @@ extension UIFont {
     }
 
 }
+#endif
 
 /// The typeface chosen in Settings > Font. Read by the app and the widgets, so it lives in the app group.
 /// Raw values are stored, so never change them; cases are listed in the order Settings shows them.
@@ -113,6 +117,7 @@ enum AppFont: Int, CaseIterable {
         }
     }
 
+    #if canImport(UIKit)
     func faceName(for weight: UIFont.Weight) -> String? {
         switch weight {
         case .bold, .heavy, .black: return faceName(for: Font.Weight.bold)
@@ -121,6 +126,7 @@ enum AppFont: Int, CaseIterable {
         default: return faceName(for: Font.Weight.regular)
         }
     }
+    #endif
 
     /// Point sizes of the text styles at the default (Large) Dynamic Type size; custom fonts scale from these.
     static func baseSize(_ style: Font.TextStyle) -> CGFloat {

@@ -302,13 +302,14 @@ struct AppearanceSettings: View {
             }
             SettingsRow(title: "Text size") {
                 HStack(spacing: 10) {
-                    Text(verbatim: "A").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(DM.secondary)
+                    Text(verbatim: "A").dmFont(size: 11, weight: .medium).foregroundStyle(DM.secondary)
                     TextSizeSlider(scale: $textScale)
-                    Text(verbatim: "A").font(.system(size: 18, weight: .medium, design: .rounded))
+                    Text(verbatim: "A").dmFont(size: 18, weight: .medium)
                 }
                 .accessibilityElement(children: .combine)
             }
         }
+        FontRows()
     }
 }
 

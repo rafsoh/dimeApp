@@ -146,7 +146,7 @@ struct CalendarPicker: View {
         let isInMonth = calendar.isDate(day, equalTo: month, toGranularity: .month)
         return Button { pick(day) } label: {
             Text(day.formatted(.dateTime.day()))
-                .font(.system(size: 13, weight: isSelected || isToday ? .semibold : .regular))
+                .dmFont(size: 13, weight: isSelected || isToday ? .semibold : .regular)
                 .monospacedDigit()
                 .foregroundStyle(isSelected ? DM.inkReversed : (isInMonth ? DM.ink : DM.tertiary))
                 .frame(width: 28, height: 28)

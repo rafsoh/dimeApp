@@ -49,6 +49,7 @@ struct DimeMacApp: App {
         // A Mac has no "protected data" lock like an iPhone's: files are readable whenever the user is signed in.
         DataController.isProtectedDataAvailable = { true }
         MacDemo.prepareDefaults()
+        AppFont.registerBundledFaces()
         let data = DataController.shared
         let model = MacModel(data: data)
         let onboarding = MacOnboarding(data: data)
@@ -94,7 +95,7 @@ struct DimeMacApp: App {
                 .environmentObject(model)
                 .frame(minWidth: 700, minHeight: 540)
                 .preferredColorScheme(scheme)
-                .fontDesign(.rounded)
+                .dmFontDesign()
                 .focusEffectDisabled()
                 .onAppear { applyAppearance(); model.openMainWindows += 1 }
                 .onDisappear { model.openMainWindows -= 1 }
@@ -129,7 +130,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
-                .fontDesign(.rounded)
+                .dmFontDesign()
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -141,7 +142,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
-                .fontDesign(.rounded)
+                .dmFontDesign()
                 .focusEffectDisabled()
                 .onAppear { applyAppearance(); MacAppLock.shared.lockIfExpired() }
         } label: {
