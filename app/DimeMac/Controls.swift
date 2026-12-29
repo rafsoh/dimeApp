@@ -188,6 +188,7 @@ struct PeriodStepper: View {
 /// The outlined box every form field shares: full width, 28 pt, 1 pt border, 6 pt corners.
 struct FieldBox<Content: View>: View {
     var isFocused = false
+    var fill: Color = DM.control
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -195,7 +196,7 @@ struct FieldBox<Content: View>: View {
             .font(.system(size: 13))
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
-            .background(DM.control, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(isFocused ? DM.ink.opacity(0.55) : DM.controlBorder, lineWidth: 1))
     }
@@ -214,6 +215,46 @@ struct BoxedTextField: View {
                 .textFieldStyle(.plain)
                 .focused($focused)
                 .onSubmit(onSubmit)
+        }
+    }
+}
+
+/// An amount field: the currency's symbol on the side the person's region writes it, the number right-aligned,
+/// and nothing but an amount accepted, typed or pasted.
+struct AmountField: View {
+    @Binding var text: String
+    let currencyCode: String
+    var allowsNegative = false
+    var placeholder = "0"
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let layout = CurrencyLayout.of(currencyCode)
+        let symbol = MoneyText.symbol(for: currencyCode)
+        // Drawn on the surface it sits on, with just a hairline, so a column of them doesn't read as heavy grey bars.
+        FieldBox(isFocused: focused, fill: DM.background) {
+            if layout.symbolLeads { Text(symbol).foregroundStyle(DM.secondary) }
+            TextField(placeholder, text: $text)
+                .textFieldStyle(.plain)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .focused($focused)
+            if !layout.symbolLeads { Text(symbol).foregroundStyle(DM.secondary) }
+        }
+        .onChange(of: text) { _, typed in
+            let clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+            if clean != typed { text = clean }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension View {
+    /// Keeps only an amount in `text` as it's typed or pasted, for amount fields drawn their own way.
+    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false) -> some View {
+        onChange(of: text.wrappedValue) { _, typed in
+            let clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+            if clean != typed { text.wrappedValue = clean }
         }
     }
 }

@@ -46,6 +46,27 @@ enum AmountInput {
         return parse(trimmed, locale: locale)
     }
 
+    /// What an amount field keeps of what was typed or pasted: digits (any script's, written as 0-9), the
+    /// separators `parse` understands, and with `allowsNegative` one minus at the start. Letters, currency symbols
+    /// and spaces are dropped, so "$1,234.50" pasted reads 1,234.50 and "asdf" leaves nothing.
+    static func sanitized(_ text: String, allowsNegative: Bool = false) -> String {
+        var result = ""
+        for character in text {
+            if let digit = character.wholeNumberValue, character.isNumber, (0...9).contains(digit) {
+                result.append(Character(String(digit)))
+            } else if character == "." || character == "," {
+                result.append(character)
+            } else if character == "\u{066B}" {
+                result.append(".")  // Arabic decimal separator
+            } else if character == "\u{066C}" {
+                result.append(",")  // Arabic thousands separator
+            } else if allowsNegative, result.isEmpty, character == "-" || character == "−" {
+                result.append("-")
+            }
+        }
+        return result
+    }
+
     /// An amount as editable text in the person's region, with no grouping and up to `maximumFractionDigits`
     /// (enough to keep what was stored, not rounded to two places).
     static func text(for amount: Double, maximumFractionDigits: Int = 6, locale: Locale = .current) -> String {

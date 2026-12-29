@@ -332,7 +332,7 @@ struct AdjustBalanceSheet: View {
             Text("Adjust \(choice.name)’s Balance").font(.system(size: 15, weight: .semibold))
             Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
                 .font(.system(size: 12)).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
-            TextField("New balance", text: $text).textFieldStyle(.roundedBorder)
+            AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: "New balance")
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)

@@ -346,7 +346,7 @@ struct NewBudgetSheet: View {
                 }
                 GridRow {
                     Text("Amount").font(.system(size: 12)).foregroundStyle(DM.secondary)
-                    TextField("400", text: $amountText).textFieldStyle(.roundedBorder)
+                    TextField("400", text: $amountText).textFieldStyle(.roundedBorder).sanitizingAmount($amountText)
                 }
                 GridRow {
                     Text("Resets").font(.system(size: 12)).foregroundStyle(DM.secondary)
@@ -433,11 +433,11 @@ struct NewGoalSheet: View {
                 }
             }
             if isDebt {
-                row("Owed") { BoxedTextField(placeholder: "0", text: $amount) }
-                row("Interest") { BoxedTextField(placeholder: "% a year, optional", text: $rate) }
-                row("Payment") { BoxedTextField(placeholder: "A month, optional", text: $payment) }
+                row("Owed") { BoxedTextField(placeholder: "0", text: $amount).sanitizingAmount($amount) }
+                row("Interest") { BoxedTextField(placeholder: "% a year, optional", text: $rate).sanitizingAmount($rate) }
+                row("Payment") { BoxedTextField(placeholder: "A month, optional", text: $payment).sanitizingAmount($payment) }
             } else {
-                row("Target") { BoxedTextField(placeholder: "0", text: $amount) }
+                row("Target") { BoxedTextField(placeholder: "0", text: $amount).sanitizingAmount($amount) }
                 row("") {
                     Toggle("Save this much every month", isOn: $monthly).toggleStyle(.checkbox).tint(DM.ink)
                 }
