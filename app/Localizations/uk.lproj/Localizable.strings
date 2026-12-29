@@ -1219,3 +1219,6 @@
 "Turn On Reminders" = "Увімкнути нагадування";
 "Nice start" = "Гарний початок";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Торкніться запису, щоб змінити його, або проведіть ліворуч, щоб видалити. Додайте віджет Dime на початковий екран, щоб записувати одним дотиком.";
+"Skip Possible Duplicates" = "Пропускати можливі дублікати";
+"Found in other accounts: %lld" = "Знайдено на інших рахунках: %lld";
+"View Transactions" = "Показати транзакції";

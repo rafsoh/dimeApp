@@ -80,24 +80,14 @@ struct Bucket: Identifiable {
     var second: Double = 0
 }
 
-struct CategoryTotal: Identifiable {
-    let id: NSManagedObjectID?
-    let emoji: String
-    let colour: String
-    let name: String
-    let total: Double
-}
-
 @MainActor
 final class MacModel: ObservableObject {
     @Published var page: MacPage = .log
-    /// Plan's Budgets (0) or Goals & debts (1) tab, kept here so it survives page switches.
-    @Published var planTab = 0
     /// The Log and Insights account filter: nil is all accounts, otherwise an AccountChoice key.
     @Published var accountFilter: String?
     /// The Log's category filter, by category name; nil is every category.
     @Published var categoryFilter: String?
-    @Published var span: Span = .week
+    @Published var span: Span = .month
     @Published var offset = 0
     @Published var search = ""
     /// The Log's selected transactions. One shows its details; several show a summary with bulk actions.
@@ -121,10 +111,10 @@ final class MacModel: ObservableObject {
             logSelection = pending
         }
     }
-    @Published var selectedAccountKey: String = AccountChoice.main.key
+    /// The account open on Accounts; empty for none.
+    @Published var selectedAccountKey = ""
     /// What the person chose for the details panel and the sidebar. A narrow window hides them without changing
     /// these, so they come back when there's room again.
-    @Published var showsInspector = true
     @Published var showsSidebar = true
     /// In full screen the traffic lights go to the menu bar, so page headers don't leave room for them.
     @Published var isFullScreen = false
@@ -132,14 +122,11 @@ final class MacModel: ObservableObject {
     @Published var windowWidth: CGFloat = 1280
     /// Shown by hand while the window was too narrow for them, until it's wide again.
     @Published private var sidebarPinned = false
-    @Published private var inspectorPinned = false
 
     /// Below these widths the details panel, then the sidebar, step aside, so the Log keeps room to read.
-    static let inspectorFits: CGFloat = 1000
     static let sidebarFits: CGFloat = 800
 
     var sidebarVisible: Bool { showsSidebar && (windowWidth >= Self.sidebarFits || sidebarPinned) }
-    var inspectorVisible: Bool { showsInspector && (windowWidth >= Self.inspectorFits || inspectorPinned) }
 
     /// How much of the window the page has, beside the sidebar.
     var pageWidth: CGFloat { windowWidth - (sidebarVisible ? DM.sidebarWidth + 1 : 0) }
@@ -157,22 +144,14 @@ final class MacModel: ObservableObject {
         }
     }
 
-    func toggleInspector() {
-        if inspectorVisible {
-            if windowWidth < Self.inspectorFits { inspectorPinned = false } else { showsInspector = false }
-        } else {
-            showsInspector = true
-            inspectorPinned = windowWidth < Self.inspectorFits
-        }
-    }
-
     func windowResized(to width: CGFloat) {
         guard abs(width - windowWidth) >= 1 else { return }
         windowWidth = width
         if width >= Self.sidebarFits { sidebarPinned = false }
-        if width >= Self.inspectorFits { inspectorPinned = false }
     }
     @Published var editor: EditorRequest?
+    /// A transaction for the Log to open in place, from the menu bar or a right-click; the Log clears it.
+    @Published var openRequest: NSManagedObjectID?
     /// How many main windows are open, so File > New can open one first when there's none.
     var openMainWindows = 0
     /// Bumped whenever the store changes, so pages read fresh numbers.
@@ -191,7 +170,6 @@ final class MacModel: ObservableObject {
                 self.page = page
             } else if name == "goals" {
                 self.page = .plan
-                self.planTab = 1
             } else if name == "editor" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.editor = EditorRequest() }
             }
@@ -208,8 +186,10 @@ final class MacModel: ObservableObject {
                     let ids = picked.map { rows[$0].objectID }
                     select(ids.first)
                     logSelection.selected = Set(ids)
-                } else {
-                    selectFirstTransaction()
+                } else if let index = arguments.firstIndex(of: "-macOpen"), index + 1 < arguments.count, let row = Int(arguments[index + 1]) {
+                    // `-macOpen 1` opens the second row in place.
+                    let rows = transactions(in: interval()).oneLegPerTransfer()
+                    if rows.indices.contains(row) { openRequest = rows[row].objectID }
                 }
             }
         }
@@ -241,6 +221,7 @@ final class MacModel: ObservableObject {
             .store(in: &cancellables)
         if !MacDemo.isRequested {
             MacCurrency.follow(data: data, cancellables: &cancellables)
+            PeriodStarts.start()
         }
         if MacDemo.isRequested {
             data.whenStoreOpened {
@@ -283,9 +264,26 @@ final class MacModel: ObservableObject {
         let span = span ?? self.span
         let offset = offset ?? self.offset
         let calendar = calendar
+        if span == .month {
+            // Months start on the day chosen in Settings, by the iPhone's own rules.
+            let day = monthStartDaySetting()
+            let current = calculateStartOfMonthPeriod(earliestDate: now, startOfMonthDay: day, calendar: calendar)
+            let start = monthPeriodStart(after: current, months: offset, startDay: day, calendar: calendar)
+            return DateInterval(start: start, end: monthPeriodStart(after: start, startDay: day, calendar: calendar))
+        }
         let current = calendar.dateInterval(of: span.component, for: now) ?? DateInterval(start: now, duration: 1)
         let start = calendar.date(byAdding: span.component, value: offset, to: current.start) ?? current.start
         return calendar.dateInterval(of: span.component, for: start) ?? current
+    }
+
+    /// The calendar month a month period goes by: the one most of it falls in, as on the iPhone.
+    func namedMonth(startingAt start: Date) -> Date {
+        monthPeriodNamedMonth(start: start, calendar: calendar)
+    }
+
+    /// The first day of each of a year's twelve columns: the month periods named after its months, kept inside it.
+    func yearColumnStarts(_ year: Date) -> [Date] {
+        yearMonthBarStarts(year: year, calendar: calendar)
     }
 
     func periodLabel(_ interval: DateInterval) -> String {
@@ -297,10 +295,17 @@ final class MacModel: ObservableObject {
             let finish = sameMonth ? end.formatted(.dateTime.day()) : end.formatted(.dateTime.month(.abbreviated).day())
             return "\(start) – \(finish)"
         case .month:
-            return interval.start.formatted(.dateTime.month(.wide).year())
+            return monthLabel(interval)
         case .year:
             return interval.start.formatted(.dateTime.year())
         }
+    }
+
+    /// "December 2026", or its days when months don't start on the 1st: "Nov 25 – Dec 24".
+    private func monthLabel(_ interval: DateInterval) -> String {
+        let end = interval.end.addingTimeInterval(-1)
+        guard calendar.component(.day, from: interval.start) != 1 else { return interval.start.formatted(.dateTime.month(.wide).year()) }
+        return "\(interval.start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day()))"
     }
 
     /// Every label the period control can show, for sizing it to the widest: each month of this year in full, a
@@ -319,6 +324,10 @@ final class MacModel: ObservableObject {
             samples.append("\(start) – \(twentyEighth.formatted(.dateTime.day()))")
             let crossStart = twentyEighth.formatted(.dateTime.month(.abbreviated).day())
             samples.append("\(crossStart) – \(crossing.formatted(.dateTime.month(.abbreviated).day()))")
+        }
+        // The labels themselves for four years of months that don't start on the 1st, so a leap year is in there too.
+        if monthStartDaySetting() != 1 {
+            samples += (-47 ... 0).map { monthLabel(interval(.month, offset: $0)) }
         }
         return Array(Set(samples)).sorted()
     }
@@ -382,22 +391,6 @@ final class MacModel: ObservableObject {
 
     func earned(_ transactions: [Transaction]) -> Double {
         transactions.filter { counts($0) && $0.income }.reduce(0) { $0 + value($1) }
-    }
-
-    func categoryTotals(_ transactions: [Transaction], income: Bool = false) -> [CategoryTotal] {
-        var totals: [NSManagedObjectID?: Double] = [:]
-        var samples: [NSManagedObjectID?: Transaction] = [:]
-        for transaction in transactions where counts(transaction) && transaction.income == income {
-            let key = transaction.category?.objectID
-            totals[key, default: 0] += value(transaction)
-            samples[key] = transaction
-        }
-        return totals.map { key, total in
-            let sample = samples[key]
-            return CategoryTotal(id: key, emoji: sample?.category?.wrappedEmoji ?? "❓", colour: sample?.wrappedColour ?? "#8E8E93",
-                                 name: sample?.category?.wrappedName ?? "Uncategorised", total: total)
-        }
-        .sorted { $0.total > $1.total }
     }
 
     // MARK: Budgets
@@ -481,11 +474,6 @@ final class MacModel: ObservableObject {
             return title
         }
         return transaction.displayTitle
-    }
-
-    /// Selects the newest transaction of the period, so the details panel has something to show.
-    func selectFirstTransaction() {
-        select(transactions(in: interval()).first?.objectID)
     }
 
     /// Selects just this one (or nothing), and moves the keyboard cursor and the Shift anchor to it.
@@ -694,30 +682,6 @@ struct EditorRequest: Identifiable {
     var editing: NSManagedObjectID?
     var income = false
     var transfer = false
-}
-
-/// Transactions as CSV, for Settings' export and Insights' share button.
-enum DimeCSV {
-    static func text(for transactions: [Transaction]) -> String {
-        var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
-        let formatter = ISO8601DateFormatter()
-        for transaction in transactions {
-            let currency = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
-            // As many decimals as the currency has: 3 for KWD, none for JPY.
-            let digits = CurrencyDigits.fractionDigits(for: currency)
-            let fields = [
-                formatter.string(from: transaction.wrappedDate),
-                transaction.wrappedNote,
-                transaction.wrappedCategoryName,
-                transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : "Expense"),
-                String(format: "%.\(digits)f", transaction.wrappedAmount),
-                currency,
-                transaction.accountName,
-            ]
-            lines.append(fields.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ","))
-        }
-        return lines.joined(separator: "\n")
-    }
 }
 
 /// Insights' share button: the period's transactions as a CSV file, through the system share menu.

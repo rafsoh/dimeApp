@@ -1219,3 +1219,6 @@
 "Turn On Reminders" = "Zapnúť pripomienky";
 "Nice start" = "Dobrý začiatok";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Klepnutím záznam upravíte, potiahnutím doľava ho vymažete. Pridajte si na plochu widget Dime a zapisujte jedným klepnutím.";
+"Skip Possible Duplicates" = "Preskočiť možné duplicity";
+"Found in other accounts: %lld" = "Nájdené na iných účtoch: %lld";
+"View Transactions" = "Zobraziť transakcie";

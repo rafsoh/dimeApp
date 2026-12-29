@@ -2,7 +2,7 @@
 //  SettingsView.swift
 //  DimeMac
 //
-//  The Settings window: General, Appearance, iCloud, Reminders and Data. Settings Dime shares between devices
+//  The Settings window: General, Appearance, Categories, Reminders and Data, with iCloud in Data. Settings Dime shares between devices
 //  live in the app group's defaults, as on the iPhone.
 //
 
@@ -20,81 +20,108 @@ struct OpenSettingsButton: View {
     var body: some View {
         Button("Settings…") { openWindow(id: SettingsView.windowID) }
             .keyboardShortcut(",", modifiers: .command)
+        Button("Manage Categories…") {
+            UserDefaults.standard.set(SettingsView.categoriesTab, forKey: SettingsView.tabKey)
+            openWindow(id: SettingsView.windowID)
+        }
     }
 }
 
 struct SettingsView: View {
     static let windowID = "settings"
-    @State private var tab = 0
+    /// Kept in defaults, so "Manage Categories…" can open its tab and Settings reopens where it was.
+    static let tabKey = "macSettingsTab"
+    static let categoriesTab = 2
+    static let dataTab = 4
+    @AppStorage(SettingsView.tabKey) private var tab = 0
 
-    private let tabs: [(String, String)] = [
-        ("General", "gearshape"), ("Appearance", "paintpalette"), ("iCloud", "icloud"), ("Reminders", "bell"), ("Data", "externaldrive"),
+    private let tabs: [(name: String, icon: String)] = [
+        ("General", "gearshape"), ("Appearance", "circle.lefthalf.filled"), ("Categories", "tag"), ("Reminders", "bell"), ("Data", "icloud"),
     ]
 
     var body: some View {
         VStack(spacing: 0) {
-            // No title bar, title or hairline: the tab switcher sits at the very top, beside the window buttons, on
-            // one plain background. The window keeps its title (the current tab) for VoiceOver and the Window menu.
-            HStack(spacing: 4) {
-                ForEach(tabs.indices, id: \.self) { index in
-                    let isOn = tab == index
-                    Button {
-                        tab = index
-                    } label: {
-                        VStack(spacing: 4) {
-                            DimeIcon(tabs[index].1, size: 20)
-                            Text(tabs[index].0).font(.system(size: 11, weight: isOn ? .semibold : .medium))
-                        }
-                        .foregroundStyle(isOn ? DM.ink : DM.secondary)
-                        .lineLimit(1)
-                        // Room either side of the longest English label, "Appearance"; a longer translation widens
-                        // its own tab instead of crowding it.
-                        .padding(.horizontal, 12)
-                        .frame(minWidth: 92, minHeight: 52)
-                        .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
+            // No title bar, title or hairline: the tabs sit beside the window buttons, on one plain background. The
+            // window keeps its title (the current tab) for VoiceOver and the Window menu.
+            ViewThatFits(in: .horizontal) {
+                tabBar(showsIcons: true)
+                // Longer languages drop the icons.
+                tabBar(showsIcons: false)
             }
-            .padding(.top, 10)
-            .padding(.bottom, 8)
+            .padding(.leading, 84)
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: DM.topBar)
 
             Group {
                 switch tab {
-                case 0: GeneralSettings()
-                case 1: AppearanceSettings()
-                case 2: ICloudSettings()
-                case 3: ReminderSettings()
-                default: DataSettings()
+                case 1: SettingsPage { AppearanceSettings() }
+                case Self.categoriesTab: CategoriesSettings()
+                case 3: SettingsPage { ReminderSettings() }
+                case Self.dataTab: SettingsPage { DataSettings() }
+                default: SettingsPage { GeneralSettings() }
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(width: 672, height: 520)
+        // Up into the title bar first, so the page still reaches the window's bottom edge.
         .ignoresSafeArea(.container, edges: .top)
+        .frame(width: 640, height: 620)
         // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
         .background(DM.background.ignoresSafeArea())
-        .navigationTitle(tabs[tab].0)
+        .navigationTitle(LocalizedStringKey(tabs[tabs.indices.contains(tab) ? tab : 0].name))
         .background(SettingsWindowConfigurator())
         .focusEffectDisabled()
     }
+
+    private func tabBar(showsIcons: Bool) -> some View {
+        HStack(spacing: 2) {
+            ForEach(tabs.indices, id: \.self) { index in
+                SettingsTab(name: tabs[index].name, icon: showsIcons ? tabs[index].icon : nil, isOn: tab == index) { tab = index }
+            }
+        }
+        .fixedSize()
+    }
 }
 
-/// A titled group of rows on a white rounded panel.
+private struct SettingsTab: View {
+    let name: String
+    let icon: String?
+    let isOn: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let icon { DimeIcon(icon, size: 16) }
+                Text(LocalizedStringKey(name)).dmText(.body, .medium).lineLimit(1)
+            }
+            .foregroundStyle(isOn ? DM.ink : DM.secondary)
+            .padding(.horizontal, 10)
+            .frame(height: DM.controlHeight)
+            .background(isOn ? DM.selection : (isHovered ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .accessibilityLabel(LocalizedStringKey(name))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// A titled group of rows on a filled panel, with no border.
 struct SettingsGroup<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary).padding(.leading, 14)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(LocalizedStringKey(title)).dmText(.detail, .medium).foregroundStyle(DM.secondary).padding(.leading, DM.rowInset)
             VStack(spacing: 0) { content }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 2)
-                .background(DM.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
+                .padding(.horizontal, DM.rowInset)
+                .background(DM.panel, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
         }
     }
 }
@@ -103,34 +130,38 @@ struct SettingsRow<Control: View>: View {
     let title: String
     var detail: String = ""
     @ViewBuilder var control: Control
+    @DMMetric private var height = DM.row
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(LocalizedStringKey(title)).dmText(.body)
                 if !detail.isEmpty {
-                    Text(detail).font(.system(size: 11.5)).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(LocalizedStringKey(detail)).dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(.vertical, detail.isEmpty ? 0 : 8)
             Spacer(minLength: 16)
             control
         }
-        .padding(.vertical, 9)
-        .frame(minHeight: 44)
+        .frame(minHeight: height)
     }
 }
 
+/// A tab's groups, scrolling when they're taller than the window.
 private struct SettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) { content }
-            .padding(.horizontal, 40)
-            .padding(.top, 12)
-            .padding(.bottom, 20)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .toggleStyle(DimeSwitchStyle())
-            .controlSize(.small)
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 24) { content }
+                .padding(.horizontal, 40)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .toggleStyle(DimeSwitchStyle())
+        }
+        .dmScrollEdge()
     }
 }
 
@@ -139,13 +170,14 @@ struct GeneralSettings: View {
     @AppStorage("showCents", store: dimeDefaults) private var showCents = true
     @AppStorage("firstWeekday", store: dimeDefaults) private var firstWeekday = 0
 
-    /// The Mac's own setting, then all seven days, as the iPhone offers.
+    /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
     private var weekStartOptions: [(Int, String)] {
         let days = Calendar.current.standaloneWeekdaySymbols
-        return [(0, String(localized: "System setting"))] + days.indices.map { ($0 + 1, days[$0].localizedCapitalized) }
+        return days.indices.map { ($0 + 1, days[$0].localizedCapitalized) }
     }
 
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
+    @AppStorage("macHidesMenuBarAmount") private var hidesAmount = false
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @ObservedObject private var changeManager = MainCurrencyChangeManager.shared
     /// A currency picked while there are transactions: they're asked, as on the iPhone, whether to relabel or convert.
@@ -161,34 +193,44 @@ struct GeneralSettings: View {
     }
 
     var body: some View {
-        SettingsPage {
+        VStack(alignment: .leading, spacing: 24) {
             SettingsGroup(title: "Money") {
                 if setOnAnotherDevice {
                     SettingsRow(title: "Primary currency", detail: "Totals and Insights use this. It’s set on your iPhone, and changes here when you change it there.") {
                         Text("\(Locale.current.localizedString(forCurrencyCode: currency) ?? currency) (\(currency))")
-                            .font(.system(size: 13))
+                            .dmText(.body)
                     }
                 } else {
                     // No other device has set one: someone using Dime only on this Mac picks it here.
-                    SettingsRow(title: "Primary currency", detail: "Totals and Insights use this.") {
+                    SettingsRow(title: "Primary currency") {
                         HStack(spacing: 8) {
                             if changeManager.isWorking { ProgressView().controlSize(.small) }
                             MenuField(options: currencies, selection: Binding(get: { currency }, set: pick))
-                                .frame(width: 220)
+                                .fixedSize()
                                 .disabled(changeManager.isWorking)
                         }
                     }
                 }
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
+                IncomeTrackingRow()
+            }
+            SettingsGroup(title: "Periods") {
                 SettingsRow(title: "Week starts on") {
-                    MenuField(options: weekStartOptions, selection: $firstWeekday)
+                    MenuField(options: weekStartOptions, selection: Binding(get: { (1 ... 7).contains(firstWeekday) ? firstWeekday : Calendar.current.firstWeekday },
+                                                                         set: { PeriodStarts.choose($0, for: .week) }))
                         .fixedSize()
                 }
+                MonthStartRow()
             }
-            SettingsGroup(title: "On this Mac") {
-                SettingsRow(title: "Show Dime in the menu bar", detail: "Add an expense from anywhere.") {
-                    Toggle("Show Dime in the menu bar", isOn: $showsMenuBar).labelsHidden()
+            SettingsGroup(title: "This Mac") {
+                SettingsRow(title: "Quick Add in the menu bar") {
+                    Toggle("Quick Add in the menu bar", isOn: $showsMenuBar).labelsHidden()
                 }
+                SettingsRow(title: "Show today’s spending beside it") {
+                    Toggle("Show today’s spending beside it", isOn: Binding(get: { !hidesAmount }, set: { hidesAmount = !$0 })).labelsHidden()
+                        .disabled(!showsMenuBar)
+                }
+                QuickAddShortcutRow()
                 SettingsRow(title: "Open at login") {
                     Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: { on in
                         do {
@@ -199,6 +241,7 @@ struct GeneralSettings: View {
                     .labelsHidden()
                 }
             }
+            AppLockRows()
         }
         .confirmationDialog(Text("Change your primary currency?"),
                             isPresented: Binding(get: { proposedCurrency != nil }, set: { if !$0 { proposedCurrency = nil } }),
@@ -253,21 +296,67 @@ extension GeneralSettings {
 
 struct AppearanceSettings: View {
     @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
-    @AppStorage("macHidesMenuBarAmount") private var hidesAmount = false
+    @AppStorage(DMScale.key, store: dimeDefaults) private var textScale = 1.0
 
     var body: some View {
-        SettingsPage {
-            SettingsGroup(title: "Look") {
-                SettingsRow(title: "Appearance") {
-                    Segmented(options: [(0, "System"), (1, "Light"), (2, "Dark")], selection: $colourScheme)
-                }
+        SettingsGroup(title: "Look") {
+            SettingsRow(title: "Theme") {
+                Segmented(options: [(0, "System"), (1, "Light"), (2, "Dark")], selection: $colourScheme)
             }
-            SettingsGroup(title: "Menu bar") {
-                SettingsRow(title: "Hide today’s spending", detail: "Shows only the icon until you open the quick add.") {
-                    Toggle("Hide today’s spending", isOn: $hidesAmount).labelsHidden()
+            SettingsRow(title: "Text size") {
+                HStack(spacing: 10) {
+                    Text(verbatim: "A").dmFont(size: 11, weight: .medium).foregroundStyle(DM.secondary)
+                    TextSizeSlider(scale: $textScale)
+                    Text(verbatim: "A").dmFont(size: 18, weight: .medium)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
+        FontRows()
+    }
+}
+
+/// Seven sizes on a line, standard at the third. It snaps, so the same size is easy to come back to.
+private struct TextSizeSlider: View {
+    @Binding var scale: Double
+    private static let steps: [Double] = [0.86, 0.93, 1, 1.1, 1.2, 1.3, 1.4]
+    private static let width: CGFloat = 160
+    private static let knob: CGFloat = 8
+
+    private var index: Int { Self.steps.indices.min { abs(Self.steps[$0] - scale) < abs(Self.steps[$1] - scale) } ?? 2 }
+    private var gap: CGFloat { (Self.width - Self.knob) / CGFloat(Self.steps.count - 1) }
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(DM.fillPressed).frame(height: 4)
+            ForEach(Self.steps.indices, id: \.self) { step in
+                Circle().fill(DM.fillPressed).frame(width: 8, height: 8).offset(x: CGFloat(step) * gap)
+            }
+            RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous).fill(DM.ink)
+                .frame(width: Self.knob, height: 20)
+                .offset(x: CGFloat(index) * gap)
+        }
+        .frame(width: Self.width, height: DM.controlHeight)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+            let step = Int(((value.location.x - Self.knob / 2) / gap).rounded())
+            choose(step)
+        })
+        .accessibilityElement()
+        .accessibilityLabel("Text size")
+        .accessibilityValue(Self.steps[index].formatted(.percent.precision(.fractionLength(0))))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: choose(index + 1)
+            case .decrement: choose(index - 1)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func choose(_ step: Int) {
+        let value = Self.steps[min(max(step, 0), Self.steps.count - 1)]
+        if value != scale { scale = value }
     }
 }
 
@@ -279,20 +368,20 @@ struct ICloudSettings: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        SettingsPage {
+        VStack(alignment: .leading, spacing: 24) {
             SettingsGroup(title: "iCloud") {
                 SettingsRow(title: "Sync with iCloud", detail: "Your iPhone, iPad and Mac share the same data. A change takes effect the next time you open Dime.") {
                     Toggle("Sync with iCloud", isOn: $syncsWithICloud).labelsHidden()
                 }
                 SettingsRow(title: "Status") {
                     HStack(spacing: 6) {
-                        Circle().fill(statusColour).frame(width: 6, height: 6)
-                        Text(statusText).font(.system(size: 13))
+                        Circle().fill(statusColour).frame(width: 8, height: 8)
+                        Text(statusText).dmText(.body)
                     }
                 }
                 SettingsRow(title: "Last synced") {
                     Text(syncStatus.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Not yet")
-                        .font(.system(size: 13)).foregroundStyle(DM.secondary)
+                        .dmText(.body).foregroundStyle(DM.secondary)
                 }
             }
             SettingsGroup(title: "Troubleshooting") {
@@ -305,7 +394,8 @@ struct ICloudSettings: View {
 
     private var statusText: String {
         switch syncStatus.summary {
-        case .off: return "Off"
+        // Just turned on: it starts with the next launch.
+        case .off: return syncsWithICloud ? "Starts when you reopen Dime" : "Off"
         case .waiting: return "Waiting"
         case .syncing: return "Syncing"
         case .upToDate: return "Up to date"
@@ -327,7 +417,7 @@ struct ReminderSettings: View {
     @AppStorage("macDailyReminderTime") private var reminderMinutes = 20 * 60
 
     var body: some View {
-        SettingsPage {
+        VStack(alignment: .leading, spacing: 24) {
             SettingsGroup(title: "Reminders") {
                 SettingsRow(title: "Daily reminder", detail: "A nudge to log what you spent.") {
                     Toggle("Daily reminder", isOn: Binding(get: { dailyReminder }, set: { on in
@@ -346,7 +436,6 @@ struct ReminderSettings: View {
                     }))
                     .frame(width: 120)
                     .disabled(!dailyReminder)
-                    .opacity(dailyReminder ? 1 : 0.5)
                 }
             }
         }
@@ -373,9 +462,12 @@ struct DataSettings: View {
     @State private var exportMessage = ""
 
     var body: some View {
-        SettingsPage {
-            SettingsGroup(title: "Export") {
-                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
+        VStack(alignment: .leading, spacing: 24) {
+            ICloudSettings()
+            BackupRows()
+            SettingsGroup(title: "Import and export") {
+                ImportRow()
+                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." : exportMessage) {
                     Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
                 }
             }
@@ -397,8 +489,8 @@ struct DataSettings: View {
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "Dime \(Date().formatted(.iso8601.year().month().day())).csv"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let transactions = (try? data.container.viewContext.fetch(data.fetchRequestForExport())) ?? []
         do {
+            let transactions = try data.container.viewContext.fetch(data.fetchRequestForExport())
             try DimeCSV.text(for: transactions).write(to: url, atomically: true, encoding: .utf8)
             exportMessage = "Exported \(transactions.count) transactions."
         } catch {

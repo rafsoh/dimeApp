@@ -332,9 +332,9 @@ struct FirstLogTipCard: View {
         if tip.isActive && hasLogs {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Nice start").font(.system(size: 13, weight: .semibold))
+                    Text("Nice start").dmText(.body, .semibold)
                     Text("Double-click a transaction or press Return to edit it, and press Delete to remove it. Dime is in your menu bar too, so you can log an expense without opening this window.")
-                        .font(.system(size: 12.5)).foregroundStyle(DM.secondary)
+                        .dmText(.detail).foregroundStyle(DM.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -395,7 +395,7 @@ private struct StepFrame<Content: View, Leading: View, Center: View, Trailing: V
     var body: some View {
         VStack(spacing: 0) {
             Text(title)
-                .font(.system(size: 13.5, weight: .semibold))
+                .dmText(.heading)
                 .frame(height: 52)
                 .frame(maxWidth: .infinity)
             content
@@ -431,7 +431,7 @@ private struct LinkButton: View {
                 if let icon { DimeIcon(icon, size: 12) }
                 Text(title)
             }
-            .font(.system(size: 13))
+            .dmText(.body)
             .foregroundStyle(DM.secondary)
             .contentShape(Rectangle())
         }
@@ -448,8 +448,8 @@ private struct WelcomeStep: View {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
                     .frame(width: 96, height: 96)
-                Text("Dime").font(.system(size: 30, weight: .bold)).padding(.top, 14)
-                Text("The simple, private expense tracker").font(.system(size: 14)).foregroundStyle(DM.secondary).padding(.top, 4)
+                Text("Dime").dmText(.display, .bold).padding(.top, 14)
+                Text("The simple, private expense tracker").dmText(.body).foregroundStyle(DM.secondary).padding(.top, 4)
                 HStack(alignment: .top, spacing: 40) {
                     feature(icon: "list.bullet.rectangle.portrait", colour: "#EC7A58", title: "Log in seconds",
                             detail: "Press ⌘N, or add from the menu bar without opening Dime.")
@@ -464,7 +464,7 @@ private struct WelcomeStep: View {
                     Image(systemName: "lock").font(.system(size: 11))
                     Text("No sign-up, no ads. Your data stays in your iCloud.")
                 }
-                .font(.system(size: 12.5))
+                .dmText(.detail)
                 .foregroundStyle(DM.tertiary)
                 .padding(.top, 36)
             }
@@ -483,8 +483,8 @@ private struct WelcomeStep: View {
                 .fill(Color(dimeColour: colour).opacity(0.16))
                 .frame(width: 36, height: 36)
                 .overlay(DimeIcon(icon, size: 18).foregroundStyle(Color(dimeColour: colour)))
-            Text(title).font(.system(size: 13.5, weight: .semibold)).padding(.top, 12)
-            Text(detail).font(.system(size: 12.5)).foregroundStyle(DM.secondary)
+            Text(title).dmText(.heading).padding(.top, 12)
+            Text(detail).dmText(.detail).foregroundStyle(DM.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 3)
         }
@@ -496,8 +496,8 @@ private struct WelcomeStep: View {
     /// The widest line of the title, or of the detail once wrapped to at most 200 pt, so three fit the narrowest window.
     private static func columnWidth(title: String, detail: String) -> CGFloat {
         let maximum: CGFloat = 200
-        let titleFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
-        let detailFont = NSFont.systemFont(ofSize: 12.5)
+        let titleFont = AppFont.current.nsFont(size: 13.5, weight: .semibold)
+        let detailFont = AppFont.current.nsFont(size: 12.5, weight: .regular)
         func width(_ text: String, _ font: NSFont) -> CGFloat {
             NSAttributedString(string: text, attributes: [.font: font])
                 .boundingRect(with: NSSize(width: maximum, height: .greatestFiniteMagnitude),
@@ -517,19 +517,19 @@ private struct ImportingStep: View {
                     .resizable()
                     .frame(width: 72, height: 72)
                 if onboarding.transactionCount > 0 {
-                    Text("Bringing in your data from iCloud").font(.system(size: 15, weight: .semibold)).padding(.top, 20)
+                    Text("Bringing in your data from iCloud").dmText(.heading).padding(.top, 20)
                     Text("You already use Dime on another device. Everything will be here in a moment, so there’s nothing to set up.")
-                        .font(.system(size: 13)).foregroundStyle(DM.secondary)
+                        .dmText(.body).foregroundStyle(DM.secondary)
                         .multilineTextAlignment(.center).frame(maxWidth: 340).padding(.top, 5)
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
                         Text("\(onboarding.transactionCount.formatted()) transaction\(onboarding.transactionCount == 1 ? "" : "s") so far")
                             .monospacedDigit()
                     }
-                    .font(.system(size: 12)).foregroundStyle(DM.secondary)
+                    .dmText(.detail).foregroundStyle(DM.secondary)
                     .padding(.top, 20)
                 } else {
-                    Text("Checking iCloud for your data").font(.system(size: 15, weight: .semibold)).padding(.top, 20)
+                    Text("Checking iCloud for your data").dmText(.heading).padding(.top, 20)
                     ProgressView().controlSize(.small).padding(.top, 16)
                 }
             }
@@ -575,8 +575,8 @@ private struct AccountsStep: View {
                         HStack(spacing: 12) {
                             tile(text: MoneyText.symbol(for: currency), colour: "#1DB173")
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Primary currency").font(.system(size: 13))
-                                Text("Used for Main and for totals across your accounts.").font(.system(size: 11.5)).foregroundStyle(DM.secondary)
+                                Text("Primary currency").dmText(.body)
+                                Text("Used for Main and for totals across your accounts.").dmText(.detail).foregroundStyle(DM.secondary)
                             }
                             Spacer(minLength: 12)
                             MenuField(options: currencies, selection: $currency).frame(width: OnboardingCard.fieldWidth + 60)
@@ -599,7 +599,7 @@ private struct AccountsStep: View {
                             }
                         }
                         Text("Anything not in another account is in Main. You can rename Main, but not delete it.")
-                            .font(.system(size: 11.5)).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
+                            .dmText(.detail).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
                     }
 
                     if !suggestions.isEmpty {
@@ -666,7 +666,7 @@ private struct AccountsStep: View {
     }
 
     private func header(_ title: String) -> some View {
-        Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
+        Text(title).dmText(.detail, .medium).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
     }
 
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -680,7 +680,7 @@ private struct AccountsStep: View {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(Color(dimeColour: colour).opacity(0.16))
             .frame(width: 28, height: 28)
-            .overlay(Text(text).font(.system(size: 13, weight: .bold)).foregroundStyle(Color(dimeColour: colour)))
+            .overlay(Text(text).dmText(.body, .bold).foregroundStyle(Color(dimeColour: colour)))
     }
 }
 
@@ -729,10 +729,10 @@ private struct OnboardingAccountRow: View {
                 SymbolTile(symbol: symbol, size: 28)
             }
             if id != nil {
-                TextField("Account name", text: $name).textFieldStyle(.plain).font(.system(size: 13))
+                TextField("Account name", text: $name).textFieldStyle(.plain).dmText(.body)
                     .focused(focusedName, equals: id)
             } else {
-                Text(name).font(.system(size: 13))
+                Text(name).dmText(.body)
             }
             Spacer(minLength: 12)
             AmountField(text: $balance, currencyCode: currency, allowsNegative: true)
@@ -759,7 +759,7 @@ private struct SuggestedAccountRow: View {
         Button(action: onAdd) {
             HStack(spacing: 12) {
                 SymbolTile(symbol: suggestion.symbol, size: 28)
-                Text(suggestion.name).font(.system(size: 13))
+                Text(suggestion.name).dmText(.body)
                 Spacer()
                 DimeIcon("plus", size: 14)
                     .foregroundStyle(isHovering ? DM.ink : DM.secondary)
@@ -811,16 +811,13 @@ private struct CategoriesStep: View {
                 .keyboardShortcut(.defaultAction)
         }
         .sheet(isPresented: $showsNew) {
-            NewCategorySheet { name, emoji, income in
-                onboarding.addCategory(name: name, emoji: emoji, colour: nil, income: income)
-                data.save()
-            }
+            CategorySheet().environmentObject(data)
         }
     }
 
     private func section(_ title: String, income: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary)
+            Text(title).dmText(.detail, .medium).foregroundStyle(DM.secondary)
             ChipFlow(spacing: 8) {
                 ForEach(chips(income: income)) { chip in
                     ChipButton(name: chip.name, emoji: chip.emoji, colour: chip.colour, isOn: chip.category != nil) {
@@ -936,54 +933,6 @@ private struct ChipFlow: Layout {
     }
 }
 
-private struct NewCategorySheet: View {
-    let onAdd: (String, String, Bool) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var emoji = ""
-    @State private var income = false
-
-    private var canAdd: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty && !emoji.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    @FocusState private var nameFocused: Bool
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("New Category").font(.system(size: 13, weight: .semibold))
-            // The emoji is a tile that opens the picker, centred above the name, not a text field to type into.
-            EmojiTileButton(emoji: $emoji, size: 64)
-            VStack(spacing: 10) {
-                Segmented(options: [(false, "Expense"), (true, "Income")], selection: $income, fills: true)
-                FieldBox(isFocused: nameFocused) {
-                    TextField("Name", text: $name)
-                        .textFieldStyle(.plain)
-                        .focused($nameFocused)
-                        .onSubmit { if canAdd { add() } }
-                }
-            }
-            HStack(spacing: 8) {
-                Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Add", action: add)
-                    .buttonStyle(PrimaryButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canAdd)
-            }
-        }
-        .padding(20)
-        .frame(width: 320)
-        .background(DM.background)
-        .onAppear { DispatchQueue.main.async { nameFocused = true } }
-    }
-
-    private func add() {
-        onAdd(name.trimmingCharacters(in: .whitespaces), emoji, income)
-        dismiss()
-    }
-}
-
 private struct RemindersStep: View {
     @ObservedObject var onboarding: MacOnboarding
     let onFinish: () -> Void
@@ -1005,11 +954,11 @@ private struct RemindersStep: View {
                 HStack(spacing: 12) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Log today’s spending").font(.system(size: 13, weight: .semibold))
-                        Text("Take a moment to add what you spent today.").font(.system(size: 13))
+                        Text("Log today’s spending").dmText(.body, .semibold)
+                        Text("Take a moment to add what you spent today.").dmText(.body)
                     }
                     Spacer(minLength: 12)
-                    Text(timeText(minutes)).font(.system(size: 12)).foregroundStyle(DM.tertiary)
+                    Text(timeText(minutes)).dmText(.detail).foregroundStyle(DM.tertiary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -1036,7 +985,7 @@ private struct RemindersStep: View {
                     .background(DM.background, in: RoundedRectangle(cornerRadius: OnboardingCard.radius, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: OnboardingCard.radius, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
                     Text("If Dime is on your iPhone too, you can keep reminders there and leave these off.")
-                        .font(.system(size: 11.5)).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
+                        .dmText(.detail).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
                 }
                 Spacer()
             }

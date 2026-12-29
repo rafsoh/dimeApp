@@ -1220,3 +1220,6 @@
 "Turn On Reminders" = "Activa els recordatoris";
 "Nice start" = "Bon començament";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Toca una anotació per editar-la o llisca-la cap a l'esquerra per eliminar-la. Afegeix un widget de Dime a la pantalla d'inici per anotar amb un sol toc.";
+"Skip Possible Duplicates" = "Omet els possibles duplicats";
+"Found in other accounts: %lld" = "Trobades en altres comptes: %lld";
+"View Transactions" = "Mostra les transaccions";

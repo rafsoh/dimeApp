@@ -1219,3 +1219,6 @@
 "Turn On Reminders" = "Ativar lembretes";
 "Nice start" = "Bom começo";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Toque num registo para o editar ou deslize para a esquerda para o apagar. Adicione um widget do Dime ao ecrã principal para registar com um toque.";
+"Skip Possible Duplicates" = "Ignorar possíveis duplicados";
+"Found in other accounts: %lld" = "Encontradas noutras contas: %lld";
+"View Transactions" = "Ver transações";

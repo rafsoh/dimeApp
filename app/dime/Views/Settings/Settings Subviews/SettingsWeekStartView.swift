@@ -44,7 +44,7 @@ struct SettingsWeekStartView: View {
             .onTapGesture {
               DispatchQueue.main.async {
                 withAnimation(.easeIn(duration: 0.15)) {
-                  firstWeekday = weekday
+                  PeriodStarts.choose(weekday, for: .week)
                 }
               }
 
@@ -87,7 +87,7 @@ struct SettingsWeekStartView: View {
             .onTapGesture {
               DispatchQueue.main.async {
                 withAnimation(.easeIn(duration: 0.15)) {
-                  firstDayOfMonth = day
+                  PeriodStarts.choose(day, for: .month)
                 }
               }
 

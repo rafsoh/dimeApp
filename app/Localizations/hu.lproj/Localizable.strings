@@ -1218,3 +1218,6 @@
 "Turn On Reminders" = "Emlékeztetők bekapcsolása";
 "Nice start" = "Szép kezdés";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Koppints egy bejegyzésre a szerkesztéshez, vagy húzd balra a törléshez. Adj Dime-widgetet a Főképernyőhöz, és rögzíts egyetlen koppintással.";
+"Skip Possible Duplicates" = "Lehetséges ismétlődések kihagyása";
+"Found in other accounts: %lld" = "Más számlákon található: %lld";
+"View Transactions" = "Tranzakciók megtekintése";

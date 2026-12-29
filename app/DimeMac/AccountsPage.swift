@@ -2,8 +2,8 @@
 //  AccountsPage.swift
 //  DimeMac
 //
-//  Everyday accounts as a table with net worth, the selected account's money in and out over six months, and its
-//  details on the right.
+//  What everything is worth, then each account, goal and debt with what went in and out this month. A row opens in
+//  place to six months of money in and out, and what can be done with it.
 //
 
 import CoreData
@@ -13,248 +13,410 @@ struct AccountsPage: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
     @State private var showsNewAccount = false
-    @State private var showsAdjust = false
-    @State private var showsEdit = false
+    @State private var newGoal: NewGoalRequest?
+    @State private var editing: AccountChoice?
+    @State private var adjusting: AccountChoice?
+    @State private var cursor: String?
+    @State private var newAnchor: NSView?
+    @State private var memo = Memo<Int, AccountsContent>()
+    @State private var deleting: Account?
+    @State private var moving: MoneyMove?
     @FocusState private var tableFocused: Bool
 
-    var body: some View {
-        let _ = model.revision
-        let summary = model.balances
-        let choices = model.everydayChoices
-        let selected = model.choice(forKey: model.selectedAccountKey)
+    /// The open row, which is also the one the sidebar shows as selected. Empty for none.
+    private var opened: String { model.selectedAccountKey }
 
+    var body: some View {
+        let content = memo(model.revision) { AccountsContent(model: model) }
         VStack(spacing: 0) {
-            PageHeader(title: "Accounts", subtitle: subtitle(summary, count: choices.count)) {
-                Button("Adjust Balance…") { showsAdjust = true }.buttonStyle(SecondaryButtonStyle())
-                    .accessibilityIdentifier("adjustBalance")
-                    .clickProbe("adjustBalance")
-                Button {
-                    showsNewAccount = true
-                } label: {
+            PageBar {
+                PageTitle(title: "Accounts")
+            } trailing: {
+                Button { if let newAnchor { showNewMenu(from: newAnchor) } } label: {
                     HStack(spacing: 5) {
-                        DimeIcon("plus", size: 13)
-                        Text("New Account")
+                        DimeIcon("plus", size: 14)
+                        Text("New")
                     }
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .fixedSize()
+                .background(MenuAnchor(view: $newAnchor))
+                .accessibilityHint(Text("Opens a menu"))
                 .accessibilityIdentifier("newAccount")
                 .clickProbe("newAccount")
             }
 
-            HStack(spacing: 0) {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 20) {
-                        table(choices, summary: summary)
-                        flowPanel(selected)
+            GeometryReader { proxy in
+                let margin = DM.pageMargin(width: proxy.size.width)
+                let columns = AccountColumns(width: proxy.size.width - margin * 2)
+                ScrollViewReader { scroller in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            hero(content)
+                            table(content.everyday, columns, header: ("Account", "In", "Out", "Balance")).padding(.top, 20)
+                            if !content.goals.isEmpty { table(content.goals, columns, header: ("Goals", "In", "Out", "Saved")).padding(.top, 24) }
+                            if !content.debts.isEmpty { table(content.debts, columns, header: ("Debts", "Paid", "Added", "Owed")).padding(.top, 24) }
+                        }
+                        .padding(.top, 4)
+                        .padding(.horizontal, margin)
+                        .padding(.bottom, 32)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 20)
-                }
-                // ↑ and ↓ pick an account and Return edits it, as in the Log; no system focus ring.
-                .focusable()
-                .focused($tableFocused)
-                .focusEffectDisabled()
-                .onKeyPress(keys: [.upArrow, .downArrow]) { press in
-                    // Changed on the next run loop turn: SwiftUI calls key handlers during a view update.
-                    let key: String
-                    if let index = choices.firstIndex(where: { $0.key == model.selectedAccountKey }) {
-                        key = choices[press.key == .upArrow ? max(index - 1, 0) : min(index + 1, choices.count - 1)].key
-                    } else {
-                        key = choices.first?.key ?? AccountChoice.main.key
+                    // ↑ and ↓ move, and Return or Space opens a row, as on the other pages; no system focus ring.
+                    .focusable()
+                    .focused($tableFocused)
+                    .focusEffectDisabled()
+                    .onKeyPress(.downArrow) { move(1, in: content.all, scroller) }
+                    .onKeyPress(.upArrow) { move(-1, in: content.all, scroller) }
+                    .onKeyPress(keys: [.return, .space]) { _ in
+                        guard let cursor else { return .ignored }
+                        // Changed on the next run loop turn: SwiftUI calls key handlers during a view update.
+                        DispatchQueue.main.async { toggle(cursor) }
+                        return .handled
                     }
-                    DispatchQueue.main.async { model.selectedAccountKey = key }
-                    return .handled
-                }
-                .onKeyPress(.return) {
-                    DispatchQueue.main.async { showsEdit = true }
-                    return .handled
-                }
-                .onAppear { DispatchQueue.main.async { tableFocused = true } }
-                // In a narrow window the details step aside, as in the Log; the row's menu keeps their actions.
-                if model.inspectorVisible {
-                    Rectangle().fill(DM.line).frame(width: 1)
-                    details(selected, summary: summary)
-                        .frame(width: DM.inspectorWidth)
+                    .onKeyPress(.escape) {
+                        guard !opened.isEmpty else { return .ignored }
+                        DispatchQueue.main.async { withAnimation(DMMotion.open) { model.selectedAccountKey = "" } }
+                        return .handled
+                    }
+                    .onChange(of: model.selectedAccountKey, initial: true) { _, key in
+                        guard !key.isEmpty else { return }
+                        cursor = key
+                        DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(key) } }
+                    }
                 }
             }
         }
+        .onAppear { DispatchQueue.main.async { tableFocused = true } }
         .sheet(isPresented: $showsNewAccount) { NewAccountSheet().environmentObject(data).environmentObject(model) }
-        .sheet(isPresented: $showsEdit) {
-            EditAccountSheet(choice: selected)
-                .environmentObject(data).environmentObject(model)
+        .sheet(item: $newGoal) { request in
+            SavingsSheet(isDebt: request.isDebt).environmentObject(data).environmentObject(model)
         }
-        .sheet(isPresented: $showsAdjust) {
-            AdjustBalanceSheet(choice: selected, balance: summary.balances[selected.key]?.value ?? 0)
-                .environmentObject(data).environmentObject(model)
-        }
-    }
-
-    private func table(_ choices: [AccountChoice], summary: AccountBalancesSummary) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Text("Account").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                if showsType { Text("Type").frame(width: 104, alignment: .leading) }
-                if showsCurrency { Text("Currency").frame(width: 110, alignment: .leading) }
-                Text("Balance").frame(width: 130, alignment: .trailing)
-            }
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(DM.secondary)
-            .padding(.horizontal, 8)
-            .frame(height: 28)
-            .overlay(alignment: .bottom) { Rectangle().fill(DM.line).frame(height: 1) }
-            Color.clear.frame(height: 8)
-
-            ForEach(choices) { choice in
-                let isOn = choice.key == model.selectedAccountKey
-                let balance = summary.balances[choice.key]?.value ?? 0
-                HStack(spacing: 0) {
-                    HStack(spacing: 10) {
-                        SymbolTile(symbol: choice.symbol)
-                        Text(choice.name).font(.system(size: 13, weight: isOn ? .semibold : .regular)).lineLimit(1)
-                    }
-                    .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                    .layoutPriority(1)
-                    if showsType {
-                        Text(typeName(choice)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 104, alignment: .leading)
-                    }
-                    if showsCurrency {
-                        Text(currencyLabel(choice, balance: balance)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 110, alignment: .leading)
-                    }
-                    MoneyText(amount: balance, currencyCode: model.currency(of: choice), sign: balance < 0 ? .expense : .none)
-                        .frame(width: 130, alignment: .trailing)
-                }
-                .font(.system(size: 13))
-                .padding(.horizontal, 8)
-                .frame(height: 36)
-                .rowBackground(selected: isOn)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    model.selectedAccountKey = choice.key
-                    tableFocused = true
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
-                .accessibilityAction { model.selectedAccountKey = choice.key }
-                .contextMenu {
-                    Button("Edit Account…") { model.selectedAccountKey = choice.key; showsEdit = true }
-                    Button("Adjust Balance…") { model.selectedAccountKey = choice.key; showsAdjust = true }
-                }
+        .sheet(item: $editing) { choice in
+            if case let .account(account) = choice, account.isGoal || account.isDebt {
+                SavingsSheet(editing: account).environmentObject(data).environmentObject(model)
+            } else {
+                EditAccountSheet(choice: choice).environmentObject(data).environmentObject(model)
             }
         }
-    }
-
-    /// The table's room: the window, less the sidebar and details when they show. Type goes first, then Currency,
-    /// so names and balances never squeeze.
-    private var tableWidth: CGFloat {
-        model.windowWidth - (model.sidebarVisible ? DM.sidebarWidth + 1 : 0) - (model.inspectorVisible ? DM.inspectorWidth + 1 : 0) - 40
-    }
-    private var showsType: Bool { tableWidth >= 600 }
-    private var showsCurrency: Bool { tableWidth >= 480 }
-
-    /// Net worth, and, when an account's currency has no exchange rate yet, which ones it leaves out, so the
-    /// total never quietly drops an account.
-    private func subtitle(_ summary: AccountBalancesSummary, count: Int) -> String {
-        let total = MoneyText.string(summary.total.value, currencyCode: model.mainCurrency, sign: summary.total.value < 0 ? .expense : .none)
-        let accounts = "\(count) account\(count == 1 ? "" : "s")"
-        let missing = summary.total.report.excludedCurrencies.sorted()
-        guard !missing.isEmpty else { return "Net worth \(total) · \(accounts)" }
-        return "Net worth \(total), without \(missing.joined(separator: ", ")) (no exchange rate yet) · \(accounts)"
-    }
-
-    /// "JPY · $1,500" for a foreign account, converted at today's rate; just the code when there's no rate.
-    private func currencyLabel(_ choice: AccountChoice, balance: Double) -> String {
-        let code = model.currency(of: choice)
-        guard code != model.mainCurrency else { return code }
-        guard let converted = model.converter.convert(balance, from: code, on: .now) else { return code }
-        return "\(code) · \(MoneyText.string(converted, currencyCode: model.mainCurrency, showCents: false))"
-    }
-
-    private func typeName(_ choice: AccountChoice) -> String {
-        switch choice.symbol {
-        case "creditcard": return "Credit card"
-        case "banknote": return "Cash"
-        case "building.columns": return "Bank account"
-        case "wallet.bifold": return choice.isMain ? "Main account" : "Wallet"
-        case "chart.line.uptrend.xyaxis", "chart.pie": return "Investments"
-        case "umbrella", "lock", "archivebox": return "Savings"
-        default: return choice.isMain ? "Main account" : "Account"
+        .sheet(item: $deleting) { account in
+            DeleteAccountSheet(account: account).environmentObject(data).environmentObject(model)
+        }
+        .sheet(item: $moving) { move in
+            SavingsMoneySheet(account: move.account, action: move.action).environmentObject(data).environmentObject(model)
+        }
+        .sheet(item: $adjusting) { choice in
+            AdjustBalanceSheet(choice: choice, balance: content.summary.balances[choice.key]?.value ?? 0)
+                .environmentObject(data).environmentObject(model)
         }
     }
 
-    private func monthFlow(_ choice: AccountChoice, monthOffset: Int) -> (income: Double, spent: Double, count: Int) {
-        let interval = model.interval(.month, offset: monthOffset)
-        let transactions = model.transactions(in: interval).filter { $0.accountChoice.key == choice.key && model.counts($0) }
-        return (model.earned(transactions), model.spent(transactions), transactions.count)
+    private func showNewMenu(from anchor: NSView) {
+        popUpMenu([
+            MenuEntry(title: String(localized: "Account")) { showsNewAccount = true },
+            MenuEntry(title: String(localized: "Goal")) { newGoal = NewGoalRequest(isDebt: false) },
+            MenuEntry(title: String(localized: "Debt")) { newGoal = NewGoalRequest(isDebt: true) },
+        ], below: anchor)
     }
 
-    private func flowPanel(_ choice: AccountChoice) -> some View {
-        let buckets: [Bucket] = (0..<6).map { index in
-            let flow = monthFlow(choice, monthOffset: index - 5)
-            let label = model.interval(.month, offset: index - 5).start.formatted(.dateTime.month(.abbreviated))
-            return Bucket(id: index, label: label, value: flow.income, second: flow.spent)
-        }
-        let net = buckets[5].value - buckets[5].second
-        let kept = buckets.prefix(5).reduce(0.0) { $0 + $1.value - $1.second }
-        let earned = buckets.prefix(5).reduce(0.0) { $0 + $1.value }
-        let keptShare = earned > 0 ? Int((kept / earned * 100).rounded()) : 0
+    // MARK: Net worth
 
-        return ChartPanel(label: "\(choice.name) · net this month",
-                          value: AnyView(MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : .income, size: 24, weight: .semibold)),
-                          footLeading: earned > 0 ? "Last 6 months · kept \(keptShare)% of income on average" : "Last 6 months",
-                          footTrailing: AnyView(Text("\(Date().formatted(.dateTime.month(.wide))) so far"))) {
-            Legend(items: [(DM.income, "In"), (DM.ink, "Out")])
-        } chart: {
-            PairChart(buckets: buckets, current: 5, height: 160, barWidth: 14)
-        }
-        .frame(height: 300)
-    }
-
-    private func details(_ choice: AccountChoice, summary: AccountBalancesSummary) -> some View {
-        let balance = summary.balances[choice.key]?.value ?? 0
-        let flow = monthFlow(choice, monthOffset: 0)
-        let currency = model.currency(of: choice)
+    private func hero(_ content: AccountsContent) -> some View {
+        let total = content.summary.total.value
+        let change = content.monthChange
+        // Named rather than quietly dropped: the total is wrong without them.
+        let missing = content.summary.total.report.excludedCurrencies.sorted()
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                SymbolTile(symbol: choice.symbol, size: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(choice.name).font(.system(size: 15, weight: .semibold))
-                    Text("\(typeName(choice)) · \(Locale.current.localizedString(forCurrencyCode: currency) ?? currency)")
-                        .font(.system(size: 12)).foregroundStyle(DM.secondary).lineLimit(1)
-                }
+            Text("Net worth").dmText(.body, .medium).foregroundStyle(DM.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                MoneyText(amount: total, currencyCode: model.mainCurrency, sign: total < 0 ? .expense : .none, weight: .semibold, style: .display)
+                    .minimumScaleFactor(0.6)
+                Text("\(MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed)) this month").dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
             }
-            MoneyText(amount: balance, currencyCode: currency, sign: balance < 0 ? .expense : .none, size: 28, weight: .semibold)
-                .padding(.top, 20).padding(.bottom, 12)
-            PropertyRow(label: "In this month") {
-                MoneyText(amount: flow.income, currencyCode: model.mainCurrency, sign: .income, colour: DM.incomeText)
+            if !missing.isEmpty {
+                Text("Without \(missing.formatted(.list(type: .and))): there’s no exchange rate yet.").dmText(.detail).foregroundStyle(DM.secondary).padding(.top, 4)
             }
-            PropertyRow(label: "Out this month") {
-                MoneyText(amount: flow.spent, currencyCode: model.mainCurrency, sign: .expense)
-            }
-            PropertyRow(label: "Transactions") { Text("\(flow.count) this month") }
-            HStack(spacing: 8) {
-                Button("Edit Account…") { showsEdit = true }
-                    .buttonStyle(SecondaryButtonStyle())
-                Button("Show in Log") {
-                    // The account filter, not a search for its name, which would also match transactions that
-                    // merely mention it and miss transfers into it.
-                    model.accountFilter = choice.key
-                    model.categoryFilter = nil
-                    model.search = ""
-                    model.span = .month
-                    model.offset = 0
-                    model.page = .log
-                }
-                .buttonStyle(SecondaryButtonStyle())
-            }
-            .padding(.top, 16)
-            Spacer()
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Tables
+
+    private func table(_ rows: [AccountLine], _ columns: AccountColumns,
+                       header: (LocalizedStringKey, LocalizedStringKey, LocalizedStringKey, LocalizedStringKey)) -> some View {
+        VStack(spacing: 0) {
+            columns.row(name: Text(header.0), note: Text(verbatim: ""), moneyIn: Text(header.1), moneyOut: Text(header.2), balance: Text(header.3))
+                .dmText(.detail, .medium)
+                .lineLimit(1)
+                .foregroundStyle(DM.secondary)
+                .padding(.horizontal, DM.rowInset)
+                .frame(height: 28)
+                .padding(.bottom, 4)
+                .accessibilityHidden(true)
+            ForEach(rows) { line in
+                AccountTableRow(line: line, columns: columns, isOpen: opened == line.id,
+                                isCurrent: tableFocused && cursor == line.id && opened != line.id,
+                                onToggle: {
+                                    tableFocused = true
+                                    toggle(line.id)
+                                },
+                                onEdit: { editing = line.choice },
+                                onAdjust: line.kind == .everyday ? { adjusting = line.choice } : nil,
+                                onMove: { action in if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } })
+                    .id(line.id)
+                    .contextMenu {
+                        ForEach(line.actions) { action in
+                            Button("\(action.title)…") { if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } }
+                        }
+                        if line.kind == .everyday { Button("Adjust Balance…") { adjusting = line.choice } }
+                        Button("Show in Log") { model.showInLog(account: line.id) }
+                        Divider()
+                        Button("Edit…") { editing = line.choice }
+                        // Main can't be deleted.
+                        if let account = line.choice.account { Button("Delete…", role: .destructive) { deleting = account } }
+                    }
+            }
+        }
+        .padding(.horizontal, -DM.rowInset)
+    }
+
+    private func toggle(_ key: String) {
+        cursor = key
+        withAnimation(DMMotion.open) { model.selectedAccountKey = opened == key ? "" : key }
+    }
+
+    private func move(_ step: Int, in rows: [AccountLine], _ scroller: ScrollViewProxy) -> KeyPress.Result {
+        guard !rows.isEmpty else { return .ignored }
+        let index = rows.firstIndex { $0.id == cursor }.map { min(max($0 + step, 0), rows.count - 1) } ?? 0
+        let key = rows[index].id
+        cursor = key
+        DispatchQueue.main.async { scroller.scrollTo(key) }
+        return .handled
+    }
+}
+
+extension MacModel {
+    /// This month's transactions in one account.
+    func showInLog(account key: String) {
+        // The account filter, not a search for its name, which would also match transactions that
+        // merely mention it and miss transfers into it.
+        accountFilter = key
+        categoryFilter = nil
+        search = ""
+        span = .month
+        offset = 0
+        page = .log
+    }
+}
+
+// MARK: - Content
+
+/// An account, goal or debt, its amounts in its own currency.
+struct AccountLine: Identifiable {
+    let choice: AccountChoice
+    let kind: AccountKind
+    let currency: String
+    /// What a foreign account comes to in the main currency, a goal's target or a debt's rate.
+    let note: String
+    let moneyIn: Double
+    let moneyOut: Double
+    let balance: Double
+    /// In and out for the last six months, oldest first.
+    let months: [Bucket]
+
+    var id: String { choice.key }
+
+    /// How money goes in and out of a goal or debt.
+    var actions: [SavingsAction] {
+        switch kind {
+        case .goal: return [.addMoney, .takeOut]
+        case .debt: return [.pay, .charge]
+        default: return []
+        }
+    }
+}
+
+/// Money about to be moved into or out of a goal or debt.
+struct MoneyMove: Identifiable {
+    let id = UUID()
+    let account: Account
+    let action: SavingsAction
+}
+
+/// Everything Accounts shows, worked out once and kept until the data changes.
+@MainActor
+struct AccountsContent {
+    let summary: AccountBalancesSummary
+    let monthChange: Double
+    let everyday: [AccountLine]
+    let goals: [AccountLine]
+    let debts: [AccountLine]
+
+    var all: [AccountLine] { everyday + goals + debts }
+
+    init(model: MacModel) {
+        let data = model.data
+        let converter = model.converter
+        let main = model.mainCurrency
+        let summary = model.balances
+        self.summary = summary
+
+        // Transfers count here: what matters to an account is what moved through it.
+        let intervals = (0 ... 5).reversed().map { model.interval(.month, offset: -$0) }
+        let months = intervals.map { interval -> (incoming: [String: MoneyTotal], outgoing: [String: MoneyTotal], change: Double) in
+            let transactions = model.transactions(in: interval)
+            return (DataController.balancesByAccount(transactions.filter(\.income), using: converter, currencies: summary.currencies),
+                    DataController.balancesByAccount(transactions.filter { !$0.income }, using: converter, currencies: summary.currencies),
+                    interval == intervals.last ? transactions.heldTotal(using: converter, currencies: summary.currencies, now: .now).value : 0)
+        }
+        monthChange = months.last?.change ?? 0
+
+        func line(_ choice: AccountChoice, _ kind: AccountKind, note: String) -> AccountLine {
+            let buckets = months.indices.map { index in
+                Bucket(id: index, label: model.namedMonth(startingAt: intervals[index].start).formatted(.dateTime.month(.abbreviated)),
+                       value: abs(months[index].incoming[choice.key]?.value ?? 0), second: abs(months[index].outgoing[choice.key]?.value ?? 0))
+            }
+            return AccountLine(choice: choice, kind: kind, currency: choice.currency(mainCurrency: main), note: note,
+                               moneyIn: buckets.last?.value ?? 0, moneyOut: buckets.last?.second ?? 0,
+                               balance: summary.balances[choice.key]?.value ?? 0, months: buckets)
+        }
+
+        everyday = model.everydayChoices.map { choice in
+            let code = choice.currency(mainCurrency: main)
+            let name = Locale.current.localizedString(forCurrencyCode: code) ?? code
+            guard code != main.uppercased() else { return line(choice, .everyday, note: name) }
+            // Just the currency when there's no rate for it.
+            guard let worth = converter.convert(summary.balances[choice.key]?.value ?? 0, from: code, on: .now) else { return line(choice, .everyday, note: name) }
+            return line(choice, .everyday, note: String(localized: "\(name), about \(MoneyText.string(worth, currencyCode: main, sign: worth < 0 ? .expense : .none, showCents: false))"))
+        }
+        goals = data.accounts(of: .goal).map { account in
+            let progress = account.goalProgress(using: converter)
+            let target = MoneyText.string(progress.target, currencyCode: account.currency(mainCurrency: main), showCents: false)
+            return line(.account(account), .goal, note: !progress.hasTarget ? "" : progress.repeatsMonthly
+                ? String(localized: "\(target) a month") : String(localized: "of \(target)"))
+        }
+        debts = data.accounts(of: .debt).map { account in
+            let status = account.debtStatus(using: converter)
+            let rate = (status.yearlyRate / 100).formatted(.percent.precision(.fractionLength(0 ... 2)))
+            return line(.account(account), .debt, note: status.yearlyRate > 0 ? String(localized: "\(rate) interest") : "")
+        }
+    }
+}
+
+// MARK: - Rows
+
+struct AccountColumns {
+    let showsNote: Bool
+    let showsFlow: Bool
+    private static let gap: CGFloat = 16
+
+    init(width: CGFloat) {
+        showsNote = width >= 700
+        showsFlow = width >= 500
+    }
+
+    func row<Name: View, Note: View, In: View, Out: View, Balance: View>(name: Name, note: Note, moneyIn: In, moneyOut: Out, balance: Balance) -> some View {
+        HStack(spacing: Self.gap) {
+            name.frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+            if showsNote { note.frame(width: 168, alignment: .leading) }
+            if showsFlow {
+                moneyIn.frame(width: 112, alignment: .trailing)
+                moneyOut.frame(width: 112, alignment: .trailing)
+            }
+            balance.frame(width: 128, alignment: .trailing)
+        }
+    }
+}
+
+private struct AccountTableRow: View {
+    let line: AccountLine
+    let columns: AccountColumns
+    let isOpen: Bool
+    /// Where the keyboard is.
+    let isCurrent: Bool
+    let onToggle: () -> Void
+    let onEdit: () -> Void
+    let onAdjust: (() -> Void)?
+    let onMove: (SavingsAction) -> Void
+
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovered = false
+    @DMMetric private var height = DM.row
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button(action: onToggle) {
+                columns.row(name: nameCell, note: Text(verbatim: line.note).foregroundStyle(DM.secondary),
+                            moneyIn: flow(line.moneyIn), moneyOut: flow(line.moneyOut), balance: balanceCell)
+                    .dmText(.body)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, DM.rowInset)
+                    .frame(height: height)
+                    .background(isCurrent ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
+                                in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .clickProbe("accountRow")
+            .focusable(false)
+            .onHover { isHovered = $0 }
+            .animation(DMMotion.hover, value: isHovered)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("savings-\(line.choice.name)")
+            .accessibilityHint(isOpen ? "Closes it" : "Shows its last six months")
+
+            if isOpen {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 6) {
+                        ForEach(line.actions) { action in
+                            Button("\(action.title)…") { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+                        }
+                        Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
+                        Button("Edit…", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
+                        if let onAdjust {
+                            Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
+                        }
+                        Spacer(minLength: 12)
+                        Legend(items: line.kind == .debt ? [(DM.income, "Paid"), (DM.ink, "Added")] : [(DM.income, "In"), (DM.ink, "Out")])
+                    }
+                    PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22) {
+                        MoneyText.string($0, currencyCode: line.currency)
+                    }
+                }
+                .padding(.leading, DM.rowInset + DM.tile + 12)
+                .padding(.trailing, DM.rowInset)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+                .transition(.opacity)
+            }
+        }
+        .padding(.vertical, isOpen ? 4 : 0)
+        .dmCard(isOn: isOpen)
+        .padding(.vertical, isOpen ? 8 : 0)
+    }
+
+    private var nameCell: some View {
+        HStack(spacing: 12) {
+            SymbolTile(symbol: line.choice.symbol)
+            Text(verbatim: line.choice.name).fontWeight(.medium).help(line.choice.name)
+        }
+    }
+
+    private func flow(_ amount: Double) -> some View {
+        let text = amount < 0.005 ? "—" : MoneyText.string(amount, currencyCode: line.currency)
+        return Text(verbatim: text).foregroundStyle(DM.secondary)
+    }
+
+    private var balanceCell: some View {
+        MoneyText(amount: line.balance, currencyCode: line.currency, sign: line.balance < -0.004 ? .expense : .none, weight: .medium, style: .body)
     }
 }
 
 struct NewAccountSheet: View {
+    /// Closes it where it isn't a sheet, as in the menu bar.
+    var close: (() -> Void)?
+    /// Called with the new account instead of selecting it on the Accounts page, such as by the transaction editor.
+    var onAdd: ((Account) -> Void)?
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
@@ -262,28 +424,32 @@ struct NewAccountSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("New Account").font(.system(size: 15, weight: .semibold))
+            Text("New Account").dmText(.heading)
             BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
-            if data.accountNameCheck(name) == .duplicateName {
-                Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
-            }
+            // Its line is always kept, so the sheet doesn't jump when it appears.
+            Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
+                .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
+                .accessibilityHidden(data.accountNameCheck(name) != .duplicateName)
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button("Cancel", action: finish).buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Add Account") {
                     let account = data.addAccount(named: name.trimmingCharacters(in: .whitespaces))
                     MacCurrency.stamp(account, with: model.mainCurrency)
                     data.save()
-                    model.selectedAccountKey = account.key
-                    dismiss()
+                    if let onAdd { onAdd(account) } else { model.selectedAccountKey = account.key }
+                    finish()
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .disabled(data.accountNameCheck(name) != .none)
             }
         }
-        .padding(20)
-        .frame(width: 360)
+        .dmSheet(width: 360)
+    }
+
+    private func finish() {
+        if let close { close() } else { dismiss() }
     }
 }
 
@@ -300,10 +466,10 @@ struct EditAccountSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Edit \(choice.name)").font(.system(size: 15, weight: .semibold))
+            Text("Edit \(choice.name)").dmText(.heading)
             BoxedTextField(placeholder: "Name", text: $name)
             if data.accountNameCheck(name, editing: choice) == .duplicateName {
-                Text("You already have an account with this name.").font(.system(size: 12)).foregroundStyle(DM.over)
+                Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: 8), count: 6), alignment: .leading, spacing: 8) {
                 ForEach(Self.symbols, id: \.self) { item in
@@ -313,7 +479,7 @@ struct EditAccountSheet: View {
                         DimeIcon(item, size: 16)
                             .foregroundStyle(symbol == item ? DM.inkReversed : DM.secondary)
                             .frame(width: 36, height: 32)
-                            .background(symbol == item ? DM.ink : DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .background(symbol == item ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item)
@@ -331,8 +497,7 @@ struct EditAccountSheet: View {
                 .disabled(data.accountNameCheck(name, editing: choice) != .none)
             }
         }
-        .padding(20)
-        .frame(width: 360)
+        .dmSheet(width: 360)
         .onAppear {
             name = choice.name
             symbol = choice.symbol
@@ -351,9 +516,9 @@ struct AdjustBalanceSheet: View {
     var body: some View {
         let currency = model.currency(of: choice)
         VStack(alignment: .leading, spacing: 16) {
-            Text("Adjust \(choice.name)’s Balance").font(.system(size: 15, weight: .semibold))
+            Text("Adjust \(choice.name)’s Balance").dmText(.heading)
             Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
-                .font(.system(size: 12)).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
+                .dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
             AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: "New balance")
             HStack {
                 Spacer()
@@ -373,7 +538,6 @@ struct AdjustBalanceSheet: View {
                 .disabled(AmountInput.parseSigned(text) == nil)
             }
         }
-        .padding(20)
-        .frame(width: 380)
+        .dmSheet(width: 380)
     }
 }

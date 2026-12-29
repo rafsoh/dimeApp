@@ -15,17 +15,36 @@ struct CurrencySymbolButton: View {
     let suggested: [String]
     var size: CGFloat = 34
     var colour: Color = DM.ink
+    /// "USD" with a chevron, as a control of its own, rather than the symbol beside an amount.
+    var showsCode = false
     @State private var showsList = false
     @State private var isHovering = false
+    @DMMetric private var codeHeight = DM.controlHeight
 
     var body: some View {
         Button { showsList = true } label: {
-            Text(MoneyText.symbol(for: code))
-                .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(colour)
-                .padding(.horizontal, 4)
-                .background((isHovering || showsList) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .contentShape(Rectangle())
+            Group {
+                if showsCode {
+                    HStack(spacing: 6) {
+                        Text(verbatim: code).dmText(.body, .medium)
+                        DimeIcon("chevron.down", size: 12)
+                    }
+                    .foregroundStyle(isHovering || showsList ? DM.ink : DM.secondary)
+                    .padding(.horizontal, 8)
+                    .frame(height: codeHeight)
+                } else {
+                    Text(MoneyText.symbol(for: code))
+                        .dmFont(size: size, weight: .semibold)
+                        .foregroundStyle(colour)
+                }
+            }
+            // Around the symbol without moving it: an amount reads "$14.45", with no gap.
+            .background {
+                RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
+                    .fill((isHovering || showsList) ? DM.selection : .clear)
+                    .padding(.horizontal, showsCode ? 0 : -4)
+            }
+            .contentShape(Rectangle().inset(by: showsCode ? 0 : -4))
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
@@ -33,7 +52,7 @@ struct CurrencySymbolButton: View {
         .keyboardShortcut("c", modifiers: [.command, .shift])
         .accessibilityIdentifier("currency")
         .accessibilityLabel(Text("Currency, \(Locale.current.localizedString(forCurrencyCode: code) ?? code)"))
-        .popover(isPresented: $showsList, arrowEdge: .bottom) {
+        .floatingPanel(isPresented: $showsList) {
             CurrencyList(selection: code, suggested: suggested) { picked in
                 code = picked
                 showsList = false
@@ -92,23 +111,23 @@ struct CurrencyList: View {
                         .focused($searchFocused)
                         .onSubmit { if let code = active ?? flat.first { onPick(code) } }
                 }
-                .font(.system(size: 13))
+                .dmText(.body)
                 .padding(.horizontal, 8)
                 .frame(height: 28)
-                .background(DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(DM.track, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .padding(10)
                 Rectangle().fill(DM.line).frame(height: 1)
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if flat.isEmpty {
-                            Text("No Currency Found").font(.system(size: 13)).foregroundStyle(DM.secondary)
+                            Text("No Currency Found").dmText(.body).foregroundStyle(DM.secondary)
                                 .frame(maxWidth: .infinity).padding(.top, 30)
                         }
                         ForEach(sections.indices, id: \.self) { index in
                             let section = sections[index]
                             if !section.rows.isEmpty {
                                 Text(section.title)
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .dmText(.detail, .semibold)
                                     .foregroundStyle(DM.secondary)
                                     .padding(.horizontal, 14)
                                     .padding(.top, 8)
@@ -140,7 +159,7 @@ struct CurrencyList: View {
             }
         }
         .frame(width: 300, height: 340)
-        .background(DM.background)
+        .background(DMFloating.surface)
         .onChange(of: query) { highlighted = nil }
         .onExitCommand(perform: onCancel)
     }
@@ -148,16 +167,16 @@ struct CurrencyList: View {
     private func rowView(_ row: Row, isActive: Bool) -> some View {
         Button { onPick(row.code) } label: {
             HStack(spacing: 10) {
-                Text(row.code).font(.system(size: 12, weight: .semibold)).foregroundStyle(DM.secondary).monospaced()
+                Text(row.code).dmText(.detail, .semibold).foregroundStyle(DM.secondary).monospaced()
                     .frame(width: 36, alignment: .leading)
-                Text(row.name).font(.system(size: 13)).foregroundStyle(DM.ink).lineLimit(1)
+                Text(row.name).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
                 Spacer(minLength: 8)
                 // One slot whether or not it's checked, so names line up.
                 DimeIcon("checkmark", size: 11).foregroundStyle(DM.ink).opacity(row.code == selection ? 1 : 0).frame(width: 12)
             }
             .padding(.horizontal, 8)
             .frame(height: 28)
-            .background(isActive ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(isActive ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .padding(.horizontal, 6)
             .contentShape(Rectangle())
         }

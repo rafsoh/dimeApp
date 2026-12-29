@@ -21,15 +21,11 @@ final class CurrencyUITests: XCTestCase {
 
     override func tearDown() { app.terminate() }
 
-    private func text(_ identifier: String) -> String {
-        let element = app.staticTexts[identifier]
-        return (element.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? element.label
-    }
-
     private func expectCurrency(_ name: String, line: UInt = #line) {
+        let currency = app.buttons["currency"].firstMatch
         let deadline = Date().addingTimeInterval(3)
-        while !text("currencyName").hasPrefix(name) && Date() < deadline { usleep(100_000) }
-        XCTAssertTrue(text("currencyName").hasPrefix(name), "Shows \(text("currencyName")), not \(name)", line: line)
+        while !currency.label.hasSuffix(name) && Date() < deadline { usleep(100_000) }
+        XCTAssertTrue(currency.label.hasSuffix(name), "Shows \(currency.label), not \(name)", line: line)
     }
 
     private func closeEditor(saving: Bool) {
@@ -50,7 +46,7 @@ final class CurrencyUITests: XCTestCase {
 
         // With the mouse, then search and Return.
         app.buttons["currency"].click()
-        XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 2), "Clicking the currency did nothing")
+        XCTAssertTrue(app.descendants(matching: .any)["floatingPanel"].firstMatch.waitForExistence(timeout: 2), "Clicking the currency did nothing")
         app.typeText("euro")
         app.typeKey(.return, modifierFlags: [])
         expectCurrency("Euro")
@@ -63,7 +59,7 @@ final class CurrencyUITests: XCTestCase {
         openSelected()
         expectCurrency("Euro")
         app.typeKey("c", modifierFlags: [.command, .shift])
-        XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 2), "⇧⌘C did nothing")
+        XCTAssertTrue(app.descendants(matching: .any)["floatingPanel"].firstMatch.waitForExistence(timeout: 2), "⇧⌘C did nothing")
         app.typeText("JPY")
         app.typeKey(.return, modifierFlags: [])
         expectCurrency("Japanese Yen")
@@ -86,9 +82,9 @@ final class CurrencyUITests: XCTestCase {
         app.typeKey("n", modifierFlags: .command)
         XCTAssertTrue(app.textFields["amount"].waitForExistence(timeout: 3))
         app.buttons["currency"].click()
-        XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["floatingPanel"].firstMatch.waitForExistence(timeout: 2))
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.popovers.firstMatch.waitForNonExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["floatingPanel"].firstMatch.waitForNonExistence(timeout: 2))
         XCTAssertTrue(app.textFields["amount"].exists, "Esc closed the whole sheet")
     }
 }
