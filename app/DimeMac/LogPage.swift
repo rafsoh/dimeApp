@@ -704,6 +704,7 @@ private struct LogRow: View {
         .onHover { hovering in withAnimation(DMMotion.hover) { isHovering = hovering } }
         .onTapGesture(count: 2, perform: onOpen)
         .simultaneousGesture(TapGesture().onEnded(onClick))
+        .clickProbe("logRow")
         .contextMenu { TransactionMenu(transactions: actOn()) }
         // One VoiceOver stop per row, read as a sentence, with the row's actions in the Actions rotor.
         .accessibilityElement(children: .ignore)
@@ -780,6 +781,7 @@ private struct OpenTransactionRow: View {
         .onAppear { DispatchQueue.main.async { focus = .name } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("openTransaction")
+        .clickProbe("logOpen")
     }
 
     @ViewBuilder private var tile: some View {

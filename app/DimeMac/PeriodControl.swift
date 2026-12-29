@@ -20,7 +20,9 @@ struct PeriodTitle: View {
         let label = model.periodLabel(model.interval())
         Button { showsPanel.toggle() } label: {
             HStack(spacing: 6) {
-                Text(label).dmText(style, style == .title ? nil : .medium).foregroundStyle(DM.ink).lineLimit(1).fixedSize()
+                Text(label).dmText(style, style == .title ? nil : .medium).foregroundStyle(DM.ink).lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: !model.isPageTiny, vertical: true)
                 DimeIcon("chevron.down", size: 12).foregroundStyle(isHovering || showsPanel ? DM.ink : DM.tertiary)
             }
             .frame(height: DM.controlHeight)
@@ -35,6 +37,7 @@ struct PeriodTitle: View {
         .accessibilityHint(Text("Choose a week, month or year"))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("periodButton")
+        .clickProbe("periodButton")
         .floatingPanel(isPresented: $showsPanel) {
             PeriodPanel { showsPanel = false }.environmentObject(model)
         }
@@ -51,23 +54,30 @@ struct PeriodSteps: View {
         HStack(spacing: 0) {
             IconButton(symbol: "chevron.left", help: String(localized: "Previous Period (⌘[)")) { model.offset -= 1 }
                 .accessibilityIdentifier("previousPeriod")
-            Button { model.offset = 0 } label: {
-                Text("Today").dmText(.body, .medium).lineLimit(1).fixedSize()
-                    .foregroundStyle(DM.ink)
-                    .padding(.horizontal, 8)
-                    .frame(height: DM.controlHeight)
-                    .background(isHovering ? DM.fill : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .focusable(false)
-            .onHover { isHovering = $0 }
-            .help(String(localized: "Go to Now (⌘0)"))
-            .accessibilityIdentifier("currentPeriod")
+                .clickProbe("previousPeriod")
+            // The smallest window keeps only the arrows; ⌘0 still goes back to now.
+            if !model.isPageTiny { today }
             IconButton(symbol: "chevron.right", help: String(localized: "Next Period (⌘])")) { model.offset += 1 }
                 .accessibilityIdentifier("nextPeriod")
+                .clickProbe("nextPeriod")
                 .disabled(isCurrent)
         }
+    }
+
+    private var today: some View {
+        Button { model.offset = 0 } label: {
+            Text("Today").dmText(.body, .medium).lineLimit(1).fixedSize()
+                .foregroundStyle(DM.ink)
+                .padding(.horizontal, 8)
+                .frame(height: DM.controlHeight)
+                .background(isHovering ? DM.fill : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovering = $0 }
+        .help(String(localized: "Go to Now (⌘0)"))
+        .accessibilityIdentifier("currentPeriod")
     }
 }
 

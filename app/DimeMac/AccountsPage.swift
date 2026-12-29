@@ -42,6 +42,7 @@ struct AccountsPage: View {
                 .background(MenuAnchor(view: $newAnchor))
                 .accessibilityHint(Text("Opens a menu"))
                 .accessibilityIdentifier("newAccount")
+                .clickProbe("newAccount")
             }
 
             GeometryReader { proxy in
@@ -355,6 +356,7 @@ private struct AccountTableRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .clickProbe("accountRow")
             .focusable(false)
             .onHover { isHovered = $0 }
             .animation(DMMotion.hover, value: isHovered)

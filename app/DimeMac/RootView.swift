@@ -48,6 +48,9 @@ struct RootView: View {
                 }
         })
         .background(WindowConfigurator())
+        #if DEBUG
+        .onAppear { ClickProbe.startIfRequested(model: model) }
+        #endif
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
             TransactionEditor(request: request, undoManager: undoManager)
@@ -123,6 +126,7 @@ struct Sidebar: View {
                 IconButton(symbol: "sidebar.left", help: "Hide Sidebar") {
                     withAnimation(DMMotion.open) { model.toggleSidebar() }
                 }
+                .clickProbe("hideSidebar")
             }
             .frame(height: DM.topBar)
             .padding(.trailing, 12)
@@ -247,6 +251,7 @@ struct ShowSidebarButton: View {
             IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
                 withAnimation(DMMotion.open) { model.toggleSidebar() }
             }
+            .clickProbe("showSidebar")
         }
     }
 }
@@ -290,13 +295,14 @@ struct NewTransactionButton: View {
         .buttonStyle(PrimaryButtonStyle())
         .help("New Transaction (⌘N)")
         .accessibilityIdentifier("newTransaction")
+        .clickProbe(title == "New" ? "newTransaction" : "newTransactionEmpty")
     }
 }
 
 /// The window has no title bar strip: the page draws from the top edge and the traffic lights sit centred on each
-/// page's 52 pt title row. It deliberately has no NSToolbar. A toolbar's view sits over the top 52 pt and swallows
-/// clicks meant for the page's controls there, which is how the Insights and Plan headers went dead with the sidebar
-/// hidden. Without one, AppKit hands those clicks to the page and still drags the window from its empty parts.
+/// page's 52 pt title row. It deliberately has no NSToolbar. With one, the scroll view below each header is stretched
+/// up under the toolbar and takes the clicks meant for the header's controls, which is how Insights, Plan and Accounts
+/// went dead with the sidebar hidden (`-macClickProbe -legacyToolbar` shows it).
 struct WindowConfigurator: NSViewRepresentable {
     @EnvironmentObject private var model: MacModel
 

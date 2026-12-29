@@ -128,6 +128,13 @@ final class MacModel: ObservableObject {
 
     var sidebarVisible: Bool { showsSidebar && (windowWidth >= Self.sidebarFits || sidebarPinned) }
 
+    /// How much of the window the page has, beside the sidebar.
+    var pageWidth: CGFloat { windowWidth - (sidebarVisible ? DM.sidebarWidth + 1 : 0) }
+    /// Whether the page is too narrow for every control and full-width columns.
+    var isPageNarrow: Bool { pageWidth < 820 }
+    /// Narrower still, as when the sidebar is opened by hand in the smallest window.
+    var isPageTiny: Bool { pageWidth < 600 }
+
     func toggleSidebar() {
         if sidebarVisible {
             if windowWidth < Self.sidebarFits { sidebarPinned = false } else { showsSidebar = false }
@@ -691,6 +698,7 @@ struct ShareCSVButton: View {
             NSSharingServicePicker(items: [url]).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         }
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("share")
     }
 }
 

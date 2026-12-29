@@ -46,6 +46,7 @@ struct PlanPage: View {
                 .background(MenuAnchor(view: $newAnchor))
                 .accessibilityHint(Text("Opens a menu"))
                 .accessibilityIdentifier("newPlan")
+                .clickProbe("newPlan")
             }
 
             if content.isEmpty {
@@ -587,6 +588,7 @@ private struct BudgetTableRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .clickProbe("planRow")
             .focusable(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
@@ -594,6 +596,7 @@ private struct BudgetTableRow: View {
 
             if isOpen {
                 BudgetOpenDetail(budget: budget, isNarrow: !columns.showsMeter, onEdit: onEdit, onDelete: onDelete)
+                    .clickProbe("planOpen")
                     .padding(.leading, DM.rowInset + DM.tile + 12)
                     .padding(.trailing, DM.rowInset)
                     .padding(.top, 8)

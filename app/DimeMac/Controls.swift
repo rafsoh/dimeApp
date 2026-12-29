@@ -254,6 +254,7 @@ struct SearchButton: View {
                     .accessibilityIdentifier("search")
             }
         }
+        .clickProbe("search")
         .animation(DMMotion.hover, value: isOpen)
         .background {
             Button("Find") { if isOpen { focus.wrappedValue = true } else { isOpen = true } }
@@ -271,6 +272,8 @@ struct PageBar<Leading: View, Trailing: View>: View {
 
     /// Where the traffic lights end. In full screen they aren't in the window.
     private var lights: CGFloat { model.isFullScreen ? 16 : 88 }
+    /// The page's own margin, so the bar lines up with what's under it.
+    private var margin: CGFloat { model.pageWidth < DM.narrowPage ? DM.pageMarginNarrow : DM.pageMargin }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -278,8 +281,8 @@ struct PageBar<Leading: View, Trailing: View>: View {
             Spacer(minLength: 16)
             trailing
         }
-        .padding(.leading, model.sidebarVisible ? DM.pageMargin : lights + DM.controlHeight + 8)
-        .padding(.trailing, DM.pageMargin)
+        .padding(.leading, model.sidebarVisible ? margin : lights + DM.controlHeight + 8)
+        .padding(.trailing, margin)
         .frame(height: DM.topBar)
         .overlay(alignment: .leading) { ShowSidebarButton().padding(.leading, lights) }
         .accessibilityElement(children: .contain)
@@ -451,6 +454,7 @@ struct FilterMenu: View {
             popUpMenu(entries, below: anchor)
         }
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("filter")
     }
 }
 
@@ -483,6 +487,7 @@ struct AccountScopeMenu: View {
         .onHover { isHovered = $0 }
         .accessibilityIdentifier("accountScope")
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("accountScope")
     }
 }
 

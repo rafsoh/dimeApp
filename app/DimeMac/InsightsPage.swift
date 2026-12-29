@@ -586,6 +586,7 @@ private struct CategoryTableRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .clickProbe("insightsRow")
             .focusable(false)
             .onHover { isHovered = $0 }
             .animation(DMMotion.hover, value: isHovered)
@@ -605,6 +606,7 @@ private struct CategoryTableRow: View {
                     }
                 }
                 .padding(.bottom, 4)
+                .clickProbe("insightsOpen")
                 .transition(.opacity)
             }
         }
