@@ -44,7 +44,13 @@ enum MacDemo {
             utc.timeZone = TimeZone(identifier: "UTC") ?? .current
             var offset = (21 - utc.component(.hour, from: Date())) * 3600
             if offset > 14 * 3600 { offset -= 86_400 } else if offset < -12 * 3600 { offset += 86_400 }
-            if let zone = TimeZone(secondsFromGMT: offset) { NSTimeZone.default = zone }
+            // Set for the whole process (TZ), not only NSTimeZone.default: the seed and the formatters must agree.
+            let hours = offset / 3600
+            let name = hours > 0 ? "Etc/GMT-\(hours)" : "Etc/GMT+\(-hours)"
+            setenv("TZ", name, 1)
+            tzset()
+            NSTimeZone.resetSystemTimeZone()
+            if let zone = TimeZone(identifier: name) { NSTimeZone.default = zone }
             let today = Calendar.current.component(.weekday, from: Date())
             dimeDefaults?.set(today % 7 + 1, forKey: "firstWeekday")
         }
