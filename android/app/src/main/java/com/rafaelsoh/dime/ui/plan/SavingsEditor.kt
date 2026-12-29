@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.plan
 
+import com.rafaelsoh.dime.ui.Problems
+import kotlinx.coroutines.CancellationException
 import android.Manifest
 import android.os.Build
 import android.text.format.DateFormat
@@ -324,6 +326,10 @@ internal fun SavingsEditorSheet(
                 } else {
                     report(t("Some exchange rates are missing. Refresh them in Settings and try again."))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Problems.reportSave(error)
             } finally {
                 saving = false
             }

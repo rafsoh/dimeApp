@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.budget
 
+import com.rafaelsoh.dime.ui.saving
 import android.icu.text.ListFormatter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -285,12 +286,12 @@ class BudgetViewModel(
         val editor = state.value.editor ?: return
         val budget = editor.draft.toBudget(editor.original, today(), zone, editor.carry, editor.accounts.map { it.id })
         editing.value = null
-        viewModelScope.launch { dao.save(budget) }
+        viewModelScope.saving { dao.save(budget) }
     }
 
     override fun delete(budget: Budget) {
         if (route.value?.budgetId == budget.id) route.value = null
-        viewModelScope.launch { dao.delete(budget) }
+        viewModelScope.saving { dao.delete(budget) }
     }
 
     override fun reorder(budgets: List<Budget>) {
@@ -298,14 +299,14 @@ class BudgetViewModel(
     }
 
     override fun addAccount(account: Account) {
-        viewModelScope.launch {
+        viewModelScope.saving {
             dao.save(account)
             change { draft -> draft.copy(accounts = draft.accounts?.plus(account.id)) }
         }
     }
 
     override fun deleteTransaction(transaction: Transaction) {
-        viewModelScope.launch { dao.delete(transaction) }
+        viewModelScope.saving { dao.delete(transaction) }
     }
 
     private fun today() = now().atZone(zone).toLocalDate()

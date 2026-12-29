@@ -19,3 +19,7 @@ fun screenshot(name: String, content: @Composable () -> Unit) {
 
 /** Robolectric device: iPhone 15 size in dp, at 3x like the iOS screenshots. */
 const val PHONE = "w393dp-h852dp-xxhdpi"
+
+/** A 10-inch tablet, on its side and upright. */
+const val TABLET = "w1280dp-h800dp-land-xhdpi"
+const val TABLET_UPRIGHT = "w800dp-h1280dp-port-xhdpi"

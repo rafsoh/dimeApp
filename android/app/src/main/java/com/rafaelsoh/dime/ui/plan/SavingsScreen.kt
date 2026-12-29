@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.plan
 
+import com.rafaelsoh.dime.ui.saving
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -251,7 +252,7 @@ fun SavingsScreen(
             onDismiss = { convert = null },
             onConfirm = {
                 convert = null
-                scope.launch {
+                scope.saving {
                     val draft = account.copy(
                         kind = route.kind, targetAmount = BigDecimal.ZERO, targetDate = null, repeatsMonthly = false,
                         interestRate = BigDecimal.ZERO, paymentAmount = BigDecimal.ZERO, closedAt = null,
@@ -276,7 +277,7 @@ fun SavingsScreen(
             onConfirm = {
                 deleting = null
                 detailId = null
-                scope.launch {
+                scope.saving {
                     dao.deleteSavings(account)
                     app.settings.setSavingsReminder(account.id, null)
                 }
@@ -287,7 +288,7 @@ fun SavingsScreen(
         ConfirmationSheet(t("delete transaction").replaceFirstChar { it.uppercaseChar() }, t("This action cannot be undone."),
             onDismiss = { deletingEntry = null }, onConfirm = {
                 deletingEntry = null
-                scope.launch { dao.delete(transaction) }
+                scope.saving { dao.delete(transaction) }
             },
         )
     }
