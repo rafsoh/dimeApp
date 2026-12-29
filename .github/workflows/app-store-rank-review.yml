@@ -1,0 +1,28 @@
+name: App Store metadata rank review
+
+on:
+  pull_request:
+    paths:
+      - 'fastlane/metadata/en-US/name.txt'
+      - 'fastlane/metadata/en-US/subtitle.txt'
+      - 'fastlane/metadata/en-US/keywords.txt'
+
+concurrency:
+  group: app-store-rank-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  rank-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ichbinhyeok/asodock-fastlane-rank-check@7b0d8f665d84c334d8b381f9d1591a17589a790b # v1.0.2
+        with:
+          token: ${{ github.token }}
