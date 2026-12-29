@@ -309,17 +309,20 @@ struct AccountsContent {
 struct AccountColumns {
     let showsNote: Bool
     let showsFlow: Bool
+    /// Room for a long currency's name and what it comes to, when there is any.
+    private let noteWidth: CGFloat
     private static let gap: CGFloat = 16
 
     init(width: CGFloat) {
         showsNote = width >= 700
         showsFlow = width >= 500
+        noteWidth = width >= 860 ? 224 : 168
     }
 
     func row<Name: View, Note: View, In: View, Out: View, Balance: View>(name: Name, note: Note, moneyIn: In, moneyOut: Out, balance: Balance) -> some View {
         HStack(spacing: Self.gap) {
             name.frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
-            if showsNote { note.frame(width: 168, alignment: .leading) }
+            if showsNote { note.frame(width: noteWidth, alignment: .leading) }
             if showsFlow {
                 moneyIn.frame(width: 112, alignment: .trailing)
                 moneyOut.frame(width: 112, alignment: .trailing)
@@ -347,7 +350,7 @@ private struct AccountTableRow: View {
     var body: some View {
         VStack(spacing: 0) {
             Button(action: onToggle) {
-                columns.row(name: nameCell, note: Text(verbatim: line.note).foregroundStyle(DM.secondary),
+                columns.row(name: nameCell, note: Text(verbatim: line.note).foregroundStyle(DM.secondary).minimumScaleFactor(1).help(line.note),
                             moneyIn: flow(line.moneyIn), moneyOut: flow(line.moneyOut), balance: balanceCell)
                     .dmText(.body)
                     .lineLimit(1)

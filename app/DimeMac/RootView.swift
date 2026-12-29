@@ -456,10 +456,13 @@ struct WindowConfigurator: NSViewRepresentable {
                 container.frame = frame
                 titlebar.frame = container.bounds
             }
-            let spacing = miniaturize.frame.minX - close.frame.minX
+            let spacing = abs(miniaturize.frame.minX - close.frame.minX)
             let gap = spacing > 0 ? spacing : 20
+            // On the right in right-to-left languages, over the sidebar there, with Close still the outermost.
+            let isMirrored = NSApp.userInterfaceLayoutDirection == .rightToLeft
             for (index, button) in [close, miniaturize, zoom].enumerated() {
-                let origin = NSPoint(x: Self.trafficLightsInset + CGFloat(index) * gap,
+                let inset = Self.trafficLightsInset + CGFloat(index) * gap
+                let origin = NSPoint(x: isMirrored ? titlebar.bounds.width - inset - button.frame.width : inset,
                                      y: ((height - button.frame.height) / 2).rounded())
                 if button.frame.origin != origin { button.setFrameOrigin(origin) }
             }
