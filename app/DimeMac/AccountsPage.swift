@@ -1,0 +1,315 @@
+//
+//  AccountsPage.swift
+//  DimeMac
+//
+//  Everyday accounts as a table with net worth, the selected account's money in and out over six months, and its
+//  details on the right.
+//
+
+import CoreData
+import SwiftUI
+
+struct AccountsPage: View {
+    @EnvironmentObject private var model: MacModel
+    @EnvironmentObject private var data: DataController
+    @State private var showsNewAccount = false
+    @State private var showsAdjust = false
+    @State private var showsEdit = false
+
+    var body: some View {
+        let _ = model.revision
+        let summary = model.balances
+        let choices = model.everydayChoices
+        let selected = model.choice(forKey: model.selectedAccountKey)
+
+        VStack(spacing: 0) {
+            PageHeader(title: "Accounts", subtitle: subtitle(summary, count: choices.count)) {
+                Button("Adjust Balance…") { showsAdjust = true }.buttonStyle(SecondaryButtonStyle())
+                Button {
+                    showsNewAccount = true
+                } label: {
+                    HStack(spacing: 5) {
+                        DimeIcon("plus", size: 13)
+                        Text("New Account")
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+            }
+            .overlay(alignment: .leading) { ShowSidebarButton() }
+
+            HStack(spacing: 0) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 20) {
+                        table(choices, summary: summary)
+                        flowPanel(selected)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+                }
+                Rectangle().fill(DM.line).frame(width: 1)
+                details(selected, summary: summary)
+                    .frame(width: DM.inspectorWidth)
+            }
+        }
+        .sheet(isPresented: $showsNewAccount) { NewAccountSheet().environmentObject(data).environmentObject(model) }
+        .sheet(isPresented: $showsEdit) {
+            EditAccountSheet(choice: selected)
+                .environmentObject(data).environmentObject(model)
+        }
+        .sheet(isPresented: $showsAdjust) {
+            AdjustBalanceSheet(choice: selected, balance: summary.balances[selected.key]?.value ?? 0)
+                .environmentObject(data).environmentObject(model)
+        }
+    }
+
+    private func table(_ choices: [AccountChoice], summary: AccountBalancesSummary) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Text("Account").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                Text("Type").frame(width: 104, alignment: .leading)
+                Text("Currency").frame(width: 110, alignment: .leading)
+                Text("Balance").frame(width: 130, alignment: .trailing)
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(DM.secondary)
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .overlay(alignment: .bottom) { Rectangle().fill(DM.line).frame(height: 1) }
+            Color.clear.frame(height: 8)
+
+            ForEach(choices) { choice in
+                let isOn = choice.key == model.selectedAccountKey
+                let balance = summary.balances[choice.key]?.value ?? 0
+                HStack(spacing: 0) {
+                    HStack(spacing: 10) {
+                        SymbolTile(symbol: choice.symbol)
+                        Text(choice.name).font(.system(size: 13, weight: isOn ? .semibold : .regular)).lineLimit(1)
+                    }
+                    .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
+                    Text(typeName(choice)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 104, alignment: .leading)
+                    Text(currencyLabel(choice, balance: balance)).foregroundStyle(DM.secondary).lineLimit(1).frame(width: 110, alignment: .leading)
+                    MoneyText(amount: balance, currencyCode: model.currency(of: choice), sign: balance < 0 ? .expense : .none)
+                        .frame(width: 130, alignment: .trailing)
+                }
+                .font(.system(size: 13))
+                .padding(.horizontal, 8)
+                .frame(height: 36)
+                .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .contentShape(Rectangle())
+                .onTapGesture { model.selectedAccountKey = choice.key }
+            }
+        }
+    }
+
+    /// Net worth, and, when an account's currency has no exchange rate yet, which ones it leaves out, so the
+    /// total never quietly drops an account.
+    private func subtitle(_ summary: AccountBalancesSummary, count: Int) -> String {
+        let total = MoneyText.string(summary.total.value, currencyCode: model.mainCurrency, sign: summary.total.value < 0 ? .expense : .none)
+        let accounts = "\(count) account\(count == 1 ? "" : "s")"
+        let missing = summary.total.report.excludedCurrencies.sorted()
+        guard !missing.isEmpty else { return "Net worth \(total) · \(accounts)" }
+        return "Net worth \(total), without \(missing.joined(separator: ", ")) (no exchange rate yet) · \(accounts)"
+    }
+
+    /// "JPY · $1,500" for a foreign account, converted at today's rate; just the code when there's no rate.
+    private func currencyLabel(_ choice: AccountChoice, balance: Double) -> String {
+        let code = model.currency(of: choice)
+        guard code != model.mainCurrency else { return code }
+        guard let converted = model.converter.convert(balance, from: code, on: .now) else { return code }
+        return "\(code) · \(MoneyText.string(converted, currencyCode: model.mainCurrency, showCents: false))"
+    }
+
+    private func typeName(_ choice: AccountChoice) -> String {
+        switch choice.symbol {
+        case "creditcard": return "Credit card"
+        case "banknote": return "Cash"
+        case "building.columns": return "Bank account"
+        case "wallet.bifold": return choice.isMain ? "Main account" : "Wallet"
+        case "chart.line.uptrend.xyaxis", "chart.pie": return "Investments"
+        case "umbrella", "lock", "archivebox": return "Savings"
+        default: return choice.isMain ? "Main account" : "Account"
+        }
+    }
+
+    private func monthFlow(_ choice: AccountChoice, monthOffset: Int) -> (income: Double, spent: Double, count: Int) {
+        let interval = model.interval(.month, offset: monthOffset)
+        let transactions = model.transactions(in: interval).filter { $0.accountChoice.key == choice.key && model.counts($0) }
+        return (model.earned(transactions), model.spent(transactions), transactions.count)
+    }
+
+    private func flowPanel(_ choice: AccountChoice) -> some View {
+        let buckets: [Bucket] = (0..<6).map { index in
+            let flow = monthFlow(choice, monthOffset: index - 5)
+            let label = model.interval(.month, offset: index - 5).start.formatted(.dateTime.month(.abbreviated))
+            return Bucket(id: index, label: label, value: flow.income, second: flow.spent)
+        }
+        let net = buckets[5].value - buckets[5].second
+        let kept = buckets.prefix(5).reduce(0.0) { $0 + $1.value - $1.second }
+        let earned = buckets.prefix(5).reduce(0.0) { $0 + $1.value }
+        let keptShare = earned > 0 ? Int((kept / earned * 100).rounded()) : 0
+
+        return ChartPanel(label: "\(choice.name) · net this month",
+                          value: AnyView(MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : .income, size: 24, weight: .semibold)),
+                          footLeading: earned > 0 ? "Last 6 months · kept \(keptShare)% of income on average" : "Last 6 months",
+                          footTrailing: AnyView(Text("\(Date().formatted(.dateTime.month(.wide))) so far"))) {
+            Legend(items: [(DM.income, "In"), (DM.ink, "Out")])
+        } chart: {
+            PairChart(buckets: buckets, current: 5, height: 160, barWidth: 14)
+        }
+        .frame(height: 300)
+    }
+
+    private func details(_ choice: AccountChoice, summary: AccountBalancesSummary) -> some View {
+        let balance = summary.balances[choice.key]?.value ?? 0
+        let flow = monthFlow(choice, monthOffset: 0)
+        let currency = model.currency(of: choice)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                SymbolTile(symbol: choice.symbol, size: 40)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(choice.name).font(.system(size: 15, weight: .semibold))
+                    Text("\(typeName(choice)) · \(Locale.current.localizedString(forCurrencyCode: currency) ?? currency)")
+                        .font(.system(size: 12)).foregroundStyle(DM.secondary).lineLimit(1)
+                }
+            }
+            MoneyText(amount: balance, currencyCode: currency, sign: balance < 0 ? .expense : .none, size: 28, weight: .semibold)
+                .padding(.top, 20).padding(.bottom, 12)
+            PropertyRow(label: "In this month") {
+                MoneyText(amount: flow.income, currencyCode: model.mainCurrency, sign: .income, colour: DM.income)
+            }
+            PropertyRow(label: "Out this month") {
+                MoneyText(amount: flow.spent, currencyCode: model.mainCurrency, sign: .expense)
+            }
+            PropertyRow(label: "Transactions") { Text("\(flow.count) this month") }
+            HStack(spacing: 8) {
+                Button("Edit Account…") { showsEdit = true }
+                    .buttonStyle(SecondaryButtonStyle())
+                Button("Show in Log") {
+                    model.search = choice.name
+                    model.span = .month
+                    model.offset = 0
+                    model.page = .log
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+            .padding(.top, 16)
+            Spacer()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct NewAccountSheet: View {
+    @EnvironmentObject private var data: DataController
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("New Account").font(.system(size: 15, weight: .semibold))
+            BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button("Add Account") {
+                    let account = data.addAccount(named: name.trimmingCharacters(in: .whitespaces))
+                    data.save()
+                    model.selectedAccountKey = account.key
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .keyboardShortcut(.defaultAction)
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 360)
+    }
+}
+
+/// Renames an account and picks its icon, the same two things the iPhone's account editor changes.
+struct EditAccountSheet: View {
+    let choice: AccountChoice
+    @EnvironmentObject private var data: DataController
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var symbol = ""
+
+    static let symbols = ["wallet.bifold", "creditcard", "banknote", "building.columns", "airplane", "house",
+                          "car", "cart", "gift", "briefcase", "graduationcap", "heart"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Edit \(choice.name)").font(.system(size: 15, weight: .semibold))
+            BoxedTextField(placeholder: "Name", text: $name)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: 8), count: 6), alignment: .leading, spacing: 8) {
+                ForEach(Self.symbols, id: \.self) { item in
+                    Button {
+                        symbol = item
+                    } label: {
+                        DimeIcon(item, size: 16)
+                            .foregroundStyle(symbol == item ? DM.inkReversed : DM.secondary)
+                            .frame(width: 36, height: 32)
+                            .background(symbol == item ? DM.ink : DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item)
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button("Save") {
+                    data.renameAccount(choice, to: name, symbol: symbol.isEmpty ? nil : symbol)
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .keyboardShortcut(.defaultAction)
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 360)
+        .onAppear {
+            name = choice.name
+            symbol = choice.symbol
+        }
+    }
+}
+
+struct AdjustBalanceSheet: View {
+    let choice: AccountChoice
+    let balance: Double
+    @EnvironmentObject private var data: DataController
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+
+    var body: some View {
+        let currency = model.currency(of: choice)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Adjust \(choice.name)’s Balance").font(.system(size: 15, weight: .semibold))
+            Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
+                .font(.system(size: 12)).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
+            TextField("New balance", text: $text).textFieldStyle(.roundedBorder)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button("Adjust") {
+                    guard let value = Double(text.replacingOccurrences(of: ",", with: "")) else { return }
+                    _ = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
+                    data.save()
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .keyboardShortcut(.defaultAction)
+                .disabled(Double(text.replacingOccurrences(of: ",", with: "")) == nil)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+    }
+}
