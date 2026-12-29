@@ -164,6 +164,7 @@ struct CategoriesSettings: View {
         }
         .padding(.horizontal, 40 - DM.rowInset)
         .padding(.top, 12)
+        .background(WindowStaysPut())
         .onDisappear { _ = close() }
         .sheet(isPresented: $showsNew) {
             CategorySheet(fixedIncome: tracksIncome ? nil : false, startsWithIncome: income, onSave: { income = $0.income }).environmentObject(data)
@@ -459,6 +460,26 @@ private struct CategoryDraft {
     func isChanged(from category: Category) -> Bool {
         name != category.wrappedName || emoji != category.wrappedEmoji || colour != category.wrappedColour
     }
+}
+
+/// The Settings window moves when its background is dragged, and the list's rows count as background, so dragging one
+/// moved the window instead. While this is on screen only the top edge moves the window.
+private struct WindowStaysPut: NSViewRepresentable {
+    final class Holder: NSView {
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            if newWindow !== window { window?.isMovableByWindowBackground = true }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // After SettingsWindowConfigurator, which sets it when the window opens.
+            DispatchQueue.main.async { [weak self] in self?.window?.isMovableByWindowBackground = false }
+        }
+    }
+
+    func makeNSView(context: Context) -> Holder { Holder() }
+    func updateNSView(_ view: Holder, context: Context) {}
 }
 
 /// How far a category in a group sits from the edge: its tile starts under the group's name.
