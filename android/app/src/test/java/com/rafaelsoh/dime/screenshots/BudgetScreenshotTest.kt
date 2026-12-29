@@ -82,4 +82,11 @@ class BudgetScreenshotTest {
     fun editBudget() = capture("budget-edit") {
         Budgets(editing = Editing(BudgetDraft.of(budgets[1], "USD", true, Samples.TODAY, Samples.ZONE, PeriodSettings()), "B-FOOD"))
     }
+
+    /** The whole sheet: the ring, the categories, the chart and the days. */
+    @Test @Config(qualifiers = "w393dp-h2400dp-xhdpi")
+    fun overallDetailInFull() = capture("budget-detail-overall-full") { Budgets(route = DetailRoute(Budget.OVERALL_ID)) }
+
+    @Test @Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+    fun detailOnATablet() = capture("tablet-budget-detail") { Budgets(route = DetailRoute("B-FOOD")) }
 }

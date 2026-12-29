@@ -200,11 +200,11 @@ class InsightsScreenshotTest {
     )
 
     @Test
-    @Config(qualifiers = TALL_TABLET)
+    @Config(qualifiers = TABLET)
     fun tablet() = screenshot("insights-tablet", everything, InsightsTimeFrame.Month, accounts = Samples.savingsAccounts, tabBar = false)
 
     @Test
-    @Config(qualifiers = TALL_TABLET)
+    @Config(qualifiers = TABLET)
     fun tabletTransfers() = screenshot("insights-tablet-transfers", everything, InsightsTimeFrame.Year, accounts = Samples.savingsAccounts, account = Samples.main, side = InsightsSide.Transfers, tabBar = false)
 
     @Test

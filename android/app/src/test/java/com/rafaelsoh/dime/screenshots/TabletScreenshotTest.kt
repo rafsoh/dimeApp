@@ -42,10 +42,14 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
 
+/** The tablet on its side, and upright. */
+private const val WIDE = "w1280dp-h800dp-land-xhdpi"
+private const val UPRIGHT = "w800dp-h1280dp-port-xhdpi"
+
 /** Log, Budgets and Goals on a 10-inch tablet, and on the smallest phones and with large text. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], qualifiers = TABLET)
+@Config(sdk = [36], qualifiers = WIDE)
 class TabletScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
@@ -88,8 +92,8 @@ class TabletScreenshotTest {
     @Test fun budgets() = screenshot("tablet-budgets") { Budgets() }
     @Test fun goals() = screenshot("tablet-goals") { Goals() }
 
-    @Test @Config(qualifiers = TABLET_UPRIGHT) fun logUpright() = screenshot("tablet-upright-log") { Log() }
-    @Test @Config(qualifiers = TABLET_UPRIGHT) fun budgetsUpright() = screenshot("tablet-upright-budgets") { Budgets() }
+    @Test @Config(qualifiers = UPRIGHT) fun logUpright() = screenshot("tablet-upright-log") { Log() }
+    @Test @Config(qualifiers = UPRIGHT) fun budgetsUpright() = screenshot("tablet-upright-budgets") { Budgets() }
 
     /** A tap shows the transaction beside the log instead of opening it. */
     @Test fun picksATransaction() {

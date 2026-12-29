@@ -192,7 +192,7 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - [x] Rollover, computed from transactions with iOS's rules (the anchor and balance change only on saving an edit);
       the iOS rollover tests are ported
 - [x] Account scope picker and the "from [accounts]" token (scopes already work in the maths)
-- [ ] Detail's category breakdown and spending chart (reuse Insights' chart and rows)
+- [x] Detail's category breakdown and spending chart (reuse Insights' chart and rows)
 - [x] Half-height detail sheet that drags to full (`DimePageSheet(expandable = true)`), stepper pinned in view
 - [x] Months that start on their last day, and dragging into order (`ReorderGrid.kt`; kept in settings, as iOS's
       `LocalOrder` is)

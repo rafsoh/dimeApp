@@ -98,6 +98,7 @@ import com.rafaelsoh.dime.domain.LAST_DAY_OF_MONTH
 import com.rafaelsoh.dime.domain.accountsText
 import com.rafaelsoh.dime.domain.budgetSentence
 import com.rafaelsoh.dime.domain.icon
+import com.rafaelsoh.dime.ui.account.AccountBalances
 import com.rafaelsoh.dime.ui.account.AccountEditor
 import com.rafaelsoh.dime.ui.account.AccountIcon
 import com.rafaelsoh.dime.ui.category.NewCategorySheet
@@ -356,7 +357,7 @@ internal fun BudgetEditorPage(
             AccountEditor(null, editor.allAccounts, onSave = { account ->
                 actions.addAccount(account)
                 close()
-            }, onClose = close)
+            }, onClose = close, balances = AccountBalances(mainCurrency = options.currency))
         }
     }
 

@@ -776,7 +776,7 @@ internal fun AccountTile(total: AccountTotal, state: InsightsState, side: Dp, la
  * reads as [spoken].
  */
 @Composable
-private fun IconRow(
+internal fun IconRow(
     spoken: String,
     icon: @Composable (Dp) -> Unit,
     title: String,

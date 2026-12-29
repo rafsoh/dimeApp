@@ -282,4 +282,17 @@ class BudgetsTest {
         assertEquals(listOf(BudgetSegment("FOOD", 0.3, "#FE724E"), BudgetSegment("rest", 0.45, null)), segments)
         assertEquals(emptyList<BudgetSegment>(), budgetSegments(transactions, emptyMap(), BigDecimal.ZERO, converter))
     }
+
+    @Test fun yearlyBudgetsChartTheirMonthsFromTheirStart() {
+        val span = BudgetSpan(BudgetPeriod.Year, LocalDate.of(2024, 12, 31), at("2025-02-11"), zone)
+        val spent = Transaction(amount = dec("30"), currency = "USD", income = false, date = at("2025-01-31"))
+        val figures = BudgetFigures(BudgetSnapshot(dec("100"), dec("30"), span), CurrencyConverter("USD", null).total(listOf(spent.money)), listOf(spent))
+        val chart = figures.chart(CurrencyConverter("USD", null), Locale.US)!!
+        assertEquals(12, chart.bars.size)
+        assertEquals(LocalDate.of(2025, 3, 31), chart.bars[3].start)
+        assertEquals(1, chart.bars.indexOfFirst { it.value.signum() > 0 })
+        assertEquals(1, chart.bars.indexOfFirst { it.isCurrent })
+        assertEquals(0, dec("15").compareTo(chart.average))
+        assertEquals(1.0, figures.categoryTotals(CurrencyConverter("USD", null)).single().share, 0.0)
+    }
 }
