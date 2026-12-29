@@ -294,14 +294,14 @@ struct GroupPickingBar: View {
                     .lineLimit(1)
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundColor(Color.LightIcon)
+                .foregroundColor(count == 0 ? Color.SubtitleText : Color.LightIcon)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
                 .contentShape(Capsule())
             }
+            // The button is grey, not faded, until something is ticked: a faded one was too pale to read.
             .buttonStyle(.plain)
-            .glassBackground(in: Capsule(), tint: Color.DarkBackground, fallback: Color.DarkBackground)
-            .opacity(count == 0 ? 0.3 : 1)
+            .glassBackground(in: Capsule(), tint: count == 0 ? .glassTint : Color.DarkBackground, fallback: count == 0 ? Color.SecondaryBackground : Color.DarkBackground)
             .disabled(count == 0)
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: GroupButtonFrameKey.self, value: proxy.frame(in: .named(categoryPageSpace)))

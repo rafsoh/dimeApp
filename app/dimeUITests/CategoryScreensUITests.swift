@@ -24,6 +24,13 @@ final class CategoryScreensUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 3)
     }
 
+    /// Opens Settings › Categories. An iPad starts on Settings' first page beside the list, so it's picked there.
+    private func launchCategories(_ arguments: [String] = []) {
+        launch(["-screenshotTab", "Settings", "-settingsPage", "categories"] + arguments)
+        if UIDevice.current.userInterfaceIdiom == .pad { tap("Categories") }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
     private func still(_ name: String) {
         Thread.sleep(forTimeInterval: 1.6)
         print("UITEST still \(name) \(Date().timeIntervalSince1970)")
@@ -141,7 +148,7 @@ final class CategoryScreensUITests: XCTestCase {
     /// Making a group: New Group, tick, Group, name.
     func testMakeGroup() {
         strict = true
-        launch(["-screenshotTab", "Settings", "-settingsPage", "categories"])
+        launchCategories()
         still("group-0-before")
         guard tapButton("New") else { return }
         still("group-1-new-menu")
@@ -166,7 +173,7 @@ final class CategoryScreensUITests: XCTestCase {
     /// Changing a group: its sheet, taking one out, adding, the row menus and Reorder.
     func testChangeGroup() {
         strict = true
-        launch(["-screenshotTab", "Settings", "-settingsPage", "categories", "-demoGroups"])
+        launchCategories(["-demoGroups"])
         still("groups-list")
         if tap("Eating & drinking") {
             still("groups-sheet")
@@ -184,7 +191,7 @@ final class CategoryScreensUITests: XCTestCase {
         }
         app.terminate()
 
-        launch(["-screenshotTab", "Settings", "-settingsPage", "categories", "-demoGroups"])
+        launchCategories(["-demoGroups"])
         if tap("Reorder") {
             still("groups-reorder")
         }

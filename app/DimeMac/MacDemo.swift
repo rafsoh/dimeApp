@@ -210,7 +210,7 @@ enum MacDemo {
         if ProcessInfo.processInfo.arguments.contains("-demoGroups") {
             let editor = CategoryGroupEditor(context: context)
             if let made = try? editor.makeGroup(name: "Eating & drinking", colour: nil, categories: [food, groceries, coffee]) {
-                _ = editor.makeBudget(for: made.group, amount: 900, type: 3,
+                _ = editor.makeBudget(for: made.group, amount: 1400, type: 3,
                                       startDate: calendar.dateInterval(of: .month, for: now)?.start ?? now, accountScope: nil)
             }
         }

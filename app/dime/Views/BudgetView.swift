@@ -514,6 +514,7 @@ struct BudgetGroupTile: View {
                             .font(.app(.body, weight: .semibold))
                             .foregroundColor(Color.PrimaryText)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .accessibilityLabel(Text("\(group.wrappedName), group"))
                         if rollover != nil {
                             BudgetRolloverIcon()
@@ -815,7 +816,8 @@ struct BudgetDetailSheet: View {
                 .font(.app(.title3, weight: .semibold))
                 .foregroundColor(Color.PrimaryText)
                 .lineLimit(1)
-                .padding(.horizontal, route.isOverall ? 56 : 108)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 56)
                 .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, 20)

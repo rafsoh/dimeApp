@@ -6203,7 +6203,7 @@ extension DataController {
                 let editor = CategoryGroupEditor(context: context)
                 if let made = try? editor.makeGroup(name: DemoLocale.text("Eating & drinking"), colour: nil, categories: [food, groceries, coffee]) {
                     let month = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
-                    _ = editor.makeBudget(for: made.group, amount: DemoLocale.amount(900), type: 3, startDate: month, accountScope: nil)
+                    _ = editor.makeBudget(for: made.group, amount: DemoLocale.amount(1400), type: 3, startDate: month, accountScope: nil)
                 }
             }
 
