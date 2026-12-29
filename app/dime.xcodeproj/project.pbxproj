@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		18768A0750AFC3956ACBC142 /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
+		BF2EC11ABE21BE29DE55013D /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
+		BF66D102005B06A46632DA3F /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
+		A59DE8605C235E7EBF85A7E3 /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
+		5C8F7DBEE5B7C7433DE5D28C /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
 		B8A78D3EE93EC465AA532A65 /* CategoryGroupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB4DCD7ABCD88EE4E1849EEB /* CategoryGroupViews.swift */; };
 		FF306A46DE697C35B78D4FF6 /* CategoryGroupsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 786C0D17B1C85F9F6F0071A9 /* CategoryGroupsTests.swift */; };
 		FF0AE79F9CA6E7839405C101 /* CategoryGroupEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C1E8CC0E0F9748CC496631 /* CategoryGroupEditor.swift */; };
@@ -459,6 +464,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupBudgets.swift; sourceTree = "<group>"; };
 		CB4DCD7ABCD88EE4E1849EEB /* CategoryGroupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupViews.swift; sourceTree = "<group>"; };
 		786C0D17B1C85F9F6F0071A9 /* CategoryGroupsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupsTests.swift; sourceTree = "<group>"; };
 		E3C1E8CC0E0F9748CC496631 /* CategoryGroupEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupEditor.swift; sourceTree = "<group>"; };
@@ -1144,6 +1150,7 @@
 				53BC2A3F2A8B21920019E4A8 /* MainModel.xcdatamodeld */,
 				53980E5B28A77B62009CC4E2 /* Helper.swift */,
 				5327D2AC287C6AD200F76ADF /* DataController.swift */,
+				5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */,
 				E3C1E8CC0E0F9748CC496631 /* CategoryGroupEditor.swift */,
 				2419B9463511F9A695D657CE /* CategoryGroups.swift */,
 				E6BEA1042D26000100A1B2C1 /* DataIntegrityLog.swift */,
@@ -2015,6 +2022,7 @@
 				5313EC6028ACE941000EAB0C /* IntentHandler.swift in Sources */,
 				537152E328AD0EC100E93EC4 /* Helper.swift in Sources */,
 				537152DF28AD0EB300E93EC4 /* DataController.swift in Sources */,
+				A59DE8605C235E7EBF85A7E3 /* GroupBudgets.swift in Sources */,
 				039B6D4A7667A84254F965A9 /* CategoryGroupEditor.swift in Sources */,
 				9212C96EDFC5A73A2F08D705 /* CategoryGroups.swift in Sources */,
 				E6BEA1072D26000100A1B2C1 /* DataIntegrityLog.swift in Sources */,
@@ -2039,6 +2047,7 @@
 				5313EC6B28ACE941000EAB0C /* IntentViewController.swift in Sources */,
 				537152E428AD0EC100E93EC4 /* Helper.swift in Sources */,
 				537152E028AD0EB600E93EC4 /* DataController.swift in Sources */,
+				BF66D102005B06A46632DA3F /* GroupBudgets.swift in Sources */,
 				65EE7C097460D45FFC1FBE95 /* CategoryGroupEditor.swift in Sources */,
 				C4D93A5A9163F39080A70817 /* CategoryGroups.swift in Sources */,
 				E6BEA1082D26000100A1B2C1 /* DataIntegrityLog.swift in Sources */,
@@ -2129,6 +2138,7 @@
 				FCD721AAB121BA80CFF1293F /* SettingsBackupsView.swift in Sources */,
 				D7C0E1A12F2C000300A1B2C3 /* SettingsQuickAddView.swift in Sources */,
 				5327D2AD287C6AD200F76ADF /* DataController.swift in Sources */,
+				5C8F7DBEE5B7C7433DE5D28C /* GroupBudgets.swift in Sources */,
 				E2F7DC278EC58BFD0225F4ED /* CategoryGroupEditor.swift in Sources */,
 				B8EB76D052DEB7A83ECD5D5C /* CategoryGroups.swift in Sources */,
 				E6BEA1052D26000100A1B2C1 /* DataIntegrityLog.swift in Sources */,
@@ -2219,6 +2229,7 @@
 				53B907A22AE81A080001F496 /* Ring.swift in Sources */,
 				53A4148328B8DD8B008C30E7 /* IntentHandler.swift in Sources */,
 				53B1D1A2288EDABC00E28062 /* DataController.swift in Sources */,
+				BF2EC11ABE21BE29DE55013D /* GroupBudgets.swift in Sources */,
 				ED511C0692A55B78B98F5E64 /* CategoryGroupEditor.swift in Sources */,
 				8F1F648017C937D7018F4F20 /* CategoryGroups.swift in Sources */,
 				E6BEA1062D26000100A1B2C1 /* DataIntegrityLog.swift in Sources */,
@@ -2305,6 +2316,7 @@
 				AE2C95152E2F3EC56F88BB68 /* MainModel.xcdatamodeld in Sources */,
 				0DB0A8A87EEF160D5BCA192B /* Helper.swift in Sources */,
 				18A95205D3A82AEF09E54F34 /* DataController.swift in Sources */,
+				18768A0750AFC3956ACBC142 /* GroupBudgets.swift in Sources */,
 				FF0AE79F9CA6E7839405C101 /* CategoryGroupEditor.swift in Sources */,
 				E7591B00E1DF8B55DC0F6A9D /* CategoryGroups.swift in Sources */,
 				59EDE731D0C5295C12DF39DE /* DataIntegrityLog.swift in Sources */,

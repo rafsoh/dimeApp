@@ -2353,6 +2353,14 @@ class DataController: ObservableObject {
             }
         }
 
+        // Group budgets move on to the current period the same way. Only the budget's own dates are written.
+        let groupBudgets = (try? container.viewContext.fetch(GroupBudget.fetchRequest())) ?? []
+        groupBudgets.forEach { budget in
+            while budget.endDate <= Date.now, budget.endDate > budget.wrappedDate {
+                budget.startDate = budget.endDate
+            }
+        }
+
         save()
     }
 
@@ -4080,9 +4088,13 @@ class DataController: ObservableObject {
 
     /// What rolls into the period starting at `start`, or nil when the budget doesn't roll over or the period starts before rollover did.
     func rolloverCarryIn(for budget: RolloverBudget, category: Category?, at start: Date) -> Double? {
+        rolloverCarryIn(for: budget, scope: category.map(BudgetScope.category) ?? .overall, at: start)
+    }
+
+    func rolloverCarryIn(for budget: RolloverBudget, scope: BudgetScope, at start: Date) -> Double? {
         guard let rollover = BudgetRollover(budget), rollover.periods(until: start) != nil else { return nil }
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, category: category, accounts: budget.accountPredicate)
+        request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, scope: scope, accounts: budget.accountPredicate)
         let spent = results(for: request).total(using: currencyConverter).value
         return rollover.carryIn(at: start, spentSinceAnchor: spent)
     }

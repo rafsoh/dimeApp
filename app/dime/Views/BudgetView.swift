@@ -16,6 +16,9 @@ struct BudgetView: View {
         SortDescriptor(\.dateCreated)
     ]) private var budgets: FetchedResults<Budget>
     @FetchRequest(sortDescriptors: []) private var mainBudget: FetchedResults<MainBudget>
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.dateCreated)]) private var groupBudgets: FetchedResults<GroupBudget>
+    @FetchRequest(sortDescriptors: [], predicate: NSPredicate(format: "income = %d", false)) private var groups: FetchedResults<CategoryGroup>
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order)], predicate: NSPredicate(format: "income = %d", false)) private var expenseCategories: FetchedResults<Category>
 
     @Environment(\.managedObjectContext) var moc
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -41,19 +44,44 @@ struct BudgetView: View {
 
     private let didSave = NSManagedObjectContext.recordsDidSave
 
-    /// In the order they were dragged into, if they were, else their categories' order.
-    private var orderedBudgets: [Budget] {
+    private var resolvedGroups: CategoryGroups.Resolved {
+        groups.isEmpty ? .empty : CategoryGroups.resolve(groups: Array(groups), categories: Array(expenseCategories), income: false)
+    }
+
+    /// Category budgets and the budgets of groups that can be seen, in the order they were dragged into, if they
+    /// were, else the order of the Categories list: a group's budget sits where the group does.
+    private var orderedBudgets: [NSManagedObject] {
         LocalOrder.sorted(categoryOrderedBudgets, list: "budgets")
     }
 
-    private var categoryOrderedBudgets: [Budget] {
-        budgets.sorted { lhs, rhs in
-            let left = lhs.category?.order ?? Int64.max
-            let right = rhs.category?.order ?? Int64.max
-            if left == right {
-                return (lhs.dateCreated ?? .distantPast) < (rhs.dateCreated ?? .distantPast)
+    private var visibleGroupBudgets: [GroupBudget] {
+        let resolved = resolvedGroups
+        return groupBudgets.filter { budget in
+            guard !budget.isGone, let group = budget.group, !group.isGone else { return false }
+            return resolved.isVisible(group)
+        }
+    }
+
+    private var categoryOrderedBudgets: [NSManagedObject] {
+        let resolved = resolvedGroups
+        func position(_ object: NSManagedObject) -> (Int64, Date) {
+            switch object {
+            case let budget as Budget:
+                return (budget.category?.order ?? Int64.max, budget.dateCreated ?? .distantPast)
+            case let budget as GroupBudget:
+                let first = budget.group.map { resolved.members(of: $0) }?.first
+                return (first?.order ?? Int64.max, budget.dateCreated ?? .distantPast)
+            default:
+                return (Int64.max, .distantPast)
             }
-            return left < right
+        }
+        // A group budget goes just before a category budget at the same order: the group's row comes first.
+        return (Array(budgets) as [NSManagedObject] + visibleGroupBudgets as [NSManagedObject]).sorted { lhs, rhs in
+            let left = position(lhs), right = position(rhs)
+            if left.0 != right.0 { return left.0 < right.0 }
+            let leftGroup = lhs is GroupBudget, rightGroup = rhs is GroupBudget
+            if leftGroup != rightGroup { return leftGroup }
+            return left.1 < right.1
         }
     }
 
@@ -164,7 +192,7 @@ struct BudgetView: View {
 
     private var budgetsPage: some View {
         Group {
-            if budgets.isEmpty && mainBudget.isEmpty {
+            if budgets.isEmpty && mainBudget.isEmpty && visibleGroupBudgets.isEmpty {
                 EmptyStateView(systemImage: PlanSection.budgets.systemImage, title: "No budgets yet")
                     .tabBarClearance()
             } else {
@@ -187,16 +215,27 @@ struct BudgetView: View {
                             }
                         }
 
-                        if !budgets.isEmpty {
+                        if !budgets.isEmpty || !visibleGroupBudgets.isEmpty {
+                            let resolved = resolvedGroups
                             LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(arrangedBudgets, id: \.objectID) { budget in
-                                    Button {
-                                        detail = .category(budget)
-                                    } label: {
-                                        BudgetCategoryTile(budget: budget)
+                                ForEach(arrangedBudgets, id: \.objectID) { object in
+                                    if let budget = object as? Budget {
+                                        Button {
+                                            detail = .category(budget)
+                                        } label: {
+                                            BudgetCategoryTile(budget: budget)
+                                        }
+                                        .buttonStyle(InsightsCardButtonStyle())
+                                        .reorderCell(budget.objectID, group: "budgets", cornerRadius: 22, state: reorder)
+                                    } else if let budget = object as? GroupBudget, let group = budget.group {
+                                        Button {
+                                            detail = .group(budget)
+                                        } label: {
+                                            BudgetGroupTile(budget: budget, group: group, members: resolved.members(of: group))
+                                        }
+                                        .buttonStyle(InsightsCardButtonStyle())
+                                        .reorderCell(budget.objectID, group: "budgets", cornerRadius: 22, state: reorder)
                                     }
-                                    .buttonStyle(InsightsCardButtonStyle())
-                                    .reorderCell(budget.objectID, group: "budgets", cornerRadius: 22, state: reorder)
                                 }
                             }
                             .padding(.top, mainBudget.isEmpty ? 0 : 12)
@@ -206,7 +245,10 @@ struct BudgetView: View {
                     .reorderContainer(reorder) { id in
                         budgetPreview(id)
                     } commit: { _, ids in
-                        LocalOrder.save(ids.compactMap { moc.object(with: $0) as? Budget }, list: "budgets")
+                        LocalOrder.save(ids.compactMap { id -> NSManagedObject? in
+                            let object = moc.object(with: id)
+                            return object is Budget || object is GroupBudget ? object : nil
+                        }, list: "budgets")
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
@@ -247,7 +289,7 @@ struct BudgetView: View {
     }
 
     /// The budgets in their order, or as a drag has them.
-    private var arrangedBudgets: [Budget] {
+    private var arrangedBudgets: [NSManagedObject] {
         reorder.arranged(orderedBudgets, in: "budgets")
     }
 
@@ -256,6 +298,9 @@ struct BudgetView: View {
         switch moc.object(with: id) {
         case let budget as Budget where !budget.isDeleted:
             return AnyView(BudgetCategoryTile(budget: budget))
+        case let budget as GroupBudget where !budget.isDeleted:
+            guard let group = budget.group else { return nil }
+            return AnyView(BudgetGroupTile(budget: budget, group: group, members: resolvedGroups.members(of: group)))
         default:
             return nil
         }
@@ -426,17 +471,108 @@ struct BudgetCategoryTile: View {
     }
 }
 
+/// A group's budget: the folder and the group's name, what's left, and the meter split by its categories' colours.
+/// Tapping opens the group's detail, where each category's spending is listed.
+struct BudgetGroupTile: View {
+    @ObservedObject var budget: GroupBudget
+    @ObservedObject var group: CategoryGroup
+    let members: [Category]
+    @FetchRequest private var transactions: FetchedResults<Transaction>
+    @FetchRequest private var rolloverTransactions: FetchedResults<Transaction>
+
+    let period: BudgetPeriod
+    let rollover: BudgetRollover?
+    let formatter = BudgetFormatter.current
+
+    init(budget: GroupBudget, group: CategoryGroup, members: [Category]) {
+        self.budget = budget
+        self.group = group
+        self.members = members
+        period = BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate)
+        rollover = BudgetRollover(budget)
+        let accounts = budget.accountPredicate
+        _transactions = FetchRequest(sortDescriptors: [], predicate: budgetPredicate(from: period.start, to: period.end, scope: .members(members), accounts: accounts))
+        _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, scope: .members(members), accounts: accounts))
+    }
+
+    var body: some View {
+        if budget.isGone || group.isGone {
+            EmptyView()
+        } else {
+            let spending = transactions.total(using: .current())
+            let carry = rollover?.carryIn(at: period.start, spentSinceAnchor: rolloverTransactions.total(using: .current()).value)
+            let snapshot = BudgetSnapshot(amount: budget.amount, spent: spending.value, period: period, carryIn: carry)
+            let segments = groupBudgetSegments(Array(transactions), members: members, denominator: max(snapshot.amount, snapshot.spent))
+
+            InsightsCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 6) {
+                        GroupFolderIcon(tint: group.tint(members: members))
+                        Text(group.wrappedName)
+                            .font(.app(.body, weight: .semibold))
+                            .foregroundColor(Color.PrimaryText)
+                            .lineLimit(1)
+                        if rollover != nil {
+                            BudgetRolloverIcon()
+                        }
+
+                        if snapshot.isOver {
+                            Spacer(minLength: 4)
+                            BudgetOverIcon()
+                        }
+                    }
+
+                    BudgetAmountText(amount: snapshot.difference, font: .app(.title, weight: .semibold), formatter: formatter)
+                        .padding(.top, 10)
+
+                    ConversionNote(report: spending.report)
+
+                    snapshot.tileSubtitle()
+                        .font(.app(.subheadline, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+
+                    BudgetMeter(segments: segments, tick: snapshot.showsTick ? period.elapsed : nil, height: 14)
+                        .padding(.top, 12)
+                }
+                .padding(EdgeInsets(top: 14, leading: 14, bottom: 16, trailing: 14))
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text("\(group.wrappedName), group budget"))
+        }
+    }
+}
+
 // MARK: - Detail sheet
 
 enum BudgetDetailRoute: Identifiable {
     case overall(MainBudget)
     case category(Budget)
+    case group(GroupBudget)
+
+    /// The group's categories now, in list order.
+    var members: [Category] {
+        guard case let .group(budget) = self, let group = budget.group, let context = budget.managedObjectContext else { return [] }
+        return CategoryGroups.resolve(in: context, income: false).members(of: group)
+    }
+
+    /// The spending the budget counts.
+    var scope: BudgetScope {
+        switch self {
+        case .overall: return .overall
+        case let .category(budget): return budget.category.map(BudgetScope.category) ?? .members([])
+        case .group: return .members(members)
+        }
+    }
 
     var id: NSManagedObjectID {
         switch self {
         case let .overall(budget):
             return budget.objectID
         case let .category(budget):
+            return budget.objectID
+        case let .group(budget):
             return budget.objectID
         }
     }
@@ -447,16 +583,29 @@ enum BudgetDetailRoute: Identifiable {
             return budget
         case let .category(budget):
             return budget
+        case let .group(budget):
+            return budget
         }
     }
 
     var category: Category? {
         switch self {
-        case .overall:
+        case .overall, .group:
             return nil
         case let .category(budget):
             return budget.category
         }
+    }
+
+    var isOverall: Bool {
+        if case .overall = self { return true }
+        return false
+    }
+
+    /// Whether the detail lists spending by category: the overall budget and a group's.
+    var showsBreakdown: Bool {
+        if case .category = self { return false }
+        return true
     }
 
     var amount: Double {
@@ -464,6 +613,8 @@ enum BudgetDetailRoute: Identifiable {
         case let .overall(budget):
             return budget.amount
         case let .category(budget):
+            return budget.amount
+        case let .group(budget):
             return budget.amount
         }
     }
@@ -473,6 +624,8 @@ enum BudgetDetailRoute: Identifiable {
         case let .overall(budget):
             return budget
         case let .category(budget):
+            return budget
+        case let .group(budget):
             return budget
         }
     }
@@ -487,6 +640,8 @@ enum BudgetDetailRoute: Identifiable {
             return BudgetRollover(budget)
         case let .category(budget):
             return BudgetRollover(budget)
+        case let .group(budget):
+            return BudgetRollover(budget)
         }
     }
 
@@ -495,6 +650,8 @@ enum BudgetDetailRoute: Identifiable {
         case let .overall(budget):
             return BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate)
         case let .category(budget):
+            return BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate)
+        case let .group(budget):
             return BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate)
         }
     }
@@ -524,9 +681,7 @@ struct BudgetDetailSheet: View {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.day, ascending: true)]
         request.fetchLimit = 1
-        if let category = route.category {
-            request.predicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category)
-        }
+        request.predicate = route.scope.predicate
         _earliest = FetchRequest(fetchRequest: request)
     }
 
@@ -600,6 +755,8 @@ struct BudgetDetailSheet: View {
                 BrandNewBudgetView(overallBudgetCreated: true, toEditMainBudget: budget)
             case let .category(budget):
                 BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditBudget: budget)
+            case let .group(budget):
+                BrandNewBudgetView(overallBudgetCreated: !mainBudget.isEmpty, toEditGroupBudget: budget)
             }
         }
         .diagnosedSheet("budgetDetailDelete", isPresented: $showDelete, onDismiss: deleteIfConfirmed) {
@@ -651,7 +808,7 @@ struct BudgetDetailSheet: View {
                 .font(.app(.title3, weight: .semibold))
                 .foregroundColor(Color.PrimaryText)
                 .lineLimit(1)
-                .padding(.horizontal, route.category != nil ? 108 : 56)
+                .padding(.horizontal, route.isOverall ? 56 : 108)
                 .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, 20)
@@ -678,6 +835,8 @@ struct BudgetDetailSheet: View {
             return Text("Overall budget")
         case let .category(budget):
             return Text("\(budget.wrappedEmoji) \(budget.wrappedName)")
+        case let .group(budget):
+            return Text(budget.group?.wrappedName ?? "")
         }
     }
 
@@ -687,6 +846,8 @@ struct BudgetDetailSheet: View {
             return "Delete your overall budget?"
         case let .category(budget):
             return "Delete the '\(budget.wrappedName)' budget?"
+        case let .group(budget):
+            return "Delete the '\(budget.group?.wrappedName ?? "")' budget?"
         }
     }
 
@@ -731,12 +892,12 @@ struct BudgetDetailContent: View {
         self.period = period
         rollover = route.rollover
         let accounts = route.accountPredicate
-        _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, category: route.category, accounts: accounts))
-        _periodTransactions = FetchRequest(sortDescriptors: [SortDescriptor(\.date)], predicate: budgetPredicate(from: period.start, to: period.end, category: route.category, accounts: accounts))
+        _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, scope: route.scope, accounts: accounts))
+        _periodTransactions = FetchRequest(sortDescriptors: [SortDescriptor(\.date)], predicate: budgetPredicate(from: period.start, to: period.end, scope: route.scope, accounts: accounts))
         _list = FetchRequest(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
-        ], predicate: budgetPredicate(from: period.start, to: period.end, category: route.category, accounts: accounts))
+        ], predicate: budgetPredicate(from: period.start, to: period.end, scope: route.scope, accounts: accounts))
     }
 
     var body: some View {
@@ -767,7 +928,7 @@ struct BudgetDetailContent: View {
             }
             .padding(.horizontal, 24)
 
-            if route.category == nil && !transactions.isEmpty {
+            if route.showsBreakdown && !transactions.isEmpty {
                 breakdown(transactions)
                     .padding(.horizontal, 8)
             }
@@ -818,6 +979,8 @@ struct BudgetDetailContent: View {
         let shares: [BudgetMeterSegment]
         if let budget = categoryBudget {
             shares = [BudgetMeterSegment(id: "fill", share: snapshot.share, colour: Color(hex: budget.wrappedColour))]
+        } else if case .group = route {
+            shares = groupBudgetSegments(transactions, members: route.members, denominator: max(snapshot.amount, snapshot.spent))
         } else {
             shares = budgetStripSegments(transactions, denominator: max(snapshot.amount, snapshot.spent))
         }
@@ -857,7 +1020,12 @@ struct BudgetDetailContent: View {
         let elapsed = max(1, starts.filter { $0 <= Date.now }.count)
         let insightsFormatter = InsightsFormatter(layout: formatter.layout, showCents: formatter.showCents)
         let buckets = InsightsBucket.make(dates: starts, values: values, type: period.type - 1)
-        let colour = categoryBudget?.category?.tokenColour ?? Color.PrimaryText
+        let colour: Color
+        if case let .group(budget) = route, let group = budget.group {
+            colour = group.tint(members: route.members)
+        } else {
+            colour = categoryBudget?.category?.tokenColour ?? Color.PrimaryText
+        }
         let forecast = period.isCurrent && snapshot.projected > snapshot.spent ? snapshot.projected : nil
 
         return VStack(alignment: .leading, spacing: 12) {

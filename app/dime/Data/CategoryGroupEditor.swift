@@ -70,6 +70,9 @@ struct CategoryGroupEditor {
         let tickedIDs = categories.compactMap(\.id)
         let removedIDs = liveIDs.subtracting(tickedIDs)
 
+        if !removedIDs.isEmpty || tickedIDs.contains(where: { !liveIDs.contains($0) }) {
+            lockRollover(of: group)
+        }
         let outcome = takeFromOtherGroups(categories, joining: group, resolved: before)
 
         var ids = CategoryGroups.parse(group.memberIDs).filter { !removedIDs.contains($0) }
@@ -197,6 +200,7 @@ struct CategoryGroupEditor {
         for group in allGroups() where group != target && !group.isDeleted {
             let ids = CategoryGroups.parse(group.memberIDs)
             guard ids.contains(where: movingIDs.contains) else { continue }
+            lockRollover(of: group)
             let liveMembers = resolved.members(of: group)
             if resolved.isVisible(group), liveMembers.allSatisfy({ moving.contains($0.objectID) }) {
                 outcome.removedGroupNames.append(group.wrappedName)

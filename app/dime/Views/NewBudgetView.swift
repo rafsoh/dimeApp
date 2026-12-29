@@ -44,6 +44,7 @@ struct BrandNewBudgetView: View {
     let overallBudgetCreated: Bool
     let toEditBudget: Budget?
     let toEditMainBudget: MainBudget?
+    let toEditGroupBudget: GroupBudget?
 
     @State private var price: Double
     @State private var isEditingDecimal: Bool
@@ -51,6 +52,8 @@ struct BrandNewBudgetView: View {
 
     @State private var isOverall: Bool
     @State private var selectedCategory: Category?
+    /// A group, for a group budget. Picking a group clears the category, and the other way round.
+    @State private var selectedGroup: CategoryGroup?
     @State private var timeFrame: BudgetTimeFrame
     @State private var chosenDayWeek: Int
     @State private var chosenDayMonth: Int
@@ -86,7 +89,7 @@ struct BrandNewBudgetView: View {
     private let bottomBarTopPadding: CGFloat = 20
 
     var editMode: Bool {
-        toEditBudget != nil || toEditMainBudget != nil
+        toEditBudget != nil || toEditMainBudget != nil || toEditGroupBudget != nil
     }
 
     var canChooseOverall: Bool {
@@ -252,8 +255,10 @@ struct BrandNewBudgetView: View {
             case .category:
                 BudgetCategoryGrid(
                     category: $selectedCategory,
+                    group: $selectedGroup,
                     overall: canChooseOverall ? $isOverall : nil,
-                    editing: toEditBudget
+                    editing: toEditBudget,
+                    editingGroupBudget: toEditGroupBudget
                 ) {
                     advance(from: .category)
                 }
@@ -413,10 +418,13 @@ struct BrandNewBudgetView: View {
     }
 
     var categoryToken: some View {
-        let colour: Color? = isOverall ? nil : selectedCategory.map { Color(hex: $0.wrappedColour) }
+        let groupMembers = selectedGroup.map { CategoryGroups.resolve(in: moc, income: false).members(of: $0) } ?? []
+        let colour: Color? = isOverall ? nil : selectedGroup.map { $0.tint(members: groupMembers) } ?? selectedCategory.map { Color(hex: $0.wrappedColour) }
         let text: String
         if isOverall {
             text = String(localized: "everything")
+        } else if let selectedGroup {
+            text = selectedGroup.wrappedName
         } else if let selectedCategory {
             text = selectedCategory.wrappedEmoji + " " + selectedCategory.wrappedName
         } else {
@@ -838,8 +846,14 @@ struct BrandNewBudgetView: View {
     /// by a change synced from another device. Linking a deleted category throws "Illegal attempt to establish
     /// a relationship ... between objects in different contexts". Flags it and returns true.
     private func flagDeletedMeanwhile() -> Bool {
-        if toEditBudget?.isGone == true || toEditMainBudget?.isGone == true {
+        if toEditBudget?.isGone == true || toEditMainBudget?.isGone == true || toEditGroupBudget?.isGone == true {
             flagError(title: "Budget Was Deleted", image: "trash", tokens: [])
+            return true
+        }
+
+        if let chosen = selectedGroup, chosen.isGone {
+            selectedGroup = nil
+            flagError(title: "Group Was Deleted", image: "folder", tokens: [.category])
             return true
         }
 
@@ -857,7 +871,7 @@ struct BrandNewBudgetView: View {
             return
         }
 
-        let missingCategory = !isOverall && selectedCategory == nil
+        let missingCategory = !isOverall && selectedCategory == nil && selectedGroup == nil
 
         if price == 0 && missingCategory {
             flagError(title: "Incomplete Entry", image: "questionmark.app", tokens: [.amount, .category])
@@ -891,6 +905,9 @@ struct BrandNewBudgetView: View {
         if let toEditBudget {
             return toEditBudget
         }
+        if let toEditGroupBudget {
+            return toEditGroupBudget
+        }
         return toEditMainBudget
     }
 
@@ -916,7 +933,7 @@ struct BrandNewBudgetView: View {
             isNew: false,
             typeChanged: Int(budget.type) != budgetTypeInteger(timeFrame),
             // Counting other accounts changes what was spent before, like another category would.
-            categoryChanged: (toEditBudget != nil && toEditBudget?.category != selectedCategory) || accountsChanged,
+            categoryChanged: (toEditBudget != nil && toEditBudget?.category != selectedCategory) || (toEditGroupBudget != nil && toEditGroupBudget?.group != selectedGroup) || accountsChanged,
             amountChanged: budget.amount != price,
             startChanged: originalCurrentStart != newCurrentStart
         )
@@ -943,6 +960,10 @@ struct BrandNewBudgetView: View {
     /// What has rolled into the edited budget's current period so far, under its saved settings.
     var currentCarry: Double {
         guard let budget = editedBudget, let start = originalCurrentStart else { return 0 }
+        if let group = toEditGroupBudget?.group {
+            let members = CategoryGroups.resolve(in: moc, income: false).members(of: group)
+            return dataController.rolloverCarryIn(for: budget, scope: .members(members), at: start) ?? 0
+        }
         return dataController.rolloverCarryIn(for: budget, category: toEditBudget?.category, at: start) ?? 0
     }
 
@@ -985,7 +1006,7 @@ struct BrandNewBudgetView: View {
             guard hasCarry || !startedThisPeriod else { return nil }
             let typeChanged = Int(budget.type) != budgetTypeInteger(timeFrame)
             let message: String
-            let categoryChanged = toEditBudget != nil && toEditBudget?.category != selectedCategory
+            let categoryChanged = (toEditBudget != nil && toEditBudget?.category != selectedCategory) || (toEditGroupBudget != nil && toEditGroupBudget?.group != selectedGroup)
             if hasCarry {
                 if typeChanged {
                     message = String(localized: "Changing how often this budget repeats clears the \(carryPhrase(carry)) from earlier periods. Rollover starts again from this period.")
@@ -1055,12 +1076,26 @@ struct BrandNewBudgetView: View {
             budget.type = budgetType
             budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: carry)
+        } else if let budget = toEditGroupBudget {
+            if let group = selectedGroup, budget.group != group, group.budget == nil {
+                budget.group = group
+            }
+            budget.startDate = startDate
+            budget.amount = price
+            budget.type = budgetType
+            budget.countedAccounts = savedAccountScope
+            change.apply(to: budget, currentStart: currentStart, carry: carry)
         } else if let budget = toEditMainBudget {
             budget.startDate = startDate
             budget.amount = price
             budget.type = budgetType
             budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: carry)
+        } else if !isOverall, let group = selectedGroup, group.budget == nil {
+            let budget = CategoryGroupEditor(context: moc).makeBudget(for: group, amount: price, type: budgetType, startDate: startDate, accountScope: nil)
+            created = budget
+            budget.countedAccounts = savedAccountScope
+            change.apply(to: budget, currentStart: currentStart, carry: 0)
         } else if isOverall {
             guard !overallBudgetCreated else {
                 dismiss()
@@ -1126,10 +1161,11 @@ struct BrandNewBudgetView: View {
 
     // MARK: - Init
 
-    init(overallBudgetCreated: Bool, toEditBudget: Budget? = nil, toEditMainBudget: MainBudget? = nil) {
+    init(overallBudgetCreated: Bool, toEditBudget: Budget? = nil, toEditMainBudget: MainBudget? = nil, toEditGroupBudget: GroupBudget? = nil) {
         self.overallBudgetCreated = overallBudgetCreated
         self.toEditBudget = toEditBudget
         self.toEditMainBudget = toEditMainBudget
+        self.toEditGroupBudget = toEditGroupBudget
 
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let firstWeekday = defaults?.integer(forKey: "firstWeekday") ?? 0
@@ -1150,6 +1186,10 @@ struct BrandNewBudgetView: View {
             storedType = budget.type
             storedStart = budget.startDate
         } else if let budget = toEditMainBudget {
+            amount = budget.amount
+            storedType = budget.type
+            storedStart = budget.startDate
+        } else if let budget = toEditGroupBudget {
             amount = budget.amount
             storedType = budget.type
             storedStart = budget.startDate
@@ -1188,14 +1228,17 @@ struct BrandNewBudgetView: View {
         _decimalValuesAssigned = State(initialValue: hasDecimals ? .second : .none)
         _isOverall = State(initialValue: toEditMainBudget != nil)
         _selectedCategory = State(initialValue: toEditBudget?.category)
+        _selectedGroup = State(initialValue: toEditGroupBudget?.group)
         _timeFrame = State(initialValue: frame)
         _chosenDayWeek = State(initialValue: weekday)
         _chosenDayMonth = State(initialValue: monthDay)
         _chosenDayYear = State(initialValue: yearDate)
-        _activeEditor = State(initialValue: toEditBudget == nil && toEditMainBudget == nil ? .amount : nil)
-        _rollover = State(initialValue: toEditBudget?.rolloverEnabled ?? toEditMainBudget?.rolloverEnabled ?? false)
+        _activeEditor = State(initialValue: toEditBudget == nil && toEditMainBudget == nil && toEditGroupBudget == nil ? .amount : nil)
+        _rollover = State(initialValue: toEditBudget?.rolloverEnabled ?? toEditMainBudget?.rolloverEnabled ?? toEditGroupBudget?.rolloverEnabled ?? false)
 
         if let budget = toEditBudget {
+            _accountScope = State(initialValue: Self.resolvedScope(of: budget))
+        } else if let budget = toEditGroupBudget {
             _accountScope = State(initialValue: Self.resolvedScope(of: budget))
         } else if let budget = toEditMainBudget {
             _accountScope = State(initialValue: Self.resolvedScope(of: budget))
@@ -1370,11 +1413,50 @@ struct SentenceFlowLayout: Layout {
 
 private struct BudgetCategoryGrid: View {
     @Binding var category: Category?
+    @Binding var group: CategoryGroup?
     let overall: Binding<Bool>?
+    /// Editing a category budget offers categories only, and a group budget groups only: a budget can't turn
+    /// from one into the other.
+    let offersCategories: Bool
+    let offersGroups: Bool
+    let editingGroupBudget: GroupBudget?
     let onSelect: () -> Void
 
     @FetchRequest private var categories: FetchedResults<Category>
+    @FetchRequest private var allCategories: FetchedResults<Category>
+    @FetchRequest private var groups: FetchedResults<CategoryGroup>
     @State private var showNewCategory = false
+
+    /// Groups that can take a budget: those without one, plus the one being edited.
+    private var resolved: CategoryGroups.Resolved {
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(allCategories), income: false)
+    }
+
+    private var budgetableGroups: [CategoryGroup] {
+        guard offersGroups else { return [] }
+        return resolved.groups.filter { $0.budget == nil || $0.budget == editingGroupBudget }
+    }
+
+    private var pickedGroup: Binding<CategoryGroup?> {
+        Binding {
+            group
+        } set: { newValue in
+            group = newValue
+            if newValue != nil {
+                category = nil
+                overall?.wrappedValue = false
+            }
+        }
+    }
+
+    private var pickedCategory: Binding<Category?> {
+        Binding {
+            category
+        } set: { newValue in
+            category = newValue
+            if newValue != nil { group = nil }
+        }
+    }
 
     var body: some View {
         Group {
@@ -1392,12 +1474,14 @@ private struct BudgetCategoryGrid: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
             } else {
-                let rows = PickerTiles.scrollingRows(selectableCount: categories.count + (overall == nil ? 0 : 1))
+                let groupTiles = budgetableGroups
+                let shownCategories = offersCategories ? Array(categories) : []
+                let rows = PickerTiles.scrollingRows(selectableCount: shownCategories.count + groupTiles.count + (overall == nil ? 0 : 1))
 
                 BudgetTileStrip(rows: rows) {
-                    CategoryTileGrid(categories: categories, category: $category, overall: overall, rows: rows, onAdd: {
+                    CategoryTileGrid(categories: shownCategories, category: pickedCategory, overall: overall, rows: rows, groupTiles: groupTiles, groupMembers: { resolved.members(of: $0) }, pickedGroup: pickedGroup, onAdd: offersCategories ? {
                         showNewCategory = true
-                    }, onSelect: onSelect)
+                    } : nil, onSelect: onSelect)
                 }
             }
         }
@@ -1406,14 +1490,20 @@ private struct BudgetCategoryGrid: View {
         }
     }
 
-    init(category: Binding<Category?>, overall: Binding<Bool>?, editing budget: Budget?, onSelect: @escaping () -> Void) {
+    init(category: Binding<Category?>, group: Binding<CategoryGroup?>, overall: Binding<Bool>?, editing budget: Budget?, editingGroupBudget: GroupBudget?, onSelect: @escaping () -> Void) {
         _category = category
+        _group = group
         self.overall = overall
         self.onSelect = onSelect
+        self.editingGroupBudget = editingGroupBudget
+        offersCategories = editingGroupBudget == nil
+        offersGroups = budget == nil
         _categories = FetchRequest<Category>(
             sortDescriptors: [SortDescriptor(\.order)],
             predicate: Category.budgetablePredicate(editing: budget)
         )
+        _allCategories = FetchRequest<Category>(sortDescriptors: [SortDescriptor(\.order)], predicate: NSPredicate(format: "income = %d", false))
+        _groups = FetchRequest<CategoryGroup>(sortDescriptors: [], predicate: NSPredicate(format: "income = %d", false))
     }
 }
 

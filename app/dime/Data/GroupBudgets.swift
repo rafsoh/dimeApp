@@ -1,0 +1,79 @@
+//
+//  GroupBudgets.swift
+//  dime
+//
+//  A group's own budget: its categories' spending, with the same periods and rollover as a category budget. It is
+//  its own entity (not a `Budget` without a category) because released versions unwrap `Budget.category`.
+//
+
+import CoreData
+import Foundation
+
+public extension GroupBudget {
+    var wrappedDate: Date {
+        startDate ?? Date.now
+    }
+
+    var endDate: Date {
+        switch type {
+        case 1: return Calendar.current.date(byAdding: .day, value: 1, to: wrappedDate)!
+        case 2: return Calendar.current.date(byAdding: .day, value: 7, to: wrappedDate)!
+        case 3: return monthlyBudgetStart(after: wrappedDate)
+        case 4: return Calendar.current.date(byAdding: .year, value: 1, to: wrappedDate)!
+        default: return wrappedDate
+        }
+    }
+}
+
+extension DataController {
+    /// Group budgets whose group can be seen: a hidden group's budget shows nowhere.
+    func visibleGroupBudgets(in context: NSManagedObjectContext? = nil) -> [(budget: GroupBudget, group: CategoryGroup, members: [Category])] {
+        let context = context ?? container.viewContext
+        let budgets = (try? context.fetch(GroupBudget.fetchRequest())) ?? []
+        guard !budgets.isEmpty else { return [] }
+        let resolved = CategoryGroups.resolve(in: context, income: false)
+        return budgets.compactMap { budget in
+            guard !budget.isGone, let group = budget.group, !group.isGone, resolved.isVisible(group) else { return nil }
+            return (budget, group, resolved.members(of: group))
+        }
+    }
+
+    /// Spending against a group budget in its current period, in the main currency.
+    func fetchRequestForGroupBudgetTransactions(budget: GroupBudget, members: [Category]) -> NSFetchRequest<Transaction> {
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), budget.wrappedDate as CVarArg),
+            NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg),
+            BudgetScope.members(members).predicate ?? NSPredicate(value: false),
+            NSPredicate(format: "income = %d", false),
+            TransferPredicate.excluded,
+            budget.accountPredicate
+        ])
+        return request
+    }
+
+    /// What's left of a group budget this period, rollover included.
+    func groupBudgetLeftover(_ budget: GroupBudget, members: [Category]) -> MoneyTotal {
+        var leftover = results(for: fetchRequestForGroupBudgetTransactions(budget: budget, members: members)).total(using: currencyConverter)
+        leftover.value = budget.amount - leftover.value
+        if let carry = rolloverCarryIn(for: budget, scope: .members(members), at: budget.wrappedDate) {
+            leftover.value += carry
+        }
+        return leftover
+    }
+}
+
+extension CategoryGroupEditor {
+    /// Changing which categories a group holds changes what its budget counted since rollover began, so the carry
+    /// so far is locked in first, as editing a budget's shape does.
+    func lockRollover(of group: CategoryGroup, dataController: DataController = .shared) {
+        guard let budget = group.budget, !budget.isGone, budget.rolloverEnabled,
+              BudgetRollover(budget) != nil else { return }
+        let members = CategoryGroups.resolve(in: context, income: group.income).members(of: group)
+        let start = budget.wrappedDate
+        if let carry = dataController.rolloverCarryIn(for: budget, scope: .members(members), at: start) {
+            budget.rolloverBalance = carry
+            budget.rolloverAnchor = start
+        }
+    }
+}

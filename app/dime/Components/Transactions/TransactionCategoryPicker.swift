@@ -443,11 +443,14 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
     var resolved: CategoryGroups.Resolved?
     /// When given, each group's section starts with a Whole Group tile that picks the group, as the Log's filter does.
     var pickedGroup: Binding<CategoryGroup?>?
+    /// Groups shown as tiles of their own, the same size as the categories', after Everything (New Budget).
+    var groupTiles: [CategoryGroup] = []
+    var groupMembers: (CategoryGroup) -> [Category] = { _ in [] }
     let onSelect: () -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: PickerTiles.spacing), count: 3)
 
-    init(categories: Categories, category: Binding<Category?>, overall: Binding<Bool>? = nil, noneIncome: Bool? = nil, rows: Int? = nil, resolved: CategoryGroups.Resolved? = nil, pickedGroup: Binding<CategoryGroup?>? = nil, onAdd: (() -> Void)? = nil, onSelect: @escaping () -> Void) {
+    init(categories: Categories, category: Binding<Category?>, overall: Binding<Bool>? = nil, noneIncome: Bool? = nil, rows: Int? = nil, resolved: CategoryGroups.Resolved? = nil, groupTiles: [CategoryGroup] = [], groupMembers: @escaping (CategoryGroup) -> [Category] = { _ in [] }, pickedGroup: Binding<CategoryGroup?>? = nil, onAdd: (() -> Void)? = nil, onSelect: @escaping () -> Void) {
         self.categories = categories
         _category = category
         self.overall = overall
@@ -455,6 +458,8 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
         self.rows = rows
         self.resolved = resolved
         self.pickedGroup = pickedGroup
+        self.groupTiles = groupTiles
+        self.groupMembers = groupMembers
         self.onAdd = onAdd
         self.onSelect = onSelect
     }
@@ -519,6 +524,12 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
             noneTile(income: noneIncome)
         }
 
+        if let pickedGroup {
+            ForEach(groupTiles, id: \.objectID) { group in
+                wholeGroupTile(group, members: groupMembers(group), picked: pickedGroup, named: true)
+            }
+        }
+
         if let resolved, resolved.hasGroups {
             ForEach(resolved.flattenedCategories, id: \.objectID) { item in
                 categoryTile(item)
@@ -557,6 +568,7 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
         ) {
             overall.wrappedValue = true
             category = nil
+            pickedGroup?.wrappedValue = nil
             onSelect()
         } icon: {
             Image(systemName: "square.grid.2x2.fill")
@@ -566,15 +578,16 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
     }
 
     /// Picks every category in a group at once.
-    func wholeGroupTile(_ group: CategoryGroup, members: [Category], picked: Binding<CategoryGroup?>) -> some View {
+    func wholeGroupTile(_ group: CategoryGroup, members: [Category], picked: Binding<CategoryGroup?>, named: Bool = false) -> some View {
         let tint = group.tint(members: members)
         return PickerTile(
-            Text("Whole Group"),
+            named ? Text(group.wrappedName) : Text("Whole Group"),
             tint: tint,
-            isSelected: picked.wrappedValue == group,
-            accessibilityLabel: Text("All of \(group.wrappedName)")
+            isSelected: picked.wrappedValue == group && overall?.wrappedValue != true,
+            accessibilityLabel: named ? Text("\(group.wrappedName), group") : Text("All of \(group.wrappedName)")
         ) {
             picked.wrappedValue = group
+            overall?.wrappedValue = false
             onSelect()
         } icon: {
             Image(systemName: "folder.fill")
