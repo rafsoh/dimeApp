@@ -100,11 +100,15 @@ final class MacModel: ObservableObject {
     @Published var span: Span = .week
     @Published var offset = 0
     @Published var search = ""
-    @Published var selection: NSManagedObjectID?
+    /// The Log's selected transactions. One shows its details; several show a summary with bulk actions.
+    @Published var logSelection = ListSelection<NSManagedObjectID>()
+    var selection: Set<NSManagedObjectID> { logSelection.selected }
     @Published var selectedAccountKey: String = AccountChoice.main.key
     @Published var showsInspector = true
     @Published var showsSidebar = true
     @Published var editor: EditorRequest?
+    /// How many main windows are open, so File > New can open one first when there's none.
+    var openMainWindows = 0
     /// Bumped whenever the store changes, so pages read fresh numbers.
     @Published private(set) var revision = 0
 
@@ -125,7 +129,17 @@ final class MacModel: ObservableObject {
             } else if name == "editor" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.editor = EditorRequest() }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.selectFirstTransaction() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self else { return }
+                // `-macSelect 3` selects the newest three instead, to show the multi-select panel.
+                if let index = arguments.firstIndex(of: "-macSelect"), index + 1 < arguments.count, let count = Int(arguments[index + 1]) {
+                    let ids = transactions(in: interval()).oneLegPerTransfer().prefix(count).map(\.objectID)
+                    select(ids.first)
+                    logSelection.selected = Set(ids)
+                } else {
+                    selectFirstTransaction()
+                }
+            }
         }
         data.whenStoreOpened { [weak data] in
             DispatchQueue.main.async { data?.refreshExchangeRates() }
@@ -349,7 +363,30 @@ final class MacModel: ObservableObject {
 
     /// Selects the newest transaction of the period, so the details panel has something to show.
     func selectFirstTransaction() {
-        selection = transactions(in: interval()).first?.objectID
+        select(transactions(in: interval()).first?.objectID)
+    }
+
+    /// Selects just this one (or nothing), and moves the keyboard cursor and the Shift anchor to it.
+    func select(_ id: NSManagedObjectID?) {
+        logSelection.select(id)
+    }
+
+    /// The one selected transaction's id, when exactly one is selected.
+    var selectedID: NSManagedObjectID? {
+        selection.count == 1 ? selection.first : nil
+    }
+
+    /// The selected transactions that still exist, newest first.
+    var selectedTransactions: [Transaction] {
+        selection.compactMap { transaction(with: $0) }.filter { !$0.isGone }.sorted { $0.wrappedDate > $1.wrappedDate }
+    }
+
+    /// Categories every selected transaction can take: none when a transfer is selected or expenses and income
+    /// are mixed, since the two have separate categories.
+    func sharedCategories(for transactions: [Transaction]) -> [Category] {
+        guard let first = transactions.first, !transactions.contains(where: \.isTransfer),
+              transactions.allSatisfy({ $0.income == first.income }) else { return [] }
+        return data.getAllCategories(income: first.income)
     }
 
     // MARK: Changes
@@ -358,7 +395,7 @@ final class MacModel: ObservableObject {
         let copy = data.newTransaction(note: transaction.wrappedNote, category: transaction.category, income: transaction.income,
                                        amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
                                        date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
-        selection = copy.objectID
+        select(copy.objectID)
         undoManager?.registerUndo(withTarget: self) { model in
             // Deleting registers its own undo, which is Redo here.
             model.delete(copy, undoManager: undoManager)
@@ -366,46 +403,80 @@ final class MacModel: ObservableObject {
         undoManager?.setActionName("Duplicate")
     }
 
-    /// The Edit menu's Duplicate and Delete, for the selected transaction.
+    /// The menu bar's Duplicate, for the one selected transaction.
     var selectedTransaction: Transaction? {
-        transaction(with: selection).flatMap { $0.isGone ? nil : $0 }
+        selectedID.flatMap { transaction(with: $0) }.flatMap { $0.isGone ? nil : $0 }
     }
 
-    /// Deletes it (and a transfer's other leg and interest), with Undo in the Edit menu to bring them back.
     func delete(_ transaction: Transaction, undoManager: UndoManager?) {
-        guard !transaction.isGone else { return }
-        var objects = [transaction]
-        if let counterpart = transaction.transferCounterpart, !counterpart.isGone { objects.append(counterpart) }
-        if transaction.isTransfer, let transferID = transaction.transferID {
-            objects += data.interestCharges(forTransfer: transferID).filter { !$0.isGone }
-        }
-        let snapshots = objects.map(ObjectSnapshot.init)
-        let name = title(transaction)
+        delete([transaction], undoManager: undoManager)
+    }
 
-        if selection == transaction.objectID { selection = nil }
-        data.deleteTransaction(transaction)
+    /// Deletes them (and each transfer's other leg and interest) as one step, with Undo in the Edit menu to bring
+    /// them all back, then the row below the deleted ones selected, so pressing Delete again carries on down the list.
+    func delete(_ transactions: [Transaction], undoManager: UndoManager?, selectingAfter next: NSManagedObjectID? = nil) {
+        let transactions = transactions.filter { !$0.isGone }
+        guard !transactions.isEmpty else { return }
+        var objects: [NSManagedObject] = []
+        var seen = Set<NSManagedObjectID>()
+        func add(_ object: NSManagedObject) {
+            if seen.insert(object.objectID).inserted { objects.append(object) }
+        }
+        for transaction in transactions {
+            add(transaction)
+            if let counterpart = transaction.transferCounterpart, !counterpart.isGone { add(counterpart) }
+            if transaction.isTransfer, let transferID = transaction.transferID {
+                data.interestCharges(forTransfer: transferID).filter { !$0.isGone }.forEach(add)
+            }
+        }
+        // The rows the person picked, so Undo selects them again (not the transfers' hidden other legs).
+        let picked = Set(transactions.map(\.objectID))
+        let snapshots = objects.map { (ObjectSnapshot($0), picked.contains($0.objectID)) }
+        let name = transactions.count == 1 ? "Delete “\(title(transactions[0]))”" : "Delete \(transactions.count) Transactions"
+
+        select(next.flatMap { picked.contains($0) ? nil : $0 })
+        for transaction in transactions where !transaction.isGone {
+            data.deleteTransaction(transaction)
+        }
         data.save()
 
         undoManager?.registerUndo(withTarget: self) { model in
-            let restored = snapshots.map { $0.restore(in: model.context) }
-            model.data.save()
-            model.selection = restored.first?.objectID
-            // Redo deletes them again.
-            if let first = restored.first as? Transaction {
-                undoManager?.registerUndo(withTarget: model) { $0.delete(first, undoManager: undoManager) }
+            var shown: [Transaction] = []
+            for (snapshot, wasPicked) in snapshots {
+                let object = snapshot.restore(in: model.context)
+                if wasPicked, let transaction = object as? Transaction { shown.append(transaction) }
             }
+            model.data.save()
+            model.select(shown.first?.objectID)
+            model.logSelection.selected = Set(shown.map(\.objectID))
+            // Redo deletes them again.
+            undoManager?.registerUndo(withTarget: model) { $0.delete(shown, undoManager: undoManager) }
+            undoManager?.setActionName(name)
         }
-        undoManager?.setActionName("Delete “\(name)”")
+        undoManager?.setActionName(name)
     }
 
     func setCategory(_ category: Category, of transaction: Transaction, undoManager: UndoManager? = nil) {
-        let previous = transaction.category
-        transaction.category = category
+        setCategory(category, of: [transaction], undoManager: undoManager)
+    }
+
+    /// Gives them all this category as one step. Undo puts each one's own category back, and Redo applies it again.
+    func setCategory(_ category: Category, of transactions: [Transaction], undoManager: UndoManager? = nil) {
+        let transactions = transactions.filter { !$0.isGone && !$0.isTransfer }
+        guard !transactions.isEmpty else { return }
+        let previous = transactions.map { ($0, $0.category) }
+        for transaction in transactions { transaction.category = category }
         data.save()
         undoManager?.registerUndo(withTarget: self) { model in
-            guard !transaction.isGone else { return }
-            transaction.category = previous.flatMap { $0.isGone ? nil : $0 }
+            for (transaction, old) in previous where !transaction.isGone {
+                transaction.category = old.flatMap { $0.isGone ? nil : $0 }
+            }
             model.data.save()
+            undoManager?.registerUndo(withTarget: model) { model in
+                guard !category.isGone else { return }
+                model.setCategory(category, of: previous.map { $0.0 }, undoManager: undoManager)
+            }
+            undoManager?.setActionName("Change Category")
         }
         undoManager?.setActionName("Change Category")
     }
