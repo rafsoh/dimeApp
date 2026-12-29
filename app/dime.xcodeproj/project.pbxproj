@@ -59,7 +59,6 @@
 		C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394D01 /* AppLock.swift */; };
 		C4B1D2E3F4A5061728394E03 /* CSVImportSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394E01 /* CSVImportSession.swift */; };
 		C4B1D2E3F4A5061728394E04 /* CSVImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C5F0012B00000000000002 /* CSVImport.swift */; };
-		C4B1D2E3F4A5061728394E05 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D0297F28C5BC0300443F2B /* Currency.swift */; };
 		C4B1D2E3F4A5061728394E07 /* ImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394E06 /* ImportSheet.swift */; };
 		C4B1D2E3F4A5061728395A02 /* MonthStartRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */; };
 		C4B1D2E3F4A5061728395A04 /* IncomeTrackingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */; };
@@ -2476,7 +2475,6 @@
 				C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */,
 				C4B1D2E3F4A5061728394E03 /* CSVImportSession.swift in Sources */,
 				C4B1D2E3F4A5061728394E04 /* CSVImport.swift in Sources */,
-				C4B1D2E3F4A5061728394E05 /* Currency.swift in Sources */,
 				C4B1D2E3F4A5061728394E07 /* ImportSheet.swift in Sources */,
 				C4B1D2E3F4A5061728395A02 /* MonthStartRow.swift in Sources */,
 				C4B1D2E3F4A5061728395A04 /* IncomeTrackingRow.swift in Sources */,
