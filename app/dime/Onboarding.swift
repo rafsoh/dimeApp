@@ -35,9 +35,6 @@ enum Onboarding {
         #endif
     }
 
-    /// Posted once the home screen has replaced onboarding, to open New Transaction for the first log.
-    static let logFirstTransaction = Notification.Name("DimeOnboardingLogFirstTransaction")
-
     /// Set at the first launch and cleared at Continue on Accounts. Someone who leaves before that sees onboarding
     /// again next time; anyone who got further, or who used Dime before this existed, doesn't.
     static let pendingKey = "onboardingPending"
