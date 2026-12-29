@@ -63,8 +63,10 @@ struct CategoryPickerSheet: View {
     private var allowsNone = false
     private var title: LocalizedStringKey?
     private var overall: Binding<Bool>?
+    private var pickedGroup: Binding<CategoryGroup?>?
 
     @FetchRequest private var categories: FetchedResults<Category>
+    @FetchRequest private var groups: FetchedResults<CategoryGroup>
     @Environment(\.dismiss) var dismiss
     @State private var showNewCategory = false
     @State private var bodyHeight: CGFloat = 0
@@ -86,9 +88,17 @@ struct CategoryPickerSheet: View {
     private var estimatedBodyHeight: CGFloat {
         guard showsGrid else { return 160 }
 
-        let tileCount = categories.count + (overall == nil ? 0 : 1) + (allowsNone ? 1 : 0)
-        let rows = CGFloat((tileCount + columns.count - 1) / columns.count)
-        return 12 + rows * 84 + (rows - 1) * 10 + 16
+        let resolved = resolved
+        let leading = (overall == nil ? 0 : 1) + (allowsNone ? 1 : 0)
+        guard resolved.hasGroups else {
+            let tileCount = categories.count + leading
+            let rows = CGFloat((tileCount + columns.count - 1) / columns.count)
+            return 12 + rows * 84 + (rows - 1) * 10 + 16
+        }
+        // Each section starts a new row of tiles, and each group adds its heading.
+        let sections = [leading + resolved.rows.compactMap(\.ungroupedCategory).count] + resolved.groups.map { resolved.members(of: $0).count }
+        let rows = CGFloat(sections.reduce(0) { $0 + ($1 + columns.count - 1) / columns.count })
+        return 12 + rows * 84 + (rows - 1) * 10 + CGFloat(resolved.groups.count) * PickerGroupHeader.height + 16
     }
 
     private var fittedHeight: CGFloat {
@@ -170,7 +180,7 @@ struct CategoryPickerSheet: View {
 
     var categoryList: some View {
         ScrollView(showsIndicators: false) {
-            CategoryTileGrid(categories: categories, category: $category, overall: overall, noneIncome: allowsNone ? income : nil) {
+            CategoryTileGrid(categories: categories, category: $category, overall: overall, noneIncome: allowsNone ? income : nil, resolved: resolved, pickedGroup: pickedGroup) {
                 dismiss()
             }
             .padding(.horizontal, 20)
@@ -178,6 +188,10 @@ struct CategoryPickerSheet: View {
             .padding(.bottom, 16)
             .measureCategorySheetBody()
         }
+    }
+
+    private var resolved: CategoryGroups.Resolved {
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), income: income)
     }
 
     private var showsGrid: Bool {
@@ -201,9 +215,11 @@ struct CategoryPickerSheet: View {
         .frame(maxHeight: .infinity)
     }
 
-    /// `allowsNone` adds a No Category tile, for transactions that can be left uncategorised.
-    init(category: Binding<Category?>, income: Bool, allowsEditing: Bool = true, allowsNone: Bool = false) {
+    /// `allowsNone` adds a No Category tile, for transactions that can be left uncategorised. `pickedGroup` adds a
+    /// Whole Group tile to each group, for filters.
+    init(category: Binding<Category?>, income: Bool, allowsEditing: Bool = true, allowsNone: Bool = false, pickedGroup: Binding<CategoryGroup?>? = nil) {
         _category = category
+        self.pickedGroup = pickedGroup
         self.income = income
         self.allowsEditing = allowsEditing
         self.allowsNone = allowsNone
@@ -211,6 +227,7 @@ struct CategoryPickerSheet: View {
             sortDescriptors: [SortDescriptor(\.order)],
             predicate: NSPredicate(format: "income = %d", income)
         )
+        _groups = FetchRequest<CategoryGroup>(sortDescriptors: [], predicate: NSPredicate(format: "income = %d", income))
     }
 
     /// Expense categories that can carry a budget: those without one, plus the one already linked to `editing`.
@@ -226,6 +243,7 @@ struct CategoryPickerSheet: View {
             sortDescriptors: [SortDescriptor(\.order)],
             predicate: Category.budgetablePredicate(editing: budget)
         )
+        _groups = FetchRequest<CategoryGroup>(sortDescriptors: [], predicate: NSPredicate(format: "income = %d", false))
     }
 }
 
@@ -420,16 +438,23 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
     var noneIncome: Bool?
     var rows: Int?
     var onAdd: (() -> Void)?
+    /// The categories' groups. With groups, the grid lists ungrouped categories first (after Everything and None,
+    /// with no heading), then a section per group; the strip lists every category in list order.
+    var resolved: CategoryGroups.Resolved?
+    /// When given, each group's section starts with a Whole Group tile that picks the group, as the Log's filter does.
+    var pickedGroup: Binding<CategoryGroup?>?
     let onSelect: () -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: PickerTiles.spacing), count: 3)
 
-    init(categories: Categories, category: Binding<Category?>, overall: Binding<Bool>? = nil, noneIncome: Bool? = nil, rows: Int? = nil, onAdd: (() -> Void)? = nil, onSelect: @escaping () -> Void) {
+    init(categories: Categories, category: Binding<Category?>, overall: Binding<Bool>? = nil, noneIncome: Bool? = nil, rows: Int? = nil, resolved: CategoryGroups.Resolved? = nil, pickedGroup: Binding<CategoryGroup?>? = nil, onAdd: (() -> Void)? = nil, onSelect: @escaping () -> Void) {
         self.categories = categories
         _category = category
         self.overall = overall
         self.noneIncome = noneIncome
         self.rows = rows
+        self.resolved = resolved
+        self.pickedGroup = pickedGroup
         self.onAdd = onAdd
         self.onSelect = onSelect
     }
@@ -439,9 +464,48 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
             PickerTiles.strip(rows: rows) {
                 tiles
             }
+        } else if let resolved, resolved.hasGroups {
+            LazyVGrid(columns: columns, spacing: PickerTiles.spacing) {
+                groupedTiles(resolved)
+            }
         } else {
             LazyVGrid(columns: columns, spacing: PickerTiles.spacing) {
                 tiles
+            }
+        }
+    }
+
+    @ViewBuilder private func groupedTiles(_ resolved: CategoryGroups.Resolved) -> some View {
+        Section {
+            if let overall {
+                everythingTile(overall)
+            }
+
+            if let noneIncome {
+                noneTile(income: noneIncome)
+            }
+
+            ForEach(resolved.rows.compactMap(\.ungroupedCategory), id: \.objectID) { item in
+                categoryTile(item)
+            }
+        }
+
+        ForEach(resolved.groups, id: \.objectID) { group in
+            let members = resolved.members(of: group)
+            Section(header: PickerGroupHeader(group: group, members: members)) {
+                if let pickedGroup {
+                    wholeGroupTile(group, members: members, picked: pickedGroup)
+                }
+
+                ForEach(members, id: \.objectID) { item in
+                    categoryTile(item)
+                }
+            }
+        }
+
+        if let onAdd {
+            Section {
+                NewPickerTile(accessibilityLabel: Text("New Category"), action: onAdd)
             }
         }
     }
@@ -455,8 +519,14 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
             noneTile(income: noneIncome)
         }
 
-        ForEach(categories) { item in
-            categoryTile(item)
+        if let resolved, resolved.hasGroups {
+            ForEach(resolved.flattenedCategories, id: \.objectID) { item in
+                categoryTile(item)
+            }
+        } else {
+            ForEach(categories) { item in
+                categoryTile(item)
+            }
         }
 
         if let onAdd {
@@ -465,7 +535,8 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
     }
 
     func categoryTile(_ item: Category) -> some View {
-        PickerTile(Text(item.wrappedName), tint: item.tokenColour, isSelected: item == category && overall?.wrappedValue != true) {
+        PickerTile(Text(item.wrappedName), tint: item.tokenColour, isSelected: item == category && overall?.wrappedValue != true && pickedGroup?.wrappedValue == nil) {
+            pickedGroup?.wrappedValue = nil
             category = item
             overall?.wrappedValue = false
             onSelect()
@@ -494,13 +565,32 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
         }
     }
 
+    /// Picks every category in a group at once.
+    func wholeGroupTile(_ group: CategoryGroup, members: [Category], picked: Binding<CategoryGroup?>) -> some View {
+        let tint = group.tint(members: members)
+        return PickerTile(
+            Text("Whole Group"),
+            tint: tint,
+            isSelected: picked.wrappedValue == group,
+            accessibilityLabel: Text("All of \(group.wrappedName)")
+        ) {
+            picked.wrappedValue = group
+            onSelect()
+        } icon: {
+            Image(systemName: "folder.fill")
+                .font(.app(.title2, weight: .semibold))
+                .foregroundColor(tint)
+        }
+    }
+
     func noneTile(income: Bool) -> some View {
         PickerTile(
             Text("category-picker-none"),
             tint: Color(hex: Uncategorised.colour),
-            isSelected: category == nil,
+            isSelected: category == nil && pickedGroup?.wrappedValue == nil,
             accessibilityLabel: Text("No Category")
         ) {
+            pickedGroup?.wrappedValue = nil
             category = nil
             onSelect()
         } icon: {
@@ -526,5 +616,37 @@ private extension View {
                 Color.clear.preference(key: CategorySheetBodyHeightKey.self, value: proxy.size.height)
             }
         }
+    }
+}
+
+extension CategoryGroups.Resolved.Row {
+    var ungroupedCategory: Category? {
+        if case let .category(category) = self { return category }
+        return nil
+    }
+}
+
+/// A group's heading in the category picker: a folder in its colour and its name.
+struct PickerGroupHeader: View {
+    static let height: CGFloat = 38
+
+    let group: CategoryGroup
+    let members: [Category]
+
+    var body: some View {
+        HStack(spacing: 7) {
+            GroupFolderIcon(tint: group.tint(members: members))
+            Text(group.wrappedName)
+                .font(.app(.subheadline, weight: .semibold))
+                .foregroundColor(Color.SubtitleText)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.top, 12)
+        .padding(.leading, 4)
+        .frame(minHeight: Self.height, alignment: .bottomLeading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }

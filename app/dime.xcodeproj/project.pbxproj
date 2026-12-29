@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B8A78D3EE93EC465AA532A65 /* CategoryGroupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB4DCD7ABCD88EE4E1849EEB /* CategoryGroupViews.swift */; };
 		FF306A46DE697C35B78D4FF6 /* CategoryGroupsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 786C0D17B1C85F9F6F0071A9 /* CategoryGroupsTests.swift */; };
 		FF0AE79F9CA6E7839405C101 /* CategoryGroupEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C1E8CC0E0F9748CC496631 /* CategoryGroupEditor.swift */; };
 		ED511C0692A55B78B98F5E64 /* CategoryGroupEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C1E8CC0E0F9748CC496631 /* CategoryGroupEditor.swift */; };
@@ -458,6 +459,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		CB4DCD7ABCD88EE4E1849EEB /* CategoryGroupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupViews.swift; sourceTree = "<group>"; };
 		786C0D17B1C85F9F6F0071A9 /* CategoryGroupsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupsTests.swift; sourceTree = "<group>"; };
 		E3C1E8CC0E0F9748CC496631 /* CategoryGroupEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupEditor.swift; sourceTree = "<group>"; };
 		2419B9463511F9A695D657CE /* CategoryGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroups.swift; sourceTree = "<group>"; };
@@ -1167,6 +1169,7 @@
 				53D6BDC62AF73B1D00F5728E /* Settings */,
 				53B907972AE817D50001F496 /* Shapes */,
 				5327D2CD287C6B5E00F76ADF /* CategoryView.swift */,
+				CB4DCD7ABCD88EE4E1849EEB /* CategoryGroupViews.swift */,
 				53A4147628B3B559008C30E7 /* WelcomeSheetView.swift */,
 				5327D2CE287C6B5E00F76ADF /* TransactionView.swift */,
 				53D40B642AB1B2DB001D3866 /* UpdateSheet.swift */,
@@ -2109,6 +2112,7 @@
 				53A4147B28B66265008C30E7 /* SceneDelegate.swift in Sources */,
 				53E832E72B0B067B000CBBA0 /* TransactionCategoryPicker.swift in Sources */,
 				5327D2D6287C6B5E00F76ADF /* CategoryView.swift in Sources */,
+				B8A78D3EE93EC465AA532A65 /* CategoryGroupViews.swift in Sources */,
 				53B9079B2AE818710001F496 /* RoundedTriangle.swift in Sources */,
 				533D1C3C2AE7BB6900894764 /* DynamicType.swift in Sources */,
 				53A839C128D732E1006F227C /* TabBarHiding.swift in Sources */,

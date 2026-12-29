@@ -2464,7 +2464,7 @@ struct FilteredCategoryView: View {
 
     var body: some View {
         if transactions.isEmpty || category == nil {
-            EmptyStateView(systemImage: "square.grid.2x2", title: "No logs in this category")
+            EmptyStateView(systemImage: category?.group == nil ? "square.grid.2x2" : "folder", title: category?.group == nil ? "No logs in this category" : "No logs in this group")
                 .fillsScrollViewport()
         } else {
             ListView(transactions: _transactions)
@@ -2682,6 +2682,21 @@ struct CategoryStepperView: View {
         }
     }
 
+    /// Whole Group in the picker filters to every category in the group.
+    var groupSelection: Binding<CategoryGroup?> {
+        Binding {
+            categoryFilter?.group
+        } set: { newValue in
+            guard let group = newValue else {
+                // Picking a category or None clears the group first; the category's own binding follows.
+                if categoryFilter?.group != nil { categoryFilter = .uncategorised(income: income) }
+                return
+            }
+            let members = CategoryGroups.resolve(in: dataController.container.viewContext, income: group.income).members(of: group)
+            categoryFilter = .group(group, members: members)
+        }
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if incomeTracking {
@@ -2695,6 +2710,8 @@ struct CategoryStepperView: View {
                     if let categoryFilter {
                         if let category = categoryFilter.category {
                             Text(category.wrappedEmoji)
+                        } else if categoryFilter.group != nil {
+                            GroupFolderIcon(tint: categoryFilter.tokenColour)
                         } else {
                             Image(systemName: Uncategorised.symbol(income: income))
                                 .foregroundColor(Color(hex: Uncategorised.colour))
@@ -2726,7 +2743,7 @@ struct CategoryStepperView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .diagnosedSheet("logMonthPicker", isPresented: $showPicker) {
-            CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true)
+            CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true, pickedGroup: groupSelection)
         }
         .onAppear {
             categoryFilter = firstSlice(income: income)

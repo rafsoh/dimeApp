@@ -992,11 +992,14 @@ struct InsightsBucket: Identifiable {
     }
 }
 
-/// One category's transactions, or those without a category.
+/// One category's transactions, those without a category, or a group's (all of its categories').
 enum CategorySlice: Hashable {
     case categorised(Category)
     case uncategorised(income: Bool)
+    /// A group and the categories it held when it was picked.
+    case group(CategoryGroup, members: [Category])
 
+    /// A transaction's own slice: its category, never a group, so totals keep their keys.
     init(_ transaction: Transaction) {
         if let category = transaction.category {
             self = .categorised(category)
@@ -1005,15 +1008,36 @@ enum CategorySlice: Hashable {
         }
     }
 
+    /// The category, for a category slice. Nil for No Category and for a group.
     var category: Category? {
         if case let .categorised(category) = self { return category }
         return nil
+    }
+
+    var group: CategoryGroup? {
+        if case let .group(group, _) = self { return group }
+        return nil
+    }
+
+    /// The categories whose transactions this slice holds.
+    var members: [Category] {
+        switch self {
+        case let .categorised(category): return [category]
+        case .uncategorised: return []
+        case let .group(_, members): return members
+        }
+    }
+
+    var isUncategorised: Bool {
+        if case .uncategorised = self { return true }
+        return false
     }
 
     var income: Bool {
         switch self {
         case let .categorised(category): return category.income
         case let .uncategorised(income): return income
+        case let .group(group, _): return group.income
         }
     }
 
@@ -1021,23 +1045,45 @@ enum CategorySlice: Hashable {
         switch self {
         case let .categorised(category): return category.objectID.uriRepresentation().absoluteString
         case let .uncategorised(income): return income ? "uncategorised-income" : "uncategorised"
+        case let .group(group, _): return group.objectID.uriRepresentation().absoluteString
         }
     }
 
     var name: String {
-        category?.wrappedName ?? Uncategorised.name
+        switch self {
+        case let .categorised(category): return category.wrappedName
+        case .uncategorised: return Uncategorised.name
+        case let .group(group, _): return group.wrappedName
+        }
     }
 
     var tokenColour: Color {
-        category?.tokenColour ?? Color(hex: Uncategorised.colour)
+        switch self {
+        case let .categorised(category): return category.tokenColour
+        case .uncategorised: return Color(hex: Uncategorised.colour)
+        case let .group(group, members): return group.tint(members: members)
+        }
+    }
+
+    /// The colour's hex, for tiles that tint by hex.
+    var colourHex: String {
+        switch self {
+        case let .categorised(category): return category.wrappedColour
+        case .uncategorised: return Uncategorised.colour
+        case let .group(group, members): return group.wrappedColour(members: members)
+        }
     }
 
     var predicate: NSPredicate {
-        if let category {
+        switch self {
+        case let .categorised(category):
             return NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category)
+        case let .uncategorised(income):
+            // Transfers have no category either, but they're neither spending nor income.
+            return NSPredicate(format: "%K == nil AND income = %d AND %K == nil", #keyPath(Transaction.category), income, #keyPath(Transaction.transferID))
+        case let .group(_, members):
+            return CategoryGroups.transactionPredicate(members: members)
         }
-        // Transfers have no category either, but they're neither spending nor income.
-        return NSPredicate(format: "%K == nil AND income = %d AND %K == nil", #keyPath(Transaction.category), income, #keyPath(Transaction.transferID))
     }
 }
 
@@ -1060,6 +1106,31 @@ struct InsightsCategoryTotal: Identifiable {
         return totals
             .map { InsightsCategoryTotal(slice: $0.key, amount: $0.value, share: total > 0 ? $0.value / total : 0) }
             .sorted { $0.amount > $1.amount }
+    }
+
+    /// Folds categories that are in a group into one row for the group, from the category totals already worked
+    /// out, so nothing is fetched again and each transaction is counted once. Without groups, the totals as they are.
+    static func grouped(_ totals: [InsightsCategoryTotal], by resolved: CategoryGroups.Resolved) -> [InsightsCategoryTotal] {
+        guard resolved.hasGroups else { return totals }
+        var byGroup: [NSManagedObjectID: (group: CategoryGroup, amount: Double, share: Double)] = [:]
+        var rows: [InsightsCategoryTotal] = []
+        for total in totals {
+            if let category = total.slice.category, let group = resolved.group(of: category) {
+                let entry = byGroup[group.objectID] ?? (group, 0, 0)
+                byGroup[group.objectID] = (group, entry.amount + total.amount, entry.share + total.share)
+            } else {
+                rows.append(total)
+            }
+        }
+        for entry in byGroup.values {
+            rows.append(InsightsCategoryTotal(slice: .group(entry.group, members: resolved.members(of: entry.group)), amount: entry.amount, share: entry.share))
+        }
+        return rows.sorted { $0.amount != $1.amount ? $0.amount > $1.amount : $0.slice.name < $1.slice.name }
+    }
+
+    /// Category totals with groups folded in, for one type.
+    static func make(from transactions: [Transaction], groupedIn context: NSManagedObjectContext, income: Bool, using converter: CurrencyConverter = .current()) -> [InsightsCategoryTotal] {
+        grouped(make(from: transactions, using: converter), by: CategoryGroups.resolve(in: context, income: income))
     }
 }
 
@@ -2309,7 +2380,7 @@ struct InsightsDashboard: View {
         pace = data.pace
         // The data can trail a save by a moment, so a record deleted in it, or synced away, is left out until
         // the totals catch up rather than drawn from a deleted object.
-        categories = shown.categories.filter { $0.slice.category?.isGone != true }
+        categories = shown.categories.filter { $0.slice.category?.isGone != true && $0.slice.group?.isGone != true }
         largest = shown.largest.filter { !$0.isGone }
         recurring = data.spentSide.recurring.filter { !$0.transaction.isGone }
         accountTotals = shown.accountTotals.filter { total in
@@ -2389,7 +2460,7 @@ struct InsightsDashboardData {
             change: spentBase > 0 && spentInsights.amount > 0 ? (spentCompared - spentBase) / spentBase : nil,
             previous: spentBase,
             projection: projection,
-            categories: InsightsCategoryTotal.make(from: expenses),
+            categories: InsightsCategoryTotal.make(from: expenses, groupedIn: dataController.container.viewContext, income: false),
             largest: insightsLargestFirst(expenses, limit: 3),
             recurring: recurring,
             accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : []
@@ -2408,7 +2479,7 @@ struct InsightsDashboardData {
                 change: base > 0 && incomeInsights.amount > 0 ? (incomeInsights.amount - base) / base : nil,
                 previous: base,
                 projection: nil,
-                categories: InsightsCategoryTotal.make(from: items),
+                categories: InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: true),
                 largest: insightsLargestFirst(items, limit: 3),
                 recurring: [],
                 accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : []
@@ -3355,7 +3426,17 @@ struct InsightsCategoryTile: View {
     var side: CGFloat?
 
     var body: some View {
-        if let side {
+        if case let .group(group, members) = slice {
+            if let side {
+                InsightsSquareTile(side: side, fill: group.tint(members: members).opacity(0.25)) {
+                    Image(systemName: "folder.fill")
+                        .font(.system(size: side * 0.42, weight: .semibold))
+                        .foregroundColor(group.tint(members: members))
+                }
+            } else {
+                GroupCollage(emojis: members.map(\.wrappedEmoji), tint: group.tint(members: members), size: large ? 76 : 44)
+            }
+        } else if let side {
             InsightsSquareTile(side: side, fill: Color(hex: slice.category?.wrappedColour ?? Uncategorised.colour).opacity(0.25)) {
                 if let category = slice.category {
                     Text(category.wrappedEmoji)
@@ -5028,6 +5109,24 @@ struct InsightsDetailSheet: View {
             }
             .padding(.horizontal, 20)
 
+            if slice.group != nil {
+                // A group opens to its split by category; each row opens that category.
+                let split = InsightsCategoryTotal.make(from: items, using: converter)
+                if !split.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("By category")
+                            .font(.app(.subheadline, weight: .semibold))
+                            .foregroundColor(Color.SubtitleText)
+                            .textCase(.uppercase)
+                            .padding(.horizontal, 24)
+                            .accessibilityAddTraits(.isHeader)
+
+                        categoryRows(split)
+                            .padding(.horizontal, 16)
+                    }
+                }
+            }
+
             InsightsTallyList(title: period.title, items: items.sorted { $0.wrappedDate > $1.wrappedDate }, formatter: formatter, sign: slice.income ? "+" : "")
         }
     }
@@ -5035,7 +5134,7 @@ struct InsightsDetailSheet: View {
     @ViewBuilder
     func allCategoriesContent(income: Bool) -> some View {
         let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income)
-        let categories = InsightsCategoryTotal.make(from: items)
+        let categories = InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income)
 
         if categories.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No transactions")
