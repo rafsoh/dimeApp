@@ -11,7 +11,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import com.rafaelsoh.dime.DimeApplication
-import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.domain.LogTimeFrame
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
@@ -24,15 +23,16 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-enum class WidgetType(val title: String, val icon: Int, val receiver: Class<out DimeWidgetProvider>) {
-    Recent("Recent Transactions", R.drawable.tab_log, RecentWidget::class.java),
-    Insights("Insights", R.drawable.tab_insights, InsightsWidget::class.java),
-    Budget("Budget", R.drawable.ic_account_chart_pie, BudgetWidget::class.java),
-    LockBudget("Budget", R.drawable.ic_account_chart_pie, LockBudgetWidget::class.java),
-    Overall("Overall Budget", R.drawable.ic_account_chart_pie, OverallBudgetWidget::class.java),
-    Expense("New Expense", R.drawable.ic_sf_plus, NewExpenseWidget::class.java),
-    QuickAdd("Quick Add", R.drawable.ic_sf_plus, QuickAddWidget::class.java),
-    Savings("Goal or Debt", R.drawable.ic_goal, SavingsWidget::class.java),
+/** [columns] and [rows] are the home screen cells it starts at, as in its res/xml file. */
+enum class WidgetType(val title: String, val columns: Int, val rows: Int, val receiver: Class<out DimeWidgetProvider>) {
+    Recent("Recent Transactions", 3, 2, RecentWidget::class.java),
+    Insights("Insights", 4, 2, InsightsWidget::class.java),
+    Budget("Budget", 2, 2, BudgetWidget::class.java),
+    LockBudget("Budget", 2, 1, LockBudgetWidget::class.java),
+    Overall("Overall Budget", 2, 2, OverallBudgetWidget::class.java),
+    Expense("New Expense", 1, 1, NewExpenseWidget::class.java),
+    QuickAdd("Quick Add", 4, 2, QuickAddWidget::class.java),
+    Savings("Goal or Debt", 2, 2, SavingsWidget::class.java),
 }
 
 abstract class DimeWidgetProvider(private val type: WidgetType) : AppWidgetProvider() {
