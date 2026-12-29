@@ -29,6 +29,8 @@ struct BudgetDraft: Equatable {
     /// The day a yearly budget's year starts, within the last year.
     var yearStart: Date
     var rollover: Bool
+    /// The accounts whose spending counts.
+    var accounts: AccountScope = .all
 
     /// A new monthly budget that resets on the start of week and start of month chosen in Settings.
     static func new(target: Target? = nil, firstWeekday: Int, monthStartDay: Int = monthStartDaySetting()) -> BudgetDraft {
@@ -54,6 +56,7 @@ struct BudgetDraft: Equatable {
         amount = budget.amount
         type = (1 ... 4).contains(budget.type) ? budget.type : 3
         rollover = budget.rolloverEnabled
+        accounts = DataController.resolvedAccounts(of: budget)
         guard let start = budget.startDate else { return }
         switch type {
         case 2:
@@ -67,7 +70,7 @@ struct BudgetDraft: Equatable {
         }
     }
 
-    init(target: Target?, amount: Double, type: Int16, weekday: Int, monthDay: Int, yearStart: Date, rollover: Bool) {
+    init(target: Target?, amount: Double, type: Int16, weekday: Int, monthDay: Int, yearStart: Date, rollover: Bool, accounts: AccountScope = .all) {
         self.target = target
         self.amount = amount
         self.type = type
@@ -75,6 +78,7 @@ struct BudgetDraft: Equatable {
         self.monthDay = monthDay
         self.yearStart = yearStart
         self.rollover = rollover
+        self.accounts = accounts
     }
 
     /// The first day of the period holding `today`, as the iPhone's editor works it out.
@@ -136,6 +140,23 @@ extension DataController {
         results(for: fetchRequestForMainBudget()).first { !$0.isDeleted }
     }
 
+    /// What a budget can count: Main, everyday accounts and debts, but not goals.
+    var budgetAccountChoices: [AccountChoice] {
+        [.main] + accounts().filter { Account.budgetablePredicate.evaluate(with: $0) }.map(AccountChoice.account)
+    }
+
+    /// The accounts a budget counts now, without any deleted since.
+    static func resolvedAccounts(of budget: RolloverBudget) -> AccountScope {
+        guard let context = budget.managedObjectContext else { return budget.countedAccounts }
+        return budget.countedAccounts.resolved(existingAccountKeys: AccountScope.accountKeys(in: context))
+    }
+
+    /// The accounts as picked, except that every one picked is saved as all of them, so accounts added later count too.
+    func savedAccounts(of draft: BudgetDraft) -> AccountScope {
+        guard let keys = draft.accounts.keys else { return .all }
+        return Set(budgetAccountChoices.map(\.key)).isSubset(of: keys) ? .all : draft.accounts
+    }
+
     /// The first day of the period `budget` is in now, before any edit.
     func currentStart(of budget: RolloverBudget, now: Date = .now) -> Date {
         BudgetDraft.currentStart(type: budget.type, start: budget.startDate ?? now, now: now)
@@ -160,7 +181,8 @@ extension DataController {
             isEnabled: draft.rollover,
             isNew: false,
             typeChanged: budget.type != draft.type,
-            categoryChanged: categoryChanged,
+            // Counting other accounts changes what was spent before, like another category would.
+            categoryChanged: categoryChanged || Self.resolvedAccounts(of: budget) != savedAccounts(of: draft),
             amountChanged: budget.amount != draft.amount,
             startChanged: currentStart(of: budget) != draft.currentStart()
         )
@@ -216,6 +238,7 @@ extension DataController {
         saved.startDate = startDate
         saved.amount = draft.amount
         saved.type = draft.type
+        saved.countedAccounts = savedAccounts(of: draft)
         change.apply(to: saved, currentStart: currentStart, carry: budget == nil ? 0 : carry)
         save()
         return .success(saved)

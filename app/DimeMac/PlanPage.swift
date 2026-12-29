@@ -667,6 +667,8 @@ private struct BudgetOpenDetail: View {
                     chip(MoneyText.string(budget.object.amount, currencyCode: model.mainCurrency, showCents: budget.object.amount != budget.object.amount.rounded()), id: "editBudget")
                     chip(budget.periodName)
                     if budget.object.rolloverEnabled { chip(String(localized: "Carries over")) }
+                    let accounts = DataController.resolvedAccounts(of: budget.object)
+                    if !accounts.isAll { chip(BudgetAccountsField.title(accounts, choices: model.data.budgetAccountChoices)) }
                     Spacer(minLength: 8)
                     IconButton(symbol: "trash", help: String(localized: "Delete Budget…"), action: onDelete)
                 }
