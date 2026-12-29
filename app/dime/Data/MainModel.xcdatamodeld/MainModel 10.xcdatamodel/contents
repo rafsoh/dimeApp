@@ -56,7 +56,6 @@
         <attribute name="accountScope" optional="YES" attributeType="String"/>
         <attribute name="amount" optional="YES" attributeType="Double" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="dateCreated" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
-        <attribute name="green" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="rolloverAnchor" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="rolloverBalance" optional="YES" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>

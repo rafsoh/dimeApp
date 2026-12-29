@@ -84,7 +84,6 @@ private struct GroupBudgetRecord: Codable {
     var id: UUID?
     var amount: Double
     var dateCreated: Date?
-    var green: Bool
     var startDate: Date?
     var type: Int16
     var rolloverEnabled: Bool
@@ -278,7 +277,7 @@ struct BackupStore {
                 BudgetRecord(id: $0.id, amount: $0.amount, dateCreated: $0.dateCreated, green: $0.green, startDate: $0.startDate, type: $0.type, categoryRef: $0.category.map(Self.reference(for:)), rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
             },
             mainBudgets: mainBudgets.map {
-                MainBudgetRecord(amount: $0.amount, dateCreated: $0.dateCreated, green: $0.green, startDate: $0.startDate, type: $0.type, rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
+                MainBudgetRecord(amount: $0.amount, dateCreated: $0.dateCreated, startDate: $0.startDate, type: $0.type, rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
             },
             templates: templates.map {
                 TemplateRecord(id: $0.id, amount: $0.amount, income: $0.income, note: $0.note, order: $0.order, recurringCoefficient: $0.recurringCoefficient, recurringType: $0.recurringType, categoryRef: $0.category.map(Self.reference(for:)), currencyCode: $0.currencyCode, accountRef: $0.account?.key)
@@ -295,7 +294,7 @@ struct BackupStore {
                     categoriesByID[id].map(Self.reference(for:)) ?? id.uuidString
                 }
                 let budget = group.budget.map {
-                    GroupBudgetRecord(id: $0.id, amount: $0.amount, dateCreated: $0.dateCreated, green: $0.green, startDate: $0.startDate, type: $0.type, rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
+                    GroupBudgetRecord(id: $0.id, amount: $0.amount, dateCreated: $0.dateCreated, startDate: $0.startDate, type: $0.type, rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
                 }
                 return GroupRecord(id: group.id, name: group.name, colour: group.colour, income: group.income, dateCreated: group.dateCreated, memberRefs: memberRefs, budget: budget)
             }
@@ -605,7 +604,6 @@ struct BackupStore {
                 budget.id = budgetRecord.id ?? UUID()
                 budget.amount = budgetRecord.amount
                 budget.dateCreated = budgetRecord.dateCreated
-                budget.green = budgetRecord.green
                 budget.startDate = budgetRecord.startDate
                 budget.type = budgetRecord.type
                 budget.rolloverEnabled = budgetRecord.rolloverEnabled
@@ -760,7 +758,7 @@ extension BackupStore {
             file.groups = groups.map { (object: NSManagedObject) -> GroupRecord in
                 let memberRefs = CategoryGroups.parse(object.snapshotString("memberIDs")).map { refsByID[$0] ?? $0.uuidString }
                 let budget = object.snapshotRelated("budget").map { (budget: NSManagedObject) -> GroupBudgetRecord in
-                    GroupBudgetRecord(id: budget.snapshotUUID("id"), amount: budget.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: budget.snapshotDate("dateCreated"), green: budget.snapshotNumber("green")?.boolValue ?? false, startDate: budget.snapshotDate("startDate"), type: budget.snapshotNumber("type")?.int16Value ?? 0, rolloverEnabled: budget.snapshotNumber("rolloverEnabled")?.boolValue ?? false, rolloverAnchor: budget.snapshotDate("rolloverAnchor"), rolloverBalance: budget.snapshotNumber("rolloverBalance")?.doubleValue ?? 0, accountScope: budget.snapshotString("accountScope"))
+                    GroupBudgetRecord(id: budget.snapshotUUID("id"), amount: budget.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: budget.snapshotDate("dateCreated"), startDate: budget.snapshotDate("startDate"), type: budget.snapshotNumber("type")?.int16Value ?? 0, rolloverEnabled: budget.snapshotNumber("rolloverEnabled")?.boolValue ?? false, rolloverAnchor: budget.snapshotDate("rolloverAnchor"), rolloverBalance: budget.snapshotNumber("rolloverBalance")?.doubleValue ?? 0, accountScope: budget.snapshotString("accountScope"))
                 }
                 return GroupRecord(id: object.snapshotUUID("id"), name: object.snapshotString("name"), colour: object.snapshotString("colour"), income: object.snapshotNumber("income")?.boolValue ?? false, dateCreated: object.snapshotDate("dateCreated"), memberRefs: memberRefs, budget: budget)
             }

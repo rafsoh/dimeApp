@@ -419,8 +419,10 @@ struct BudgetCategoryTile: View {
         period = BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate)
         rollover = BudgetRollover(budget)
         let accounts = budget.accountPredicate
-        _transactions = FetchRequest(sortDescriptors: [], predicate: budgetPredicate(from: period.start, to: period.end, category: budget.category, accounts: accounts))
-        _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, category: budget.category, accounts: accounts))
+        // A category still syncing, or deleted, counts nothing rather than everything.
+        let scope = budget.category.map(BudgetScope.category) ?? .members([])
+        _transactions = FetchRequest(sortDescriptors: [], predicate: budgetPredicate(from: period.start, to: period.end, scope: scope, accounts: accounts))
+        _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, scope: scope, accounts: accounts))
     }
 
     var body: some View {
@@ -512,6 +514,7 @@ struct BudgetGroupTile: View {
                             .font(.app(.body, weight: .semibold))
                             .foregroundColor(Color.PrimaryText)
                             .lineLimit(1)
+                            .accessibilityLabel(Text("\(group.wrappedName), group"))
                         if rollover != nil {
                             BudgetRolloverIcon()
                         }
@@ -539,7 +542,6 @@ struct BudgetGroupTile: View {
                 .padding(EdgeInsets(top: 14, leading: 14, bottom: 16, trailing: 14))
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("\(group.wrappedName), group budget"))
         }
     }
 }
@@ -886,18 +888,22 @@ struct BudgetDetailContent: View {
     @FetchRequest<Transaction> private var list: FetchedResults<Transaction>
 
     let rollover: BudgetRollover?
+    /// A group budget's categories, read once.
+    let members: [Category]
 
     init(route: BudgetDetailRoute, period: BudgetPeriod) {
         self.route = route
         self.period = period
         rollover = route.rollover
         let accounts = route.accountPredicate
-        _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, scope: route.scope, accounts: accounts))
-        _periodTransactions = FetchRequest(sortDescriptors: [SortDescriptor(\.date)], predicate: budgetPredicate(from: period.start, to: period.end, scope: route.scope, accounts: accounts))
+        let scope = route.scope
+        members = route.members
+        _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, scope: scope, accounts: accounts))
+        _periodTransactions = FetchRequest(sortDescriptors: [SortDescriptor(\.date)], predicate: budgetPredicate(from: period.start, to: period.end, scope: scope, accounts: accounts))
         _list = FetchRequest(sortDescriptors: [
             SortDescriptor(\.day, order: .reverse),
             SortDescriptor(\.date, order: .reverse)
-        ], predicate: budgetPredicate(from: period.start, to: period.end, scope: route.scope, accounts: accounts))
+        ], predicate: budgetPredicate(from: period.start, to: period.end, scope: scope, accounts: accounts))
     }
 
     var body: some View {
@@ -980,7 +986,7 @@ struct BudgetDetailContent: View {
         if let budget = categoryBudget {
             shares = [BudgetMeterSegment(id: "fill", share: snapshot.share, colour: Color(hex: budget.wrappedColour))]
         } else if case .group = route {
-            shares = groupBudgetSegments(transactions, members: route.members, denominator: max(snapshot.amount, snapshot.spent))
+            shares = groupBudgetSegments(transactions, members: members, denominator: max(snapshot.amount, snapshot.spent))
         } else {
             shares = budgetStripSegments(transactions, denominator: max(snapshot.amount, snapshot.spent))
         }
@@ -1022,7 +1028,7 @@ struct BudgetDetailContent: View {
         let buckets = InsightsBucket.make(dates: starts, values: values, type: period.type - 1)
         let colour: Color
         if case let .group(budget) = route, let group = budget.group {
-            colour = group.tint(members: route.members)
+            colour = group.tint(members: members)
         } else {
             colour = categoryBudget?.category?.tokenColour ?? Color.PrimaryText
         }

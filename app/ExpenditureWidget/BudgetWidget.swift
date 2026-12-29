@@ -118,8 +118,10 @@ struct BudgetWidgetData {
         guard let budget = object as? Budget, !budget.isGone else { return nil }
 
         let period = BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate).current
-        let spending = transactions(in: period, category: budget.category, accounts: budget.accountPredicate).total(using: dataController.currencyConverter)
-        let carry = dataController.rolloverCarryIn(for: budget, category: budget.category, at: period.start)
+        // A category still syncing, or deleted, counts nothing rather than everything.
+        guard let category = budget.category else { return nil }
+        let spending = transactions(in: period, category: category, accounts: budget.accountPredicate).total(using: dataController.currencyConverter)
+        let carry = dataController.rolloverCarryIn(for: budget, scope: .category(category), at: period.start)
         let snapshot = BudgetSnapshot(amount: budget.amount, spent: spending.value, period: period, carryIn: carry)
 
         return BudgetWidgetData(name: budget.wrappedName, emoji: budget.wrappedEmoji, snapshot: snapshot,

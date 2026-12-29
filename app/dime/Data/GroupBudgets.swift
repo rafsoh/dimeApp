@@ -66,14 +66,18 @@ extension DataController {
 extension CategoryGroupEditor {
     /// Changing which categories a group holds changes what its budget counted since rollover began, so the carry
     /// so far is locked in first, as editing a budget's shape does.
-    func lockRollover(of group: CategoryGroup, dataController: DataController = .shared) {
+    /// Read through the editor's own context, so it counts the store being edited.
+    func lockRollover(of group: CategoryGroup, converter: CurrencyConverter = DataController.shared.currencyConverter) {
         guard let budget = group.budget, !budget.isGone, budget.rolloverEnabled,
-              BudgetRollover(budget) != nil else { return }
-        let members = CategoryGroups.resolve(in: context, income: group.income).members(of: group)
+              let rollover = BudgetRollover(budget) else { return }
+        // Budget dates are moved on to the current period when the app opens, so this is the current period's start.
         let start = budget.wrappedDate
-        if let carry = dataController.rolloverCarryIn(for: budget, scope: .members(members), at: start) {
-            budget.rolloverBalance = carry
-            budget.rolloverAnchor = start
-        }
+        let members = CategoryGroups.resolve(in: context, income: group.income).members(of: group)
+        let request = NSFetchRequest<Transaction>(entityName: "Transaction")
+        request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, scope: .members(members), accounts: budget.accountPredicate)
+        let spent = ((try? context.fetch(request)) ?? []).total(using: converter).value
+        guard let carry = rollover.carryIn(at: start, spentSinceAnchor: spent) else { return }
+        budget.rolloverBalance = carry
+        budget.rolloverAnchor = start
     }
 }

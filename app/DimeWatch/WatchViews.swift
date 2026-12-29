@@ -386,21 +386,22 @@ struct Categories: View {
                 ForEach(all.filter { $0.group == nil }) { item in row(item.id) }
                 row(nil)
             }
-            ForEach(groupNames(in: all), id: \.self) { name in
+            ForEach(groupKeys(in: all), id: \.self) { key in
+                let members = all.filter { $0.group != nil && ($0.groupID?.uuidString ?? $0.group) == key }
                 Section {
-                    ForEach(all.filter { $0.group == name }) { item in row(item.id) }
+                    ForEach(members) { item in row(item.id) }
                 } header: {
-                    Label(name, systemImage: "folder.fill")
+                    Label(members.first?.group ?? "", systemImage: "folder.fill")
                 }
             }
         }
         .navigationTitle("Category")
     }
 
-    /// Each group's name once, in the order the phone sent them.
-    private func groupNames(in categories: [WatchSummary.Category]) -> [String] {
+    /// Each group once, by id (by name from a phone that sent none), in the order the phone sent them.
+    private func groupKeys(in categories: [WatchSummary.Category]) -> [String] {
         var seen = Set<String>()
-        return categories.compactMap(\.group).filter { seen.insert($0).inserted }
+        return categories.compactMap { $0.group == nil ? nil : ($0.groupID?.uuidString ?? $0.group) }.filter { seen.insert($0).inserted }
     }
 
     private func row(_ id: UUID?) -> some View {

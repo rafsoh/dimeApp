@@ -456,4 +456,35 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertEqual(mapping[.category], 3)
         XCTAssertFalse(mapping.columns.values.contains(7))
     }
+
+    func testAnotherAppsGroupColumnIsStillReadAsTheCategory() throws {
+        let text = """
+        Date,Amount,Group
+        2025-03-01,12.50,Food
+        2025-03-02,8.00,Transport
+
+        """
+        let table = try XCTUnwrap(CSVTable.parse(text))
+        XCTAssertEqual(ColumnMapping.detect(in: table)[.category], 2)
+    }
+
+    // Changing a group's categories changes what its budget counted, so the carry so far is kept first.
+    func testChangingAGroupLocksItsBudgetsRolloverFirst() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "Eating", colour: nil, categories: [c.food, c.coffee])
+        let budget = editor.makeBudget(for: group, amount: 100, type: 2, startDate: start, accountScope: nil)
+        budget.rolloverEnabled = true
+        budget.rolloverAnchor = start.addingTimeInterval(-21 * 86_400)
+        budget.rolloverBalance = 0
+        transaction(c.food, 30, daysAgo: 7)
+        transaction(c.coffee, 20, daysAgo: 7)
+        transaction(c.transport, 50, daysAgo: 7)
+        try context.save()
+
+        _ = try editor.setMembers([c.food], of: group)
+
+        // Three weeks of $100, less the $50 its two categories spent. Transport never counted.
+        XCTAssertEqual(budget.rolloverBalance, 250, accuracy: 0.001)
+        XCTAssertEqual(budget.rolloverAnchor, start)
+    }
 }

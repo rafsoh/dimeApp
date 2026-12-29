@@ -479,7 +479,10 @@ struct ColumnMapping: Equatable {
         // A Dime export's converted amounts are worked out from Amount and Currency, wherever they've been moved to,
         // and its Group column isn't the category.
         if table.hasHeaderRow {
-            let derived = [CSVExport.primaryAmountColumn, CSVExport.primaryCurrencyColumn, CSVExport.groupColumn].map { $0.lowercased() }
+            var derived = [CSVExport.primaryAmountColumn, CSVExport.primaryCurrencyColumn].map { $0.lowercased() }
+            // Only beside a Category column: another app's "Group" column may be its categories.
+            let headers = table.headers.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }
+            if headers.contains("category") { derived.append(CSVExport.groupColumn.lowercased()) }
             free = free.filter { !derived.contains(table.headers[$0].lowercased().trimmingCharacters(in: .whitespaces)) }
         }
 

@@ -144,6 +144,10 @@ struct LogView: View {
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .environment(\.filterLogToAccount, filterLog(to:))
+                        .onChange(of: filter) { newValue in
+                            // Coming back to the category filter starts from the first category again.
+                            if newValue != .category { categoryFilter = nil }
+                        }
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
                 }
                 .tabBarClearance()
@@ -155,6 +159,13 @@ struct LogView: View {
                 if searchMode {
                     ScrollView(showsIndicators: false) {
                         if let searchResults {
+                            // Results stay real text matches. A group whose name matches is offered above them,
+                            // to filter the Log to everything in it.
+                            ForEach(groupSuggestions(for: searchResults.text), id: \.objectID) { group in
+                                GroupSearchSuggestion(group: group) { filterLog(to: group) }
+                                    .padding(.horizontal, 20)
+                                    .padding(.bottom, 8)
+                            }
                             FilteredSearchView(query: searchResults)
                                 .environment(\.showsAccountNames, !accounts.isEmpty)
                                 .padding(.horizontal, 20)
@@ -252,6 +263,28 @@ struct LogView: View {
     }
 
     /// Shows only `account`'s logs, as picking it in the account filter does.
+    /// Groups whose names contain the search, that can be seen.
+    private func groupSuggestions(for query: String) -> [CategoryGroup] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        let request = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
+        request.predicate = NSPredicate(format: "name CONTAINS[cd] %@", query)
+        guard let groups = try? moc.fetch(request), !groups.isEmpty else { return [] }
+        return [false, true].flatMap { income -> [CategoryGroup] in
+            let resolved = CategoryGroups.resolve(in: moc, income: income)
+            return resolved.groups.filter { groups.contains($0) && resolved.isVisible($0) }
+        }
+    }
+
+    func filterLog(to group: CategoryGroup) {
+        let members = CategoryGroups.resolve(in: moc, income: group.income).members(of: group)
+        endSearch()
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            categoryFilter = .group(group, members: members)
+            filter = .category
+        }
+    }
+
     func filterLog(to account: AccountChoice) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             accountFilter = account
@@ -1182,29 +1215,12 @@ struct FilteredSearchView: View {
         return NSCompoundPredicate(orPredicateWithSubpredicates: [narrowed, text])
     }
 
-    /// The categories of every group whose name contains `query`.
-    private static func groupMembers(matching query: String) -> [Category] {
-        let context = DataController.shared.container.viewContext
-        let request = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
-        request.predicate = NSPredicate(format: "name CONTAINS[cd] %@", query)
-        guard let groups = try? context.fetch(request), !groups.isEmpty else { return [] }
-        return [false, true].flatMap { income -> [Category] in
-            let resolved = CategoryGroups.resolve(in: context, income: income)
-            return groups.filter { $0.income == income }.flatMap { resolved.members(of: $0) }
-        }
-    }
-
     private static func textPredicate(_ query: String) -> NSPredicate {
         let begins = NSPredicate(format: "%K BEGINSWITH[cd] %@", #keyPath(Transaction.note), query)
         let contains = NSPredicate(format: "%K CONTAINS[cd] %@", #keyPath(Transaction.note), query)
         let category = NSPredicate(format: "%K CONTAINS[cd] %@", #keyPath(Transaction.category.name), query)
         let account = NSPredicate(format: "%K CONTAINS[cd] %@", "account.name", query)
         var parts = [begins, contains, category, account]
-        // A group's name finds its categories' transactions.
-        let members = groupMembers(matching: query)
-        if !members.isEmpty {
-            parts.append(NSPredicate(format: "%K IN %@", #keyPath(Transaction.category), members))
-        }
         // Main has no account object, so its name matches transactions without one.
         if MainAccount.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
             parts.append(NSPredicate(format: "%K == nil", #keyPath(Transaction.account)))
@@ -2666,6 +2682,47 @@ struct FilteredDateView: View {
     }
 }
 
+/// Above search results: a group whose name matches, to filter the Log to everything in it.
+struct GroupSearchSuggestion: View {
+    @ObservedObject var group: CategoryGroup
+    let action: () -> Void
+
+    var body: some View {
+        let members = CategoryGroups.resolve(in: group.managedObjectContext ?? DataController.shared.container.viewContext, income: group.income).members(of: group)
+        Button(action: action) {
+            HStack(spacing: 12) {
+                GroupFolderIcon(tint: group.tint(members: members))
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(group.tint(members: members).opacity(0.18)))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(group.wrappedName)
+                        .font(.app(.body, weight: .semibold))
+                        .foregroundColor(Color.PrimaryText)
+                        .lineLimit(1)
+                    Text("Show everything in this group")
+                        .font(.app(.subheadline, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward")
+                    .font(.app(.footnote, weight: .bold))
+                    .foregroundColor(Color.SubtitleText)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 18, style: .continuous), tint: .glassTint)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(group.wrappedName), group"))
+        .accessibilityHint(Text("Shows everything in this group"))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 struct CategoryStepperView: View {
     @Binding var categoryFilter: CategorySlice?
     @ObservedObject var dataController = DataController.shared
@@ -2763,7 +2820,28 @@ struct CategoryStepperView: View {
             CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true, pickedGroup: groupSelection)
         }
         .onAppear {
+            if let categoryFilter {
+                income = categoryFilter.income
+            } else {
+                categoryFilter = firstSlice(income: income)
+            }
+        }
+        .onReceive(NSManagedObjectContext.recordsDidSave) { _ in
+            refreshGroupFilter()
+        }
+    }
+
+    /// A group filter follows the group's categories as they change, and gives way once the group is gone.
+    private func refreshGroupFilter() {
+        guard let group = categoryFilter?.group else { return }
+        let resolved = CategoryGroups.resolve(in: dataController.container.viewContext, income: group.income)
+        guard !group.isGone, resolved.isVisible(group) else {
             categoryFilter = firstSlice(income: income)
+            return
+        }
+        let members = resolved.members(of: group)
+        if members != categoryFilter?.members {
+            categoryFilter = .group(group, members: members)
         }
     }
 

@@ -1096,6 +1096,10 @@ struct BrandNewBudgetView: View {
             created = budget
             budget.countedAccounts = savedAccountScope
             change.apply(to: budget, currentStart: currentStart, carry: 0)
+        } else if !isOverall, selectedGroup != nil {
+            // Another device gave the group a budget while this page was open.
+            flagError(title: "Group Already Has a Budget", image: "folder", tokens: [.category])
+            return
         } else if isOverall {
             guard !overallBudgetCreated else {
                 dismiss()
