@@ -136,7 +136,8 @@ final class StoreMigrationTests: XCTestCase {
             let target = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
             target.persistentStoreCoordinator = coordinator
 
-            let restored = try backups.restore(summary, into: target)
+            // As if nothing were due yet, so the schedules can be compared too.
+            let restored = try backups.restore(summary, into: target, asOf: .distantPast)
             try target.save()
 
             XCTAssertEqual(restored.transactions, expected.count, "Model \(index)")

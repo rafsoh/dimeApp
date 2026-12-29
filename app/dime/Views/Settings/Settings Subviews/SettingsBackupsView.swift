@@ -11,7 +11,7 @@ struct SettingsBackupsView: View {
 
   private enum BackupAlert: Identifiable {
     case confirmRestore(BackupSummary)
-    case restored(Int)
+    case restored(Int, stoppedRepeating: Int)
     case waitingForICloud
     case currencyChangeInProgress
     case failed
@@ -20,7 +20,7 @@ struct SettingsBackupsView: View {
       switch self {
       case let .confirmRestore(backup):
         return backup.url.lastPathComponent
-      case let .restored(count):
+      case let .restored(count, _):
         return "restored-\(count)"
       case .waitingForICloud:
         return "waiting"
@@ -116,10 +116,10 @@ struct SettingsBackupsView: View {
           },
           secondaryButton: .cancel()
         )
-      case let .restored(count):
+      case let .restored(count, stoppedRepeating):
         return Alert(
           title: count == 0 ? Text("Nothing was missing") : Text("Restore complete"),
-          message: count == 0 ? Text("Everything in this backup is already in Dime.") : Text("Items added back: \(count)."),
+          message: count == 0 ? Text("Everything in this backup is already in Dime.") : Text("Items added back: \(count).") + (stoppedRepeating == 0 ? Text(verbatim: "") : Text(verbatim: " ") + Text("Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want.")),
           dismissButton: .default(Text("OK"))
         )
       case .waitingForICloud:
@@ -148,7 +148,7 @@ struct SettingsBackupsView: View {
     backupManager.restore(backup) { result in
       switch result {
       case let .success(restored):
-        alert = .restored(restored.total)
+        alert = .restored(restored.total, stoppedRepeating: restored.stoppedRepeating)
       case .failure(BackupManager.RestoreError.waitingForICloud):
         alert = .waitingForICloud
       case .failure(BackupManager.RestoreError.currencyChangeInProgress):

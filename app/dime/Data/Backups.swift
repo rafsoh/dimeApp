@@ -30,6 +30,8 @@ struct RestoreResult {
     var accounts = 0
     /// Transactions and templates still in the store that had lost their account, put back in it.
     var relinked = 0
+    /// Repeating transactions that came back without repeating, because an occurrence was already due.
+    var stoppedRepeating = 0
     /// Main's name and icon in the backup. Main has no object to restore, so the manager adopts them
     /// where this device hasn't set its own.
     var mainAccountName: String?
@@ -303,8 +305,13 @@ struct BackupStore {
 
     // Adds back whatever the backup has and the store lacks, matched by id. Existing objects are never
     // removed, and only ever changed to fill in an account they've lost. Call on the context's queue; the caller saves.
-    func restore(_ backup: BackupSummary, into context: NSManagedObjectContext) throws -> RestoreResult {
-        let file = try JSONDecoder().decode(BackupFile.self, from: Data(contentsOf: backup.url))
+    // `now` decides which schedules are already due, see `isScheduleDue`.
+    func restore(_ backup: BackupSummary, into context: NSManagedObjectContext, asOf now: Date = .now) throws -> RestoreResult {
+        try restore(contents: Data(contentsOf: backup.url), into: context, asOf: now)
+    }
+
+    func restore(contents: Data, into context: NSManagedObjectContext, asOf now: Date = .now) throws -> RestoreResult {
+        let file = try JSONDecoder().decode(BackupFile.self, from: contents)
 
         // Fields this version doesn't know would be dropped from the restored objects.
         guard file.version <= BackupFile.currentVersion else {
@@ -427,6 +434,10 @@ struct BackupStore {
             transaction.account = record.accountRef.flatMap { accountsByRef[$0] }
             transaction.transferID = record.transferID
             transaction.splitID = record.splitID
+            if Self.isScheduleDue(transaction, asOf: now) {
+                transaction.recurringType = 0
+                result.stoppedRepeating += 1
+            }
             result.transactions += 1
         }
 
@@ -514,6 +525,17 @@ struct BackupStore {
         }
 
         return result
+    }
+
+    /// Whether a repeating transaction would log at least one occurrence straight away. Restored like that, it logs
+    /// every one since the backup: beside those a later row already logged, or for something that was cancelled.
+    private static func isScheduleDue(_ transaction: Transaction, asOf now: Date) -> Bool {
+        guard transaction.recurringType > 0,
+              let startOfTomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now)) else {
+            return false
+        }
+
+        return transaction.nextTransactionDate < startOfTomorrow
     }
 }
 
