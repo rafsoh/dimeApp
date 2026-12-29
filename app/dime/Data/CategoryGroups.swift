@@ -242,6 +242,12 @@ enum CategoryGroups {
 extension CategoryGroup {
     var wrappedName: String { name ?? "" }
 
+    /// The group's live categories in list order, fetched now. A screen that has its own fetch requests should
+    /// resolve those instead.
+    func members(in context: NSManagedObjectContext) -> [Category] {
+        CategoryGroups.resolve(in: context, income: income).members(of: self)
+    }
+
     /// The group's colour, falling back to its first member's.
     func wrappedColour(members: [Category]) -> String {
         if let colour, !colour.isEmpty { return colour }

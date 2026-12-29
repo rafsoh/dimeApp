@@ -418,7 +418,7 @@ struct BrandNewBudgetView: View {
     }
 
     var categoryToken: some View {
-        let groupMembers = selectedGroup.map { CategoryGroups.resolve(in: moc, income: false).members(of: $0) } ?? []
+        let groupMembers = selectedGroup?.members(in: moc) ?? []
         let colour: Color? = isOverall ? nil : selectedGroup.map { $0.tint(members: groupMembers) } ?? selectedCategory.map { Color(hex: $0.wrappedColour) }
         let text: String
         if isOverall {
@@ -963,7 +963,7 @@ struct BrandNewBudgetView: View {
         if let toEditGroupBudget {
             // Its group can go on another device. Never fall through to a scope that counts all spending.
             guard let group = toEditGroupBudget.group else { return 0 }
-            let members = CategoryGroups.resolve(in: moc, income: false).members(of: group)
+            let members = group.members(in: moc)
             return dataController.rolloverCarryIn(for: budget, scope: .members(members), at: start) ?? 0
         }
         return dataController.rolloverCarryIn(for: budget, category: toEditBudget?.category, at: start) ?? 0

@@ -277,7 +277,7 @@ struct LogView: View {
     }
 
     func filterLog(to group: CategoryGroup) {
-        let members = CategoryGroups.resolve(in: moc, income: group.income).members(of: group)
+        let members = group.members(in: moc)
         endSearch()
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             categoryFilter = .group(group, members: members)
@@ -2689,7 +2689,7 @@ struct GroupSearchSuggestion: View {
     let action: () -> Void
 
     var body: some View {
-        let members = CategoryGroups.resolve(in: group.managedObjectContext ?? DataController.shared.container.viewContext, income: group.income).members(of: group)
+        let members = group.members(in: group.managedObjectContext ?? DataController.shared.container.viewContext)
         Button(action: action) {
             HStack(spacing: 12) {
                 GroupFolderIcon(tint: group.tint(members: members))
@@ -2767,7 +2767,7 @@ struct CategoryStepperView: View {
                 if categoryFilter?.group != nil { categoryFilter = .uncategorised(income: income) }
                 return
             }
-            let members = CategoryGroups.resolve(in: dataController.container.viewContext, income: group.income).members(of: group)
+            let members = group.members(in: dataController.container.viewContext)
             categoryFilter = .group(group, members: members)
         }
     }

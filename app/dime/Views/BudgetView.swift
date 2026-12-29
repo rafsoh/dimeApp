@@ -557,7 +557,7 @@ enum BudgetDetailRoute: Identifiable {
     /// The group's categories now, in list order.
     var members: [Category] {
         guard case let .group(budget) = self, let group = budget.group, let context = budget.managedObjectContext else { return [] }
-        return CategoryGroups.resolve(in: context, income: false).members(of: group)
+        return group.members(in: context)
     }
 
     /// The spending the budget counts.

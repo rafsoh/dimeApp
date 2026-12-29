@@ -72,7 +72,7 @@ extension CategoryGroupEditor {
               let rollover = BudgetRollover(budget) else { return }
         // Budget dates are moved on to the current period when the app opens, so this is the current period's start.
         let start = budget.wrappedDate
-        let members = CategoryGroups.resolve(in: context, income: group.income).members(of: group)
+        let members = group.members(in: context)
         let request = NSFetchRequest<Transaction>(entityName: "Transaction")
         request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, scope: .members(members), accounts: budget.accountPredicate)
         let spent = ((try? context.fetch(request)) ?? []).total(using: converter).value
