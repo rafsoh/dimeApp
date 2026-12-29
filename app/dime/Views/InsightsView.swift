@@ -5124,11 +5124,11 @@ struct InsightsDetailSheet: View {
                             .font(.app(.subheadline, weight: .semibold))
                             .foregroundColor(Color.SubtitleText)
                             .textCase(.uppercase)
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, 20)
                             .accessibilityAddTraits(.isHeader)
 
+                        // The rows bring their own 20, so they line up with the heading and the transactions below.
                         categoryRows(split)
-                            .padding(.horizontal, 16)
                     }
                 }
             }

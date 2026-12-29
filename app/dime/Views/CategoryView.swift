@@ -412,12 +412,6 @@ struct CategoryListView: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundColor(Color.SubtitleText)
 
-            if !income {
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(group.tint(members: members))
-                    .frame(width: 20, height: 20)
-            }
-
             if chevron {
                 Image(systemName: "chevron.forward")
                     .font(.app(.footnote, weight: .semibold))

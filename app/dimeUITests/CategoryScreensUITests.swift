@@ -30,6 +30,14 @@ final class CategoryScreensUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
     }
 
+    /// Set by the group tests, whose steps must all work: a missing one fails the test.
+    private var strict = false
+
+    private func missing(_ label: String) {
+        print("UITEST missing \(label)")
+        if strict { XCTFail("Couldn't find \(label)") }
+    }
+
     /// The first element of any kind whose label contains `text`.
     private func element(_ text: String, timeout: TimeInterval = 6) -> XCUIElement? {
         let predicate = NSPredicate(format: "label CONTAINS[c] %@", text)
@@ -39,7 +47,7 @@ final class CategoryScreensUITests: XCTestCase {
                 return match
             }
         }
-        print("UITEST missing \(text)")
+        missing(text)
         return nil
     }
 
@@ -72,7 +80,7 @@ final class CategoryScreensUITests: XCTestCase {
             tap("Close")
             Thread.sleep(forTimeInterval: 1)
         }
-        if tap("New"), tap("New Category") {
+        if tapButton("New"), tapButton("New Category") {
             still("new-category")
             tap("Close")
             Thread.sleep(forTimeInterval: 1)
@@ -123,7 +131,7 @@ final class CategoryScreensUITests: XCTestCase {
     private func tapButton(_ label: String) -> Bool {
         let button = app.buttons[label].firstMatch
         guard button.waitForExistence(timeout: 4) else {
-            print("UITEST missing \(label)")
+            missing(label)
             return false
         }
         button.tap()
@@ -132,11 +140,12 @@ final class CategoryScreensUITests: XCTestCase {
 
     /// Making a group: New Group, tick, Group, name.
     func testMakeGroup() {
+        strict = true
         launch(["-screenshotTab", "Settings", "-settingsPage", "categories"])
         still("group-0-before")
-        guard tap("New") else { return }
+        guard tapButton("New") else { return }
         still("group-1-new-menu")
-        guard tap("New Group") else { return }
+        guard tapButton("New Group") else { return }
         still("group-2-picking")
         tap("Food")
         tap("Coffee")
@@ -145,13 +154,18 @@ final class CategoryScreensUITests: XCTestCase {
         still("group-4-name")
         app.typeText("Eating out")
         still("group-5-named")
-        if tapButton("Save") || tapButton("Create") || tapButton("Add") {
-            still("group-6-made")
+        // The page's own Make Group button is still under the sheet, so pick the one that can be tapped.
+        guard let confirm = app.buttons.matching(identifier: "Make Group").allElementsBoundByIndex.last(where: \.isHittable) else {
+            return missing("Make Group on the sheet")
         }
+        confirm.tap()
+        still("group-6-made")
+        XCTAssertNotNil(element("Eating out, group"), "The new group isn't in the list")
     }
 
     /// Changing a group: its sheet, taking one out, adding, the row menus and Reorder.
     func testChangeGroup() {
+        strict = true
         launch(["-screenshotTab", "Settings", "-settingsPage", "categories", "-demoGroups"])
         still("groups-list")
         if tap("Eating & drinking") {
@@ -167,17 +181,19 @@ final class CategoryScreensUITests: XCTestCase {
         if let row = element("Coffee") {
             row.press(forDuration: 1)
             still("groups-category-menu")
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
-            Thread.sleep(forTimeInterval: 1)
         }
+        app.terminate()
+
+        launch(["-screenshotTab", "Settings", "-settingsPage", "categories", "-demoGroups"])
         if tap("Reorder") {
             still("groups-reorder")
         }
     }
 
     func testGroupsElsewhere() {
+        strict = true
         launch(["-screenshotAdd", "-demoGroups"])
-        if tap("Choose category") || tap("Category") {
+        if tap("Category") {
             still("groups-picker")
             app.swipeUp()
             still("groups-picker-large")
@@ -200,7 +216,7 @@ final class CategoryScreensUITests: XCTestCase {
         }
         app.terminate()
 
-        launch(["-screenshotTab", "Budget", "-demoGroups"])
+        launch(["-screenshotTab", "Budget", "-planSection", "budgets", "-demoGroups"])
         still("groups-plan")
         if tap("Eating & drinking") {
             still("groups-budget")

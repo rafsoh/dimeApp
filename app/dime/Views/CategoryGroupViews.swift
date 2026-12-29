@@ -538,8 +538,11 @@ struct GroupSheet: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 4)
+                // Room for the chips' glass edges, which the scroll view would clip.
+                .padding(.horizontal, 20)
+                .padding(.vertical, 2)
             }
+            .padding(.horizontal, -20)
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
