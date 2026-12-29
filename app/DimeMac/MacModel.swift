@@ -203,6 +203,11 @@ final class MacModel: ObservableObject {
             .debounce(for: .milliseconds(150), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.revision += 1 }
             .store(in: &cancellables)
+        // At midnight "Today" becomes "Yesterday", and the menu bar's total for today starts again from zero.
+        NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.revision += 1 }
+            .store(in: &cancellables)
         if let defaults = dimeDefaults {
             NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: defaults)
                 .debounce(for: .milliseconds(150), scheduler: RunLoop.main)
@@ -420,11 +425,43 @@ final class MacModel: ObservableObject {
                                        amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
                                        date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
         select(copy.objectID)
+        added([copy], undoManager: undoManager, actionName: "Duplicate")
+    }
+
+    /// Undo for something just added (a new transaction, a transfer's legs, a duplicate) deletes it, and Redo
+    /// brings it back, both under the same name in the Edit menu.
+    func added(_ transactions: [Transaction], undoManager: UndoManager?, actionName: String) {
         undoManager?.registerUndo(withTarget: self) { model in
             // Deleting registers its own undo, which is Redo here.
-            model.delete(copy, undoManager: undoManager)
+            model.delete(transactions, undoManager: undoManager, actionName: actionName)
         }
-        undoManager?.setActionName("Duplicate")
+        undoManager?.setActionName(actionName)
+    }
+
+    /// Undo for an edit puts the transaction's values from `before` back and removes repeats the edit logged
+    /// (`inserted`); Redo applies the edit again.
+    func edited(_ transaction: Transaction, before: ObjectSnapshot, inserted: [Transaction], undoManager: UndoManager?) {
+        guard let undoManager else { return }
+        let name = "Edit “\(title(transaction))”"
+        let after = ObjectSnapshot(transaction)
+        let added = inserted.map(ObjectSnapshot.init)
+        undoManager.registerUndo(withTarget: self) { model in
+            guard !transaction.isGone else { return }
+            for occurrence in inserted where !occurrence.isGone { model.data.deleteTransaction(occurrence) }
+            before.apply(to: transaction, in: model.context)
+            model.data.save()
+            model.select(transaction.objectID)
+            undoManager.registerUndo(withTarget: model) { model in
+                guard !transaction.isGone else { return }
+                after.apply(to: transaction, in: model.context)
+                let again = added.compactMap { $0.restore(in: model.context) as? Transaction }
+                model.data.save()
+                model.select(transaction.objectID)
+                model.edited(transaction, before: before, inserted: again, undoManager: undoManager)
+            }
+            undoManager.setActionName(name)
+        }
+        undoManager.setActionName(name)
     }
 
     /// The menu bar's Duplicate, for the one selected transaction.
@@ -438,7 +475,10 @@ final class MacModel: ObservableObject {
 
     /// Deletes them (and each transfer's other leg and interest) as one step, with Undo in the Edit menu to bring
     /// them all back, then the row below the deleted ones selected, so pressing Delete again carries on down the list.
-    func delete(_ transactions: [Transaction], undoManager: UndoManager?, selectingAfter next: NSManagedObjectID? = nil) {
+    /// `actionName` names the step in the Edit menu when it isn't a delete the person asked for, such as undoing a
+    /// new transaction.
+    func delete(_ transactions: [Transaction], undoManager: UndoManager?, selectingAfter next: NSManagedObjectID? = nil,
+                actionName: String? = nil) {
         let transactions = transactions.filter { !$0.isGone }
         guard !transactions.isEmpty else { return }
         var objects: [NSManagedObject] = []
@@ -456,7 +496,7 @@ final class MacModel: ObservableObject {
         // The rows the person picked, so Undo selects them again (not the transfers' hidden other legs).
         let picked = Set(transactions.map(\.objectID))
         let snapshots = objects.map { (ObjectSnapshot($0), picked.contains($0.objectID)) }
-        let name = transactions.count == 1 ? "Delete “\(title(transactions[0]))”" : "Delete \(transactions.count) Transactions"
+        let name = actionName ?? (transactions.count == 1 ? "Delete “\(title(transactions[0]))”" : "Delete \(transactions.count) Transactions")
 
         select(next.flatMap { picked.contains($0) ? nil : $0 })
         for transaction in transactions where !transaction.isGone {
@@ -474,7 +514,7 @@ final class MacModel: ObservableObject {
             model.select(shown.first?.objectID)
             model.logSelection.selected = Set(shown.map(\.objectID))
             // Redo deletes them again.
-            undoManager?.registerUndo(withTarget: model) { $0.delete(shown, undoManager: undoManager) }
+            undoManager?.registerUndo(withTarget: model) { $0.delete(shown, undoManager: undoManager, actionName: actionName) }
             undoManager?.setActionName(name)
         }
         undoManager?.setActionName(name)
@@ -525,6 +565,23 @@ struct ObjectSnapshot {
             if let target = object.value(forKey: name) as? NSManagedObject { relations[name] = target.objectID }
         }
         self.relations = relations
+    }
+
+    /// Puts these values back on the same object, for Undo of an edit: every attribute, including ones that were
+    /// empty, and each to-one relationship whose target still exists.
+    func apply(to object: NSManagedObject, in context: NSManagedObjectContext) {
+        for name in object.entity.attributesByName.keys {
+            // Only what changed, so Core Data and CloudKit don't see untouched fields as edits.
+            let wanted = values[name] as? NSObject
+            if object.value(forKey: name) as? NSObject != wanted { object.setValue(wanted, forKey: name) }
+        }
+        for (name, relationship) in object.entity.relationshipsByName where !relationship.isToMany {
+            if let id = relations[name] {
+                if let target = try? context.existingObject(with: id), !target.isDeleted { object.setValue(target, forKey: name) }
+            } else {
+                object.setValue(nil, forKey: name)
+            }
+        }
     }
 
     func restore(in context: NSManagedObjectContext) -> NSManagedObject {
@@ -611,7 +668,11 @@ enum MacCurrency {
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)
             .receive(on: DispatchQueue.main)
-            .sink { _ in publishIfUnset(data) }
+            .sink { _ in
+                publishIfUnset(data)
+                // A currency change cut short, say by quitting, finishes once iCloud's data is in.
+                MainCurrencyChangeManager.shared.resumeIfNeeded()
+            }
             .store(in: &cancellables)
         // Until one is known, look again as iCloud brings transactions in.
         NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: data.container.viewContext)
@@ -645,6 +706,12 @@ enum MacCurrency {
     static var isSetOnAnotherDevice: Bool {
         guard let code = NSUbiquitousKeyValueStore.default.string(forKey: "currency") else { return false }
         return code != dimeDefaults?.string(forKey: publishedKey)
+    }
+
+    /// After Settings changed the main currency through MainCurrencyChangeManager, which also writes it to iCloud:
+    /// remember that this Mac put it there, so Settings keeps offering the picker here.
+    static func didChange(to code: String) {
+        dimeDefaults?.set(code.uppercased(), forKey: publishedKey)
     }
 
     /// Settings on a Mac-first setup: the person changes the currency this Mac published.

@@ -12,6 +12,7 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         HStack(spacing: 0) {
@@ -41,7 +42,7 @@ struct RootView: View {
         .background(WindowConfigurator())
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
-            TransactionEditor(request: request)
+            TransactionEditor(request: request, undoManager: undoManager)
                 .environmentObject(model)
                 .environmentObject(data)
         }
