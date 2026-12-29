@@ -1155,7 +1155,16 @@ final class BackupManager: ObservableObject {
 
     private var hasEverythingFromICloud: Bool {
         !requiresFinishedSync
-            || dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud).allowsRestore
+            || restoreReadiness.answer != .waiting
+    }
+
+    private var restoreReadiness: RestoreReadiness {
+        dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud)
+    }
+
+    /// Whether what a restore adds now could arrive a second time once sync is on again. Asked before confirming.
+    var restoreMayDuplicate: Bool {
+        restoreReadiness.answer == .mayDuplicate
     }
 
     private func backUp(automatic: Bool, isRetry: Bool = false, completion: ((Bool) -> Void)? = nil) {
