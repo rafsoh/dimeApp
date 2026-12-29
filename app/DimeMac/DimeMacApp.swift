@@ -12,6 +12,7 @@ import SwiftUI
 struct DimeMacApp: App {
     @StateObject private var dataController: DataController
     @StateObject private var model: MacModel
+    @StateObject private var onboarding: MacOnboarding
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
     @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
 
@@ -22,6 +23,7 @@ struct DimeMacApp: App {
         let data = DataController.shared
         _dataController = StateObject(wrappedValue: data)
         _model = StateObject(wrappedValue: MacModel(data: data))
+        _onboarding = StateObject(wrappedValue: MacOnboarding(data: data))
     }
 
     private var scheme: ColorScheme? {
@@ -47,7 +49,13 @@ struct DimeMacApp: App {
         // last time, which a single Window scene didn't (the window sometimes never appeared). New Window is
         // removed from the File menu, so in practice there's one.
         WindowGroup("Dime", id: "main") {
-            RootView()
+            Group {
+                if onboarding.isActive {
+                    MacOnboardingView(onboarding: onboarding)
+                } else {
+                    RootView()
+                }
+            }
                 .environment(\.managedObjectContext, dataController.container.viewContext)
                 .environmentObject(dataController)
                 .environmentObject(model)

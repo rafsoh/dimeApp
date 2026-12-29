@@ -62,7 +62,12 @@ struct LogPage: View {
                         Button("Search All Time") { model.span = .year; model.offset = 0 }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else {
-                    LogTable(days: group(shown))
+                    VStack(spacing: 0) {
+                        FirstLogTipCard(hasLogs: shown.contains { !$0.isBalanceAdjustment })
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 8)
+                        LogTable(days: group(shown))
+                    }
                 }
                 if model.showsInspector {
                     Rectangle().fill(DM.line).frame(width: 1)

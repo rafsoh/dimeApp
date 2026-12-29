@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4D02 /* MacOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */; };
+		A1B2C3D4E5F60718293A4D03 /* PowerCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2BF287C6B2500F76ADF /* PowerCategory.swift */; };
 		A1B2C3D4E5F60718293A4C00 /* Backups.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DCA5B1C44C8843357B82C4 /* Backups.swift */; };
 		A1B2C3D4E5F60718293A4C01 /* MainCurrencyChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9104AD882C4292ADE2F51B2 /* MainCurrencyChange.swift */; };
 		A1B2C3D4E5F60718293A4B02 /* AmountInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */; };
@@ -435,6 +437,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOnboarding.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountInput.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountInputTests.swift; sourceTree = "<group>"; };
 		5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScannerTests.swift; sourceTree = "<group>"; };
@@ -1373,6 +1376,7 @@
 		E977F2BD18576B76D4FAB753 /* WatchExpense */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */,
 				3FBF854E6A71B730DA55AB0A /* WatchExpenseWidget.swift */,
 				C77769173E01A388D2526957 /* WidgetInfo.plist */,
 			);
@@ -2209,6 +2213,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D4E5F60718293A4D02 /* MacOnboarding.swift in Sources */,
+				A1B2C3D4E5F60718293A4D03 /* PowerCategory.swift in Sources */,
 				A1B2C3D4E5F60718293A4C00 /* Backups.swift in Sources */,
 				A1B2C3D4E5F60718293A4C01 /* MainCurrencyChange.swift in Sources */,
 				A1B2C3D4E5F60718293A4B03 /* AmountInput.swift in Sources */,
