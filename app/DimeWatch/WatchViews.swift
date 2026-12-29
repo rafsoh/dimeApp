@@ -380,11 +380,27 @@ struct Categories: View {
     let summary: WatchSummary
 
     var body: some View {
+        let all = summary.categories(for: model.kind)
         List {
-            ForEach(summary.categories(for: model.kind)) { item in row(item.id) }
-            row(nil)
+            Section {
+                ForEach(all.filter { $0.group == nil }) { item in row(item.id) }
+                row(nil)
+            }
+            ForEach(groupNames(in: all), id: \.self) { name in
+                Section {
+                    ForEach(all.filter { $0.group == name }) { item in row(item.id) }
+                } header: {
+                    Label(name, systemImage: "folder.fill")
+                }
+            }
         }
         .navigationTitle("Category")
+    }
+
+    /// Each group's name once, in the order the phone sent them.
+    private func groupNames(in categories: [WatchSummary.Category]) -> [String] {
+        var seen = Set<String>()
+        return categories.compactMap(\.group).filter { seen.insert($0).inserted }
     }
 
     private func row(_ id: UUID?) -> some View {
