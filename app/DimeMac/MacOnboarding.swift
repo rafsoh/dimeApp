@@ -3,7 +3,7 @@
 //  DimeMac
 //
 //  The Mac's first launch: a welcome, then either a quiet wait while iCloud brings in someone's data, or setup for
-//  someone new (accounts and primary currency, categories, reminders), ending on their first transaction.
+//  someone new (accounts and primary currency, categories, reminders), ending on the main window.
 //  What it remembers is kept on this Mac only.
 //
 
@@ -356,7 +356,6 @@ struct FirstLogTipCard: View {
 
 struct MacOnboardingView: View {
     @ObservedObject var onboarding: MacOnboarding
-    @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
 
     var body: some View {
@@ -368,8 +367,6 @@ struct MacOnboardingView: View {
             case .categories: CategoriesStep(onboarding: onboarding)
             case .reminders: RemindersStep(onboarding: onboarding) {
                 onboarding.finish(setUp: true)
-                // Their first log, straight away.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.editor = EditorRequest() }
             }
             }
         }

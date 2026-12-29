@@ -35,8 +35,6 @@ struct ContentView: View {
     /// What the restore from the "data may be missing" offer added back, shown once it finishes.
     @State private var restoredFromOffer: RestoredFromOffer?
     @State private var preparedStartup = false
-    /// Onboarding is done, and the first log opens once the sync notice is closed.
-    @State private var logsFirstAfterSyncNotice = false
     @State private var checkedStartupIntros = false
     @State private var startupIntro: StartupIntro?
 
@@ -426,11 +424,6 @@ struct ContentView: View {
             MainCurrencyChangeManager.shared.resumeIfNeeded()
             Onboarding.removeRepeatedStartingCategories()
         }
-        .onChange(of: dataController.syncPausedNotice == nil) { isClosed in
-            guard isClosed, logsFirstAfterSyncNotice else { return }
-            logsFirstAfterSyncNotice = false
-            openFirstLog()
-        }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .background {
                 FirstLogTip.shared.appWentToBackground()
@@ -465,28 +458,12 @@ struct ContentView: View {
         }
     }
 
-    /// Goes on to the first log, unless a link that arrived meanwhile has somewhere else to go.
+    /// Lands on the home screen with nothing open, unless a link that arrived meanwhile has somewhere to go.
     private func finishOnboarding() {
         FirstLogTip.shared.waitForFirstLog()
-        let hasLink = PendingLaunchURL.isHolding
 
         withAnimation(.easeInOut(duration: 0.3)) {
             showIntro = false
-        }
-
-        guard !hasLink else { return }
-        // The notice was held during onboarding and shows now. Only one of the two can be on screen.
-        if dataController.syncPausedNotice != nil {
-            logsFirstAfterSyncNotice = true
-        } else {
-            openFirstLog()
-        }
-    }
-
-    private func openFirstLog() {
-        // Once the home screen is in place: a sheet asked for as it appears can be dropped.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            NotificationCenter.default.post(name: Onboarding.logFirstTransaction, object: nil)
         }
     }
 

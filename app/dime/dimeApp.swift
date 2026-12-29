@@ -103,10 +103,6 @@ struct dimeApp: App {
 enum PendingLaunchURL {
     private static var url: URL?
 
-    static var isHolding: Bool {
-        url != nil
-    }
-
     static func hold(_ url: URL) {
         self.url = url
     }
