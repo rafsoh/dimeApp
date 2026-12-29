@@ -1633,3 +1633,16 @@
 "Erase…" = "抹掉…";
 "Store Check" = "数据检查";
 "Accounts (⌘4)" = "账户 (⌘4)";
+"Show upcoming transactions" = "显示即将到来的交易";
+"Only the next 14 days" = "仅未来 14 天";
+"Nothing logged yet" = "暂无记录";
+"Nothing logged in this period" = "此时间段没有记录";
+"Nothing in or out yet" = "暂无收支";
+"Quick Add templates" = "快速添加模板";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "最多 %lld 个，可在快速添加和小组件中一键记录。";
+"Edit Template" = "编辑模板";
+"Delete Template…" = "删除模板…";
+"Save as Quick Add Template" = "存储为快速添加模板";
+"New template" = "新建模板";
+"Add Template" = "添加模板";
+"Add…" = "添加…";

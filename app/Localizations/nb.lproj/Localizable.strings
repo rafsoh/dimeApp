@@ -1635,3 +1635,16 @@
 "Erase…" = "Slett…";
 "Store Check" = "Datasjekk";
 "Accounts (⌘4)" = "Kontoer (⌘4)";
+"Show upcoming transactions" = "Vis kommende transaksjoner";
+"Only the next 14 days" = "Bare de neste 14 dagene";
+"Nothing logged yet" = "Ingenting ført ennå";
+"Nothing logged in this period" = "Ingenting ført i denne perioden";
+"Nothing in or out yet" = "Ingenting inn eller ut ennå";
+"Quick Add templates" = "Quick Add-maler";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Opptil %lld, føres med ett klikk i Quick Add og widgetene.";
+"Edit Template" = "Rediger mal";
+"Delete Template…" = "Slett mal…";
+"Save as Quick Add Template" = "Lagre som Quick Add-mal";
+"New template" = "Ny mal";
+"Add Template" = "Legg til en mal";
+"Add…" = "Legg til…";

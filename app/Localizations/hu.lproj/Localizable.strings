@@ -1634,3 +1634,16 @@
 "Erase…" = "Törlés…";
 "Store Check" = "Adatellenőrzés";
 "Accounts (⌘4)" = "Számlák (⌘4)";
+"Show upcoming transactions" = "Közelgő tranzakciók megjelenítése";
+"Only the next 14 days" = "Csak a következő 14 nap";
+"Nothing logged yet" = "Még nincs bejegyzés";
+"Nothing logged in this period" = "Nincs bejegyzés ebben az időszakban";
+"Nothing in or out yet" = "Még nincs be- vagy kifizetés";
+"Quick Add templates" = "Quick Add-sablonok";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Legfeljebb %lld, egy kattintással rögzíthetők a Quick Addban és a widgetekben.";
+"Edit Template" = "Sablon szerkesztése";
+"Delete Template…" = "Sablon törlése…";
+"Save as Quick Add Template" = "Mentés Quick Add-sablonként";
+"New template" = "Új sablon";
+"Add Template" = "Sablon hozzáadása";
+"Add…" = "Hozzáadás…";

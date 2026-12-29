@@ -1635,3 +1635,16 @@
 "Erase…" = "Διαγραφή…";
 "Store Check" = "Έλεγχος δεδομένων";
 "Accounts (⌘4)" = "Λογαριασμοί (⌘4)";
+"Show upcoming transactions" = "Εμφάνιση προσεχών συναλλαγών";
+"Only the next 14 days" = "Μόνο τις επόμενες 14 ημέρες";
+"Nothing logged yet" = "Τίποτα καταγεγραμμένο ακόμα";
+"Nothing logged in this period" = "Τίποτα καταγεγραμμένο σε αυτή την περίοδο";
+"Nothing in or out yet" = "Καμία κίνηση ακόμα";
+"Quick Add templates" = "Πρότυπα Quick Add";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Έως %lld, καταγράφονται με ένα κλικ στο Quick Add και στα widget.";
+"Edit Template" = "Επεξεργασία προτύπου";
+"Delete Template…" = "Διαγραφή προτύπου…";
+"Save as Quick Add Template" = "Αποθήκευση ως πρότυπο Quick Add";
+"New template" = "Νέο πρότυπο";
+"Add Template" = "Προσθήκη προτύπου";
+"Add…" = "Προσθήκη…";

@@ -1632,3 +1632,16 @@
 "Erase…" = "മായ്ക്കുക…";
 "Store Check" = "ഡാറ്റ പരിശോധന";
 "Accounts (⌘4)" = "അക്കൗണ്ടുകൾ (⌘4)";
+"Show upcoming transactions" = "വരാനിരിക്കുന്ന ഇടപാടുകൾ കാണിക്കുക";
+"Only the next 14 days" = "അടുത്ത 14 ദിവസം മാത്രം";
+"Nothing logged yet" = "ഇതുവരെ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല";
+"Nothing logged in this period" = "ഈ കാലയളവിൽ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല";
+"Nothing in or out yet" = "ഇതുവരെ ഒന്നും വന്നിട്ടോ പോയിട്ടോ ഇല്ല";
+"Quick Add templates" = "ദ്രുത ചേർക്കൽ ടെംപ്ലേറ്റുകൾ";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "പരമാവധി %lld, ദ്രുത ചേർക്കലിലും വിജറ്റുകളിലും ഒറ്റ ക്ലിക്കിൽ രേഖപ്പെടുത്താം.";
+"Edit Template" = "ടെംപ്ലേറ്റ് തിരുത്തുക";
+"Delete Template…" = "ടെംപ്ലേറ്റ് ഇല്ലാതാക്കുക…";
+"Save as Quick Add Template" = "ദ്രുത ചേർക്കൽ ടെംപ്ലേറ്റായി സേവ് ചെയ്യുക";
+"New template" = "പുതിയ ടെംപ്ലേറ്റ്";
+"Add Template" = "ഒരു ടെംപ്ലേറ്റ് ചേർക്കുക";
+"Add…" = "ചേർക്കുക…";

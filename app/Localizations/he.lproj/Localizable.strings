@@ -1634,3 +1634,16 @@
 "Erase…" = "מחיקה…";
 "Store Check" = "בדיקת נתונים";
 "Accounts (⌘4)" = "חשבונות (⌘4)";
+"Show upcoming transactions" = "הצגת תנועות קרובות";
+"Only the next 14 days" = "רק 14 הימים הקרובים";
+"Nothing logged yet" = "עדיין לא נרשם כלום";
+"Nothing logged in this period" = "לא נרשם כלום בתקופה הזו";
+"Nothing in or out yet" = "עדיין אין כניסות או יציאות";
+"Quick Add templates" = "תבניות Quick Add";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "עד %lld, נרשמות בלחיצה אחת ב-Quick Add ובווידג׳טים.";
+"Edit Template" = "עריכת תבנית";
+"Delete Template…" = "מחיקת תבנית…";
+"Save as Quick Add Template" = "שמירה כתבנית Quick Add";
+"New template" = "תבנית חדשה";
+"Add Template" = "הוסף תבנית";
+"Add…" = "הוספה…";

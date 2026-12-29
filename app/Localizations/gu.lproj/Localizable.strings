@@ -1632,3 +1632,16 @@
 "Erase…" = "ભૂંસો…";
 "Store Check" = "ડેટા તપાસ";
 "Accounts (⌘4)" = "ખાતાં (⌘4)";
+"Show upcoming transactions" = "આગામી વ્યવહારો બતાવો";
+"Only the next 14 days" = "ફક્ત આગામી 14 દિવસ";
+"Nothing logged yet" = "હજી કંઈ નોંધાયું નથી";
+"Nothing logged in this period" = "આ સમયગાળામાં કંઈ નોંધાયું નથી";
+"Nothing in or out yet" = "હજી કંઈ આવ્યું કે ગયું નથી";
+"Quick Add templates" = "ઝડપથી ઉમેરો ટેમ્પ્લેટ";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "વધુમાં વધુ %lld, ઝડપથી ઉમેરો અને વિજેટમાં એક ક્લિકથી નોંધાય છે.";
+"Edit Template" = "ટેમ્પ્લેટ સંપાદિત કરો";
+"Delete Template…" = "ટેમ્પ્લેટ ડિલીટ કરો…";
+"Save as Quick Add Template" = "ઝડપથી ઉમેરો ટેમ્પ્લેટ તરીકે સેવ કરો";
+"New template" = "નવું ટેમ્પ્લેટ";
+"Add Template" = "ટેમ્પ્લેટ ઉમેરો";
+"Add…" = "ઉમેરો…";

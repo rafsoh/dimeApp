@@ -1638,3 +1638,16 @@
 "Erase…" = "Effacer…";
 "Store Check" = "Vérification des données";
 "Accounts (⌘4)" = "Comptes (⌘4)";
+"Show upcoming transactions" = "Afficher les transactions à venir";
+"Only the next 14 days" = "Les 14 prochains jours seulement";
+"Nothing logged yet" = "Rien d’enregistré pour l’instant";
+"Nothing logged in this period" = "Rien d’enregistré sur cette période";
+"Nothing in or out yet" = "Aucune entrée ni sortie pour l’instant";
+"Quick Add templates" = "Modèles d’ajout rapide";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Jusqu’à %lld, enregistrés en un clic dans Ajout rapide et les widgets.";
+"Edit Template" = "Modifier le modèle";
+"Delete Template…" = "Supprimer le modèle…";
+"Save as Quick Add Template" = "Enregistrer comme modèle d’ajout rapide";
+"New template" = "Nouveau modèle";
+"Add Template" = "Ajouter un modèle";
+"Add…" = "Ajouter…";

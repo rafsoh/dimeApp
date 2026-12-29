@@ -1637,3 +1637,16 @@
 "Erase…" = "Стереть…";
 "Store Check" = "Проверка данных";
 "Accounts (⌘4)" = "Счета (⌘4)";
+"Show upcoming transactions" = "Показывать предстоящие операции";
+"Only the next 14 days" = "Только ближайшие 14 дней";
+"Nothing logged yet" = "Пока ничего не записано";
+"Nothing logged in this period" = "В этом периоде записей нет";
+"Nothing in or out yet" = "Пока нет поступлений и списаний";
+"Quick Add templates" = "Шаблоны быстрого добавления";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Не больше %lld, записываются одним щелчком в быстром добавлении и виджетах.";
+"Edit Template" = "Изменить шаблон";
+"Delete Template…" = "Удалить шаблон…";
+"Save as Quick Add Template" = "Сохранить как шаблон быстрого добавления";
+"New template" = "Новый шаблон";
+"Add Template" = "Добавить шаблон";
+"Add…" = "Добавить…";

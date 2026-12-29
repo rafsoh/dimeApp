@@ -1633,3 +1633,16 @@
 "Erase…" = "지우기…";
 "Store Check" = "데이터 확인";
 "Accounts (⌘4)" = "계좌 (⌘4)";
+"Show upcoming transactions" = "예정된 거래 표시";
+"Only the next 14 days" = "다음 14일만";
+"Nothing logged yet" = "아직 기록 없음";
+"Nothing logged in this period" = "이 기간에 기록이 없습니다";
+"Nothing in or out yet" = "아직 입출금 없음";
+"Quick Add templates" = "빠른 추가 템플릿";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "최대 %lld개, 빠른 추가와 위젯에서 클릭 한 번으로 기록합니다.";
+"Edit Template" = "템플릿 편집";
+"Delete Template…" = "템플릿 삭제…";
+"Save as Quick Add Template" = "빠른 추가 템플릿으로 저장";
+"New template" = "새 템플릿";
+"Add Template" = "템플릿 추가";
+"Add…" = "추가…";

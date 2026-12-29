@@ -1636,3 +1636,16 @@
 "Erase…" = "Esborra…";
 "Store Check" = "Comprovació de dades";
 "Accounts (⌘4)" = "Comptes (⌘4)";
+"Show upcoming transactions" = "Mostra les transaccions properes";
+"Only the next 14 days" = "Només els pròxims 14 dies";
+"Nothing logged yet" = "Encara no hi ha res anotat";
+"Nothing logged in this period" = "No hi ha res anotat en aquest període";
+"Nothing in or out yet" = "Encara no hi ha entrades ni sortides";
+"Quick Add templates" = "Plantilles de Quick Add";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Fins a %lld, s’anoten amb un clic a Quick Add i als widgets.";
+"Edit Template" = "Edita la plantilla";
+"Delete Template…" = "Elimina la plantilla…";
+"Save as Quick Add Template" = "Desa com a plantilla de Quick Add";
+"New template" = "Plantilla nova";
+"Add Template" = "Afegeix una plantilla";
+"Add…" = "Afegeix…";

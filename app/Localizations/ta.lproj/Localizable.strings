@@ -1634,3 +1634,16 @@
 "Erase…" = "அழி…";
 "Store Check" = "தரவுச் சரிபார்ப்பு";
 "Accounts (⌘4)" = "கணக்குகள் (⌘4)";
+"Show upcoming transactions" = "வரவிருக்கும் பரிவர்த்தனைகளைக் காட்டு";
+"Only the next 14 days" = "அடுத்த 14 நாட்கள் மட்டும்";
+"Nothing logged yet" = "இன்னும் எதுவும் பதிவாகவில்லை";
+"Nothing logged in this period" = "இந்த காலத்தில் எதுவும் பதிவாகவில்லை";
+"Nothing in or out yet" = "இன்னும் வரவோ செலவோ இல்லை";
+"Quick Add templates" = "விரைவுச் சேர்ப்பு டெம்ப்ளேட்டுகள்";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "அதிகபட்சம் %lld, விரைவுச் சேர்ப்பிலும் விட்ஜெட்டுகளிலும் ஒரே கிளிக்கில் பதிவாகும்.";
+"Edit Template" = "டெம்ப்ளேட்டைத் திருத்து";
+"Delete Template…" = "டெம்ப்ளேட்டை நீக்கு…";
+"Save as Quick Add Template" = "விரைவுச் சேர்ப்பு டெம்ப்ளேட்டாகச் சேமி";
+"New template" = "புதிய டெம்ப்ளேட்";
+"Add Template" = "டெம்ப்ளேட்டைச் சேர்";
+"Add…" = "சேர்…";

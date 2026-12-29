@@ -1633,3 +1633,16 @@
 "Erase…" = "Tyhjennä…";
 "Store Check" = "Tietojen tarkistus";
 "Accounts (⌘4)" = "Tilit (⌘4)";
+"Show upcoming transactions" = "Näytä tulevat tapahtumat";
+"Only the next 14 days" = "Vain seuraavat 14 päivää";
+"Nothing logged yet" = "Ei vielä kirjauksia";
+"Nothing logged in this period" = "Ei kirjauksia tällä jaksolla";
+"Nothing in or out yet" = "Ei vielä tuloja tai menoja";
+"Quick Add templates" = "Quick Add -mallit";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Enintään %lld, kirjaa yhdellä klikkauksella Quick Addissa ja widgeteissä.";
+"Edit Template" = "Muokkaa mallia";
+"Delete Template…" = "Poista malli…";
+"Save as Quick Add Template" = "Tallenna Quick Add -malliksi";
+"New template" = "Uusi malli";
+"Add Template" = "Lisää malli";
+"Add…" = "Lisää…";

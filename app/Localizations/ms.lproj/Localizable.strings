@@ -1635,3 +1635,16 @@
 "Erase…" = "Padam…";
 "Store Check" = "Semakan data";
 "Accounts (⌘4)" = "Akaun (⌘4)";
+"Show upcoming transactions" = "Tunjukkan transaksi akan datang";
+"Only the next 14 days" = "14 hari akan datang sahaja";
+"Nothing logged yet" = "Belum ada catatan";
+"Nothing logged in this period" = "Tiada catatan dalam tempoh ini";
+"Nothing in or out yet" = "Belum ada wang masuk atau keluar";
+"Quick Add templates" = "Templat Tambah Pantas";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Sehingga %lld, dicatat dengan satu klik dalam Tambah Pantas dan widget.";
+"Edit Template" = "Edit Templat";
+"Delete Template…" = "Padam Templat…";
+"Save as Quick Add Template" = "Simpan sebagai Templat Tambah Pantas";
+"New template" = "Templat Baharu";
+"Add Template" = "Tambah templat";
+"Add…" = "Tambah…";

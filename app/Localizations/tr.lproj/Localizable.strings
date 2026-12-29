@@ -1633,3 +1633,16 @@
 "Erase…" = "Sil…";
 "Store Check" = "Veri kontrolü";
 "Accounts (⌘4)" = "Hesaplar (⌘4)";
+"Show upcoming transactions" = "Yaklaşan işlemleri göster";
+"Only the next 14 days" = "Yalnızca önümüzdeki 14 gün";
+"Nothing logged yet" = "Henüz kayıt yok";
+"Nothing logged in this period" = "Bu dönemde kayıt yok";
+"Nothing in or out yet" = "Henüz giren veya çıkan yok";
+"Quick Add templates" = "Hızlı ekle şablonları";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "En fazla %lld, Hızlı ekle’de ve araç takımlarında tek tıkla kaydedilir.";
+"Edit Template" = "Şablonu Düzenle";
+"Delete Template…" = "Şablonu Sil…";
+"Save as Quick Add Template" = "Hızlı Ekle Şablonu Olarak Kaydet";
+"New template" = "Yeni şablon";
+"Add Template" = "Şablon ekle";
+"Add…" = "Ekle…";

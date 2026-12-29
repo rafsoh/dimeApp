@@ -1634,3 +1634,16 @@
 "Erase…" = "తుడిచివేయి…";
 "Store Check" = "డేటా తనిఖీ";
 "Accounts (⌘4)" = "ఖాతాలు (⌘4)";
+"Show upcoming transactions" = "రాబోయే లావాదేవీలను చూపించు";
+"Only the next 14 days" = "తదుపరి 14 రోజులు మాత్రమే";
+"Nothing logged yet" = "ఇంకా ఏదీ నమోదు కాలేదు";
+"Nothing logged in this period" = "ఈ కాలంలో ఏదీ నమోదు కాలేదు";
+"Nothing in or out yet" = "ఇంకా ఏదీ రాలేదు, వెళ్లలేదు";
+"Quick Add templates" = "త్వరిత జోడింపు టెంప్లేట్‌లు";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "గరిష్ఠంగా %lld, త్వరిత జోడింపు మరియు విడ్జెట్‌లలో ఒక్క క్లిక్‌తో నమోదవుతాయి.";
+"Edit Template" = "టెంప్లేట్‌ను సవరించండి";
+"Delete Template…" = "టెంప్లేట్‌ను తొలగించండి…";
+"Save as Quick Add Template" = "త్వరిత జోడింపు టెంప్లేట్‌గా సేవ్ చేయండి";
+"New template" = "కొత్త టెంప్లేట్";
+"Add Template" = "టెంప్లేట్ జోడించు";
+"Add…" = "జోడించు…";

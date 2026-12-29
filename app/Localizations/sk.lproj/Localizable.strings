@@ -1635,3 +1635,16 @@
 "Erase…" = "Vymazať…";
 "Store Check" = "Kontrola údajov";
 "Accounts (⌘4)" = "Účty (⌘4)";
+"Show upcoming transactions" = "Zobraziť nadchádzajúce transakcie";
+"Only the next 14 days" = "Len najbližších 14 dní";
+"Nothing logged yet" = "Zatiaľ nič zapísané";
+"Nothing logged in this period" = "V tomto období nič zapísané";
+"Nothing in or out yet" = "Zatiaľ žiadne príjmy ani výdavky";
+"Quick Add templates" = "Šablóny Quick Add";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Najviac %lld, zapíšete ich jedným kliknutím v Quick Add a vo widgetoch.";
+"Edit Template" = "Upraviť šablónu";
+"Delete Template…" = "Vymazať šablónu…";
+"Save as Quick Add Template" = "Uložiť ako šablónu Quick Add";
+"New template" = "Nová šablóna";
+"Add Template" = "Pridať šablónu";
+"Add…" = "Pridať…";

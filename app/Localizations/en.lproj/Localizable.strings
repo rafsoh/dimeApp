@@ -1635,3 +1635,16 @@
 "Erase…" = "Erase…";
 "Store Check" = "Store Check";
 "Accounts (⌘4)" = "Accounts (⌘4)";
+"Show upcoming transactions" = "Show upcoming transactions";
+"Only the next 14 days" = "Only the next 14 days";
+"Nothing logged yet" = "Nothing logged yet";
+"Nothing logged in this period" = "Nothing logged in this period";
+"Nothing in or out yet" = "Nothing in or out yet";
+"Quick Add templates" = "Quick Add templates";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Up to %lld, logged with one click in Quick Add and the widgets.";
+"Edit Template" = "Edit Template";
+"Delete Template…" = "Delete Template…";
+"Save as Quick Add Template" = "Save as Quick Add Template";
+"New template" = "New template";
+"Add Template" = "Add Template";
+"Add…" = "Add…";

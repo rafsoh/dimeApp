@@ -1635,3 +1635,16 @@
 "Erase…" = "Apagar…";
 "Store Check" = "Verificação dos dados";
 "Accounts (⌘4)" = "Contas (⌘4)";
+"Show upcoming transactions" = "Mostrar próximas transações";
+"Only the next 14 days" = "Só os próximos 14 dias";
+"Nothing logged yet" = "Ainda sem registos";
+"Nothing logged in this period" = "Sem registos neste período";
+"Nothing in or out yet" = "Ainda sem entradas nem saídas";
+"Quick Add templates" = "Modelos do Quick Add";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Até %lld, registados com um clique no Quick Add e nos widgets.";
+"Edit Template" = "Editar modelo";
+"Delete Template…" = "Apagar modelo…";
+"Save as Quick Add Template" = "Guardar como modelo do Quick Add";
+"New template" = "Novo modelo";
+"Add Template" = "Adicionar um modelo";
+"Add…" = "Adicionar…";

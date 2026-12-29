@@ -1635,3 +1635,16 @@
 "Erase…" = "مسح…";
 "Store Check" = "فحص البيانات";
 "Accounts (⌘4)" = "الحسابات (⌘4)";
+"Show upcoming transactions" = "إظهار المعاملات القادمة";
+"Only the next 14 days" = "الأيام الـ14 القادمة فقط";
+"Nothing logged yet" = "لم يُسجَّل شيء بعد";
+"Nothing logged in this period" = "لم يُسجَّل شيء في هذه الفترة";
+"Nothing in or out yet" = "لا وارد ولا صادر بعد";
+"Quick Add templates" = "قوالب Quick Add";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "%lld كحد أقصى، تُسجَّل بنقرة واحدة في Quick Add والأدوات.";
+"Edit Template" = "تحرير القالب";
+"Delete Template…" = "حذف القالب…";
+"Save as Quick Add Template" = "حفظ كقالب Quick Add";
+"New template" = "قالب جديد";
+"Add Template" = "أضف قالبًا";
+"Add…" = "إضافة…";

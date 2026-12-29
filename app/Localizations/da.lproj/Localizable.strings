@@ -1635,3 +1635,16 @@
 "Erase…" = "Slet…";
 "Store Check" = "Datatjek";
 "Accounts (⌘4)" = "Konti (⌘4)";
+"Show upcoming transactions" = "Vis kommende transaktioner";
+"Only the next 14 days" = "Kun de næste 14 dage";
+"Nothing logged yet" = "Intet registreret endnu";
+"Nothing logged in this period" = "Intet registreret i denne periode";
+"Nothing in or out yet" = "Intet ind eller ud endnu";
+"Quick Add templates" = "Quick Add-skabeloner";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Op til %lld, registreres med ét klik i Quick Add og widgets.";
+"Edit Template" = "Rediger skabelon";
+"Delete Template…" = "Slet skabelon…";
+"Save as Quick Add Template" = "Gem som Quick Add-skabelon";
+"New template" = "Ny skabelon";
+"Add Template" = "Tilføj en skabelon";
+"Add…" = "Tilføj…";

@@ -1635,3 +1635,16 @@
 "Erase…" = "Obriši…";
 "Store Check" = "Provjera podataka";
 "Accounts (⌘4)" = "Računi (⌘4)";
+"Show upcoming transactions" = "Prikaži nadolazeće transakcije";
+"Only the next 14 days" = "Samo sljedećih 14 dana";
+"Nothing logged yet" = "Još ništa zabilježeno";
+"Nothing logged in this period" = "Ništa zabilježeno u ovom razdoblju";
+"Nothing in or out yet" = "Još nema priljeva ni odljeva";
+"Quick Add templates" = "Quick Add predlošci";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Najviše %lld, bilježe se jednim klikom u Quick Addu i widgetima.";
+"Edit Template" = "Uredi predložak";
+"Delete Template…" = "Obriši predložak…";
+"Save as Quick Add Template" = "Spremi kao Quick Add predložak";
+"New template" = "Novi predložak";
+"Add Template" = "Dodaj predložak";
+"Add…" = "Dodaj…";

@@ -1635,3 +1635,16 @@
 "Erase…" = "Ștergere…";
 "Store Check" = "Verificarea datelor";
 "Accounts (⌘4)" = "Conturi (⌘4)";
+"Show upcoming transactions" = "Afișează tranzacțiile care urmează";
+"Only the next 14 days" = "Doar următoarele 14 zile";
+"Nothing logged yet" = "Încă nimic înregistrat";
+"Nothing logged in this period" = "Nimic înregistrat în perioada asta";
+"Nothing in or out yet" = "Încă nicio intrare sau ieșire";
+"Quick Add templates" = "Șabloane Quick Add";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Cel mult %lld, înregistrate cu un clic în Quick Add și în widgeturi.";
+"Edit Template" = "Editează șablonul";
+"Delete Template…" = "Șterge șablonul…";
+"Save as Quick Add Template" = "Salvează ca șablon Quick Add";
+"New template" = "Șablon nou";
+"Add Template" = "Adaugă un șablon";
+"Add…" = "Adaugă…";

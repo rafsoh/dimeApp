@@ -1632,3 +1632,16 @@
 "Erase…" = "Wissen…";
 "Store Check" = "Gegevenscontrole";
 "Accounts (⌘4)" = "Rekeningen (⌘4)";
+"Show upcoming transactions" = "Toon aankomende transacties";
+"Only the next 14 days" = "Alleen de komende 14 dagen";
+"Nothing logged yet" = "Nog niets genoteerd";
+"Nothing logged in this period" = "Niets genoteerd in deze periode";
+"Nothing in or out yet" = "Nog niets in of uit";
+"Quick Add templates" = "Sjablonen voor snel toevoegen";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Maximaal %lld, met één klik te noteren via Snel toevoegen en de widgets.";
+"Edit Template" = "Wijzig sjabloon";
+"Delete Template…" = "Verwijder sjabloon…";
+"Save as Quick Add Template" = "Bewaar als sjabloon voor snel toevoegen";
+"New template" = "Nieuw sjabloon";
+"Add Template" = "Sjabloon toevoegen";
+"Add…" = "Voeg toe…";

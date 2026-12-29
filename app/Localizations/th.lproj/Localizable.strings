@@ -1635,3 +1635,16 @@
 "Erase…" = "ลบ…";
 "Store Check" = "ตรวจข้อมูล";
 "Accounts (⌘4)" = "บัญชี (⌘4)";
+"Show upcoming transactions" = "แสดงรายการที่กำลังจะมาถึง";
+"Only the next 14 days" = "เฉพาะ 14 วันข้างหน้า";
+"Nothing logged yet" = "ยังไม่มีรายการบันทึก";
+"Nothing logged in this period" = "ไม่มีรายการบันทึกในช่วงนี้";
+"Nothing in or out yet" = "ยังไม่มีเงินเข้าหรือออก";
+"Quick Add templates" = "เทมเพลตเพิ่มด่วน";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "สูงสุด %lld รายการ บันทึกได้ในคลิกเดียวจากเพิ่มด่วนและวิดเจ็ต";
+"Edit Template" = "แก้ไขเทมเพลต";
+"Delete Template…" = "ลบเทมเพลต…";
+"Save as Quick Add Template" = "บันทึกเป็นเทมเพลตเพิ่มด่วน";
+"New template" = "เทมเพลตใหม่";
+"Add Template" = "เพิ่มเทมเพลต";
+"Add…" = "เพิ่ม…";

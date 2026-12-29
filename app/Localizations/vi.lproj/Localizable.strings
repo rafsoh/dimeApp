@@ -1635,3 +1635,16 @@
 "Erase…" = "Xóa…";
 "Store Check" = "Kiểm tra dữ liệu";
 "Accounts (⌘4)" = "Tài khoản (⌘4)";
+"Show upcoming transactions" = "Hiện giao dịch sắp tới";
+"Only the next 14 days" = "Chỉ 14 ngày tới";
+"Nothing logged yet" = "Chưa ghi gì";
+"Nothing logged in this period" = "Không có ghi chép trong khoảng này";
+"Nothing in or out yet" = "Chưa có tiền vào hay ra";
+"Quick Add templates" = "Mẫu thêm nhanh";
+"Up to %lld, logged with one click in Quick Add and the widgets." = "Tối đa %lld, ghi bằng một cú nhấp trong Thêm nhanh và các tiện ích.";
+"Edit Template" = "Sửa mẫu";
+"Delete Template…" = "Xóa mẫu…";
+"Save as Quick Add Template" = "Lưu làm mẫu thêm nhanh";
+"New template" = "Mẫu mới";
+"Add Template" = "Thêm mẫu";
+"Add…" = "Thêm…";
