@@ -130,7 +130,7 @@ setup re-ran and added balances on top of synced ones). Group writes happen only
 | A group syncs before its categories | Hidden until they arrive. |
 | Backup from this version restored on 3.2 | Refused if it has groups (format 5), as today for newer formats. A backup with no groups stays format 4 and restores anywhere. |
 | Backup from 3.2 restored here | Restores with no groups. |
-| Android | Reads format 4 today. It learns format 5 and keeps groups through restore and backup, with no UI yet, before format 5 ships. |
+| Android | Reads format 5 for everything but the groups, which it has no place for yet, and still writes format 4. Moving iPhone to Android to iPhone loses the groups, never a category, transaction or budget. |
 
 Backup format 5 adds `groups`: each has id, name, colour, income, dateCreated, `memberRefs` and an optional `budget`
 (the group budget's own fields), written only when a group exists. Member refs use the backup's category refs and are remapped through the restore's category
