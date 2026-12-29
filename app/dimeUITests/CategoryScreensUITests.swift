@@ -72,7 +72,7 @@ final class CategoryScreensUITests: XCTestCase {
             tap("Close")
             Thread.sleep(forTimeInterval: 1)
         }
-        if tap("New") {
+        if tap("New"), tap("New Category") {
             still("new-category")
             tap("Close")
             Thread.sleep(forTimeInterval: 1)
@@ -115,6 +115,95 @@ final class CategoryScreensUITests: XCTestCase {
         still("plan")
         if tap("Food") {
             still("budget-food")
+        }
+    }
+
+    // MARK: - Groups
+
+    private func tapButton(_ label: String) -> Bool {
+        let button = app.buttons[label].firstMatch
+        guard button.waitForExistence(timeout: 4) else {
+            print("UITEST missing \(label)")
+            return false
+        }
+        button.tap()
+        return true
+    }
+
+    /// Making a group: New Group, tick, Group, name.
+    func testMakeGroup() {
+        launch(["-screenshotTab", "Settings", "-settingsPage", "categories"])
+        still("group-0-before")
+        guard tap("New") else { return }
+        still("group-1-new-menu")
+        guard tap("New Group") else { return }
+        still("group-2-picking")
+        tap("Food")
+        tap("Coffee")
+        still("group-3-ticked")
+        guard tapButton("Make Group") else { return }
+        still("group-4-name")
+        app.typeText("Eating out")
+        still("group-5-named")
+        if tapButton("Save") || tapButton("Create") || tapButton("Add") {
+            still("group-6-made")
+        }
+    }
+
+    /// Changing a group: its sheet, taking one out, adding, the row menus and Reorder.
+    func testChangeGroup() {
+        launch(["-screenshotTab", "Settings", "-settingsPage", "categories", "-demoGroups"])
+        still("groups-list")
+        if tap("Eating & drinking") {
+            still("groups-sheet")
+            if tapButton("Add Categories") {
+                still("groups-add")
+                _ = tapButton("Cancel")
+            } else {
+                tap("Close")
+            }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        if let row = element("Coffee") {
+            row.press(forDuration: 1)
+            still("groups-category-menu")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        if tap("Reorder") {
+            still("groups-reorder")
+        }
+    }
+
+    func testGroupsElsewhere() {
+        launch(["-screenshotAdd", "-demoGroups"])
+        if tap("Choose category") || tap("Category") {
+            still("groups-picker")
+            app.swipeUp()
+            still("groups-picker-large")
+        }
+        app.terminate()
+
+        launch(["-screenshotTab", "Log", "-demoGroups"])
+        if tap("Filter") {
+            still("groups-log-filter")
+        }
+        app.terminate()
+
+        launch(["-screenshotTab", "Insights", "-demoGroups"])
+        app.swipeUp()
+        still("groups-insights")
+        if tap("Eating & drinking") {
+            still("groups-insights-group")
+            app.swipeUp()
+            still("groups-insights-group-more")
+        }
+        app.terminate()
+
+        launch(["-screenshotTab", "Budget", "-demoGroups"])
+        still("groups-plan")
+        if tap("Eating & drinking") {
+            still("groups-budget")
         }
     }
 }

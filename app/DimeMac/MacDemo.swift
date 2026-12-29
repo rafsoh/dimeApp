@@ -206,6 +206,15 @@ enum MacDemo {
         _ = data.saveTransfer(from: .main, to: .account(studyLoan), amount: 14_200, currencyCode: "USD", date: older, note: "Study loan")
         _ = data.insertTransaction(note: "Opening balance", category: salary, income: true, amount: 21_800, currencyCode: "USD", date: older)
 
+        // `-demoGroups` puts Food, Groceries and Coffee in a group with its own budget, as on the iPhone.
+        if ProcessInfo.processInfo.arguments.contains("-demoGroups") {
+            let editor = CategoryGroupEditor(context: context)
+            if let made = try? editor.makeGroup(name: "Eating & drinking", colour: nil, categories: [food, groceries, coffee]) {
+                _ = editor.makeBudget(for: made.group, amount: 900, type: 3,
+                                      startDate: calendar.dateInterval(of: .month, for: now)?.start ?? now, accountScope: nil)
+            }
+        }
+
         data.save()
         data.refreshExchangeRates(force: true)
     }
