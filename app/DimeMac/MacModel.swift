@@ -103,6 +103,24 @@ final class MacModel: ObservableObject {
     /// The Log's selected transactions. One shows its details; several show a summary with bulk actions.
     @Published var logSelection = ListSelection<NSManagedObjectID>()
     var selection: Set<NSManagedObjectID> { logSelection.selected }
+    /// Key presses that came in faster than the run loop could publish them: each one builds on the last, so
+    /// a quick Down, Down, Shift-Down isn't read from a selection that's a press behind.
+    private var pendingLogSelection: ListSelection<NSManagedObjectID>?
+
+    /// Changes the selection from a key handler. SwiftUI runs those during a view update, where publishing is a
+    /// runtime warning, so the change is published on the next turn of the run loop.
+    func changeSelectionFromKey(_ change: (inout ListSelection<NSManagedObjectID>) -> Void) {
+        var selection = pendingLogSelection ?? logSelection
+        change(&selection)
+        let first = pendingLogSelection == nil
+        pendingLogSelection = selection
+        guard first else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let pending = pendingLogSelection else { return }
+            pendingLogSelection = nil
+            logSelection = pending
+        }
+    }
     @Published var selectedAccountKey: String = AccountChoice.main.key
     @Published var showsInspector = true
     @Published var showsSidebar = true

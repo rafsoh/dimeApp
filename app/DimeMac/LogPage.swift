@@ -266,7 +266,7 @@ private struct LogTable: View {
                 }
                 .onKeyPress(.escape) {
                     guard !model.selection.isEmpty else { return .ignored }
-                    afterKeyPress { model.select(nil) }
+                    model.changeSelectionFromKey { $0.select(nil) }
                     return .handled
                 }
                 .onDeleteCommand(perform: deleteSelection)
@@ -319,13 +319,12 @@ private struct LogTable: View {
         case .pageDown: move = .pageDown(screen)
         default: return .ignored
         }
-        var selection = model.logSelection
-        guard let id = selection.move(move, in: order, extend: press.modifiers.contains(.shift)) else { return .ignored }
-        afterKeyPress {
-            model.logSelection = selection
-            // Keeps the row it lands on in view, scrolling no more than it takes.
-            scroller.scrollTo(LogItem.ID.row(id))
-        }
+        guard !order.isEmpty else { return .ignored }
+        var landed: NSManagedObjectID?
+        let extend = press.modifiers.contains(.shift)
+        model.changeSelectionFromKey { landed = $0.move(move, in: order, extend: extend) }
+        // Keeps the row it lands on in view, scrolling no more than it takes.
+        if let landed { afterKeyPress { scroller.scrollTo(LogItem.ID.row(landed)) } }
         return .handled
     }
 
