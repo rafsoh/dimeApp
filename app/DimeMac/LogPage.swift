@@ -824,6 +824,24 @@ private struct OpenTransactionRow: View {
                 FieldEditor.settle { focus == .name }
             }
         }
+        // Picking from a menu takes the keyboard away from the fields. It comes back here, so Return still saves.
+        .onChange(of: form.draft.chosenCurrency) { _, code in
+            guard code != nil else { return }
+            focus = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                focus = .amount
+                FieldEditor.settle { focus == .amount }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard !(note.object is NSPanel) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                if focus == nil {
+                    focus = .name
+                    FieldEditor.settle { focus == .name }
+                }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("openTransaction")
         .clickProbe("logOpen")
