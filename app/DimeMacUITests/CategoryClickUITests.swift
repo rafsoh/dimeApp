@@ -89,7 +89,7 @@ final class CategoryClickUITests: XCTestCase {
         row("Food").click()
         typeName("Eating Out")
         screenshot("category-edit")
-        sheet.buttons["Save"].click()
+        app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(row("Eating Out").waitForExistence(timeout: 2))
 
         // Drag the first below the third.
@@ -118,7 +118,7 @@ final class CategoryClickUITests: XCTestCase {
 
         editor.buttons["editorCategory"].click()
         screenshot("editor-category-menu")
-        app.menuItems["New Category…"].click()
+        app.buttons["menu-New Category…"].click()
         XCTAssertTrue(app.textFields["categoryName"].waitForExistence(timeout: 2))
         let sheet = app.sheets.containing(.textField, identifier: "categoryName").firstMatch
         pickEmoji("tooth", in: sheet)
@@ -126,18 +126,17 @@ final class CategoryClickUITests: XCTestCase {
         screenshot("editor-new-category")
         app.buttons["Add"].firstMatch.click()
         XCTAssertTrue(app.textFields["categoryName"].waitForNonExistence(timeout: 2))
-        XCTAssertTrue(editor.staticTexts.matching(NSPredicate(format: "value CONTAINS 'Dentist' OR label CONTAINS 'Dentist'")).firstMatch.exists
-            || editor.buttons["editorCategory"].label.contains("Dentist"), "The new category isn't selected")
+        XCTAssertEqual(editor.buttons["editorCategory"].value as? String, "Dentist", "The new category isn't selected")
 
         editor.buttons["editorAccount"].click()
-        app.menuItems["New Account…"].click()
+        app.buttons["menu-New Account…"].click()
         XCTAssertTrue(app.buttons["Add Account"].waitForExistence(timeout: 2))
         app.textFields["Name, such as Savings or Card"].firstMatch.click()
         app.typeText("Holiday Card")
         app.buttons["Add Account"].click()
         XCTAssertTrue(app.buttons["Add Account"].waitForNonExistence(timeout: 2))
-        XCTAssertTrue(editor.buttons["editorAccount"].label.contains("Holiday Card"), "The new account isn't selected")
-        XCTAssertEqual(editor.textFields["0"].firstMatch.value as? String, "42.5", "The amount was lost")
+        XCTAssertEqual(editor.buttons["editorAccount"].value as? String, "Holiday Card", "The new account isn't selected")
+        XCTAssertEqual(editor.textFields["amount"].firstMatch.value as? String, "42.5", "The amount was lost")
         screenshot("editor-after")
         editor.buttons["Add Expense"].click()
         XCTAssertTrue(editor.waitForNonExistence(timeout: 3))

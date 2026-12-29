@@ -80,24 +80,14 @@ struct Bucket: Identifiable {
     var second: Double = 0
 }
 
-struct CategoryTotal: Identifiable {
-    let id: NSManagedObjectID?
-    let emoji: String
-    let colour: String
-    let name: String
-    let total: Double
-}
-
 @MainActor
 final class MacModel: ObservableObject {
     @Published var page: MacPage = .log
-    /// Plan's Budgets (0) or Goals & debts (1) tab, kept here so it survives page switches.
-    @Published var planTab = 0
     /// The Log and Insights account filter: nil is all accounts, otherwise an AccountChoice key.
     @Published var accountFilter: String?
     /// The Log's category filter, by category name; nil is every category.
     @Published var categoryFilter: String?
-    @Published var span: Span = .week
+    @Published var span: Span = .month
     @Published var offset = 0
     @Published var search = ""
     /// The Log's selected transactions. One shows its details; several show a summary with bulk actions.
@@ -121,10 +111,10 @@ final class MacModel: ObservableObject {
             logSelection = pending
         }
     }
-    @Published var selectedAccountKey: String = AccountChoice.main.key
+    /// The account open on Accounts; empty for none.
+    @Published var selectedAccountKey = ""
     /// What the person chose for the details panel and the sidebar. A narrow window hides them without changing
     /// these, so they come back when there's room again.
-    @Published var showsInspector = true
     @Published var showsSidebar = true
     /// In full screen the traffic lights go to the menu bar, so page headers don't leave room for them.
     @Published var isFullScreen = false
@@ -132,14 +122,11 @@ final class MacModel: ObservableObject {
     @Published var windowWidth: CGFloat = 1280
     /// Shown by hand while the window was too narrow for them, until it's wide again.
     @Published private var sidebarPinned = false
-    @Published private var inspectorPinned = false
 
     /// Below these widths the details panel, then the sidebar, step aside, so the Log keeps room to read.
-    static let inspectorFits: CGFloat = 1000
     static let sidebarFits: CGFloat = 800
 
     var sidebarVisible: Bool { showsSidebar && (windowWidth >= Self.sidebarFits || sidebarPinned) }
-    var inspectorVisible: Bool { showsInspector && (windowWidth >= Self.inspectorFits || inspectorPinned) }
 
     func toggleSidebar() {
         if sidebarVisible {
@@ -150,22 +137,14 @@ final class MacModel: ObservableObject {
         }
     }
 
-    func toggleInspector() {
-        if inspectorVisible {
-            if windowWidth < Self.inspectorFits { inspectorPinned = false } else { showsInspector = false }
-        } else {
-            showsInspector = true
-            inspectorPinned = windowWidth < Self.inspectorFits
-        }
-    }
-
     func windowResized(to width: CGFloat) {
         guard abs(width - windowWidth) >= 1 else { return }
         windowWidth = width
         if width >= Self.sidebarFits { sidebarPinned = false }
-        if width >= Self.inspectorFits { inspectorPinned = false }
     }
     @Published var editor: EditorRequest?
+    /// A transaction for the Log to open in place, from the menu bar or a right-click; the Log clears it.
+    @Published var openRequest: NSManagedObjectID?
     /// How many main windows are open, so File > New can open one first when there's none.
     var openMainWindows = 0
     /// Bumped whenever the store changes, so pages read fresh numbers.
@@ -184,7 +163,6 @@ final class MacModel: ObservableObject {
                 self.page = page
             } else if name == "goals" {
                 self.page = .plan
-                self.planTab = 1
             } else if name == "editor" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.editor = EditorRequest() }
             }
@@ -201,8 +179,10 @@ final class MacModel: ObservableObject {
                     let ids = picked.map { rows[$0].objectID }
                     select(ids.first)
                     logSelection.selected = Set(ids)
-                } else {
-                    selectFirstTransaction()
+                } else if let index = arguments.firstIndex(of: "-macOpen"), index + 1 < arguments.count, let row = Int(arguments[index + 1]) {
+                    // `-macOpen 1` opens the second row in place.
+                    let rows = transactions(in: interval()).oneLegPerTransfer()
+                    if rows.indices.contains(row) { openRequest = rows[row].objectID }
                 }
             }
         }
@@ -377,22 +357,6 @@ final class MacModel: ObservableObject {
         transactions.filter { counts($0) && $0.income }.reduce(0) { $0 + value($1) }
     }
 
-    func categoryTotals(_ transactions: [Transaction], income: Bool = false) -> [CategoryTotal] {
-        var totals: [NSManagedObjectID?: Double] = [:]
-        var samples: [NSManagedObjectID?: Transaction] = [:]
-        for transaction in transactions where counts(transaction) && transaction.income == income {
-            let key = transaction.category?.objectID
-            totals[key, default: 0] += value(transaction)
-            samples[key] = transaction
-        }
-        return totals.map { key, total in
-            let sample = samples[key]
-            return CategoryTotal(id: key, emoji: sample?.category?.wrappedEmoji ?? "❓", colour: sample?.wrappedColour ?? "#8E8E93",
-                                 name: sample?.category?.wrappedName ?? "Uncategorised", total: total)
-        }
-        .sorted { $0.total > $1.total }
-    }
-
     // MARK: Budgets
 
     /// A budget this period: what can be spent (its amount plus anything rolled over), what was spent, and what's left.
@@ -430,6 +394,31 @@ final class MacModel: ObservableObject {
         choice.currency(mainCurrency: mainCurrency)
     }
 
+    /// What an amount being entered is worth, as on the iPhone: "≈ $21.60" in the currency of the account it lands in
+    /// when that has its own, otherwise in the main currency. Nil when it's already in that currency.
+    func conversionPreview(_ amount: Double?, currencyCode: String, landingIn account: AccountChoice, on date: Date) -> String? {
+        let code = currencyCode.uppercased()
+        let landing = currency(of: account).uppercased()
+        let target = landing == code ? mainCurrency.uppercased() : landing
+        guard target != code else { return nil }
+        guard let converted = converter.converting(into: target).convert(amount ?? 0, from: code, on: date) else {
+            return String(localized: "No exchange rate yet")
+        }
+        return amount == nil ? nil : "≈ " + MoneyText.string(converted, currencyCode: target)
+    }
+
+    /// After saving something new: remembers its currency for next time, and gets its exchange rate.
+    func didUseCurrency(_ code: String, wasChosen: Bool, account: AccountChoice) {
+        if TransactionEditRules.recordsAsLastUsed(code, wasChosen: wasChosen, accountCurrency: currency(of: account), mainCurrency: mainCurrency) {
+            CurrencyPreferences.record(code, in: dimeDefaults)
+        }
+        refreshRatesIfForeign(code)
+    }
+
+    func refreshRatesIfForeign(_ code: String?) {
+        if !CurrencyPreferences.isSameCurrency(code, as: nil, mainCurrency: mainCurrency) { data.refreshExchangeRates() }
+    }
+
     /// Every account, goals and debts included, so a key from a goal or debt payment never falls back to Main.
     func choice(forKey key: String) -> AccountChoice {
         if let found = everydayChoices.first(where: { $0.key == key }) { return found }
@@ -449,11 +438,6 @@ final class MacModel: ObservableObject {
             return title
         }
         return transaction.displayTitle
-    }
-
-    /// Selects the newest transaction of the period, so the details panel has something to show.
-    func selectFirstTransaction() {
-        select(transactions(in: interval()).first?.objectID)
     }
 
     /// Selects just this one (or nothing), and moves the keyboard cursor and the Shift anchor to it.

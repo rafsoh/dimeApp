@@ -55,7 +55,7 @@ struct BudgetSheet: View {
         let _ = model.revision
         VStack(alignment: .leading, spacing: 0) {
             Text(request.editing == nil ? "New Budget" : "Edit Budget")
-                .font(.system(size: 15, weight: .semibold))
+                .dmText(.heading)
                 .padding(.bottom, 16)
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
@@ -72,7 +72,7 @@ struct BudgetSheet: View {
                 row("Rollover") {
                     HStack(spacing: 8) {
                         Text("Carry what’s left into the next \(periodNoun)")
-                            .font(.system(size: 13))
+                            .dmText(.body)
                             .foregroundStyle(DM.ink)
                             .lineLimit(1)
                         Spacer(minLength: 8)
@@ -83,7 +83,7 @@ struct BudgetSheet: View {
             }
 
             Text(problem ?? " ")
-                .font(.system(size: 12))
+                .dmText(.detail)
                 .foregroundStyle(DM.over)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
@@ -105,9 +105,7 @@ struct BudgetSheet: View {
                     .disabled(!canSave)
             }
         }
-        .padding(20)
-        .frame(width: 460)
-        .background(DM.background)
+        .dmSheet(width: 460)
         .onAppear(perform: load)
         .onChange(of: amountText) { _, text in
             draft.amount = AmountInput.parse(text) ?? 0
@@ -132,7 +130,7 @@ struct BudgetSheet: View {
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         GridRow {
-            Text(label).font(.system(size: 12)).foregroundStyle(DM.secondary)
+            Text(label).dmText(.detail).foregroundStyle(DM.secondary)
                 .frame(width: 64, alignment: .trailing)
                 .gridColumnAlignment(.trailing)
             content().frame(maxWidth: .infinity, alignment: .leading)
@@ -144,7 +142,7 @@ struct BudgetSheet: View {
         if editing is MainBudget {
             FieldBox { Text("All spending").foregroundStyle(DM.ink); Spacer() }
         } else {
-            MenuField(options: targetOptions, selection: $draft.target)
+            MenuField(options: targetOptions, selection: $draft.target, emojis: targetEmojis)
         }
     }
 
@@ -154,9 +152,15 @@ struct BudgetSheet: View {
         if draft.target == nil { options.append((nil, String(localized: "Choose…"))) }
         if request.editing == nil, data.overallBudget == nil { options.append((.overall, String(localized: "All spending"))) }
         for category in data.getAllCategories(income: false) where category.budget == nil || category == editedCategory {
-            options.append((.category(category.objectID), "\(category.wrappedEmoji)  \(category.wrappedName)"))
+            options.append((.category(category.objectID), category.wrappedName))
         }
         return options
+    }
+
+    private var targetEmojis: [BudgetDraft.Target?: String] {
+        var emojis: [BudgetDraft.Target?: String] = [:]
+        for category in data.getAllCategories(income: false) { emojis[.category(category.objectID)] = category.wrappedEmoji }
+        return emojis
     }
 
     @ViewBuilder private var startField: some View {

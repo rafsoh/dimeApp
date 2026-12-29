@@ -103,6 +103,10 @@ final class BudgetClickUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 2))
         XCTAssertTrue(row.isHittable)
         row.click()
+        let edit = app.buttons["editBudget"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 2), "The budget didn't open in place")
+        screenshot("plan-open")
+        edit.click()
         XCTAssertTrue(sheet.waitForExistence(timeout: 2))
         let height = sheet.frame.height
         screenshot("budget-edit-category")

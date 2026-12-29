@@ -14,7 +14,7 @@ final class SavingsClickUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-demoData", "empty", "-macDemo", "-macPage", "goals", "-macWindowSize", "700x640"]
+        app.launchArguments = ["-demoData", "empty", "-macDemo", "-macPage", "accounts", "-macWindowSize", "1280x800"]
         app.launch()
         app.activate()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
@@ -62,16 +62,25 @@ final class SavingsClickUITests: XCTestCase {
         add(attachment)
     }
 
-    private func openNew() {
-        let new = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New Goal'")).firstMatch
-        XCTAssertTrue(new.waitForExistence(timeout: 2))
-        XCTAssertTrue(new.isHittable)
-        new.click()
+    private func openNew(_ kind: String) {
+        app.buttons["newAccount"].firstMatch.click()
+        let item = app.buttons["menu-\(kind)"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 2))
+        item.click()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 2))
+    }
+
+    /// Opens the row in place, then its editor.
+    private func edit(_ card: XCUIElement) {
+        card.click()
+        let edit = app.buttons["editAccount"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 2), "Clicking the row didn't open it")
+        edit.click()
         XCTAssertTrue(sheet.waitForExistence(timeout: 2))
     }
 
     func testGoalFromStartToFinish() {
-        openNew()
+        openNew("Goal")
         XCTAssertFalse(sheet.buttons["Add Goal"].isEnabled)
         type("Test boat", into: "savingsName")
         type("1000", into: "savingsAmount")
@@ -85,19 +94,18 @@ final class SavingsClickUITests: XCTestCase {
         type("250", into: "moneyAmount")
         screenshot("goal-add-money")
         press("Add Money")
-        XCTAssertTrue(goal.label.contains("25%"), goal.label)
+        XCTAssertTrue(goal.label.contains("$250.00"), goal.label)
 
         menu("Take Out…", on: goal)
         type("50", into: "moneyAmount")
         press("Take Out")
-        XCTAssertTrue(goal.label.contains("20%"), goal.label)
+        XCTAssertTrue(goal.label.contains("$200.00"), goal.label)
 
-        goal.click()
-        XCTAssertTrue(sheet.waitForExistence(timeout: 2))
+        edit(goal)
         type("400", into: "savingsAmount")
         screenshot("goal-edit")
         press("Save")
-        XCTAssertTrue(goal.label.contains("50%"), goal.label)
+        XCTAssertTrue(goal.label.contains("of $400"), goal.label)
         screenshot("goals")
 
         menu("Delete…", on: goal)
@@ -107,8 +115,7 @@ final class SavingsClickUITests: XCTestCase {
     }
 
     func testDebtPaymentAndCharge() {
-        openNew()
-        sheet.descendants(matching: .any).matching(NSPredicate(format: "label == 'Debt'")).firstMatch.click()
+        openNew("Debt")
         type("Test loan", into: "savingsName")
         type("1000", into: "savingsAmount")
         screenshot("debt-new")
@@ -119,21 +126,20 @@ final class SavingsClickUITests: XCTestCase {
         menu("Record Payment…", on: debt)
         type("400", into: "moneyAmount")
         press("Record Payment")
-        XCTAssertTrue(debt.label.contains("40%"), debt.label)
+        XCTAssertTrue(debt.label.contains("$600.00"), debt.label)
 
         menu("Add Charge…", on: debt)
         type("100", into: "moneyAmount")
         press("Add Charge")
-        XCTAssertTrue(debt.label.contains("30%"), debt.label)
+        XCTAssertTrue(debt.label.contains("$700.00"), debt.label)
 
         // Renaming leaves what's owed alone.
-        debt.click()
-        XCTAssertTrue(sheet.waitForExistence(timeout: 2))
+        edit(debt)
         type("Test card", into: "savingsName")
         press("Save")
         let renamed = card("Test card")
         XCTAssertTrue(renamed.waitForExistence(timeout: 2))
-        XCTAssertTrue(renamed.label.contains("30%"), renamed.label)
+        XCTAssertTrue(renamed.label.contains("$700.00"), renamed.label)
 
         menu("Delete…", on: renamed)
         press("Delete Debt")

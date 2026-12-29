@@ -1,0 +1,94 @@
+//
+//  InsightsFiguresTests.swift
+//  dimeTests
+//
+//  The Mac's Insights numbers: columns, comparisons with the same days before, and averages for new users.
+//
+
+import XCTest
+
+final class InsightsFiguresTests: XCTestCase {
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Singapore")!
+        return calendar
+    }()
+
+    private func date(_ month: Int, _ day: Int, _ hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+    }
+
+    private func entry(_ month: Int, _ day: Int, _ amount: Double, _ category: String = "food", income: Bool = false, hour: Int = 12) -> InsightsEntry {
+        InsightsEntry(date: date(month, day, hour), amount: amount, isIncome: income, category: category, index: 0)
+    }
+
+    private func figures(_ entries: [InsightsEntry], last month: Int, count: Int = 7, now: Date) -> InsightsFigures {
+        let periods = (0 ..< count).reversed().map { calendar.dateInterval(of: .month, for: date(month - $0, 1))! }
+        return InsightsFigures(entries: entries, periods: periods, unit: .day, firstEntry: entries.map(\.date).min(), now: now, calendar: calendar)
+    }
+
+    func testColumnsAddUpToTheTotals() {
+        let result = figures([entry(12, 1, 10), entry(12, 1, 5, hour: 0), entry(12, 29, 7), entry(12, 1, 100, "pay", income: true)],
+                             last: 12, now: date(12, 29, 18))
+        XCTAssertEqual(result.columns.count, 31)
+        XCTAssertEqual(result.columns[0].spent, 15)
+        XCTAssertEqual(result.columns[0].income, 100)
+        XCTAssertEqual(result.columns.reduce(0) { $0 + $1.spent }, result.spent)
+        XCTAssertEqual(result.net, 78)
+        XCTAssertEqual(result.columns.filter(\.isFuture).count, 2)
+        XCTAssertEqual(result.columns.first(where: \.isCurrent)?.id, 28)
+    }
+
+    func testAnUnfinishedMonthComparesWithTheSameDaysBefore() {
+        let result = figures([entry(11, 5, 40), entry(11, 20, 60), entry(12, 5, 30)], last: 12, now: date(12, 10))
+        XCTAssertEqual(result.previousSpent, 40)
+        XCTAssertEqual(result.spending.first?.previous, 40)
+        XCTAssertEqual(result.spending.first?.change, -10)
+    }
+
+    func testAFinishedMonthComparesWithAllOfTheOneBefore() {
+        let result = figures([entry(10, 5, 40), entry(10, 31, 60), entry(11, 5, 30)], last: 11, now: date(12, 10))
+        XCTAssertEqual(result.previousSpent, 100)
+        XCTAssertFalse(result.isInProgress)
+    }
+
+    /// 31 March compares with all of February, not with 3 March.
+    func testALongMonthNeverComparesPastTheEndOfAShortOne() {
+        let result = figures([entry(2, 28, 40), entry(3, 1, 9), entry(3, 31, 1)], last: 3, count: 2, now: date(3, 31, 18))
+        XCTAssertEqual(result.previousSpent, 40)
+        XCTAssertEqual(result.comparison.end, calendar.dateInterval(of: .month, for: date(2, 1))!.end)
+    }
+
+    func testAveragesSkipMonthsBeforeTheFirstEntry() {
+        let result = figures([entry(10, 5, 40), entry(11, 5, 60), entry(12, 5, 30)], last: 12, now: date(12, 10))
+        XCTAssertEqual(result.spending.first?.average, 50)
+        XCTAssertEqual(result.history.map(\.spent), [30, 60, 40])
+    }
+
+    func testAFirstMonthHasNothingToCompareWith() {
+        let result = figures([entry(12, 5, 30)], last: 12, now: date(12, 10))
+        XCTAssertNil(result.previousSpent)
+        XCTAssertNil(result.spending.first?.average)
+        XCTAssertEqual(result.history.count, 1)
+        // From the 5th to the 10th, not from the 1st.
+        XCTAssertEqual(result.average(.spent), 5)
+    }
+
+    func testAnEmptyPeriod() {
+        let result = figures([], last: 12, now: date(12, 10))
+        XCTAssertEqual(result.spent, 0)
+        XCTAssertTrue(result.spending.isEmpty)
+        XCTAssertEqual(result.columns.count, 31)
+    }
+
+    func testChartTicksAreRoundAndCoverTheLargestValue() {
+        XCTAssertEqual(ChartScale.ticks(upTo: 268.4), [100, 200, 300])
+        XCTAssertEqual(ChartScale.ticks(upTo: 300), [100, 200, 300])
+        XCTAssertEqual(ChartScale.ticks(upTo: 0), [1])
+        for value in [0.03, 7, 41, 999, 1_234_567] {
+            let ticks = ChartScale.ticks(upTo: value)
+            XCTAssertLessThanOrEqual(ticks.count, 3)
+            XCTAssertGreaterThanOrEqual(ticks.last!, value * 0.999)
+        }
+    }
+}

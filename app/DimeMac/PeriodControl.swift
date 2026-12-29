@@ -9,52 +9,80 @@
 
 import SwiftUI
 
-struct PeriodControl: View {
+/// The period as the page's title. It can be any width: nothing that's clicked repeatedly sits beside it.
+struct PeriodTitle: View {
+    var style: DMText = .title
     @EnvironmentObject private var model: MacModel
     @State private var showsPanel = false
     @State private var isHovering = false
 
     var body: some View {
-        let interval = model.interval()
-        HStack(spacing: 2) {
+        let label = model.periodLabel(model.interval())
+        Button { showsPanel.toggle() } label: {
+            HStack(spacing: 6) {
+                Text(label).dmText(style, style == .title ? nil : .medium).foregroundStyle(DM.ink).lineLimit(1).fixedSize()
+                DimeIcon("chevron.down", size: 12).foregroundStyle(isHovering || showsPanel ? DM.ink : DM.tertiary)
+            }
+            .frame(height: DM.controlHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovering = $0 }
+        .animation(DMMotion.hover, value: isHovering)
+        .help(String(localized: "Choose a week, month or year"))
+        .accessibilityLabel(Text(label))
+        .accessibilityHint(Text("Choose a week, month or year"))
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("periodButton")
+        .floatingPanel(isPresented: $showsPanel) {
+            PeriodPanel { showsPanel = false }.environmentObject(model)
+        }
+    }
+}
+
+/// ‹ Today ›, a fixed width in a fixed place, so stepping through months never moves the arrow under the pointer.
+struct PeriodSteps: View {
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovering = false
+
+    var body: some View {
+        let isCurrent = model.offset >= 0
+        HStack(spacing: 0) {
             IconButton(symbol: "chevron.left", help: String(localized: "Previous Period (⌘[)")) { model.offset -= 1 }
                 .accessibilityIdentifier("previousPeriod")
-            Button { showsPanel.toggle() } label: {
-                HStack(spacing: 5) {
-                    // As wide as the widest week, month or year label, in this language, so switching periods or
-                    // clicking through months never moves the arrows or anything else in the bar.
-                    ZStack(alignment: .center) {
-                        ForEach(model.periodLabelSamples, id: \.self) { sample in
-                            Text(sample).hidden()
-                        }
-                        Text(model.periodLabel(interval))
-                    }
-                    .font(.system(size: 13, weight: .medium))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .fixedSize()
-                    .accessibilityIdentifier("periodLabel")
-                    DimeIcon("chevron.down", size: 10).foregroundStyle(DM.secondary)
-                }
-                .padding(.horizontal, 8)
-                .frame(height: 28)
-                .background((isHovering || showsPanel) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .contentShape(Rectangle())
+            Button { model.offset = 0 } label: {
+                Text("Today").dmText(.body, .medium).lineLimit(1).fixedSize()
+                    .foregroundStyle(DM.ink)
+                    .padding(.horizontal, 8)
+                    .frame(height: DM.controlHeight)
+                    .background(isHovering ? DM.fill : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .focusable(false)
             .onHover { isHovering = $0 }
-            .help(String(localized: "Choose a week, month or year"))
-            .accessibilityLabel(Text(model.periodLabel(interval)))
-            .accessibilityHint(Text("Choose a week, month or year"))
-            .accessibilityIdentifier("periodButton")
-            .popover(isPresented: $showsPanel, arrowEdge: .bottom) {
-                PeriodPanel { showsPanel = false }
-                    .environmentObject(model)
-            }
+            .help(String(localized: "Go to Now (⌘0)"))
+            .accessibilityIdentifier("currentPeriod")
             IconButton(symbol: "chevron.right", help: String(localized: "Next Period (⌘])")) { model.offset += 1 }
                 .accessibilityIdentifier("nextPeriod")
-                .disabled(model.offset >= 0)
-                .opacity(model.offset >= 0 ? 0.35 : 1)
+                .disabled(isCurrent)
+        }
+    }
+}
+
+/// Both together, for a page that hasn’t moved the period into its title.
+struct PeriodControl: View {
+    @EnvironmentObject private var model: MacModel
+
+    var body: some View {
+        HStack(spacing: 8) {
+            // As wide as the widest label in this language, so the controls after it stay put.
+            ZStack(alignment: .trailing) {
+                ForEach(model.periodLabelSamples, id: \.self) { Text($0).dmText(.body, .medium).fixedSize().padding(.trailing, 18).hidden() }
+                PeriodTitle(style: .body)
+            }
+            PeriodSteps()
         }
         .fixedSize()
     }
@@ -81,7 +109,7 @@ private struct PeriodPanel: View {
         }
         .padding(12)
         .frame(width: 272)
-        .background(DM.background)
+        .background(DMFloating.surface)
         .onAppear {
             span = model.span
             year = model.calendar.component(.year, from: model.interval().start)
@@ -121,11 +149,10 @@ private struct PeriodPanel: View {
             HStack {
                 IconButton(symbol: "chevron.left", help: String(localized: "Previous Year")) { year -= 1 }
                 Spacer()
-                Text(verbatim: String(year)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                Text(verbatim: String(year)).dmText(.body, .semibold).monospacedDigit()
                 Spacer()
                 IconButton(symbol: "chevron.right", help: String(localized: "Next Year")) { year += 1 }
                     .disabled(year >= thisYear)
-                    .opacity(year >= thisYear ? 0.35 : 1)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 4) {
                 ForEach(1 ... 12, id: \.self) { month in
@@ -174,13 +201,13 @@ private struct PanelRow: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(verbatim: title).font(.system(size: 13)).monospacedDigit()
+                Text(verbatim: title).dmText(.body).monospacedDigit()
                 Spacer()
                 DimeIcon("checkmark", size: 11).foregroundStyle(DM.ink).opacity(isOn ? 1 : 0)
             }
             .padding(.horizontal, 8)
             .frame(height: 28)
-            .background(isOn ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(isOn ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -204,7 +231,7 @@ private struct PanelCell: View {
                 .foregroundStyle(isOn ? DM.inkReversed : DM.ink)
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
-                .background(isOn ? DM.ink : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(isOn ? DM.ink : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

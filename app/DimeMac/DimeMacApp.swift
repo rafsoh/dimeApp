@@ -19,6 +19,11 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             let mainWindow = NSApp.windows.first { $0.canBecomeMain && !($0 is NSPanel) }
             mainWindow?.deminiaturize(nil)
+            if MacDemo.isStoreShots, let window = mainWindow {
+                // The App Store screenshots: the default size, whatever size the window was saved at.
+                window.setContentSize(NSSize(width: 1280, height: 800))
+                window.center()
+            }
             mainWindow?.makeKeyAndOrderFront(nil)
             mainWindow?.orderFrontRegardless()
             NSApp.activate(ignoringOtherApps: true)
@@ -85,6 +90,7 @@ struct DimeMacApp: App {
                 .environmentObject(model)
                 .frame(minWidth: 700, minHeight: 540)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
                 .focusEffectDisabled()
                 .onAppear { applyAppearance(); model.openMainWindows += 1 }
                 .onDisappear { model.openMainWindows -= 1 }
@@ -119,6 +125,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -130,6 +137,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
                 .focusEffectDisabled()
                 .onAppear { applyAppearance() }
         } label: {
@@ -175,7 +183,7 @@ private struct NewItemCommands: View {
     }
 }
 
-/// The View menu: the four pages, the sidebar and details, and the period, so every one has a shortcut that works
+/// The View menu: the four pages, the sidebar, and the period, so every one has a shortcut that works
 /// with the sidebar hidden too.
 private struct ViewCommands: View {
     @EnvironmentObject private var model: MacModel
@@ -186,12 +194,9 @@ private struct ViewCommands: View {
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
-            withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
+            withAnimation(DMMotion.open) { model.toggleSidebar() }
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
-        Button(model.inspectorVisible ? "Hide Details" : "Show Details") { model.toggleInspector() }
-            .keyboardShortcut("i", modifiers: [.command, .option])
-            .disabled(model.page != .log)
         Divider()
         // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
         let hasPeriod = model.page == .log || model.page == .insights
