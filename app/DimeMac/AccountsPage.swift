@@ -39,6 +39,7 @@ struct AccountsPage: View {
                     }
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .fixedSize()
                 .background(MenuAnchor(view: $newAnchor))
                 .accessibilityHint(Text("Opens a menu"))
                 .accessibilityIdentifier("newAccount")
