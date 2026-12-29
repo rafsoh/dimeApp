@@ -365,21 +365,29 @@
 "Back Up Now" = "Створити копію";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Остання копія не вдалася: на пристрої закінчилося місце. Звільніть простір і натисніть «Створити копію».";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime щодня створює копію на цьому пристрої й зберігає останні 14. Відновлення додає лише те, чого бракує, і не видаляє й не змінює наявне. Копії зникають, якщо видалити Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime щодня створює копію на цьому пристрої й зберігає останні 14. Відновлення додає те, чого бракує, і його не можна скасувати. Копії зникають, якщо видалити Dime.";
 "No backups yet" = "Копій ще немає";
 "Restore" = "Відновити";
 "Restore this backup?" = "Відновити цю копію?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Усе, чого бракує в Dime, буде додано з копії від %@. Нічого з наявного не буде видалено чи змінено.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Усе, чого бракує в Dime, буде додано з копії від %@. Сюди входять і записи, які ви видалили відтоді. Записи в %@ повернуться на рахунок, на якому були тоді. Це станеться на всіх пристроях, і скасувати це не можна.";
 "Nothing was missing" = "Нічого не бракувало";
 "Restore complete" = "Відновлення завершено";
 "Everything in this backup is already in Dime." = "Усе з цієї копії вже є в Dime.";
 "Items added back: %lld." = "Додано назад: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Цей пристрій не завершив синхронізацію, коли синхронізацію з iCloud вимкнули, тож якщо ви знову її ввімкнете, ці записи можуть з’явитися двічі.";
+"The %@ that was already in it is no longer counted." = "%@, які вже були в ньому, більше не враховуються.";
+"The %@ already owed on it is no longer counted." = "%@, які вже були винні за ним, більше не враховуються.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Повторювані записи, строк яких уже настав, повернулися без повтору, щоб не записалося нічого зайвого. Знову ввімкніть повтор для тих, що ще потрібні.";
 "Waiting for iCloud" = "Очікуємо iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Відновити можна, коли iCloud завершить синхронізацію, щоб нічого не додалося двічі.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "Синхронізація з iCloud ще не завершилася, тож записи, які ще в дорозі, можуть з’явитися двічі.";
 "Something went wrong" = "Щось пішло не так";
 "Dime couldn't finish. Please try again." = "Dime не вдалося завершити. Спробуйте ще раз.";
 "OK" = "OK";
 "Some of your data may be missing" = "Частини даних може бракувати";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Копія від %@: транзакцій — %lld. Зараз на пристрої — %lld. Відновити те, чого бракує? Нічого з наявного не буде видалено чи змінено.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Копія від %@: транзакцій — %lld. Зараз на пристрої — %lld. Відновити те, чого бракує? Сюди входять і записи, які ви видалили відтоді. Записи в %@ повернуться на рахунок, на якому були тоді. Це станеться на всіх пристроях, і скасувати це не можна.";
 "Not Now" = "Не зараз";
 
 /* Multiple currencies */
@@ -1036,6 +1044,7 @@
 "Make an Account a Debt" = "Зробити рахунок боргом";
 "Make an Account a Goal" = "Зробити рахунок ціллю";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Внесені гроші повернуться туди, звідки прийшли, а витрати з неї перейдуть на %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Внесені гроші повернуться туди, звідки прийшли, а витрати з неї перейдуть на %@. %@, які вже були в ньому, більше не враховуються.";
 "Monthly payment" = "Щомісячний платіж";
 "New Debt" = "Новий борг";
 "New Goal" = "Нова ціль";
@@ -1167,6 +1176,7 @@
 "%@ saved" = "Заощаджено %@";
 "%@ borrowed" = "Позичено %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Обидва записи кожного переказу та пов’язані відсотки буде видалено. Інші витрати перейдуть на рахунок %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Обидва записи кожного переказу та пов’язані відсотки буде видалено. Інші витрати перейдуть на рахунок %@. %@, які вже були винні за ним, більше не враховуються.";
 "Goals & Debts" = "Цілі & Борги";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Заощаджуйте на щось або погашайте борг просто на вкладці «План». Гроші надходять переказом, тож ніколи не рахуються як витрати.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ціль заповнюється, доки її не досягнуто, а борг зменшується, доки його не погашено.";

@@ -364,21 +364,29 @@
 "Back Up Now" = "Mentés most";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Az utolsó mentés nem sikerült, mert megtelt a tárhely. Szabadíts fel helyet, majd koppints a Mentés most gombra.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "A Dime naponta egyszer menti az adataidat ezen az eszközön, és a legutóbbi 14 mentést tartja meg. A visszaállítás pótolja, ami hiányzik, és soha nem törli vagy módosítja, ami most megvan. A mentések törlődnek, ha törlöd a Dime-ot.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "A Dime naponta egyszer menti az adataidat ezen az eszközön, és a legutóbbi 14 mentést tartja meg. A visszaállítás pótolja, ami hiányzik, és nem vonható vissza. A mentések törlődnek, ha törlöd a Dime-ot.";
 "No backups yet" = "Még nincs mentés";
 "Restore" = "Visszaállítás";
 "Restore this backup?" = "Visszaállítod ezt a mentést?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Ami hiányzik a Dime-ból, az visszakerül a(z) %@ időpontú mentésből. Ami most megvan, az nem törlődik és nem változik.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Ami hiányzik a Dime-ból, az visszakerül a(z) %@ időpontú mentésből. Ebbe az azóta törölt bejegyzések is beletartoznak. A(z) %@ bejegyzései visszakerülnek abba a számlába, amelyben akkor voltak. Ez minden eszközön megtörténik, és nem vonható vissza.";
 "Nothing was missing" = "Nem hiányzott semmi";
 "Restore complete" = "A visszaállítás kész";
 "Everything in this backup is already in Dime." = "Minden, ami ebben a mentésben van, már a Dime-ban is megvan.";
 "Items added back: %lld." = "Visszaállított tételek: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Ez az eszköz még nem fejezte be a szinkronizálást, amikor az iCloud-szinkronizálás ki lett kapcsolva, így ha újra bekapcsolod, ezek a bejegyzések kétszer is megjelenhetnek.";
+"The %@ that was already in it is no longer counted." = "A benne már meglévő %@ többé nem számít bele.";
+"The %@ already owed on it is no longer counted." = "A rajta már fennálló %@ tartozás többé nem számít bele.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "A már esedékes ismétlődő bejegyzések ismétlés nélkül kerültek vissza, így semmi sem kerül be kétszer. Kapcsold vissza az ismétlést azoknál, amelyekre még szükséged van.";
 "Waiting for iCloud" = "Várakozás az iCloudra";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Akkor állíthatod vissza, ha az iCloud befejezte a szinkront, hogy semmi se kerüljön be kétszer.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "Az iCloud még nem fejezte be a szinkronizálást, így a még úton lévő bejegyzések kétszer is megjelenhetnek.";
 "Something went wrong" = "Valami hiba történt";
 "Dime couldn't finish. Please try again." = "A Dime nem tudta befejezni. Próbáld újra.";
 "OK" = "OK";
 "Some of your data may be missing" = "Lehet, hogy hiányzik néhány adatod";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "A(z) %@ mentése: %lld tranzakció. Ezen az eszközön most: %lld. Visszaállítod, ami hiányzik? Ami most megvan, az nem törlődik és nem változik.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "A(z) %@ mentése: %lld tranzakció. Ezen az eszközön most: %lld. Visszaállítod, ami hiányzik? Ebbe az azóta törölt bejegyzések is beletartoznak. A(z) %@ bejegyzései visszakerülnek abba a számlába, amelyben akkor voltak. Ez minden eszközön megtörténik, és nem vonható vissza.";
 "Not Now" = "Most nem";
 
 /* Multiple currencies */
@@ -1035,6 +1043,7 @@
 "Make an Account a Debt" = "Számla átalakítása tartozássá";
 "Make an Account a Goal" = "Számla átalakítása céllá";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "A befizetett pénz visszamegy oda, ahonnan jött, a belőle költött összegek pedig ide kerülnek: %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "A befizetett pénz visszamegy oda, ahonnan jött, a belőle költött összegek pedig ide kerülnek: %@. A benne már meglévő %@ többé nem számít bele.";
 "Monthly payment" = "Havi törlesztő";
 "New Debt" = "Új tartozás";
 "New Goal" = "Új cél";
@@ -1166,6 +1175,7 @@
 "%@ saved" = "Megtakarítva: %@";
 "%@ borrowed" = "Felvett kölcsön: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Minden átvezetés mindkét tétele és a kapcsolódó kamat törlődik. A többi kiadás erre a számlára kerül: %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Minden átvezetés mindkét tétele és a kapcsolódó kamat törlődik. A többi kiadás erre a számlára kerül: %@. A rajta már fennálló %@ tartozás többé nem számít bele.";
 "Goals & Debts" = "Célok & Tartozások";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Takarékoskodj valamire, vagy törlessz egy tartozást, közvetlenül a Terv lapon. A pénz átvezetéssel kerül oda, így sosem számít kiadásnak.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "A cél addig telik, amíg el nem éred, a tartozás pedig addig csökken, amíg ki nem fizeted.";

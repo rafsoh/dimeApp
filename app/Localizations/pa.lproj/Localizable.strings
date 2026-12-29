@@ -364,21 +364,29 @@
 "Backups" = "ਬੈਕਅੱਪ";
 "Back Up Now" = "ਹੁਣੇ ਬੈਕਅੱਪ ਲਓ";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਤੁਹਾਡੇ ਡਾਟੇ ਦਾ ਬੈਕਅੱਪ ਲੈਂਦਾ ਹੈ ਅਤੇ ਆਖਰੀ 14 ਬੈਕਅੱਪ ਰੱਖਦਾ ਹੈ। ਰੀਸਟੋਰ ਕਰਨ ਨਾਲ ਜੋ ਗੁੰਮ ਹੈ ਉਹ ਵਾਪਸ ਜੁੜ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡਾ ਮੌਜੂਦਾ ਡਾਟਾ ਕਦੇ ਹਟਾਇਆ ਜਾਂ ਬਦਲਿਆ ਨਹੀਂ ਜਾਂਦਾ। Dime ਮਿਟਾਉਣ 'ਤੇ ਬੈਕਅੱਪ ਵੀ ਮਿਟ ਜਾਂਦੇ ਹਨ।";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਤੁਹਾਡੇ ਡਾਟੇ ਦਾ ਬੈਕਅੱਪ ਲੈਂਦਾ ਹੈ ਅਤੇ ਆਖਰੀ 14 ਬੈਕਅੱਪ ਰੱਖਦਾ ਹੈ। ਰੀਸਟੋਰ ਕਰਨ ਨਾਲ ਜੋ ਗੁੰਮ ਹੈ ਉਹ ਵਾਪਸ ਜੁੜ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਇਸਨੂੰ ਵਾਪਸ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ। Dime ਮਿਟਾਉਣ 'ਤੇ ਬੈਕਅੱਪ ਵੀ ਮਿਟ ਜਾਂਦੇ ਹਨ।";
 "No backups yet" = "ਹਾਲੇ ਕੋਈ ਬੈਕਅੱਪ ਨਹੀਂ";
 "Restore" = "ਰੀਸਟੋਰ ਕਰੋ";
 "Restore this backup?" = "ਇਹ ਬੈਕਅੱਪ ਰੀਸਟੋਰ ਕਰਨਾ ਹੈ?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime ਵਿੱਚ ਜੋ ਗੁੰਮ ਹੈ, ਉਹ %@ ਦੇ ਬੈਕਅੱਪ ਤੋਂ ਵਾਪਸ ਜੋੜਿਆ ਜਾਵੇਗਾ। ਤੁਹਾਡਾ ਮੌਜੂਦਾ ਕੁਝ ਵੀ ਨਾ ਹਟੇਗਾ, ਨਾ ਬਦਲੇਗਾ।";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime ਵਿੱਚ ਜੋ ਗੁੰਮ ਹੈ, ਉਹ %@ ਦੇ ਬੈਕਅੱਪ ਤੋਂ ਵਾਪਸ ਜੋੜਿਆ ਜਾਵੇਗਾ। ਇਸ ਵਿੱਚ ਉਦੋਂ ਤੋਂ ਤੁਹਾਡੀਆਂ ਮਿਟਾਈਆਂ ਐਂਟਰੀਆਂ ਵੀ ਸ਼ਾਮਲ ਹਨ। %@ ਵਿਚਲੀਆਂ ਐਂਟਰੀਆਂ ਉਸ ਖਾਤੇ ਵਿੱਚ ਵਾਪਸ ਜਾਣਗੀਆਂ ਜਿਸ ਵਿੱਚ ਉਹ ਉਦੋਂ ਸਨ। ਇਹ ਹਰ ਡਿਵਾਈਸ 'ਤੇ ਹੋਵੇਗਾ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ।";
 "Nothing was missing" = "ਕੁਝ ਵੀ ਗੁੰਮ ਨਹੀਂ ਸੀ";
 "Restore complete" = "ਰੀਸਟੋਰ ਪੂਰਾ ਹੋਇਆ";
 "Everything in this backup is already in Dime." = "ਇਸ ਬੈਕਅੱਪ ਦਾ ਸਭ ਕੁਝ ਪਹਿਲਾਂ ਹੀ Dime ਵਿੱਚ ਹੈ।";
 "Items added back: %lld." = "ਵਾਪਸ ਜੋੜੀਆਂ ਆਈਟਮਾਂ: %lld।";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud ਸਿੰਕ ਬੰਦ ਕਰਨ ਵੇਲੇ ਇਸ ਡਿਵਾਈਸ ਦਾ ਸਿੰਕ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ ਸੀ, ਇਸ ਲਈ ਇਸਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰਨ 'ਤੇ ਇਹ ਐਂਟਰੀਆਂ ਦੋ ਵਾਰ ਦਿਖ ਸਕਦੀਆਂ ਹਨ।";
+"The %@ that was already in it is no longer counted." = "ਇਸ ਵਿੱਚ ਪਹਿਲਾਂ ਤੋਂ ਮੌਜੂਦ %@ ਹੁਣ ਗਿਣੇ ਨਹੀਂ ਜਾਣਗੇ।";
+"The %@ already owed on it is no longer counted." = "ਇਸ 'ਤੇ ਪਹਿਲਾਂ ਤੋਂ ਬਕਾਇਆ %@ ਹੁਣ ਗਿਣੇ ਨਹੀਂ ਜਾਣਗੇ।";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ਜਿਨ੍ਹਾਂ ਦੁਹਰਾਉਣ ਵਾਲੀਆਂ ਐਂਟਰੀਆਂ ਦਾ ਸਮਾਂ ਹੋ ਚੁੱਕਾ ਸੀ, ਉਹ ਦੁਹਰਾਅ ਤੋਂ ਬਿਨਾਂ ਵਾਪਸ ਆਈਆਂ ਹਨ, ਇਸ ਲਈ ਕੁਝ ਵੀ ਵਾਧੂ ਦਰਜ ਨਹੀਂ ਹੋਵੇਗਾ। ਜੋ ਤੁਸੀਂ ਅਜੇ ਵੀ ਚਾਹੁੰਦੇ ਹੋ ਉਨ੍ਹਾਂ ਲਈ ਦੁਹਰਾਅ ਮੁੜ ਚਾਲੂ ਕਰੋ।";
 "Waiting for iCloud" = "iCloud ਦੀ ਉਡੀਕ";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud ਦਾ ਸਿੰਕ ਪੂਰਾ ਹੋਣ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਰੀਸਟੋਰ ਕਰ ਸਕਦੇ ਹੋ, ਤਾਂ ਜੋ ਕੁਝ ਵੀ ਦੋ ਵਾਰ ਨਾ ਜੁੜੇ।";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud ਸਿੰਕ ਅਜੇ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ, ਇਸ ਲਈ ਜੋ ਐਂਟਰੀਆਂ ਅਜੇ ਆ ਰਹੀਆਂ ਹਨ ਉਹ ਦੋ ਵਾਰ ਦਿਖ ਸਕਦੀਆਂ ਹਨ।";
 "Something went wrong" = "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ";
 "Dime couldn't finish. Please try again." = "Dime ਪੂਰਾ ਨਹੀਂ ਕਰ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।";
 "OK" = "ਠੀਕ ਹੈ";
 "Some of your data may be missing" = "ਤੁਹਾਡਾ ਕੁਝ ਡਾਟਾ ਗੁੰਮ ਹੋ ਸਕਦਾ ਹੈ";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ ਦਾ ਬੈਕਅੱਪ: %lld ਲੈਣ-ਦੇਣ। ਹੁਣ ਇਸ ਡਿਵਾਈਸ 'ਤੇ: %lld। ਜੋ ਗੁੰਮ ਹੈ ਉਸਨੂੰ ਰੀਸਟੋਰ ਕਰਨਾ ਹੈ? ਤੁਹਾਡਾ ਮੌਜੂਦਾ ਕੁਝ ਵੀ ਨਾ ਹਟੇਗਾ, ਨਾ ਬਦਲੇਗਾ।";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ ਦਾ ਬੈਕਅੱਪ: %lld ਲੈਣ-ਦੇਣ। ਹੁਣ ਇਸ ਡਿਵਾਈਸ 'ਤੇ: %lld। ਜੋ ਗੁੰਮ ਹੈ ਉਸਨੂੰ ਰੀਸਟੋਰ ਕਰਨਾ ਹੈ? ਇਸ ਵਿੱਚ ਉਦੋਂ ਤੋਂ ਤੁਹਾਡੀਆਂ ਮਿਟਾਈਆਂ ਐਂਟਰੀਆਂ ਵੀ ਸ਼ਾਮਲ ਹਨ। %@ ਵਿਚਲੀਆਂ ਐਂਟਰੀਆਂ ਉਸ ਖਾਤੇ ਵਿੱਚ ਵਾਪਸ ਜਾਣਗੀਆਂ ਜਿਸ ਵਿੱਚ ਉਹ ਉਦੋਂ ਸਨ। ਇਹ ਹਰ ਡਿਵਾਈਸ 'ਤੇ ਹੋਵੇਗਾ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ।";
 "Not Now" = "ਹੁਣੇ ਨਹੀਂ";
 
 /* Multiple currencies */
@@ -1033,6 +1041,7 @@
 "Make an Account a Debt" = "ਖਾਤੇ ਨੂੰ ਕਰਜ਼ਾ ਬਣਾਓ";
 "Make an Account a Goal" = "ਖਾਤੇ ਨੂੰ ਟੀਚਾ ਬਣਾਓ";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "ਪਾਏ ਪੈਸੇ ਜਿੱਥੋਂ ਆਏ ਸਨ ਉੱਥੇ ਵਾਪਸ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਇਸ ਵਿੱਚੋਂ ਖਰਚਾ %@ ਵਿੱਚ ਜਾਂਦਾ ਹੈ।";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "ਪਾਏ ਪੈਸੇ ਜਿੱਥੋਂ ਆਏ ਸਨ ਉੱਥੇ ਵਾਪਸ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਇਸ ਵਿੱਚੋਂ ਖਰਚਾ %@ ਵਿੱਚ ਜਾਂਦਾ ਹੈ। ਇਸ ਵਿੱਚ ਪਹਿਲਾਂ ਤੋਂ ਮੌਜੂਦ %@ ਹੁਣ ਗਿਣੇ ਨਹੀਂ ਜਾਣਗੇ।";
 "Monthly payment" = "ਮਹੀਨਾਵਾਰ ਭੁਗਤਾਨ";
 "New Debt" = "ਨਵਾਂ ਕਰਜ਼ਾ";
 "New Goal" = "ਨਵਾਂ ਟੀਚਾ";
@@ -1164,6 +1173,7 @@
 "%@ saved" = "%@ ਬਚਾਇਆ";
 "%@ borrowed" = "ਉਧਾਰ ਲਿਆ %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "ਸਾਰੇ ਟ੍ਰਾਂਸਫ਼ਰਾਂ ਦੇ ਦੋਵੇਂ ਰਿਕਾਰਡ ਅਤੇ ਉਨ੍ਹਾਂ ਨਾਲ ਜੁੜਿਆ ਵਿਆਜ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ। ਹੋਰ ਖਰਚੇ %@ ਖਾਤੇ ਵਿੱਚ ਚਲੇ ਜਾਣਗੇ।";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "ਸਾਰੇ ਟ੍ਰਾਂਸਫ਼ਰਾਂ ਦੇ ਦੋਵੇਂ ਰਿਕਾਰਡ ਅਤੇ ਉਨ੍ਹਾਂ ਨਾਲ ਜੁੜਿਆ ਵਿਆਜ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ। ਹੋਰ ਖਰਚੇ %@ ਖਾਤੇ ਵਿੱਚ ਚਲੇ ਜਾਣਗੇ। ਇਸ 'ਤੇ ਪਹਿਲਾਂ ਤੋਂ ਬਕਾਇਆ %@ ਹੁਣ ਗਿਣੇ ਨਹੀਂ ਜਾਣਗੇ।";
 "Goals & Debts" = "ਟੀਚੇ & ਕਰਜ਼ੇ";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ਯੋਜਨਾ ਟੈਬ 'ਤੇ ਹੀ ਕਿਸੇ ਚੀਜ਼ ਲਈ ਬਚਤ ਕਰੋ ਜਾਂ ਕਰਜ਼ਾ ਚੁਕਾਓ। ਪੈਸੇ ਟ੍ਰਾਂਸਫਰ ਰਾਹੀਂ ਜਾਂਦੇ ਹਨ, ਇਸ ਲਈ ਇਹ ਕਦੇ ਖਰਚੇ ਵਿੱਚ ਨਹੀਂ ਗਿਣੇ ਜਾਂਦੇ।";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "ਟੀਚਾ ਪੂਰਾ ਹੋਣ ਤੱਕ ਭਰਦਾ ਹੈ, ਅਤੇ ਕਰਜ਼ਾ ਚੁਕਣ ਤੱਕ ਘਟਦਾ ਹੈ।";

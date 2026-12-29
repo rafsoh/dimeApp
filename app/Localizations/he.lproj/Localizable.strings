@@ -364,21 +364,29 @@
 "Back Up Now" = "גבה עכשיו";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "הגיבוי האחרון נכשל כי נגמר המקום במכשיר. פנה מקום, ואז הקש על ״גבה עכשיו״.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime מגבה את הנתונים במכשיר פעם ביום ושומר את 14 הגיבויים האחרונים. שחזור מחזיר מה שחסר, ולא מוחק או משנה את מה שיש עכשיו. הגיבויים נמחקים אם מוחקים את Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime מגבה את הנתונים במכשיר פעם ביום ושומר את 14 הגיבויים האחרונים. שחזור מחזיר מה שחסר, ואי אפשר לבטל אותו. הגיבויים נמחקים אם מוחקים את Dime.";
 "No backups yet" = "אין עדיין גיבויים";
 "Restore" = "שחזר";
 "Restore this backup?" = "לשחזר את הגיבוי הזה?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "מה שחסר ב-Dime יחזור מהגיבוי של %@. שום דבר שיש עכשיו לא יימחק או ישתנה.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "מה שחסר ב-Dime יחזור מהגיבוי של %@. זה כולל רשומות שמחקת מאז. רשומות ב־%@ יחזרו לחשבון שבו היו אז. זה קורה בכל המכשירים ואי אפשר לבטל את זה.";
 "Nothing was missing" = "לא חסר כלום";
 "Restore complete" = "השחזור הושלם";
 "Everything in this backup is already in Dime." = "כל מה שבגיבוי הזה כבר נמצא ב-Dime.";
 "Items added back: %lld." = "פריטים שהוחזרו: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "המכשיר לא סיים לסנכרן כשסנכרון iCloud כובה, כך שאם תפעיל אותו שוב, הרשומות האלה עלולות להופיע פעמיים.";
+"The %@ that was already in it is no longer counted." = "‏%@ שכבר היו בו לא נספרים יותר.";
+"The %@ already owed on it is no longer counted." = "‏%@ שכבר היו חוב עליו לא נספרים יותר.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "רשומות חוזרות שמועדן כבר הגיע חזרו בלי חזרה, כך ששום דבר לא יירשם פעמיים. הפעל שוב את החזרה עבור אלה שאתה עדיין רוצה.";
 "Waiting for iCloud" = "ממתין ל-iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "אפשר לשחזר אחרי ש-iCloud יסיים להסתנכרן, כדי ששום דבר לא יתווסף פעמיים.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud עדיין לא סיים לסנכרן, כך שרשומות שעדיין בדרך עלולות להופיע פעמיים.";
 "Something went wrong" = "משהו השתבש";
 "Dime couldn't finish. Please try again." = "Dime לא סיים. נסה שוב.";
 "OK" = "אישור";
 "Some of your data may be missing" = "ייתכן שחלק מהנתונים חסרים";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "גיבוי מ-%@: %lld עסקאות. במכשיר עכשיו: %lld. לשחזר את מה שחסר? שום דבר שיש עכשיו לא יימחק או ישתנה.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "גיבוי מ-%@: %lld עסקאות. במכשיר עכשיו: %lld. לשחזר את מה שחסר? זה כולל רשומות שמחקת מאז. רשומות ב־%@ יחזרו לחשבון שבו היו אז. זה קורה בכל המכשירים ואי אפשר לבטל את זה.";
 "Not Now" = "לא עכשיו";
 
 /* Multiple currencies */
@@ -1035,6 +1043,7 @@
 "Make an Account a Debt" = "להפוך חשבון לחוב";
 "Make an Account a Goal" = "להפוך חשבון ליעד";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "הכסף שהכנסתם חוזר למקורו, וההוצאות ממנו עוברות אל %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "הכסף שהכנסתם חוזר למקורו, וההוצאות ממנו עוברות אל %@. ‏%@ שכבר היו בו לא נספרים יותר.";
 "Monthly payment" = "תשלום חודשי";
 "New Debt" = "חוב חדש";
 "New Goal" = "יעד חדש";
@@ -1166,6 +1175,7 @@
 "%@ saved" = "נחסכו %@";
 "%@ borrowed" = "סכום ההלוואה: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "שני הרישומים של כל העברה והריבית המשויכת אליה יימחקו. חיובים אחרים יועברו אל %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "שני הרישומים של כל העברה והריבית המשויכת אליה יימחקו. חיובים אחרים יועברו אל %@. ‏%@ שכבר היו חוב עליו לא נספרים יותר.";
 "Goals & Debts" = "יעדים & חובות";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "חסכו למשהו או החזירו חוב, ישירות בכרטיסייה תוכנית. הכסף נכנס בהעברה, כך שהוא אף פעם לא נחשב כהוצאה.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "יעד מתמלא עד שמגיעים אליו, וחוב יורד עד שהוא נפרע.";

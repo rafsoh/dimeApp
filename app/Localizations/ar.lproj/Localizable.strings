@@ -365,21 +365,29 @@
 "Back Up Now" = "انسخ الآن";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "فشلت آخر نسخة لأن مساحة الجهاز ممتلئة. أفرغ بعض المساحة، ثم اضغط «انسخ الآن».";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "ينسخ Dime بياناتك على هذا الجهاز مرة كل يوم، ويحتفظ بآخر 14 نسخة. الاستعادة تعيد الناقص فقط، ولا تحذف ما لديك ولا تغيّره. تُحذف النسخ إذا حذفت Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "ينسخ Dime بياناتك على هذا الجهاز مرة كل يوم، ويحتفظ بآخر 14 نسخة. الاستعادة تعيد الناقص، ولا يمكن التراجع عنها. تُحذف النسخ إذا حذفت Dime.";
 "No backups yet" = "لا نسخ بعد";
 "Restore" = "استعادة";
 "Restore this backup?" = "استعادة هذه النسخة؟";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "سيُعاد الناقص في Dime من النسخة المصنوعة %@. لن يُحذف شيء مما لديك ولن يُغيَّر.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "سيُعاد الناقص في Dime من النسخة المصنوعة %@. يشمل ذلك الإدخالات التي حذفتها منذ ذلك الحين. تعود الإدخالات الموجودة في %@ إلى الحساب الذي كانت فيه حينها. يحدث هذا على كل الأجهزة ولا يمكن التراجع عنه.";
 "Nothing was missing" = "لا شيء ناقص";
 "Restore complete" = "اكتملت الاستعادة";
 "Everything in this backup is already in Dime." = "كل ما في هذه النسخة موجود أصلًا في Dime.";
 "Items added back: %lld." = "عناصر أُعيدت: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "لم يكن هذا الجهاز قد أنهى المزامنة عند إيقاف مزامنة iCloud، فإذا شغّلتها من جديد فقد تظهر هذه الإدخالات مرتين.";
+"The %@ that was already in it is no longer counted." = "لم يعد مبلغ %@ الذي كان فيه من قبل محسوبًا.";
+"The %@ already owed on it is no longer counted." = "لم يعد مبلغ %@ المستحق عليه من قبل محسوبًا.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "عادت الإدخالات المتكررة التي حان موعدها بدون تكرار، فلا يُسجَّل شيء إضافي. فعّل التكرار من جديد لأي منها ما زلت تريده.";
 "Waiting for iCloud" = "بانتظار iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "يمكنك الاستعادة بعد أن تفرغ مزامنة iCloud، حتى لا يُضاف شيء مرتين.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "لم تنتهِ مزامنة iCloud بعد، لذا قد تظهر مرتين الإدخالات التي ما زالت في الطريق.";
 "Something went wrong" = "حدث خطأ ما";
 "Dime couldn't finish. Please try again." = "لم يتمكن Dime من الإكمال. حاول مرة أخرى.";
 "OK" = "حسنًا";
 "Some of your data may be missing" = "قد ينقص بعض بياناتك";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "نسخة %@: %lld عملية. على هذا الجهاز الآن: %lld. نستعيد الناقص؟ لن يُحذف شيء مما لديك ولن يُغيَّر.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "نسخة %@: %lld عملية. على هذا الجهاز الآن: %lld. نستعيد الناقص؟ يشمل ذلك الإدخالات التي حذفتها منذ ذلك الحين. تعود الإدخالات الموجودة في %@ إلى الحساب الذي كانت فيه حينها. يحدث هذا على كل الأجهزة ولا يمكن التراجع عنه.";
 "Not Now" = "ليس الآن";
 
 /* Multiple currencies */
@@ -1036,6 +1044,7 @@
 "Make an Account a Debt" = "تحويل حساب إلى دين";
 "Make an Account a Goal" = "تحويل حساب إلى هدف";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "يعود المال الذي وضعته إلى مصدره، وينتقل الإنفاق منه إلى %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "يعود المال الذي وضعته إلى مصدره، وينتقل الإنفاق منه إلى %@. لم يعد مبلغ %@ الذي كان فيه من قبل محسوبًا.";
 "Monthly payment" = "الدفعة الشهرية";
 "New Debt" = "دين جديد";
 "New Goal" = "هدف جديد";
@@ -1167,6 +1176,7 @@
 "%@ saved" = "تم ادخار %@";
 "%@ borrowed" = "المبلغ المقترض: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "سيُحذف طرفا كل تحويل والفوائد المرتبطة به. ستُنقل المصروفات الأخرى إلى %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "سيُحذف طرفا كل تحويل والفوائد المرتبطة به. ستُنقل المصروفات الأخرى إلى %@. لم يعد مبلغ %@ المستحق عليه من قبل محسوبًا.";
 "Goals & Debts" = "الأهداف & الديون";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ادّخر لشيء ما أو سدّد دينًا، مباشرةً في علامة تبويب الخطة. تدخل الأموال عبر تحويل، فلا تُحتسب أبدًا ضمن الإنفاق.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "يمتلئ الهدف حتى تبلغه، وينخفض الدين حتى يُسدَّد.";

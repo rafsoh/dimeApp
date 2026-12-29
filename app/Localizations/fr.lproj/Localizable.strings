@@ -365,21 +365,29 @@
 "Backups" = "Sauvegardes";
 "Back Up Now" = "Sauvegarder maintenant";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime sauvegarde vos données sur cet appareil une fois par jour et conserve les 14 dernières sauvegardes. La restauration rajoute ce qui manque, sans jamais supprimer ni modifier ce que vous avez déjà. Les sauvegardes sont supprimées si vous supprimez Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime sauvegarde vos données sur cet appareil une fois par jour et conserve les 14 dernières sauvegardes. La restauration rajoute ce qui manque et ne peut pas être annulée. Les sauvegardes sont supprimées si vous supprimez Dime.";
 "No backups yet" = "Aucune sauvegarde pour l'instant";
 "Restore" = "Restaurer";
 "Restore this backup?" = "Restaurer cette sauvegarde ?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Tout ce qui manque dans Dime sera rajouté à partir de la sauvegarde du %@. Rien de ce que vous avez actuellement ne sera supprimé ni modifié.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Tout ce qui manque dans Dime sera rajouté à partir de la sauvegarde du %@. Cela inclut les entrées supprimées depuis. Les entrées de %@ retournent dans le compte où elles étaient alors. Cela s’applique à tous vos appareils et ne peut pas être annulé.";
 "Nothing was missing" = "Rien ne manquait";
 "Restore complete" = "Restauration terminée";
 "Everything in this backup is already in Dime." = "Tout le contenu de cette sauvegarde est déjà dans Dime.";
 "Items added back: %lld." = "Éléments rajoutés : %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Cet appareil n’avait pas fini de se synchroniser quand la synchronisation iCloud a été désactivée. Si vous la réactivez, ces entrées pourraient apparaître en double.";
+"The %@ that was already in it is no longer counted." = "Les %@ qui s’y trouvaient déjà ne sont plus comptés.";
+"The %@ already owed on it is no longer counted." = "Les %@ déjà dus sur cette dette ne sont plus comptés.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Les entrées récurrentes déjà échues sont revenues sans se répéter, pour ne rien enregistrer en trop. Réactivez la répétition de celles que vous voulez garder.";
 "Waiting for iCloud" = "En attente d'iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Vous pourrez restaurer une fois la synchronisation iCloud terminée, pour que rien ne soit ajouté en double.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "La synchronisation iCloud n’est pas encore terminée : les entrées encore en route pourraient apparaître en double.";
 "Something went wrong" = "Une erreur s'est produite";
 "Dime couldn't finish. Please try again." = "Dime n'a pas pu terminer. Veuillez réessayer.";
 "OK" = "OK";
 "Some of your data may be missing" = "Certaines de vos données semblent manquer";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Sauvegarde du %@ : %lld transactions. Sur cet appareil actuellement : %lld. Restaurer ce qui manque ? Rien de ce que vous avez actuellement ne sera supprimé ni modifié.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Sauvegarde du %@ : %lld transactions. Sur cet appareil actuellement : %lld. Restaurer ce qui manque ? Cela inclut les entrées supprimées depuis. Les entrées de %@ retournent dans le compte où elles étaient alors. Cela s’applique à tous vos appareils et ne peut pas être annulé.";
 "Not Now" = "Plus tard";
 
 /* Multiple currencies */
@@ -1039,6 +1047,7 @@
 "Make an Account a Debt" = "Faire d’un compte une dette";
 "Make an Account a Goal" = "Faire d’un compte un objectif";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "L’argent versé retourne d’où il vient, et ses dépenses vont dans %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "L’argent versé retourne d’où il vient, et ses dépenses vont dans %@. Les %@ qui s’y trouvaient déjà ne sont plus comptés.";
 "Monthly payment" = "Paiement mensuel";
 "New Debt" = "Nouvelle dette";
 "New Goal" = "Nouvel objectif";
@@ -1170,6 +1179,7 @@
 "%@ saved" = "%@ épargnés";
 "%@ borrowed" = "%@ empruntés";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Les deux écritures de chaque virement et les intérêts associés seront supprimés. Les autres dépenses seront déplacées vers %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Les deux écritures de chaque virement et les intérêts associés seront supprimés. Les autres dépenses seront déplacées vers %@. Les %@ déjà dus sur cette dette ne sont plus comptés.";
 "Goals & Debts" = "Objectifs & Dettes";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Mettez de côté pour un projet ou remboursez une dette, directement dans l'onglet Plan. L'argent y entre par virement, il ne compte donc jamais comme une dépense.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un objectif se remplit jusqu'à être atteint, et une dette diminue jusqu'à être remboursée.";

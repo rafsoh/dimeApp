@@ -365,21 +365,29 @@
 "Back Up Now" = "Kopiraj sad";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Zadnja kopija nije uspjela jer na uređaju nema mjesta. Oslobodi prostor, pa dodirni Kopiraj sad.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime jednom dnevno radi sigurnosnu kopiju podataka na ovom uređaju i čuva zadnjih 14 kopija. Vraćanje dodaje samo ono što nedostaje i nikad ne briše ni ne mijenja ono što već imaš. Kopije se brišu ako obrišeš Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime jednom dnevno radi sigurnosnu kopiju podataka na ovom uređaju i čuva zadnjih 14 kopija. Vraćanje dodaje ono što nedostaje i ne može se poništiti. Kopije se brišu ako obrišeš Dime.";
 "No backups yet" = "Još nema kopija";
 "Restore" = "Vrati";
 "Restore this backup?" = "Vratiti ovu kopiju?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Što god nedostaje u Dimeu vratit će se iz kopije od %@. Ništa što sad imaš neće se obrisati ni promijeniti.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Što god nedostaje u Dimeu vratit će se iz kopije od %@. To uključuje i unose izbrisane u međuvremenu. Unosi u računu %@ vraćaju se u račun u kojem su tada bili. To se događa na svim uređajima i ne može se poništiti.";
 "Nothing was missing" = "Ništa nije nedostajalo";
 "Restore complete" = "Vraćanje je gotovo";
 "Everything in this backup is already in Dime." = "Sve iz ove kopije već je u Dimeu.";
 "Items added back: %lld." = "Vraćeno stavki: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Ovaj uređaj nije dovršio sinkronizaciju kad je iCloud sinkronizacija isključena, pa ako je ponovno uključiš, ovi se unosi mogu pojaviti dvaput.";
+"The %@ that was already in it is no longer counted." = "Iznos od %@ koji je već bio u njemu više se ne računa.";
+"The %@ already owed on it is no longer counted." = "Iznos od %@ koji se već dugovao više se ne računa.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Ponavljajući unosi koji su već dospjeli vraćeni su bez ponavljanja, da se ništa ne zabilježi dvaput. Ponovno uključi ponavljanje za one koje još želiš.";
 "Waiting for iCloud" = "Čekam iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Vraćanje je moguće kad iCloud završi sinkronizaciju, da se ništa ne doda dvaput.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud još nije dovršio sinkronizaciju, pa se unosi koji su još na putu mogu pojaviti dvaput.";
 "Something went wrong" = "Nešto je pošlo po zlu";
 "Dime couldn't finish. Please try again." = "Dime nije stigao do kraja. Pokušaj ponovno.";
 "OK" = "U redu";
 "Some of your data may be missing" = "Neki podaci možda nedostaju";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Kopija od %@: %lld transakcija. Sad na ovom uređaju: %lld. Vratiti ono što nedostaje? Ništa što sad imaš neće se obrisati ni promijeniti.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Kopija od %@: %lld transakcija. Sad na ovom uređaju: %lld. Vratiti ono što nedostaje? To uključuje i unose izbrisane u međuvremenu. Unosi u računu %@ vraćaju se u račun u kojem su tada bili. To se događa na svim uređajima i ne može se poništiti.";
 "Not Now" = "Ne sad";
 
 /* Multiple currencies */
@@ -1036,6 +1044,7 @@
 "Make an Account a Debt" = "Pretvori račun u dug";
 "Make an Account a Goal" = "Pretvori račun u cilj";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Uloženi novac vraća se odakle je došao, a potrošnja s njega prelazi na %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Uloženi novac vraća se odakle je došao, a potrošnja s njega prelazi na %@. Iznos od %@ koji je već bio u njemu više se ne računa.";
 "Monthly payment" = "Mjesečna rata";
 "New Debt" = "Novi dug";
 "New Goal" = "Novi cilj";
@@ -1167,6 +1176,7 @@
 "%@ saved" = "Ušteđeno %@";
 "%@ borrowed" = "Posuđeno %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Obje stavke svih prijenosa i pripadajuće kamate bit će izbrisane. Ostali će se troškovi premjestiti na račun %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Obje stavke svih prijenosa i pripadajuće kamate bit će izbrisane. Ostali će se troškovi premjestiti na račun %@. Iznos od %@ koji se već dugovao više se ne računa.";
 "Goals & Debts" = "Ciljevi & Dugovi";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Štedite za nešto ili otplaćujte dug, izravno na kartici Plan. Novac ulazi prijenosom, pa se nikad ne računa kao potrošnja.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cilj se puni dok ga ne dosegnete, a dug se smanjuje dok ga ne otplatite.";
