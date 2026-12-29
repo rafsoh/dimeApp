@@ -14,6 +14,8 @@ import SwiftUI
 struct ChipFace<Icon: View>: View {
     let title: String
     var isSet = true
+    /// Keeps its fill while not set: for the first chip in a row, which would look indented without one.
+    var keepsFill = false
     var isActive = false
     var maxWidth: CGFloat = 220
     @ViewBuilder let icon: Icon
@@ -39,7 +41,7 @@ struct ChipFace<Icon: View>: View {
 
     private var fill: Color {
         if isHovered || isActive { return onCard ? DM.fillHoverOnCard : DM.fillHover }
-        return isSet ? (onCard ? DM.fillOnCard : DM.fill) : .clear
+        return isSet || keepsFill ? (onCard ? DM.fillOnCard : DM.fill) : .clear
     }
 }
 
@@ -51,13 +53,14 @@ struct MenuChip<Icon: View>: View {
     /// What it reads as when that differs from what it shows, such as "Never" on a chip that says Repeat.
     var value: String?
     var isSet = true
+    var keepsFill = false
     let entries: () -> [MenuEntry]
     @ViewBuilder let icon: Icon
     @State private var anchor: NSView?
 
     var body: some View {
         Button { if let anchor { popUpMenu(entries(), below: anchor) } } label: {
-            ChipFace(title: title, isSet: isSet) { icon }
+            ChipFace(title: title, isSet: isSet, keepsFill: keepsFill) { icon }
         }
         .buttonStyle(.plain)
         .overlay(MenuAnchor(view: $anchor) { popUpMenu(entries(), below: $0) }.accessibilityHidden(true))
@@ -76,7 +79,7 @@ struct CategoryChip: View {
     var body: some View {
         let categories = form.categories
         let picked = categories.first { $0.objectID == form.draft.categoryID }
-        MenuChip(label: String(localized: "Category"), title: picked?.wrappedName ?? String(localized: "Category"), isSet: picked != nil) {
+        MenuChip(label: String(localized: "Category"), title: picked?.wrappedName ?? String(localized: "Category"), isSet: picked != nil, keepsFill: true) {
             var entries = [MenuEntry(title: String(localized: "None"), isOn: picked == nil) { form.draft.categoryID = nil }]
             for category in categories {
                 entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: category.objectID == form.draft.categoryID) {

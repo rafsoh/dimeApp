@@ -61,6 +61,14 @@ final class InsightsFiguresTests: XCTestCase {
         XCTAssertEqual(result.spending.first?.change, -10)
     }
 
+    /// Rent paid in November and not yet in December explains why December is lower.
+    func testACategoryOnlyInThePeriodBeforeStillHasARow() {
+        let result = figures([entry(11, 1, 900, "rent"), entry(11, 5, 40), entry(12, 5, 30)], last: 12, now: date(12, 10))
+        XCTAssertEqual(result.spending.map(\.total), [30, 0])
+        XCTAssertEqual(result.spending.last?.change, -900)
+        XCTAssertEqual(result.spending.compactMap(\.change).reduce(0, +), result.spent - (result.previousSpent ?? 0))
+    }
+
     func testAFinishedMonthComparesWithAllOfTheOneBefore() {
         let result = figures([entry(10, 5, 40), entry(10, 31, 60), entry(11, 5, 30)], last: 11, now: date(12, 10))
         XCTAssertEqual(result.previousSpent, 100)

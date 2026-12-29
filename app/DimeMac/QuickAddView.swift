@@ -127,8 +127,6 @@ struct QuickAddView: View {
                     Text(preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
                 }
             }
-            // The symbol's own padding, so the amount lines up with everything else.
-            .padding(.leading, CurrencyLayout.of(currency).symbolLeads ? -4 : 0)
             BoxedTextField(placeholder: "Name", text: $note, onSubmit: add)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach([0, 3], id: \.self) { start in
@@ -196,7 +194,11 @@ struct QuickAddView: View {
             if !tracks, income { income = false; categoryID = nil }
         }
         .onAppear { amountFocused = true }
-        .onReceive(opened) { amountFocused = true }
+        .onReceive(opened) {
+            // Set again even if it's on already: a window that has just opened hasn't given anything the keyboard yet.
+            amountFocused = false
+            DispatchQueue.main.async { amountFocused = true }
+        }
         .onChange(of: currency) { _, code in
             if code != model.mainCurrency.uppercased() { data.ensureLatestExchangeRates() }
         }

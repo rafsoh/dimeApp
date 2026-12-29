@@ -488,6 +488,8 @@ struct AccountScopeMenu: View {
         .accessibilityIdentifier("accountScope")
         .background(MenuAnchor(view: $anchor))
         .clickProbe("accountScope")
+        // The title gives way before a short name does. A long one is cut off.
+        .layoutPriority(model.accountFilterName.count <= 14 ? 2 : 0)
     }
 }
 

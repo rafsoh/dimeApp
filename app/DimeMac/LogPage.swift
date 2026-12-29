@@ -33,7 +33,8 @@ struct LogPage: View {
                     PeriodTitle()
                 }
             } trailing: {
-                PeriodSteps()
+                // The smallest window has no room for these beside an open search.
+                if !(model.isPageTiny && (searchFocused || !model.search.isEmpty)) { PeriodSteps() }
                 FilterMenu()
                 SearchButton(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
@@ -804,15 +805,22 @@ private struct OpenTransactionRow: View {
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             if form.draft.kind == .expense { Text(verbatim: "−").dmText(.title, .semibold) }
             if leads { currency }
-            TextField("0", text: $form.draft.amountText)
-                .textFieldStyle(.plain)
-                .multilineTextAlignment(.trailing)
+            // As wide as the text itself: a field sized to fit leaves a gap after the symbol.
+            Text(verbatim: form.draft.amountText.isEmpty ? "0" : form.draft.amountText)
                 .dmText(.title, .semibold)
                 .fixedSize()
-                .focused($focus, equals: .amount)
-                .amountField(of: form)
-                .accessibilityLabel("Amount")
-                .accessibilityIdentifier("amount")
+                .hidden()
+                .overlay(alignment: .trailing) {
+                    TextField("0", text: $form.draft.amountText)
+                        .textFieldStyle(.plain)
+                        .multilineTextAlignment(.trailing)
+                        .dmText(.title, .semibold)
+                        .focused($focus, equals: .amount)
+                        .amountField(of: form)
+                        .accessibilityLabel("Amount")
+                        .accessibilityIdentifier("amount")
+                        .padding(.leading, -12)
+                }
             if !leads { currency }
         }
         .foregroundStyle(DM.ink)

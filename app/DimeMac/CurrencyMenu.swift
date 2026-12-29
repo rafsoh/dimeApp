@@ -36,11 +36,15 @@ struct CurrencySymbolButton: View {
                     Text(MoneyText.symbol(for: code))
                         .font(.system(size: size, weight: .semibold))
                         .foregroundStyle(colour)
-                        .padding(.horizontal, 4)
                 }
             }
-            .background((isHovering || showsList) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-            .contentShape(Rectangle())
+            // Around the symbol without moving it: an amount reads "$14.45", with no gap.
+            .background {
+                RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
+                    .fill((isHovering || showsList) ? DM.selection : .clear)
+                    .padding(.horizontal, showsCode ? 0 : -4)
+            }
+            .contentShape(Rectangle().inset(by: showsCode ? 0 : -4))
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }

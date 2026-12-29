@@ -280,9 +280,32 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 
     private final class ConfiguratorView: NSView {
+        private var observers: [NSObjectProtocol] = []
+
+        deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+
+        override func layout() {
+            super.layout()
+            placeTrafficLights()
+        }
+
+        /// Level with the tabs, as in the main window.
+        private func placeTrafficLights() {
+            if let window { WindowConfigurator.ConfiguratorView.placeTrafficLights(in: window) }
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
             guard let window else { return }
+            for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                         NSWindow.didChangeScreenNotification] {
+                observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    self?.placeTrafficLights()
+                })
+            }
+            DispatchQueue.main.async { [weak self] in self?.placeTrafficLights() }
             // One plain background from the top edge down: the title is hidden (it's still set, for VoiceOver and
             // the Window menu) and the tabs sit where a title bar would be. The empty areas still drag the window.
             window.styleMask.insert(.fullSizeContentView)
@@ -311,6 +334,7 @@ struct NewTransactionButton: View {
             }
         }
         .buttonStyle(PrimaryButtonStyle())
+        .fixedSize()
         .help("New Transaction (⌘N)")
         .accessibilityIdentifier("newTransaction")
         .clickProbe(title == "New" ? "newTransaction" : "newTransactionEmpty")
@@ -407,7 +431,11 @@ struct WindowConfigurator: NSViewRepresentable {
         /// focus changes, so this runs after each of those. In full screen they live in the menu bar's reveal, so
         /// they're left alone.
         private func placeTrafficLights() {
-            guard let window, !window.styleMask.contains(.fullScreen),
+            if let window { Self.placeTrafficLights(in: window) }
+        }
+
+        static func placeTrafficLights(in window: NSWindow) {
+            guard !window.styleMask.contains(.fullScreen),
                   let close = window.standardWindowButton(.closeButton),
                   let miniaturize = window.standardWindowButton(.miniaturizeButton),
                   let zoom = window.standardWindowButton(.zoomButton),

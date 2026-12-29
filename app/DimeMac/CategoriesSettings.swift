@@ -99,6 +99,8 @@ struct CategoriesSettings: View {
             .scrollContentBackground(.hidden)
             .scrollIndicators(.never)
             .environment(\.defaultMinListRowHeight, DM.row)
+            // A List insets its rows by this much, whatever their own insets are.
+            .padding(.horizontal, -8)
         }
         .padding(.horizontal, 40 - DM.rowInset)
         .padding(.top, 12)
