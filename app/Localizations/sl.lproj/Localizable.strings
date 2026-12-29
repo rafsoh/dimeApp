@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Ponavljajoči se vnosi, ki so že zapadli, so se vrnili brez ponavljanja, da se nič ne zabeleži dvakrat. Za tiste, ki jih še želiš, znova vklopi ponavljanje.";
 "Waiting for iCloud" = "Čakam na iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Obnoviš lahko, ko iCloud konča usklajevanje, da se nič ne doda dvakrat.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "Uvoz bo mogoč, ko iCloud konča sinhronizacijo, da se nič ne doda dvakrat.";
 "Something went wrong" = "Nekaj je šlo narobe";
 "Dime couldn't finish. Please try again." = "Dime ni mogel končati. Poskusi znova.";
 "OK" = "V redu";

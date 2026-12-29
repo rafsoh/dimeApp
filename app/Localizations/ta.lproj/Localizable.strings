@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ஏற்கனவே நேரம் வந்திருந்த தொடர் பதிவுகள் மீண்டும் வராமல் திரும்பியுள்ளன, எனவே கூடுதலாக எதுவும் பதிவாகாது. இன்னும் வேண்டியவற்றுக்குத் தொடர்வதை மீண்டும் இயக்கவும்.";
 "Waiting for iCloud" = "iCloud க்காகக் காத்திருக்கிறது";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud ஒத்திசைவு முடிந்ததும் மீட்டமைக்கலாம், அப்போது எதுவும் இருமுறை சேர்க்கப்படாது.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "iCloud ஒத்திசைவு முடிந்ததும் இறக்குமதி செய்யலாம், அதனால் எதுவும் இருமுறை சேர்க்கப்படாது.";
 "Something went wrong" = "ஏதோ தவறு நடந்தது";
 "Dime couldn't finish. Please try again." = "Dime ஆல் முடிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.";
 "OK" = "சரி";

@@ -379,6 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "已到期的重複項目復原後不再重複，因此不會多記任何內容。對仍需要的項目，請重新開啟重複。";
 "Waiting for iCloud" = "正在等待 iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "為避免重複加入，請在 iCloud 同步完成後再回復。";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "為避免重複加入，iCloud 同步完成後才能匯入。";
 "Something went wrong" = "發生錯誤";
 "Dime couldn't finish. Please try again." = "Dime 無法完成，請再試一次。";
 "OK" = "好";

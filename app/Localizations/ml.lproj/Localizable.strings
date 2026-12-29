@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "സമയമായിക്കഴിഞ്ഞ ആവർത്തന എൻട്രികൾ ആവർത്തനമില്ലാതെ തിരികെ വന്നു, അതിനാൽ അധികമൊന്നും രേഖപ്പെടുത്തില്ല. ഇപ്പോഴും വേണ്ടവയ്ക്ക് ആവർത്തനം വീണ്ടും ഓണാക്കുക.";
 "Waiting for iCloud" = "iCloud-നായി കാത്തിരിക്കുന്നു";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud സിങ്ക് പൂർത്തിയായ ശേഷം പുനഃസ്ഥാപിക്കാം, അങ്ങനെ ഒന്നും രണ്ടുതവണ ചേർക്കപ്പെടില്ല.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "iCloud സിങ്ക് പൂർത്തിയായ ശേഷം ഇമ്പോർട്ട് ചെയ്യാം, ഒന്നും രണ്ടുതവണ ചേർക്കപ്പെടാതിരിക്കാൻ.";
 "Something went wrong" = "എന്തോ കുഴപ്പം സംഭവിച്ചു";
 "Dime couldn't finish. Please try again." = "Dime-ന് പൂർത്തിയാക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.";
 "OK" = "ശരി";

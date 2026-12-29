@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Entri berulang yang sudah tiba masanya kembali tanpa berulang, jadi tiada apa-apa yang direkodkan berlebihan. Hidupkan semula ulangan untuk entri yang masih anda mahu.";
 "Waiting for iCloud" = "Menunggu iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Anda boleh memulihkan selepas iCloud selesai menyegerakkan, supaya tiada apa yang ditambah dua kali.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "Anda boleh mengimport selepas iCloud selesai menyegerak, supaya tiada apa-apa ditambah dua kali.";
 "Something went wrong" = "Berlaku masalah";
 "Dime couldn't finish. Please try again." = "Dime tidak dapat menyelesaikannya. Sila cuba lagi.";
 "OK" = "OK";

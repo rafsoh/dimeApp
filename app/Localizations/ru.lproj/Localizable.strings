@@ -381,6 +381,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Повторяющиеся записи, срок которых уже наступил, вернулись без повтора, чтобы не записалось ничего лишнего. Снова включите повтор для тех, что ещё нужны.";
 "Waiting for iCloud" = "Ожидание iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Восстановление станет доступно после синхронизации с iCloud, чтобы ничего не добавилось дважды.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "Импорт станет доступен после синхронизации с iCloud, чтобы ничего не добавилось дважды.";
 "Something went wrong" = "Что-то пошло не так";
 "Dime couldn't finish. Please try again." = "Dime не удалось завершить действие. Попробуйте ещё раз.";
 "OK" = "ОК";

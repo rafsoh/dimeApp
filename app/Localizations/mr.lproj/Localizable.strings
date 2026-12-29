@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ज्यांची वेळ आधीच झाली होती अशा पुनरावृत्ती नोंदी पुनरावृत्तीशिवाय परत आल्या आहेत, त्यामुळे जास्तीचे काहीही नोंदवले जाणार नाही. ज्या अजूनही हव्या आहेत त्यांच्यासाठी पुनरावृत्ती पुन्हा सुरू करा.";
 "Waiting for iCloud" = "iCloud ची प्रतीक्षा";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud चे सिंक पूर्ण झाल्यावर तुम्ही रिस्टोअर करू शकता, म्हणजे काहीही दोनदा जोडले जाणार नाही.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "iCloud सिंक पूर्ण झाल्यावर तुम्ही इंपोर्ट करू शकाल, जेणेकरून काहीही दोनदा जोडले जाणार नाही.";
 "Something went wrong" = "काहीतरी चुकले";
 "Dime couldn't finish. Please try again." = "Dime काम पूर्ण करू शकले नाही. कृपया पुन्हा प्रयत्न करा.";
 "OK" = "ठीक आहे";

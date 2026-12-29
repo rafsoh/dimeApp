@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Gentagne poster, der allerede var forfaldne, er kommet tilbage uden gentagelse, så der ikke logges noget ekstra. Slå gentagelse til igen for dem, du stadig vil have.";
 "Waiting for iCloud" = "Venter på iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Du kan gendanne, når iCloud er færdig med at synke, så intet bliver tilføjet to gange.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "Du kan importere, når iCloud er færdig med at synkronisere, så intet bliver tilføjet to gange.";
 "Something went wrong" = "Noget gik galt";
 "Dime couldn't finish. Please try again." = "Dime blev ikke færdig. Prøv igen.";
 "OK" = "OK";

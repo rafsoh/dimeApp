@@ -379,6 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Vadesi gelmiş tekrarlanan kayıtlar tekrarlanmadan geri geldi, böylece fazladan bir şey kaydedilmez. Hâlâ istediklerin için tekrarı yeniden aç.";
 "Waiting for iCloud" = "iCloud bekleniyor";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Hiçbir şeyin iki kez eklenmemesi için iCloud eşzamanlamayı bitirdiğinde geri yükleyebilirsin.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "iCloud eşzamanlamayı bitirdiğinde içe aktarabilirsin, böylece hiçbir şey iki kez eklenmez.";
 "Something went wrong" = "Bir sorun oluştu";
 "Dime couldn't finish. Please try again." = "Dime işlemi tamamlayamadı. Lütfen tekrar dene.";
 "OK" = "Tamam";

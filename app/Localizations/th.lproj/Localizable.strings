@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "รายการที่เกิดซ้ำซึ่งถึงกำหนดแล้วกลับมาโดยไม่เกิดซ้ำ เพื่อไม่ให้บันทึกเกิน เปิดการเกิดซ้ำอีกครั้งสำหรับรายการที่คุณยังต้องการ";
 "Waiting for iCloud" = "กำลังรอ iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "คุณกู้คืนได้เมื่อ iCloud ซิงค์เสร็จ เพื่อไม่ให้มีอะไรถูกเพิ่มซ้ำ";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "คุณจะนำเข้าได้เมื่อ iCloud ซิงค์เสร็จ เพื่อไม่ให้มีรายการซ้ำ";
 "Something went wrong" = "เกิดข้อผิดพลาด";
 "Dime couldn't finish. Please try again." = "Dime ทำไม่สำเร็จ โปรดลองอีกครั้ง";
 "OK" = "ตกลง";

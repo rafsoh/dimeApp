@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ಈಗಾಗಲೇ ಬಾಕಿಯಾಗಿದ್ದ ಪುನರಾವರ್ತಿತ ನಮೂದುಗಳು ಪುನರಾವರ್ತನೆ ಇಲ್ಲದೆ ಹಿಂತಿರುಗಿವೆ, ಆದ್ದರಿಂದ ಹೆಚ್ಚುವರಿ ಏನೂ ದಾಖಲಾಗುವುದಿಲ್ಲ. ಇನ್ನೂ ಬೇಕಾದವುಗಳಿಗೆ ಪುನರಾವರ್ತನೆಯನ್ನು ಮತ್ತೆ ಆನ್ ಮಾಡಿ.";
 "Waiting for iCloud" = "iCloud ಗಾಗಿ ಕಾಯುತ್ತಿದೆ";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud ಸಿಂಕ್ ಮುಗಿದ ನಂತರ ಮರುಸ್ಥಾಪಿಸಬಹುದು, ಹೀಗೆ ಯಾವುದೂ ಎರಡು ಬಾರಿ ಸೇರುವುದಿಲ್ಲ.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "iCloud ಸಿಂಕ್ ಮುಗಿದ ನಂತರ ನೀವು ಆಮದು ಮಾಡಬಹುದು, ಇದರಿಂದ ಏನೂ ಎರಡು ಬಾರಿ ಸೇರುವುದಿಲ್ಲ.";
 "Something went wrong" = "ಏನೋ ತಪ್ಪಾಗಿದೆ";
 "Dime couldn't finish. Please try again." = "Dime ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
 "OK" = "ಸರಿ";

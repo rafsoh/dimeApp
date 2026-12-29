@@ -69,6 +69,7 @@ struct ImportDataView: View {
 
     @State private var choosingFile = false
     @State private var sharingSample = false
+    @State private var waitingForICloud = false
 
 
     @FocusState private var customFormatFocused: Bool
@@ -115,6 +116,11 @@ struct ImportDataView: View {
             }
         }
         .confettiCannon(counter: $confetti, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
+        .alert("Waiting for iCloud", isPresented: $waitingForICloud) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("You can import once iCloud finishes syncing, so nothing gets added twice.")
+        }
         .sideBarSheet {
             SideBarCloseItem(isBack: step != .start && step != .finished, isShown: !isImporting) { goBack() }
         }
@@ -1059,6 +1065,13 @@ struct ImportDataView: View {
     // MARK: - Import
 
     func runImport() {
+        // Entries still on their way from iCloud would be compared against a store that lacks them and added again.
+        // The same check a restore makes (see RestoreReadiness).
+        guard dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud).answer != .waiting else {
+            waitingForICloud = true
+            return
+        }
+
         let rows = rowsToImport
         guard !rows.isEmpty else { return }
 

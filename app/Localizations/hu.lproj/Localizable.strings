@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "A már esedékes ismétlődő bejegyzések ismétlés nélkül kerültek vissza, így semmi sem kerül be kétszer. Kapcsold vissza az ismétlést azoknál, amelyekre még szükséged van.";
 "Waiting for iCloud" = "Várakozás az iCloudra";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Akkor állíthatod vissza, ha az iCloud befejezte a szinkront, hogy semmi se kerüljön be kétszer.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "Az importálás akkor lesz elérhető, ha az iCloud befejezte a szinkronizálást, hogy semmi ne kerüljön be kétszer.";
 "Something went wrong" = "Valami hiba történt";
 "Dime couldn't finish. Please try again." = "A Dime nem tudta befejezni. Próbáld újra.";
 "OK" = "OK";

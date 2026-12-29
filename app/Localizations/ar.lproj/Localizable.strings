@@ -381,6 +381,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "عادت الإدخالات المتكررة التي حان موعدها بدون تكرار، فلا يُسجَّل شيء إضافي. فعّل التكرار من جديد لأي منها ما زلت تريده.";
 "Waiting for iCloud" = "بانتظار iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "يمكنك الاستعادة بعد أن تفرغ مزامنة iCloud، حتى لا يُضاف شيء مرتين.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "يمكنك الاستيراد بعد أن تنتهي مزامنة iCloud، حتى لا يُضاف شيء مرتين.";
 "Something went wrong" = "حدث خطأ ما";
 "Dime couldn't finish. Please try again." = "لم يتمكن Dime من الإكمال. حاول مرة أخرى.";
 "OK" = "حسنًا";

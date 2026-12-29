@@ -381,6 +381,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Les entrades periòdiques que ja havien vençut han tornat sense repetir-se, perquè no es registri res de més. Torna a activar la repetició de les que encara vulguis.";
 "Waiting for iCloud" = "S'està esperant l'iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Pots restaurar quan l'iCloud acabi de sincronitzar, perquè no s'afegeixi res dues vegades.";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "Podràs importar quan iCloud acabi de sincronitzar, perquè no s’afegeixi res dues vegades.";
 "Something went wrong" = "Alguna cosa ha fallat";
 "Dime couldn't finish. Please try again." = "Dime no ho ha pogut acabar. Torna-ho a provar.";
 "OK" = "D'acord";

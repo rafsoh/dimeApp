@@ -380,6 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "যেসব পুনরাবৃত্ত এন্ট্রির সময় হয়ে গিয়েছিল সেগুলো পুনরাবৃত্তি ছাড়া ফিরে এসেছে, তাই বাড়তি কিছু লগ হবে না। যেগুলো এখনও চান সেগুলোর জন্য আবার পুনরাবৃত্তি চালু করুন।";
 "Waiting for iCloud" = "iCloud-এর অপেক্ষায়";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud সিঙ্ক শেষ হলে পুনরুদ্ধার করতে পারবেন, যাতে কিছু দুবার যোগ না হয়।";
+"You can import once iCloud finishes syncing, so nothing gets added twice." = "iCloud সিঙ্ক শেষ হলে ইমপোর্ট করতে পারবেন, যাতে কিছুই দুবার যোগ না হয়।";
 "Something went wrong" = "কিছু একটা ভুল হয়েছে";
 "Dime couldn't finish. Please try again." = "Dime কাজটি শেষ করতে পারেনি। অনুগ্রহ করে আবার চেষ্টা করুন।";
 "OK" = "ঠিক আছে";
