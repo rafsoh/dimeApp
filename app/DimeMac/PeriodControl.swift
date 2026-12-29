@@ -19,6 +19,7 @@ struct PeriodControl: View {
         HStack(spacing: 2) {
             IconButton(symbol: "chevron.left", help: String(localized: "Previous Period (⌘[)")) { model.offset -= 1 }
                 .accessibilityIdentifier("previousPeriod")
+                .clickProbe("previousPeriod")
             Button { showsPanel.toggle() } label: {
                 HStack(spacing: 5) {
                     // As wide as the widest week, month or year label, in this language, so switching periods or
@@ -47,12 +48,14 @@ struct PeriodControl: View {
             .accessibilityLabel(Text(model.periodLabel(interval)))
             .accessibilityHint(Text("Choose a week, month or year"))
             .accessibilityIdentifier("periodButton")
+            .clickProbe("periodButton")
             .popover(isPresented: $showsPanel, arrowEdge: .bottom) {
                 PeriodPanel { showsPanel = false }
                     .environmentObject(model)
             }
             IconButton(symbol: "chevron.right", help: String(localized: "Next Period (⌘])")) { model.offset += 1 }
                 .accessibilityIdentifier("nextPeriod")
+                .clickProbe("nextPeriod")
                 .disabled(model.offset >= 0)
                 .opacity(model.offset >= 0 ? 0.35 : 1)
         }

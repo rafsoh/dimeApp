@@ -27,6 +27,7 @@ struct AccountsPage: View {
             PageHeader(title: "Accounts", subtitle: subtitle(summary, count: choices.count)) {
                 Button("Adjust Balance…") { showsAdjust = true }.buttonStyle(SecondaryButtonStyle())
                     .accessibilityIdentifier("adjustBalance")
+                    .clickProbe("adjustBalance")
                 Button {
                     showsNewAccount = true
                 } label: {
@@ -37,6 +38,7 @@ struct AccountsPage: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("newAccount")
+                .clickProbe("newAccount")
             }
 
             HStack(spacing: 0) {

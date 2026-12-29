@@ -24,6 +24,7 @@ struct PlanPage: View {
         VStack(spacing: 0) {
             PageHeader(title: "Plan", subtitle: subtitle(budgets: budgets.count, goals: goals.count, debts: debts.count)) {
                 Segmented(options: [(0, "Budgets"), (1, "Goals & debts")], selection: $model.planTab)
+                    .clickProbe("planTabs")
                 if model.planTab == 0 {
                     Button {
                         showsNewBudget = true
@@ -35,6 +36,7 @@ struct PlanPage: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .accessibilityIdentifier("newBudget")
+                    .clickProbe("newBudget")
                 } else {
                     Button {
                         showsNewGoal = true

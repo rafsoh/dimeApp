@@ -437,6 +437,7 @@ struct FilterMenu: View {
             popUpMenu(entries, below: anchor)
         }
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("filter")
     }
 }
 
@@ -469,6 +470,7 @@ struct AccountScopeMenu: View {
         .onHover { isHovered = $0 }
         .accessibilityIdentifier("accountScope")
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("accountScope")
     }
 }
 

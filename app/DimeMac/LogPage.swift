@@ -33,7 +33,9 @@ struct LogPage: View {
                 IconButton(symbol: "sidebar.right", help: model.inspectorVisible ? "Hide Details" : "Show Details", isOn: model.inspectorVisible) {
                     model.toggleInspector()
                 }
+                .clickProbe("details")
                 SearchField(text: $model.search, focus: $searchFocused)
+                    .clickProbe("search")
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
                     .onSubmit {
                         if let first = shown.first { model.select(first.objectID) }

@@ -48,6 +48,9 @@ struct RootView: View {
                 }
         })
         .background(WindowConfigurator())
+        #if DEBUG
+        .onAppear { ClickProbe.startIfRequested(model: model) }
+        #endif
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
             TransactionEditor(request: request, undoManager: undoManager)
@@ -123,6 +126,7 @@ struct Sidebar: View {
                 IconButton(symbol: "sidebar.left", help: "Hide Sidebar") {
                     withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
                 }
+                .clickProbe("hideSidebar")
             }
             .frame(height: 52)
             .padding(.trailing, 10)
@@ -211,6 +215,7 @@ struct ShowSidebarButton: View {
             IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
                 withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
             }
+            .clickProbe("showSidebar")
         }
     }
 }
@@ -254,6 +259,7 @@ struct NewTransactionButton: View {
         .buttonStyle(PrimaryButtonStyle())
         .help("New Transaction (⌘N)")
         .accessibilityIdentifier("newTransaction")
+        .clickProbe("newTransaction")
     }
 }
 

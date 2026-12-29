@@ -707,6 +707,7 @@ struct ShareCSVButton: View {
             NSSharingServicePicker(items: [url]).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         }
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("share")
     }
 }
 
