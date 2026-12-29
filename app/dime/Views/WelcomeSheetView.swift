@@ -340,6 +340,8 @@ struct OnboardingCategoriesView: View {
 
     /// Categories of their own switched off here, kept so they can be switched back on.
     @State private var removed: [Chip] = []
+    /// The order of the person's own categories when one was last switched, so it stays put as it goes off and on.
+    @State private var ownOrder: [Bool: [String]] = [:]
     @State private var newCategory = false
     @State private var newIsIncome = false
     @State private var toEdit: Category?
@@ -421,15 +423,19 @@ struct OnboardingCategoriesView: View {
         VStack(alignment: .leading, spacing: 2) {
             SettingsSectionHeader(title)
 
-            if #available(iOS 16.0, *) {
-                SentenceFlowLayout(spacing: 8, lineSpacing: 8) {
-                    chipViews(income: income)
-                }
-            } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
-                    chipViews(income: income)
+            Group {
+                if #available(iOS 16.0, *) {
+                    SentenceFlowLayout(spacing: 8, lineSpacing: 8) {
+                        chipViews(income: income)
+                    }
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
+                        chipViews(income: income)
+                    }
                 }
             }
+            // A new category's chip settles in. Switching one changes no ids, so nothing around it moves.
+            .animation(.spring(response: 0.38, dampingFraction: 0.86), value: chips(income: income).map(\.id))
         }
     }
 
@@ -472,7 +478,12 @@ struct OnboardingCategoriesView: View {
             Chip(id: ownID(category), name: category.wrappedName, emoji: category.wrappedEmoji, colour: category.wrappedColour, income: income, category: category)
         }
         let taken = Set(own.map(\.id))
-        return chips + own + removed.filter { $0.income == income && !taken.contains($0.id) }
+        let order: [String] = ownOrder[income] ?? []
+        let ownAndOff: [Chip] = own + removed.filter { $0.income == income && !taken.contains($0.id) }
+        // Known ones in their kept places, then the rest as they come.
+        let kept: [Chip] = order.compactMap { id in ownAndOff.first { $0.id == id } }
+        let others: [Chip] = ownAndOff.filter { !order.contains($0.id) }
+        return chips + kept + others
     }
 
     private func ownID(_ category: Category) -> String {
@@ -483,14 +494,16 @@ struct OnboardingCategoriesView: View {
         guard let category = chip.category else {
             guard dataController.categoryCheck(name: chip.name, emoji: chip.emoji, income: chip.income).error == .none else { return }
 
+            // The chip animates its own change: a fetch request's update can arrive outside `withAnimation`.
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            withAnimation(.easeOut(duration: 0.2)) {
-                Onboarding.addCategory(name: chip.name, emoji: chip.emoji, colour: chip.colour ?? startingColour(chip), income: chip.income, in: dataController.container.viewContext)
-                dataController.save()
-                removed.removeAll { $0.id == chip.id }
-            }
+            Onboarding.addCategory(name: chip.name, emoji: chip.emoji, colour: chip.colour ?? startingColour(chip), income: chip.income, in: dataController.container.viewContext)
+            dataController.save()
+            removed.removeAll { $0.id == chip.id }
             return
         }
+
+        // A second tap can land before the first one's change is drawn.
+        guard !category.isGone else { return }
 
         // An import can have filled it already, and then it's worth asking what happens to those.
         guard category.transactionCount == 0 else {
@@ -499,14 +512,13 @@ struct OnboardingCategoriesView: View {
         }
 
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        withAnimation(.easeOut(duration: 0.2)) {
-            if chip.id.hasPrefix("own-") {
-                var off = chip
-                off.category = nil
-                removed.append(off)
-            }
-            dataController.deleteCategory(category, fate: .move(to: nil))
+        if chip.id.hasPrefix("own-") {
+            ownOrder[chip.income] = chips(income: chip.income).map(\.id).filter { $0.hasPrefix("own-") }
+            var off = chip
+            off.category = nil
+            removed.append(off)
         }
+        dataController.deleteCategory(category, fate: .move(to: nil))
     }
 
     /// A starting category switched off and on again comes back in its own colour, unless that's been taken.
@@ -527,17 +539,17 @@ private struct OnboardingCategoryChip: View {
     let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Kept once the chip is off, so its colour fades away rather than turning grey first.
+    @State private var lastColour: String?
 
     private var tint: Color {
-        guard let colour else { return Color.SubtitleText }
+        guard let colour = colour ?? lastColour else { return Color.SubtitleText }
         return colour == Onboarding.incomeColour || colour == "IncomeGreen" ? Color.IncomeGreen : Color(hex: colour)
     }
 
-    private var background: Color {
-        if isOn {
-            return tint.opacity(colorScheme == .dark ? 0.24 : 0.17)
-        }
-        return colorScheme == .dark ? Color.SettingsBackground : Color.SecondaryBackground
+    private var switchAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.34, dampingFraction: 0.78)
     }
 
     var body: some View {
@@ -551,24 +563,74 @@ private struct OnboardingCategoryChip: View {
                     .foregroundColor(Color.PrimaryText)
                     .lineLimit(1)
 
-                Image(systemName: isOn ? "checkmark" : "plus")
-                    .font(.app(.footnote, weight: .semibold))
-                    .foregroundColor(isOn ? tint : Color.SubtitleText)
-                    .brightness(isOn && colorScheme == .light ? -0.08 : 0)
-                    // One width for both, so switching a chip never moves the ones after it.
-                    .frame(width: 16)
+                symbol
             }
             .padding(.leading, 12)
             .padding(.trailing, 13)
             .frame(minHeight: 42)
-            .background(background, in: Capsule())
+            .background {
+                // The grey fades out as the colour fades in over it, so neither shows through at the ends.
+                ZStack {
+                    Capsule()
+                        .fill(colorScheme == .dark ? Color.SettingsBackground : Color.SecondaryBackground)
+                        .opacity(isOn ? 0 : 1)
+
+                    Capsule()
+                        .fill(tint.opacity(colorScheme == .dark ? 0.24 : 0.17))
+                        // The colour is only known once it's on: it shouldn't blend in from grey.
+                        .animation(nil, value: tint)
+                        .opacity(isOn ? 1 : 0)
+                }
+            }
             .contentShape(Capsule())
+            .animation(switchAnimation, value: isOn)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OnboardingChipButtonStyle())
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(name))
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+        .onAppear {
+            lastColour = colour ?? lastColour
+        }
+        .onChange(of: colour) { newColour in
+            if let newColour {
+                lastColour = newColour
+            }
+        }
+    }
+
+    /// The plus turns and shrinks away as the check grows in its place.
+    private var symbol: some View {
+        ZStack {
+            Image(systemName: "plus")
+                .foregroundColor(Color.SubtitleText)
+                .rotationEffect(.degrees(isOn && !reduceMotion ? 90 : 0))
+                .scaleEffect(isOn && !reduceMotion ? 0.4 : 1)
+                .opacity(isOn ? 0 : 1)
+
+            Image(systemName: "checkmark")
+                .foregroundColor(tint)
+                .brightness(colorScheme == .light ? -0.08 : 0)
+                .animation(nil, value: tint)
+                .scaleEffect(isOn || reduceMotion ? 1 : 0.4)
+                .opacity(isOn ? 1 : 0)
+        }
+        .font(.app(.footnote, weight: .semibold))
+        // One width for both, so switching a chip never moves the ones after it.
+        .frame(width: 16)
+    }
+}
+
+/// Gives a little under the finger and springs back.
+private struct OnboardingChipButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+            .opacity(configuration.isPressed && reduceMotion ? 0.7 : 1)
+            .animation(configuration.isPressed ? .easeOut(duration: 0.12) : .spring(response: 0.32, dampingFraction: 0.62), value: configuration.isPressed)
     }
 }
 
