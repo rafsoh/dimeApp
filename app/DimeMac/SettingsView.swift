@@ -457,7 +457,8 @@ struct DataSettings: View {
         VStack(alignment: .leading, spacing: 24) {
             ICloudSettings()
             BackupRows()
-            SettingsGroup(title: "Export") {
+            SettingsGroup(title: "Import and export") {
+                ImportRow()
                 SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
                     Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
                 }

@@ -167,6 +167,7 @@ enum ImportField: CaseIterable, Hashable {
         }
     }
 
+    #if os(iOS)
     var systemImage: String {
         switch self {
         case .date: return "calendar"
@@ -178,6 +179,7 @@ enum ImportField: CaseIterable, Hashable {
         case .account: return AccountSymbol.filled
         }
     }
+    #endif
 
     var isRequired: Bool {
         switch self {

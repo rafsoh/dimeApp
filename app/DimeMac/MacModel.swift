@@ -650,6 +650,17 @@ struct EditorRequest: Identifiable {
 
 /// Transactions as CSV, for Settings' export and Insights' share button.
 enum DimeCSV {
+    /// The iPhone's words, so importing the file makes a transfer or an adjustment again, not an expense.
+    private static func type(of transaction: Transaction) -> String {
+        if transaction.isBalanceAdjustment {
+            return transaction.income ? CSVExport.adjustmentInType : CSVExport.adjustmentOutType
+        }
+        if transaction.isTransfer {
+            return transaction.income ? CSVExport.transferInType : CSVExport.transferOutType
+        }
+        return transaction.income ? "Income" : "Expense"
+    }
+
     static func text(for transactions: [Transaction]) -> String {
         var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
         let formatter = ISO8601DateFormatter()
@@ -661,7 +672,7 @@ enum DimeCSV {
                 formatter.string(from: transaction.wrappedDate),
                 transaction.wrappedNote,
                 transaction.wrappedCategoryName,
-                transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : "Expense"),
+                type(of: transaction),
                 String(format: "%.\(digits)f", transaction.wrappedAmount),
                 currency,
                 transaction.accountName,
