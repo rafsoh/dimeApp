@@ -127,14 +127,55 @@ final class CSVImportSessionTests: XCTestCase {
         XCTAssertEqual(try session(text).rowsToImport.count, 0)
     }
 
-    func testTheSamePurchaseFromAnotherAccountIsNotADuplicate() throws {
+    // It may be a second purchase, or the first one moved, so it's shown apart with a switch of its own.
+    func testTheSamePurchaseFromAnotherAccountIsAPossibleDuplicate() throws {
         _ = data.addAccount(named: "Session other card")
         _ = try session().run(in: data, colours: ["#279AF4"])
         let text = """
         Date,Note,Amount,Category,Type,Currency,Account
         2025-03-01,Session bakery,4.50,Session food,Expense,USD,Session other card
         """
-        XCTAssertEqual(try session(text).rowsToImport.count, 1)
+        var result = try session(text)
+        XCTAssertEqual(result.duplicateRows, [])
+        XCTAssertEqual(result.possibleDuplicateRows, [0])
+        XCTAssertEqual(result.rowsToImport.count, 0)
+        result.skipPossibleDuplicates = false
+        XCTAssertEqual(result.rowsToImport.count, 1)
+    }
+
+    func testAnOldFileIsStillFoundAfterItsAccountIsRenamedOrDeleted() throws {
+        _ = try session().run(in: data, colours: ["#279AF4"])
+        let card = try XCTUnwrap(data.accounts().first { $0.wrappedName == "Session card" })
+        data.renameAccount(.account(card), to: "Session renamed")
+        XCTAssertEqual(try session().rowsToImport.count, 0)
+        XCTAssertEqual(try session().possibleDuplicateRows.count, 4, "The transfer's other half stays with it")
+
+        data.deleteAccount(card, fate: .move(to: .main))
+        let result = try session()
+        XCTAssertEqual(result.rowsToImport.count, 0)
+    }
+
+    // One in the right account is matched before one elsewhere.
+    func testAMatchInTheSameAccountComesFirst() throws {
+        let card = data.addAccount(named: "Session card")
+        let day = try XCTUnwrap(try session().parsed.rows.first?.date)
+        for account in [card, nil] {
+            _ = data.insertTransaction(note: "Session bakery", category: nil, income: false, amount: 4.5, currencyCode: "USD", account: account, date: day)
+        }
+        try context.save()
+        let result = try session()
+        XCTAssertEqual(result.duplicateRows, [0])
+        XCTAssertEqual(result.possibleDuplicateRows, [])
+    }
+
+    func testATransferOnceImportedAsAnExpenseAndAnIncomeIsFound() throws {
+        let card = data.addAccount(named: "Session card")
+        let jar = data.addAccount(named: "Session jar")
+        let day = try XCTUnwrap(try session().parsed.rows.last?.date)
+        _ = data.insertTransaction(note: "", category: nil, income: false, amount: 30, currencyCode: "USD", account: card, date: day)
+        _ = data.insertTransaction(note: "", category: nil, income: true, amount: 30, currencyCode: "USD", account: jar, date: day)
+        try context.save()
+        XCTAssertEqual(try session().duplicateRows, [2, 3])
     }
 
     // One half looks like an entry that's here. Skipping it alone would add the other as income.
@@ -146,6 +187,7 @@ final class CSVImportSessionTests: XCTestCase {
 
         let result = try session()
         XCTAssertEqual(result.duplicateRows, [])
+        XCTAssertEqual(result.possibleDuplicateRows, [])
         XCTAssertEqual(ImportedRow.transferPairs(in: result.rowsToImport).count, 1)
     }
 
@@ -153,7 +195,6 @@ final class CSVImportSessionTests: XCTestCase {
         var waiting = try session()
         XCTAssertEqual(waiting.duplicateRows, [])
         _ = try session().run(in: data, colours: ["#279AF4"])
-        waiting.accounts = data.accounts()
 
         XCTAssertTrue(waiting.findDuplicates(in: data, mainCurrency: "USD"))
         XCTAssertEqual(waiting.rowsToImport.count, 0)

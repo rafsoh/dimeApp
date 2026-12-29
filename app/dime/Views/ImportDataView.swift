@@ -701,6 +701,24 @@ struct ImportDataView: View {
                         .tint(.green)
                         .importRowHeight()
                     }
+
+                    if !session.possibleDuplicateRows.isEmpty {
+                        Divider()
+
+                        Toggle(isOn: $session.skipPossibleDuplicates.animation()) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Skip Possible Duplicates")
+                                    .font(.app(.body, weight: .medium))
+                                    .foregroundColor(Color.PrimaryText)
+
+                                Text("\(session.possibleDuplicateRows.count) look like entries in another account")
+                                    .font(.app(.footnote))
+                                    .foregroundColor(Color.SubtitleText)
+                            }
+                        }
+                        .tint(.green)
+                        .importRowHeight()
+                    }
                 }
                 .settingsSectionRows()
 

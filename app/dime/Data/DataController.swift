@@ -2238,7 +2238,9 @@ class DataController: ObservableObject {
         }
         context.processPendingChanges()
 
-        if context.insertedObjects.isEmpty, context.updatedObjects.isEmpty, context.deletedObjects.isEmpty {
+        // An account or category the objects were linked to can stay marked as updated with nothing changed.
+        if context.insertedObjects.isEmpty, context.deletedObjects.isEmpty,
+           context.updatedObjects.allSatisfy({ !$0.hasPersistentChangedValues }) {
             // hasChanges can stay set with nothing left to write; an empty save clears it.
             if context.hasChanges {
                 try? context.save()
