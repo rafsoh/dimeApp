@@ -138,6 +138,13 @@ struct GeneralSettings: View {
     @AppStorage("currency", store: dimeDefaults) private var currency: String = Locale.current.currency?.identifier ?? "USD"
     @AppStorage("showCents", store: dimeDefaults) private var showCents = true
     @AppStorage("firstWeekday", store: dimeDefaults) private var firstWeekday = 0
+
+    /// The Mac's own setting, then all seven days, as the iPhone offers.
+    private var weekStartOptions: [(Int, String)] {
+        let days = Calendar.current.standaloneWeekdaySymbols
+        return [(0, String(localized: "System setting"))] + days.indices.map { ($0 + 1, days[$0].localizedCapitalized) }
+    }
+
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @ObservedObject private var changeManager = MainCurrencyChangeManager.shared
@@ -174,7 +181,7 @@ struct GeneralSettings: View {
                 }
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
                 SettingsRow(title: "Week starts on") {
-                    MenuField(options: [(0, "System setting"), (1, "Sunday"), (2, "Monday"), (7, "Saturday")], selection: $firstWeekday)
+                    MenuField(options: weekStartOptions, selection: $firstWeekday)
                         .fixedSize()
                 }
             }

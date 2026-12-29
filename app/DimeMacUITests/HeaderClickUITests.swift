@@ -64,7 +64,6 @@ class HeaderClickUITests: XCTestCase {
             happened = check()
         }
         XCTAssertTrue(happened, "Clicking \(name) did nothing", file: file, line: line)
-        print("CLICKED: \(name) — worked")
     }
 
     private var periodLabel: String {

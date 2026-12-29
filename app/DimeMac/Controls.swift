@@ -207,11 +207,14 @@ struct PageHeader<Trailing: View>: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 15, weight: .semibold))
-                ViewThatFits(in: .horizontal) {
-                    Text(subtitle).fixedSize()
-                    Text(shortSubtitle ?? subtitle).lineLimit(1)
+                // Left out when empty, so the title alone is centred.
+                if !subtitle.isEmpty {
+                    ViewThatFits(in: .horizontal) {
+                        Text(subtitle).fixedSize()
+                        Text(shortSubtitle ?? subtitle).lineLimit(1)
+                    }
+                    .font(.system(size: 11.5)).foregroundStyle(DM.secondary)
                 }
-                .font(.system(size: 11.5)).foregroundStyle(DM.secondary)
             }
             .layoutPriority(1)
             Spacer(minLength: 16)
@@ -312,10 +315,24 @@ struct AmountField: View {
 }
 
 extension View {
+    /// An amount loses the decimals a newly picked currency doesn't have, as on the iPhone, so what's shown is what's saved.
+    func fittingAmount(_ text: Binding<String>, to currencyCode: String, unless isStored: @escaping () -> Bool = { false }) -> some View {
+        onChange(of: currencyCode) { _, code in
+            guard !isStored(), let typed = AmountInput.parse(text.wrappedValue) else { return }
+            let kept = TransactionEditRules.amount(typed: typed, currencyCode: code)
+            if kept != typed { text.wrappedValue = kept > 0 ? AmountInput.sanitized(AmountInput.text(for: kept)) : "" }
+        }
+    }
+
     /// Keeps only an amount in `text` as it's typed or pasted, for amount fields drawn their own way.
-    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false) -> some View {
+    /// With a currency, it also drops decimals that currency doesn't have, except in `stored`, the text of an amount
+    /// already saved.
+    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false, currencyCode: String? = nil, stored: String = "") -> some View {
         onChange(of: text.wrappedValue) { _, typed in
-            let clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+            var clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+            if let currencyCode, clean != stored {
+                clean = TransactionEditRules.trimmingDecimals(clean, currencyCode: currencyCode)
+            }
             if clean != typed { text.wrappedValue = clean }
         }
     }

@@ -193,7 +193,9 @@ enum ClickProbe {
     // MARK: Clicking
 
     private static func marker(_ name: String) -> NSView? {
-        markers.last { $0.name == name && $0.view.view?.window != nil }?.view.view
+        // The highest one: an empty page has a second New button in its middle, and the title row's is the one to test.
+        markers.filter { $0.name == name }.compactMap(\.view.view).filter { $0.window != nil }
+            .max { $0.convert($0.bounds, to: nil).midY < $1.convert($1.bounds, to: nil).midY }
     }
 
     /// Clicks the control and waits up to two seconds for `check`. The hit view shows what took the click.

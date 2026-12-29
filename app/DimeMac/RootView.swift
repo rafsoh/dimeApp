@@ -257,6 +257,8 @@ struct NewTransactionButton: View {
             }
         }
         .buttonStyle(PrimaryButtonStyle())
+        // Never squeezed by a tight title row: the title's detail gives way instead.
+        .fixedSize()
         .help("New Transaction (⌘N)")
         .accessibilityIdentifier("newTransaction")
         .clickProbe("newTransaction")
