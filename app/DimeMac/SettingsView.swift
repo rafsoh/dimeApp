@@ -210,6 +210,7 @@ struct GeneralSettings: View {
                     }
                 }
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
+                IncomeTrackingRow()
             }
             SettingsGroup(title: "Periods") {
                 SettingsRow(title: "Week starts on") {

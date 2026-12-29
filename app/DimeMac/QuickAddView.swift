@@ -40,6 +40,7 @@ struct QuickAddView: View {
     @State private var categoryID: NSManagedObjectID?
     @State private var accountKey = AccountChoice.main.key
     @State private var income = false
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @State private var added: String?
     @FocusState private var amountFocused: Bool
     /// New Category or New Account, shown in place of the form: a sheet can't open over the menu bar's panel. The
@@ -100,7 +101,9 @@ struct QuickAddView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Segmented(options: [(false, "Expense"), (true, "Income")], selection: Binding(get: { income }, set: { income = $0; categoryID = nil }))
+                if tracksIncome {
+                    Segmented(options: [(false, "Expense"), (true, "Income")], selection: Binding(get: { income }, set: { income = $0; categoryID = nil }))
+                }
                 Spacer(minLength: 0)
                 let spentToday = model.spent(today)
                 Text(spentToday > 0 ? "Today \(MoneyText.string(spentToday, currencyCode: model.mainCurrency, sign: .expense))" : "Nothing spent today")
@@ -181,8 +184,13 @@ struct QuickAddView: View {
         .background {
             Button("Expense or Income") { income.toggle(); categoryID = nil }
                 .keyboardShortcut(KeyEquivalent(income ? "e" : "i"), modifiers: .command)
+                .disabled(!tracksIncome)
                 .opacity(0)
                 .accessibilityHidden(true)
+        }
+        .onChange(of: tracksIncome) { _, tracks in
+            // Turned off in Settings with an income half typed here.
+            if !tracks, income { income = false; categoryID = nil }
         }
         .onAppear { amountFocused = true }
         .onChange(of: currency) { _, code in

@@ -62,6 +62,7 @@
 		C4B1D2E3F4A5061728394E05 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D0297F28C5BC0300443F2B /* Currency.swift */; };
 		C4B1D2E3F4A5061728394E07 /* ImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394E06 /* ImportSheet.swift */; };
 		C4B1D2E3F4A5061728395A02 /* MonthStartRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */; };
+		C4B1D2E3F4A5061728395A04 /* IncomeTrackingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */; };
 		C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2AF287C6AFB00F76ADF /* Authentication.swift */; };
 		C4B1D2E3F4A5061728394C02 /* BackupSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */; };
 		C4B1D2E3F4A5061728394F02 /* CSVImportSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394F01 /* CSVImportSessionTests.swift */; };
@@ -543,6 +544,7 @@
 		C4B1D2E3F4A5061728394D01 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394E06 /* ImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportSheet.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthStartRow.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomeTrackingRow.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraftTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSafetyTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394F01 /* CSVImportSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVImportSessionTests.swift; sourceTree = "<group>"; };
@@ -1554,6 +1556,7 @@
 				C4B1D2E3F4A5061728394D01 /* AppLock.swift */,
 				C4B1D2E3F4A5061728394E06 /* ImportSheet.swift */,
 				C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */,
+				C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */,
 				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
 				B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */,
 				A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */,
@@ -2473,6 +2476,7 @@
 				C4B1D2E3F4A5061728394E05 /* Currency.swift in Sources */,
 				C4B1D2E3F4A5061728394E07 /* ImportSheet.swift in Sources */,
 				C4B1D2E3F4A5061728395A02 /* MonthStartRow.swift in Sources */,
+				C4B1D2E3F4A5061728395A04 /* IncomeTrackingRow.swift in Sources */,
 				C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */,
 				B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */,
 				B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */,

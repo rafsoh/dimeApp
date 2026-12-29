@@ -37,6 +37,7 @@ enum MacDemo {
         dimeDefaults?.removeObject(forKey: CurrencyPreferences.recentCurrenciesKey)
         dimeDefaults?.set(1, forKey: "firstWeekday")
         dimeDefaults?.set(true, forKey: "showCents")
+        dimeDefaults?.set(true, forKey: IncomeTracking.key)
         if isStoreShots {
             // The week starts tomorrow's weekday, so it runs from six days ago to today.
             // Shots can be taken at any hour, so the app's clock is moved to a time zone where it's about 9 PM:

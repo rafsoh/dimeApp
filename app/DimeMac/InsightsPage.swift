@@ -13,12 +13,16 @@ import SwiftUI
 struct InsightsPage: View {
     @EnvironmentObject private var model: MacModel
 
-    @State private var side: InsightsSide = .spent
+    @State private var chosenSide: InsightsSide = .spent
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @State private var opened: String?
     @State private var cursor: String?
     @State private var sort = CategorySort()
     @State private var memo = Memo<InsightsContent.Key, InsightsContent>()
     @FocusState private var tableFocused: Bool
+
+    /// Spending alone while income isn't tracked. The choice comes back with it.
+    private var side: InsightsSide { tracksIncome ? chosenSide : .spent }
 
     var body: some View {
         let content = memo(InsightsContent.Key(revision: model.revision, span: model.span, offset: model.offset, account: model.accountFilter)) {
@@ -72,8 +76,10 @@ struct InsightsPage: View {
         let figures = content.figures
         return HStack(spacing: 4) {
             total(.spent, "Spent", figures.spent, note: comparison(figures.spent, figures.previousSpent, content))
-            total(.income, "Income", figures.income, note: comparison(figures.income, figures.previousIncome, content))
-            total(.net, "Net", figures.net, note: netNote(figures))
+            if tracksIncome {
+                total(.income, "Income", figures.income, note: comparison(figures.income, figures.previousIncome, content))
+                total(.net, "Net", figures.net, note: netNote(figures))
+            }
         }
         // The first one's text lines up with the chart and table; its fill reaches past them.
         .padding(.horizontal, -16)
@@ -83,7 +89,7 @@ struct InsightsPage: View {
         InsightsTotal(title: title, amount: amount, currencyCode: model.mainCurrency,
                       sign: value == .net ? .signed : .none, note: note, isOn: side == value) {
             withAnimation(DMMotion.chart) {
-                side = value
+                chosenSide = value
                 opened = nil
             }
         }

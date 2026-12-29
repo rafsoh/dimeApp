@@ -161,13 +161,16 @@ struct DimeMacApp: App {
 /// the editor follows once it's there.
 private struct NewItemCommands: View {
     let isEnabled: Bool
+    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Group {
             Button("New Transaction") { open(EditorRequest()) }.keyboardShortcut("n", modifiers: .command)
-            Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            if tracksIncome {
+                Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            }
             Button("New Transfer") { open(EditorRequest(transfer: true)) }.keyboardShortcut("t", modifiers: [.command, .shift])
         }
         .disabled(!isEnabled)
