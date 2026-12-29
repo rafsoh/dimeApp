@@ -60,15 +60,27 @@ class DailyReminderReceiver : BroadcastReceiver() {
     }
 }
 
-internal fun scheduleDailyReminders(context: Context, values: SettingValues, now: ZonedDateTime = ZonedDateTime.now()) {
+/**
+ * Sets the next one. [opening] says Dime is only starting, not that a setting changed: one that came due in the last
+ * hour may still be on its way, since Android delivers them late to save power, and setting the next would replace it.
+ */
+internal fun scheduleDailyReminders(context: Context, values: SettingValues, now: ZonedDateTime = ZonedDateTime.now(), opening: Boolean = false) {
     val alarm = context.getSystemService(AlarmManager::class.java)
     val wanted = values[Keys.showNotifications] && (values[Keys.dailyReminder] || values[Keys.upcomingCharges])
     val today = now.with(reminderTime(values))
     val next = (if (today > now) today else now.plusDays(1).with(reminderTime(values))).toInstant().toEpochMilli()
     val intent = Intent(context, DailyReminderReceiver::class.java).setAction(ALARM).putExtra("planned", next)
+    if (opening && wanted && isRecent(today, now) && isSet(context, 1, intent)) return
     val pending = PendingIntent.getBroadcast(context, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     if (wanted) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending) else alarm.cancel(pending)
 }
+
+/** Whether [due] was within the last hour. */
+internal fun isRecent(due: ZonedDateTime, now: ZonedDateTime) = due <= now && due > now.minusHours(1)
+
+/** Whether this alarm has been set since the phone started. */
+internal fun isSet(context: Context, request: Int, intent: Intent) =
+    PendingIntent.getBroadcast(context, request, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) != null
 
 private fun checkIn(context: Context) = post(
     context, DAILY_CHANNEL, t("Daily Check-in"), DAILY_CHANNEL,

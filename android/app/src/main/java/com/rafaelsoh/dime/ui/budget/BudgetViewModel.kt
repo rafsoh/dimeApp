@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.budget
 
+import com.rafaelsoh.dime.ui.ticks
 import com.rafaelsoh.dime.ui.saving
 import android.icu.text.ListFormatter
 import androidx.lifecycle.ViewModel
@@ -255,11 +256,11 @@ class BudgetViewModel(
     val state: StateFlow<BudgetState> = combine(
         combine(dao.budgets(), dao.transactions(), dao.categories(), dao.accounts(), ::Rows),
         settings.budgetOptions(),
-        minutes(),
+        rates.ticks(),
         route,
         editing,
-    ) { rows, options, now, route, editing ->
-        budgetState(rows.budgets, rows.transactions, rows.categories, rows.accounts, options, rates, now, zone, route, editing)
+    ) { rows, options, _, route, editing ->
+        budgetState(rows.budgets, rows.transactions, rows.categories, rows.accounts, options, rates, now(), zone, route, editing)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BudgetState())
@@ -319,14 +320,6 @@ class BudgetViewModel(
     }
 
     private fun today() = now().atZone(zone).toLocalDate()
-
-    /** The time, each minute, so periods move on and newly fetched exchange rates are picked up. */
-    private fun minutes(): Flow<Instant> = flow {
-        while (true) {
-            emit(now())
-            delay(60_000)
-        }
-    }
 }
 
 private fun SettingsStore.budgetOptions(): Flow<BudgetOptions> {

@@ -382,7 +382,7 @@ private fun KindMenu(kind: EntryKind, kinds: List<EntryKind>, onKindChange: (Ent
                 .semantics { contentDescription = t("Type") + ", " + title }
                 .padding(horizontal = 16.dp),
         ) {
-            Text(title, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
+            Text(title, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(painterResource(R.drawable.ic_sf_chevron_up_chevron_down), null, tint = colors.subtitleText)
         }
         if (open) {
@@ -411,7 +411,7 @@ internal fun GlassToast(title: String, icon: Int, color: Color) {
             .padding(horizontal = 14.dp),
     ) {
         Icon(painterResource(icon), null, tint = color, modifier = Modifier.size(16.dp))
-        Text(title, style = appFont(17, FontWeight.SemiBold), color = color, maxLines = 1)
+        Text(title, style = appFont(17, FontWeight.SemiBold), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

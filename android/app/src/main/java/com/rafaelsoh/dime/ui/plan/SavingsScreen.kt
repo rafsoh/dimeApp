@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.plan
 
+import com.rafaelsoh.dime.ui.rememberTick
 import com.rafaelsoh.dime.domain.currency
 import com.rafaelsoh.dime.ui.saving
 import androidx.compose.foundation.background
@@ -84,7 +85,6 @@ import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.transaction.TransactionScreen
 import com.rafaelsoh.dime.ui.transaction.TransactionStart
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.Instant
@@ -134,8 +134,8 @@ fun SavingsScreen(
     val settings by remember(app) { app.settings.all }.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
-    var now by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(Unit) { while (true) { delay(30_000); now = Instant.now() } }
+    val tick = rememberTick(app.exchangeRates)
+    val now = remember(transactions, accounts, tick) { Instant.now() }
     val currency = settings?.get(Keys.currency) ?: Keys.currency.default
     val cents = settings?.get(Keys.showCents) ?: true
     val converter = remember(currency, app) { CurrencyConverter(currency, app.exchangeRates) }

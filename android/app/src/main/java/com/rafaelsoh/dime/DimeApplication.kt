@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime
 
+import com.rafaelsoh.dime.data.db.AccountKind
+import kotlinx.coroutines.flow.collectIndexed
 import android.app.Application
 import android.content.res.Configuration
 import android.util.Log
@@ -65,12 +67,14 @@ class DimeApplication : Application() {
         keepRatesCurrent()
         background.launch {
             settings.all.distinctUntilChangedBy { v -> listOf(v[Keys.showNotifications], v[Keys.dailyReminder], v[Keys.upcomingCharges]) to reminderTime(v) }
-                .collect { attempt("schedule reminders") { scheduleDailyReminders(this@DimeApplication, it) } }
+                .collectIndexed { index, values -> attempt("schedule reminders") { scheduleDailyReminders(this@DimeApplication, values, opening = index == 0) } }
         }
         background.launch {
             combine(dao.accounts(), settings.flow(Keys.savingsReminderDays).distinctUntilChanged()) { accounts, days ->
-                accounts to savingsReminderDays(days)
-            }.collect { (accounts, days) -> scheduleSavingsReminders(this@DimeApplication, accounts, days) }
+                val plans = accounts.filter { it.kind != AccountKind.Everyday }
+                plans to savingsReminderDays(days).filterKeys { id -> plans.any { it.id == id } }
+            }.distinctUntilChangedBy { (_, days) -> days }
+                .collectIndexed { index, (plans, days) -> attempt("schedule reminders") { scheduleSavingsReminders(this@DimeApplication, plans, days, opening = index == 0) } }
         }
     }
 

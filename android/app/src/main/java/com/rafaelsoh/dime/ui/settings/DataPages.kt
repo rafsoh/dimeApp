@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.backup.BackupSummary
@@ -301,7 +302,7 @@ private fun Chip(title: String, selected: Boolean, onClick: () -> Unit) {
             .semantics { this.selected = selected }
             .padding(horizontal = 16.dp),
     ) {
-        Text(title, style = appFont(17, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = if (selected) colors.lightIcon else colors.primaryText, maxLines = 1)
+        Text(title, style = appFont(17, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = if (selected) colors.lightIcon else colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.domain.currency
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
 import java.math.BigDecimal
 import java.math.MathContext
 import java.time.Instant
@@ -7,6 +9,9 @@ import java.time.Instant
 fun interface ExchangeRates {
     /** Units of [currency] (upper case) one US dollar bought on the day of [on], or null when that isn't known. */
     fun unitsPerDollar(currency: String, on: Instant): Double?
+
+    /** Goes up each time new rates arrive. */
+    val changes: Flow<Int> get() = flowOf(0)
 }
 
 data class MoneyEntry(

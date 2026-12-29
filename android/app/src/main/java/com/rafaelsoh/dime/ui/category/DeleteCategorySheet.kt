@@ -118,7 +118,7 @@ private fun FateRow(title: String, selected: Boolean, destructive: Boolean, modi
                 Box(Modifier.size(21.dp).border(1.5.dp, colors.subtitleText.copy(alpha = 0.5f), CircleShape))
             }
         }
-        Text(title, style = appFont(17, FontWeight.Medium), color = colors.primaryText, maxLines = 1)
+        Text(title, style = appFont(17, FontWeight.Medium), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
