@@ -137,6 +137,22 @@ final class MacModel: ObservableObject {
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak data] _ in data?.refreshExchangeRates() }
             .store(in: &cancellables)
+        // The iPhone's return-to-foreground work: retry a failed save, merge widget writes, add recurring
+        // transactions that came due and roll budgets into the new period. A Mac app is rarely relaunched, so
+        // this runs when Dime comes back to the front after a while, and when the Mac wakes from sleep.
+        let activations = NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .dropFirst()
+            .throttle(for: .seconds(60), scheduler: DispatchQueue.main, latest: false)
+            .map { _ in () }
+        let wakes = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .receive(on: DispatchQueue.main)
+            .map { _ in () }
+        activations.merge(with: wakes)
+            .sink { [weak data] in
+                data?.applicationWillEnterForeground()
+                if data?.isStoreLoaded == true { data?.updateBudgetDates() }
+            }
+            .store(in: &cancellables)
         if !MacDemo.isRequested {
             MacCurrency.follow(data: data, cancellables: &cancellables)
         }
@@ -273,6 +289,29 @@ final class MacModel: ObservableObject {
         .sorted { $0.total > $1.total }
     }
 
+    // MARK: Budgets
+
+    /// A budget this period: what can be spent (its amount plus anything rolled over), what was spent, and what's left.
+    struct BudgetFigures {
+        let total: Double
+        let spent: Double
+        var left: Double { total - spent }
+        var isOver: Bool { spent > total }
+    }
+
+    func figures(for budget: Budget) -> BudgetFigures {
+        let carry = data.rolloverCarryIn(for: budget, category: budget.category, at: budget.startDate ?? .now) ?? 0
+        let total = budget.amount + carry
+        // The leftover already counts the carry.
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(budget: budget).value)
+    }
+
+    func figures(for budget: MainBudget) -> BudgetFigures {
+        let carry = data.rolloverCarryIn(for: budget, category: nil, at: budget.startDate ?? .now) ?? 0
+        let total = budget.amount + carry
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(overallBudget: budget).value)
+    }
+
     // MARK: Accounts
 
     var balances: AccountBalancesSummary {
@@ -287,8 +326,11 @@ final class MacModel: ObservableObject {
         choice.currency(mainCurrency: mainCurrency)
     }
 
+    /// Every account, goals and debts included, so a key from a goal or debt payment never falls back to Main.
     func choice(forKey key: String) -> AccountChoice {
-        everydayChoices.first { $0.key == key } ?? .main
+        if let found = everydayChoices.first(where: { $0.key == key }) { return found }
+        let others = (data.accounts(of: .goal) + data.accounts(of: .debt)).map(AccountChoice.account)
+        return others.first { $0.key == key } ?? .main
     }
 
     func accountLabel(_ transaction: Transaction) -> String {
@@ -312,21 +354,92 @@ final class MacModel: ObservableObject {
 
     // MARK: Changes
 
-    func duplicate(_ transaction: Transaction) {
-        _ = data.newTransaction(note: transaction.wrappedNote, category: transaction.category, income: transaction.income,
-                                amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
-                                date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
+    func duplicate(_ transaction: Transaction, undoManager: UndoManager? = nil) {
+        let copy = data.newTransaction(note: transaction.wrappedNote, category: transaction.category, income: transaction.income,
+                                       amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
+                                       date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
+        selection = copy.objectID
+        undoManager?.registerUndo(withTarget: self) { model in
+            // Deleting registers its own undo, which is Redo here.
+            model.delete(copy, undoManager: undoManager)
+        }
+        undoManager?.setActionName("Duplicate")
     }
 
-    func delete(_ transaction: Transaction) {
+    /// The Edit menu's Duplicate and Delete, for the selected transaction.
+    var selectedTransaction: Transaction? {
+        transaction(with: selection).flatMap { $0.isGone ? nil : $0 }
+    }
+
+    /// Deletes it (and a transfer's other leg and interest), with Undo in the Edit menu to bring them back.
+    func delete(_ transaction: Transaction, undoManager: UndoManager?) {
+        guard !transaction.isGone else { return }
+        var objects = [transaction]
+        if let counterpart = transaction.transferCounterpart, !counterpart.isGone { objects.append(counterpart) }
+        if transaction.isTransfer, let transferID = transaction.transferID {
+            objects += data.interestCharges(forTransfer: transferID).filter { !$0.isGone }
+        }
+        let snapshots = objects.map(ObjectSnapshot.init)
+        let name = title(transaction)
+
         if selection == transaction.objectID { selection = nil }
         data.deleteTransaction(transaction)
         data.save()
+
+        undoManager?.registerUndo(withTarget: self) { model in
+            let restored = snapshots.map { $0.restore(in: model.context) }
+            model.data.save()
+            model.selection = restored.first?.objectID
+            // Redo deletes them again.
+            if let first = restored.first as? Transaction {
+                undoManager?.registerUndo(withTarget: model) { $0.delete(first, undoManager: undoManager) }
+            }
+        }
+        undoManager?.setActionName("Delete “\(name)”")
     }
 
-    func setCategory(_ category: Category, of transaction: Transaction) {
+    func setCategory(_ category: Category, of transaction: Transaction, undoManager: UndoManager? = nil) {
+        let previous = transaction.category
         transaction.category = category
         data.save()
+        undoManager?.registerUndo(withTarget: self) { model in
+            guard !transaction.isGone else { return }
+            transaction.category = previous.flatMap { $0.isGone ? nil : $0 }
+            model.data.save()
+        }
+        undoManager?.setActionName("Change Category")
+    }
+}
+
+/// A deleted object's attributes and to-one relationships, to put it back on Undo with the same id, so other
+/// devices see the same transaction return.
+struct ObjectSnapshot {
+    let entity: NSEntityDescription
+    let values: [String: Any]
+    let relations: [String: NSManagedObjectID]
+
+    init(_ object: NSManagedObject) {
+        entity = object.entity
+        var values: [String: Any] = [:]
+        for name in object.entity.attributesByName.keys {
+            if let value = object.value(forKey: name) { values[name] = value }
+        }
+        self.values = values
+        var relations: [String: NSManagedObjectID] = [:]
+        for (name, relationship) in object.entity.relationshipsByName where !relationship.isToMany {
+            if let target = object.value(forKey: name) as? NSManagedObject { relations[name] = target.objectID }
+        }
+        self.relations = relations
+    }
+
+    func restore(in context: NSManagedObjectContext) -> NSManagedObject {
+        let object = NSEntityDescription.insertNewObject(forEntityName: entity.name ?? "Transaction", into: context)
+        for (name, value) in values { object.setValue(value, forKey: name) }
+        for (name, id) in relations {
+            // A category or account deleted meanwhile, say on another device, is left out.
+            if let target = try? context.existingObject(with: id), !target.isDeleted { object.setValue(target, forKey: name) }
+        }
+        return object
     }
 }
 
@@ -344,13 +457,16 @@ enum DimeCSV {
         var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
         let formatter = ISO8601DateFormatter()
         for transaction in transactions {
+            let currency = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
+            // As many decimals as the currency has: 3 for KWD, none for JPY.
+            let digits = CurrencyDigits.fractionDigits(for: currency)
             let fields = [
                 formatter.string(from: transaction.wrappedDate),
                 transaction.wrappedNote,
                 transaction.wrappedCategoryName,
                 transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : "Expense"),
-                String(format: "%.2f", transaction.wrappedAmount),
-                transaction.currencyCode ?? CurrencyConverter.currentMainCurrency(),
+                String(format: "%.\(digits)f", transaction.wrappedAmount),
+                currency,
                 transaction.accountName,
             ]
             lines.append(fields.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ","))
@@ -398,11 +514,61 @@ enum MacCurrency {
             .receive(on: DispatchQueue.main)
             .sink { _ in adoptFromICloud() }
             .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { _ in publishIfUnset(data) }
+            .store(in: &cancellables)
         // Until one is known, look again as iCloud brings transactions in.
         NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: data.container.viewContext)
             .debounce(for: .seconds(2), scheduler: RunLoop.main)
             .sink { _ in inferIfUnset(data) }
             .store(in: &cancellables)
+    }
+
+    /// For someone who started on the Mac: once iCloud's data is fully brought in and no device has put a main
+    /// currency in iCloud, this Mac's goes there, so an iPhone set up later uses it instead of its region's
+    /// default. Never while sync is off or paused (that Mac is local-only), and never before the import, so an
+    /// existing user's transactions decide the currency rather than this Mac's region.
+    static func publishIfUnset(_ data: DataController) {
+        guard !MacDemo.isRequested, data.isCloudKitSyncEnabled, data.isDataCurrentWithICloud else { return }
+        let kvs = NSUbiquitousKeyValueStore.default
+        kvs.synchronize()
+        // Key-value storage syncs apart from CloudKit, so another device's currency may only arrive now.
+        adoptFromICloud()
+        guard kvs.string(forKey: "currency") == nil else { return }
+        inferIfUnset(data)
+        let code = (dimeDefaults?.string(forKey: "currency") ?? data.currencyConverter.mainCurrency).uppercased()
+        guard code.count == 3 else { return }
+        kvs.set(code, forKey: "currency")
+        kvs.synchronize()
+        dimeDefaults?.set(code, forKey: publishedKey)
+    }
+
+    /// The currency this Mac put in iCloud, while no other device has changed it since.
+    static let publishedKey = "macPublishedCurrency"
+
+    static var isSetOnAnotherDevice: Bool {
+        guard let code = NSUbiquitousKeyValueStore.default.string(forKey: "currency") else { return false }
+        return code != dimeDefaults?.string(forKey: publishedKey)
+    }
+
+    /// Settings on a Mac-first setup: the person changes the currency this Mac published.
+    static func change(to code: String, data: DataController) {
+        dimeDefaults?.set(code, forKey: "currency")
+        let kvs = NSUbiquitousKeyValueStore.default
+        if kvs.string(forKey: "currency") != nil, !isSetOnAnotherDevice {
+            kvs.set(code, forKey: "currency")
+            kvs.synchronize()
+            dimeDefaults?.set(code, forKey: publishedKey)
+        } else {
+            publishIfUnset(data)
+        }
+    }
+
+    /// Gives a new account, goal or debt the main currency it was made in, so its amounts keep their meaning
+    /// if the main currency changes later.
+    static func stamp(_ account: Account, with code: String) {
+        if account.currencyCode == nil { account.currencyCode = code.uppercased() }
     }
 
     private static func adoptFromICloud() {

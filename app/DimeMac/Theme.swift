@@ -15,18 +15,21 @@ enum DM {
     static let background = Color(light: 0xFFFFFF, dark: 0x1E1E20)
     static let line = Color(light: 0xE5E5E8, dark: 0x343437)
     static let track = Color(light: 0xF2F2F4, dark: 0x2A2A2D)
-    static let selection = Color(light: 0xEDEDF0, dark: 0x2E2E32)
+    static let selection = Color(light: 0xEDEDF0, dark: 0x323236)
     static let hover = Color(light: 0xF5F5F7, dark: 0x28282B)
     static let control = Color(light: 0xFFFFFF, dark: 0x3A3A3D)
     static let controlBorder = Color(light: 0xD8D8DC, dark: 0x4A4A4E)
     static let barPast = Color(light: 0x5B5B5F, dark: 0x8E8E93)
     static let income = Color(light: 0x1DB173, dark: 0x34D18E)
+    /// Green for text: darker in light mode so it stays readable (4.5:1) on white.
+    static let incomeText = Color(light: 0x0E8A56, dark: 0x34D18E)
     static let incomePast = Color(light: 0x9ADFC2, dark: 0x2F7A58)
     static let over = Color(light: 0xD7322B, dark: 0xFF6B5E)
     static let ink = Color(light: 0x1D1D1F, dark: 0xF2F2F4)
     static let inkReversed = Color(light: 0xFFFFFF, dark: 0x1D1D1F)
     static let secondary = Color(light: 0x6E6E73, dark: 0x98989D)
     static let tertiary = Color(light: 0xAEAEB2, dark: 0x636366)
+    static let switchOff = Color(light: 0xE3E3E6, dark: 0x48484C)
 
     static let sidebarWidth: CGFloat = 220
     static let inspectorWidth: CGFloat = 280
@@ -183,6 +186,24 @@ struct AccountSymbol: View {
     }
 }
 
+/// A clickable row's background: grey while hovered, darker when selected.
+struct RowBackground: ViewModifier {
+    var isSelected = false
+    @State private var isHovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
+    }
+}
+
+extension View {
+    func rowBackground(selected: Bool = false) -> some View {
+        modifier(RowBackground(isSelected: selected))
+    }
+}
+
 struct Panel<Content: View>: View {
     var padding: CGFloat = 16
     @ViewBuilder var content: Content
@@ -267,6 +288,33 @@ struct EmptyState<Actions: View>: View {
 }
 
 // MARK: - Icons
+
+/// Dime's switch: Dime black when on (light on dark), the track grey when off, with a knob in the opposite
+/// colour, so it stays visible in dark mode where the system's tinted switch went white on white.
+struct DimeSwitchStyle: ToggleStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        // Every switch sits at the end of a row that already names it, so the label is for VoiceOver only.
+        Capsule()
+            .fill(configuration.isOn ? DM.ink : DM.switchOff)
+            .frame(width: 32, height: 18)
+            .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                Circle()
+                    .fill(configuration.isOn ? DM.inkReversed : Color.white)
+                    .frame(width: 14, height: 14)
+                    .shadow(color: .black.opacity(0.2), radius: 1, y: 0.5)
+                    .padding(2)
+            }
+            .animation(.easeOut(duration: 0.15), value: configuration.isOn)
+            .contentShape(Capsule())
+            .onTapGesture { configuration.isOn.toggle() }
+            .opacity(isEnabled ? 1 : 0.4)
+            .accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+            }
+    }
+}
 
 /// The Mac design's own icons, drawn for Dime in one style (24 pt grid, 1.7 pt round strokes) and bundled as
 /// template vectors. A name the set doesn't cover falls back to the SF Symbol of that name.

@@ -13,7 +13,18 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
 
+/// Dime > Settings… (⌘,).
+struct OpenSettingsButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Settings…") { openWindow(id: SettingsView.windowID) }
+            .keyboardShortcut(",", modifiers: .command)
+    }
+}
+
 struct SettingsView: View {
+    static let windowID = "settings"
     @State private var tab = 0
 
     private let tabs: [(String, String)] = [
@@ -22,6 +33,8 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // No title bar, title or hairline: the tab switcher sits at the very top, beside the window buttons, on
+            // one plain background. The window keeps its title (the current tab) for VoiceOver and the Window menu.
             HStack(spacing: 4) {
                 ForEach(tabs.indices, id: \.self) { index in
                     let isOn = tab == index
@@ -29,11 +42,15 @@ struct SettingsView: View {
                         tab = index
                     } label: {
                         VStack(spacing: 4) {
-                            DimeIcon(tabs[index].1, size: 18)
-                            Text(tabs[index].0).font(.system(size: 11, weight: isOn ? .medium : .regular))
+                            DimeIcon(tabs[index].1, size: 20)
+                            Text(tabs[index].0).font(.system(size: 11, weight: isOn ? .semibold : .medium))
                         }
                         .foregroundStyle(isOn ? DM.ink : DM.secondary)
-                        .frame(width: 76, height: 48)
+                        .lineLimit(1)
+                        // Room either side of the longest English label, "Appearance"; a longer translation widens
+                        // its own tab instead of crowding it.
+                        .padding(.horizontal, 12)
+                        .frame(minWidth: 92, minHeight: 52)
                         .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .contentShape(Rectangle())
                     }
@@ -41,8 +58,8 @@ struct SettingsView: View {
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
-            .padding(.top, 4)
-            .padding(.bottom, 4)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
 
             Group {
                 switch tab {
@@ -55,8 +72,10 @@ struct SettingsView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(width: 600, height: 470)
-        .background(DM.background)
+        .frame(width: 672, height: 520)
+        .ignoresSafeArea(.container, edges: .top)
+        // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
+        .background(DM.background.ignoresSafeArea())
         .navigationTitle(tabs[tab].0)
         .background(SettingsWindowConfigurator())
         .focusEffectDisabled()
@@ -105,12 +124,12 @@ private struct SettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) { content }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 20)
+        VStack(alignment: .leading, spacing: 24) { content }
+            .padding(.horizontal, 40)
+            .padding(.top, 12)
+            .padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .toggleStyle(.switch)
-            .tint(DM.ink)
+            .toggleStyle(DimeSwitchStyle())
             .controlSize(.small)
     }
 }
@@ -122,17 +141,36 @@ struct GeneralSettings: View {
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
+    private var setOnAnotherDevice: Bool { MacCurrency.isSetOnAnotherDevice }
+
+    private var currencies: [(String, String)] {
+        Set(Locale.commonISOCurrencyCodes).union([currency])
+            .map { ($0, "\(Locale.current.localizedString(forCurrencyCode: $0) ?? $0) (\($0))") }
+            .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
+    }
+
     var body: some View {
         SettingsPage {
             SettingsGroup(title: "Money") {
-                SettingsRow(title: "Primary currency", detail: "Totals and Insights use this. Change it on your iPhone, and it changes here too.") {
-                    Text("\(Locale.current.localizedString(forCurrencyCode: currency) ?? currency) (\(currency))")
-                        .font(.system(size: 13)).foregroundStyle(DM.secondary)
+                if setOnAnotherDevice {
+                    SettingsRow(title: "Primary currency", detail: "Totals and Insights use this. It’s set on your iPhone, and changes here when you change it there.") {
+                        Text("\(Locale.current.localizedString(forCurrencyCode: currency) ?? currency) (\(currency))")
+                            .font(.system(size: 13))
+                    }
+                } else {
+                    // No other device has set one: someone using Dime only on this Mac picks it here.
+                    SettingsRow(title: "Primary currency", detail: "Totals and Insights use this.") {
+                        MenuField(options: currencies, selection: Binding(get: { currency }, set: { code in
+                            MacCurrency.change(to: code, data: DataController.shared)
+                            currency = code
+                        }))
+                        .frame(width: 220)
+                    }
                 }
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
                 SettingsRow(title: "Week starts on") {
                     MenuField(options: [(0, "System setting"), (1, "Sunday"), (2, "Monday"), (7, "Saturday")], selection: $firstWeekday)
-                        .frame(width: 150)
+                        .fixedSize()
                 }
             }
             SettingsGroup(title: "On this Mac") {
@@ -175,13 +213,16 @@ struct AppearanceSettings: View {
 
 struct ICloudSettings: View {
     @ObservedObject private var syncStatus = DataController.shared.syncStatus
+    // Kept on this Mac only, like the iPhone's own switch. It takes effect the next time Dime opens.
+    @AppStorage(DataController.iCloudSyncEnabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+    private var syncsWithICloud = true
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         SettingsPage {
             SettingsGroup(title: "iCloud") {
-                SettingsRow(title: "Sync with iCloud", detail: "Your iPhone, iPad and Mac share the same data. Turn it on or off on your iPhone.") {
-                    Text(DataController.isICloudSyncPreferred ? "On" : "Off").font(.system(size: 13)).foregroundStyle(DM.secondary)
+                SettingsRow(title: "Sync with iCloud", detail: "Your iPhone, iPad and Mac share the same data. A change takes effect the next time you open Dime.") {
+                    Toggle("Sync with iCloud", isOn: $syncsWithICloud).labelsHidden()
                 }
                 SettingsRow(title: "Status") {
                     HStack(spacing: 6) {

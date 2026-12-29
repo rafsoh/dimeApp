@@ -71,11 +71,12 @@ struct PlanPage: View {
                 }
             }
         }
+        .onAppear { if data.isStoreLoaded { data.updateBudgetDates() } }
         .sheet(isPresented: $showsNewGoal) {
             NewGoalSheet().environmentObject(data).environmentObject(model)
         }
         .sheet(isPresented: $showsNewBudget) {
-            NewBudgetSheet().environmentObject(data)
+            NewBudgetSheet().environmentObject(data).environmentObject(model)
         }
     }
 
@@ -92,10 +93,11 @@ struct PlanPage: View {
     // MARK: Budgets
 
     @ViewBuilder private func overview(_ budgets: [Budget]) -> some View {
-        let total: Double = mainBudget?.amount ?? budgets.filter { $0.type == 3 }.reduce(0) { $0 + $1.amount }
-        let left: Double = mainBudget.map { data.budgetLeftover(overallBudget: $0).value }
-            ?? budgets.filter { $0.type == 3 }.reduce(0) { $0 + data.budgetLeftover(budget: $1).value }
-        let spent = total - left
+        let monthly = budgets.filter { $0.type == 3 }.map(model.figures(for:))
+        let overall = mainBudget.map(model.figures(for:))
+        let total: Double = overall?.total ?? monthly.reduce(0) { $0 + $1.total }
+        let spent: Double = overall?.spent ?? monthly.reduce(0) { $0 + $1.spent }
+        let left = total - spent
         let calendar = model.calendar
         let end = mainBudget?.endDate ?? (calendar.dateInterval(of: .month, for: .now)?.end ?? .now)
         let daysLeft = max(1, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: end).day ?? 1)
@@ -142,9 +144,10 @@ struct PlanPage: View {
             Color.clear.frame(height: 8)
 
             ForEach(budgets, id: \.objectID) { budget in
-                let left = data.budgetLeftover(budget: budget).value
-                let spent = budget.amount - left
-                let over = left < 0
+                let figures = model.figures(for: budget)
+                let left = figures.left
+                let spent = figures.spent
+                let over = figures.isOver
                 HStack(spacing: 0) {
                     HStack(spacing: 10) {
                         EmojiTile(emoji: budget.wrappedEmoji, colour: budget.wrappedColour)
@@ -152,13 +155,13 @@ struct PlanPage: View {
                     }
                     .frame(width: 220, alignment: .leading)
                     Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
-                    ProgressBar(share: budget.amount > 0 ? spent / budget.amount : 0, colour: over ? DM.over : DM.ink)
+                    ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                         .frame(maxWidth: 240)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 4) {
                         MoneyText(amount: spent, currencyCode: model.mainCurrency)
                         Text("of").foregroundStyle(DM.secondary)
-                        MoneyText(amount: budget.amount, currencyCode: model.mainCurrency, allowsCents: false)
+                        MoneyText(amount: figures.total, currencyCode: model.mainCurrency, allowsCents: false)
                     }
                     .fixedSize()
                     .frame(width: 220, alignment: .trailing)
@@ -320,6 +323,7 @@ struct GoalCard: View {
 /// A category budget: which category, how much, and how often it resets.
 struct NewBudgetSheet: View {
     @EnvironmentObject private var data: DataController
+    @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @State private var categoryID: NSManagedObjectID?
     @State private var amountText = ""
@@ -359,7 +363,7 @@ struct NewBudgetSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Add Budget", action: save).buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
-                    .disabled(categoryID == nil || (Double(amountText) ?? 0) <= 0)
+                    .disabled(categoryID == nil || (AmountInput.parse(amountText) ?? 0) <= 0)
             }
         }
         .padding(20)
@@ -368,8 +372,8 @@ struct NewBudgetSheet: View {
 
     private func save() {
         guard let id = categoryID, let category = try? data.container.viewContext.existingObject(with: id) as? Category,
-              let amount = Double(amountText), amount > 0 else { return }
-        let calendar = Calendar.current
+              let amount = AmountInput.parse(amountText), amount > 0 else { return }
+        let calendar = model.calendar // Weeks start on the day chosen in Settings, as on the iPhone.
         let today = calendar.startOfDay(for: .now)
         let start: Date
         switch type {
@@ -461,17 +465,19 @@ struct NewGoalSheet: View {
     }
 
     private func number(_ text: String) -> Double {
-        let cleaned = text.filter { $0.isNumber || $0 == "." || $0 == "," }.replacingOccurrences(of: ",", with: "")
-        return Double(cleaned) ?? 0
+        AmountInput.parse(text) ?? 0
     }
 
     private func add() {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let account: Account
         if isDebt {
-            data.addDebt(named: trimmed, symbol: symbol, owed: number(amount), yearlyRate: number(rate), payment: number(payment))
+            account = data.addDebt(named: trimmed, symbol: symbol, owed: number(amount), yearlyRate: number(rate), payment: number(payment))
         } else {
-            data.addGoal(named: trimmed, symbol: symbol, target: number(amount), repeatsMonthly: monthly, deadline: nil, alreadySaved: 0)
+            account = data.addGoal(named: trimmed, symbol: symbol, target: number(amount), repeatsMonthly: monthly, deadline: nil, alreadySaved: 0)
         }
+        MacCurrency.stamp(account, with: model.mainCurrency)
+        data.save()
         dismiss()
     }
 }

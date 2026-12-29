@@ -20,8 +20,22 @@ struct RootView: View {
                     .frame(width: DM.sidebarWidth)
                 Rectangle().fill(DM.line).frame(width: 1)
             }
-            page
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                // Until the store is open, an empty page would look like everything was lost.
+                if data.storeLoadFailure != nil {
+                    StoreStateView(title: "Dime couldn’t open your data",
+                                   message: "Nothing has been deleted. Try again, or restart your Mac if it keeps happening.") {
+                        Button("Try Again") { data.retryLoadingStore() }.buttonStyle(PrimaryButtonStyle())
+                    }
+                } else if data.storeActivity == .updating {
+                    StoreStateView(title: "Updating your data", message: "This takes a moment after an update.", isWorking: true) { EmptyView() }
+                } else if data.storeActivity == .opening {
+                    StoreStateView(title: "Opening Dime", message: "", isWorking: true) { EmptyView() }
+                } else {
+                    page
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(DM.background)
         .background(WindowConfigurator())
@@ -30,6 +44,30 @@ struct RootView: View {
             TransactionEditor(request: request)
                 .environmentObject(model)
                 .environmentObject(data)
+        }
+        .alert(item: $data.syncPausedNotice) { notice in
+            switch notice.reason {
+            case .noAccount:
+                return Alert(
+                    title: Text("iCloud Sync is paused"),
+                    message: Text("You're not signed in to iCloud, so your entries are kept only on this Mac. Sign in to iCloud in System Settings to sync them with your iPhone."),
+                    dismissButton: .default(Text("OK"))
+                )
+            case .accountChanged:
+                return Alert(
+                    title: Text("A different iCloud account is signed in"),
+                    message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this Mac as it was. To sync with this account, Dime backs up this Mac first and starts syncing the next time you open it."),
+                    primaryButton: .default(Text("Sync With This Account")) {
+                        BackupManager.shared.backUpNow { succeeded in
+                            // Without a fresh backup, switching could lose what only this Mac has.
+                            if succeeded {
+                                data.useCurrentICloudAccount()
+                            }
+                        }
+                    },
+                    secondaryButton: .cancel(Text("Not Now"))
+                )
+            }
         }
     }
 
@@ -40,6 +78,27 @@ struct RootView: View {
         case .plan: PlanPage()
         case .accounts: AccountsPage()
         }
+    }
+}
+
+/// What the window shows while the store opens or updates, or when it couldn't be opened.
+private struct StoreStateView<Actions: View>: View {
+    let title: String
+    let message: String
+    var isWorking = false
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if isWorking { ProgressView().controlSize(.small).padding(.bottom, 14) }
+            Text(title).font(.system(size: 15, weight: .semibold))
+            if !message.isEmpty {
+                Text(message).font(.system(size: 13)).foregroundStyle(DM.secondary)
+                    .multilineTextAlignment(.center).frame(maxWidth: 320).padding(.top, 4)
+            }
+            actions.padding(.top, 16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -90,6 +149,7 @@ struct Sidebar: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 28)
+                        .rowBackground(selected: model.page == .accounts && model.selectedAccountKey == choice.key)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -146,8 +206,7 @@ struct ShowSidebarButton: View {
     }
 }
 
-/// Settings: a plain white titlebar with no hairline under it, so the tab row
-/// sits on the same surface as the window title.
+/// Settings: no visible title bar, title or hairline; just the window buttons and the tab switcher.
 struct SettingsWindowConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { ConfiguratorView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
@@ -156,9 +215,15 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
+            // One plain background from the top edge down: the title is hidden (it's still set, for VoiceOver and
+            // the Window menu) and the tabs sit where a title bar would be. The empty areas still drag the window.
+            window.styleMask.insert(.fullSizeContentView)
+            window.titleVisibility = .hidden
             window.titlebarSeparatorStyle = .none
             window.titlebarAppearsTransparent = true
+            window.isMovableByWindowBackground = true
             window.backgroundColor = .textBackgroundColor
+            window.toolbar = nil
         }
     }
 }

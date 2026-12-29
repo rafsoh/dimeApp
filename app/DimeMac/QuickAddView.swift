@@ -43,7 +43,7 @@ struct QuickAddView: View {
     @FocusState private var amountFocused: Bool
 
     private var amount: Double? {
-        guard let value = Double(amountText.replacingOccurrences(of: ",", with: "")), value > 0 else { return nil }
+        guard let value = AmountInput.parse(amountText), value > 0 else { return nil }
         return value
     }
 
@@ -57,7 +57,8 @@ struct QuickAddView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(income ? "New income" : "New expense").font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Text("Today −\(MoneyText.string(model.spent(today), currencyCode: model.mainCurrency))")
+                let spentToday = model.spent(today)
+                Text(spentToday > 0 ? "Today −\(MoneyText.string(spentToday, currencyCode: model.mainCurrency))" : "Nothing spent today")
                     .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {
@@ -122,6 +123,7 @@ struct QuickAddView: View {
         _ = data.newTransaction(note: note, category: category, income: income, amount: amount,
                                 currencyCode: model.currency(of: choice), account: choice.account, date: .now,
                                 repeatType: 0, repeatCoefficient: 1, delay: false)
+        MacCurrency.publishIfUnset(data)
         added = "Added \(MoneyText.string(amount, currencyCode: model.currency(of: choice)))"
         amountText = ""
         note = ""

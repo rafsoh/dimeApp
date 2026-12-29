@@ -95,7 +95,7 @@ struct AccountsPage: View {
                 .font(.system(size: 13))
                 .padding(.horizontal, 8)
                 .frame(height: 36)
-                .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .rowBackground(selected: isOn)
                 .contentShape(Rectangle())
                 .onTapGesture { model.selectedAccountKey = choice.key }
             }
@@ -176,7 +176,7 @@ struct AccountsPage: View {
             MoneyText(amount: balance, currencyCode: currency, sign: balance < 0 ? .expense : .none, size: 28, weight: .semibold)
                 .padding(.top, 20).padding(.bottom, 12)
             PropertyRow(label: "In this month") {
-                MoneyText(amount: flow.income, currencyCode: model.mainCurrency, sign: .income, colour: DM.income)
+                MoneyText(amount: flow.income, currencyCode: model.mainCurrency, sign: .income, colour: DM.incomeText)
             }
             PropertyRow(label: "Out this month") {
                 MoneyText(amount: flow.spent, currencyCode: model.mainCurrency, sign: .expense)
@@ -216,6 +216,7 @@ struct NewAccountSheet: View {
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Add Account") {
                     let account = data.addAccount(named: name.trimmingCharacters(in: .whitespaces))
+                    MacCurrency.stamp(account, with: model.mainCurrency)
                     data.save()
                     model.selectedAccountKey = account.key
                     dismiss()
@@ -299,14 +300,14 @@ struct AdjustBalanceSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Adjust") {
-                    guard let value = Double(text.replacingOccurrences(of: ",", with: "")) else { return }
+                    guard let value = AmountInput.parseSigned(text) else { return }
                     _ = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
                     data.save()
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
-                .disabled(Double(text.replacingOccurrences(of: ",", with: "")) == nil)
+                .disabled(AmountInput.parseSigned(text) == nil)
             }
         }
         .padding(20)
