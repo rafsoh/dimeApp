@@ -54,7 +54,7 @@ object Keys {
     val showUpcomingTransactionsWhenUpcoming = flag("showUpcomingTransactionsWhenUpcoming", false)
     /** Rows show the category instead of the time. */
     val swapTimeLabel = flag("swapTimeLabel", false)
-    /** Insights' time frame: 1 week, 2 month, 3 year. */
+    /** Insights' time frame: 1 week, 2 month, 3 year, 4 quarter. */
     val chartTimeFrame = number("chartTimeFrame", 1)
     /** Budgets in one column rather than two (Feature Lab). */
     val budgetViewStyle = flag("budgetViewStyle", false)
@@ -64,6 +64,8 @@ object Keys {
     val lastUsedAccount = text("lastUsedAccount", "main")
     /** The account Insights shows; empty for every account (iOS `InsightsAccountFilter`). */
     val insightsAccount = text("insightsAccount", "")
+    /** What Insights' top row has picked: spent, income or transfers (iOS `InsightsSide`). */
+    val insightsSide = text("insightsSide", "spent")
 
     /** What iOS sets on the first launch. Most equal their defaults; the currency is pinned so a locale change can't move it. */
     internal val firstLaunchDefaults = listOf(firstWeekday, haptics, firstDayOfMonth, confetti, showCents, numberEntryType, currency)

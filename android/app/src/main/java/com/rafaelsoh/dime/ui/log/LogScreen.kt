@@ -471,7 +471,7 @@ private fun FilterMenu(current: LogFilterType, onSelect: (LogFilterType) -> Unit
 private val logDateFrames = TimeFrame.entries + listOf(null)
 
 @Composable
-private fun CustomDatePicker(
+internal fun CustomDatePicker(
     dates: ClosedRange<LocalDate>,
     allowedDays: ClosedRange<LocalDate>,
     firstWeekday: Int,
