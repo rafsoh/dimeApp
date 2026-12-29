@@ -225,6 +225,7 @@ fun AccountToken(name: String, symbol: String?, onClick: () -> Unit, modifier: M
 @Composable
 fun AccountPickerSheet(title: String, accounts: List<Account>, selectedId: String?, onSelect: (String?) -> Unit, onDismiss: () -> Unit, allowsAll: Boolean = false) {
     var editing by remember { mutableStateOf(false) }
+    val balances = rememberAccountBalances(accounts)
     DimeSheet(onDismiss) { dismiss ->
         SheetHeader(title, dismiss, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
             GlassIconButton(R.drawable.ic_sf_pencil, t("Edit Accounts"), { editing = true })
@@ -238,14 +239,14 @@ fun AccountPickerSheet(title: String, accounts: List<Account>, selectedId: Strin
                 dismiss()
             }
             if (allowsAll) PickerRow(t("All Accounts"), null, selectedId == null) { pick(null) }
-            accounts.forEach { account -> PickerRow(account.name, account.icon, account.id == selectedId) { pick(account.id) } }
+            accounts.forEach { account -> PickerRow(account.name, account.icon, account.id == selectedId, balances.text(account)) { pick(account.id) } }
         }
     }
     if (editing) AccountsSheet { editing = false }
 }
 
 @Composable
-private fun PickerRow(name: String, symbol: String?, selected: Boolean, onClick: () -> Unit) {
+private fun PickerRow(name: String, symbol: String?, selected: Boolean, balance: String? = null, onClick: () -> Unit) {
     val colors = Dime.colors
     val shape = RoundedCornerShape(18.dp)
     Row(
@@ -265,6 +266,7 @@ private fun PickerRow(name: String, symbol: String?, selected: Boolean, onClick:
             else Icon(painterResource(R.drawable.ic_sf_rectangle_stack), null, tint = colors.subtitleText, modifier = Modifier.size(20.dp))
         }
         Text(name, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (balance != null) Text(balance, style = appFont(15), color = colors.subtitleText, maxLines = 1)
         if (selected) Icon(painterResource(R.drawable.ic_sf_checkmark), null, tint = colors.primaryText)
     }
 }
@@ -510,7 +512,16 @@ fun AccountsContent(
     deleting?.let { account ->
         ConfirmationSheet(
             title = t("Delete '%@'?", account.name),
-            message = t("Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@.", main.name, main.name, main.name),
+            message = t("Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@.", main.name, main.name, main.name) +
+                // Only after converting a goal or debt: nothing else sets a starting balance on an everyday account.
+                account.startingBalance.let {
+                    val amount = Money.format(it.abs(), account.currency(balances.mainCurrency), balances.showCents)
+                    when (it.signum()) {
+                        0 -> ""
+                        1 -> " " + t("The %@ that was already in it is no longer counted.", amount)
+                        else -> " " + t("The %@ already owed on it is no longer counted.", amount)
+                    }
+                },
             onConfirm = {
                 deleting = null
                 actions.delete(account)

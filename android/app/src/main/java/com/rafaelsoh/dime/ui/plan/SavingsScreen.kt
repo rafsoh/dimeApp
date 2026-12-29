@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.plan
 
+import com.rafaelsoh.dime.domain.currency
 import com.rafaelsoh.dime.ui.saving
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -269,9 +270,14 @@ fun SavingsScreen(
     }
     deleting?.let { account ->
         val main = everyday.firstOrNull { it.isMain }?.name ?: t("Main")
+        // What was in it before Dime has no transaction to move, so it leaves the net worth with the account.
+        val start = account.startingBalance
+        val amount = BudgetMoney(account.currency(converter.mainCurrency), cents).money(start.abs())
         ConfirmationSheet(
             t("Delete '%@'?", account.name),
-            if (account.kind == AccountKind.Debt) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@.", main)
+            if (account.kind == AccountKind.Debt && start.signum() < 0) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted.", main, amount)
+            else if (account.kind == AccountKind.Debt) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@.", main)
+            else if (start.signum() > 0) t("Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted.", main, amount)
             else t("Money you put in goes back to where it came from, and spending from it moves to %@.", main),
             onDismiss = { deleting = null },
             onConfirm = {

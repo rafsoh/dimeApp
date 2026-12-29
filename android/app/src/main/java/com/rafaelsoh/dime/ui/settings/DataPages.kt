@@ -86,7 +86,7 @@ internal fun BackupsPage(state: SettingsState, actions: SettingsActions, back: (
     val idle = !state.working
     SettingsPage(t("Backups"), back) {
         Section { ButtonRow(t("Back Up Now"), actions::backUpNow, enabled = idle) { if (state.working) Spinner() } }
-        SectionFooter(t("Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime."))
+        SectionFooter(t("Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime."))
 
         Section(Modifier.padding(top = SectionSpacing)) {
             ButtonRow(t("Export Backup"), actions::exportBackup, enabled = idle, divider = true)
@@ -339,6 +339,9 @@ private fun summary(catalog: ExportCatalog, period: ExportPeriod): String {
     return "$count · $months"
 }
 
+/** iOS says this too, in a sentence about iCloud and Main that isn't true here: a restore only ever adds. */
+private const val DELETED_COME_BACK = " Entries you deleted since then come back too."
+
 /** A question about restoring, or how something went. */
 @Composable
 internal fun PromptSheet(prompt: Prompt, state: SettingsState, actions: SettingsActions) {
@@ -346,7 +349,7 @@ internal fun PromptSheet(prompt: Prompt, state: SettingsState, actions: Settings
     when (prompt) {
         is Prompt.Restore -> ConfirmationSheet(
             title = t("Restore this backup?"),
-            message = t("Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed.", dateTimeText(prompt.backup.createdAt, state.zone)),
+            message = t("Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed.", dateTimeText(prompt.backup.createdAt, state.zone)) + DELETED_COME_BACK,
             onConfirm = actions::confirm,
             onDismiss = actions::dismissPrompt,
             destructiveTitle = t("Restore"),
@@ -357,7 +360,7 @@ internal fun PromptSheet(prompt: Prompt, state: SettingsState, actions: Settings
             message = t(
                 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed.",
                 dateTimeText(prompt.file.createdAt, state.zone), prompt.file.transactions.size, prompt.transactionsNow,
-            ),
+            ) + DELETED_COME_BACK,
             onConfirm = actions::confirm,
             onDismiss = actions::dismissPrompt,
             destructiveTitle = t("Restore"),
