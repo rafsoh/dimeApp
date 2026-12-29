@@ -121,7 +121,13 @@ struct TemplateSheet: View {
     }
 
     var body: some View {
-        let categories = data.getAllCategories(income: income)
+        let sections = model.categorySections(income: income)
+        let categories = sections.flatMap(\.categories)
+        // Each group's name goes above its first category, as in the other category menus.
+        let headers = sections.compactMap { section -> (NSManagedObjectID?, String)? in
+            guard let group = section.group, let first = section.categories.first else { return nil }
+            return (first.objectID, group.wrappedName)
+        }
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text(editing == nil ? "New Template" : "Edit Template").dmText(.heading)
@@ -146,6 +152,7 @@ struct TemplateSheet: View {
                 row("Category") {
                     MenuField(options: [(NSManagedObjectID?.none, String(localized: "None"))] + categories.map { (Optional($0.objectID), $0.wrappedName) },
                               selection: $categoryID,
+                              headers: Dictionary(headers, uniquingKeysWith: { first, _ in first }),
                               emojis: Dictionary(categories.map { (Optional($0.objectID), $0.wrappedEmoji) }, uniquingKeysWith: { first, _ in first }))
                 }
                 row("Account") { MenuField(options: accounts.map { ($0.key, $0.name) }, selection: $accountKey) }
