@@ -364,21 +364,29 @@
 "Backups" = "காப்புப்பிரதிகள்";
 "Back Up Now" = "இப்போதே காப்புப்பிரதி எடு";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime இந்தச் சாதனத்தில் தினமும் ஒருமுறை உங்கள் தரவைக் காப்புப்பிரதி எடுத்து, கடைசி 14 காப்புப்பிரதிகளை வைத்திருக்கும். மீட்டமைத்தால் விடுபட்டவை மீண்டும் சேர்க்கப்படும், இப்போது உள்ளவை ஒருபோதும் நீக்கப்படவோ மாற்றப்படவோ மாட்டாது. Dime ஐ நீக்கினால் காப்புப்பிரதிகளும் நீக்கப்படும்.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime இந்தச் சாதனத்தில் தினமும் ஒருமுறை உங்கள் தரவைக் காப்புப்பிரதி எடுத்து, கடைசி 14 காப்புப்பிரதிகளை வைத்திருக்கும். மீட்டமைத்தால் விடுபட்டவை மீண்டும் சேர்க்கப்படும், இதைச் செயல்தவிர்க்க முடியாது. Dime ஐ நீக்கினால் காப்புப்பிரதிகளும் நீக்கப்படும்.";
 "No backups yet" = "இன்னும் காப்புப்பிரதிகள் இல்லை";
 "Restore" = "மீட்டமை";
 "Restore this backup?" = "இந்தக் காப்புப்பிரதியை மீட்டமைக்கவா?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime இல் விடுபட்டவை %@ எடுத்த காப்புப்பிரதியிலிருந்து மீண்டும் சேர்க்கப்படும். இப்போது உள்ள எதுவும் நீக்கப்படவோ மாற்றப்படவோ மாட்டாது.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime இல் விடுபட்டவை %@ எடுத்த காப்புப்பிரதியிலிருந்து மீண்டும் சேர்க்கப்படும். அதன்பின் நீங்கள் நீக்கிய பதிவுகளும் இதில் அடங்கும். %@ இல் உள்ள பதிவுகள் அப்போது இருந்த கணக்கிற்குத் திரும்பும். இது ஒவ்வொரு சாதனத்திலும் நடக்கும், செயல்தவிர்க்க முடியாது.";
 "Nothing was missing" = "எதுவும் விடுபடவில்லை";
 "Restore complete" = "மீட்டமைப்பு முடிந்தது";
 "Everything in this backup is already in Dime." = "இந்தக் காப்புப்பிரதியில் உள்ள அனைத்தும் ஏற்கனவே Dime இல் உள்ளன.";
 "Items added back: %lld." = "மீண்டும் சேர்க்கப்பட்டவை: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud ஒத்திசைவு முடக்கப்பட்டபோது இந்தச் சாதனத்தின் ஒத்திசைவு முடியவில்லை, எனவே மீண்டும் இயக்கினால் இந்தப் பதிவுகள் இருமுறை தோன்றலாம்.";
+"The %@ that was already in it is no longer counted." = "அதில் முன்பே இருந்த %@ இனி கணக்கில் சேராது.";
+"The %@ already owed on it is no longer counted." = "அதில் முன்பே நிலுவையில் இருந்த %@ இனி கணக்கில் சேராது.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ஏற்கனவே நேரம் வந்திருந்த தொடர் பதிவுகள் மீண்டும் வராமல் திரும்பியுள்ளன, எனவே கூடுதலாக எதுவும் பதிவாகாது. இன்னும் வேண்டியவற்றுக்குத் தொடர்வதை மீண்டும் இயக்கவும்.";
 "Waiting for iCloud" = "iCloud க்காகக் காத்திருக்கிறது";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud ஒத்திசைவு முடிந்ததும் மீட்டமைக்கலாம், அப்போது எதுவும் இருமுறை சேர்க்கப்படாது.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud ஒத்திசைவு இன்னும் முடியவில்லை, எனவே இன்னும் வந்துகொண்டிருக்கும் பதிவுகள் இருமுறை தோன்றலாம்.";
 "Something went wrong" = "ஏதோ தவறு நடந்தது";
 "Dime couldn't finish. Please try again." = "Dime ஆல் முடிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.";
 "OK" = "சரி";
 "Some of your data may be missing" = "உங்கள் தரவில் சில விடுபட்டிருக்கலாம்";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ காப்புப்பிரதி: %lld பரிவர்த்தனைகள். இப்போது இந்தச் சாதனத்தில்: %lld. விடுபட்டவற்றை மீட்டமைக்கவா? இப்போது உள்ள எதுவும் நீக்கப்படவோ மாற்றப்படவோ மாட்டாது.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ காப்புப்பிரதி: %lld பரிவர்த்தனைகள். இப்போது இந்தச் சாதனத்தில்: %lld. விடுபட்டவற்றை மீட்டமைக்கவா? அதன்பின் நீங்கள் நீக்கிய பதிவுகளும் இதில் அடங்கும். %@ இல் உள்ள பதிவுகள் அப்போது இருந்த கணக்கிற்குத் திரும்பும். இது ஒவ்வொரு சாதனத்திலும் நடக்கும், செயல்தவிர்க்க முடியாது.";
 "Not Now" = "இப்போது வேண்டாம்";
 
 /* Multiple currencies */
@@ -1035,6 +1043,7 @@
 "Make an Account a Debt" = "கணக்கைக் கடனாக்கு";
 "Make an Account a Goal" = "கணக்கை இலக்காக்கு";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "போட்ட பணம் வந்த இடத்துக்கே திரும்பும், அதிலிருந்து செய்த செலவு %@-க்கு மாறும்.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "போட்ட பணம் வந்த இடத்துக்கே திரும்பும், அதிலிருந்து செய்த செலவு %@-க்கு மாறும். அதில் முன்பே இருந்த %@ இனி கணக்கில் சேராது.";
 "Monthly payment" = "மாதத் தவணை";
 "New Debt" = "புதிய கடன்";
 "New Goal" = "புதிய இலக்கு";
@@ -1166,6 +1175,7 @@
 "%@ saved" = "%@ சேமிக்கப்பட்டது";
 "%@ borrowed" = "கடன் தொகை %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "அனைத்துப் பரிமாற்றங்களின் இரு பதிவுகளும் அவற்றுடன் தொடர்புடைய வட்டியும் நீக்கப்படும். மற்ற செலவுகள் %@ கணக்கிற்கு மாற்றப்படும்.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "அனைத்துப் பரிமாற்றங்களின் இரு பதிவுகளும் அவற்றுடன் தொடர்புடைய வட்டியும் நீக்கப்படும். மற்ற செலவுகள் %@ கணக்கிற்கு மாற்றப்படும். அதில் முன்பே நிலுவையில் இருந்த %@ இனி கணக்கில் சேராது.";
 "Goals & Debts" = "இலக்குகள் & கடன்கள்";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "திட்டம் தாவலிலேயே ஏதாவது ஒன்றுக்காகச் சேமியுங்கள் அல்லது கடனை அடையுங்கள். பணம் பரிமாற்றம் மூலம் செல்வதால், அது ஒருபோதும் செலவாகக் கணக்கிடப்படாது.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "இலக்கு எட்டப்படும் வரை நிரம்புகிறது, கடன் அடைக்கப்படும் வரை குறைகிறது.";

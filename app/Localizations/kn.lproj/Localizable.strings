@@ -364,21 +364,29 @@
 "Backups" = "ಬ್ಯಾಕಪ್‌ಗಳು";
 "Back Up Now" = "ಈಗಲೇ ಬ್ಯಾಕಪ್ ಮಾಡಿ";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime ಈ ಸಾಧನದಲ್ಲಿ ದಿನಕ್ಕೊಮ್ಮೆ ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಿ, ಕೊನೆಯ 14 ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಇಡುತ್ತದೆ. ಮರುಸ್ಥಾಪಿಸಿದರೆ ಕಾಣೆಯಾದವು ಮರಳಿ ಸೇರುತ್ತವೆ, ಈಗ ಇರುವುದನ್ನು ಎಂದಿಗೂ ತೆಗೆದುಹಾಕುವುದಿಲ್ಲ ಅಥವಾ ಬದಲಿಸುವುದಿಲ್ಲ. Dime ಅಳಿಸಿದರೆ ಬ್ಯಾಕಪ್‌ಗಳೂ ಅಳಿಸಲ್ಪಡುತ್ತವೆ.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime ಈ ಸಾಧನದಲ್ಲಿ ದಿನಕ್ಕೊಮ್ಮೆ ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಿ, ಕೊನೆಯ 14 ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಇಡುತ್ತದೆ. ಮರುಸ್ಥಾಪಿಸಿದರೆ ಕಾಣೆಯಾದವು ಮರಳಿ ಸೇರುತ್ತವೆ, ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ. Dime ಅಳಿಸಿದರೆ ಬ್ಯಾಕಪ್‌ಗಳೂ ಅಳಿಸಲ್ಪಡುತ್ತವೆ.";
 "No backups yet" = "ಇನ್ನೂ ಬ್ಯಾಕಪ್‌ಗಳಿಲ್ಲ";
 "Restore" = "ಮರುಸ್ಥಾಪಿಸಿ";
 "Restore this backup?" = "ಈ ಬ್ಯಾಕಪ್ ಮರುಸ್ಥಾಪಿಸಬೇಕೇ?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime ನಲ್ಲಿ ಕಾಣೆಯಾದವು %@ ಮಾಡಿದ ಬ್ಯಾಕಪ್‌ನಿಂದ ಮರಳಿ ಸೇರಿಸಲ್ಪಡುತ್ತವೆ. ಈಗ ಇರುವ ಯಾವುದನ್ನೂ ತೆಗೆದುಹಾಕುವುದಿಲ್ಲ ಅಥವಾ ಬದಲಿಸುವುದಿಲ್ಲ.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime ನಲ್ಲಿ ಕಾಣೆಯಾದವು %@ ಮಾಡಿದ ಬ್ಯಾಕಪ್‌ನಿಂದ ಮರಳಿ ಸೇರಿಸಲ್ಪಡುತ್ತವೆ. ಅಂದಿನಿಂದ ನೀವು ಅಳಿಸಿದ ನಮೂದುಗಳೂ ಇದರಲ್ಲಿ ಸೇರಿವೆ. %@ ನಲ್ಲಿರುವ ನಮೂದುಗಳು ಆಗ ಇದ್ದ ಖಾತೆಗೆ ಹಿಂತಿರುಗುತ್ತವೆ. ಇದು ಪ್ರತಿ ಸಾಧನದಲ್ಲೂ ಆಗುತ್ತದೆ ಮತ್ತು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.";
 "Nothing was missing" = "ಏನೂ ಕಾಣೆಯಾಗಿರಲಿಲ್ಲ";
 "Restore complete" = "ಮರುಸ್ಥಾಪನೆ ಪೂರ್ಣಗೊಂಡಿದೆ";
 "Everything in this backup is already in Dime." = "ಈ ಬ್ಯಾಕಪ್‌ನಲ್ಲಿರುವ ಎಲ್ಲವೂ ಈಗಾಗಲೇ Dime ನಲ್ಲಿದೆ.";
 "Items added back: %lld." = "ಮರಳಿ ಸೇರಿಸಿದ ಐಟಂಗಳು: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud ಸಿಂಕ್ ಆಫ್ ಮಾಡಿದಾಗ ಈ ಸಾಧನದ ಸಿಂಕ್ ಮುಗಿದಿರಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಮತ್ತೆ ಆನ್ ಮಾಡಿದರೆ ಈ ನಮೂದುಗಳು ಎರಡು ಬಾರಿ ಕಾಣಿಸಬಹುದು.";
+"The %@ that was already in it is no longer counted." = "ಅದರಲ್ಲಿ ಮೊದಲೇ ಇದ್ದ %@ ಇನ್ನು ಲೆಕ್ಕಕ್ಕೆ ಬರುವುದಿಲ್ಲ.";
+"The %@ already owed on it is no longer counted." = "ಅದರ ಮೇಲೆ ಮೊದಲೇ ಬಾಕಿ ಇದ್ದ %@ ಇನ್ನು ಲೆಕ್ಕಕ್ಕೆ ಬರುವುದಿಲ್ಲ.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ಈಗಾಗಲೇ ಬಾಕಿಯಾಗಿದ್ದ ಪುನರಾವರ್ತಿತ ನಮೂದುಗಳು ಪುನರಾವರ್ತನೆ ಇಲ್ಲದೆ ಹಿಂತಿರುಗಿವೆ, ಆದ್ದರಿಂದ ಹೆಚ್ಚುವರಿ ಏನೂ ದಾಖಲಾಗುವುದಿಲ್ಲ. ಇನ್ನೂ ಬೇಕಾದವುಗಳಿಗೆ ಪುನರಾವರ್ತನೆಯನ್ನು ಮತ್ತೆ ಆನ್ ಮಾಡಿ.";
 "Waiting for iCloud" = "iCloud ಗಾಗಿ ಕಾಯುತ್ತಿದೆ";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud ಸಿಂಕ್ ಮುಗಿದ ನಂತರ ಮರುಸ್ಥಾಪಿಸಬಹುದು, ಹೀಗೆ ಯಾವುದೂ ಎರಡು ಬಾರಿ ಸೇರುವುದಿಲ್ಲ.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud ಸಿಂಕ್ ಇನ್ನೂ ಮುಗಿದಿಲ್ಲ, ಆದ್ದರಿಂದ ಇನ್ನೂ ಬರುತ್ತಿರುವ ನಮೂದುಗಳು ಎರಡು ಬಾರಿ ಕಾಣಿಸಬಹುದು.";
 "Something went wrong" = "ಏನೋ ತಪ್ಪಾಗಿದೆ";
 "Dime couldn't finish. Please try again." = "Dime ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
 "OK" = "ಸರಿ";
 "Some of your data may be missing" = "ನಿಮ್ಮ ಕೆಲವು ಡೇಟಾ ಕಾಣೆಯಾಗಿರಬಹುದು";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ ಬ್ಯಾಕಪ್: %lld ವಹಿವಾಟುಗಳು. ಈಗ ಈ ಸಾಧನದಲ್ಲಿ: %lld. ಕಾಣೆಯಾದವನ್ನು ಮರುಸ್ಥಾಪಿಸಬೇಕೇ? ಈಗ ಇರುವ ಯಾವುದನ್ನೂ ತೆಗೆದುಹಾಕುವುದಿಲ್ಲ ಅಥವಾ ಬದಲಿಸುವುದಿಲ್ಲ.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ ಬ್ಯಾಕಪ್: %lld ವಹಿವಾಟುಗಳು. ಈಗ ಈ ಸಾಧನದಲ್ಲಿ: %lld. ಕಾಣೆಯಾದವನ್ನು ಮರುಸ್ಥಾಪಿಸಬೇಕೇ? ಅಂದಿನಿಂದ ನೀವು ಅಳಿಸಿದ ನಮೂದುಗಳೂ ಇದರಲ್ಲಿ ಸೇರಿವೆ. %@ ನಲ್ಲಿರುವ ನಮೂದುಗಳು ಆಗ ಇದ್ದ ಖಾತೆಗೆ ಹಿಂತಿರುಗುತ್ತವೆ. ಇದು ಪ್ರತಿ ಸಾಧನದಲ್ಲೂ ಆಗುತ್ತದೆ ಮತ್ತು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.";
 "Not Now" = "ಈಗ ಬೇಡ";
 
 /* Multiple currencies */
@@ -1033,6 +1041,7 @@
 "Make an Account a Debt" = "ಖಾತೆಯನ್ನು ಸಾಲವಾಗಿಸಿ";
 "Make an Account a Goal" = "ಖಾತೆಯನ್ನು ಗುರಿಯಾಗಿಸಿ";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "ಹಾಕಿದ ಹಣ ಬಂದ ಕಡೆಗೆ ಮರಳುತ್ತದೆ, ಮತ್ತು ಅದರಿಂದ ಮಾಡಿದ ಖರ್ಚು %@ ಗೆ ಹೋಗುತ್ತದೆ.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "ಹಾಕಿದ ಹಣ ಬಂದ ಕಡೆಗೆ ಮರಳುತ್ತದೆ, ಮತ್ತು ಅದರಿಂದ ಮಾಡಿದ ಖರ್ಚು %@ ಗೆ ಹೋಗುತ್ತದೆ. ಅದರಲ್ಲಿ ಮೊದಲೇ ಇದ್ದ %@ ಇನ್ನು ಲೆಕ್ಕಕ್ಕೆ ಬರುವುದಿಲ್ಲ.";
 "Monthly payment" = "ಮಾಸಿಕ ಪಾವತಿ";
 "New Debt" = "ಹೊಸ ಸಾಲ";
 "New Goal" = "ಹೊಸ ಗುರಿ";
@@ -1164,6 +1173,7 @@
 "%@ saved" = "%@ ಉಳಿತಾಯವಾಗಿದೆ";
 "%@ borrowed" = "ಸಾಲ ಪಡೆದದ್ದು %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "ಎಲ್ಲ ವರ್ಗಾವಣೆಗಳ ಎರಡೂ ದಾಖಲೆಗಳು ಮತ್ತು ಅವುಗಳಿಗೆ ಸಂಬಂಧಿಸಿದ ಬಡ್ಡಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇತರ ವೆಚ್ಚಗಳು %@ ಖಾತೆಗೆ ವರ್ಗಾವಣೆಯಾಗುತ್ತವೆ.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "ಎಲ್ಲ ವರ್ಗಾವಣೆಗಳ ಎರಡೂ ದಾಖಲೆಗಳು ಮತ್ತು ಅವುಗಳಿಗೆ ಸಂಬಂಧಿಸಿದ ಬಡ್ಡಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇತರ ವೆಚ್ಚಗಳು %@ ಖಾತೆಗೆ ವರ್ಗಾವಣೆಯಾಗುತ್ತವೆ. ಅದರ ಮೇಲೆ ಮೊದಲೇ ಬಾಕಿ ಇದ್ದ %@ ಇನ್ನು ಲೆಕ್ಕಕ್ಕೆ ಬರುವುದಿಲ್ಲ.";
 "Goals & Debts" = "ಗುರಿಗಳು & ಸಾಲಗಳು";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ಯೋಜನೆ ಟ್ಯಾಬ್‌ನಲ್ಲೇ ಏನಾದರೂ ಉಳಿತಾಯ ಮಾಡಿ ಅಥವಾ ಸಾಲ ತೀರಿಸಿ. ಹಣ ವರ್ಗಾವಣೆಯ ಮೂಲಕ ಹೋಗುವುದರಿಂದ ಅದು ಎಂದಿಗೂ ಖರ್ಚು ಎಂದು ಎಣಿಕೆಯಾಗುವುದಿಲ್ಲ.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "ಗುರಿ ತಲುಪುವವರೆಗೆ ತುಂಬುತ್ತದೆ, ಮತ್ತು ಸಾಲ ತೀರುವವರೆಗೆ ಕಡಿಮೆಯಾಗುತ್ತದೆ.";

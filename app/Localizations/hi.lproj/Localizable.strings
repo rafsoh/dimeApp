@@ -364,21 +364,29 @@
 "Backups" = "बैकअप";
 "Back Up Now" = "अभी बैकअप लें";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime इस डिवाइस पर रोज़ एक बार आपके डेटा का बैकअप लेता है और आख़िरी 14 बैकअप रखता है। रीस्टोर करने पर जो कुछ ग़ायब है वह वापस जुड़ जाता है, और आपका मौजूदा डेटा न हटता है न बदलता है। Dime डिलीट करने पर बैकअप भी डिलीट हो जाते हैं।";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime इस डिवाइस पर रोज़ एक बार आपके डेटा का बैकअप लेता है और आख़िरी 14 बैकअप रखता है। रीस्टोर करने पर जो कुछ ग़ायब है वह वापस जुड़ जाता है, और इसे पलटा नहीं जा सकता। Dime डिलीट करने पर बैकअप भी डिलीट हो जाते हैं।";
 "No backups yet" = "अभी कोई बैकअप नहीं";
 "Restore" = "रीस्टोर करें";
 "Restore this backup?" = "यह बैकअप रीस्टोर करें?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime में जो कुछ ग़ायब है, वह %@ के बैकअप से वापस जोड़ दिया जाएगा। आपका मौजूदा डेटा न हटेगा, न बदलेगा।";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime में जो कुछ ग़ायब है, वह %@ के बैकअप से वापस जोड़ दिया जाएगा। इसमें तब से आपके हटाए गए एंट्री भी शामिल हैं। %@ में मौजूद एंट्री उस खाते में वापस चली जाएँगी जिसमें वे तब थीं। यह हर डिवाइस पर होगा और इसे पलटा नहीं जा सकता।";
 "Nothing was missing" = "कुछ भी ग़ायब नहीं था";
 "Restore complete" = "रीस्टोर पूरा हुआ";
 "Everything in this backup is already in Dime." = "इस बैकअप का सब कुछ पहले से Dime में है।";
 "Items added back: %lld." = "वापस जोड़े गए आइटम: %lld।";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud सिंक बंद किए जाने तक यह डिवाइस सिंक पूरा नहीं कर पाया था, इसलिए इसे फिर से चालू करने पर ये एंट्री दो बार दिख सकती हैं।";
+"The %@ that was already in it is no longer counted." = "इसमें पहले से मौजूद %@ अब गिने नहीं जाएँगे।";
+"The %@ already owed on it is no longer counted." = "इस पर पहले से बकाया %@ अब गिने नहीं जाएँगे।";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "जिन दोहराई जाने वाली एंट्री का समय हो चुका था, वे बिना दोहराव के वापस आई हैं, ताकि कुछ भी अतिरिक्त दर्ज न हो। जिन्हें आप अब भी चाहते हैं, उनके लिए दोहराव फिर से चालू करें।";
 "Waiting for iCloud" = "iCloud का इंतज़ार";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud का सिंक पूरा होने के बाद आप रीस्टोर कर सकते हैं, ताकि कुछ भी दो बार न जुड़े।";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud सिंक अभी पूरा नहीं हुआ है, इसलिए जो एंट्री अभी आ रही हैं वे दो बार दिख सकती हैं।";
 "Something went wrong" = "कुछ गड़बड़ हो गई";
 "Dime couldn't finish. Please try again." = "Dime काम पूरा नहीं कर सका। कृपया फिर कोशिश करें।";
 "OK" = "ठीक है";
 "Some of your data may be missing" = "आपका कुछ डेटा ग़ायब हो सकता है";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ का बैकअप: %lld लेनदेन। अभी इस डिवाइस पर: %lld। जो ग़ायब है उसे रीस्टोर करें? आपका मौजूदा डेटा न हटेगा, न बदलेगा।";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ का बैकअप: %lld लेनदेन। अभी इस डिवाइस पर: %lld। जो ग़ायब है उसे रीस्टोर करें? इसमें तब से आपके हटाए गए एंट्री भी शामिल हैं। %@ में मौजूद एंट्री उस खाते में वापस चली जाएँगी जिसमें वे तब थीं। यह हर डिवाइस पर होगा और इसे पलटा नहीं जा सकता।";
 "Not Now" = "अभी नहीं";
 
 /* Multiple currencies */
@@ -1035,6 +1043,7 @@
 "Make an Account a Debt" = "खाते को कर्ज़ बनाएँ";
 "Make an Account a Goal" = "खाते को लक्ष्य बनाएँ";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "डाला गया पैसा वहीं लौट जाता है जहाँ से आया था, और इससे हुआ खर्च %@ में चला जाता है।";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "डाला गया पैसा वहीं लौट जाता है जहाँ से आया था, और इससे हुआ खर्च %@ में चला जाता है। इसमें पहले से मौजूद %@ अब गिने नहीं जाएँगे।";
 "Monthly payment" = "मासिक भुगतान";
 "New Debt" = "नया कर्ज़";
 "New Goal" = "नया लक्ष्य";
@@ -1166,6 +1175,7 @@
 "%@ saved" = "%@ बचाया";
 "%@ borrowed" = "उधार लिया %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "सभी ट्रांसफ़र की दोनों प्रविष्टियाँ और उनसे जुड़ा ब्याज मिट जाएगा। बाकी खर्च %@ खाते में जाएँगे।";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "सभी ट्रांसफ़र की दोनों प्रविष्टियाँ और उनसे जुड़ा ब्याज मिट जाएगा। बाकी खर्च %@ खाते में जाएँगे। इस पर पहले से बकाया %@ अब गिने नहीं जाएँगे।";
 "Goals & Debts" = "लक्ष्य & कर्ज़";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "योजना टैब पर ही किसी चीज़ के लिए बचत करें या कोई कर्ज़ चुकाएँ। पैसा ट्रांसफ़र से जाता है, इसलिए वह कभी खर्च में नहीं गिना जाता।";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "लक्ष्य पूरा होने तक भरता है, और कर्ज़ चुकने तक घटता है।";

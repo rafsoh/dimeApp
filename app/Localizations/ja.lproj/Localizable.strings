@@ -363,21 +363,29 @@
 "Backups" = "バックアップ";
 "Back Up Now" = "今すぐバックアップ";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dimeは1日1回このデバイスにデータをバックアップし、直近14件を保存します。復元すると足りないデータだけが追加され、今あるデータが削除・変更されることはありません。Dimeを削除するとバックアップも削除されます。";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dimeは1日1回このデバイスにデータをバックアップし、直近14件を保存します。復元すると足りないデータが追加され、元に戻すことはできません。Dimeを削除するとバックアップも削除されます。";
 "No backups yet" = "バックアップはまだありません";
 "Restore" = "復元";
 "Restore this backup?" = "このバックアップを復元しますか？";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "%@に作成したバックアップから、Dimeに足りないデータを追加します。今あるデータが削除・変更されることはありません。";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@に作成したバックアップから、Dimeに足りないデータを追加します。その後に削除した項目も含まれます。%@にある項目は、当時の口座に戻ります。この操作はすべてのデバイスに反映され、元に戻せません。";
 "Nothing was missing" = "足りないデータはありませんでした";
 "Restore complete" = "復元が完了しました";
 "Everything in this backup is already in Dime." = "このバックアップの内容はすべてDimeにあります。";
 "Items added back: %lld." = "復元した項目：%lld件";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud同期をオフにしたとき、このデバイスの同期はまだ終わっていませんでした。再びオンにすると、これらの項目が重複して表示されることがあります。";
+"The %@ that was already in it is no longer counted." = "最初から入っていた%@は計算に含まれなくなります。";
+"The %@ already owed on it is no longer counted." = "最初からあった借入額%@は計算に含まれなくなります。";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "すでに期日を過ぎていた繰り返し項目は、繰り返しなしで戻りました。余分な記録は作られません。続けたいものは繰り返しを再度オンにしてください。";
 "Waiting for iCloud" = "iCloudを待っています";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "重複を防ぐため、iCloudの同期が終わってから復元できます。";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloudの同期がまだ終わっていないため、まだ届いていない項目が重複して表示されることがあります。";
 "Something went wrong" = "問題が発生しました";
 "Dime couldn't finish. Please try again." = "Dimeは処理を完了できませんでした。もう一度お試しください。";
 "OK" = "OK";
 "Some of your data may be missing" = "一部のデータが失われている可能性があります";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@のバックアップ：取引%lld件。現在このデバイス：%lld件。足りないデータを復元しますか？今あるデータが削除・変更されることはありません。";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@のバックアップ：取引%lld件。現在このデバイス：%lld件。足りないデータを復元しますか？その後に削除した項目も含まれます。%@にある項目は、当時の口座に戻ります。この操作はすべてのデバイスに反映され、元に戻せません。";
 "Not Now" = "今はしない";
 
 /* Multiple currencies */
@@ -1034,6 +1042,7 @@
 "Make an Account a Debt" = "口座を借金にする";
 "Make an Account a Goal" = "口座を目標にする";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "入金したお金は元の口座に戻り、ここからの支出は%@に移ります。";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "入金したお金は元の口座に戻り、ここからの支出は%@に移ります。最初から入っていた%@は計算に含まれなくなります。";
 "Monthly payment" = "毎月の支払額";
 "New Debt" = "新しい借金";
 "New Goal" = "新しい目標";
@@ -1165,6 +1174,7 @@
 "%@ saved" = "%@貯蓄済み";
 "%@ borrowed" = "借入額 %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "すべての振替の出金・入金記録と、それに紐づく利息が削除されます。その他の支出は%@に移されます。";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "すべての振替の出金・入金記録と、それに紐づく利息が削除されます。その他の支出は%@に移されます。最初からあった借入額%@は計算に含まれなくなります。";
 "Goals & Debts" = "目標 & 借金";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "プランタブで、何かのために貯金したり借金を返したりできます。お金は振替で移すので、支出には含まれません。";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "目標は達成するまで貯まり、借金は完済するまで減っていきます。";

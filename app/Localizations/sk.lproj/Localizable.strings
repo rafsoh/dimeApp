@@ -364,21 +364,29 @@
 "Back Up Now" = "Zálohovať teraz";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Posledná záloha zlyhala, lebo v zariadení došlo miesto. Uvoľni ho a ťukni na Zálohovať teraz.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime zálohuje údaje v tomto zariadení raz denne a necháva si posledných 14 záloh. Obnovenie doplní, čo chýba, a nikdy neodstráni ani nezmení to, čo teraz máš. Zálohy sa vymažú, ak vymažeš Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime zálohuje údaje v tomto zariadení raz denne a necháva si posledných 14 záloh. Obnovenie doplní, čo chýba, a nedá sa vrátiť späť. Zálohy sa vymažú, ak vymažeš Dime.";
 "No backups yet" = "Zatiaľ žiadne zálohy";
 "Restore" = "Obnoviť";
 "Restore this backup?" = "Obnoviť túto zálohu?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Čo v Dime chýba, doplní sa zo zálohy z %@. Nič, čo teraz máš, sa neodstráni ani nezmení.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Čo v Dime chýba, doplní sa zo zálohy z %@. Patria sem aj položky odstránené medzitým. Položky v účte %@ sa vrátia do účtu, v ktorom vtedy boli. Prejaví sa to na všetkých zariadeniach a nedá sa to vrátiť späť.";
 "Nothing was missing" = "Nič nechýbalo";
 "Restore complete" = "Obnovenie je hotové";
 "Everything in this backup is already in Dime." = "Všetko z tejto zálohy už v Dime je.";
 "Items added back: %lld." = "Doplnené položky: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Toto zariadenie nedokončilo synchronizáciu, keď bola synchronizácia s iCloudom vypnutá, takže ak ju znova zapneš, tieto položky sa môžu zobraziť dvakrát.";
+"The %@ that was already in it is no longer counted." = "Suma %@, ktorá v ňom už bola, sa prestane započítavať.";
+"The %@ already owed on it is no longer counted." = "Suma %@, ktorá na ňom už bola dlžná, sa prestane započítavať.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Opakované položky, ktoré už boli splatné, sa vrátili bez opakovania, aby sa nič nezapísalo navyše. Pri tých, ktoré stále chceš, opakovanie znova zapni.";
 "Waiting for iCloud" = "Čakám na iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Obnoviť môžeš, až keď iCloud dosynchronizuje, aby sa nič nepridalo dvakrát.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud ešte nedokončil synchronizáciu, takže položky, ktoré sú ešte na ceste, sa môžu zobraziť dvakrát.";
 "Something went wrong" = "Niečo sa pokazilo";
 "Dime couldn't finish. Please try again." = "Dime to nedokončil. Skús to prosím znova.";
 "OK" = "OK";
 "Some of your data may be missing" = "Niektoré údaje možno chýbajú";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Záloha z %@: %lld transakcií. Teraz v zariadení: %lld. Doplniť, čo chýba? Nič, čo teraz máš, sa neodstráni ani nezmení.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Záloha z %@: %lld transakcií. Teraz v zariadení: %lld. Doplniť, čo chýba? Patria sem aj položky odstránené medzitým. Položky v účte %@ sa vrátia do účtu, v ktorom vtedy boli. Prejaví sa to na všetkých zariadeniach a nedá sa to vrátiť späť.";
 "Not Now" = "Teraz nie";
 
 /* Multiple currencies */
@@ -1036,6 +1044,7 @@
 "Make an Account a Debt" = "Urobiť z účtu dlh";
 "Make an Account a Goal" = "Urobiť z účtu cieľ";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Vložené peniaze sa vrátia, odkiaľ prišli, a výdavky z neho sa presunú na %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Vložené peniaze sa vrátia, odkiaľ prišli, a výdavky z neho sa presunú na %@. Suma %@, ktorá v ňom už bola, sa prestane započítavať.";
 "Monthly payment" = "Mesačná splátka";
 "New Debt" = "Nový dlh";
 "New Goal" = "Nový cieľ";
@@ -1167,6 +1176,7 @@
 "%@ saved" = "Nasporené %@";
 "%@ borrowed" = "Požičané %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Oba záznamy všetkých prevodov a súvisiace úroky sa odstránia. Ostatné výdavky sa presunú na účet %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Oba záznamy všetkých prevodov a súvisiace úroky sa odstránia. Ostatné výdavky sa presunú na účet %@. Suma %@, ktorá na ňom už bola dlžná, sa prestane započítavať.";
 "Goals & Debts" = "Ciele & Dlhy";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Šetrite na niečo alebo splácajte dlh priamo na karte Plán. Peniaze sa presúvajú prevodom, takže sa nikdy nerátajú ako výdavky.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cieľ sa plní, kým ho nedosiahnete, a dlh klesá, kým nie je splatený.";

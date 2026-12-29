@@ -364,21 +364,29 @@
 "Back Up Now" = "Fă o copie acum";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Ultima copie n-a reușit pentru că dispozitivul ăsta nu mai are spațiu. Eliberează spațiu, apoi atinge „Fă o copie acum”.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime îți face o copie de rezervă pe dispozitivul ăsta o dată pe zi și păstrează ultimele 14. Restaurarea adaugă înapoi ce lipsește și nu șterge și nu schimbă ce ai acum. Copiile se șterg dacă ștergi Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime îți face o copie de rezervă pe dispozitivul ăsta o dată pe zi și păstrează ultimele 14. Restaurarea adaugă înapoi ce lipsește și nu poate fi anulată. Copiile se șterg dacă ștergi Dime.";
 "No backups yet" = "Nicio copie încă";
 "Restore" = "Restaurează";
 "Restore this backup?" = "Restaurezi copia asta?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Ce lipsește din Dime se adaugă înapoi din copia făcută %@. Nimic din ce ai acum nu se șterge și nu se schimbă.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Ce lipsește din Dime se adaugă înapoi din copia făcută %@. Sunt incluse și intrările pe care le-ai șters între timp. Intrările din %@ revin în contul în care erau atunci. Se întâmplă pe toate dispozitivele și nu poate fi anulat.";
 "Nothing was missing" = "Nu lipsea nimic";
 "Restore complete" = "Restaurare gata";
 "Everything in this backup is already in Dime." = "Tot ce e în copia asta e deja în Dime.";
 "Items added back: %lld." = "Elemente puse înapoi: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Dispozitivul nu terminase sincronizarea când sincronizarea iCloud a fost oprită, așa că dacă o pornești din nou, aceste intrări pot apărea de două ori.";
+"The %@ that was already in it is no longer counted." = "Cei %@ care erau deja în el nu mai sunt luați în calcul.";
+"The %@ already owed on it is no longer counted." = "Cei %@ care erau deja datorați nu mai sunt luați în calcul.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Intrările recurente care erau deja scadente au revenit fără repetare, ca să nu se înregistreze nimic în plus. Reactivează repetarea pentru cele pe care încă le vrei.";
 "Waiting for iCloud" = "Aștept iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Poți restaura după ce iCloud termină sincronizarea, ca să nu se adauge nimic de două ori.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud nu a terminat încă sincronizarea, așa că intrările care sunt încă pe drum pot apărea de două ori.";
 "Something went wrong" = "Ceva n-a mers";
 "Dime couldn't finish. Please try again." = "Dime nu a putut termina. Încearcă din nou.";
 "OK" = "OK";
 "Some of your data may be missing" = "S-ar putea să lipsească o parte din date";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Copia din %@: %lld tranzacții. Acum pe dispozitiv: %lld. Restaurezi ce lipsește? Nimic din ce ai acum nu se șterge și nu se schimbă.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Copia din %@: %lld tranzacții. Acum pe dispozitiv: %lld. Restaurezi ce lipsește? Sunt incluse și intrările pe care le-ai șters între timp. Intrările din %@ revin în contul în care erau atunci. Se întâmplă pe toate dispozitivele și nu poate fi anulat.";
 "Not Now" = "Nu acum";
 
 /* Multiple currencies */
@@ -1036,6 +1044,7 @@
 "Make an Account a Debt" = "Fă dintr-un cont o datorie";
 "Make an Account a Goal" = "Fă dintr-un cont un obiectiv";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Banii puși în el se întorc de unde au venit, iar cheltuielile din el se mută în %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Banii puși în el se întorc de unde au venit, iar cheltuielile din el se mută în %@. Cei %@ care erau deja în el nu mai sunt luați în calcul.";
 "Monthly payment" = "Plată lunară";
 "New Debt" = "Datorie nouă";
 "New Goal" = "Obiectiv nou";
@@ -1167,6 +1176,7 @@
 "%@ saved" = "%@ economisit";
 "%@ borrowed" = "%@ împrumutat";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Ambele înregistrări ale tuturor transferurilor și dobânda aferentă se vor șterge. Celelalte cheltuieli vor trece în %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Ambele înregistrări ale tuturor transferurilor și dobânda aferentă se vor șterge. Celelalte cheltuieli vor trece în %@. Cei %@ care erau deja datorați nu mai sunt luați în calcul.";
 "Goals & Debts" = "Obiective & Datorii";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Economisește pentru ceva sau achită o datorie, direct în fila Plan. Banii intră printr-un transfer, așa că nu sunt niciodată socotiți cheltuieli.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un obiectiv se umple până îl atingi, iar o datorie scade până e achitată.";
