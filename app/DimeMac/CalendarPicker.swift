@@ -145,8 +145,6 @@ struct CalendarPicker: View {
                         .onSubmit { if commitTime() { onDone() } }
                         .frame(width: 84, height: 28)
                         .background(DMFloating.highlight, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
-                            .strokeBorder(focus == .time ? DM.ink.opacity(0.55) : .clear, lineWidth: 1))
                         .accessibilityIdentifier("time")
                 }
             }
