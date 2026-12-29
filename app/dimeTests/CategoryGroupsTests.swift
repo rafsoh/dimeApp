@@ -71,14 +71,14 @@ final class CategoryGroupsTests: XCTestCase {
         (category("Food", order: 0), category("Groceries", order: 1), category("Transport", order: 2), category("Coffee", order: 3), category("Shopping", order: 4))
     }
 
-    // MARK: - Membership list
+    /// Puts a category in a group as a synced record would, whatever other groups say.
+    private func list(_ id: UUID?, in group: CategoryGroup, added: Date) {
+        let membership = GroupMembership(context: context)
+        membership.id = UUID(); membership.categoryID = id; membership.dateAdded = added; membership.group = group
+    }
 
-    func testParseAcceptsMixedCaseAndDropsDuplicatesAndJunk() {
-        let id = UUID()
-        let text = "\(id.uuidString.uppercased()), \(id.uuidString.lowercased()),not-a-uuid,,"
-        XCTAssertEqual(CategoryGroups.parse(text), [id])
-        XCTAssertEqual(CategoryGroups.format([id, id]), id.uuidString.lowercased())
-        XCTAssertEqual(CategoryGroups.parse(nil), [])
+    private func listed(_ group: CategoryGroup) -> Set<UUID> {
+        Set(CategoryGroups.memberships(in: context).filter { $0.group == group }.compactMap(\.categoryID))
     }
 
     // MARK: - Making and the list
@@ -120,8 +120,8 @@ final class CategoryGroupsTests: XCTestCase {
     func testTiesInOrderSortTheSameWhateverTheFetchOrder() {
         let a = category("A", order: 5, id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, created: start)
         let b = category("B", order: 5, id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, created: start)
-        let forward = CategoryGroups.resolve(groups: [], categories: [a, b])
-        let backward = CategoryGroups.resolve(groups: [], categories: [b, a])
+        let forward = CategoryGroups.resolve(groups: [], categories: [a, b], memberships: [])
+        let backward = CategoryGroups.resolve(groups: [], categories: [b, a], memberships: [])
         XCTAssertEqual(names(forward), ["B", "A"])
         XCTAssertEqual(names(backward), ["B", "A"])
     }
@@ -143,7 +143,7 @@ final class CategoryGroupsTests: XCTestCase {
         let r = resolved()
         XCTAssertEqual(r.members(of: first), [c.food])
         XCTAssertEqual(Set(r.members(of: second)), [c.groceries, c.coffee])
-        XCTAssertFalse(CategoryGroups.parse(first.memberIDs).contains(c.groceries.id!))
+        XCTAssertFalse(listed(first).contains(c.groceries.id!))
     }
 
     func testMovingAGroupsLastCategoryRemovesThatGroup() throws {
@@ -161,26 +161,41 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertEqual(Set(resolved().members(of: second)), [c.food, c.coffee])
     }
 
-    func testACategoryListedByTwoGroupsBelongsToTheEarliestOnEveryDevice() {
+    func testACategoryListedByTwoGroupsBelongsToTheLatestMoveOnEveryDevice() {
         let shared = category("Coffee", order: 0)
-        let older = CategoryGroup(context: context)
-        older.id = UUID(); older.name = "Older"; older.dateCreated = start; older.memberIDs = shared.id!.uuidString
-        let newer = CategoryGroup(context: context)
-        newer.id = UUID(); newer.name = "Newer"; newer.dateCreated = start.addingTimeInterval(60); newer.memberIDs = shared.id!.uuidString.lowercased()
+        let first = CategoryGroup(context: context)
+        first.id = UUID(); first.name = "First"; first.dateCreated = start
+        let second = CategoryGroup(context: context)
+        second.id = UUID(); second.name = "Second"; second.dateCreated = start.addingTimeInterval(60)
+        // Moved into the older group last.
+        list(shared.id, in: second, added: start.addingTimeInterval(100))
+        list(shared.id, in: first, added: start.addingTimeInterval(200))
 
-        for order in [[older, newer], [newer, older]] {
-            let r = CategoryGroups.resolve(groups: order, categories: [shared])
-            XCTAssertEqual(r.group(of: shared), older)
-            XCTAssertEqual(r.members(of: newer), [])
-            XCTAssertFalse(r.isVisible(newer))
+        let memberships = CategoryGroups.memberships(in: context)
+        for groups in [[first, second], [second, first]] {
+            for order in [memberships, Array(memberships.reversed())] {
+                let r = CategoryGroups.resolve(groups: groups, categories: [shared], memberships: order)
+                XCTAssertEqual(r.group(of: shared), first)
+                XCTAssertEqual(r.members(of: second), [])
+                XCTAssertFalse(r.isVisible(second))
+            }
         }
+    }
+
+    func testMovesAtTheSameMomentStillAgreeOnEveryDevice() {
+        let id = UUID(), a = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, b = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        let claims = [CategoryGroups.Claim(group: "A", categoryID: id, dateAdded: start, id: a), CategoryGroups.Claim(group: "B", categoryID: id, dateAdded: start, id: b),
+                      CategoryGroups.Claim(group: "C", categoryID: id, dateAdded: nil, id: nil)]
+        XCTAssertEqual(CategoryGroups.owners(claims), [id: "A"])
+        XCTAssertEqual(CategoryGroups.owners(claims.reversed()), [id: "A"])
     }
 
     func testIdsOfTheOtherTypeAreIgnored() {
         let salary = category("Salary", order: 0, income: true)
         let group = CategoryGroup(context: context)
-        group.id = UUID(); group.name = "Food"; group.income = false; group.memberIDs = salary.id!.uuidString
-        let r = CategoryGroups.resolve(groups: [group], categories: [salary])
+        group.id = UUID(); group.name = "Food"; group.income = false
+        list(salary.id, in: group, added: start)
+        let r = CategoryGroups.resolve(groups: [group], categories: [salary], memberships: CategoryGroups.memberships(in: context))
         XCTAssertNil(r.group(of: salary))
         XCTAssertFalse(r.isVisible(group))
     }
@@ -228,7 +243,8 @@ final class CategoryGroupsTests: XCTestCase {
     func testAGroupArrivingBeforeItsCategoriesIsHiddenNotDeleted() throws {
         let later = UUID()
         let group = CategoryGroup(context: context)
-        group.id = UUID(); group.name = "Early"; group.dateCreated = start; group.memberIDs = later.uuidString
+        group.id = UUID(); group.name = "Early"; group.dateCreated = start
+        list(later, in: group, added: start)
         try context.save()
 
         XCTAssertFalse(resolved().isVisible(group))
@@ -243,13 +259,13 @@ final class CategoryGroupsTests: XCTestCase {
         let c = standardCategories()
         let pending = UUID()
         let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
-        group.memberIDs = CategoryGroups.format(CategoryGroups.parse(group.memberIDs) + [pending])
+        list(pending, in: group, added: start)
 
         _ = try editor.add([c.shopping], to: group)
         try editor.remove(c.coffee, from: group)
         try editor.rename(group, to: "Renamed")
 
-        let ids = CategoryGroups.parse(group.memberIDs)
+        let ids = listed(group)
         XCTAssertTrue(ids.contains(pending))
         XCTAssertTrue(ids.contains(c.shopping.id!))
         XCTAssertFalse(ids.contains(c.coffee.id!))
@@ -279,11 +295,39 @@ final class CategoryGroupsTests: XCTestCase {
         try context.save()
         context.refreshAllObjects()
 
-        // One device's list wins. The other's addition is back outside the group: nothing is lost or shown twice.
-        XCTAssertEqual(Set(resolved().members(of: group)), [c.food, c.coffee, c.groceries])
+        // Each addition is its own record, so both stay.
+        XCTAssertEqual(Set(resolved().members(of: group)), [c.food, c.coffee, c.groceries, c.shopping])
         XCTAssertEqual(resolved().flattenedCategories.count, 5)
         XCTAssertEqual(Set(resolved().flattenedCategories).count, 5)
         XCTAssertEqual(try context.count(for: NSFetchRequest<Transaction>(entityName: "Transaction")), 4)
+    }
+
+    func testTwoDevicesAddingAndTakingOutBothCount() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        try context.save()
+        context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+
+        let other = otherDevice()
+        let theirs = try XCTUnwrap(other.existingObject(with: group.objectID) as? CategoryGroup)
+        try CategoryGroupEditor(context: other).remove(try XCTUnwrap(other.existingObject(with: c.coffee.objectID) as? dime.Category), from: theirs)
+        _ = try editor.add([c.groceries], to: group)
+        try other.save()
+        try context.save()
+        context.refreshAllObjects()
+
+        XCTAssertEqual(Set(resolved().members(of: group)), [c.food, c.groceries])
+        XCTAssertNil(resolved().group(of: c.coffee))
+    }
+
+    func testTwoDevicesAddingTheSameCategoryShowItOnceAndTakeItOutOnce() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        list(c.coffee.id, in: group, added: start)
+        XCTAssertEqual(resolved().members(of: group), [c.food, c.coffee])
+        try editor.remove(c.coffee, from: group)
+        XCTAssertEqual(resolved().members(of: group), [c.food])
+        XCTAssertEqual(listed(group), [try XCTUnwrap(c.food.id)])
     }
 
     func testAGroupUngroupedOnAnotherDeviceLeavesItsCategories() throws {
@@ -472,6 +516,7 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertEqual(try snapshot(), before)
         XCTAssertEqual(try context.count(for: NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")), 0)
         XCTAssertEqual(try context.count(for: NSFetchRequest<GroupBudget>(entityName: "GroupBudget")), 0)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<GroupMembership>(entityName: "GroupMembership")), 0)
     }
 
     func testUngroupKeepsCategoriesWhereTheGroupWas() throws {
@@ -554,9 +599,7 @@ final class CategoryGroupsTests: XCTestCase {
         let c = standardCategories()
         let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
         let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.groceries])
-        first.dateCreated = start
-        second.dateCreated = start.addingTimeInterval(60)
-        second.memberIDs = CategoryGroups.format(CategoryGroups.parse(second.memberIDs) + [c.coffee.id!])
+        list(c.coffee.id, in: second, added: start)
         let transactions = [transaction(c.food, 10), transaction(c.coffee, 4), transaction(c.groceries, 20), transaction(c.shopping, 30), transaction(nil, 6)]
         try context.save()
 
@@ -615,8 +658,7 @@ final class CategoryGroupsTests: XCTestCase {
         let c = standardCategories()
         let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
         let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.shopping])
-        second.dateCreated = first.dateCreated?.addingTimeInterval(60)
-        second.memberIDs = CategoryGroups.format([c.shopping, c.coffee].compactMap(\.id))
+        list(c.coffee.id, in: second, added: start)
         XCTAssertEqual(resolved().group(of: c.coffee), first)
 
         try editor.remove(c.coffee, from: first)

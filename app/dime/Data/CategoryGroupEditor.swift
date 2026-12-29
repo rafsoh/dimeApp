@@ -3,7 +3,7 @@
 //  dime
 //
 //  Every change to groups goes through here. Each one is made by the person: nothing calls these on launch, on
-//  import, or while reading. They write `CategoryGroup` and `GroupBudget` objects and `Category.order`, and nothing
+//  import, or while reading. They write `CategoryGroup`, `GroupMembership` and `GroupBudget` objects and `Category.order`, and nothing
 //  else (tested by `CategoryGroupsOnlyAddTests`). They don't save: the caller saves once, so one action is one save.
 //
 
@@ -49,7 +49,7 @@ struct CategoryGroupEditor {
         group.colour = colour ?? first.colour
         group.income = first.income
         group.dateCreated = Date()
-        group.memberIDs = CategoryGroups.format(categories.compactMap(\.id))
+        join(categories.compactMap(\.id), group)
 
         renumber(income: first.income)
         return (group, outcome)
@@ -76,11 +76,8 @@ struct CategoryGroupEditor {
         let outcome = takeFromOtherGroups(categories, joining: group, resolved: before)
         letGo(of: removedIDs, except: group, resolved: before)
 
-        var ids = CategoryGroups.parse(group.memberIDs).filter { !removedIDs.contains($0) }
-        for id in tickedIDs where !ids.contains(id) {
-            ids.append(id)
-        }
-        setIDs(ids, of: group)
+        leave(removedIDs, group)
+        join(tickedIDs, group)
 
         renumber(income: group.income)
         return outcome
@@ -145,13 +142,12 @@ struct CategoryGroupEditor {
     private func letGo(of leaving: Set<UUID>, except group: CategoryGroup, resolved: CategoryGroups.Resolved) {
         guard !leaving.isEmpty else { return }
         for other in allGroups() where other != group && !other.isDeleted && other.income == group.income {
-            let ids = CategoryGroups.parse(other.memberIDs)
-            guard ids.contains(where: leaving.contains) else { continue }
-            let kept = ids.filter { !leaving.contains($0) }
-            if kept.isEmpty, !resolved.isVisible(other) {
+            let ids = listed(in: other)
+            guard !ids.isDisjoint(with: leaving) else { continue }
+            if ids.isSubset(of: leaving), !resolved.isVisible(other) {
                 context.delete(other)
             } else {
-                setIDs(kept, of: other)
+                leave(leaving, other)
             }
         }
     }
@@ -177,11 +173,10 @@ struct CategoryGroupEditor {
             context.delete(emptied)
         }
         for group in allGroups() where !group.isDeleted {
-            let ids = CategoryGroups.parse(group.memberIDs)
-            guard ids.contains(id) else { continue }
+            guard listed(in: group).contains(id) else { continue }
             // Its spending stops counting towards the group's budget, so what earlier periods left is settled first.
             lockRollover(of: group)
-            setIDs(ids.filter { $0 != id }, of: group)
+            leave([id], group)
         }
         return outcome
     }
@@ -225,9 +220,33 @@ struct CategoryGroupEditor {
         (try? context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))) ?? []
     }
 
-    private func setIDs(_ ids: [UUID], of group: CategoryGroup) {
-        let text = CategoryGroups.format(ids)
-        if group.memberIDs != text { group.memberIDs = text }
+    private func memberships(of group: CategoryGroup) -> [GroupMembership] {
+        CategoryGroups.memberships(in: context).filter { !$0.isDeleted && $0.group == group }
+    }
+
+    /// Every category id the group lists, here or not.
+    private func listed(in group: CategoryGroup) -> Set<UUID> {
+        Set(memberships(of: group).compactMap(\.categoryID))
+    }
+
+    /// Adds one record for each category that isn't listed yet, and leaves the others' records alone.
+    private func join(_ ids: [UUID], _ group: CategoryGroup) {
+        var known = listed(in: group)
+        let now = Date()
+        for id in ids where known.insert(id).inserted {
+            let membership = GroupMembership(context: context)
+            membership.id = UUID()
+            membership.categoryID = id
+            membership.dateAdded = now
+            membership.group = group
+        }
+    }
+
+    private func leave(_ ids: Set<UUID>, _ group: CategoryGroup) {
+        guard !ids.isEmpty else { return }
+        for membership in memberships(of: group) where membership.categoryID.map(ids.contains) ?? false {
+            context.delete(membership)
+        }
     }
 
     /// Takes categories out of every other group that lists them. A group whose last live category leaves is
@@ -237,15 +256,14 @@ struct CategoryGroupEditor {
         let movingIDs = Set(categories.compactMap(\.id))
         let moving = Set(categories.map(\.objectID))
         for group in allGroups() where group != target && !group.isDeleted {
-            let ids = CategoryGroups.parse(group.memberIDs)
-            guard ids.contains(where: movingIDs.contains) else { continue }
+            guard !listed(in: group).isDisjoint(with: movingIDs) else { continue }
             lockRollover(of: group)
             let liveMembers = resolved.members(of: group)
             if resolved.isVisible(group), liveMembers.allSatisfy({ moving.contains($0.objectID) }) {
                 outcome.removedGroupNames.append(group.wrappedName)
                 context.delete(group)
             } else {
-                setIDs(ids.filter { !movingIDs.contains($0) }, of: group)
+                leave(movingIDs, group)
             }
         }
         return outcome

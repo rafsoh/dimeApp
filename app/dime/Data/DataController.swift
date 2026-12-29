@@ -2139,7 +2139,7 @@ class DataController: ObservableObject {
         var deletedCounts: [String: Int] = [:]
         for object in deletedObjects {
             guard let name = object.entity.name,
-                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "CategoryGroup", "GroupBudget"].contains(name)
+                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "CategoryGroup", "GroupBudget", "GroupMembership"].contains(name)
             else {
                 continue
             }
@@ -4825,7 +4825,8 @@ class DataController: ObservableObject {
             "TemplateTransaction": "templates",
             "Account": "accounts",
             "CategoryGroup": "categoryGroups",
-            "GroupBudget": "groupBudgets"
+            "GroupBudget": "groupBudgets",
+            "GroupMembership": "groupMemberships"
         ]
 
         var counts: [String: Int] = [:]
@@ -5086,7 +5087,7 @@ extension Transaction {
 }
 
 extension NSManagedObjectContext {
-    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account", "CategoryGroup", "GroupBudget"]
+    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account", "CategoryGroup", "GroupBudget", "GroupMembership"]
 
     /// A save in any context that changed Dime's records, delivered on the main queue.
     ///

@@ -249,6 +249,7 @@ struct CategoryListView: View {
 
     @FetchRequest private var categories: FetchedResults<Category>
     @FetchRequest private var groups: FetchedResults<CategoryGroup>
+    @FetchRequest(sortDescriptors: []) private var memberships: FetchedResults<GroupMembership>
 
     @State var isEditing = false
 
@@ -280,7 +281,7 @@ struct CategoryListView: View {
     @Environment(\.layoutDirection) private var layoutDirection
 
     private var resolved: CategoryGroups.Resolved {
-        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), income: income)
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), memberships: Array(memberships), income: income)
     }
 
     private var editor: CategoryGroupEditor { CategoryGroupEditor(context: moc) }

@@ -67,6 +67,7 @@ struct CategoryPickerSheet: View {
 
     @FetchRequest private var categories: FetchedResults<Category>
     @FetchRequest private var groups: FetchedResults<CategoryGroup>
+    @FetchRequest(sortDescriptors: []) private var memberships: FetchedResults<GroupMembership>
     @Environment(\.dismiss) var dismiss
     @State private var showNewCategory = false
     @State private var bodyHeight: CGFloat = 0
@@ -191,7 +192,7 @@ struct CategoryPickerSheet: View {
     }
 
     private var resolved: CategoryGroups.Resolved {
-        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), income: income)
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), memberships: Array(memberships), income: income)
     }
 
     private var showsGrid: Bool {

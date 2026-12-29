@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		459AAD548E3A4605A64CADA2 /* CategoryGroupsPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7C6013509BC2AADC2A44AB3 /* CategoryGroupsPerformanceTests.swift */; };
 		D8E0BB4CFC40EF0EAE5A52F8 /* GroupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E0EE70557C94245F9EE49E /* GroupSheet.swift */; };
 		18768A0750AFC3956ACBC142 /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
 		BF2EC11ABE21BE29DE55013D /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
@@ -543,6 +544,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F7C6013509BC2AADC2A44AB3 /* CategoryGroupsPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupsPerformanceTests.swift; sourceTree = "<group>"; };
 		D7E0EE70557C94245F9EE49E /* GroupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupSheet.swift; sourceTree = "<group>"; };
 		5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupBudgets.swift; sourceTree = "<group>"; };
 		CB4DCD7ABCD88EE4E1849EEB /* CategoryGroupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupViews.swift; sourceTree = "<group>"; };
@@ -1535,6 +1537,7 @@
 				D7C0E1A12F2C000600A1B2C3 /* QuickAddTemplateTests.swift */,
 				7E8FCB3246270FF26866F1DF /* DeleteCategoryTests.swift */,
 				786C0D17B1C85F9F6F0071A9 /* CategoryGroupsTests.swift */,
+				F7C6013509BC2AADC2A44AB3 /* CategoryGroupsPerformanceTests.swift */,
 				E796D802A7C21DDF8E956B94 /* BackupRoundTripTests.swift */,
 				1427F27CEB06BEEEB431857A /* CurrencyConverterTests.swift */,
 				33615B98D0852DBCD50592E3 /* MoneySummingEquivalenceTests.swift */,
@@ -2262,6 +2265,7 @@
 				D7C0E1A12F2C000700A1B2C3 /* QuickAddTemplateTests.swift in Sources */,
 				3E535873473CE4BCD6B83943 /* DeleteCategoryTests.swift in Sources */,
 				FF306A46DE697C35B78D4FF6 /* CategoryGroupsTests.swift in Sources */,
+				459AAD548E3A4605A64CADA2 /* CategoryGroupsPerformanceTests.swift in Sources */,
 				64280A271F13C3E06A801F74 /* BackupRoundTripTests.swift in Sources */,
 				B4EF73711724134F6E848D2A /* CurrencyConverterTests.swift in Sources */,
 				61D51B186C4E9746A5F13741 /* MoneySummingEquivalenceTests.swift in Sources */,

@@ -1431,11 +1431,12 @@ private struct BudgetCategoryGrid: View {
     @FetchRequest private var categories: FetchedResults<Category>
     @FetchRequest private var allCategories: FetchedResults<Category>
     @FetchRequest private var groups: FetchedResults<CategoryGroup>
+    @FetchRequest(sortDescriptors: []) private var memberships: FetchedResults<GroupMembership>
     @State private var showNewCategory = false
 
     /// Groups that can take a budget: those without one, plus the one being edited.
     private var resolved: CategoryGroups.Resolved {
-        CategoryGroups.resolve(groups: Array(groups), categories: Array(allCategories), income: false)
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(allCategories), memberships: Array(memberships), income: false)
     }
 
     private var pickedGroup: Binding<CategoryGroup?> {

@@ -467,11 +467,12 @@ final class MacModel: ObservableObject {
         let carry = data.rolloverCarryIn(for: budget, scope: .members(members), at: budget.startDate ?? .now) ?? 0
         let total = budget.amount + carry
         var spent: [NSManagedObjectID: Double] = [:]
-        for transaction in data.results(for: data.fetchRequestForGroupBudgetTransactions(budget: budget, members: members)) {
+        let transactions = data.results(for: data.fetchRequestForGroupBudgetTransactions(budget: budget, members: members))
+        for transaction in transactions {
             if let category = transaction.category { spent[category.objectID, default: 0] += value(transaction) }
         }
         let split = members.map { (category: $0, spent: spent[$0.objectID] ?? 0) }.sorted { $0.spent > $1.spent }
-        return (BudgetFigures(total: total, spent: total - data.groupBudgetLeftover(budget, members: members).value), split)
+        return (BudgetFigures(total: total, spent: transactions.total(using: data.currencyConverter).value), split)
     }
 
     func figures(for budget: MainBudget) -> BudgetFigures {

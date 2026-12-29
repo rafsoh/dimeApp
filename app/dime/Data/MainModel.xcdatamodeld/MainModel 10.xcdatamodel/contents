@@ -48,9 +48,9 @@
         <attribute name="dateCreated" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="income" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
-        <attribute name="memberIDs" optional="YES" attributeType="String"/>
         <attribute name="name" optional="YES" attributeType="String"/>
         <relationship name="budget" optional="YES" maxCount="1" deletionRule="Cascade" destinationEntity="GroupBudget" inverseName="group" inverseEntity="GroupBudget"/>
+        <relationship name="memberships" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="GroupMembership" inverseName="group" inverseEntity="GroupMembership"/>
     </entity>
     <entity name="GroupBudget" representedClassName="GroupBudget" syncable="YES" codeGenerationType="class">
         <attribute name="accountScope" optional="YES" attributeType="String"/>
@@ -63,6 +63,12 @@
         <attribute name="startDate" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="type" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <relationship name="group" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CategoryGroup" inverseName="budget" inverseEntity="CategoryGroup"/>
+    </entity>
+    <entity name="GroupMembership" representedClassName="GroupMembership" syncable="YES" codeGenerationType="class">
+        <attribute name="categoryID" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="dateAdded" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <relationship name="group" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CategoryGroup" inverseName="memberships" inverseEntity="CategoryGroup"/>
     </entity>
     <entity name="MainBudget" representedClassName="MainBudget" syncable="YES" codeGenerationType="class">
         <attribute name="accountScope" optional="YES" attributeType="String"/>

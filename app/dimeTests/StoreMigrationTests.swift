@@ -407,11 +407,11 @@ final class StoreMigrationTests: XCTestCase {
     /// syncing what they know. Every new field is optional, as CloudKit needs.
     func testModelTenOnlyAddsCategoryGroups() throws {
         let previous = try XCTUnwrap(modelNine)
-        XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys).union(["CategoryGroup", "GroupBudget"]))
+        XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys).union(["CategoryGroup", "GroupBudget", "GroupMembership"]))
         for (name, entity) in previous.entitiesByName {
             XCTAssertEqual(currentModel.entitiesByName[name]?.versionHash, entity.versionHash, "\(name) changed")
         }
-        for name in ["CategoryGroup", "GroupBudget"] {
+        for name in ["CategoryGroup", "GroupBudget", "GroupMembership"] {
             let entity = try XCTUnwrap(currentModel.entitiesByName[name])
             for (property, description) in entity.propertiesByName {
                 XCTAssertTrue(description.isOptional, "\(name).\(property) must be optional")

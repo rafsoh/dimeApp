@@ -29,7 +29,7 @@ This document is the plan and the contract for the feature. Anything that change
 
 ## Data model (`MainModel 10`)
 
-Two new entities. No existing entity gains or loses an attribute or relationship.
+Three new entities. No existing entity gains or loses an attribute or relationship.
 
 ### `CategoryGroup`
 
@@ -40,7 +40,7 @@ Two new entities. No existing entity gains or loses an attribute or relationship
 | `colour` | String | A hex colour such as `#F0973C`, as `Category.colour`. Nil shows the first category's colour. |
 | `income` | Boolean | |
 | `dateCreated` | Date | Breaks ties when a category is claimed by two groups. |
-| `memberIDs` | String | Lowercased category UUIDs, comma separated. A set: order inside the group comes from `Category.order`. |
+| `memberships` | to-many `GroupMembership`, cascade | |
 | `budget` | to-one `GroupBudget`, cascade | |
 
 All optional with no default, as CloudKit requires. Nothing else is added now. A later version can add an optional
@@ -53,16 +53,26 @@ live member sits (lowest `Category.order`), and its members follow in their own 
 keeps a group's members contiguous in `Category.order`, so 3.2 shows them together. Ties sort by `dateCreated`,
 then id.
 
-**Why membership lives on the group and not on `Category`.** A `Category.group` relationship or `Category.groupID`
-attribute would be written into each category's CloudKit record. Older app versions don't have that field. Whether
-`NSPersistentCloudKitContainer` on an older version keeps a field it doesn't know when it re-exports a record it
-edited is not verified (see `multi-currency.md`, "Sync and older versions"). If it doesn't, an iPhone still on 3.2
-renaming a category would silently take it out of its group. Older versions never write `CategoryGroup` records,
-so membership on the group can't be erased by them.
+### `GroupMembership`
 
-The cost: changing membership writes one record (the group) instead of one per category, so two devices editing the
-same group at the same moment keep the last write. Nothing but the membership list is at stake, and both edits are
-visible on the device that made them until sync settles.
+One record for each category in a group.
+
+| Attribute | Type | Notes |
+| --- | --- | --- |
+| `id` | UUID | Breaks ties. |
+| `categoryID` | UUID | `Category.id`. Order inside the group comes from `Category.order`. |
+| `dateAdded` | Date | The latest move wins when two groups claim a category. |
+| `group` | to-one `CategoryGroup`, nullify | |
+
+**Why a record each, not a list on the group.** iCloud keeps the last write to a field. With one list, adding Coffee
+on the iPhone and Groceries on the Mac before they synced would drop one of them, and the group's budget would be
+wrong. As records, both stay.
+
+**Why not a field on `Category`.** Older app versions don't have it. Whether `NSPersistentCloudKitContainer` on an
+older version keeps a field it doesn't know when it re-exports a record it edited is not verified (see
+`multi-currency.md`, "Sync and older versions"). If it doesn't, an iPhone still on 3.2 renaming a category would take
+it out of its group. Older versions never write these records. `categoryID` is an id and not a relationship, so
+`Category` doesn't change.
 
 ### `GroupBudget`
 
@@ -76,13 +86,13 @@ would crash every iPhone still on 3.2. A new entity is invisible to them.
 
 ## Reading groups: one resolver
 
-Every screen asks `CategoryGroups.resolve(groups:categories:)` (pure, in `Data/CategoryGroups.swift`), never the raw
-`memberIDs`. It returns, per type:
+Every screen asks `CategoryGroups.resolve(groups:categories:memberships:)` (pure, in `Data/CategoryGroups.swift`), never the raw
+memberships. It returns, per type:
 
 - the groups in order, each with its **live members**: ids that name an existing category of the group's type,
   first occurrence only;
 - `groupOf[categoryID]`: at most one group per category. When two groups list a category (two devices moved it at
-  once, or a merge), the group with the earliest `dateCreated` keeps it, then the smaller id;
+  once, or a merge), the latest `dateAdded` has it, then the smaller membership id;
 - the top-level list: groups (at their first member's position) and ungrouped categories, by `Category.order`, then
   `dateCreated`, then id; members inside their group in the same order.
 
@@ -93,8 +103,8 @@ categories, and deleting it then would lose it on every device. Hidden groups ta
 budgets, widgets or Shortcuts, and neither do their budgets.
 
 **Editing never rewrites membership from what this device holds.** An edit adds the ids the person ticked and
-removes only the ids the person took out, plus ids another group owns under the resolver. Ids that name no category
-here stay in the list, because the category may still be on its way from iCloud. A group whose members were deleted
+removes only the ones the person took out, from every group that lists them. Ids that name no category
+here keep their record, because the category may still be on its way from iCloud. A group whose members were deleted
 for good (say, on 3.2) stays hidden forever; Erase All Data removes it. That leftover record is accepted.
 
 Nothing writes to the store on launch, on import, or while reading. This is the lesson of the main-currency bug

@@ -11,28 +11,6 @@ import CoreData
 import Foundation
 
 enum CategoryGroups {
-    // MARK: - Membership list
-
-    /// Reads `CategoryGroup.memberIDs`: UUIDs separated by commas, in any case, first occurrence kept. Anything that
-    /// isn't a UUID is skipped.
-    static func parse(_ memberIDs: String?) -> [UUID] {
-        guard let memberIDs, !memberIDs.isEmpty else { return [] }
-        var seen = Set<UUID>()
-        var ids: [UUID] = []
-        for part in memberIDs.split(separator: ",") {
-            let text = part.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard let id = UUID(uuidString: text), seen.insert(id).inserted else { continue }
-            ids.append(id)
-        }
-        return ids
-    }
-
-    /// Writes a membership list: lowercased, comma separated, duplicates dropped.
-    static func format(_ ids: [UUID]) -> String {
-        var seen = Set<UUID>()
-        return ids.filter { seen.insert($0).inserted }.map { $0.uuidString.lowercased() }.joined(separator: ",")
-    }
-
     // MARK: - Resolving (pure)
 
     struct CategoryKey: Equatable {
@@ -44,9 +22,16 @@ enum CategoryGroups {
 
     struct GroupKey: Equatable {
         var id: UUID?
-        var memberIDs: [UUID]
-        var dateCreated: Date?
         var income: Bool
+    }
+
+    /// One `GroupMembership`: a category put in a group. Each is its own record, so two devices adding different
+    /// categories to a group at the same time both keep theirs.
+    struct Claim<Group> {
+        var group: Group
+        var categoryID: UUID
+        var dateAdded: Date?
+        var id: UUID?
     }
 
     /// One row of a top-level list. Indices point into the arrays given to `layout`.
@@ -72,16 +57,25 @@ enum CategoryGroups {
         return (a.id?.uuidString.lowercased() ?? "") < (b.id?.uuidString.lowercased() ?? "")
     }
 
-    /// Which group keeps a category two groups list: the earliest made, then the smaller id. A group with no date
-    /// loses to one with a date.
-    static func groupWins(_ a: GroupKey, _ b: GroupKey) -> Bool {
-        let da = a.dateCreated ?? .distantFuture, db = b.dateCreated ?? .distantFuture
-        if da != db { return da < db }
-        return (a.id?.uuidString.lowercased() ?? "~") < (b.id?.uuidString.lowercased() ?? "~")
+    /// The group each category is in. When two devices put one category in different groups before syncing, the
+    /// latest move wins, then the smaller id, so every device agrees. One with no date loses to one with a date.
+    static func owners<Group>(_ claims: [Claim<Group>]) -> [UUID: Group] {
+        func beats(_ a: Claim<Group>, _ b: Claim<Group>) -> Bool {
+            let da = a.dateAdded ?? .distantPast, db = b.dateAdded ?? .distantPast
+            if da != db { return da > db }
+            return (a.id?.uuidString ?? "~") < (b.id?.uuidString ?? "~")
+        }
+        var winners: [UUID: Claim<Group>] = [:]
+        for claim in claims {
+            if let current = winners[claim.categoryID], !beats(claim, current) { continue }
+            winners[claim.categoryID] = claim
+        }
+        return winners.mapValues(\.group)
     }
 
     /// Resolves groups against the categories this device has. Reading never writes anything.
-    static func layout(groups: [GroupKey], categories: [CategoryKey]) -> Layout {
+    /// A claim's `group` is an index into `groups`.
+    static func layout(groups: [GroupKey], categories: [CategoryKey], claims: [Claim<Int>]) -> Layout {
         var categoryIndex: [UUID: Int] = [:]
         for (index, category) in categories.enumerated() {
             guard let id = category.id else { continue }
@@ -90,15 +84,14 @@ enum CategoryGroups {
             categoryIndex[id] = index
         }
 
+        // Only a claim on a category that's here and of the group's own type counts, so one that can't be shown
+        // never takes a category from one that can.
+        let winners = owners(claims.filter { claim in
+            categoryIndex[claim.categoryID].map { categories[$0].income == groups[claim.group].income } ?? false
+        })
         var groupOf: [Int: Int] = [:]
-        let byPrecedence = groups.indices.sorted { groupWins(groups[$0], groups[$1]) }
-        for groupIndex in byPrecedence {
-            let group = groups[groupIndex]
-            for id in group.memberIDs {
-                guard let categoryIndex = categoryIndex[id], groupOf[categoryIndex] == nil,
-                      categories[categoryIndex].income == group.income else { continue }
-                groupOf[categoryIndex] = groupIndex
-            }
+        for (id, group) in winners {
+            if let index = categoryIndex[id] { groupOf[index] = group }
         }
 
         let sortedCategories = categories.indices.sorted { categoryPrecedes(categories[$0], categories[$1]) }
@@ -206,14 +199,21 @@ enum CategoryGroups {
     }
 
     static func key(_ group: CategoryGroup) -> GroupKey {
-        GroupKey(id: group.id, memberIDs: parse(group.memberIDs), dateCreated: group.dateCreated, income: group.income)
+        GroupKey(id: group.id, income: group.income)
     }
 
-    /// Resolves the store's groups for one type. Pass every category of that type (or all of them).
-    static func resolve(groups: [CategoryGroup], categories: [Category], income: Bool? = nil) -> Resolved {
+    /// Resolves the store's groups for one type. Pass every category of that type (or all of them), and every
+    /// membership. They're passed in rather than read from `CategoryGroup.memberships`, which an import from another
+    /// device may not have refreshed, and so that a screen fetching them redraws when one changes.
+    static func resolve(groups: [CategoryGroup], categories: [Category], memberships: [GroupMembership], income: Bool? = nil) -> Resolved {
         let groups = groups.filter { !$0.isDeleted && (income == nil || $0.income == income) }
         let categories = categories.filter { !$0.isDeleted && (income == nil || $0.income == income) }
-        let layout = layout(groups: groups.map(key), categories: categories.map(key))
+        let position = Dictionary(uniqueKeysWithValues: groups.enumerated().map { ($1.objectID, $0) })
+        let claims = memberships.compactMap { membership -> Claim<Int>? in
+            guard !membership.isDeleted, let id = membership.categoryID, let group = membership.group.flatMap({ position[$0.objectID] }) else { return nil }
+            return Claim(group: group, categoryID: id, dateAdded: membership.dateAdded, id: membership.id)
+        }
+        let layout = layout(groups: groups.map(key), categories: categories.map(key), claims: claims)
         return Resolved(groups: groups, categories: categories, layout: layout)
     }
 
@@ -225,7 +225,11 @@ enum CategoryGroups {
         // predicate of "income == NO" wouldn't match: a group would then look empty while its categories are here.
         let groups = (try? context.fetch(groupRequest)) ?? []
         let categories = (try? context.fetch(categoryRequest)) ?? []
-        return resolve(groups: groups, categories: categories, income: income)
+        return resolve(groups: groups, categories: categories, memberships: groups.isEmpty ? [] : memberships(in: context), income: income)
+    }
+
+    static func memberships(in context: NSManagedObjectContext) -> [GroupMembership] {
+        (try? context.fetch(NSFetchRequest<GroupMembership>(entityName: "GroupMembership"))) ?? []
     }
 
     struct Resolved {
@@ -302,8 +306,7 @@ enum CategoryGroups {
 
     /// Every category id any group lists, live or not. Deletes the app makes by itself skip these.
     static func listedCategoryIDs(in context: NSManagedObjectContext) -> Set<UUID> {
-        let groups = (try? context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))) ?? []
-        return Set(groups.flatMap { parse($0.memberIDs) })
+        Set(memberships(in: context).filter { $0.group != nil }.compactMap(\.categoryID))
     }
 
     // MARK: - Predicates

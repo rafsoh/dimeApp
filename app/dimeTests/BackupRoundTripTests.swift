@@ -500,6 +500,10 @@ final class BackupRoundTripTests: XCTestCase {
         return category
     }
 
+    private func listed(_ group: CategoryGroup) -> Set<UUID> {
+        Set(CategoryGroups.memberships(in: group.managedObjectContext!).filter { $0.group == group }.compactMap(\.categoryID))
+    }
+
     func testGroupsAndTheirBudgetsRoundTrip() throws {
         let source = try makeContext()
         try populate(source)
@@ -525,7 +529,7 @@ final class BackupRoundTripTests: XCTestCase {
         let restored = try XCTUnwrap(all(CategoryGroup.self, in: target).first)
         XCTAssertEqual(restored.id, group.id)
         XCTAssertEqual(restored.name, "Eating out")
-        XCTAssertEqual(restored.memberIDs, group.memberIDs)
+        XCTAssertEqual(listed(restored), listed(group))
         let restoredBudget = try XCTUnwrap(restored.budget)
         XCTAssertEqual(restoredBudget.amount, 300)
         XCTAssertEqual(restoredBudget.type, 3)
@@ -576,12 +580,12 @@ final class BackupRoundTripTests: XCTestCase {
         let localTea = expenseCategory("Tea", emoji: "🍵", order: 1, in: target)
         let (mine, _) = try CategoryGroupEditor(context: target).makeGroup(name: "Mine", colour: nil, categories: [localCoffee])
         try target.save()
-        let before = mine.memberIDs
+        let before = listed(mine)
 
         _ = try store.restore(backup, into: target)
         try target.save()
 
-        XCTAssertEqual(mine.memberIDs, before)
+        XCTAssertEqual(listed(mine), before)
         let restored = try XCTUnwrap(all(CategoryGroup.self, in: target).first { $0.name == "Drinks" })
         XCTAssertEqual(CategoryGroups.resolve(in: target, income: false).members(of: restored), [localTea])
     }

@@ -18,6 +18,7 @@ struct BudgetView: View {
     @FetchRequest(sortDescriptors: []) private var mainBudget: FetchedResults<MainBudget>
     @FetchRequest(sortDescriptors: [SortDescriptor(\.dateCreated)]) private var groupBudgets: FetchedResults<GroupBudget>
     @FetchRequest(sortDescriptors: [], predicate: NSPredicate(format: "income = %d", false)) private var groups: FetchedResults<CategoryGroup>
+    @FetchRequest(sortDescriptors: []) private var memberships: FetchedResults<GroupMembership>
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order)], predicate: NSPredicate(format: "income = %d", false)) private var expenseCategories: FetchedResults<Category>
 
     @Environment(\.managedObjectContext) var moc
@@ -45,7 +46,7 @@ struct BudgetView: View {
     private let didSave = NSManagedObjectContext.recordsDidSave
 
     private var resolvedGroups: CategoryGroups.Resolved {
-        groups.isEmpty ? .empty : CategoryGroups.resolve(groups: Array(groups), categories: Array(expenseCategories), income: false)
+        groups.isEmpty ? .empty : CategoryGroups.resolve(groups: Array(groups), categories: Array(expenseCategories), memberships: Array(memberships), income: false)
     }
 
     /// Category budgets and the budgets of groups that can be seen, in the order they were dragged into, if they

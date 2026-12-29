@@ -291,8 +291,12 @@ struct BackupStore {
             mainAccountSymbol: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.symbolKey)
         )
         if !groups.isEmpty {
+            let memberIDs = Self.memberIDs(CategoryGroups.memberships(in: context).compactMap { (membership: GroupMembership) -> CategoryGroups.Claim<NSManagedObjectID>? in
+                guard let id = membership.categoryID, let group = membership.group else { return nil }
+                return CategoryGroups.Claim(group: group.objectID, categoryID: id, dateAdded: membership.dateAdded, id: membership.id)
+            })
             file.groups = groups.map { group in
-                let memberRefs = CategoryGroups.parse(group.memberIDs).map { id in
+                let memberRefs = (memberIDs[group.objectID] ?? []).map { id in
                     categoriesByID[id].map(Self.reference(for:)) ?? id.uuidString
                 }
                 let budget = group.budget.map {
@@ -575,13 +579,19 @@ struct BackupStore {
         return result
     }
 
+    /// Each group's categories, with one that two groups list only in the group that has it. Sorted, so an unchanged
+    /// store writes the same file.
+    private static func memberIDs(_ claims: [CategoryGroups.Claim<NSManagedObjectID>]) -> [NSManagedObjectID: [UUID]] {
+        Dictionary(grouping: CategoryGroups.owners(claims), by: \.value).mapValues { $0.map(\.key).sorted { $0.uuidString < $1.uuidString } }
+    }
+
     /// Adds back groups the store lacks. A group that's here is left as it is, and a category that a group here
     /// already lists stays in that group: the restored group only gets the rest, and isn't made if nothing's left.
     private func restoreGroups(_ records: [GroupRecord], categoriesByRef: [String: Category], restoredScope: (String?) -> String?, into context: NSManagedObjectContext, result: inout RestoreResult) throws {
         guard !records.isEmpty else { return }
         let existing: [CategoryGroup] = try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))
         var groupIDs = Set(existing.compactMap(\.id))
-        var claimed = Set(existing.filter { !$0.isDeleted }.flatMap { CategoryGroups.parse($0.memberIDs) })
+        var claimed = CategoryGroups.listedCategoryIDs(in: context)
         let categories: [Category] = try context.fetch(NSFetchRequest<Category>(entityName: "Category"))
         let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
         let existingGroupBudgetIDs = Set(try context.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget")).compactMap(\.id))
@@ -606,7 +616,13 @@ struct BackupStore {
             group.colour = record.colour
             group.income = record.income
             group.dateCreated = record.dateCreated ?? Date.now
-            group.memberIDs = CategoryGroups.format(members.compactMap(\.id))
+            for id in members.compactMap(\.id) {
+                let membership = GroupMembership(context: context)
+                membership.id = UUID()
+                membership.categoryID = id
+                membership.dateAdded = Date.now
+                membership.group = group
+            }
             claimed.formUnion(members.compactMap(\.id))
             groupIDs.insert(group.id!)
             result.groups += 1
@@ -778,8 +794,12 @@ extension BackupStore {
             for category in categories {
                 if let id = category.snapshotUUID("id") { refsByID[id] = reference(category) }
             }
+            let memberIDs = Self.memberIDs(try all("GroupMembership").compactMap { (membership: NSManagedObject) -> CategoryGroups.Claim<NSManagedObjectID>? in
+                guard let id = membership.snapshotUUID("categoryID"), let group = membership.snapshotRelated("group") else { return nil }
+                return CategoryGroups.Claim(group: group.objectID, categoryID: id, dateAdded: membership.snapshotDate("dateAdded"), id: membership.snapshotUUID("id"))
+            })
             file.groups = groups.map { (object: NSManagedObject) -> GroupRecord in
-                let memberRefs = CategoryGroups.parse(object.snapshotString("memberIDs")).map { refsByID[$0] ?? $0.uuidString }
+                let memberRefs = (memberIDs[object.objectID] ?? []).map { refsByID[$0] ?? $0.uuidString }
                 let budget = object.snapshotRelated("budget").map { (budget: NSManagedObject) -> GroupBudgetRecord in
                     GroupBudgetRecord(id: budget.snapshotUUID("id"), amount: budget.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: budget.snapshotDate("dateCreated"), startDate: budget.snapshotDate("startDate"), type: budget.snapshotNumber("type")?.int16Value ?? 0, rolloverEnabled: budget.snapshotNumber("rolloverEnabled")?.boolValue ?? false, rolloverAnchor: budget.snapshotDate("rolloverAnchor"), rolloverBalance: budget.snapshotNumber("rolloverBalance")?.doubleValue ?? 0, accountScope: budget.snapshotString("accountScope"))
                 }

@@ -421,6 +421,7 @@ struct GroupSheet: View {
     @Environment(\.managedObjectContext) var moc
     @FetchRequest private var categories: FetchedResults<Category>
     @FetchRequest private var groups: FetchedResults<CategoryGroup>
+    @FetchRequest(sortDescriptors: []) private var memberships: FetchedResults<GroupMembership>
 
     @State private var name: String
     @State private var colour: String
@@ -445,7 +446,7 @@ struct GroupSheet: View {
     }
 
     private var resolved: CategoryGroups.Resolved {
-        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories))
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), memberships: Array(memberships))
     }
 
     private var editor: CategoryGroupEditor { CategoryGroupEditor(context: moc) }
