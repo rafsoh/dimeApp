@@ -7,18 +7,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelsoh.dime.data.prefs.Keys
+import com.rafaelsoh.dime.ui.AppLockControl
+import com.rafaelsoh.dime.ui.Authenticator
+import com.rafaelsoh.dime.ui.LocalAppLock
+import com.rafaelsoh.dime.ui.LockScreen
+import com.rafaelsoh.dime.ui.ProblemSheet
+import com.rafaelsoh.dime.ui.hideFromRecents
 import com.rafaelsoh.dime.ui.home.HomeScreen
 import com.rafaelsoh.dime.ui.theme.ColourScheme
+import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.DimeTheme
 import com.rafaelsoh.dime.ui.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
@@ -46,30 +59,66 @@ class MainActivity : ComponentActivity() {
         val app = application as DimeApplication
         val settings = app.settings
 
+        val lock = app.appLock
+        val control = AppLockControl(settings, lock, Authenticator(this, lock))
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { app.catchUp() }
         }
 
         setContent {
-            val scheme by settings.flow(Keys.colourScheme).collectAsStateWithLifecycle(initialValue = 0)
+            // Nothing shows until the settings are read, so neither the wrong theme nor a locked log flashes up first.
+            val values by settings.all.collectAsStateWithLifecycle(initialValue = null)
+            val shown = values ?: return@setContent
+            val lockEnabled = shown[Keys.appLockEnabled]
+            val grace = shown[Keys.appLockGracePeriod]
+            LaunchedEffect(lockEnabled, grace) {
+                lock.update(lockEnabled, grace)
+                hideFromRecents(lockEnabled)
+            }
+            // What's locked at the start isn't drawn at all until it's unlocked; later locks only cover it.
+            var opened by remember { mutableStateOf(false) }
+            if (!lock.locked) opened = true
 
-            // The first launch shows onboarding over the app, as iOS's full-screen cover does.
-            var welcome by rememberSaveable { mutableStateOf(false) }
+            // The first launch shows onboarding in place of the app, as on iOS; null until that's known.
+            var welcome by rememberSaveable { mutableStateOf<Boolean?>(null) }
             var savingsIntro by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(Unit) {
-                if (settings.takeFirstLaunch()) welcome = true
-                else if (route == null && !settings.flow(Keys.savingsIntroSeen).first()) {
+                if (welcome != null) return@LaunchedEffect
+                welcome = settings.takeFirstLaunch()
+                if (welcome == false && route == null && !settings.flow(Keys.savingsIntroSeen).first()) {
                     savingsIntro = true
                     settings.set(Keys.savingsIntroSeen, true)
                 }
             }
 
-            DimeTheme(colourScheme = ColourScheme.fromRaw(scheme)) {
-                if (welcome) WelcomeScreen(onFinish = { welcome = false }) else HomeScreen(
-                    route, onRouted = { route = null },
-                    savingsIntro = savingsIntro, onIntroClosed = { savingsIntro = false },
-                )
+            DimeTheme(colourScheme = ColourScheme.fromRaw(shown[Keys.colourScheme])) {
+                Box(Modifier.fillMaxSize().background(Dime.colors.primaryBackground))
+                CompositionLocalProvider(LocalAppLock provides control) {
+                    if (opened) when (welcome) {
+                        // Then straight to the first log, as on iOS, unless a widget was waiting to open something.
+                        true -> WelcomeScreen(onFinish = { welcome = false; if (route == null) route = Uri.parse("dimeapp://newExpense") })
+                        false -> HomeScreen(
+                            route, onRouted = { route = null },
+                            savingsIntro = savingsIntro, onIntroClosed = { savingsIntro = false },
+                        )
+                        null -> Unit
+                    }
+                    ProblemSheet()
+                }
+                if (lock.enabled && lock.locked) LockScreen(control)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as DimeApplication).appLock.lockIfExpired()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Turning the phone isn't leaving Dime.
+        if (!isChangingConfigurations) (application as DimeApplication).appLock.lockIfExpired()
     }
 }

@@ -11,7 +11,7 @@ import java.time.Instant
 
 @Database(
     entities = [Account::class, Category::class, Transaction::class, Budget::class, QuickAdd::class],
-    version = 3,
+    version = DimeDatabase.VERSION,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -19,11 +19,18 @@ abstract class DimeDatabase : RoomDatabase() {
     abstract fun dao(): DimeDao
 
     companion object {
-        private const val FILE_NAME = "dime.db"
+        const val VERSION = 3
+        const val FILE_NAME = "dime.db"
 
         /** Schema changes need a Migration and a new exported schema in app/schemas; never destructive. */
-        fun build(context: Context): DimeDatabase =
-            Room.databaseBuilder(context, DimeDatabase::class.java, FILE_NAME).addMigrations(AddSavings, AddAccountCurrency).addCallback(EnsureMain).build()
+        fun build(context: Context, rescue: DatabaseRescue = DatabaseRescue(context, FILE_NAME)): DimeDatabase {
+            rescue.copyBeforeUpgrade(VERSION)
+            return Room.databaseBuilder(context, DimeDatabase::class.java, FILE_NAME)
+                .openHelperFactory(rescue)
+                .addMigrations(AddSavings, AddAccountCurrency)
+                .addCallback(EnsureMain)
+                .build()
+        }
 
         fun inMemory(context: Context): DimeDatabase =
             Room.inMemoryDatabaseBuilder(context, DimeDatabase::class.java).addCallback(EnsureMain).build()

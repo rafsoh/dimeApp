@@ -11,15 +11,31 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.data.db.Transaction
+import com.rafaelsoh.dime.domain.isBalanceAdjustment
 import com.rafaelsoh.dime.ui.account.AccountsScreen
+import com.rafaelsoh.dime.ui.account.BalanceAdjustmentSheet
+import com.rafaelsoh.dime.ui.dimeApp
+import kotlinx.coroutines.flow.first
 import com.rafaelsoh.dime.ui.budget.BudgetScreen
 import com.rafaelsoh.dime.ui.category.CategoriesScreen
 import com.rafaelsoh.dime.ui.insights.InsightsScreen
@@ -75,33 +91,41 @@ fun HomeScreen(
         onRouted()
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Dime.colors.primaryBackground),
     ) {
-        // Tabs switch instantly, without animation, as on iOS.
-        when (currentTab) {
-            Tab.Log -> LogScreen(onEdit = { editing = it }, startsSearching = searching)
-            Tab.Insights -> InsightsScreen(onEdit = { editing = it })
-            Tab.Budget -> if (section == PlanSection.Budgets) {
-                BudgetScreen({ editing = it }, { section = it }, planId, { planId = null })
-            } else {
-                SavingsScreen(section, { section = it }, planId, { planId = null })
+        // A tablet, an unfolded phone or a phone on its side has the tabs beside the page rather than under it.
+        val rail = maxWidth >= RailWidth
+        CompositionLocalProvider(LocalUsesRail provides rail) {
+            Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                if (rail) SideRail(currentTab, onSelect = { currentTab = it; searching = false }, onAdd = { addTransaction = true })
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    // Tabs switch instantly, without animation, as on iOS.
+                    when (currentTab) {
+                        Tab.Log -> LogScreen(onEdit = { editing = it }, startsSearching = searching)
+                        Tab.Insights -> InsightsScreen(onEdit = { editing = it })
+                        Tab.Budget -> if (section == PlanSection.Budgets) {
+                            BudgetScreen({ editing = it }, { section = it }, planId, { planId = null })
+                        } else {
+                            SavingsScreen(section, { section = it }, planId, { planId = null })
+                        }
+                        Tab.Settings -> SettingsScreen(
+                            onCategories = { pushed = Pushed.Categories },
+                            onAccounts = { pushed = Pushed.Accounts },
+                            onQuickAdd = { pushed = Pushed.QuickAdd },
+                        )
+                    }
+                    if (!rail) CustomTabBar(
+                        currentTab = currentTab,
+                        onSelect = { currentTab = it; searching = false },
+                        onAdd = { addTransaction = true },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
-            Tab.Settings -> SettingsScreen(
-                onCategories = { pushed = Pushed.Categories },
-                onAccounts = { pushed = Pushed.Accounts },
-                onQuickAdd = { pushed = Pushed.QuickAdd },
-            )
         }
-
-        CustomTabBar(
-            currentTab = currentTab,
-            onSelect = { currentTab = it; searching = false },
-            onAdd = { addTransaction = true },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
 
         AnimatedContent(
             targetState = pushed,
@@ -125,5 +149,20 @@ fun HomeScreen(
         section = PlanSection.Goals
     }
     if (addTransaction) TransactionScreen(editingId = null, onDismiss = { addTransaction = false })
-    editing?.let { id -> TransactionScreen(editingId = id, onDismiss = { editing = null }) }
+    editing?.let { id -> EntryEditor(id) { editing = null } }
+}
+
+/** An entry's editor: a balance adjustment has its own, since it's one side of no transfer. */
+@Composable
+private fun EntryEditor(id: String, onDismiss: () -> Unit) {
+    val dao = dimeApp().dao
+    val adjustment by produceState<Result<Pair<Account, Transaction>?>?>(null, id) {
+        val transaction = dao.transaction(id)?.takeIf { it.isBalanceAdjustment }
+        val account = transaction?.let { entry -> dao.accounts().first().firstOrNull { it.id == entry.accountId } }
+        value = Result.success(if (transaction != null && account != null) account to transaction else null)
+    }
+    val found = adjustment ?: return
+    val pair = found.getOrNull()
+    if (pair != null) BalanceAdjustmentSheet(pair.first, onDismiss, editing = pair.second)
+    else TransactionScreen(editingId = id, onDismiss = onDismiss)
 }

@@ -140,7 +140,7 @@ class BudgetsTest {
         assertEquals(0, dec("48").compareTo(snapshot.perDay))
         assertEquals("$48 a day for 5 days", snapshot.overallLine(money).text)
         assertEquals("left of $300", snapshot.overallAmountWord(money))
-        assertEquals("5 days to go", snapshot.tileStatus.text)
+        assertEquals("left for 5 days", snapshot.tileSubtitle.text)
         assertEquals(0, BigDecimal.ZERO.compareTo(BudgetSnapshot(dec("300"), dec("400"), week).perDay))
     }
 
@@ -148,10 +148,10 @@ class BudgetsTest {
         val week = span(BudgetPeriod.Week, "2025-02-09", at("2025-02-11", 22))
         val over = BudgetSnapshot(dec("80"), dec("87.8"), week)
         assertEquals("over", over.resultWord)
-        assertEquals("Resets ${week.resetText()}", over.tileStatus.text)
+        assertEquals("over · resets ${week.resetText()}", over.tileSubtitle.text)
         assertEquals("Spent $87.80 of $80 · resets ${week.resetText()}", over.overallLine(money).text)
-        assertEquals(BudgetLine("Close to limit"), BudgetSnapshot(dec("100"), dec("90"), week).tileStatus)
-        assertEquals(BudgetLine(text = "Nothing spent yet"), BudgetSnapshot(dec("100"), dec("0"), week).tileStatus)
+        assertEquals(BudgetLine("left for 5 days"), BudgetSnapshot(dec("100"), dec("90"), week).tileSubtitle)
+        assertEquals(BudgetLine(text = "left for 5 days"), BudgetSnapshot(dec("100"), dec("0"), week).tileSubtitle)
         val ended = BudgetSnapshot(dec("100"), dec("40"), span(BudgetPeriod.Month, "2025-01-01", at("2025-02-11")))
         assertEquals("under", ended.resultWord)
         assertEquals("under", ended.overallAmountWord(money))
@@ -281,5 +281,18 @@ class BudgetsTest {
         val segments = budgetSegments(transactions, mapOf(food.id to food), dec("100"), converter)
         assertEquals(listOf(BudgetSegment("FOOD", 0.3, "#FE724E"), BudgetSegment("rest", 0.45, null)), segments)
         assertEquals(emptyList<BudgetSegment>(), budgetSegments(transactions, emptyMap(), BigDecimal.ZERO, converter))
+    }
+
+    @Test fun yearlyBudgetsChartTheirMonthsFromTheirStart() {
+        val span = BudgetSpan(BudgetPeriod.Year, LocalDate.of(2024, 12, 31), at("2025-02-11"), zone)
+        val spent = Transaction(amount = dec("30"), currency = "USD", income = false, date = at("2025-01-31"))
+        val figures = BudgetFigures(BudgetSnapshot(dec("100"), dec("30"), span), CurrencyConverter("USD", null).total(listOf(spent.money)), listOf(spent))
+        val chart = figures.chart(CurrencyConverter("USD", null), Locale.US)!!
+        assertEquals(12, chart.bars.size)
+        assertEquals(LocalDate.of(2025, 3, 31), chart.bars[3].start)
+        assertEquals(1, chart.bars.indexOfFirst { it.value.signum() > 0 })
+        assertEquals(1, chart.bars.indexOfFirst { it.isCurrent })
+        assertEquals(0, dec("15").compareTo(chart.average))
+        assertEquals(1.0, figures.categoryTotals(CurrencyConverter("USD", null)).single().share, 0.0)
     }
 }

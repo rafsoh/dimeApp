@@ -27,6 +27,8 @@ data class TransactionDraft(
     /** A transfer: money moving from [accountId] to [transferTo], neither spending nor income. */
     val transfer: Boolean = false,
     val transferTo: String? = null,
+    /** The currency was picked here, so it no longer follows the account. */
+    val currencyChosen: Boolean = false,
 ) {
     val kind get() = when {
         transfer -> EntryKind.Transfer
@@ -61,6 +63,9 @@ data class TransactionDraft(
 
     /** Expense and income have their own categories, so switching clears it, as on iOS. */
     fun withIncome(income: Boolean) = if (income == this.income) this else copy(income = income, categoryId = null)
+
+    fun withCurrency(code: String, chosen: Boolean) =
+        copy(currency = code, entry = entry.inDigits(Money.fractionDigits(code)), currencyChosen = currencyChosen || chosen)
 
     fun withNote(note: String) = copy(note = note.take(NOTE_LIMIT))
 
@@ -119,7 +124,7 @@ data class TransactionDraft(
     /** Whether closing would lose anything: on iOS, the sheet can't be swiped away then. */
     fun hasChanges(original: Transaction?, originalTransferTo: String? = null): Boolean = when (original) {
         null -> !missingAmount || note.isNotBlank()
-        else -> entry.amount.compareTo(original.amount) != 0 || note != original.note || date != original.date ||
+        else -> entry.amount.compareTo(original.amount) != 0 || note != original.note || date != original.date || currency != original.currency ||
             transfer != (original.transferId != null) || accountId != original.accountId || transferTo != originalTransferTo ||
             repeat != original.repeat || (!transfer && (income != original.income || categoryId != original.categoryId))
     }

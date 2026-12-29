@@ -1,5 +1,21 @@
 package com.rafaelsoh.dime.ui.log
 
+import com.rafaelsoh.dime.ui.components.FirstThatFits
+import com.rafaelsoh.dime.ui.components.DimeSheet
+import com.rafaelsoh.dime.ui.account.BalanceAdjustmentSheet
+import com.rafaelsoh.dime.domain.rounded
+import com.rafaelsoh.dime.ui.account.AccountBalances
+import com.rafaelsoh.dime.ui.account.AccountEditor
+import com.rafaelsoh.dime.domain.isTransferBetweenAccounts
+import com.rafaelsoh.dime.domain.isBalanceAdjustment
+import com.rafaelsoh.dime.domain.adjustsBalance
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -140,6 +156,7 @@ fun LogScreen(onEdit: (String) -> Unit, startsSearching: Boolean = false) {
         onTotal = { viewModel.setTotal(it) },
         onSearch = viewModel::search,
         onFilter = viewModel::setFilter,
+        onSaveAccount = { viewModel.save(it) },
         startsSearching = startsSearching,
     )
 }
@@ -162,7 +179,57 @@ fun LogContent(
     onTotal: (LogTotal) -> Unit,
     onSearch: (String) -> Unit = {},
     onFilter: ((LogFilter) -> LogFilter) -> Unit = {},
+    onSaveAccount: (Account) -> Unit = {},
     startsSearching: Boolean = false,
+) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletion by remember { mutableStateOf<Deletion?>(null) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Dime.colors.primaryBackground)) {
+        // iOS `LogSplitView`: on a wide screen a tap shows a transaction beside the log rather than opening it.
+        val split = maxWidth >= 700.dp && state.loaded && !state.isEmpty
+        Row {
+            Box(Modifier.weight(1f)) {
+                LogPane(
+                    state, if (split) { id -> selected = id } else onEdit, onEdit, selected.takeIf { split }, { deletion = it },
+                    onDelete, onStopRepeating, onTimeFrame, onTotal, onSearch, onFilter, onSaveAccount, startsSearching,
+                )
+            }
+            if (split) {
+                Box(Modifier.fillMaxHeight().width(1.dp).background(Dime.colors.outline))
+                LogDetailPane(state, selected?.let(state::transaction), onEdit, { deletion = it }, Modifier.width(if (this@BoxWithConstraints.maxWidth >= 900.dp) 400.dp else 320.dp))
+            }
+        }
+    }
+    deletion?.let {
+        ConfirmationSheet(
+            title = if (it.stopsRepeating) "Stop Recurring?" else t("Delete '%@'?", it.title),
+            message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else t("This action cannot be undone."),
+            destructiveTitle = if (it.stopsRepeating) "Confirm" else t("Delete"),
+            onConfirm = {
+                deletion = null
+                if (it.stopsRepeating) onStopRepeating(it.transaction) else onDelete(it.transaction)
+            },
+            onDismiss = { deletion = null },
+        )
+    }
+}
+
+/** The log itself. [onOpen] is a tap on a row and [onEdit] its menu's Edit; [selected] is the row shown beside it. */
+@Composable
+private fun LogPane(
+    state: LogState,
+    onOpen: (String) -> Unit,
+    onEdit: (String) -> Unit,
+    selected: String?,
+    onAskDelete: (Deletion) -> Unit,
+    onDelete: (Transaction) -> Unit,
+    onStopRepeating: (Transaction) -> Unit,
+    onTimeFrame: (LogTimeFrame) -> Unit,
+    onTotal: (LogTotal) -> Unit,
+    onSearch: (String) -> Unit,
+    onFilter: ((LogFilter) -> LogFilter) -> Unit,
+    onSaveAccount: (Account) -> Unit,
+    startsSearching: Boolean,
 ) {
     val colors = Dime.colors
     val topEdge = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -179,6 +246,9 @@ fun LogContent(
     }
     BackHandler(enabled = searching, onBack = closeSearch)
     val filter = state.filter.type
+    val pull = rememberPullToSearch { searching = true }
+    var adjusting by remember { mutableStateOf<Account?>(null) }
+    var editingAccount by remember { mutableStateOf<Account?>(null) }
 
     Box(Modifier.fillMaxSize().background(colors.primaryBackground)) {
         // No logs at all: iOS shows only the empty state, without the header.
@@ -188,8 +258,13 @@ fun LogContent(
         }
         if (!state.loaded) return@Box
 
-        var deletion by remember { mutableStateOf<Deletion?>(null) }
-        val actions = remember(onEdit, onDelete, onStopRepeating) { RowActions(onEdit, onDelete, onStopRepeating, ask = { deletion = it }) }
+        // The tap changes with the width, so it isn't remembered.
+        val actions = RowActions(onOpen, onEdit, onDelete, onStopRepeating, onAskDelete, selected)
+        val cards = AccountCardActions(
+            adjust = { adjusting = it },
+            filter = { account -> onFilter { it.copy(type = LogFilterType.Account, accountId = account.id) } },
+            edit = { editingAccount = it },
+        )
         val headerBottom = topEdge + HEADER_HEIGHT
         val top = headerBottom + 12.dp
         // The filter's bar floats over the tab bar, so the list scrolls clear of it too.
@@ -209,7 +284,7 @@ fun LogContent(
             )
         } else LazyColumn(
             contentPadding = PaddingValues(top = top, bottom = listBottom),
-            modifier = Modifier.fillMaxSize().imePadding().glassSource(),
+            modifier = Modifier.fillMaxSize().then(if (searching) Modifier else Modifier.pullToSearch(pull)).imePadding().glassSource(),
         ) {
             if (searching) {
                 logDays(state, actions)
@@ -217,7 +292,7 @@ fun LogContent(
             }
 
             if (filter == LogFilterType.All) {
-                item(key = "summary") { LogSummaryHeader(state, onTimeFrame, onTotal, Modifier.padding(bottom = 8.dp)) }
+                item(key = "summary") { LogSummaryHeader(state, onTimeFrame, onTotal, cards, Modifier.padding(bottom = 8.dp)) }
             }
             if (state.upcoming.isNotEmpty()) {
                 item(key = "upcoming") {
@@ -232,24 +307,12 @@ fun LogContent(
                     EmptyStateView(icon, title, Modifier.fillParentMaxSize().padding(bottom = top))
                 }
             } else {
-                logDays(state, actions)
+                // A single day needs no heading: the stepper names it.
+                logDays(state, actions, headings = filter != LogFilterType.Date || state.filter.dateFrame != TimeFrame.Day)
             }
         }
 
-        deletion?.let {
-            ConfirmationSheet(
-                title = if (it.stopsRepeating) "Stop Recurring?" else t("Delete '%@'?", it.title),
-                message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else t("This action cannot be undone."),
-                destructiveTitle = if (it.stopsRepeating) "Confirm" else t("Delete"),
-                onConfirm = {
-                    deletion = null
-                    if (it.stopsRepeating) onStopRepeating(it.transaction) else onDelete(it.transaction)
-                },
-                onDismiss = { deletion = null },
-            )
-        }
-
-        LogHeader(state, searching, field, onStartSearch = { searching = true }, onCloseSearch = closeSearch, onFilter = onFilter, modifier = Modifier.padding(top = topEdge))
+        LogHeader(state, searching, field, pull, onStartSearch = { searching = true }, onCloseSearch = closeSearch, onFilter = onFilter, modifier = Modifier.padding(top = topEdge))
 
         // iOS `floatingAboveTabBar`: the filter's own controls, 12 above the tab bar.
         AnimatedVisibility(
@@ -258,7 +321,24 @@ fun LogContent(
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom - 24.dp + 12.dp),
         ) {
-            FilterBar(state, onFilter)
+            FilterBar(state, onFilter, onAdjust = { adjusting = it })
+        }
+    }
+    adjusting?.let { BalanceAdjustmentSheet(it, onDismiss = { adjusting = null }) }
+    editingAccount?.let { account ->
+        DimeSheet(onDismiss = { editingAccount = null }) { close ->
+            AccountEditor(account, state.accounts, onSave = {
+                onSaveAccount(it)
+                close()
+            }, onClose = close, balances = AccountBalances(
+                mainCurrency = state.options.currency,
+                values = state.balances?.byAccount.orEmpty().mapValues { it.value.value },
+                showCents = state.options.showCents,
+                convert = { amount, from, to -> state.converter.rounded(amount, from, to, state.now) },
+            ), onAdjust = {
+                editingAccount = null
+                adjusting = it
+            })
         }
     }
 }
@@ -333,6 +413,7 @@ private fun LogHeader(
     state: LogState,
     searching: Boolean,
     field: androidx.compose.foundation.text.input.TextFieldState,
+    pull: PullToSearch,
     onStartSearch: () -> Unit,
     onCloseSearch: () -> Unit,
     onFilter: ((LogFilter) -> LogFilter) -> Unit,
@@ -358,6 +439,7 @@ private fun LogHeader(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
+                .pullToSearchScale(pull)
                 .then(if (searching) Modifier.weight(1f) else Modifier.widthIn(min = 44.dp))
                 .height(44.dp)
                 .glass(CircleShape)
@@ -471,7 +553,7 @@ private fun FilterMenu(current: LogFilterType, onSelect: (LogFilterType) -> Unit
 private val logDateFrames = TimeFrame.entries + listOf(null)
 
 @Composable
-private fun CustomDatePicker(
+internal fun CustomDatePicker(
     dates: ClosedRange<LocalDate>,
     allowedDays: ClosedRange<LocalDate>,
     firstWeekday: Int,
@@ -530,33 +612,55 @@ private fun CustomDatePicker(
                 }
                 .padding(horizontal = 12.dp),
         ) {
-            Text(
-                title,
-                style = appFont(17, FontWeight.SemiBold),
-                color = colors.primaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The chevron points where the calendar opens, and turns over to close it.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BasicText(
+                    title,
+                    style = appFont(17, FontWeight.SemiBold).copy(color = colors.primaryText),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.75.sp, maxFontSize = 17.sp),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(painterResource(R.drawable.ic_sf_chevron_down), null, tint = colors.primaryText, modifier = Modifier.size(12.dp, 8.dp).rotate(if (expanded) 0f else 180f))
+            }
         }
     }
 }
 
 /** The filter's own controls, over the tab bar: iOS's `supplementalFilterRow`. */
 @Composable
-private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> Unit) {
+private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> Unit, onAdjust: (Account) -> Unit) {
     val colors = Dime.colors
     val filter = state.filter
     var picking by remember { mutableStateOf(false) }
     val horizontalPadding = if (filter.type == LogFilterType.Date) 0.dp else 16.dp
     Box(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding), contentAlignment = Alignment.Center) {
         when (filter.type) {
-            LogFilterType.Type -> GlassSegmentedPicker(
-                filter.kind,
-                listOfNotNull(EntryKind.Expense to t("Expense"), (EntryKind.Income to t("filter-picker-income")).takeIf { state.options.incomeTracking }, EntryKind.Transfer to t("Transfer")),
-                onSelect = { kind -> onFilter { it.copy(kind = kind) } },
-                modifier = Modifier.background(colors.primaryBackground, CircleShape),
-                segmentPadding = 12.dp,
-            )
+            LogFilterType.Type -> {
+                val kinds = listOfNotNull(EntryKind.Expense to t("Expense"), (EntryKind.Income to t("filter-picker-income")).takeIf { state.options.incomeTracking }, EntryKind.Transfer to t("Transfer"))
+                val select = { kind: EntryKind -> onFilter { it.copy(kind = kind) } }
+                // Longer languages and larger text get a menu instead.
+                FirstThatFits(
+                    options = arrayOf(
+                        {
+                            GlassSegmentedPicker(filter.kind, kinds, onSelect = select, modifier = Modifier.background(colors.primaryBackground, CircleShape), segmentPadding = 12.dp)
+                        },
+                        {
+                            Box {
+                                FilterCapsule({}, kinds.first { it.first == filter.kind }.second, colors.glassTint, LogFilterType.Type.menuTitle, onClick = { picking = true })
+                                if (picking) GlassPopoverMenu(onDismiss = { picking = false }, above = true) {
+                                    kinds.forEach { (kind, title) ->
+                                        GlassPopoverRow(title, selected = kind == filter.kind, onClick = {
+                                            picking = false
+                                            select(kind)
+                                        })
+                                    }
+                                }
+                            }
+                        },
+                    ),
+                )
+            }
             LogFilterType.Date -> state.step?.let { step ->
                 val dateFrame = filter.dateFrame
                 val changeFrame: (TimeFrame?) -> Unit = { frame ->
@@ -634,14 +738,20 @@ private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> U
                 )
             }
             LogFilterType.Account -> {
-                val account = state.accounts.firstOrNull { it.id == filter.accountId } ?: state.accounts.firstOrNull { it.isMain }
-                FilterCapsule(
+                val account = state.filteredAccount
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterCapsule(
                     leading = { AccountIcon(account?.icon ?: "", colors.subtitleText) },
                     title = account?.name ?: t("Main"),
                     tint = colors.glassTint,
                     description = t("Account filter"),
                     onClick = { picking = true },
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                    if (account?.adjustsBalance == true) {
+                        GlassIconButton(R.drawable.ic_sf_plusminus, t("Adjust Balance"), { onAdjust(account) }, Modifier.background(colors.primaryBackground, CircleShape))
+                    }
+                }
                 if (picking) AccountPickerSheet(t("Account"), state.accounts, account?.id, onSelect = { id -> onFilter { it.copy(accountId = id ?: Account.MAIN_ID) } }, onDismiss = { picking = false })
             }
             else -> Unit
@@ -651,12 +761,12 @@ private fun FilterBar(state: LogState, onFilter: ((LogFilter) -> LogFilter) -> U
 
 /** The category and account filters' capsule: what's picked, and a chevron to pick another. */
 @Composable
-private fun FilterCapsule(leading: @Composable () -> Unit, title: String, tint: androidx.compose.ui.graphics.Color, description: String, onClick: () -> Unit) {
+private fun FilterCapsule(leading: @Composable () -> Unit, title: String, tint: androidx.compose.ui.graphics.Color, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = Dime.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
+        modifier = modifier
             .height(44.dp)
             .background(colors.primaryBackground, CircleShape)
             .glass(CircleShape, tint)
@@ -672,9 +782,9 @@ private fun FilterCapsule(leading: @Composable () -> Unit, title: String, tint: 
 }
 
 /** The days and their transactions. */
-private fun LazyListScope.logDays(state: LogState, actions: RowActions) {
+private fun LazyListScope.logDays(state: LogState, actions: RowActions, headings: Boolean = true) {
     for (day in state.days) {
-        item(key = day.day.toString()) {
+        if (headings) item(key = day.day.toString()) {
             val today = state.now.atZone(state.zone).toLocalDate()
             DayHeader(
                 dayLabel(day.day, today).uppercase(),
@@ -698,10 +808,12 @@ private val HEADER_HEIGHT: Dp = 20.dp + 44.dp
 
 /** What a row's long press, swipe and confirmation do. */
 private class RowActions(
+    val onOpen: (String) -> Unit,
     val onEdit: (String) -> Unit,
     val onDelete: (Transaction) -> Unit,
     val onStopRepeating: (Transaction) -> Unit,
     val ask: (Deletion) -> Unit,
+    val selected: String?,
 )
 
 /** A transaction in the log; [upcomingDay] for one in the upcoming section, which shows its next day. */
@@ -715,7 +827,7 @@ private fun LazyItemScope.LogRow(
     val context = LocalContext.current
     val time = remember(context, state.zone) { DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone(state.zone) } }
     // An account's own list shows its side of a transfer: money in or out.
-    val neutral = transaction.isTransfer && state.filter.type != LogFilterType.Account
+    val neutral = transaction.isTransferBetweenAccounts && state.filter.type != LogFilterType.Account
     val options = state.options
     val colors = Dime.colors
     val future = upcomingDay != null
@@ -725,9 +837,12 @@ private fun LazyItemScope.LogRow(
 
     val subtitle = when {
         future -> upcomingDay
-        options.swapTimeLabel -> if (transaction.isTransfer) t("Transfer") else category?.name ?: t("No Category")
+        options.swapTimeLabel -> if (transaction.isBalanceAdjustment) t("Balance adjustment") else if (transaction.isTransfer) t("Transfer") else category?.name ?: t("No Category")
         else -> time.format(Date.from(transaction.date))
     } + when {
+        transaction.isBalanceAdjustment ->
+            (if (transaction.note.isNotBlank() && !options.swapTimeLabel) " · " + t("Balance adjustment") else "") +
+                (if (state.showsAccountNames && state.filter.type != LogFilterType.Account) " · " + state.accountNames[transaction.accountId].orEmpty() else "")
         // A transfer without a note is already titled with its accounts.
         transaction.isTransfer -> if (transaction.note.isNotBlank() && transferTitle != null) " · $transferTitle" else ""
         state.showsAccountNames -> " · " + state.accountNames[transaction.accountId].orEmpty()
@@ -743,12 +858,17 @@ private fun LazyItemScope.LogRow(
         subtitle = subtitle,
         // In a list of every account a transfer is neither spending nor income, so it has no sign or colour.
         amount = transaction.amountText(options.showCents, options.showSign, neutral = neutral),
-        amountColor = if (transaction.income && !neutral) colors.incomeGreen else colors.primaryText,
+        amountColor = when {
+            // A correction rather than money coming in or out.
+            transaction.isBalanceAdjustment -> colors.subtitleText
+            transaction.income && !neutral -> colors.incomeGreen
+            else -> colors.primaryText
+        },
         convertedAmount = transaction.convertedAmountText(state.converter, options.showCents),
-        icon = { CategoryIcon(category, transaction.income, transfer = transaction.isTransfer, future = future) },
+        icon = { CategoryIcon(category, transaction.income, transfer = transaction.isTransfer, adjustment = transaction.isBalanceAdjustment, future = future) },
         future = future,
         repeating = transaction.repeat != null,
-        onClick = { actions.onEdit(transaction.id) },
+        onClick = { actions.onOpen(transaction.id) },
         actions = buildList {
             if (transaction.repeat != null) add(RowAction("Stop Recurring") { actions.onStopRepeating(transaction) })
             add(RowAction(t("Edit")) { actions.onEdit(transaction.id) })
@@ -761,6 +881,7 @@ private fun LazyItemScope.LogRow(
                 else -> actions.onDelete(transaction)
             }
         },
-        modifier = Modifier.animateItem().padding(horizontal = 20.dp),
+        modifier = Modifier.animateItem().padding(horizontal = 20.dp)
+            .then(if (transaction.id == actions.selected) Modifier.background(colors.settings, RoundedCornerShape(14.dp)) else Modifier),
     )
 }

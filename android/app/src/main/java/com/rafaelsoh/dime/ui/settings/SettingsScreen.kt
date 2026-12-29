@@ -57,12 +57,14 @@ import com.rafaelsoh.dime.data.prefs.Setting
 import com.rafaelsoh.dime.domain.ExportPeriod
 import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.dimeApp
+import com.rafaelsoh.dime.ui.LocalAppLock
+import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 
 /** The pages Settings opens. */
-enum class SettingsPage { Appearance, Currency, ExchangeRates, NumberEntry, TimeFrames, Upcoming, Haptics, FeatureLab, Backups, Erase }
+enum class SettingsPage { Appearance, Currency, ExchangeRates, NumberEntry, TimeFrames, Upcoming, Haptics, Notifications, AppLock, FeatureLab, Backups, Erase }
 
 /** Where Settings' links go. */
 enum class Link { ReportBug, FeatureRequest, Rate, Share, FollowDime, FollowRafael, PrivacyPolicy }
@@ -80,7 +82,10 @@ fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit, onQuickAdd:
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importBackup(it) }
     val openCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importCsv(it) }
 
-    val actions = remember(viewModel, onCategories, onAccounts, onQuickAdd) {
+    val openFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { viewModel.chooseBackupFolder(it) }
+
+    val lock = LocalAppLock.current
+    val actions = remember(viewModel, lock, onCategories, onAccounts, onQuickAdd) {
         object : SettingsActions {
             override fun <T> set(setting: Setting<T>, value: T) = viewModel.set(setting, value)
             override fun categories() = onCategories()
@@ -99,6 +104,11 @@ fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit, onQuickAdd:
             override fun closeExport() = viewModel.closeExport()
             override fun exportCsv(period: ExportPeriod) = save(Outgoing.Csv(period))
             override fun eraseAll() = viewModel.eraseAll()
+            override fun changeCurrency(code: String) = viewModel.changeCurrency(code)
+            override fun confirmCurrency(relabel: Boolean) = viewModel.confirmCurrency(relabel)
+            override fun chooseBackupFolder() = openFolder.launch(null)
+            override fun stopBackupFolder() = viewModel.stopBackupFolder()
+            override fun setAppLock(on: Boolean) = lock?.change(on, viewModel::perform) ?: Unit
             override fun open(link: Link) = context.open(link)
 
             private fun save(file: Outgoing) {
@@ -135,6 +145,8 @@ fun SettingsContent(state: SettingsState, page: SettingsPage?, onPage: (Settings
             SettingsPage.TimeFrames -> TimeFramesPage(state, actions, back)
             SettingsPage.Upcoming -> UpcomingPage(state, actions, back)
             SettingsPage.Haptics -> HapticsPage(state, actions, back)
+            SettingsPage.Notifications -> NotificationsPage(state, actions, back)
+            SettingsPage.AppLock -> AppLockPage(state, actions, back)
             SettingsPage.FeatureLab -> FeatureLabPage(state, actions, back)
             SettingsPage.Backups -> BackupsPage(state, actions, back)
             SettingsPage.Erase -> ErasePage(actions, back)
@@ -163,6 +175,7 @@ private fun SettingsList(state: SettingsState, onPage: (SettingsPage?) -> Unit, 
                 .fillMaxSize()
                 .glassSource()
                 .verticalScroll(scroll)
+                .pageColumn()
                 .padding(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp, bottom = tabBarClearance()),
         ) {
             SectionHeader(t("General"))
@@ -175,6 +188,8 @@ private fun SettingsList(state: SettingsState, onPage: (SettingsPage?) -> Unit, 
                     // As on iOS, the log's header stops offering income.
                     if (!on) actions.set(Keys.logInsightsType, 3)
                 })
+                SettingsRow(R.drawable.ic_sf_bell_fill, IconColours.salmon, t("Notifications"), { onPage(SettingsPage.Notifications) }, t(if (values[Keys.showNotifications]) "On" else "Off"))
+                SettingsRow(R.drawable.ic_sf_lock_fill, IconColours.indigo, t("Authentication"), { onPage(SettingsPage.AppLock) }, t(if (values[Keys.appLockEnabled]) "On" else "Off"))
                 SettingsRow(R.drawable.ic_sf_calendar, IconColours.orange, t("Time Frames"), { onPage(SettingsPage.TimeFrames) })
             }
 

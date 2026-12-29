@@ -157,27 +157,30 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` to do, `[-]` decided against (see d
       `ConversionNote` (`ui/components/`)
 - [x] Search, as iOS: the capsule grows into the field, the list gives way to the search prompt, then results or
       "No results"; the totals never show while searching, and a search spans every filter
-- [ ] Pull to search (`PullToSearch.swift`) and the date query language (`TransactionSearchQuery.swift`)
+- [x] Pull to search (`PullToSearch.swift`) and the date query language (`TransactionSearchQuery.swift`)
 - [x] iOS's filter popover (all, type, day, week, month, category, account, recurring, upcoming), the tag that
       clears it, and each filter's bar over the tab bar (type picker, steppers, Expense/Income and category,
       account); an account's own log counts its transfers
+- [x] Balances in the header (net worth, cash balance, account cards), Adjust Balance beside the account filter,
+      and a transaction's details beside the log from 700 dp (`LogDetailPane.kt`)
 - [ ] Line graph (`LineGraph.swift`, `logViewLineGraph`)
 - [ ] Save a day as a photo (`SingleTransactionPhotoView.swift`)
 - [ ] Exchange rates fetched in the background reach the log on the next minute tick; make `ExchangeRateStore`
       observable if that's noticeable
 
 ### Phase 4: Insights tab (`ui/insights/`)
-Ported to today's iOS dashboard of cards (`InsightsSummaryBlock.swift` is dead code on iOS, so it wasn't ported).
-- [x] Header and the floating period stepper (week, month, year), as far back as the first transaction
-- [x] Spent card: total, Canvas bar chart, dashed average with its label, forecast, change against the last period
-- [x] Income and Net card with the cash flow chart; Top categories; Largest expenses; Recurring
-- [x] Selected bar and category sheets with their transactions (`domain/Insights.kt`, tested)
-- [x] Account filter (`insightsAccount`), "All Accounts" menu, "Spending by account" card
-- [x] Every iOS route in the detail sheet: bucket, category, all categories (ring), account, all accounts, largest,
-      cash flow (selectable), recurring; every card opens its sheet, as iOS's tappable cards
-- [ ] Stepper drag-to-scrub, the reveal animations (`animated` setting)
-- [ ] Ask the maintainer: iOS's year forecast multiplies the daily pace by the months to come, giving figures
-      like "↑ 25809%" early in a year. Ported faithfully for now
+Matches iOS main as of 2026-12-29 (`InsightsDashboard` in `InsightsView.swift`).
+- [x] Week, month, quarter and year periods with a stepper, and custom ranges (`domain/InsightsPeriod.kt`)
+- [x] Net worth, or one account's balance in its own currency, with its line (`domain/InsightsOverview.kt`)
+- [x] Pace card for a goal or debt (`domain/InsightsPace.kt`); goals and debts card
+- [x] Spent, Income and Transfers tiles, which pick what the chart and the cards below show (`insightsSide`)
+- [x] Bar charts by day, week, month or year, with a year's bars following the last-day-of-month setting
+- [x] Every sheet the iOS cards open. The cash flow sheet is gone: iOS only reaches it from a debug argument
+- [x] Two columns when Insights is given 700 dp or more
+- [ ] Stepper drag-to-scrub
+- [ ] Ask the maintainer: iOS's year forecast extends the daily pace over the months to come, which runs high early
+      in a year. Ported faithfully for now
+- [ ] Translate the new keys in `untranslatedOnIos` (iOS hasn't translated them either)
 
 ### Phase 5: Budget tab (`ui/budget/`)
 Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detail; `DonutSemicircle` is no longer used).
@@ -188,14 +191,17 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
       `start`, never rolled forward and saved
 - [x] Rollover, computed from transactions with iOS's rules (the anchor and balance change only on saving an edit);
       the iOS rollover tests are ported
-- [ ] Account scope picker and the "from [accounts]" token (scopes already work in the maths)
-- [ ] Detail's category breakdown and spending chart (reuse Insights' chart and rows)
+- [x] Account scope picker and the "from [accounts]" token (scopes already work in the maths)
+- [x] Detail's category breakdown and spending chart (reuse Insights' chart and rows)
 - [x] Half-height detail sheet that drags to full (`DimePageSheet(expandable = true)`), stepper pinned in view
-- [ ] Stepper scrubbing, the yearly start-date sheet on small phones
+- [x] Months that start on their last day, and dragging into order (`ReorderGrid.kt`; kept in settings, as iOS's
+      `LocalOrder` is)
+- [ ] Stepper scrubbing
 - [ ] Settings toggle for `budgetViewStyle` (the one-column layout is already read)
-- [ ] Use the shared `GlassStepperCapsule` in Insights (it has its own near-copy)
 
 ### Plan: Goals and debts
+- [x] Goals and debts in their own currency, converting or keeping the amounts when it changes; interest once a
+      calendar month
 - [x] Plan tab with a Budgets, Goals and Debts picker, progress tiles, and Done and Paid Off sections.
 - [x] Goal targets, deadlines, monthly progress, opening savings, transfers in and out, and transaction history.
 - [x] iOS-style goal and debt creation with a name and icon step, sentence tokens, the Dime keypad, calendar, reminder grid, and live projections.
@@ -215,13 +221,19 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
       delete, suggestions (`ui/category/`); the entry picker's edit and New Category
 - [x] Welcome and first-launch onboarding with suggested categories (`ui/welcome/`); first-launch defaults
 - [x] Main currency change: nothing to convert, since every transaction stores its currency
+- [x] Data safety: a damaged database is set aside and restored from the newest backup, never deleted
+      (`DatabaseRescue.kt`); failed saves say so (`saving {}`); backups can also go to a folder the person picks
+      (`BackupFolder.kt`), stay out of Google's 25 MB copy, and are made before a restore, an erase or an import
 - [ ] Hide the tab bar on Settings subpages, as iOS does (it shows on Android)
 - [x] Accounts page (`AccountsView.swift`), pushed from Settings like Categories: Main and accounts, reorder,
       swipe to edit or delete, suggestions, New, the name editor; also from the account picker's pencil
 - [x] Account icon picker (`AccountIconGrid`), in place of the keyboard as iOS: iOS's 24 icons as Material Symbols
       (`tools/material2vector.py`); a new account's icon follows its name until one is picked
-- [ ] App lock (BiometricPrompt), general transaction notifications and reminders, alternate app icons,
-      What's New, feature tips
+- [x] App lock with the phone's own screen lock (`ui/AppLock.kt`), daily and upcoming-charge reminders
+      (`integration/DailyReminders.kt`, `ui/settings/ReminderPages.kt`)
+- [x] Account currencies, balances on account rows, and Adjust Balance (`ui/account/BalanceAdjustment.kt`)
+- [x] iOS's new onboarding: accounts, categories, reminders, or restoring a backup or CSV (`ui/welcome/`)
+- [ ] Alternate app icons, What's New, feature tips, the review prompt, importing other apps' CSV files
 - [-] iCloud, Font, Tip Jar (StoreKit), Calculator, Animated Charts, Scan Receipts: not on Android for now
 
 ### Phase 7: Platform integration
@@ -278,6 +290,16 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - Sentry on Android: yes or no?
 
 ## Progress log
+
+- 2026-12-29: Launch sweep: data safety, account currencies, app lock, reminders, onboarding, and layouts for seven
+  window sizes (`LayoutSweepTest`). From 600 dp wide the tab bar is a side rail (`SideRail`), pages keep to a column
+  (`pageColumn`), and short windows put the number pad beside the entry (`EntryPage`). Run `:app:lintDebug` before a
+  release: JVM tests don't catch APIs newer than minSdk, such as `LocalDate.EPOCH`.
+
+- 2026-12-29: Budgets, Plan and Log brought up to iOS main: budget accounts, last-day months, dragging into order,
+  goal and debt currencies, pull to search, date and amount search, Balances, and tablet layouts (three or four
+  columns in Plan, two panes in Log). Tablet screenshots use `TABLET` and `TABLET_UPRIGHT`. Shared files touched:
+  `Daos.kt` (`saveTransfer`, `saveSavings`), `CategoryPicker.kt`, `CategoryIcon.kt`, `Settings.kt`.
 
 - 2026-12-11: Built out Android Plan with goals and debts, added native widgets, Quick Add templates, a Quick
   Settings control, and the Room migration for savings and linked interest. Added ledger, migration, widget

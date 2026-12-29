@@ -57,17 +57,19 @@ fun CategoryIcon(
     }
 }
 
-/** A transaction's tile: its category's, an arrow when it has none, or two arrows for a [transfer]. */
+/** A transaction's tile: its category's, an arrow when it has none, two arrows for a [transfer], or plus and minus for an [adjustment]. */
 @Composable
 fun CategoryIcon(
     category: Category?,
     income: Boolean,
     modifier: Modifier = Modifier,
     transfer: Boolean = false,
+    adjustment: Boolean = false,
     future: Boolean = false,
     huge: Boolean = false,
 ) {
     val symbol = when {
+        adjustment -> R.drawable.ic_sf_plusminus
         transfer -> R.drawable.ic_sf_arrow_left_arrow_right
         category != null -> null
         income -> R.drawable.ic_sf_arrow_down_left

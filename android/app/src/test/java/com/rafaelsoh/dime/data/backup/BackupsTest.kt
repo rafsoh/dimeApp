@@ -21,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
@@ -29,6 +30,8 @@ import java.util.UUID
 class BackupsTest {
     private val zone = ZoneId.of("Asia/Singapore")
     private val at = Instant.parse("2025-06-01T03:00:00Z")
+
+    private val today = LocalDate.of(2025, 6, 1)
 
     private val savings = Account(id = newId(), name = "Savings", symbol = "banknote", sortOrder = 1, createdAt = at, currencyCode = "JPY")
     private val food = Category(id = newId(), name = "Food", emoji = "🍔", colour = "#279AF4", income = false, createdAt = at)
@@ -54,7 +57,7 @@ class BackupsTest {
         val dao = db.dao()
         val text = BackupJson.encode(backupOf(data, "SGD", at, zone))
 
-        dao.insert(restoreRows(BackupJson.decode(text), dao.snapshot(), "SGD"))
+        dao.insert(restoreRows(BackupJson.decode(text), dao.snapshot(), "SGD", today, zone))
         val restored = dao.snapshot()
 
         assertEquals(data.accounts.toSet(), restored.accounts.toSet())
@@ -64,7 +67,7 @@ class BackupsTest {
         assertEquals(data.quickAdds, restored.quickAdds)
 
         // Restoring again adds nothing.
-        assertTrue(restoreRows(BackupJson.decode(text), restored, "SGD").isEmpty)
+        assertTrue(restoreRows(BackupJson.decode(text), restored, "SGD", today, zone).isEmpty)
         db.close()
     }
 
@@ -96,7 +99,7 @@ class BackupsTest {
         )
         val existing = Snapshot(accounts = listOf(DimeDatabase.mainAccount()), categories = listOf(food))
 
-        val rows = restoreRows(ios, existing, mainCurrency = "EUR")
+        val rows = restoreRows(ios, existing, mainCurrency = "EUR", today = today, zone = zone)
 
         // "food" is the existing Food, matched by name.
         assertTrue(rows.categories.isEmpty())
@@ -129,13 +132,49 @@ class BackupsTest {
 
     @Test fun keepsTheNewestBackups() {
         val dir = createTempDirectory()
-        val store = BackupStore(dir, keep = 2)
+        val store = BackupStore(dir, keep = 2, keepMonths = 0)
         listOf(1L, 3L, 2L).forEach { day ->
             store.write(backupOf(Snapshot(), "SGD", Instant.EPOCH.plusSeconds(day * 86_400), zone))
         }
         assertEquals(listOf(3L, 2L), store.list().map { it.createdAt.epochSecond / 86_400 })
         assertTrue(store.isDue(Instant.EPOCH.plusSeconds(4 * 86_400)))
         assertEquals(false, store.isDue(Instant.EPOCH.plusSeconds(3 * 86_400 + 3600)))
+        dir.deleteRecursively()
+    }
+
+    @Test fun repeatsThatAlreadyCameDueComeBackWithoutRepeating() {
+        val file = backupOf(data, "SGD", at, zone)
+        val restored = restoreRows(file, Snapshot(accounts = listOf(DimeDatabase.mainAccount())), "SGD", LocalDate.of(2025, 9, 1), zone)
+        // Otherwise the next launch would log July, August and September again.
+        assertEquals(4, restored.transactions.size)
+        assertTrue(restored.transactions.all { it.repeat == null })
+        assertEquals(1, stoppedRepeating(file, restored))
+    }
+
+    @Test fun keepsAnOlderBackupFromEachMonth() {
+        val dir = createTempDirectory()
+        val store = BackupStore(dir, keep = 2, keepMonths = 3)
+        for (day in listOf("2025-01-05", "2025-01-20", "2025-02-10", "2025-03-01", "2025-03-02", "2025-03-03")) {
+            store.write(backupOf(Snapshot(), "SGD", Instant.parse("${day}T00:00:00Z"), zone))
+        }
+        assertEquals(listOf("2025-03-03", "2025-03-02", "2025-02-10", "2025-01-20"), store.list().map { it.createdAt.toString().take(10) })
+        dir.deleteRecursively()
+    }
+
+    @Test fun aBackupFromTheFutureDoesntStopNewOnes() {
+        val dir = createTempDirectory()
+        val store = BackupStore(dir)
+        store.write(backupOf(Snapshot(), "SGD", at.plusSeconds(999_999_999), zone))
+        assertTrue(store.isDue(at))
+        dir.deleteRecursively()
+    }
+
+    @Test fun recoverySkipsABackupItCantRead() {
+        val dir = createTempDirectory()
+        val store = BackupStore(dir)
+        store.write(backupOf(data, "SGD", at, zone))
+        java.io.File(dir, "backup-${at.epochSecond + 86_400}-9.json").writeText("{ half a fi")
+        assertEquals(4, store.newestReadable()?.transactions?.size)
         dir.deleteRecursively()
     }
 

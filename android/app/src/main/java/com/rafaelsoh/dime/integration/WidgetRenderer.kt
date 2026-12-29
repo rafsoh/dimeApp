@@ -138,12 +138,12 @@ internal class WidgetRenderer(
         }
         val insights = Insights(rows.transactions, converter, now, zone, periods)
         val period = insights.currentPeriod(timeFrame)
-        val transactions = if (direction) insights.income(period.start, period.end) else insights.expenses(period)
+        val transactions = if (direction) insights.income(period) else insights.expenses(period)
         val total = insights.total(transactions)
         setTextViewText(R.id.widget_title, "${t(if (direction) "Income" else "Spent")} · ${t(timeFrame.title)}")
         label(R.id.widget_amount, total.report.marking(money(total.value)))
         if (height >= 115) {
-            val values = insights.buckets(period, transactions).map { it.value }
+            val values = insights.values(period, transactions)
             chart(values, insights.averageSpan(period), if (direction) accent else primary)
         }
         if (height >= 154) {
@@ -193,7 +193,7 @@ internal class WidgetRenderer(
         val debt = account.kind == AccountKind.Debt
         open(if (debt) "debts" else "goals", account.id)
         val progress = savingsProgress(account, rows.transactions, converter, now, zone)
-        val words = progress.text(converter.mainCurrency, cents, now, zone)
+        val words = progress.text(cents, now, zone)
         setImageViewResource(R.id.widget_icon, if (debt) R.drawable.ic_account_creditcard else R.drawable.ic_goal)
         val amount = progress.balance.report.marking(words.amount)
         if (height < 85) setTextViewText(R.id.widget_title, "${account.name} · $amount")

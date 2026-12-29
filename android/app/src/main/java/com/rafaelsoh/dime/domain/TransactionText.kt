@@ -14,7 +14,7 @@ data class TransferRoute(val from: String?, val to: String?)
 
 /** Each transfer's route, by transfer id: from its expense leg's account to its income leg's. */
 fun transferRoutes(transactions: List<Transaction>): Map<String, TransferRoute> =
-    transactions.filter { it.isTransfer }.groupBy { it.transferId!! }.mapValues { (_, legs) ->
+    transactions.filter { it.isTransferBetweenAccounts }.groupBy { it.transferId!! }.mapValues { (_, legs) ->
         TransferRoute(legs.firstOrNull { !it.income }?.accountId, legs.firstOrNull { it.income }?.accountId)
     }
 
@@ -22,9 +22,10 @@ fun transferRoutes(transactions: List<Transaction>): Map<String, TransferRoute> 
 fun TransferRoute.title(accountNames: Map<String, String>) =
     "${accountNames[from] ?: "…"} → ${accountNames[to] ?: "…"}"
 
-/** Its note, or when it has none, a transfer's [transferTitle], or "Expense" or "Income". */
+/** Its note, or when it has none, "Balance adjustment", a transfer's [transferTitle], or "Expense" or "Income". */
 fun Transaction.displayTitle(transferTitle: String?): String = note.trim().ifEmpty {
     when {
+        isBalanceAdjustment -> t("Balance adjustment")
         isTransfer -> transferTitle ?: t("Transfer")
         income -> t("Income")
         else -> t("Expense")

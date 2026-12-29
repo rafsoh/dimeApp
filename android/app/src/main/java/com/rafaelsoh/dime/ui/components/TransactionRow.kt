@@ -42,6 +42,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
@@ -184,12 +185,19 @@ fun TransactionRow(
                 )
             }
 
-            Column(horizontalAlignment = Alignment.End) {
+            // However large the amount, the title keeps some room: the amount shrinks past 65% of what they share.
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth * 0.65f).roundToInt()))
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                },
+            ) {
                 BasicText(
                     amount,
                     style = appFont(20, FontWeight.Medium).copy(color = if (future) colors.subtitleText else amountColor),
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 20.sp),
                 )
                 if (convertedAmount != null) {
                     Text(convertedAmount, style = appFont(12, FontWeight.Medium), color = colors.subtitleText, maxLines = 1)
