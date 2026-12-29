@@ -3,6 +3,8 @@ package com.rafaelsoh.dime.ui.log
 import com.rafaelsoh.dime.ui.components.FirstThatFits
 import com.rafaelsoh.dime.ui.components.DimeSheet
 import com.rafaelsoh.dime.ui.account.BalanceAdjustmentSheet
+import com.rafaelsoh.dime.domain.rounded
+import com.rafaelsoh.dime.ui.account.AccountBalances
 import com.rafaelsoh.dime.ui.account.AccountEditor
 import com.rafaelsoh.dime.domain.isTransferBetweenAccounts
 import com.rafaelsoh.dime.domain.isBalanceAdjustment
@@ -328,7 +330,15 @@ private fun LogPane(
             AccountEditor(account, state.accounts, onSave = {
                 onSaveAccount(it)
                 close()
-            }, onClose = close)
+            }, onClose = close, balances = AccountBalances(
+                mainCurrency = state.options.currency,
+                values = state.balances?.byAccount.orEmpty().mapValues { it.value.value },
+                showCents = state.options.showCents,
+                convert = { amount, from, to -> state.converter.rounded(amount, from, to, state.now) },
+            ), onAdjust = {
+                editingAccount = null
+                adjusting = it
+            })
         }
     }
 }
