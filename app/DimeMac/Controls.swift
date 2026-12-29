@@ -391,6 +391,8 @@ struct FieldBox<Content: View>: View {
 struct BoxedTextField: View {
     let placeholder: String
     @Binding var text: String
+    /// Takes the cursor when it appears, for a sheet that starts with its name.
+    var startsFocused = false
     var onSubmit: () -> Void = {}
     @FocusState private var focused: Bool
 
@@ -399,6 +401,8 @@ struct BoxedTextField: View {
             TextField(placeholder, text: $text)
                 .textFieldStyle(.plain)
                 .focused($focused)
+                // Once the sheet is up: focus set any earlier is lost.
+                .onAppear { if startsFocused { DispatchQueue.main.async { focused = true } } }
                 .onSubmit(onSubmit)
         }
     }

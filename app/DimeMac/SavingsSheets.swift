@@ -76,7 +76,7 @@ struct SavingsSheet: View {
                     row("Kind") { Segmented(options: [(false, String(localized: "Goal")), (true, String(localized: "Debt"))], selection: $newIsDebt, fills: true) }
                 }
                 row("Name") {
-                    BoxedTextField(placeholder: isDebt ? String(localized: "Car loan") : String(localized: "Japan trip"), text: $name)
+                    BoxedTextField(placeholder: isDebt ? String(localized: "Car loan") : String(localized: "Japan trip"), text: $name, startsFocused: true)
                         .accessibilityIdentifier("savingsName")
                 }
                 row("Icon") { icons }
