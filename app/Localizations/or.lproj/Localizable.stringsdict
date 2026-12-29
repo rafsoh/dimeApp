@@ -354,5 +354,21 @@
 			<string>%lldଟି ଟ୍ରାନ୍ସଫରର ମେଳ ଖାଉଥିବା ଅନ୍ୟ ଭାଗ ନାହିଁ, ତେଣୁ ସେଗୁଡ଼ିକ ଖର୍ଚ୍ଚ କିମ୍ବା ଆୟ ଭାବେ ଇମ୍ପୋର୍ଟ ହେବ।</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1ଟି ବର୍ଗ</string>
+			<key>other</key>
+			<string>%lldଟି ବର୍ଗ</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

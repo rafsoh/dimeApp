@@ -354,5 +354,21 @@
 			<string>%lldটি ট্রান্সফারের মিলে যাওয়া অন্য অংশ নেই, তাই সেগুলো খরচ বা আয় হিসেবে ইমপোর্ট হবে।</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>১টি বিভাগ</string>
+			<key>other</key>
+			<string>%lldটি বিভাগ</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

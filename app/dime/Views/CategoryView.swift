@@ -424,7 +424,7 @@ struct CategoryListView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(group.wrappedName), group, \(members.count) categories"))
+        .accessibilityLabel(Text("\(group.wrappedName), group") + Text(verbatim: ", ") + Text("\(members.count) categories"))
     }
 
     @ViewBuilder private func categoryMenu(_ category: Category, in group: CategoryGroup?, resolved: CategoryGroups.Resolved) -> some View {
