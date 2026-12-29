@@ -105,7 +105,7 @@ final class MacOnboarding: ObservableObject {
         if !hasLookedAtStore {
             hasLookedAtStore = true
             if hasData {
-                finish(setUp: false)
+                finish()
                 return
             }
         }
@@ -123,7 +123,7 @@ final class MacOnboarding: ObservableObject {
         case .importing:
             if hasData {
                 let settled = Date.now.timeIntervalSince(lastChange) > 20
-                if data.isDataCurrentWithICloud || settled { finish(setUp: false) }
+                if data.isDataCurrentWithICloud || settled { finish() }
             } else if !data.isCloudKitSyncEnabled || data.isDataCurrentWithICloud || Date.now > (lookUntil ?? .distantPast) {
                 // iCloud has nothing for them (or can't be reached): they're new.
                 step = .accounts
@@ -218,7 +218,7 @@ final class MacOnboarding: ObservableObject {
         removeSaved()
         data.save()
         countAfterSave = nil
-        finish(setUp: false)
+        finish()
     }
 
     @discardableResult
@@ -240,9 +240,8 @@ final class MacOnboarding: ObservableObject {
         return category
     }
 
-    func finish(setUp: Bool) {
+    func finish() {
         dimeDefaults?.set(true, forKey: Self.doneKey)
-        if setUp { MacFirstLogTip.shared.waitForFirstLog() }
         isActive = false
     }
 
@@ -299,59 +298,6 @@ enum MacOnboardingCategories {
     }
 }
 
-// MARK: - Tip under the first log
-
-/// "Nice start", above a new person's first log. It waits for that log, and goes once they close it.
-/// Main thread only.
-final class MacFirstLogTip: ObservableObject {
-    static let shared = MacFirstLogTip()
-    private static let key = "macFirstLogTip"
-
-    @Published private(set) var isActive: Bool
-
-    private init() {
-        isActive = dimeDefaults?.bool(forKey: Self.key) ?? false
-    }
-
-    func waitForFirstLog() {
-        dimeDefaults?.set(true, forKey: Self.key)
-        isActive = true
-    }
-
-    func dismiss() {
-        dimeDefaults?.removeObject(forKey: Self.key)
-        isActive = false
-    }
-}
-
-struct FirstLogTipCard: View {
-    @ObservedObject private var tip = MacFirstLogTip.shared
-    let hasLogs: Bool
-
-    var body: some View {
-        if tip.isActive && hasLogs {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Nice start").dmText(.body, .semibold)
-                    Text("Double-click a transaction or press Return to edit it, and press Delete to remove it. Dime is in your menu bar too, so you can log an expense without opening this window.")
-                        .dmText(.detail).foregroundStyle(DM.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button { tip.dismiss() } label: {
-                    DimeIcon("xmark", size: 13).foregroundStyle(DM.tertiary).frame(width: 22, height: 22).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Dismiss")
-                .accessibilityLabel("Dismiss")
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(DM.track, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        }
-    }
-}
-
 // MARK: - Views
 
 struct MacOnboardingView: View {
@@ -366,7 +312,7 @@ struct MacOnboardingView: View {
             case .accounts: AccountsStep(onboarding: onboarding)
             case .categories: CategoriesStep(onboarding: onboarding)
             case .reminders: RemindersStep(onboarding: onboarding) {
-                onboarding.finish(setUp: true)
+                onboarding.finish()
             }
             }
         }

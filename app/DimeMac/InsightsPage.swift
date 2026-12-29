@@ -30,19 +30,14 @@ struct InsightsPage: View {
         }
         VStack(spacing: 0) {
             PageBar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        if !model.sidebarVisible { Text("Insights").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
-                        PeriodTitle()
-                    }
-                    PeriodTitle()
-                }
+                PeriodTitle()
             } trailing: {
                 AccountScopeMenu()
-                PeriodSteps()
                 ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") {
                     model.filteredTransactions(in: model.interval()).oneLegPerTransfer()
                 }
+                // Its picture, not the space around it, ends where the page does.
+                .padding(.trailing, -6)
             }
 
             if content.isFirstRun {

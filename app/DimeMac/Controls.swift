@@ -24,21 +24,47 @@ struct ControlFill {
 }
 
 /// The black button: New, Add Expense, and the first action of an empty state.
-struct PrimaryButtonStyle: ButtonStyle {
+struct PrimaryButtonStyle: PrimitiveButtonStyle {
     /// Onboarding's wider buttons.
     var wide = false
 
     func makeBody(configuration: Configuration) -> some View {
-        DMButtonFace(configuration: configuration, kind: .primary, padding: wide ? 16 : 12)
+        DMButton(configuration: configuration, kind: .primary, padding: wide ? 16 : 12)
     }
 }
 
 /// The quiet button: Import, Duplicate, Cancel.
-struct SecondaryButtonStyle: ButtonStyle {
+struct SecondaryButtonStyle: PrimitiveButtonStyle {
     var destructive = false
 
     func makeBody(configuration: Configuration) -> some View {
-        DMButtonFace(configuration: configuration, kind: destructive ? .destructive : .secondary, padding: 12)
+        DMButton(configuration: configuration, kind: destructive ? .destructive : .secondary, padding: 12)
+    }
+}
+
+/// A button that knows when it has keyboard focus itself. The environment's `isFocused` can't tell: it's true for
+/// everything inside a list that has the keyboard, which outlined every button in an open row at once.
+private struct DMButton: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    let kind: DMButtonFace.Kind
+    let padding: CGFloat
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Button(configuration)
+            .buttonStyle(Style(kind: kind, padding: padding, isFocused: isFocused))
+            .focused($isFocused)
+            .focusEffectDisabled()
+    }
+
+    private struct Style: ButtonStyle {
+        let kind: DMButtonFace.Kind
+        let padding: CGFloat
+        let isFocused: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            DMButtonFace(configuration: configuration, kind: kind, padding: padding, isFocused: isFocused)
+        }
     }
 }
 
@@ -50,9 +76,9 @@ private struct DMButtonFace: View {
     let configuration: ButtonStyleConfiguration
     let kind: Kind
     let padding: CGFloat
+    let isFocused: Bool
     @State private var isHovered = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.isFocused) private var isFocused
     @Environment(\.dmOnCard) private var onCard
     @Environment(\.colorSchemeContrast) private var contrast
     @DMMetric private var height = DM.controlHeight
@@ -82,7 +108,6 @@ private struct DMButtonFace: View {
             .background(fill, in: shape)
             .overlay { if contrast == .increased { shape.strokeBorder(DM.secondary, lineWidth: 1) } }
             .dmFocusRing(isFocused)
-            .focusEffectDisabled()
             .contentShape(shape)
             .onHover { isHovered = $0 }
             .animation(DMMotion.hover, value: isEnabled)
@@ -204,10 +229,11 @@ struct SteadyText: View {
     }
 }
 
-/// The search field, with ⌘F shown inside.
+/// The search field, with ⌘F shown inside. The cursor alone says it's active.
 struct SearchField: View {
     @Binding var text: String
     var focus: FocusState<Bool>.Binding
+    @Environment(\.colorSchemeContrast) private var contrast
     @DMMetric private var height = DM.controlHeight
 
     var body: some View {
@@ -232,7 +258,11 @@ struct SearchField: View {
         .frame(minWidth: 110, idealWidth: 168, maxWidth: 168)
         .frame(height: height)
         .background(DM.fill, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-        .dmFocusRing(focus.wrappedValue)
+        .overlay {
+            if contrast == .increased {
+                RoundedRectangle(cornerRadius: DM.radius, style: .continuous).strokeBorder(focus.wrappedValue ? DM.ink : DM.secondary, lineWidth: 1)
+            }
+        }
     }
 }
 
@@ -325,8 +355,8 @@ struct PageHeader<Trailing: View>: View {
 
 // MARK: - Form fields
 
-/// The filled box every form field shares: full width, 28 pt, no border. While typing it's outlined on the surface
-/// behind it.
+/// The filled box every form field shares: full width, 28 pt, no border. The cursor says which one is
+/// being typed in.
 struct FieldBox<Content: View>: View {
     var isFocused = false
     @ViewBuilder var content: Content
@@ -342,17 +372,16 @@ struct FieldBox<Content: View>: View {
             .dmText(.body)
             .padding(.horizontal, DMFloating.textInset)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .leading)
-            .background(isFocused ? (onCard ? DM.card : DM.background) : ControlFill(onCard: onCard, isEnabled: isEnabled, isHovered: isHovered).colour, in: shape)
+            .background(ControlFill(onCard: onCard, isEnabled: isEnabled, isHovered: isHovered || isFocused).colour, in: shape)
             .overlay {
-                if isFocused { shape.strokeBorder(DM.ink, lineWidth: 1.5) }
-                else if contrast == .increased { shape.strokeBorder(DM.secondary, lineWidth: 1) }
+                if contrast == .increased { shape.strokeBorder(isFocused ? DM.ink : DM.secondary, lineWidth: 1) }
             }
             .onHover { isHovered = $0 }
             .animation(DMMotion.hover, value: isHovered)
     }
 }
 
-/// A text field in a FieldBox, with a darker border while typing.
+/// A text field in a FieldBox.
 struct BoxedTextField: View {
     let placeholder: String
     @Binding var text: String

@@ -25,16 +25,8 @@ struct LogPage: View {
 
         VStack(spacing: 0) {
             PageBar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        if !model.sidebarVisible { Text("Log").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
-                        PeriodTitle()
-                    }
-                    PeriodTitle()
-                }
+                PeriodTitle()
             } trailing: {
-                // The smallest window has no room for these beside an open search.
-                if !(model.isPageTiny && (searchFocused || !model.search.isEmpty)) { PeriodSteps() }
                 FilterMenu()
                 SearchButton(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
@@ -288,9 +280,6 @@ private struct LogTable: View {
         ScrollViewReader { scroller in
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
-                    FirstLogTipCard(hasLogs: days.contains { $0.transactions.contains { !$0.isBalanceAdjustment } })
-                        .padding(.horizontal, margin)
-                        .padding(.top, 4)
                     LazyVStack(spacing: 0) {
                         ForEach(items) { item in
                             line(item, joins: joins)
@@ -370,6 +359,8 @@ private struct LogTable: View {
         switch item {
         case .upcoming:
             UpcomingHeading(items: upcoming, isOpen: showsUpcoming) { withAnimation(DMMotion.open) { showsUpcoming.toggle() } }
+                // Clear of the fade under the bar.
+                .padding(.top, 12)
         case .upcomingRow(let item):
             UpcomingRow(item: item, columns: columns)
         case .day(let day):

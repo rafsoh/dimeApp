@@ -27,14 +27,7 @@ struct PlanPage: View {
         let content = memo(model.revision) { PlanContent(model: model) }
         VStack(spacing: 0) {
             PageBar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        if !model.sidebarVisible { Text("Plan").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
-                        Text(verbatim: content.title).dmText(.title).fixedSize()
-                    }
-                    Text(verbatim: content.title).dmText(.title).lineLimit(1)
-                }
-                .accessibilityAddTraits(.isHeader)
+                Text(verbatim: content.title).dmText(.title).lineLimit(1).accessibilityAddTraits(.isHeader)
             } trailing: {
                 Button { if let newAnchor { showNewMenu(from: newAnchor) } } label: {
                     HStack(spacing: 5) {
