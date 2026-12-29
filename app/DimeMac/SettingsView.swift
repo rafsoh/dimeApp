@@ -411,7 +411,7 @@ struct ICloudSettings: View {
                 SettingsRow(title: "Status") {
                     HStack(spacing: 6) {
                         Circle().fill(statusColour).frame(width: 8, height: 8)
-                        Text(statusText).dmText(.body)
+                        Text(statusText).dmText(.body).foregroundStyle(DM.secondary)
                     }
                 }
                 SettingsRow(title: "Last synced") {
