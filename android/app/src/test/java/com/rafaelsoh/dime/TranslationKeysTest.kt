@@ -39,6 +39,9 @@ class TranslationKeysTest {
         "Automatic",
         "Clear",
         "Uncategorised",
+        // Insights.
+        "Previous week", "Next week", "Previous month", "Next month", "Previous quarter", "Next quarter", "Previous year", "Next year",
+        "%lld%% paid off", "Done this month", "Done for %@", "%@ of %@ this month", "%@ of %@ in %@", "Reached %@", "%lld%% of %@", "Goals & debts",
     )
 
     @Test fun everyKeyIsTranslated() {

@@ -19,7 +19,11 @@ import com.rafaelsoh.dime.domain.BudgetMoney
 import com.rafaelsoh.dime.domain.BudgetSegment
 import com.rafaelsoh.dime.domain.BudgetSnapshot
 import com.rafaelsoh.dime.domain.LocalOrder
+import com.rafaelsoh.dime.domain.BudgetChart
+import com.rafaelsoh.dime.domain.CategoryTotal
 import com.rafaelsoh.dime.domain.LogDay
+import com.rafaelsoh.dime.domain.categoryTotals
+import com.rafaelsoh.dime.domain.chart
 import com.rafaelsoh.dime.domain.anchored
 import com.rafaelsoh.dime.domain.PeriodSettings
 import com.rafaelsoh.dime.domain.RolloverNotice
@@ -90,6 +94,9 @@ data class BudgetDetail(
     val hasPrevious: Boolean,
     val hasNext: Boolean,
     val days: List<LogDay>,
+    /** The overall budget's spending by category; empty for a category's. */
+    val breakdown: List<CategoryTotal>,
+    val chart: BudgetChart?,
     /** "Only Card and Cash", for a budget limited to some accounts. */
     val accounts: String?,
 )
@@ -169,6 +176,8 @@ fun budgetState(
             hasPrevious = budget.reaches(route.offset + 1, earliest, now, zone),
             hasNext = budget.reaches(route.offset - 1, earliest, now, zone),
             days = logDays(card.figures.transactions, now, zone, converter),
+            breakdown = if (card.category == null) card.figures.categoryTotals(converter) else emptyList(),
+            chart = card.figures.chart(converter),
             // "Only Card and Cash", listed in the user's language.
             accounts = budget.scope(accountIds)?.let { scope ->
                 accounts.filter { it.id in scope }.map { it.name }.takeIf { it.isNotEmpty() }?.let { t("Only %@", ListFormatter.getInstance().format(it)) }

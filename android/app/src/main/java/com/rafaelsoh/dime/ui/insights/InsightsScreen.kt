@@ -1,6 +1,7 @@
 package com.rafaelsoh.dime.ui.insights
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,24 +35,29 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
+import com.rafaelsoh.dime.domain.InsightsPeriod
+import com.rafaelsoh.dime.domain.InsightsSide
 import com.rafaelsoh.dime.domain.InsightsTimeFrame
 import com.rafaelsoh.dime.domain.icon
 import com.rafaelsoh.dime.t
 import com.rafaelsoh.dime.ui.account.AccountIcon
-import com.rafaelsoh.dime.ui.components.DatePeriodBar
 import com.rafaelsoh.dime.ui.components.EmptyStateView
 import com.rafaelsoh.dime.ui.components.GlassCapsuleButton
 import com.rafaelsoh.dime.ui.components.GlassPopoverMenu
 import com.rafaelsoh.dime.ui.components.GlassPopoverRow
+import com.rafaelsoh.dime.ui.components.GlassStepperCapsule
+import com.rafaelsoh.dime.ui.components.PeriodMenu
 import com.rafaelsoh.dime.ui.components.PopoverIcon
 import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.home.tabBarClearance
+import com.rafaelsoh.dime.ui.log.CustomDatePicker
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** The Insights tab (iOS `InsightsView`). [onEdit] opens a transaction, by id, for editing. */
 @Composable
@@ -63,7 +69,7 @@ fun InsightsScreen(onEdit: (String) -> Unit) {
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    InsightsContent(state, onStep = viewModel::step, onTimeFrame = viewModel::setTimeFrame, onEdit = onEdit, onAccount = viewModel::setAccount)
+    InsightsContent(state, onStep = viewModel::step, onTimeFrame = viewModel::setTimeFrame, onEdit = onEdit, onAccount = viewModel::setAccount, onSide = viewModel::setSide, onCustomDays = viewModel::setCustomDays)
 }
 
 /**
@@ -77,6 +83,8 @@ internal fun InsightsContent(
     onTimeFrame: (InsightsTimeFrame) -> Unit,
     onEdit: (String) -> Unit,
     onAccount: (String?) -> Unit = {},
+    onSide: (InsightsSide) -> Unit = {},
+    onCustomDays: (ClosedRange<LocalDate>) -> Unit = {},
     route: InsightsRoute? = null,
 ) {
     val colors = Dime.colors
@@ -97,7 +105,7 @@ internal fun InsightsContent(
                     .padding(start = 16.dp, end = 16.dp, top = topEdge + HEADER_HEIGHT + 4.dp, bottom = clearance + 56.dp),
             ) {
                 var path by remember(dashboard.period) { mutableStateOf(listOfNotNull(route)) }
-                InsightsDashboardCards(dashboard, state, DashboardActions(onRoute = { path = listOf(it) }, onEdit = onEdit))
+                InsightsDashboardCards(dashboard, state, DashboardActions(onRoute = { path = listOf(it) }, onEdit = onEdit, onSide = onSide))
                 InsightsDetailSheet(path, dashboard.period, state, onPath = { path = it }, onEdit = onEdit)
             }
         }
@@ -119,16 +127,45 @@ internal fun InsightsContent(
 
         // Over the tab bar, 12 above it.
         if (dashboard != null) {
-            DatePeriodBar(
-                selection = dashboard.period.timeFrame.frame,
-                options = insightsFrames,
-                title = dashboard.period.title(),
-                hasPrevious = state.canStepBack,
-                hasNext = state.canStepForward,
-                onStep = onStep,
-                onTimeFrame = { frame -> onTimeFrame(InsightsTimeFrame.entries.first { it.frame == frame }) },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = clearance - 24.dp + 12.dp),
+            InsightsPeriodBar(
+                dashboard.period,
+                state,
+                onStep,
+                onTimeFrame,
+                onCustomDays,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = clearance - 24.dp + 12.dp),
             )
+        }
+    }
+}
+
+/** The time frame menu beside the period's stepper, or a picker for a custom range, which is picked as a whole. */
+@Composable
+private fun InsightsPeriodBar(
+    period: InsightsPeriod,
+    state: InsightsState,
+    onStep: (Int) -> Unit,
+    onTimeFrame: (InsightsTimeFrame) -> Unit,
+    onCustomDays: (ClosedRange<LocalDate>) -> Unit,
+    modifier: Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) {
+        PeriodMenu(period.timeFrame, InsightsTimeFrame.entries, { t(it.title) }, onSelect = { if (it != period.timeFrame) onTimeFrame(it) })
+        val size = Modifier.weight(1f, fill = false)
+        if (period.timeFrame == InsightsTimeFrame.Custom) {
+            CustomDatePicker(period.start..period.end.minusDays(1), state.pickableDays, state.options.periods.firstWeekday, onCustomDays, size)
+        } else {
+            val (previous, next) = when (period.timeFrame) {
+                InsightsTimeFrame.Week -> t("Previous week") to t("Next week")
+                InsightsTimeFrame.Month -> t("Previous month") to t("Next month")
+                InsightsTimeFrame.Quarter -> t("Previous quarter") to t("Next quarter")
+                else -> t("Previous year") to t("Next year")
+            }
+            GlassStepperCapsule(period.title(), previous, next, state.canStepBack, state.canStepForward, onStep, size)
         }
     }
 }
@@ -167,5 +204,3 @@ private fun AccountMenu(state: InsightsState, onAccount: (String?) -> Unit) {
 
 /** The header: 20 points below the status bar, 44 tall, and 12 above the cards. */
 private val HEADER_HEIGHT = 20.dp + 44.dp + 12.dp
-
-private val insightsFrames = InsightsTimeFrame.entries.map { it.frame }

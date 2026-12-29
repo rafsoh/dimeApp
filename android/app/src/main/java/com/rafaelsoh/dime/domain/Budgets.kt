@@ -272,6 +272,13 @@ fun BudgetSnapshot.overallLine(f: BudgetMoney): BudgetLine {
     }
 }
 
+/** Over the detail's bars: what's left to spend a day, or when an overspent budget resets. Null once it's ended. */
+fun BudgetSnapshot.chartLabel(f: BudgetMoney): String? = when (status) {
+    BudgetStatus.Over -> t("Resets %@", span.resetText())
+    BudgetStatus.Ended -> null
+    else -> perDayPhrase(f)
+}
+
 private val HALF_CENT = BigDecimal("0.005")
 
 /** "+$42 rolled over", or "Leftover rolls over Monday"; null when the budget doesn't roll over into this period. */
