@@ -13,7 +13,18 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
 
+/// Dime > Settings… (⌘,).
+struct OpenSettingsButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Settings…") { openWindow(id: SettingsView.windowID) }
+            .keyboardShortcut(",", modifiers: .command)
+    }
+}
+
 struct SettingsView: View {
+    static let windowID = "settings"
     @State private var tab = 0
 
     private let tabs: [(String, String)] = [

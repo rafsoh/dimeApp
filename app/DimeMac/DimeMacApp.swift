@@ -8,8 +8,19 @@
 
 import SwiftUI
 
+/// Brings Dime to the front on launch, so its window shows above other apps instead of waiting behind them
+/// for a Dock click.
+final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { true }
+}
+
 @main
 struct DimeMacApp: App {
+    @NSApplicationDelegateAdaptor(DimeMacAppDelegate.self) private var appDelegate
     @StateObject private var dataController: DataController
     @StateObject private var model: MacModel
     @StateObject private var onboarding: MacOnboarding
@@ -70,6 +81,9 @@ struct DimeMacApp: App {
         .windowResizability(.contentMinSize)
         .defaultSize(width: 1280, height: 800)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                OpenSettingsButton()
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Transaction") { model.editor = EditorRequest() }.keyboardShortcut("n", modifiers: .command)
                 Button("New Income") { model.editor = EditorRequest(income: true) }.keyboardShortcut("n", modifiers: [.command, .shift])
@@ -101,12 +115,17 @@ struct DimeMacApp: App {
             }
         }
 
-        Settings {
+        // A plain window, not the Settings scene: the Settings scene keeps a toolbar title bar that clips the tabs
+        // and draws a hairline under them. Dime > Settings… (⌘,) opens this one instead.
+        Window("Settings", id: SettingsView.windowID) {
             SettingsView()
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
         }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
 
         // Hidden during onboarding: a transaction logged then would look like data arriving from iCloud.
         MenuBarExtra(isInserted: Binding(get: { showsMenuBar && !onboarding.isActive }, set: { showsMenuBar = $0 })) {
