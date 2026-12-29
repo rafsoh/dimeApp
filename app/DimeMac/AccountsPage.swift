@@ -15,6 +15,7 @@ struct AccountsPage: View {
     @State private var showsNewAccount = false
     @State private var showsAdjust = false
     @State private var showsEdit = false
+    @State private var deleting: Account?
     @FocusState private var tableFocused: Bool
 
     var body: some View {
@@ -81,6 +82,9 @@ struct AccountsPage: View {
             EditAccountSheet(choice: selected)
                 .environmentObject(data).environmentObject(model)
         }
+        .sheet(item: $deleting) { account in
+            DeleteAccountSheet(account: account).environmentObject(data).environmentObject(model)
+        }
         .sheet(isPresented: $showsAdjust) {
             AdjustBalanceSheet(choice: selected, balance: summary.balances[selected.key]?.value ?? 0)
                 .environmentObject(data).environmentObject(model)
@@ -136,6 +140,11 @@ struct AccountsPage: View {
                 .contextMenu {
                     Button("Edit Account…") { model.selectedAccountKey = choice.key; showsEdit = true }
                     Button("Adjust Balance…") { model.selectedAccountKey = choice.key; showsAdjust = true }
+                    // Main can't be deleted.
+                    if let account = choice.account {
+                        Divider()
+                        Button("Delete Account…", role: .destructive) { deleting = account }
+                    }
                 }
             }
         }

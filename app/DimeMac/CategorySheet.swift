@@ -196,12 +196,12 @@ struct DeleteCategorySheet: View {
             if count > 0 {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
-                        choice(String(localized: "Move to"), isOn: !deletesTransactions) { deletesTransactions = false }
+                        RadioButton(title: String(localized: "Move to"), isOn: !deletesTransactions) { deletesTransactions = false }
                         MenuField(options: [(NSManagedObjectID?.none, String(localized: "No Category"))] + others.map {
                             (Optional($0.objectID), "\($0.wrappedEmoji)  \($0.wrappedName)")
                         }, selection: Binding(get: { destination }, set: { destination = $0; deletesTransactions = false }))
                     }
-                    choice(count == 1 ? String(localized: "Delete it") : String(localized: "Delete them"), isOn: deletesTransactions) {
+                    RadioButton(title: count == 1 ? String(localized: "Delete it") : String(localized: "Delete them"), isOn: deletesTransactions) {
                         deletesTransactions = true
                     }
                 }
@@ -229,21 +229,6 @@ struct DeleteCategorySheet: View {
         default: transactions = String(localized: "It has \(count) transactions. What should happen to them?")
         }
         return category.budget == nil ? transactions : String(localized: "Its budget is deleted too.") + " " + transactions
-    }
-
-    private func choice(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Circle()
-                    .strokeBorder(isOn ? DM.ink : DM.controlBorder, lineWidth: isOn ? 5 : 1)
-                    .frame(width: 16, height: 16)
-                Text(title).font(.system(size: 13)).fixedSize()
-            }
-            .frame(height: 28)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func delete() {
