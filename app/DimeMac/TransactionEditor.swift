@@ -184,11 +184,11 @@ struct TransactionEditor: View {
     }
 
     private var saveTitle: String {
-        guard isNew else { return "Save" }
+        guard isNew else { return String(localized: "Save") }
         switch form.draft.kind {
-        case .expense: return "Add Expense"
-        case .income: return "Add Income"
-        case .transfer: return "Add Transfer"
+        case .expense: return String(localized: "Add Expense")
+        case .income: return String(localized: "Add Income")
+        case .transfer: return String(localized: "Add Transfer")
         }
     }
 

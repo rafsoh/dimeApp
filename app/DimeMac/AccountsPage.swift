@@ -382,7 +382,7 @@ private struct AccountTableRow: View {
                             Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
                         }
                         Spacer(minLength: 12)
-                        Legend(items: line.kind == .debt ? [(DM.income, "Paid"), (DM.ink, "Added")] : [(DM.income, "In"), (DM.ink, "Out")])
+                        Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
                     }
                     PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22,
                               emptyText: String(localized: "Nothing in or out yet")) {
@@ -434,7 +434,7 @@ struct NewAccountSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("New Account").dmText(.heading)
-            BoxedTextField(placeholder: "Name, such as Savings or Card", text: $name)
+            BoxedTextField(placeholder: String(localized: "Name, such as Savings or Card"), text: $name)
             // Its line is always kept, so the sheet doesn't jump when it appears.
             Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
                 .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
@@ -476,7 +476,7 @@ struct EditAccountSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Edit \(choice.name)").dmText(.heading)
-            BoxedTextField(placeholder: "Name", text: $name)
+            BoxedTextField(placeholder: String(localized: "Name"), text: $name)
             if data.accountNameCheck(name, editing: choice) == .duplicateName {
                 Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
             }
@@ -528,7 +528,7 @@ struct AdjustBalanceSheet: View {
             Text("Adjust \(choice.name)’s Balance").dmText(.heading)
             Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
                 .dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
-            AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: "New balance")
+            AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: String(localized: "New balance"))
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)

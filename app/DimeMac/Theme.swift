@@ -56,7 +56,7 @@ enum DM {
     static let incomePast = Color(light: 0x9ADFC2, dark: 0x2F7A58)
 
     // Spacing: 4, 8, 12, 16, 24, 32 and nothing between.
-    static let sidebarWidth: CGFloat = 216
+    static let sidebarWidth: CGFloat = 240
     static let edge: CGFloat = 16
     /// The space either side of a page's text. Rows, cards and the bar's buttons reach `rowInset` past it, to 12 pt
     /// from the edge, the same as the space above and below the buttons in the bar.
@@ -622,4 +622,9 @@ struct DimeIcon: View {
                 .frame(width: size, height: size)
         }
     }
+}
+
+extension String {
+    /// With a capital first letter, for a date used as a title: Russian, French and others write "декабрь" in lowercase.
+    var sentenceCased: String { prefix(1).uppercased(with: .current) + dropFirst() }
 }

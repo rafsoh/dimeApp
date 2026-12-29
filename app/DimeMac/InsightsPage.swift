@@ -39,9 +39,9 @@ struct InsightsPage: View {
             }
 
             if content.isFirstRun {
-                EmptyState(symbol: "chart.bar.xaxis", title: "Nothing to show yet",
-                           message: "Log an expense and see where your money goes, day by day and category by category.") {
-                    NewTransactionButton(title: "New Transaction")
+                EmptyState(symbol: "chart.bar.xaxis", title: String(localized: "Nothing to show yet"),
+                           message: String(localized: "Log an expense and see where your money goes, day by day and category by category.")) {
+                    NewTransactionButton(title: String(localized: "New Transaction"))
                 }
             } else {
                 GeometryReader { proxy in
@@ -840,7 +840,7 @@ private struct PeriodsTable: View {
                 .padding(.bottom, 4)
             ForEach(content.figures.history) { period in
                 Button { if period.id != 0 { onSelect(period.id) } } label: {
-                    line(name: Text(verbatim: model.periodLabel(period.interval)).fontWeight(.medium),
+                    line(name: Text(verbatim: model.periodLabel(period.interval).sentenceCased).fontWeight(.medium),
                          meter: Meter(share: period.income > 0 ? max(period.net, 0) / period.income : 0, colour: DM.income),
                          income: money(period.income), spent: money(period.spent),
                          net: money(period.net, .signed).fontWeight(.medium))

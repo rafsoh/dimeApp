@@ -17,10 +17,10 @@ enum MacPage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .log: return "Log"
-        case .insights: return "Insights"
-        case .plan: return "Plan"
-        case .accounts: return "Accounts"
+        case .log: return String(localized: "Log")
+        case .insights: return String(localized: "Insights")
+        case .plan: return String(localized: "Plan")
+        case .accounts: return String(localized: "Accounts")
         }
     }
 
@@ -65,9 +65,9 @@ enum Span: Int, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .week: return "Week"
-        case .month: return "Month"
-        case .year: return "Year"
+        case .week: return String(localized: "Week")
+        case .month: return String(localized: "Month")
+        case .year: return String(localized: "Year")
         }
     }
 }
@@ -319,12 +319,12 @@ final class MacModel: ObservableObject {
     /// "This week", "Last month", or the period itself.
     var periodName: String {
         switch (span, offset) {
-        case (.week, 0): return "This week"
-        case (.week, -1): return "Last week"
-        case (.month, 0): return "This month"
-        case (.month, -1): return "Last month"
-        case (.year, 0): return "This year"
-        case (.year, -1): return "Last year"
+        case (.week, 0): return String(localized: "This week")
+        case (.week, -1): return String(localized: "Last week")
+        case (.month, 0): return String(localized: "This month")
+        case (.month, -1): return String(localized: "Last month")
+        case (.year, 0): return String(localized: "This year")
+        case (.year, -1): return String(localized: "Last year")
         default: return periodLabel(interval())
         }
     }
@@ -340,7 +340,7 @@ final class MacModel: ObservableObject {
     }
 
     var accountFilterName: String {
-        guard let key = accountFilter else { return "All accounts" }
+        guard let key = accountFilter else { return String(localized: "All accounts") }
         return choice(forKey: key).name
     }
 
@@ -547,7 +547,7 @@ final class MacModel: ObservableObject {
                                        amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
                                        date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
         select(copy.objectID)
-        added([copy], undoManager: undoManager, actionName: "Duplicate")
+        added([copy], undoManager: undoManager, actionName: String(localized: "Duplicate"))
     }
 
     /// Undo for something just added (a new transaction, a transfer's legs, a duplicate) deletes it, and Redo
@@ -564,7 +564,7 @@ final class MacModel: ObservableObject {
     /// (`inserted`); Redo applies the edit again.
     func edited(_ transaction: Transaction, before: ObjectSnapshot, inserted: [Transaction], undoManager: UndoManager?) {
         guard let undoManager else { return }
-        let name = "Edit “\(title(transaction))”"
+        let name = String(localized: "Edit “\(title(transaction))”")
         let after = ObjectSnapshot(transaction)
         let added = inserted.map(ObjectSnapshot.init)
         undoManager.registerUndo(withTarget: self) { model in
@@ -618,7 +618,7 @@ final class MacModel: ObservableObject {
         // The rows the person picked, so Undo selects them again (not the transfers' hidden other legs).
         let picked = Set(transactions.map(\.objectID))
         let snapshots = objects.map { (ObjectSnapshot($0), picked.contains($0.objectID)) }
-        let name = actionName ?? (transactions.count == 1 ? "Delete “\(title(transactions[0]))”" : "Delete \(transactions.count) Transactions")
+        let name = actionName ?? (transactions.count == 1 ? String(localized: "Delete “\(title(transactions[0]))”") : String(localized: "Delete \(transactions.count) Transactions"))
 
         select(next.flatMap { picked.contains($0) ? nil : $0 })
         for transaction in transactions where !transaction.isGone {
@@ -679,9 +679,9 @@ final class MacModel: ObservableObject {
                 guard !category.isGone else { return }
                 model.setCategory(category, of: previous.map { $0.0 }, undoManager: undoManager)
             }
-            undoManager?.setActionName("Change Category")
+            undoManager?.setActionName(String(localized: "Change Category"))
         }
-        undoManager?.setActionName("Change Category")
+        undoManager?.setActionName(String(localized: "Change Category"))
     }
 }
 
@@ -749,7 +749,7 @@ struct ShareCSVButton: View {
     @State private var anchor: NSView?
 
     var body: some View {
-        IconButton(symbol: "square.and.arrow.up", help: "Share as CSV") {
+        IconButton(symbol: "square.and.arrow.up", help: String(localized: "Share as CSV")) {
             guard let anchor else { return }
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
             do {

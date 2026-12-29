@@ -154,7 +154,7 @@ final class CategoryClickUITests: XCTestCase {
 
         // Take a category out, then ungroup: every category stays.
         row("Coffee").rightClick()
-        app.menuItems["Remove from ‘Food & drink’"].click()
+        app.menuItems["Remove from Food & drink"].click()
         XCTAssertTrue(row("Coffee").waitForExistence(timeout: 2))
         group("Food & drink").rightClick()
         screenshot("group-menu")

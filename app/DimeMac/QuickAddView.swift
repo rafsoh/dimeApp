@@ -114,21 +114,27 @@ struct QuickAddView: View {
             }
             TemplateChips(onLog: log)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if CurrencyLayout.of(currency).symbolLeads { currencyButton }
+                let leads = CurrencyLayout.of(currency).symbolLeads
+                if leads { currencyButton }
                 TextField("0", text: $amountText)
                     .textFieldStyle(.plain)
                     .dmText(.display)
+                    // A symbol after the number sits beside it, not at the panel's far edge.
+                    .fixedSize(horizontal: !leads, vertical: false)
                     .focused($amountFocused)
                     .sanitizingAmount($amountText, currencyCode: currency)
                     .fittingAmount($amountText, to: currency)
                     .onSubmit(add)
                     .accessibilityLabel("Amount")
-                if !CurrencyLayout.of(currency).symbolLeads { currencyButton }
+                if !leads {
+                    currencyButton.padding(.leading, 2)
+                    Spacer(minLength: 8)
+                }
                 if let preview = model.conversionPreview(amount, currencyCode: currency, landingIn: model.choice(forKey: accountKey), on: .now) {
                     Text(preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
                 }
             }
-            BoxedTextField(placeholder: "Name", text: $note, onSubmit: add)
+            BoxedTextField(placeholder: String(localized: "Name"), text: $note, onSubmit: add)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach([0, 3], id: \.self) { start in
                     HStack(spacing: 6) {
@@ -212,7 +218,7 @@ struct QuickAddView: View {
     }
 
     private func showAdded(_ amount: Double, _ currency: String) {
-        added = "Added \(MoneyText.string(amount, currencyCode: currency))"
+        added = String(localized: "Added \(MoneyText.string(amount, currencyCode: currency))")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { added = nil }
     }
 

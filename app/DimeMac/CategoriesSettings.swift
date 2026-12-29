@@ -162,12 +162,8 @@ struct CategoriesSettings: View {
                 .environment(\.defaultMinListRowHeight, DM.row)
                 // A List insets its rows by this much, whatever their own insets are.
                 .padding(.horizontal, -8)
-                .onChange(of: editing) { _, category in
-                    guard let id = category?.objectID else { return }
-                    DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
-                }
-                .onChange(of: editingGroup) { _, group in
-                    guard let id = group?.objectID else { return }
+                .onChange(of: editing?.objectID ?? editingGroup?.objectID) { _, id in
+                    guard let id else { return }
                     DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
                 }
             }
@@ -225,8 +221,8 @@ struct CategoriesSettings: View {
             if let order { data.reorderCategories(order, income: income) } else { data.save() }
         }
         if let emptied = editor.groupsEmptied(byMoving: [category], into: group).first {
-            question = Question(title: emptied.budget == nil ? String(localized: "Remove the ‘\(emptied.wrappedName)’ group?") : String(localized: "Remove the ‘\(emptied.wrappedName)’ group and its budget?"),
-                                message: String(localized: "‘\(category.wrappedName)’ is its last category. Your categories and transactions stay as they are."),
+            let warning = GroupRemovalWarning([emptied])
+            question = Question(title: warning?.title ?? "", message: warning?.message ?? "",
                                 action: String(localized: "Move and Remove"), perform: perform)
         } else {
             perform()
@@ -234,9 +230,9 @@ struct CategoriesSettings: View {
     }
 
     private func askToUngroup(_ group: CategoryGroup, then: @escaping () -> Void = {}) {
-        question = Question(title: String(localized: "Ungroup ‘\(group.wrappedName)’?"),
+        question = Question(title: String(localized: "Ungroup \(group.wrappedName)?"),
                             message: group.budget == nil ? String(localized: "Its categories stay, with all their transactions and budgets.")
-                                : String(localized: "Its categories stay, with all their transactions and budgets. Only the group’s own budget is removed."),
+                                : String(localized: "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed."),
                             action: String(localized: "Ungroup")) {
             guard !group.isGone else { return }
             if editingGroup == group { withAnimation(DMMotion.open) { editingGroup = nil } }
@@ -337,6 +333,9 @@ struct CategoriesSettings: View {
                     .textFieldStyle(.plain)
                     .dmText(.heading)
                     .focused($nameFocused)
+                    .onChange(of: nameFocused) { _, isFocused in
+                        if isFocused { FieldEditor.settle(movesCursor: false) { nameFocused } }
+                    }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("groupName")
                 Button("Ungroup…") { askToUngroup(group) }.buttonStyle(SecondaryButtonStyle())
@@ -367,18 +366,18 @@ struct CategoriesSettings: View {
         Divider()
         let others = groups.filter { $0 != group }
         if others.isEmpty {
-            Button("New Group with ‘\(category.wrappedName)’…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
+            Button("New Group with \(category.wrappedName)…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
         } else {
             Menu("Move to Group") {
                 ForEach(others, id: \.objectID) { other in
                     Button(other.wrappedName) { if close() { move(category, to: other) } }
                 }
                 Divider()
-                Button("New Group with ‘\(category.wrappedName)’…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
+                Button("New Group with \(category.wrappedName)…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
             }
         }
         if let group {
-            Button("Remove from ‘\(group.wrappedName)’") {
+            Button("Remove from \(group.wrappedName)") {
                 guard close() else { return }
                 if editor.groupEmptied(byTaking: category) != nil {
                     askToUngroup(group)
@@ -539,7 +538,7 @@ private struct GroupListRow: View {
                 .accessibilityLabel(Text("\(group.wrappedName), group"))
             Spacer(minLength: 12)
             // As on a category's row, the handle takes this text's place on hover.
-            Text(members.count == 1 ? String(localized: "1 category") : String(localized: "\(members.count) categories"))
+            Text("\(members.count) categories")
                 .dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
                 .opacity(isHovered ? 0 : 1)
                 .overlay(alignment: .trailing) {

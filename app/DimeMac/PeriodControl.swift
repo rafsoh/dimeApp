@@ -16,7 +16,7 @@ struct PeriodTitle: View {
     @State private var isHovering = false
 
     var body: some View {
-        let label = model.periodLabel(model.interval())
+        let label = model.periodLabel(model.interval()).sentenceCased
         Button { showsPanel.toggle() } label: {
             HStack(spacing: 6) {
                 Text(label).dmText(.title).foregroundStyle(DM.ink).lineLimit(1)

@@ -370,5 +370,102 @@
 			<string>%lld వర్గాలు</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ఇప్పటికే Dimeలో ఉన్నాయి.</string>
+            <key>other</key>
+            <string>%lld ఇప్పటికే Dimeలో ఉన్నాయి.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld వేరే ఖాతాలోని ఎంట్రీల్లా ఉన్నాయి.</string>
+            <key>other</key>
+            <string>%lld వేరే ఖాతాలోని ఎంట్రీల్లా ఉన్నాయి.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld బదిలీలకు సరిపోయే రెండో సగం లేదు, కాబట్టి అవి సాధారణ ఖర్చు లేదా ఆదాయంగా జోడించబడతాయి.</string>
+            <key>other</key>
+            <string>%lld బదిలీలకు సరిపోయే రెండో సగం లేదు, కాబట్టి అవి సాధారణ ఖర్చు లేదా ఆదాయంగా జోడించబడతాయి.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>ఇప్పటివరకు %lld లావాదేవీలు</string>
+            <key>other</key>
+            <string>ఇప్పటివరకు %lld లావాదేవీలు</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>బడ్జెట్ దాటింది, ఇంకా %lld రోజులు</string>
+            <key>other</key>
+            <string>బడ్జెట్ దాటింది, ఇంకా %lld రోజులు</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld లావాదేవీలు ఎగుమతి అయ్యాయి.</string>
+            <key>other</key>
+            <string>%lld లావాదేవీలు ఎగుమతి అయ్యాయి.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>
