@@ -7,8 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B7C1D2E3F4A50617283A5C02 /* HeaderClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */; };
 		A1B2C3D4E5F60718293A4F01 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D63B20462D8728C300CAFB20 /* Localizable.strings */; };
 		A1B2C3D4E5F60718293A4F02 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = D63B20482D8728C300CAFB20 /* Localizable.stringsdict */; };
+		B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */; };
+		B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */; };
+		B7C1D2E3F4A50617283A5B06 /* PeriodControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */; };
+		B7C1D2E3F4A50617283A5D02 /* ClickProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5D01 /* ClickProbe.swift */; };
 		B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */; };
 		B7C1D2E3F4A50617283A5A03 /* ListSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */; };
 		B7C1D2E3F4A50617283A5A05 /* ListSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */; };
@@ -351,6 +356,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		B7C1D2E3F4A50617283A5C09 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5327D27B287C697400F76ADF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 369C41692F0D26CB353C1E7C;
+			remoteInfo = DimeMac;
+		};
 		5313EC7028ACE941000EAB0C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5327D27B287C697400F76ADF /* Project object */;
@@ -451,6 +463,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeaderClickUITests.swift; sourceTree = "<group>"; };
+		B7C1D2E3F4A50617283A5C03 /* DimeMacUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DimeMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPicker.swift; sourceTree = "<group>"; };
+		B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiData.swift; sourceTree = "<group>"; };
+		B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodControl.swift; sourceTree = "<group>"; };
+		B7C1D2E3F4A50617283A5D01 /* ClickProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickProbe.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelection.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelectionTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSentry.swift; sourceTree = "<group>"; };
@@ -888,6 +906,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		B7C1D2E3F4A50617283A5C07 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5313EC5828ACE941000EAB0C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -969,6 +994,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B7C1D2E3F4A50617283A5C04 /* DimeMacUITests */ = {
+			isa = PBXGroup;
+			children = (
+				B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */,
+			);
+			path = DimeMacUITests;
+			sourceTree = "<group>";
+		};
 		A110F0012F0C000000A110F0 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
@@ -1041,6 +1074,7 @@
 				5383D85C287D9A0100D1B9BA /* Frameworks */,
 				B8DB26B861DD0B3E954ADC57 /* dimeTests */,
 				E6D1A0042F40000100C0FFEE /* dimeUITests */,
+				B7C1D2E3F4A50617283A5C04 /* DimeMacUITests */,
 				871699D95E7BE675B253E559 /* DimeMac */,
 			);
 			sourceTree = "<group>";
@@ -1056,6 +1090,7 @@
 				5313EC6628ACE941000EAB0C /* BudgetIntentUI.appex */,
 				D31FB0AD9A1DBFE85FB1709F /* dimeTests.xctest */,
 				E6D1A0032F40000100C0FFEE /* dimeUITests.xctest */,
+				B7C1D2E3F4A50617283A5C03 /* DimeMacUITests.xctest */,
 				CB179D67658FED39C33AF7AB /* DimeMac.app */,
 			);
 			name = Products;
@@ -1418,6 +1453,10 @@
 			isa = PBXGroup;
 			children = (
 				B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */,
+				B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */,
+				B7C1D2E3F4A50617283A5D01 /* ClickProbe.swift */,
+				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
+				B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */,
 				A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */,
 				A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */,
 				5452988A57435D9A1C35599D /* DimeMacApp.swift */,
@@ -1446,6 +1485,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B7C1D2E3F4A50617283A5C05 /* DimeMacUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7C1D2E3F4A50617283A5C13 /* Build configuration list for PBXNativeTarget "DimeMacUITests" */;
+			buildPhases = (
+				B7C1D2E3F4A50617283A5C06 /* Sources */,
+				B7C1D2E3F4A50617283A5C07 /* Frameworks */,
+				B7C1D2E3F4A50617283A5C08 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B7C1D2E3F4A50617283A5C10 /* PBXTargetDependency */,
+			);
+			name = DimeMacUITests;
+			productName = DimeMacUITests;
+			productReference = B7C1D2E3F4A50617283A5C03 /* DimeMacUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		5313EC5A28ACE941000EAB0C /* BudgetIntent */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5313EC7B28ACE941000EAB0C /* Build configuration list for PBXNativeTarget "BudgetIntent" */;
@@ -1655,6 +1712,10 @@
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = 5327D282287C697400F76ADF;
 					};
+					B7C1D2E3F4A50617283A5C05 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 369C41692F0D26CB353C1E7C;
+					};
 				};
 			};
 			buildConfigurationList = 5327D27E287C697400F76ADF /* Build configuration list for PBXProject "dime" */;
@@ -1732,12 +1793,20 @@
 				5313EC6528ACE941000EAB0C /* BudgetIntentUI */,
 				CED3C06CA59AA7D6A9744D06 /* dimeTests */,
 				E6D1A0052F40000100C0FFEE /* dimeUITests */,
+				B7C1D2E3F4A50617283A5C05 /* DimeMacUITests */,
 				369C41692F0D26CB353C1E7C /* DimeMac */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		B7C1D2E3F4A50617283A5C08 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		04A63CF1FD0101E96765AE1A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1962,6 +2031,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		B7C1D2E3F4A50617283A5C06 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7C1D2E3F4A50617283A5C02 /* HeaderClickUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		172E1CBBAF41391E45D8C597 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2260,6 +2337,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */,
+				B7C1D2E3F4A50617283A5B06 /* PeriodControl.swift in Sources */,
+				B7C1D2E3F4A50617283A5D02 /* ClickProbe.swift in Sources */,
+				B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */,
+				B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */,
 				A1B2C3D4E5F60718293A4E02 /* MacSentry.swift in Sources */,
 				A1B2C3D4E5F60718293A4D02 /* MacOnboarding.swift in Sources */,
 				A1B2C3D4E5F60718293A4D03 /* PowerCategory.swift in Sources */,
@@ -2301,6 +2382,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		B7C1D2E3F4A50617283A5C10 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 369C41692F0D26CB353C1E7C /* DimeMac */;
+			targetProxy = B7C1D2E3F4A50617283A5C09 /* PBXContainerItemProxy */;
+		};
 		5313EC7128ACE941000EAB0C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5313EC6528ACE941000EAB0C /* BudgetIntentUI */;
@@ -2567,6 +2653,42 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		B7C1D2E3F4A50617283A5C11 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5UNNTHMF44;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.DimeMacUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = DimeMac;
+			};
+			name = Debug;
+		};
+		B7C1D2E3F4A50617283A5C12 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5UNNTHMF44;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.DimeMacUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = DimeMac;
+			};
+			name = Release;
+		};
 		52D8F4F16FA4056A41799BC1 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -3206,6 +3328,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		B7C1D2E3F4A50617283A5C13 /* Build configuration list for PBXNativeTarget "DimeMacUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B7C1D2E3F4A50617283A5C11 /* Debug */,
+				B7C1D2E3F4A50617283A5C12 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		5313EC7A28ACE941000EAB0C /* Build configuration list for PBXNativeTarget "BudgetIntentUI" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

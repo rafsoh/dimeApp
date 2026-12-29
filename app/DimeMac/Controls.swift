@@ -8,34 +8,50 @@
 import SwiftUI
 
 /// The black button: New, Add Expense, and the first action of an empty state.
+///
+/// Disabled, it isn't the black button faded: it steps back to a quiet grey fill with dimmed text, so it sits behind
+/// Cancel rather than shouting over it, and fades to black without changing size once it can be pressed.
 struct PrimaryButtonStyle: ButtonStyle {
+    /// Onboarding's wider buttons.
+    var wide = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(DM.inkReversed)
-            .padding(.horizontal, 12)
+            .foregroundStyle(isEnabled ? DM.inkReversed : DM.secondary.opacity(contrast == .increased ? 1 : 0.7))
+            .padding(.horizontal, wide ? 16 : 12)
             .frame(height: 28)
-            .background(DM.ink.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.4)
+            .background(isEnabled ? DM.ink.opacity(configuration.isPressed ? 0.8 : 1) : DM.track,
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay {
+                if !isEnabled && contrast == .increased {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(DM.controlBorder, lineWidth: 1)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: isEnabled)
     }
 }
 
 /// A white bordered button: Import, Duplicate, Cancel.
 struct SecondaryButtonStyle: ButtonStyle {
     var destructive = false
+    /// The same 28 pt as the black button, so a Cancel and its default action line up wherever they sit together.
+    var height: CGFloat = 28
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13))
-            .foregroundStyle(destructive ? DM.over : DM.ink)
+            .foregroundStyle(isEnabled ? (destructive ? DM.over : DM.ink) : DM.secondary.opacity(0.7))
             .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(configuration.isPressed ? DM.selection : DM.control, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(DM.controlBorder, lineWidth: 1))
-            .opacity(isEnabled ? 1 : 0.4)
+            .frame(height: height)
+            .background(isEnabled ? (configuration.isPressed ? DM.selection : DM.control) : DM.background,
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(isEnabled ? DM.controlBorder : DM.line, lineWidth: 1))
+            .animation(.easeOut(duration: 0.15), value: isEnabled)
     }
 }
 
@@ -69,6 +85,8 @@ struct IconButton: View {
 struct Segmented<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
+    /// Stretches to the width it's given, with equal segments, to line up with full-width fields below it.
+    var fills = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -78,10 +96,10 @@ struct Segmented<Value: Hashable>: View {
                 Button {
                     selection = option.0
                 } label: {
-                    Text(option.1)
-                        .font(.system(size: 12.5, weight: isOn ? .medium : .regular))
+                    SteadyText(option.1, size: 12.5, weight: .regular, selectedWeight: .medium, isSelected: isOn)
                         .foregroundStyle(isOn ? DM.ink : DM.secondary)
                         .padding(.horizontal, 12)
+                        .frame(maxWidth: fills ? .infinity : nil)
                         .frame(height: 24)
                         .background {
                             if isOn {
@@ -97,6 +115,35 @@ struct Segmented<Value: Hashable>: View {
         }
         .padding(2)
         .background(DM.track, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+/// Text that gets bolder when selected without getting wider: it always takes the bolder weight's width, so
+/// segments, chips and rows don't shift as their state changes.
+struct SteadyText: View {
+    let text: String
+    let size: CGFloat
+    let weight: Font.Weight
+    let selectedWeight: Font.Weight
+    let isSelected: Bool
+    /// True for someone's own text, such as a category name, which is shown as is rather than looked up.
+    var verbatim = false
+
+    init(_ text: String, size: CGFloat, weight: Font.Weight, selectedWeight: Font.Weight, isSelected: Bool, verbatim: Bool = false) {
+        self.text = text
+        self.size = size
+        self.weight = weight
+        self.selectedWeight = selectedWeight
+        self.isSelected = isSelected
+        self.verbatim = verbatim
+    }
+
+    private var label: Text { verbatim ? Text(verbatim: text) : Text(LocalizedStringKey(text)) }
+
+    var body: some View {
+        label.font(.system(size: size, weight: selectedWeight)).hidden()
+            .overlay { label.font(.system(size: size, weight: isSelected ? selectedWeight : weight)) }
+            .lineLimit(1)
     }
 }
 
@@ -125,7 +172,9 @@ struct SearchField: View {
             }
         }
         .padding(.horizontal, 8)
-        .frame(width: 168, height: 28)
+        // Gives up width first when the toolbar is tight, down to room for a few letters.
+        .frame(minWidth: 110, idealWidth: 168, maxWidth: 168)
+        .frame(height: 28)
         .background(DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 }
@@ -145,6 +194,15 @@ struct PageHeader<Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    @EnvironmentObject private var model: MacModel
+
+    /// With the sidebar hidden, the title starts after the traffic lights and the Show Sidebar button; in full
+    /// screen, where the traffic lights aren't in the window, only after the button.
+    private var leadingInset: CGFloat {
+        guard !model.sidebarVisible else { return 20 }
+        return model.isFullScreen ? 14 + 28 + 10 : 88 + 28 + 10
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
@@ -159,9 +217,15 @@ struct PageHeader<Trailing: View>: View {
             Spacer(minLength: 16)
             trailing
         }
-        .padding(.leading, 20)
+        .padding(.leading, leadingInset)
         .padding(.trailing, 14)
         .frame(height: 52)
+        .overlay(alignment: .leading) {
+            ShowSidebarButton()
+                .padding(.leading, model.isFullScreen ? 14 : 88)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("pageHeader")
     }
 }
 
@@ -186,6 +250,7 @@ struct PeriodStepper: View {
 /// The outlined box every form field shares: full width, 28 pt, 1 pt border, 6 pt corners.
 struct FieldBox<Content: View>: View {
     var isFocused = false
+    var fill: Color = DM.control
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -193,7 +258,7 @@ struct FieldBox<Content: View>: View {
             .font(.system(size: 13))
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
-            .background(DM.control, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(isFocused ? DM.ink.opacity(0.55) : DM.controlBorder, lineWidth: 1))
     }
@@ -212,6 +277,46 @@ struct BoxedTextField: View {
                 .textFieldStyle(.plain)
                 .focused($focused)
                 .onSubmit(onSubmit)
+        }
+    }
+}
+
+/// An amount field: the currency's symbol on the side the person's region writes it, the number right-aligned,
+/// and nothing but an amount accepted, typed or pasted.
+struct AmountField: View {
+    @Binding var text: String
+    let currencyCode: String
+    var allowsNegative = false
+    var placeholder = "0"
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let layout = CurrencyLayout.of(currencyCode)
+        let symbol = MoneyText.symbol(for: currencyCode)
+        // Drawn on the surface it sits on, with just a hairline, so a column of them doesn't read as heavy grey bars.
+        FieldBox(isFocused: focused, fill: DM.background) {
+            if layout.symbolLeads { Text(symbol).foregroundStyle(DM.secondary) }
+            TextField(placeholder, text: $text)
+                .textFieldStyle(.plain)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .focused($focused)
+            if !layout.symbolLeads { Text(symbol).foregroundStyle(DM.secondary) }
+        }
+        .onChange(of: text) { _, typed in
+            let clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+            if clean != typed { text = clean }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension View {
+    /// Keeps only an amount in `text` as it's typed or pasted, for amount fields drawn their own way.
+    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false) -> some View {
+        onChange(of: text.wrappedValue) { _, typed in
+            let clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
+            if clean != typed { text.wrappedValue = clean }
         }
     }
 }
@@ -332,6 +437,7 @@ struct FilterMenu: View {
             popUpMenu(entries, below: anchor)
         }
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("filter")
     }
 }
 
@@ -362,7 +468,9 @@ struct AccountScopeMenu: View {
         .buttonStyle(.plain)
         .focusable(false)
         .onHover { isHovered = $0 }
+        .accessibilityIdentifier("accountScope")
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("accountScope")
     }
 }
 

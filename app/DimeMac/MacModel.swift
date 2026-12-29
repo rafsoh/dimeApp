@@ -122,8 +122,56 @@ final class MacModel: ObservableObject {
         }
     }
     @Published var selectedAccountKey: String = AccountChoice.main.key
+    /// What the person chose for the details panel and the sidebar. A narrow window hides them without changing
+    /// these, so they come back when there's room again.
     @Published var showsInspector = true
     @Published var showsSidebar = true
+    /// In full screen the traffic lights go to the menu bar, so page headers don't leave room for them.
+    @Published var isFullScreen = false
+    /// The main window's width, which decides whether the sidebar and details fit.
+    @Published var windowWidth: CGFloat = 1280
+    /// Shown by hand while the window was too narrow for them, until it's wide again.
+    @Published private var sidebarPinned = false
+    @Published private var inspectorPinned = false
+
+    /// Below these widths the details panel, then the sidebar, step aside, so the Log keeps room to read.
+    static let inspectorFits: CGFloat = 1000
+    static let sidebarFits: CGFloat = 800
+
+    var sidebarVisible: Bool { showsSidebar && (windowWidth >= Self.sidebarFits || sidebarPinned) }
+    var inspectorVisible: Bool { showsInspector && (windowWidth >= Self.inspectorFits || inspectorPinned) }
+
+    /// How much of the window the page has, beside the sidebar.
+    var pageWidth: CGFloat { windowWidth - (sidebarVisible ? DM.sidebarWidth + 1 : 0) }
+    /// Whether the page is too narrow for every control and full-width columns.
+    var isPageNarrow: Bool { pageWidth < 820 }
+    /// Narrower still, as when the sidebar is opened by hand in the smallest window.
+    var isPageTiny: Bool { pageWidth < 600 }
+
+    func toggleSidebar() {
+        if sidebarVisible {
+            if windowWidth < Self.sidebarFits { sidebarPinned = false } else { showsSidebar = false }
+        } else {
+            showsSidebar = true
+            sidebarPinned = windowWidth < Self.sidebarFits
+        }
+    }
+
+    func toggleInspector() {
+        if inspectorVisible {
+            if windowWidth < Self.inspectorFits { inspectorPinned = false } else { showsInspector = false }
+        } else {
+            showsInspector = true
+            inspectorPinned = windowWidth < Self.inspectorFits
+        }
+    }
+
+    func windowResized(to width: CGFloat) {
+        guard abs(width - windowWidth) >= 1 else { return }
+        windowWidth = width
+        if width >= Self.sidebarFits { sidebarPinned = false }
+        if width >= Self.inspectorFits { inspectorPinned = false }
+    }
     @Published var editor: EditorRequest?
     /// How many main windows are open, so File > New can open one first when there's none.
     var openMainWindows = 0
@@ -253,6 +301,26 @@ final class MacModel: ObservableObject {
         case .year:
             return interval.start.formatted(.dateTime.year())
         }
+    }
+
+    /// Every label the period control can show, for sizing it to the widest: each month of this year in full, a
+    /// week inside each month and one crossing into the next, and the year. Week labels use two-digit days.
+    var periodLabelSamples: [String] {
+        let year = calendar.component(.year, from: .now)
+        var samples: [String] = [String(year)]
+        for month in 1...12 {
+            guard let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+                  let twentyFirst = calendar.date(from: DateComponents(year: year, month: month, day: 21)),
+                  let twentyEighth = calendar.date(from: DateComponents(year: year, month: month, day: 28)),
+                  let nextMonth = calendar.date(byAdding: .month, value: 1, to: first),
+                  let crossing = calendar.date(byAdding: .day, value: 3, to: nextMonth) else { continue }
+            samples.append(first.formatted(.dateTime.month(.wide).year()))
+            let start = twentyFirst.formatted(.dateTime.month(.abbreviated).day())
+            samples.append("\(start) – \(twentyEighth.formatted(.dateTime.day()))")
+            let crossStart = twentyEighth.formatted(.dateTime.month(.abbreviated).day())
+            samples.append("\(crossStart) – \(crossing.formatted(.dateTime.month(.abbreviated).day()))")
+        }
+        return Array(Set(samples)).sorted()
     }
 
     /// "This week", "Last month", or the period itself.
@@ -646,6 +714,7 @@ struct ShareCSVButton: View {
             NSSharingServicePicker(items: [url]).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         }
         .background(MenuAnchor(view: $anchor))
+        .clickProbe("share")
     }
 }
 

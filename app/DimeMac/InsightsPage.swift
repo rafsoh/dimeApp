@@ -22,15 +22,11 @@ struct InsightsPage: View {
         VStack(spacing: 0) {
             PageHeader(title: "Insights", subtitle: "\(model.periodLabel(interval)) · \(model.accountFilterName)") {
                 AccountScopeMenu()
-                Segmented(options: Span.allCases.map { ($0, $0.title) }, selection: Binding(
-                    get: { model.span }, set: { model.span = $0; model.offset = 0 }))
-                PeriodStepper(label: model.periodLabel(interval), back: { model.offset -= 1 }, forward: { model.offset += 1 },
-                              canGoForward: model.offset < 0)
+                PeriodControl()
                 ShareCSVButton(fileName: "Dime \(model.periodLabel(interval))") {
                     model.filteredTransactions(in: interval).oneLegPerTransfer()
                 }
             }
-            .overlay(alignment: .leading) { ShowSidebarButton() }
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 12) {

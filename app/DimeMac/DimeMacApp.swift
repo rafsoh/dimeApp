@@ -85,7 +85,7 @@ struct DimeMacApp: App {
                 .environment(\.managedObjectContext, dataController.container.viewContext)
                 .environmentObject(dataController)
                 .environmentObject(model)
-                .frame(minWidth: 1000, minHeight: 540)
+                .frame(minWidth: 700, minHeight: 540)
                 .preferredColorScheme(scheme)
                 .focusEffectDisabled()
                 .onAppear { applyAppearance(); model.openMainWindows += 1 }
@@ -187,11 +187,11 @@ private struct ViewCommands: View {
             Button(page.title) { model.page = page }.keyboardShortcut(page.shortcut, modifiers: .command)
         }
         Divider()
-        Button(model.showsSidebar ? "Hide Sidebar" : "Show Sidebar") {
-            withAnimation(.easeOut(duration: 0.15)) { model.showsSidebar.toggle() }
+        Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
+            withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
-        Button(model.showsInspector ? "Hide Details" : "Show Details") { model.showsInspector.toggle() }
+        Button(model.inspectorVisible ? "Hide Details" : "Show Details") { model.toggleInspector() }
             .keyboardShortcut("i", modifiers: [.command, .option])
             .disabled(model.page != .log)
         Divider()
