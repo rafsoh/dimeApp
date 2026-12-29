@@ -79,7 +79,7 @@ struct CategoryChip: View {
         MenuChip(label: String(localized: "Category"), title: picked?.wrappedName ?? String(localized: "Category"), isSet: picked != nil) {
             var entries = [MenuEntry(title: String(localized: "None"), isOn: picked == nil) { form.draft.categoryID = nil }]
             for category in categories {
-                entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)", isOn: category.objectID == form.draft.categoryID) {
+                entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: category.objectID == form.draft.categoryID) {
                     form.draft.categoryID = category.objectID
                 })
             }

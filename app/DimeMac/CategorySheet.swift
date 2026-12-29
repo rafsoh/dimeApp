@@ -192,8 +192,9 @@ struct DeleteCategorySheet: View {
                     HStack(spacing: 10) {
                         RadioButton(title: String(localized: "Move to"), isOn: !deletesTransactions) { deletesTransactions = false }
                         MenuField(options: [(NSManagedObjectID?.none, String(localized: "No Category"))] + others.map {
-                            (Optional($0.objectID), "\($0.wrappedEmoji)  \($0.wrappedName)")
-                        }, selection: Binding(get: { destination }, set: { destination = $0; deletesTransactions = false }))
+                            (Optional($0.objectID), $0.wrappedName)
+                        }, selection: Binding(get: { destination }, set: { destination = $0; deletesTransactions = false }),
+                        emojis: Dictionary(others.map { (Optional($0.objectID), $0.wrappedEmoji) }, uniquingKeysWith: { first, _ in first }))
                     }
                     RadioButton(title: count == 1 ? String(localized: "Delete it") : String(localized: "Delete them"), isOn: deletesTransactions) {
                         deletesTransactions = true

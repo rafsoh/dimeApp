@@ -138,7 +138,7 @@ struct QuickAddView: View {
                                      value: all.first { $0.objectID == categoryID }?.wrappedName ?? String(localized: "None")) {
                                 var entries = [MenuEntry(title: String(localized: "None"), isOn: categoryID == nil) { categoryID = nil }]
                                 for category in all {
-                                    entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)", isOn: categoryID == category.objectID) {
+                                    entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: categoryID == category.objectID) {
                                         categoryID = category.objectID
                                     })
                                 }

@@ -902,7 +902,7 @@ private struct SelectionBar: View {
                 .padding(.trailing, 12)
             MenuChip(label: String(localized: "Category"), title: String(localized: "Category")) {
                 categories.map { category in
-                    MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)",
+                    MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji,
                               isOn: transactions.allSatisfy { $0.category?.objectID == category.objectID }) {
                         model.setCategory(category, of: transactions, undoManager: undoManager)
                     }

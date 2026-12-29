@@ -142,7 +142,7 @@ struct BudgetSheet: View {
         if editing is MainBudget {
             FieldBox { Text("All spending").foregroundStyle(DM.ink); Spacer() }
         } else {
-            MenuField(options: targetOptions, selection: $draft.target)
+            MenuField(options: targetOptions, selection: $draft.target, emojis: targetEmojis)
         }
     }
 
@@ -152,9 +152,15 @@ struct BudgetSheet: View {
         if draft.target == nil { options.append((nil, String(localized: "Choose…"))) }
         if request.editing == nil, data.overallBudget == nil { options.append((.overall, String(localized: "All spending"))) }
         for category in data.getAllCategories(income: false) where category.budget == nil || category == editedCategory {
-            options.append((.category(category.objectID), "\(category.wrappedEmoji)  \(category.wrappedName)"))
+            options.append((.category(category.objectID), category.wrappedName))
         }
         return options
+    }
+
+    private var targetEmojis: [BudgetDraft.Target?: String] {
+        var emojis: [BudgetDraft.Target?: String] = [:]
+        for category in data.getAllCategories(income: false) { emojis[.category(category.objectID)] = category.wrappedEmoji }
+        return emojis
     }
 
     @ViewBuilder private var startField: some View {
