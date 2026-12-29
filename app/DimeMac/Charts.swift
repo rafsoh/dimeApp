@@ -313,6 +313,7 @@ struct PairChart: View {
     let current: Int?
     var height: CGFloat = 160
     var barWidth: CGFloat = 8
+    let format: (Double) -> String
 
     private var maximum: Double {
         max(buckets.map { max($0.value, $0.second) }.max() ?? 0, 0.01) * 1.05
@@ -335,7 +336,9 @@ struct PairChart: View {
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement()
-                .accessibilityLabel("\(bucket.label): in \(Int(bucket.value)), out \(Int(bucket.second))")
+                .accessibilityLabel(bucket.label)
+                .accessibilityValue("In \(format(bucket.value)), out \(format(bucket.second))")
+                .help("\(bucket.label): in \(format(bucket.value)), out \(format(bucket.second))")
             }
         }
     }
@@ -358,38 +361,6 @@ struct Legend: View {
                     Text(items[index].1).font(.system(size: 12)).foregroundStyle(DM.secondary)
                 }
             }
-        }
-    }
-}
-
-/// A panel with a label, a big number, a chart, and a footer, as on Insights and Accounts.
-struct ChartPanel<Chart: View, Trailing: View>: View {
-    let label: String
-    let value: AnyView
-    var footLeading = ""
-    var footTrailing: AnyView = AnyView(EmptyView())
-    @ViewBuilder var trailing: Trailing
-    @ViewBuilder var chart: Chart
-
-    var body: some View {
-        Panel {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label).font(.system(size: 12)).foregroundStyle(DM.secondary)
-                    value
-                }
-                Spacer()
-                trailing
-            }
-            chart.padding(.top, 16)
-            HStack {
-                Text(footLeading)
-                Spacer()
-                footTrailing
-            }
-            .font(.system(size: 12))
-            .foregroundStyle(DM.secondary)
-            .padding(.top, 14)
         }
     }
 }

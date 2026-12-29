@@ -111,10 +111,10 @@ final class MacModel: ObservableObject {
             logSelection = pending
         }
     }
-    @Published var selectedAccountKey: String = AccountChoice.main.key
+    /// The account open on Accounts; empty for none.
+    @Published var selectedAccountKey = ""
     /// What the person chose for the details panel and the sidebar. A narrow window hides them without changing
     /// these, so they come back when there's room again.
-    @Published var showsInspector = true
     @Published var showsSidebar = true
     /// In full screen the traffic lights go to the menu bar, so page headers don't leave room for them.
     @Published var isFullScreen = false
@@ -122,14 +122,11 @@ final class MacModel: ObservableObject {
     @Published var windowWidth: CGFloat = 1280
     /// Shown by hand while the window was too narrow for them, until it's wide again.
     @Published private var sidebarPinned = false
-    @Published private var inspectorPinned = false
 
     /// Below these widths the details panel, then the sidebar, step aside, so the Log keeps room to read.
-    static let inspectorFits: CGFloat = 1000
     static let sidebarFits: CGFloat = 800
 
     var sidebarVisible: Bool { showsSidebar && (windowWidth >= Self.sidebarFits || sidebarPinned) }
-    var inspectorVisible: Bool { showsInspector && (windowWidth >= Self.inspectorFits || inspectorPinned) }
 
     func toggleSidebar() {
         if sidebarVisible {
@@ -140,20 +137,10 @@ final class MacModel: ObservableObject {
         }
     }
 
-    func toggleInspector() {
-        if inspectorVisible {
-            if windowWidth < Self.inspectorFits { inspectorPinned = false } else { showsInspector = false }
-        } else {
-            showsInspector = true
-            inspectorPinned = windowWidth < Self.inspectorFits
-        }
-    }
-
     func windowResized(to width: CGFloat) {
         guard abs(width - windowWidth) >= 1 else { return }
         windowWidth = width
         if width >= Self.sidebarFits { sidebarPinned = false }
-        if width >= Self.inspectorFits { inspectorPinned = false }
     }
     @Published var editor: EditorRequest?
     /// A transaction for the Log to open in place, from the menu bar or a right-click; the Log clears it.

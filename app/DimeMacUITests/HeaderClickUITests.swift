@@ -113,9 +113,7 @@ class HeaderClickUITests: XCTestCase {
 
         // Accounts
         go(to: 4)
-        click(app.buttons["adjustBalance"], "Accounts: Adjust Balance") { app.sheets.firstMatch.exists }
-        dismissMenusAndPopovers()
-        click(app.buttons["newAccount"], "Accounts: New Account") { app.sheets.firstMatch.exists }
+        click(app.buttons["newAccount"], "Accounts: New") { app.buttons["menu-Account"].exists }
         dismissMenusAndPopovers()
     }
 

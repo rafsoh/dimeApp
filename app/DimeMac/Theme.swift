@@ -57,7 +57,6 @@ enum DM {
 
     // Spacing: 4, 8, 12, 16, 24, 32 and nothing between.
     static let sidebarWidth: CGFloat = 216
-    static let inspectorWidth: CGFloat = 280
     static let edge: CGFloat = 16
     static let pageMargin: CGFloat = 32
     /// The page margin in a window whose page is narrower than `narrowPage`.
@@ -453,48 +452,6 @@ struct RowBackground: ViewModifier {
 extension View {
     func rowBackground(selected: Bool = false) -> some View {
         modifier(RowBackground(isSelected: selected))
-    }
-}
-
-struct Panel<Content: View>: View {
-    var padding: CGFloat = 16
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) { content }
-            .padding(padding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(DM.background, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
-    }
-}
-
-struct PanelTitle: View {
-    let title: String
-    var trailing: String = ""
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.system(size: 13, weight: .semibold))
-            Spacer()
-            Text(trailing).font(.system(size: 12)).foregroundStyle(DM.secondary)
-        }
-        .padding(.bottom, 12)
-    }
-}
-
-/// A label and value row, as in the details panel.
-struct PropertyRow<Value: View>: View {
-    let label: String
-    @ViewBuilder var value: Value
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(label).font(.system(size: 12)).foregroundStyle(DM.secondary).frame(width: 96, alignment: .leading)
-            value.font(.system(size: 13))
-            Spacer(minLength: 0)
-        }
-        .frame(minHeight: 32)
     }
 }
 

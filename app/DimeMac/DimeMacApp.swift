@@ -180,7 +180,7 @@ private struct NewItemCommands: View {
     }
 }
 
-/// The View menu: the four pages, the sidebar and details, and the period, so every one has a shortcut that works
+/// The View menu: the four pages, the sidebar, and the period, so every one has a shortcut that works
 /// with the sidebar hidden too.
 private struct ViewCommands: View {
     @EnvironmentObject private var model: MacModel
@@ -194,9 +194,6 @@ private struct ViewCommands: View {
             withAnimation(DMMotion.open) { model.toggleSidebar() }
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
-        Button(model.inspectorVisible ? "Hide Details" : "Show Details") { model.toggleInspector() }
-            .keyboardShortcut("i", modifiers: [.command, .option])
-            .disabled(model.page != .accounts)
         Divider()
         // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
         let hasPeriod = model.page == .log || model.page == .insights
