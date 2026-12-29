@@ -312,5 +312,19 @@
 			<string>%lld件の振替に対応する相手側がないため、支出または収入として読み込まれます。</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld個のカテゴリ</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

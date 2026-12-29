@@ -48,7 +48,12 @@ struct BudgetIntent: AppIntent {
                 budgetType = mainBudget.type
             }
         case .category:
-            if let unwrappedBudget = budget {
+            if let unwrappedBudget = budget, let entry = dataController.visibleGroupBudgets().first(where: { $0.budget.id == unwrappedBudget.id }) {
+                let leftover = dataController.groupBudgetLeftover(entry.budget, members: entry.members)
+                amount = leftover.value
+                report = leftover.report
+                budgetType = entry.budget.type
+            } else if let unwrappedBudget = budget {
                 let categoryBudget = try dataController.findBudget(withId: unwrappedBudget.id)
 
                 let leftover = dataController.budgetLeftover(budget: categoryBudget)

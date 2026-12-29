@@ -312,5 +312,19 @@
 			<string>%lld khoản chuyển không có vế đối ứng nên sẽ được nhập dưới dạng chi tiêu hoặc thu nhập.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld danh mục</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

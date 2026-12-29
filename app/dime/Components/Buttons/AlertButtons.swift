@@ -19,14 +19,17 @@ private struct ConfirmationSheetHeightKey: PreferenceKey {
 struct ConfirmationSheet<Actions: View>: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
+    /// A second paragraph, for something else the action does.
+    var detail: LocalizedStringKey?
     var systemImage: String?
     let actions: Actions
 
     @State private var contentHeight: CGFloat = 0
 
-    init(title: LocalizedStringKey, message: LocalizedStringKey, systemImage: String? = nil, @ViewBuilder actions: () -> Actions) {
+    init(title: LocalizedStringKey, message: LocalizedStringKey, detail: LocalizedStringKey? = nil, systemImage: String? = nil, @ViewBuilder actions: () -> Actions) {
         self.title = title
         self.message = message
+        self.detail = detail
         self.systemImage = systemImage
         self.actions = actions()
     }
@@ -73,6 +76,15 @@ struct ConfirmationSheet<Actions: View>: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
+
+            if let detail {
+                Text(detail)
+                    .font(.app(.body))
+                    .foregroundColor(Color.SubtitleText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
 
             VStack(spacing: 10) {
                 actions

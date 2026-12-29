@@ -354,5 +354,21 @@
 			<string>%lld transferin eşleşen diğer bacağı yok, gider veya gelir olarak içe aktarılacak.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 kategori</string>
+			<key>other</key>
+			<string>%lld kategori</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

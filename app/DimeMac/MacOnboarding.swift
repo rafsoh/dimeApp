@@ -260,8 +260,10 @@ final class MacOnboarding: ObservableObject {
         let ids = Set(seeded)
         let isSeeded: (Category) -> Bool = { $0.id.map { ids.contains($0.uuidString) } ?? false }
         let others = all.filter { !isSeeded($0) }
+        // A starting category the person already put in a group is theirs now.
+        let grouped = CategoryGroups.listedCategoryIDs(in: data.container.viewContext)
         var removed = false
-        for category in all where isSeeded(category) && category.transactionCount == 0 {
+        for category in all where isSeeded(category) && category.transactionCount == 0 && !(category.id.map(grouped.contains) ?? false) {
             let repeats = others.contains {
                 $0.income == category.income && ($0.wrappedName == category.wrappedName || $0.wrappedEmoji == category.wrappedEmoji)
             }

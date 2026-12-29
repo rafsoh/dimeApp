@@ -438,5 +438,25 @@
 			<string>%lld przelewu nie ma pasującej drugiej części i zostanie zaimportowane jako wydatki lub przychody.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 kategoria</string>
+			<key>few</key>
+			<string>%lld kategorie</string>
+			<key>many</key>
+			<string>%lld kategorii</string>
+			<key>other</key>
+			<string>%lld kategorii</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

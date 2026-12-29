@@ -69,6 +69,17 @@ class BackupFormatTest {
     }
 
     @Test
+    fun readsAVersionFiveBackupAndLeavesItsGroupsOut() {
+        val file = BackupJson.decode(
+            """{"version":5,"createdAt":0,"categories":[{"ref":"C1","id":"C1","name":"Food","emoji":"🍜","colour":"#FF0000","income":false,"order":0}],""" +
+                """"transactions":[],"budgets":[],"mainBudgets":[],"templates":[],""" +
+                """"groups":[{"id":"G1","name":"Eating","income":false,"memberRefs":["C1"],"budget":{"amount":300,"type":3,"rolloverEnabled":false,"rolloverBalance":0}}]}"""
+        )
+        assertEquals(5, file.version)
+        assertEquals(listOf("Food"), file.categories.map { it.name })
+    }
+
+    @Test
     fun namesFilesLikeIos() {
         assertEquals("backup-1764547200-42.json", BackupJson.fileName(Instant.parse("2025-12-01T00:00:00Z"), 42))
     }

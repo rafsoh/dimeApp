@@ -354,5 +354,21 @@
 			<string>%lld ਟ੍ਰਾਂਸਫਰਾਂ ਦਾ ਮੇਲ ਖਾਂਦਾ ਦੂਜਾ ਹਿੱਸਾ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇਹ ਖਰਚ ਜਾਂ ਆਮਦਨ ਵਜੋਂ ਇੰਪੋਰਟ ਹੋਣਗੇ।</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 ਸ਼੍ਰੇਣੀ</string>
+			<key>other</key>
+			<string>%lld ਸ਼੍ਰੇਣੀਆਂ</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -543,6 +543,11 @@ func budgetAccountsSummary(_ budget: RolloverBudget) -> String? {
 
 /// A budget's spending in a period. Transfers are never spending; `accounts` limits it to the budget's accounts.
 func budgetPredicate(from start: Date, to end: Date, category: Category?, accounts: NSPredicate? = nil) -> NSPredicate {
+    budgetPredicate(from: start, to: end, scope: category.map(BudgetScope.category) ?? .overall, accounts: accounts)
+}
+
+/// Spending in a period that a budget of this scope counts. A group's scope with no categories matches nothing.
+func budgetPredicate(from start: Date, to end: Date, scope: BudgetScope, accounts: NSPredicate? = nil) -> NSPredicate {
     var predicates = [
         NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), start as CVarArg),
         NSPredicate(format: "%K < %@", #keyPath(Transaction.date), end as CVarArg),
@@ -550,13 +555,28 @@ func budgetPredicate(from start: Date, to end: Date, category: Category?, accoun
         NSPredicate(format: "income = %d", false),
         TransferPredicate.excluded
     ]
-    if let category {
-        predicates.append(NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category))
+    if let condition = scope.predicate {
+        predicates.append(condition)
     }
     if let accounts {
         predicates.append(accounts)
     }
     return NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+}
+
+/// A group budget's spending split by its categories, in their colours and list order, as shares of `denominator`.
+func groupBudgetSegments(_ transactions: [Transaction], members: [Category], denominator: Double) -> [BudgetMeterSegment] {
+    guard denominator > 0 else { return [] }
+    let converter = CurrencyConverter.current()
+    var spent = [NSManagedObjectID: Double]()
+    for transaction in transactions {
+        guard let category = transaction.category else { continue }
+        spent[category.objectID, default: 0] += converter.amountInBreakdown(of: transaction.money)
+    }
+    return members.compactMap { member in
+        guard let amount = spent[member.objectID], amount > 0 else { return nil }
+        return BudgetMeterSegment(id: member.objectID.uriRepresentation().absoluteString, share: amount / denominator, colour: Color(hex: member.wrappedColour))
+    }
 }
 
 /// Budgeted categories in their own colour, largest first, then everything else as one grey segment.

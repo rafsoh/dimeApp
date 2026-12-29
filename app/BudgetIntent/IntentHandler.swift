@@ -14,8 +14,12 @@ class IntentHandler: INExtension, BudgetWidgetConfigurationIntentHandling {
     func provideBudgetOptionsCollection(for _: BudgetWidgetConfigurationIntent, with completion: @escaping (INObjectCollection<WidgetBudget>?, Error?) -> Void) {
         let budgetFetchRequest = dataController.fetchRequestForBudgets()
 
-        let budgets = dataController.results(for: budgetFetchRequest).map {
+        var budgets = dataController.results(for: budgetFetchRequest).map {
             WidgetBudget(identifier: $0.objectID.uriRepresentation().absoluteString, display: $0.wrappedName)
+        }
+        // Group budgets, by their group's name.
+        budgets += dataController.visibleGroupBudgets().map {
+            WidgetBudget(identifier: $0.budget.objectID.uriRepresentation().absoluteString, display: $0.group.wrappedName)
         }
 
         let collection = INObjectCollection(items: budgets)
