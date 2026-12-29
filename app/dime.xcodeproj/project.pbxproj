@@ -13,6 +13,8 @@
 		B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */; };
 		B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */; };
 		B7C1D2E3F4A50617283A5B06 /* PeriodControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */; };
+		B7C1D2E3F4A50617283A5B08 /* CurrencyMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */; };
+		B7C1D2E3F4A50617283A5B09 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D0297F28C5BC0300443F2B /* Currency.swift */; };
 		B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */; };
 		B7C1D2E3F4A50617283A5A03 /* ListSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */; };
 		B7C1D2E3F4A50617283A5A05 /* ListSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */; };
@@ -465,6 +467,7 @@
 		B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPicker.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiData.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodControl.swift; sourceTree = "<group>"; };
+		B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyMenu.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelection.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelectionTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSentry.swift; sourceTree = "<group>"; };
@@ -1445,6 +1448,7 @@
 			isa = PBXGroup;
 			children = (
 				B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */,
+				B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */,
 				B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */,
 				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
 				B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */,
@@ -2326,6 +2330,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */,
+				B7C1D2E3F4A50617283A5B08 /* CurrencyMenu.swift in Sources */,
+				B7C1D2E3F4A50617283A5B09 /* Currency.swift in Sources */,
 				B7C1D2E3F4A50617283A5B06 /* PeriodControl.swift in Sources */,
 				B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */,
 				B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */,

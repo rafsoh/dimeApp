@@ -1,0 +1,161 @@
+//
+//  CurrencyMenu.swift
+//  DimeMac
+//
+//  Picks a transaction's currency, as the iPhone's editor does: the account's and main currencies and the recent
+//  ones first, then every currency, with search and arrow keys. Opens from the currency symbol beside the amount.
+//
+
+import SwiftUI
+
+/// The amount's currency symbol as a button: hover shows it can be clicked, and it opens the currency list.
+struct CurrencySymbolButton: View {
+    @Binding var code: String
+    /// Listed first: the account's currency and the main currency.
+    let suggested: [String]
+    let symbol: String
+    var size: CGFloat = 34
+    var colour: Color = DM.ink
+    @State private var showsList = false
+    @State private var isHovering = false
+
+    var body: some View {
+        Button { showsList = true } label: {
+            Text(symbol)
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(colour)
+                .padding(.horizontal, 4)
+                .background((isHovering || showsList) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(String(localized: "Change Currency (⇧⌘C)"))
+        .keyboardShortcut("c", modifiers: [.command, .shift])
+        .accessibilityLabel(Text("Currency, \(Locale.current.localizedString(forCurrencyCode: code) ?? code)"))
+        .popover(isPresented: $showsList, arrowEdge: .bottom) {
+            CurrencyList(selection: code, suggested: suggested) { picked in
+                code = picked
+                showsList = false
+            }
+        }
+    }
+}
+
+struct CurrencyList: View {
+    let selection: String
+    let suggested: [String]
+    let onPick: (String) -> Void
+    @State private var query = ""
+    @State private var highlighted: String?
+    @FocusState private var searchFocused: Bool
+
+    private struct Row: Identifiable {
+        let code: String
+        let name: String
+        var id: String { code }
+    }
+
+    private var sections: [(title: String, rows: [Row])] {
+        let all = Currency.allCurrencies.map { Row(code: $0.code, name: $0.name.isEmpty ? $0.code : $0.name) }
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty {
+            let matches = all.filter {
+                $0.code.localizedCaseInsensitiveContains(trimmed) || $0.name.localizedCaseInsensitiveContains(trimmed)
+            }
+            return [(String(localized: "Results"), matches)]
+        }
+        let recent = CurrencyPreferences.recentCurrencies(in: dimeDefaults)
+        var top: [String] = []
+        for code in [selection] + suggested + recent where !top.contains(code.uppercased()) { top.append(code.uppercased()) }
+        let byCode = Dictionary(all.map { ($0.code, $0) }, uniquingKeysWith: { first, _ in first })
+        let topRows = top.compactMap { byCode[$0] ?? Row(code: $0, name: Locale.current.localizedString(forCurrencyCode: $0) ?? $0) }
+        let rest = all.filter { !top.contains($0.code) }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return [(String(localized: "Suggested"), topRows), (String(localized: "All Currencies"), rest)]
+    }
+
+    var body: some View {
+        let sections = sections
+        let flat = sections.flatMap { $0.rows.map(\.code) }
+        ScrollViewReader { scroller in
+            VStack(spacing: 0) {
+                HStack(spacing: 6) {
+                    DimeIcon("magnifyingglass", size: 13).foregroundStyle(DM.secondary)
+                    TextField("Search", text: $query)
+                        .textFieldStyle(.plain)
+                        .focused($searchFocused)
+                        .onSubmit { if let code = highlighted ?? flat.first { onPick(code) } }
+                }
+                .font(.system(size: 13))
+                .padding(.horizontal, 8)
+                .frame(height: 28)
+                .background(DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .padding(10)
+                Rectangle().fill(DM.line).frame(height: 1)
+                ScrollView(.vertical) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        if flat.isEmpty {
+                            Text("No Currency Found").font(.system(size: 13)).foregroundStyle(DM.secondary)
+                                .frame(maxWidth: .infinity).padding(.top, 30)
+                        }
+                        ForEach(sections.indices, id: \.self) { index in
+                            let section = sections[index]
+                            if !section.rows.isEmpty {
+                                Text(section.title)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(DM.secondary)
+                                    .padding(.horizontal, 14)
+                                    .padding(.top, 8)
+                                    .padding(.bottom, 4)
+                                ForEach(section.rows) { row in
+                                    rowView(row).id(row.code)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.bottom, 6)
+                }
+            }
+            .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                DispatchQueue.main.async {
+                    guard !flat.isEmpty else { return }
+                    let current = highlighted.flatMap { flat.firstIndex(of: $0) }
+                    let next = current.map { min(max($0 + (press.key == .upArrow ? -1 : 1), 0), flat.count - 1) } ?? 0
+                    highlighted = flat[next]
+                    scroller.scrollTo(flat[next])
+                }
+                return .handled
+            }
+            .onAppear {
+                DispatchQueue.main.async {
+                    searchFocused = true
+                    highlighted = selection
+                }
+            }
+        }
+        .frame(width: 300, height: 340)
+        .background(DM.background)
+        .onChange(of: query) { highlighted = nil }
+    }
+
+    private func rowView(_ row: Row) -> some View {
+        Button { onPick(row.code) } label: {
+            HStack(spacing: 10) {
+                Text(row.code).font(.system(size: 12, weight: .semibold)).foregroundStyle(DM.secondary).monospaced()
+                    .frame(width: 36, alignment: .leading)
+                Text(row.name).font(.system(size: 13)).foregroundStyle(DM.ink).lineLimit(1)
+                Spacer(minLength: 8)
+                // One slot whether or not it's checked, so names line up.
+                DimeIcon("checkmark", size: 11).foregroundStyle(DM.ink).opacity(row.code == selection ? 1 : 0).frame(width: 12)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(highlighted == row.code ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .padding(.horizontal, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { if $0 { highlighted = row.code } }
+        .accessibilityAddTraits(row.code == selection ? .isSelected : [])
+    }
+}
