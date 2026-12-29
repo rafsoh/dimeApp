@@ -612,9 +612,11 @@ private struct BudgetTableRow: View {
             EmojiTile(emoji: budget.emoji ?? "", colour: budget.hex)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: budget.name).dmText(.body, .medium).layoutPriority(1).help(budget.name)
-                if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
+                if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
             }
         }
+        // A long name is cut off. Only amounts shrink to fit.
+        .minimumScaleFactor(1)
     }
 
     private var limitCell: some View {
@@ -768,9 +770,10 @@ private struct GoalTableRow: View {
             SymbolTile(symbol: goal.symbol)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: goal.name).dmText(.body, .medium).layoutPriority(1).help(goal.name)
-                if let note = goal.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
+                if let note = goal.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
             }
         }
+        .minimumScaleFactor(1)
     }
 
     private static let nothing = Text(verbatim: "—")

@@ -138,7 +138,7 @@ struct PeriodChart: View {
                 }
             }
             .zIndex(1)
-            axis(scale).frame(width: Self.axisWidth, height: height)
+            axis(scale).padding(.leading, 6).frame(width: Self.axisWidth, height: height)
         }
         .frame(height: height + 8 + 16)
         .animation(DMMotion.chart, value: items)

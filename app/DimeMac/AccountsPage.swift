@@ -130,7 +130,9 @@ struct AccountsPage: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 MoneyText(amount: total, currencyCode: model.mainCurrency, sign: total < 0 ? .expense : .none, weight: .semibold, style: .display)
                     .minimumScaleFactor(0.6)
-                Text("\(MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed)) this month").dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+                if abs(change) >= 0.005 {
+                    Text("\(MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed)) this month").dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+                }
             }
             if !missing.isEmpty {
                 Text("Without \(missing.formatted(.list(type: .and))): there’s no exchange rate yet.").dmText(.detail).foregroundStyle(DM.secondary).padding(.top, 4)
@@ -400,6 +402,8 @@ private struct AccountTableRow: View {
             SymbolTile(symbol: line.choice.symbol)
             Text(verbatim: line.choice.name).fontWeight(.medium).help(line.choice.name)
         }
+        // A long name is cut off. Only amounts shrink to fit.
+        .minimumScaleFactor(1)
     }
 
     private func flow(_ amount: Double) -> some View {

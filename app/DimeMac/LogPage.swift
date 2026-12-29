@@ -159,12 +159,14 @@ private struct LogTotals: View {
     var body: some View {
         let spent = model.spent(transactions)
         let earned = model.earned(transactions)
-        HStack(spacing: 24) {
-            total("Spent", spent)
-            if tracksIncome {
-                total("Income", earned)
-                total("Net", earned - spent, sign: .signed)
+        HStack(spacing: 12) {
+            // All three at one size: closer together before any of them shrinks.
+            ViewThatFits(in: .horizontal) {
+                totals(spent, earned, spacing: 24).fixedSize()
+                totals(spent, earned, spacing: 12).fixedSize()
+                totals(spent, earned, spacing: 12)
             }
+            .layoutPriority(1)
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if model.accountFilter != nil { FilterChip(title: model.accountFilterName) { model.accountFilter = nil } }
@@ -173,6 +175,16 @@ private struct LogTotals: View {
         }
         .frame(height: 28)
         .padding(.bottom, 4)
+    }
+
+    private func totals(_ spent: Double, _ earned: Double, spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            total("Spent", spent)
+            if tracksIncome {
+                total("Income", earned)
+                total("Net", earned - spent, sign: .signed)
+            }
+        }
     }
 
     private func total(_ title: LocalizedStringKey, _ amount: Double, sign: MoneySign = .none) -> some View {
