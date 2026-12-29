@@ -12,8 +12,10 @@ import com.rafaelsoh.dime.data.db.Snapshot
 import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.data.db.newId
 import com.rafaelsoh.dime.data.db.normalized
+import com.rafaelsoh.dime.domain.Recurrence
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /*
@@ -89,8 +91,18 @@ private const val DEFAULT_MAIN_NAME = "Main"
  * Matching follows iOS: accounts by id then name; categories by id, then name, then emoji; transactions by
  * id, or by date, amount, note and direction when an old backup has no ids.
  * [mainCurrency] is used for transactions from backups too old to say their currency.
+ *
+ * A repeating transaction with an occurrence already due by [today] comes back without repeating (iOS
+ * `isScheduleDue`). Otherwise it would log every one since the backup: beside those a later row already logged, or for
+ * something that was cancelled.
  */
-fun restoreRows(file: BackupFile, existing: Snapshot, mainCurrency: String): Snapshot {
+fun restoreRows(
+    file: BackupFile,
+    existing: Snapshot,
+    mainCurrency: String,
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): Snapshot {
     val currency = (file.mainCurrency ?: mainCurrency).uppercase()
 
     // Accounts. A backup's Main is "no account" (a null ref).
@@ -167,7 +179,8 @@ fun restoreRows(file: BackupFile, existing: Snapshot, mainCurrency: String): Sna
             accountId = accountId(record.accountRef),
             transferId = record.transferId,
             splitId = record.splitId,
-            repeat = repeatOf(record.recurringType, record.recurringCoefficient),
+            repeat = repeatOf(record.recurringType, record.recurringCoefficient)
+                ?.takeIf { Recurrence.next(date.atZone(zone).toLocalDate(), it) > today },
             fromRepeat = record.onceRecurring,
         )
     }
@@ -210,6 +223,12 @@ fun restoreRows(file: BackupFile, existing: Snapshot, mainCurrency: String): Sna
     }
 
     return Snapshot(added, addedCategories, transactions, budgets, quickAdds)
+}
+
+/** How many repeating transactions [restored] brought back from [file] without repeating. */
+fun stoppedRepeating(file: BackupFile, restored: Snapshot): Int {
+    val repeating = file.transactions.filter { it.recurringType > 0 }.mapNotNullTo(HashSet()) { it.id }
+    return restored.transactions.filter { it.id in repeating && it.repeat == null }.distinctBy { it.transferId ?: it.id }.size
 }
 
 /** iOS stores Doubles; their shortest decimal text is the amount that was entered. */

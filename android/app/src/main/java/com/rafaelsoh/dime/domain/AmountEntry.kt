@@ -45,6 +45,14 @@ data class AmountEntry(
         else -> copy(amount = amount.setScale(decimals - 1, RoundingMode.DOWN), decimals = decimals - 1)
     }
 
+    /** What's typed, in a currency with [digits] decimals: any it doesn't have are dropped (iOS `selectCurrency`). */
+    fun inDigits(digits: Int): AmountEntry = when {
+        digits == fractionDigits -> this
+        !decimalPoint -> copy(fractionDigits = digits, amount = amount.setScale(digits, RoundingMode.DOWN))
+        !editingDecimal || digits == 0 -> copy(fractionDigits = digits, amount = amount.setScale(0, RoundingMode.DOWN), editingDecimal = false, decimals = 0)
+        else -> minOf(decimals, digits).let { copy(fractionDigits = digits, amount = amount.setScale(it, RoundingMode.DOWN), decimals = it) }
+    }
+
     /** What the pad shows, with "." for the decimal point: "12.50" on a till, "12." halfway through "12.5". */
     val text: String
         get() = when {

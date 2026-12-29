@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelsoh.dime.data.prefs.Keys
+import com.rafaelsoh.dime.ui.ProblemSheet
 import com.rafaelsoh.dime.ui.home.HomeScreen
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
                     route, onRouted = { route = null },
                     savingsIntro = savingsIntro, onIntroClosed = { savingsIntro = false },
                 )
+                ProblemSheet()
             }
         }
     }
