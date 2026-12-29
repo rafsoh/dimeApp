@@ -66,7 +66,7 @@ object Keys {
     val colourScheme = number("colourScheme", 0)
     /** 1 Sunday … 7 Saturday. */
     val firstWeekday = number("firstWeekday", 1)
-    /** 1…28. */
+    /** 1…28, or 31 for the last day of each month. */
     val firstDayOfMonth = number("firstDayOfMonth", 1)
     val showCents = flag("showCents", true)
     val showExpenseOrIncomeSign = flag("showExpenseOrIncomeSign", true)
@@ -77,7 +77,7 @@ object Keys {
     val confetti = flag("confetti", false)
     /** The log header's time frame: 1 today, 2 this week, 3 this month, 4 this year, 5 all time. */
     val logInsightsTimeFrame = number("logInsightsTimeFrame", 2)
-    /** The log header's total: 1 net, 2 income, 3 spent. */
+    /** The log header's total: 1 net, 2 income, 3 spent, 4 balances. */
     val logInsightsType = number("logInsightsType", 1)
     val showUpcomingTransactions = flag("showUpcomingTransactions", true)
     /** Upcoming shows only the next two weeks. */
@@ -88,6 +88,10 @@ object Keys {
     val chartTimeFrame = number("chartTimeFrame", 1)
     /** Budgets in one column rather than two (Feature Lab). */
     val budgetViewStyle = flag("budgetViewStyle", false)
+    /** The orders the Plan tab's cards were dragged into, on this device; see `LocalOrder`. */
+    val budgetOrder = text("localOrder.budgets", "")
+    val goalOrder = text("localOrder.goals", "")
+    val debtOrder = text("localOrder.debts", "")
     /** The categories page shows suggested categories. */
     val categorySuggestions = flag("categorySuggestions", true)
     /** New transactions go into the account the last one went into (iOS `AccountPreferences`); "main" or an id. */

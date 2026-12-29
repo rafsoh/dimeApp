@@ -193,7 +193,7 @@ internal class WidgetRenderer(
         val debt = account.kind == AccountKind.Debt
         open(if (debt) "debts" else "goals", account.id)
         val progress = savingsProgress(account, rows.transactions, converter, now, zone)
-        val words = progress.text(converter.mainCurrency, cents, now, zone)
+        val words = progress.text(cents, now, zone)
         setImageViewResource(R.id.widget_icon, if (debt) R.drawable.ic_account_creditcard else R.drawable.ic_goal)
         val amount = progress.balance.report.marking(words.amount)
         if (height < 85) setTextViewText(R.id.widget_title, "${account.name} · $amount")
