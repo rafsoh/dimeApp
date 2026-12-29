@@ -3,6 +3,7 @@
 //  dime
 //
 
+import CoreData
 import Foundation
 import SwiftUI
 
@@ -136,7 +137,11 @@ enum ExportCSV {
         let mainCurrency = converter.mainCurrency
         let includesPrimaryAmounts = transactions.contains { !converter.isMainCurrency($0.currencyCode) }
 
+        let groupNames = groupNames(for: transactions)
         var csv = includesPrimaryAmounts ? CSVExport.convertedHeader : CSVExport.header
+        if !groupNames.isEmpty {
+            csv = String(csv.dropLast()) + ",\(CSVExport.groupColumn)\n"
+        }
         for transaction in transactions.sorted(by: { $0.wrappedDate > $1.wrappedDate }) {
             let date = formatter.string(from: transaction.wrappedDate)
             let note = field(transaction.wrappedNote)
@@ -159,9 +164,30 @@ enum ExportCSV {
                 let primary = primaryAmount(of: transaction, converter: converter).map { CSVExport.amount($0, currencyCode: mainCurrency) } ?? ""
                 csv += ",\(primary),\(mainCurrency)"
             }
+            if !groupNames.isEmpty {
+                csv += "," + field(transaction.category.flatMap { groupNames[$0.objectID] } ?? "")
+            }
             csv += "\n"
         }
         return csv
+    }
+
+    /// The group each exported transaction's category is in, by category. Empty when none is in a group, so a file
+    /// from someone without groups keeps the columns it always had.
+    private static func groupNames(for transactions: [Transaction]) -> [NSManagedObjectID: String] {
+        guard let context = transactions.first?.managedObjectContext else { return [:] }
+        var names: [NSManagedObjectID: String] = [:]
+        for income in [false, true] {
+            let resolved = CategoryGroups.resolve(in: context, income: income)
+            guard resolved.hasGroups else { continue }
+            for row in resolved.rows {
+                if case let .group(group, members) = row {
+                    for member in members { names[member.objectID] = group.wrappedName }
+                }
+            }
+        }
+        let used = Set(transactions.compactMap { $0.category?.objectID })
+        return names.filter { used.contains($0.key) }
     }
 
     /// At the rate on the transaction's own date, as Insights and Budgets convert it. Both legs of a transfer move

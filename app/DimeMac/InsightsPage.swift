@@ -139,7 +139,7 @@ struct InsightsPage: View {
             return ChartDetail(title: title, value: money(column.value(.net), .signed),
                                lines: [(String(localized: "Income"), money(column.income)), (String(localized: "Spent"), money(column.spent))])
         }
-        let entries = column.entries.filter { $0.isIncome == (side == .income) && (row == nil || $0.category == row?.id) }
+        let entries = column.entries.filter { $0.isIncome == (side == .income) && (row?.includes($0.category) ?? true) }
         let sum = entries.reduce(0) { $0 + $1.amount }
         var lines = entries.prefix(entries.count == 3 ? 3 : 2).map { (name: content.name($0), value: money($0.amount)) }
         let rest = entries.dropFirst(lines.count)
@@ -167,8 +167,8 @@ struct InsightsPage: View {
 
     private func rows(_ content: InsightsContent) -> [InsightsFigures.CategoryRow] {
         switch side {
-        case .spent: return content.figures.spending
-        case .income: return content.figures.earning
+        case .spent: return content.spending
+        case .income: return content.earning
         case .net: return []
         }
     }
@@ -195,7 +195,7 @@ struct InsightsPage: View {
                 VStack(spacing: 0) {
                     header(columns, content)
                     ForEach(rows) { row in
-                        CategoryTableRow(row: row, content: content, columns: columns, largest: largest,
+                        CategoryTableRow(row: row, content: content, columns: columns, largest: largest, sort: sort,
                                          isOpen: opened == row.id, isCurrent: tableFocused && cursor == row.id && opened != row.id) {
                             tableFocused = true
                             cursor = row.id
@@ -273,10 +273,16 @@ struct InsightsContent {
         let emoji: String?
         let hex: String
         let isIncome: Bool
+        /// What shows it alone in the Log.
+        var filter = CategoryFilter.uncategorised
+        var isGroup = false
         var colour: Color { Color(dimeColour: hex) }
     }
 
     let figures: InsightsFigures
+    /// The categories, with each group's added up into one row that opens to them.
+    let spending: [InsightsFigures.CategoryRow]
+    let earning: [InsightsFigures.CategoryRow]
     let transactions: [Transaction]
     let span: Span
     /// Nothing has ever been logged.
@@ -303,7 +309,8 @@ struct InsightsContent {
                 id = known ?? category.objectID.uriRepresentation().absoluteString
                 if known == nil {
                     ids[category.objectID] = id
-                    looks[id] = Look(name: category.wrappedName, emoji: category.wrappedEmoji, hex: category.wrappedColour, isIncome: category.income)
+                    looks[id] = Look(name: category.wrappedName, emoji: category.wrappedEmoji, hex: category.wrappedColour, isIncome: category.income,
+                                      filter: .category(category.objectID))
                 }
             } else {
                 id = "none"
@@ -312,6 +319,14 @@ struct InsightsContent {
             entries.append(InsightsEntry(date: transaction.wrappedDate, amount: model.value(transaction), isIncome: transaction.income,
                                       category: id, index: index))
         }
+        let resolved = CategoryGroups.resolve(in: model.context)
+        let groups = resolved.groups.map { group -> InsightsFigures.Group in
+            let members = resolved.members(of: group)
+            let id = group.objectID.uriRepresentation().absoluteString
+            looks[id] = Look(name: group.wrappedName, emoji: nil, hex: group.wrappedColour(members: members), isIncome: group.income,
+                             filter: .group(group.objectID), isGroup: true)
+            return InsightsFigures.Group(id: id, categories: Set(members.compactMap { ids[$0.objectID] }))
+        }
         self.looks = looks
         titles = { model.title($0) }
         let first = model.firstTransactionDate
@@ -319,6 +334,8 @@ struct InsightsContent {
         figures = InsightsFigures(entries: entries, periods: periods, unit: model.span == .year ? .month : .day,
                                   columnStarts: model.span == .year ? model.yearColumnStarts(model.interval(now: now).start) : nil,
                                   firstEntry: first, now: now, calendar: model.calendar)
+        spending = InsightsFigures.grouped(figures.spending, by: groups, averages: figures.spendingAverages)
+        earning = InsightsFigures.grouped(figures.earning, by: groups, averages: figures.earningAverages)
     }
 
     func look(_ id: String) -> Look {
@@ -400,6 +417,26 @@ extension MacModel {
         request.sortDescriptors = [NSSortDescriptor(key: #keyPath(Transaction.date), ascending: true)]
         request.fetchLimit = 1
         return (try? context.fetch(request))?.first?.date
+    }
+
+    /// Opens the Log on one category's or group's transactions in this period.
+    func showInLog(_ filter: CategoryFilter) {
+        search = ""
+        categoryFilter = filter
+        select(nil)
+        page = .log
+    }
+
+    /// Opens the Log on what one category spent of a budget: the current period, in every account.
+    func showInLog(_ filter: CategoryFilter, budgetType: Int16) {
+        switch budgetType {
+        case 1, 2: span = .week
+        case 4: span = .year
+        default: span = .month
+        }
+        offset = 0
+        accountFilter = nil
+        showInLog(filter)
     }
 
     /// Opens the Log with this transaction selected, clearing filters that would hide it.
@@ -561,6 +598,8 @@ private struct CategoryTableRow: View {
     let content: InsightsContent
     let columns: InsightsColumns
     let largest: Double
+    /// The table's, for a group's categories too.
+    let sort: CategorySort
     let isOpen: Bool
     /// Where the keyboard is.
     let isCurrent: Bool
@@ -576,12 +615,15 @@ private struct CategoryTableRow: View {
             Button(action: onToggle) {
                 columns.row {
                     HStack(spacing: 12) {
-                        if let emoji = look.emoji {
+                        if look.isGroup {
+                            GroupTile(colour: look.hex)
+                        } else if let emoji = look.emoji {
                             EmojiTile(emoji: emoji, colour: look.hex)
                         } else {
                             SymbolTile(symbol: Uncategorised.symbol(income: row.isIncome))
                         }
                         Text(verbatim: look.name).dmText(.body, .medium).lineLimit(1).help(look.name)
+                            .accessibilityLabel(look.isGroup ? Text("\(look.name), group") : Text(verbatim: look.name))
                     }
                 } meter: {
                     Meter(share: largest > 0 ? row.total / largest : 0, colour: look.colour)
@@ -608,12 +650,18 @@ private struct CategoryTableRow: View {
             .onHover { isHovered = $0 }
             .animation(DMMotion.hover, value: isHovered)
             .accessibilityElement(children: .combine)
-            .accessibilityHint(isOpen ? "Closes it" : "Shows its largest transactions")
+            .accessibilityHint(isOpen ? "Closes it" : (look.isGroup ? "Shows its categories" : "Shows its largest transactions"))
 
             if isOpen {
                 VStack(spacing: 0) {
-                    ForEach(row.entries.prefix(3).map(\.index), id: \.self) { index in
-                        EntryLine(transaction: content.transactions[index], columns: columns)
+                    if row.members.isEmpty {
+                        ForEach(row.entries.prefix(3).map(\.index), id: \.self) { index in
+                            EntryLine(transaction: content.transactions[index], columns: columns)
+                        }
+                    } else {
+                        ForEach(sort.apply(to: row.members, name: { content.look($0).name })) { member in
+                            MemberLine(row: member, look: content.look(member.id), columns: columns, largest: largest)
+                        }
                     }
                     if row.entries.isEmpty {
                         Text("Nothing was logged in \(model.periodLabel(model.interval())).").dmText(.body).foregroundStyle(DM.secondary)
@@ -621,10 +669,7 @@ private struct CategoryTableRow: View {
                             .padding(.leading, DM.rowInset + DM.tile + 12)
                     } else {
                         ShowAllLine(count: row.entries.count) {
-                            model.search = ""
-                            model.categoryFilter = look.name
-                            model.select(nil)
-                            model.page = .log
+                            model.showInLog(look.filter)
                         }
                     }
                 }
@@ -644,14 +689,70 @@ private struct CategoryTableRow: View {
         Text(verbatim: text).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).minimumScaleFactor(0.6)
     }
 
-    private var share: String {
-        let percent = row.share * 100
+    private var share: String { row.shareText }
+    private var change: String { row.changeText(currencyCode: model.mainCurrency) }
+}
+
+private extension InsightsFigures.CategoryRow {
+    var shareText: String {
+        let percent = share * 100
         return percent > 0 && percent < 1 ? "<1%" : (percent / 100).formatted(.percent.precision(.fractionLength(0)))
     }
 
-    private var change: String {
-        guard let change = row.change, abs(change) >= 0.5 else { return "—" }
-        return MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed, showCents: false)
+    func changeText(currencyCode: String) -> String {
+        guard let change, abs(change) >= 0.5 else { return "—" }
+        return MoneyText.string(change, currencyCode: currencyCode, sign: .signed, showCents: false)
+    }
+}
+
+/// One category inside an open group, in the same columns as the group. Clicking shows its transactions in the Log.
+private struct MemberLine: View {
+    let row: InsightsFigures.CategoryRow
+    let look: InsightsContent.Look
+    let columns: InsightsColumns
+    let largest: Double
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovered = false
+    @DMMetric private var height: CGFloat = 32
+
+    var body: some View {
+        Button { model.showInLog(look.filter) } label: {
+            columns.row {
+                HStack(spacing: 8) {
+                    EmojiTile(emoji: look.emoji ?? "", colour: look.hex, size: 20)
+                    Text(verbatim: look.name).dmText(.body).lineLimit(1).help(look.name)
+                }
+                // Under the group's name.
+                .padding(.leading, DM.tile + 12)
+            } meter: {
+                Meter(share: largest > 0 ? row.total / largest : 0, colour: look.colour)
+            } amount: {
+                MoneyText(amount: row.total, currencyCode: model.mainCurrency, style: .body).minimumScaleFactor(0.6)
+            } share: {
+                secondary(row.shareText)
+            } change: {
+                secondary(row.changeText(currencyCode: model.mainCurrency))
+            } average: {
+                secondary(row.average.map { MoneyText.string($0, currencyCode: model.mainCurrency, showCents: false) } ?? "—")
+            } count: {
+                secondary(row.entries.count.formatted())
+            }
+            .padding(.horizontal, DM.rowInset - 4)
+            .frame(height: height)
+            .background(isHovered ? DM.hoverOnCard : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .help("Show in Log")
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Show in Log")
+    }
+
+    private func secondary(_ text: String) -> some View {
+        Text(verbatim: text).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).minimumScaleFactor(0.6)
     }
 }
 

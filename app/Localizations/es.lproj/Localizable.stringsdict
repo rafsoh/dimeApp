@@ -354,5 +354,21 @@
 			<string>%lld transferencias no tienen su otra parte y se importarán como gastos o ingresos.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 categoría</string>
+			<key>other</key>
+			<string>%lld categorías</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

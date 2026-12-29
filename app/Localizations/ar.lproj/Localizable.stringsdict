@@ -506,5 +506,29 @@
 			<string>%lld تحويل ليس لها طرف مقابل وستُستورد كمصروفات أو دخل.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا فئات</string>
+			<key>one</key>
+			<string>فئة واحدة</string>
+			<key>two</key>
+			<string>فئتان</string>
+			<key>few</key>
+			<string>%lld فئات</string>
+			<key>many</key>
+			<string>%lld فئة</string>
+			<key>other</key>
+			<string>%lld فئة</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

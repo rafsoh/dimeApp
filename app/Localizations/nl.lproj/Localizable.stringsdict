@@ -355,5 +355,21 @@
 			<string>%lld overboekingen hebben geen bijbehorende tegenboeking en worden geïmporteerd als uitgaven of inkomsten.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 categorie</string>
+			<key>other</key>
+			<string>%lld categorieën</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

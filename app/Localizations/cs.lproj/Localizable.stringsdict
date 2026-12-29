@@ -438,5 +438,25 @@
 			<string>%lld převodů nemá odpovídající druhou část a budou importovány jako výdaje nebo příjmy.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 kategorie</string>
+			<key>few</key>
+			<string>%lld kategorie</string>
+			<key>many</key>
+			<string>%lld kategorie</string>
+			<key>other</key>
+			<string>%lld kategorií</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

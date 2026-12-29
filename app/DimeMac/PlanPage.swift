@@ -97,7 +97,8 @@ struct PlanPage: View {
     private func showNewMenu(from anchor: NSView) {
         var entries: [MenuEntry] = []
         if data.overallBudget == nil { entries.append(MenuEntry(title: String(localized: "Overall Budget")) { budgetSheet = .new(.overall) }) }
-        entries.append(MenuEntry(title: String(localized: "Category Budget")) { budgetSheet = .new() })
+        let hasGroups = CategoryGroups.resolve(in: model.context, income: false).hasGroups
+        entries.append(MenuEntry(title: hasGroups ? String(localized: "Category or Group Budget") : String(localized: "Category Budget")) { budgetSheet = .new() })
         entries.append(.separator)
         entries.append(MenuEntry(title: String(localized: "Goal")) { newGoal = NewGoalRequest(isDebt: false) })
         entries.append(MenuEntry(title: String(localized: "Debt")) { newGoal = NewGoalRequest(isDebt: true) })
@@ -107,6 +108,9 @@ struct PlanPage: View {
     private var deleteTitle: String {
         if let budget = budgetToDelete as? Budget, !budget.isDeleted {
             return String(localized: "Delete the ‘\(budget.wrappedName)’ budget?")
+        }
+        if let budget = budgetToDelete as? GroupBudget, !budget.isDeleted {
+            return String(localized: "Delete the ‘\(budget.group?.wrappedName ?? "")’ budget?")
         }
         return String(localized: "Delete your overall budget?")
     }
@@ -239,7 +243,7 @@ struct PlanPage: View {
 struct PlanBudget: Identifiable {
     let object: any RolloverBudget
     let name: String
-    /// Nil for the overall budget.
+    /// Nil for the overall budget and a group's.
     let emoji: String?
     let hex: String
     let type: Int16
@@ -250,12 +254,24 @@ struct PlanBudget: Identifiable {
     let pace: Double
     /// Counting today.
     let daysLeft: Int
+    /// For a group's budget, what each of its categories spent, largest first.
+    var parts: [Part] = []
+
+    struct Part: Identifiable {
+        let id: NSManagedObjectID
+        let name: String
+        let emoji: String
+        let hex: String
+        let spent: Double
+    }
+
+    var isGroup: Bool { object is GroupBudget }
 
     var id: NSManagedObjectID { object.objectID }
     var left: Double { total - spent }
     var isOver: Bool { left < -0.004 }
     var share: Double { total > 0 ? spent / total : (spent > 0 ? 1 : 0) }
-    var colour: Color { emoji == nil ? DM.ink : Color(dimeColour: hex) }
+    var colour: Color { emoji == nil && !isGroup ? DM.ink : Color(dimeColour: hex) }
     var perDay: Double? { isOver || type == 1 ? nil : left / Double(daysLeft) }
 
     /// Beside the name, for the ones that don't follow the month.
@@ -351,9 +367,20 @@ struct PlanContent {
             title = Date.now.formatted(.dateTime.month(.wide).year())
         }
 
-        budgets = data.getAllBudgets().filter { $0.category != nil }.map { budget in
+        let categoryBudgets = data.getAllBudgets().filter { $0.category != nil }.map { budget in
             make(budget, end: budget.endDate, figures: model.figures(for: budget), name: budget.wrappedName, emoji: budget.wrappedEmoji, hex: budget.wrappedColour)
         }
+        let groupBudgets = data.visibleGroupBudgets().map { entry -> PlanBudget in
+            let result = model.figures(for: entry.budget, members: entry.members)
+            var budget = make(entry.budget, end: entry.budget.endDate, figures: result.figures, name: entry.group.wrappedName, emoji: nil,
+                              hex: entry.group.wrappedColour(members: entry.members))
+            budget.parts = result.split.map { part in
+                PlanBudget.Part(id: part.category.objectID, name: part.category.wrappedName, emoji: part.category.wrappedEmoji,
+                                hex: part.category.wrappedColour, spent: part.spent)
+            }
+            return budget
+        }
+        budgets = groupBudgets + categoryBudgets
 
         let converter = model.converter
         let currency = model.mainCurrency
@@ -429,6 +456,9 @@ struct BudgetHistory {
         ]
         if let category = (budget.object as? Budget)?.category {
             predicates.append(NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category))
+        } else if let budget = budget.object as? GroupBudget {
+            // Its categories now: groups don't keep which ones they held before.
+            predicates.append(CategoryGroups.transactionPredicate(members: budget.group?.members(in: model.context) ?? []))
         }
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
@@ -594,8 +624,16 @@ private struct BudgetTableRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
             .accessibilityHint(isOpen ? "Closes it" : "Shows its history and settings")
+            // The pace tooltip hangs over the categories below too.
+            .zIndex(1)
 
             if isOpen {
+                if !budget.parts.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(budget.parts) { part in BudgetPartLine(part: part, total: budget.total, budgetType: (budget.object as? GroupBudget)?.type ?? 3, columns: columns) }
+                    }
+                    .transition(.opacity)
+                }
                 BudgetOpenDetail(budget: budget, isNarrow: !columns.showsMeter, onEdit: onEdit, onDelete: onDelete)
                     .clickProbe("planOpen")
                     .padding(.leading, DM.rowInset + DM.tile + 12)
@@ -616,7 +654,7 @@ private struct BudgetTableRow: View {
 
     private var nameCell: some View {
         HStack(spacing: 12) {
-            EmojiTile(emoji: budget.emoji ?? "", colour: budget.hex)
+            if budget.isGroup { GroupTile(colour: budget.hex) } else { EmojiTile(emoji: budget.emoji ?? "", colour: budget.hex) }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: budget.name).dmText(.body, .medium).layoutPriority(1).help(budget.name)
                 if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
@@ -645,7 +683,50 @@ private struct BudgetTableRow: View {
         let total = MoneyText.string(budget.total, currencyCode: currency)
         let left = MoneyText.string(abs(budget.left), currencyCode: currency)
         let rest = budget.isOver ? String(localized: "\(left) over") : String(localized: "\(left) left")
-        return "\(budget.name), " + String(localized: "\(spent) of \(total)") + ", \(rest), " + PaceMeter.verdict(budget, currencyCode: currency)
+        let name = budget.isGroup ? String(localized: "\(budget.name), group") : budget.name
+        return "\(name), " + String(localized: "\(spent) of \(total)") + ", \(rest), " + PaceMeter.verdict(budget, currencyCode: currency)
+    }
+}
+
+/// What one category spent of its group's budget, in the budget's own columns. Clicking shows it in the Log.
+private struct BudgetPartLine: View {
+    let part: PlanBudget.Part
+    /// The group's budget: the bar is this category's share of it.
+    let total: Double
+    let budgetType: Int16
+    let columns: PlanColumns
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovered = false
+    @DMMetric private var height: CGFloat = 32
+
+    var body: some View {
+        Button { model.showInLog(.category(part.id), budgetType: budgetType) } label: {
+            columns.row(name: nameCell, meter: Meter(share: total > 0 ? part.spent / total : 0, colour: Color(dimeColour: part.hex)),
+                        amount: MoneyText(amount: part.spent, currencyCode: model.mainCurrency, style: .body),
+                        limit: Color.clear.frame(height: 1), rest: Color.clear.frame(height: 1), perDay: Color.clear.frame(height: 1))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, DM.rowInset - 4)
+                .frame(height: height)
+                .background(isHovered ? DM.hoverOnCard : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .padding(.horizontal, 4)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .help("Show in Log")
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Show in Log")
+    }
+
+    private var nameCell: some View {
+        HStack(spacing: 8) {
+            EmojiTile(emoji: part.emoji, colour: part.hex, size: 20)
+            Text(verbatim: part.name).dmText(.body).help(part.name)
+        }
+        // Under the group's name.
+        .padding(.leading, DM.tile + 12)
     }
 }
 

@@ -5,6 +5,7 @@
 //  Created by Rafael Soh on 14/8/22.
 //
 
+import CoreData
 import Foundation
 import SwiftUI
 import WidgetKit
@@ -110,23 +111,7 @@ struct InsightsProvider: IntentTimelineProvider {
 
             let numberOfDaysPast = Calendar.current.dateComponents([.day], from: itemRequest.date, to: Date.now)
 
-            var holdingCat = [HoldingCategory]()
-
-            for category in categories {
-                let holding = transactions.filter {
-                    $0.category == category
-                }
-
-                let total = holding.reduce(0.0) { $0 + converter.amountInBreakdown(of: $1.money) }
-
-                if total == 0 {
-                    continue
-                }
-
-                let newCategory = HoldingCategory(colour: category.wrappedColour, emoji: category.wrappedEmoji, name: category.wrappedName, percent: total / totalForWeek)
-
-                holdingCat.append(newCategory)
-            }
+            var holdingCat = holdingCategories(categories, transactions: transactions, total: totalForWeek, converter: converter, income: income)
 
             let uncategorisedTotal = transactions.filter { $0.category == nil }.reduce(0.0) { $0 + converter.amountInBreakdown(of: $1.money) }
 
@@ -183,23 +168,7 @@ struct InsightsProvider: IntentTimelineProvider {
 
             let numDays = Calendar.current.dateComponents([.day], from: itemRequest.date, to: Date.now)
 
-            var holdingCat = [HoldingCategory]()
-
-            for category in categories {
-                let holding = transactions.filter {
-                    $0.category == category
-                }
-
-                let total = holding.reduce(0.0) { $0 + converter.amountInBreakdown(of: $1.money) }
-
-                if total == 0 {
-                    continue
-                }
-
-                let newCategory = HoldingCategory(colour: category.wrappedColour, emoji: category.wrappedEmoji, name: category.wrappedName, percent: total / totalForMonth)
-
-                holdingCat.append(newCategory)
-            }
+            var holdingCat = holdingCategories(categories, transactions: transactions, total: totalForMonth, converter: converter, income: income)
 
             let uncategorisedTotal = transactions.filter { $0.category == nil }.reduce(0.0) { $0 + converter.amountInBreakdown(of: $1.money) }
 
@@ -258,23 +227,7 @@ struct InsightsProvider: IntentTimelineProvider {
 
             let months = (yearMonthBarIndex(of: Date.now, in: starts) ?? 11) + 1
 
-            var holdingCat = [HoldingCategory]()
-
-            for category in categories {
-                let holding = transactions.filter {
-                    $0.category == category
-                }
-
-                let total = holding.reduce(0.0) { $0 + converter.amountInBreakdown(of: $1.money) }
-
-                if total == 0 {
-                    continue
-                }
-
-                let newCategory = HoldingCategory(colour: category.wrappedColour, emoji: category.wrappedEmoji, name: category.wrappedName, percent: total / totalForYear)
-
-                holdingCat.append(newCategory)
-            }
+            var holdingCat = holdingCategories(categories, transactions: transactions, total: totalForYear, converter: converter, income: income)
 
             let uncategorisedTotal = transactions.filter { $0.category == nil }.reduce(0.0) { $0 + converter.amountInBreakdown(of: $1.money) }
 
@@ -382,6 +335,33 @@ struct HoldingCategory: Hashable {
     let name: String
     let percent: Double
     var uncategorised = false
+    /// A group's categories added up, shown with a folder.
+    var group = false
+}
+
+/// Each category's share of `total`, with a group's categories added up under the group, as Insights shows them.
+func holdingCategories(_ categories: [Category], transactions: [Transaction], total: Double, converter: CurrencyConverter, income: Bool) -> [HoldingCategory] {
+    var spent: [NSManagedObjectID: Double] = [:]
+    for transaction in transactions {
+        guard let category = transaction.category else { continue }
+        spent[category.objectID, default: 0] += converter.amountInBreakdown(of: transaction.money)
+    }
+
+    let resolved = categories.first?.managedObjectContext.map { CategoryGroups.resolve(in: $0, income: income) } ?? .empty
+    var holding: [HoldingCategory] = []
+    for row in resolved.hasGroups ? resolved.rows : categories.map(CategoryGroups.Resolved.Row.category) {
+        switch row {
+        case let .category(category):
+            let amount = spent[category.objectID] ?? 0
+            guard amount != 0 else { continue }
+            holding.append(HoldingCategory(colour: category.wrappedColour, emoji: category.wrappedEmoji, name: category.wrappedName, percent: amount / total))
+        case let .group(group, members):
+            let amount = members.reduce(0) { $0 + (spent[$1.objectID] ?? 0) }
+            guard amount != 0 else { continue }
+            holding.append(HoldingCategory(colour: group.wrappedColour(members: members), emoji: "", name: group.wrappedName, percent: amount / total, group: true))
+        }
+    }
+    return holding
 }
 
 struct WidgetChartBucket: Identifiable {
@@ -540,7 +520,7 @@ struct InsightsWidgetCategories: View {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(top, id: \.self) { category in
                         HStack(spacing: 6) {
-                            WidgetEmojiTile(emoji: category.emoji, colour: colour(for: category), size: 20, symbol: category.uncategorised ? Uncategorised.symbol(income: income) : nil)
+                            WidgetEmojiTile(emoji: category.emoji, colour: colour(for: category), size: 20, symbol: category.uncategorised ? Uncategorised.symbol(income: income) : category.group ? "folder.fill" : nil)
 
                             Text(category.name)
                                 .font(.app(.footnote, weight: .medium))

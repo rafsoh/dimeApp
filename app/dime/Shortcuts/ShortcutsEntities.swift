@@ -291,7 +291,7 @@ struct BudgetEntity: AppEntity, Identifiable {
     var emoji: String
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(emoji) \(name)")
+        emoji.isEmpty ? DisplayRepresentation(title: "\(name)") : DisplayRepresentation(title: "\(emoji) \(name)")
     }
 
     init(id: UUID, name: String, emoji: String) {
@@ -585,9 +585,15 @@ extension DataController {
                 request.predicate = NSPredicate(format: "id IN %@", ids)
             }
 
-            return context.fetchReportingFailure(request).compactMap { budget in
+            let budgets = context.fetchReportingFailure(request).compactMap { budget in
                 budget.id.map { ShortcutRecord(id: $0, name: budget.wrappedName, emoji: budget.wrappedEmoji) }
             }
+            // A group's budget goes by the group's name, with no emoji.
+            let groupBudgets = self.visibleGroupBudgets(in: context).compactMap { entry -> ShortcutRecord? in
+                guard let id = entry.budget.id, ids?.contains(id) ?? true else { return nil }
+                return ShortcutRecord(id: id, name: entry.group.wrappedName, emoji: "")
+            }
+            return budgets + groupBudgets
         }
     }
 

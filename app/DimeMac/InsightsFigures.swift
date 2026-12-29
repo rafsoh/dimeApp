@@ -57,8 +57,47 @@ struct InsightsFigures {
         let entries: [InsightsEntry]
         /// The category's amount in each column of the chart.
         let columns: [Double]
+        /// For a group, its categories' own rows, largest first. Empty for a category.
+        var members: [CategoryRow] = []
 
         var change: Double? { previous.map { total - $0 } }
+
+        /// Whether an entry with this category is part of the row.
+        func includes(_ category: String) -> Bool {
+            members.isEmpty ? id == category : members.contains { $0.id == category }
+        }
+    }
+
+    /// A category group: which rows to add up into one.
+    struct Group {
+        let id: String
+        let categories: Set<String>
+    }
+
+    /// The rows with each group's categories added up into one row, largest first. The totals stay the same: every
+    /// category is in at most one group. A group with nothing in this period or the one before has no row.
+    /// `averages` is this side's: a category with no row yet this period still counts towards its group's average.
+    static func grouped(_ rows: [CategoryRow], by groups: [Group], averages: [String: Double]?) -> [CategoryRow] {
+        guard !groups.isEmpty else { return rows }
+        func sum(_ values: [Double?]) -> Double? {
+            let known = values.compactMap { $0 }
+            return known.isEmpty ? nil : known.reduce(0, +)
+        }
+        var rest = rows
+        var result: [CategoryRow] = []
+        for group in groups {
+            let members = rest.filter { group.categories.contains($0.id) }
+            guard let first = members.first else { continue }
+            rest.removeAll { group.categories.contains($0.id) }
+            result.append(CategoryRow(
+                id: group.id, isIncome: first.isIncome, total: members.reduce(0) { $0 + $1.total }, share: members.reduce(0) { $0 + $1.share },
+                previous: sum(members.map(\.previous)), average: averages.map { known in group.categories.reduce(0) { $0 + (known[$1] ?? 0) } },
+                entries: members.flatMap(\.entries).sorted { $0.amount > $1.amount },
+                columns: first.columns.indices.map { column in members.reduce(0) { $0 + $1.columns[column] } },
+                members: members
+            ))
+        }
+        return (rest + result).sorted { $0.total == $1.total ? $0.id < $1.id : $0.total > $1.total }
     }
 
     struct PeriodTotal: Identifiable {
@@ -84,6 +123,9 @@ struct InsightsFigures {
     let elapsedColumns: Int
     let spending: [CategoryRow]
     let earning: [CategoryRow]
+    /// Every category's average over the periods before, with a row or not. Nil without a period to average.
+    let spendingAverages: [String: Double]?
+    let earningAverages: [String: Double]?
     /// Newest first, this period included, back to the first with anything in it.
     let history: [PeriodTotal]
 
@@ -165,6 +207,11 @@ struct InsightsFigures {
         }
 
         let averaged = used.flatMap { within($0) }
+        func averages(income: Bool) -> [String: Double]? {
+            used.isEmpty ? nil : averaged.reduce(into: [:]) { if $1.isIncome == income { $0[$1.category, default: 0] += $1.amount / Double(used.count) } }
+        }
+        spendingAverages = averages(income: false)
+        earningAverages = averages(income: true)
         func rows(income: Bool, of whole: Double) -> [CategoryRow] {
             func totals(_ entries: [InsightsEntry]) -> [String: Double] {
                 entries.reduce(into: [:]) { if $1.isIncome == income { $0[$1.category, default: 0] += $1.amount } }

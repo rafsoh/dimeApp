@@ -324,8 +324,20 @@ extension DataController {
         func categories(income: Bool) throws -> [WatchSummary.Category] {
             let request = fetchRequestForCategories(income: income)
             request.shouldRefreshRefetchedObjects = true
-            return try context.fetch(request).compactMap { item in
-                item.id.map { WatchSummary.Category(id: $0, name: item.wrappedName, emoji: item.wrappedEmoji) }
+            let fetched = try context.fetch(request)
+            // Ungrouped categories first, then each group's, as the phone's picker lists them.
+            let resolved = CategoryGroups.resolve(groups: try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")), categories: fetched, memberships: CategoryGroups.memberships(in: context), income: income)
+            var ordered: [(Category, CategoryGroup?)] = resolved.rows.compactMap { row in
+                if case let .category(category) = row { return (category, nil) }
+                return nil
+            }
+            for row in resolved.rows {
+                if case let .group(group, members) = row {
+                    ordered += members.map { ($0, group) }
+                }
+            }
+            return ordered.compactMap { item, group in
+                item.id.map { WatchSummary.Category(id: $0, name: item.wrappedName, emoji: item.wrappedEmoji, group: group?.wrappedName, groupID: group?.id) }
             }
         }
         // The category of the latest expense or income, to start the next one with.
