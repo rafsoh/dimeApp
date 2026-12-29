@@ -383,10 +383,13 @@ struct MacOnboardingView: View {
 }
 
 /// A step's frame: its name centred at the top, its content in a column, and its buttons along the bottom.
-private struct StepFrame<Content: View, Leading: View, Trailing: View>: View {
+private struct StepFrame<Content: View, Leading: View, Center: View, Trailing: View>: View {
     var title = ""
     @ViewBuilder var content: Content
     @ViewBuilder var leading: Leading
+    /// A secondary action, such as New Account, centred on the window rather than in the space between the
+    /// leading and trailing buttons, which differ in width.
+    @ViewBuilder var center: Center
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -402,10 +405,18 @@ private struct StepFrame<Content: View, Leading: View, Trailing: View>: View {
                 Spacer()
                 trailing
             }
+            .overlay { center }
             .padding(.horizontal, 28)
             .padding(.bottom, 20)
             .frame(height: 68)
         }
+    }
+}
+
+extension StepFrame where Center == EmptyView {
+    init(title: String = "", @ViewBuilder content: () -> Content, @ViewBuilder leading: () -> Leading,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.init(title: title, content: content, leading: leading, center: { EmptyView() }, trailing: trailing)
     }
 }
 
@@ -632,6 +643,7 @@ private struct AccountsStep: View {
             }
         } leading: {
             Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+        } center: {
             LinkButton(title: "New Account", icon: "plus") {
                 let account = MacOnboardingAccount(name: "", symbol: "wallet.bifold")
                 added.append(account)
@@ -725,6 +737,7 @@ private struct CategoriesStep: View {
             }
         } leading: {
             Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+        } center: {
             LinkButton(title: "New Category", icon: "plus") { showsNew = true }
         } trailing: {
             Button("Continue") { onboarding.step = .reminders }

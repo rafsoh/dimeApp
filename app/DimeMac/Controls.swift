@@ -25,6 +25,8 @@ struct PrimaryButtonStyle: ButtonStyle {
 /// A white bordered button: Import, Duplicate, Cancel.
 struct SecondaryButtonStyle: ButtonStyle {
     var destructive = false
+    /// The same 28 pt as the black button, so a Cancel and its default action line up wherever they sit together.
+    var height: CGFloat = 28
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -32,7 +34,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .font(.system(size: 13))
             .foregroundStyle(destructive ? DM.over : DM.ink)
             .padding(.horizontal, 10)
-            .frame(height: 26)
+            .frame(height: height)
             .background(configuration.isPressed ? DM.selection : DM.control, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(DM.controlBorder, lineWidth: 1))
             .opacity(isEnabled ? 1 : 0.4)
