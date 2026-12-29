@@ -257,16 +257,16 @@ private struct LogTable: View {
                 }
                 .onKeyPress(.return) {
                     guard let transaction = model.selectedTransaction, !transaction.isTransfer else { return .ignored }
-                    model.editor = EditorRequest(editing: transaction.objectID)
+                    afterKeyPress { model.editor = EditorRequest(editing: transaction.objectID) }
                     return .handled
                 }
                 .onKeyPress(.space) {
-                    withAnimation(.easeOut(duration: 0.15)) { model.showsInspector.toggle() }
+                    afterKeyPress { withAnimation(.easeOut(duration: 0.15)) { model.showsInspector.toggle() } }
                     return .handled
                 }
                 .onKeyPress(.escape) {
                     guard !model.selection.isEmpty else { return .ignored }
-                    model.select(nil)
+                    afterKeyPress { model.select(nil) }
                     return .handled
                 }
                 .onDeleteCommand(perform: deleteSelection)
@@ -319,10 +319,20 @@ private struct LogTable: View {
         case .pageDown: move = .pageDown(screen)
         default: return .ignored
         }
-        // Keeps the row it lands on in view, scrolling no more than it takes.
-        guard let id = model.logSelection.move(move, in: order, extend: press.modifiers.contains(.shift)) else { return .ignored }
-        scroller.scrollTo(LogItem.ID.row(id))
+        var selection = model.logSelection
+        guard let id = selection.move(move, in: order, extend: press.modifiers.contains(.shift)) else { return .ignored }
+        afterKeyPress {
+            model.logSelection = selection
+            // Keeps the row it lands on in view, scrolling no more than it takes.
+            scroller.scrollTo(LogItem.ID.row(id))
+        }
         return .handled
+    }
+
+    /// SwiftUI calls key handlers while it updates views, where changing the model is a runtime warning (and can be
+    /// lost), so the change waits for the next turn of the run loop; the key is still reported handled right away.
+    private func afterKeyPress(_ change: @escaping () -> Void) {
+        DispatchQueue.main.async(execute: change)
     }
 
     /// Deletes the selected rows, then selects the row that followed them, so Delete can be pressed again.
