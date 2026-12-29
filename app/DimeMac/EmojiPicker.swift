@@ -135,6 +135,10 @@ struct EmojiPicker: View {
 
     private static let columns = 9
     private static let cell: CGFloat = 32
+    /// Scroll bars that are always shown take room of their own, which would cut off the last column.
+    private static var scrollBar: CGFloat {
+        NSScroller.preferredScrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+    }
 
     private struct Section: Identifiable {
         let group: EmojiGroup
@@ -243,7 +247,7 @@ struct EmojiPicker: View {
                 return .handled
             }
         }
-        .frame(width: CGFloat(Self.columns) * Self.cell + 20, height: 360)
+        .frame(width: CGFloat(Self.columns) * Self.cell + 20 + Self.scrollBar, height: 360)
         .background(DMFloating.surface)
         .onAppear { DispatchQueue.main.async { searchFocused = true } }
         .onChange(of: query) { highlighted = nil }

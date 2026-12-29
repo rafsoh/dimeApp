@@ -279,7 +279,7 @@ struct PageBar<Leading: View, Trailing: View>: View {
             trailing
         }
         .padding(.leading, model.sidebarVisible ? DM.pageMargin : lights + DM.controlHeight + 8)
-        .padding(.trailing, 16)
+        .padding(.trailing, DM.pageMargin)
         .frame(height: DM.topBar)
         .overlay(alignment: .leading) { ShowSidebarButton().padding(.leading, lights) }
         .accessibilityElement(children: .contain)
@@ -439,7 +439,7 @@ struct FilterMenu: View {
             let categories = data.getAllCategories(income: false) + data.getAllCategories(income: true)
             for category in categories {
                 let name = category.wrappedName
-                entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(name)", isOn: model.categoryFilter == name) { model.categoryFilter = name })
+                entries.append(MenuEntry(title: name, emoji: category.wrappedEmoji, isOn: model.categoryFilter == name) { model.categoryFilter = name })
             }
             if model.accountFilter != nil || model.categoryFilter != nil {
                 entries.append(.separator)

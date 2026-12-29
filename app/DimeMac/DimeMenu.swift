@@ -13,6 +13,8 @@ import SwiftUI
 /// One line of a menu opened with `popUpMenu`.
 struct MenuEntry {
     var title: String
+    /// Drawn before the title in a slot of its own, so names line up however wide the emoji is.
+    var emoji: String?
     var isOn = false
     var kind: Kind = .item
     var action: () -> Void = {}
@@ -55,6 +57,8 @@ struct MenuField<Value: Hashable>: View {
     @Binding var selection: Value
     /// A heading to put above the option with each of these values, such as a category group's name.
     var headers: [Value: String] = [:]
+    /// Emoji to draw before the options with these values, in the menu and in the field.
+    var emojis: [Value: String] = [:]
     @State private var anchor: NSView?
 
     private var title: String { options.first { $0.0 == selection }?.1 ?? "" }
@@ -64,6 +68,7 @@ struct MenuField<Value: Hashable>: View {
             if let anchor { open(from: anchor) }
         } label: {
             FieldBox {
+                if let emoji = emojis[selection] { EmojiGlyph(emoji: emoji) }
                 Text(title).lineLimit(1).foregroundStyle(DM.ink)
                 Spacer(minLength: 4)
                 DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
@@ -78,7 +83,7 @@ struct MenuField<Value: Hashable>: View {
 
     private func open(from view: NSView) {
         popUpMenu(options.flatMap { option -> [MenuEntry] in
-            let item = MenuEntry(title: option.1, isOn: option.0 == selection) { selection = option.0 }
+            let item = MenuEntry(title: option.1, emoji: emojis[option.0], isOn: option.0 == selection) { selection = option.0 }
             return headers[option.0].map { [.header($0), item] } ?? [item]
         }, below: view)
     }
@@ -162,7 +167,9 @@ private final class MenuController {
     }
 
     private func width(atLeast minimum: CGFloat) -> CGFloat {
-        let widest = state.entries.map { ($0.title as NSString).size(withAttributes: [.font: DMFloating.font]).width }.max() ?? 0
+        let widest = state.entries.map {
+            ($0.title as NSString).size(withAttributes: [.font: DMFloating.font]).width + ($0.emoji == nil ? 0 : 16 + 8)
+        }.max() ?? 0
         return max(minimum, min(DMFloating.maximumWidth, ceil(widest) + 2 * DMFloating.textInset + 8 + 12))
     }
 
@@ -321,6 +328,7 @@ private struct MenuList: View {
             Button { onChoose(index) } label: {
                 HStack(spacing: 8) {
                     // Starts where the field's own text does, and the checkmark has a slot of its own after it.
+                    if let emoji = entry.emoji { EmojiGlyph(emoji: emoji) }
                     Text(entry.title).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
                     Spacer(minLength: 0)
                     DimeIcon("checkmark", size: 12).foregroundStyle(DM.ink).opacity(entry.isOn ? 1 : 0).frame(width: 12)
