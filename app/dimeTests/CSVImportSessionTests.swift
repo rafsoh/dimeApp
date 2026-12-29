@@ -127,6 +127,19 @@ final class CSVImportSessionTests: XCTestCase {
         XCTAssertEqual(try session(text).rowsToImport.count, 0)
     }
 
+    func testAFileWithoutACurrencyIsFoundAfterItsAccountIsDeleted() throws {
+        let account = data.addAccount(named: "Session yen")
+        account.currencyCode = "JPY"
+        try context.save()
+        let text = """
+        Date,Note,Amount,Type,Account
+        2025-03-01,Session ramen,900,Expense,Session yen
+        """
+        XCTAssertEqual(try session(text).run(in: data, colours: ["#279AF4"]), 1)
+        data.deleteAccount(account, fate: .move(to: .main))
+        XCTAssertEqual(try session(text).possibleDuplicateRows, [0])
+    }
+
     // It may be a second purchase, or the first one moved, so it's shown apart with a switch of its own.
     func testTheSamePurchaseFromAnotherAccountIsAPossibleDuplicate() throws {
         _ = data.addAccount(named: "Session other card")

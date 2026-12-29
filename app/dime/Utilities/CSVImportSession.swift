@@ -259,7 +259,8 @@ struct CSVImportSession {
             existing[key, default: [:]][transaction.accountChoice.key, default: 0] += 1
         }
 
-        let everyCurrency = Set(accounts.map { $0.currency(mainCurrency: mainCurrency) }).union([mainCurrency.uppercased()]).sorted()
+        // Of the entries, not the accounts: the one a row was saved in may be gone since.
+        let everyCurrency = Set(existing.keys.map(\.currency)).sorted()
 
         /// Something in Dime the row could be: in the account it goes into, or else in any.
         func match(_ row: ImportedRow, kind: DuplicateKey.Kind, inAnyAccount: Bool, currency sent: String? = nil) -> (key: DuplicateKey, account: String)? {
