@@ -210,4 +210,17 @@ class InsightsScreenshotTest {
     @Test
     @Config(qualifiers = SMALL_TABLET)
     fun smallTablet() = screenshot("insights-small-tablet", everything, accounts = Samples.savingsAccounts, tabBar = false)
+
+    /** The largest text most people set, with a month of five weeks. */
+    @Test
+    @Config(qualifiers = TALL_PHONE)
+    fun pageHuge() = screenshot("insights-page-huge", everything, InsightsTimeFrame.Month, accounts = Samples.savingsAccounts, account = Samples.main, offset = -1, fontScale = 1.6f)
+
+    @Test
+    @Config(qualifiers = TALL_PHONE)
+    fun pageHugeGoal() = screenshot("insights-page-huge-goal", everything, InsightsTimeFrame.Month, accounts = Samples.savingsAccounts, account = Samples.trip, fontScale = 1.6f)
+
+    @Test
+    @Config(qualifiers = "w852dp-h393dp-land-xhdpi")
+    fun sideways() = screenshot("insights-sideways", everything, accounts = Samples.savingsAccounts)
 }

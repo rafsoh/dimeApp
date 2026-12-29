@@ -248,20 +248,29 @@ private fun Columns(count: Int, spacing: Dp, modifier: Modifier = Modifier, colu
     }
 }
 
-/** The name under each bar, which may run wider than it. The current one's stands out. */
+/** The name under each bar, which may run wider than it. The current one's stands out. Side by side, they shrink to stay apart. */
 @Composable
 private fun ChartLabels(buckets: List<InsightsBucket>, spacing: Dp) {
     val colors = Dime.colors
-    Columns(buckets.size, spacing, Modifier.clearAndSetSemantics {}) { index ->
-        val bucket = buckets[index]
-        Text(
-            bucket.label,
-            style = appFont(13, if (bucket.isCurrent) FontWeight.SemiBold else FontWeight.Medium),
-            color = if (bucket.isCurrent) colors.primaryText else colors.subtitleText,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.wrapContentWidth(unbounded = true),
-        )
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+        val count = buckets.size.coerceAtLeast(1)
+        val slot = (maxWidth - spacing * (count - 1)) / count + spacing - 4.dp
+        val touching = buckets.zipWithNext().any { (one, next) -> one.label.isNotEmpty() && next.label.isNotEmpty() }
+        val widest = with(density) { buckets.maxOfOrNull { measurer.measure(it.label, appFont(13, FontWeight.SemiBold), maxLines = 1).size.width }?.toDp() } ?: 0.dp
+        val size = 13.sp * if (touching && widest > slot) (slot / widest).coerceIn(0.5f, 1f) else 1f
+        Columns(count, spacing) { index ->
+            val bucket = buckets.getOrNull(index) ?: return@Columns
+            Text(
+                bucket.label,
+                style = appFont(size, if (bucket.isCurrent) FontWeight.SemiBold else FontWeight.Medium),
+                color = if (bucket.isCurrent) colors.primaryText else colors.subtitleText,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.wrapContentWidth(unbounded = true),
+            )
+        }
     }
 }
 
