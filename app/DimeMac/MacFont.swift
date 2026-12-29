@@ -56,13 +56,13 @@ private struct DMFontModifier: ViewModifier {
     }
 }
 
-/// For text with no size of its own, such as a system alert's or a text field's.
+/// For text with no size of its own, such as a system alert's or a text field's. A bundled font must have no design here:
+/// any design, even the default one, replaces it with San Francisco.
 private struct DMFontDesignModifier: ViewModifier {
     @AppStorage(AppFont.storageKey, store: dimeDefaults) private var stored = 0
 
     func body(content: Content) -> some View {
-        let isRounded = (AppFont(rawValue: stored) ?? .sfProRounded).usesRoundedSystemFont
-        content.fontDesign(isRounded ? .rounded : .default)
+        content.fontDesign((AppFont(rawValue: stored) ?? .sfProRounded).systemDesign)
     }
 }
 
