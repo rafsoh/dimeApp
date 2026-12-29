@@ -46,7 +46,11 @@ struct SettingsView: View {
                             Text(tabs[index].0).font(.system(size: 11, weight: isOn ? .semibold : .medium))
                         }
                         .foregroundStyle(isOn ? DM.ink : DM.secondary)
-                        .frame(width: 72, height: 48)
+                        .lineLimit(1)
+                        // Room either side of the longest English label, "Appearance"; a longer translation widens
+                        // its own tab instead of crowding it.
+                        .padding(.horizontal, 12)
+                        .frame(minWidth: 92, minHeight: 52)
                         .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .contentShape(Rectangle())
                     }
