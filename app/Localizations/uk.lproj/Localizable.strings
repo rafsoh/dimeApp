@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Коригування балансу";
 "Adjust Balance" = "Скоригувати баланс";
-"Edit Adjustment" = "Редагувати коригування";
 "Current balance: %@" = "Поточний баланс: %@";
 "Adjustment: %@" = "Коригування: %@";
-"Only updates the balance, never spending, income or budgets" = "Змінює лише баланс, не враховується у витратах, доходах і бюджетах";
 "No change, balance already matches" = "Без змін, баланс уже збігається";
 "Type the balance you see in your bank or wallet" = "Введіть баланс, який бачите в банку чи гаманці";
 "Delete Adjustment?" = "Видалити коригування?";
@@ -1196,3 +1194,18 @@
 "Negative Amount" = "Від’ємна сума";
 "Filter Log" = "Фільтрувати журнал";
 "Includes amounts converted to %@ using each transaction's date." = "Містить суми, перераховані в %@ за курсом на дату кожної операції.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Простий і приватний облік витрат";
+"Log in seconds" = "Запис за секунди";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Введіть суму й виберіть категорію. Apple Pay може навіть записувати за вас.";
+"See where it goes" = "Видно, куди йдуть гроші";
+"Spending by day, category and account, over any period." = "Витрати за днями, категоріями та рахунками за будь-який період.";
+"Plan ahead" = "Плануйте заздалегідь";
+"Budgets, savings goals and debts, in any currency." = "Бюджети, цілі заощаджень і борги в будь-якій валюті.";
+"No sign-up, no ads. Your data stays yours." = "Без реєстрації та реклами. Ваші дані залишаються вашими.";
+"Used for %@ and for totals across your accounts." = "Використовується для рахунку «%@» і для підсумків за всіма рахунками.";
+"Set Balance" = "Указати баланс";
+"Turn On Reminders" = "Увімкнути нагадування";
+"Nice start" = "Гарний початок";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Торкніться запису, щоб змінити його, або проведіть ліворуч, щоб видалити. Додайте віджет Dime на початковий екран, щоб записувати одним дотиком.";

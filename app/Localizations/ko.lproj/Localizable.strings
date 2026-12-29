@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "잔액 조정";
 "Adjust Balance" = "잔액 조정";
-"Edit Adjustment" = "조정 편집";
 "Current balance: %@" = "현재 잔액: %@";
 "Adjustment: %@" = "조정 금액: %@";
-"Only updates the balance, never spending, income or budgets" = "잔액만 업데이트하며 지출, 수입, 예산에는 포함되지 않습니다";
 "No change, balance already matches" = "변경 없음, 잔액이 이미 일치합니다";
 "Type the balance you see in your bank or wallet" = "은행이나 지갑에서 보이는 잔액을 입력하세요";
 "Delete Adjustment?" = "조정을 삭제하시겠습니까?";
@@ -1194,3 +1192,18 @@
 "Negative Amount" = "음수 금액";
 "Filter Log" = "기록 필터";
 "Includes amounts converted to %@ using each transaction's date." = "각 거래 날짜의 환율로 %@(으)로 환산한 금액이 포함됩니다.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "간단하고 비공개적인 지출 관리";
+"Log in seconds" = "몇 초 만에 기록";
+"Type an amount and pick a category. Apple Pay can even log for you." = "금액을 입력하고 카테고리를 선택하세요. Apple Pay로 자동 기록도 할 수 있어요.";
+"See where it goes" = "돈이 어디로 가는지 확인";
+"Spending by day, category and account, over any period." = "원하는 기간의 지출을 날짜, 카테고리, 계좌별로 보세요.";
+"Plan ahead" = "미리 계획하기";
+"Budgets, savings goals and debts, in any currency." = "예산, 저축 목표, 빚을 어떤 통화로든.";
+"No sign-up, no ads. Your data stays yours." = "가입도 광고도 없어요. 데이터는 온전히 내 것입니다.";
+"Used for %@ and for totals across your accounts." = "%@ 및 모든 계좌의 합계에 사용됩니다.";
+"Set Balance" = "잔액 설정";
+"Turn On Reminders" = "리마인더 켜기";
+"Nice start" = "좋은 시작이에요";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "기록을 탭하면 편집하고 왼쪽으로 쓸어넘기면 삭제할 수 있어요. 홈 화면에 Dime 위젯을 추가하면 한 번의 탭으로 기록할 수 있어요.";

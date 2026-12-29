@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "การปรับยอดคงเหลือ";
 "Adjust Balance" = "ปรับยอดคงเหลือ";
-"Edit Adjustment" = "แก้ไขการปรับยอด";
 "Current balance: %@" = "ยอดคงเหลือปัจจุบัน: %@";
 "Adjustment: %@" = "การปรับยอด: %@";
-"Only updates the balance, never spending, income or budgets" = "อัปเดตเฉพาะยอดคงเหลือ ไม่นับเป็นรายจ่าย รายรับ หรืองบประมาณ";
 "No change, balance already matches" = "ไม่มีการเปลี่ยนแปลง ยอดคงเหลือตรงกันแล้ว";
 "Type the balance you see in your bank or wallet" = "พิมพ์ยอดคงเหลือที่คุณเห็นในธนาคารหรือกระเป๋าเงิน";
 "Delete Adjustment?" = "ลบการปรับยอดหรือไม่";
@@ -1196,3 +1194,18 @@
 "Negative Amount" = "จำนวนติดลบ";
 "Filter Log" = "กรองบันทึก";
 "Includes amounts converted to %@ using each transaction's date." = "รวมจำนวนเงินที่แปลงเป็น %@ ตามอัตราของวันที่แต่ละรายการ";
+
+/* Onboarding */
+"The simple, private expense tracker" = "แอปบันทึกรายจ่ายที่เรียบง่ายและเป็นส่วนตัว";
+"Log in seconds" = "บันทึกได้ในไม่กี่วินาที";
+"Type an amount and pick a category. Apple Pay can even log for you." = "พิมพ์จำนวนเงินแล้วเลือกหมวดหมู่ Apple Pay ยังบันทึกให้คุณได้ด้วย";
+"See where it goes" = "ดูว่าเงินไปไหน";
+"Spending by day, category and account, over any period." = "รายจ่ายตามวัน หมวดหมู่ และบัญชี ในทุกช่วงเวลา";
+"Plan ahead" = "วางแผนล่วงหน้า";
+"Budgets, savings goals and debts, in any currency." = "งบประมาณ เป้าหมายการออม และหนี้ ในทุกสกุลเงิน";
+"No sign-up, no ads. Your data stays yours." = "ไม่ต้องสมัคร ไม่มีโฆษณา ข้อมูลของคุณเป็นของคุณ";
+"Used for %@ and for totals across your accounts." = "ใช้กับ %@ และยอดรวมของทุกบัญชี";
+"Set Balance" = "ตั้งยอดคงเหลือ";
+"Turn On Reminders" = "เปิดการเตือน";
+"Nice start" = "เริ่มต้นได้ดี";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "แตะรายการเพื่อแก้ไข หรือปัดไปทางซ้ายเพื่อลบ เพิ่มวิดเจ็ต Dime บนหน้าจอโฮมเพื่อบันทึกได้ในแตะเดียว";

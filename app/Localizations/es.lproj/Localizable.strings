@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Ajuste de saldo";
 "Adjust Balance" = "Ajustar saldo";
-"Edit Adjustment" = "Editar ajuste";
 "Current balance: %@" = "Saldo actual: %@";
 "Adjustment: %@" = "Ajuste: %@";
-"Only updates the balance, never spending, income or budgets" = "Solo actualiza el saldo, nunca los gastos, ingresos ni presupuestos";
 "No change, balance already matches" = "Sin cambios, el saldo ya coincide";
 "Type the balance you see in your bank or wallet" = "Escribe el saldo que ves en tu banco o cartera";
 "Delete Adjustment?" = "¿Eliminar ajuste?";
@@ -1194,3 +1192,18 @@
 "Negative Amount" = "Importe negativo";
 "Filter Log" = "Filtrar registro";
 "Includes amounts converted to %@ using each transaction's date." = "Incluye importes convertidos a %@ según la fecha de cada transacción.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "El control de gastos sencillo y privado";
+"Log in seconds" = "Anota en segundos";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Escribe un importe y elige una categoría. Apple Pay incluso puede anotar por ti.";
+"See where it goes" = "Mira adónde va tu dinero";
+"Spending by day, category and account, over any period." = "Gastos por día, categoría y cuenta, en cualquier periodo.";
+"Plan ahead" = "Planifica con tiempo";
+"Budgets, savings goals and debts, in any currency." = "Presupuestos, metas de ahorro y deudas, en cualquier moneda.";
+"No sign-up, no ads. Your data stays yours." = "Sin registro ni anuncios. Tus datos siguen siendo tuyos.";
+"Used for %@ and for totals across your accounts." = "Se usa para %@ y para los totales de todas tus cuentas.";
+"Set Balance" = "Definir saldo";
+"Turn On Reminders" = "Activar recordatorios";
+"Nice start" = "Buen comienzo";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Toca un registro para editarlo o deslízalo a la izquierda para eliminarlo. Añade un widget de Dime a la pantalla de inicio para anotar con un toque.";

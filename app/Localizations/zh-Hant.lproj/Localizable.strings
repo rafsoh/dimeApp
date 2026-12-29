@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "餘額調整";
 "Adjust Balance" = "調整餘額";
-"Edit Adjustment" = "編輯調整";
 "Current balance: %@" = "目前餘額：%@";
 "Adjustment: %@" = "調整：%@";
-"Only updates the balance, never spending, income or budgets" = "只更新餘額，不計入支出、收入或預算";
 "No change, balance already matches" = "沒有變化，餘額已一致";
 "Type the balance you see in your bank or wallet" = "輸入你在銀行或錢包裡看到的餘額";
 "Delete Adjustment?" = "刪除調整？";
@@ -1194,3 +1192,18 @@
 "Negative Amount" = "負數金額";
 "Filter Log" = "篩選記錄";
 "Includes amounts converted to %@ using each transaction's date." = "包含按每筆交易當日匯率換算成 %@ 的金額。";
+
+/* Onboarding */
+"The simple, private expense tracker" = "簡單、私密的支出記錄工具";
+"Log in seconds" = "幾秒即可記帳";
+"Type an amount and pick a category. Apple Pay can even log for you." = "輸入金額，選擇類別。Apple Pay 還能替你記帳。";
+"See where it goes" = "看清錢花在哪裡";
+"Spending by day, category and account, over any period." = "按日期、類別和帳戶查看任何時段的支出。";
+"Plan ahead" = "提前規劃";
+"Budgets, savings goals and debts, in any currency." = "預算、儲蓄目標和債務，支援任何貨幣。";
+"No sign-up, no ads. Your data stays yours." = "無需註冊，沒有廣告。你的資料始終屬於你。";
+"Used for %@ and for totals across your accounts." = "用於%@以及所有帳戶的總計。";
+"Set Balance" = "設定餘額";
+"Turn On Reminders" = "開啟提醒";
+"Nice start" = "好的開始";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "點一下記錄即可編輯，向左滑動即可刪除。將 Dime 小工具加入主畫面，點一下就能記帳。";

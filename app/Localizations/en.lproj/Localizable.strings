@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Balance adjustment";
 "Adjust Balance" = "Adjust Balance";
-"Edit Adjustment" = "Edit Adjustment";
 "Current balance: %@" = "Current balance: %@";
 "Adjustment: %@" = "Adjustment: %@";
-"Only updates the balance, never spending, income or budgets" = "Only updates the balance, never spending, income or budgets";
 "No change, balance already matches" = "No change, balance already matches";
 "Type the balance you see in your bank or wallet" = "Type the balance you see in your bank or wallet";
 "Delete Adjustment?" = "Delete Adjustment?";
@@ -1196,3 +1194,18 @@
 "Negative Amount" = "Negative Amount";
 "Filter Log" = "Filter Log";
 "Includes amounts converted to %@ using each transaction's date." = "Includes amounts converted to %@ using each transaction's date.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "The simple, private expense tracker";
+"Log in seconds" = "Log in seconds";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Type an amount and pick a category. Apple Pay can even log for you.";
+"See where it goes" = "See where it goes";
+"Spending by day, category and account, over any period." = "Spending by day, category and account, over any period.";
+"Plan ahead" = "Plan ahead";
+"Budgets, savings goals and debts, in any currency." = "Budgets, savings goals and debts, in any currency.";
+"No sign-up, no ads. Your data stays yours." = "No sign-up, no ads. Your data stays yours.";
+"Used for %@ and for totals across your accounts." = "Used for %@ and for totals across your accounts.";
+"Set Balance" = "Set Balance";
+"Turn On Reminders" = "Turn On Reminders";
+"Nice start" = "Nice start";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap.";

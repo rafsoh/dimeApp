@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Korekta salda";
 "Adjust Balance" = "Skoryguj saldo";
-"Edit Adjustment" = "Edytuj korektę";
 "Current balance: %@" = "Bieżące saldo: %@";
 "Adjustment: %@" = "Korekta: %@";
-"Only updates the balance, never spending, income or budgets" = "Zmienia tylko saldo, nigdy wydatki, przychody ani budżety";
 "No change, balance already matches" = "Bez zmian, saldo już się zgadza";
 "Type the balance you see in your bank or wallet" = "Wpisz saldo, które widzisz w banku lub portfelu";
 "Delete Adjustment?" = "Usunąć korektę?";
@@ -1195,3 +1193,18 @@
 "Negative Amount" = "Kwota ujemna";
 "Filter Log" = "Filtruj wpisy";
 "Includes amounts converted to %@ using each transaction's date." = "Zawiera kwoty przeliczone na %@ według daty każdej transakcji.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Prosta i prywatna kontrola wydatków";
+"Log in seconds" = "Dodawaj w kilka sekund";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Wpisz kwotę i wybierz kategorię. Apple Pay może nawet dodawać za Ciebie.";
+"See where it goes" = "Zobacz, na co idą pieniądze";
+"Spending by day, category and account, over any period." = "Wydatki według dnia, kategorii i konta, w dowolnym okresie.";
+"Plan ahead" = "Planuj z wyprzedzeniem";
+"Budgets, savings goals and debts, in any currency." = "Budżety, cele oszczędnościowe i długi, w dowolnej walucie.";
+"No sign-up, no ads. Your data stays yours." = "Bez rejestracji i reklam. Twoje dane pozostają Twoje.";
+"Used for %@ and for totals across your accounts." = "Używana dla konta %@ i dla sum ze wszystkich kont.";
+"Set Balance" = "Ustaw saldo";
+"Turn On Reminders" = "Włącz przypomnienia";
+"Nice start" = "Dobry początek";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Stuknij wpis, aby go edytować, lub przesuń w lewo, aby go usunąć. Dodaj widżet Dime do ekranu początkowego, aby dodawać wpisy jednym stuknięciem.";

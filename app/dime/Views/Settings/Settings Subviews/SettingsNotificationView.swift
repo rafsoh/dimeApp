@@ -29,8 +29,6 @@ struct SettingsNotificationsView: View {
 
   var center = UNUserNotificationCenter.current()
 
-  @Namespace var animation
-
   var body: some View {
     VStack(spacing: 0) {
       VStack(spacing: 0) {
@@ -98,44 +96,7 @@ struct SettingsNotificationsView: View {
     VStack(spacing: 0) {
       SettingsSectionHeader("Time")
 
-      VStack(spacing: 0) {
-        timeRow(1, title: "Every morning (8:00 AM)")
-
-        Divider()
-
-        timeRow(2, title: "Every evening (8:00 PM)")
-
-        Divider()
-
-        HStack {
-          Text("Custom Time")
-            .font(.app(.body))
-            .foregroundColor(Color.PrimaryText)
-
-          Spacer()
-
-          if option == 3 {
-            DatePicker(
-              "Custom notification time", selection: $customTime,
-              displayedComponents: .hourAndMinute
-            )
-            .labelsHidden()
-
-            Image(systemName: "checkmark")
-              .font(.app(.subheadline))
-              .foregroundColor(.DarkIcon.opacity(0.6))
-              .matchedGeometryEffect(id: "tick", in: animation)
-          }
-        }
-        .frame(maxWidth: .infinity, minHeight: .settingsRowHeight)
-        .contentShape(Rectangle())
-        .onTapGesture {
-          withAnimation(.easeIn(duration: 0.15)) {
-            option = 3
-          }
-        }
-      }
-      .settingsSectionRows()
+      NotificationTimeRows(option: $option, customTime: $customTime)
       .onChange(of: option) { newValue in
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(
           option, forKey: "notificationOption")
@@ -179,30 +140,6 @@ struct SettingsNotificationsView: View {
       SettingsSectionFooter("Covers recurring expenses. Reminders are planned a couple of months ahead and refresh whenever you open Dime.")
     }
     .padding(.top, .settingsHeaderSpacing)
-  }
-
-  private func timeRow(_ value: Int, title: LocalizedStringKey) -> some View {
-    HStack {
-      Text(title)
-        .font(.app(.body))
-        .foregroundColor(Color.PrimaryText)
-
-      Spacer()
-
-      if option == value {
-        Image(systemName: "checkmark")
-          .font(.app(.subheadline))
-          .foregroundColor(.DarkIcon.opacity(0.6))
-          .matchedGeometryEffect(id: "tick", in: animation)
-      }
-    }
-    .frame(maxWidth: .infinity, minHeight: .settingsRowHeight)
-    .contentShape(Rectangle())
-    .onTapGesture {
-      withAnimation(.easeIn(duration: 0.15)) {
-        option = value
-      }
-    }
   }
 
   private var timeFooter: LocalizedStringKey {
@@ -283,7 +220,7 @@ struct SettingsNotificationsView: View {
   }
 }
 
-private struct NotificationToggleRow: View {
+struct NotificationToggleRow: View {
   let title: LocalizedStringKey
   let subtitle: LocalizedStringKey
   @Binding var isOn: Bool
@@ -304,6 +241,61 @@ private struct NotificationToggleRow: View {
     .tint(.green)
     .padding(.vertical, 10)
     .frame(minHeight: .settingsRowHeight)
+  }
+}
+
+/// When reminders arrive: the morning, the evening or a time of the person's own.
+struct NotificationTimeRows: View {
+  @Binding var option: Int
+  @Binding var customTime: Date
+
+  @Namespace private var animation
+
+  var body: some View {
+    VStack(spacing: 0) {
+      row(1, title: "Every morning (8:00 AM)")
+
+      Divider()
+
+      row(2, title: "Every evening (8:00 PM)")
+
+      Divider()
+
+      row(3, title: "Custom Time")
+    }
+    .settingsSectionRows()
+  }
+
+  private func row(_ value: Int, title: LocalizedStringKey) -> some View {
+    HStack {
+      Text(title)
+        .font(.app(.body))
+        .foregroundColor(Color.PrimaryText)
+
+      Spacer()
+
+      if option == value {
+        if value == 3 {
+          DatePicker(
+            "Custom notification time", selection: $customTime,
+            displayedComponents: .hourAndMinute
+          )
+          .labelsHidden()
+        }
+
+        Image(systemName: "checkmark")
+          .font(.app(.subheadline))
+          .foregroundColor(.DarkIcon.opacity(0.6))
+          .matchedGeometryEffect(id: "tick", in: animation)
+      }
+    }
+    .frame(maxWidth: .infinity, minHeight: .settingsRowHeight)
+    .contentShape(Rectangle())
+    .onTapGesture {
+      withAnimation(.easeIn(duration: 0.15)) {
+        option = value
+      }
+    }
   }
 }
 

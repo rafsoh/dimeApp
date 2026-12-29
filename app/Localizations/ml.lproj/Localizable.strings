@@ -1181,10 +1181,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "ബാലൻസ് ക്രമീകരണം";
 "Adjust Balance" = "ബാലൻസ് ക്രമീകരിക്കുക";
-"Edit Adjustment" = "ക്രമീകരണം എഡിറ്റ് ചെയ്യുക";
 "Current balance: %@" = "നിലവിലെ ബാലൻസ്: %@";
 "Adjustment: %@" = "ക്രമീകരണം: %@";
-"Only updates the balance, never spending, income or budgets" = "ബാലൻസ് മാത്രം അപ്ഡേറ്റ് ചെയ്യുന്നു, ചെലവിലോ വരുമാനത്തിലോ ബജറ്റുകളിലോ ഒരിക്കലും കണക്കാക്കില്ല";
 "No change, balance already matches" = "മാറ്റമില്ല, ബാലൻസ് ഇതിനകം ശരിയാണ്";
 "Type the balance you see in your bank or wallet" = "നിങ്ങളുടെ ബാങ്കിലോ വാലറ്റിലോ കാണുന്ന ബാലൻസ് ടൈപ്പ് ചെയ്യുക";
 "Delete Adjustment?" = "ക്രമീകരണം ഇല്ലാതാക്കണോ?";
@@ -1193,3 +1191,18 @@
 "Negative Amount" = "നെഗറ്റീവ് തുക";
 "Filter Log" = "ലോഗ് ഫിൽട്ടർ ചെയ്യുക";
 "Includes amounts converted to %@ using each transaction's date." = "ഓരോ ഇടപാടിന്റെയും തീയതിയിലെ നിരക്കിൽ %@ ലേക്ക് മാറ്റിയ തുകകൾ ഉൾപ്പെടുന്നു.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "ലളിതവും സ്വകാര്യവുമായ ചെലവ് ട്രാക്കർ";
+"Log in seconds" = "നിമിഷങ്ങൾക്കുള്ളിൽ രേഖപ്പെടുത്തുക";
+"Type an amount and pick a category. Apple Pay can even log for you." = "തുക നൽകി ഒരു വിഭാഗം തിരഞ്ഞെടുക്കുക. Apple Pay നിങ്ങൾക്കായി രേഖപ്പെടുത്തുക പോലും ചെയ്യും.";
+"See where it goes" = "പണം എവിടെ പോകുന്നുവെന്ന് കാണുക";
+"Spending by day, category and account, over any period." = "ഏത് കാലയളവിലെയും ചെലവ് ദിവസം, വിഭാഗം, അക്കൗണ്ട് എന്നിവ പ്രകാരം.";
+"Plan ahead" = "മുൻകൂട്ടി ആസൂത്രണം ചെയ്യുക";
+"Budgets, savings goals and debts, in any currency." = "ഏത് കറൻസിയിലും ബജറ്റുകൾ, സമ്പാദ്യ ലക്ഷ്യങ്ങൾ, കടങ്ങൾ.";
+"No sign-up, no ads. Your data stays yours." = "സൈൻ-അപ്പ് ഇല്ല, പരസ്യങ്ങളില്ല. നിങ്ങളുടെ ഡാറ്റ നിങ്ങളുടേതായിരിക്കും.";
+"Used for %@ and for totals across your accounts." = "%@ എന്നതിനും നിങ്ങളുടെ എല്ലാ അക്കൗണ്ടുകളുടെയും ആകെത്തുകയ്ക്കും ഉപയോഗിക്കുന്നു.";
+"Set Balance" = "ബാലൻസ് സജ്ജമാക്കുക";
+"Turn On Reminders" = "ഓർമ്മപ്പെടുത്തലുകൾ ഓണാക്കുക";
+"Nice start" = "നല്ല തുടക്കം";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "എഡിറ്റ് ചെയ്യാൻ രേഖയിൽ ടാപ്പ് ചെയ്യുക, ഇല്ലാതാക്കാൻ ഇടത്തേക്ക് സ്വൈപ്പ് ചെയ്യുക. ഒറ്റ ടാപ്പിൽ രേഖപ്പെടുത്താൻ ഹോം സ്ക്രീനിൽ Dime വിജറ്റ് ചേർക്കുക.";

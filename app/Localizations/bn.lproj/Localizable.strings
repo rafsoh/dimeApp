@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "ব্যালেন্স সমন্বয়";
 "Adjust Balance" = "ব্যালেন্স সমন্বয় করুন";
-"Edit Adjustment" = "সমন্বয় সম্পাদনা করুন";
 "Current balance: %@" = "বর্তমান ব্যালেন্স: %@";
 "Adjustment: %@" = "সমন্বয়: %@";
-"Only updates the balance, never spending, income or budgets" = "শুধু ব্যালেন্স আপডেট করে, কখনও খরচ, আয় বা বাজেটে গোনা হয় না";
 "No change, balance already matches" = "কোনো পরিবর্তন নেই, ব্যালেন্স আগেই মিলে আছে";
 "Type the balance you see in your bank or wallet" = "আপনার ব্যাংক বা ওয়ালেটে যে ব্যালেন্স দেখছেন তা লিখুন";
 "Delete Adjustment?" = "সমন্বয় মুছবেন?";
@@ -1195,3 +1193,18 @@
 "Negative Amount" = "ঋণাত্মক পরিমাণ";
 "Filter Log" = "লগ ফিল্টার করুন";
 "Includes amounts converted to %@ using each transaction's date." = "প্রতিটি লেনদেনের তারিখের হারে %@-এ রূপান্তরিত পরিমাণ অন্তর্ভুক্ত।";
+
+/* Onboarding */
+"The simple, private expense tracker" = "সহজ, ব্যক্তিগত খরচ ট্র্যাকার";
+"Log in seconds" = "কয়েক সেকেন্ডে লিখুন";
+"Type an amount and pick a category. Apple Pay can even log for you." = "পরিমাণ লিখে একটি বিভাগ বেছে নিন। Apple Pay আপনার হয়েও লিখে রাখতে পারে।";
+"See where it goes" = "টাকা কোথায় যায় দেখুন";
+"Spending by day, category and account, over any period." = "যেকোনো সময়ের দিন, বিভাগ ও অ্যাকাউন্ট অনুযায়ী খরচ।";
+"Plan ahead" = "আগে থেকে পরিকল্পনা করুন";
+"Budgets, savings goals and debts, in any currency." = "যেকোনো মুদ্রায় বাজেট, সঞ্চয়ের লক্ষ্য ও ঋণ।";
+"No sign-up, no ads. Your data stays yours." = "সাইন-আপ নেই, বিজ্ঞাপন নেই। আপনার ডেটা আপনারই থাকে।";
+"Used for %@ and for totals across your accounts." = "%@ এবং আপনার সব অ্যাকাউন্টের মোটের জন্য ব্যবহৃত হয়।";
+"Set Balance" = "ব্যালেন্স সেট করুন";
+"Turn On Reminders" = "রিমাইন্ডার চালু করুন";
+"Nice start" = "দারুণ শুরু";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "সম্পাদনা করতে লগে ট্যাপ করুন, মুছতে বাঁদিকে সোয়াইপ করুন। এক ট্যাপে লিখতে হোম স্ক্রিনে Dime উইজেট যোগ করুন।";

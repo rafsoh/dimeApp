@@ -110,13 +110,28 @@ struct PlanHeader: View {
 
     @State private var showSectionMenu = false
 
+    /// Beside the iPad sidebar, a round + floats over every page for a new transaction, so this one says what it makes.
+    @Environment(\.largeScreen) private var largeScreen
+
+    private var labelsNew: Bool {
+        largeScreen.sidebar != nil
+    }
+
     var body: some View {
         TabHeader("Plan") {
             HStack(spacing: 8) {
                 sectionMenu
 
                 if section == .budgets || accounts.isEmpty {
-                    GlassIconButton(systemName: "plus", accessibilityLabel: newLabel, action: onNew)
+                    if labelsNew {
+                        Button(action: onNew) {
+                            newPill
+                        }
+                        .buttonStyle(.plain)
+                        .glassBackground(in: Capsule(), tint: .glassTint)
+                    } else {
+                        GlassIconButton(systemName: "plus", accessibilityLabel: newLabel, action: onNew)
+                    }
                 } else {
                     newMenu
                 }
@@ -168,15 +183,37 @@ struct PlanHeader: View {
                 kind == .goal ? Text("Make an Account a Goal") : Text("Make an Account a Debt")
             }
         } label: {
-            Image(systemName: "plus")
-                .font(.app(.body, weight: .semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundColor(Color.PrimaryText)
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
+            if labelsNew {
+                newPill
+                    .glassBackground(in: Capsule(), tint: .glassTint)
+            } else {
+                Image(systemName: "plus")
+                    .font(.app(.body, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundColor(Color.PrimaryText)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                    .glassBackground(in: Circle(), tint: .glassTint)
+            }
         }
-        .glassBackground(in: Circle(), tint: .glassTint)
         .accessibilityLabel(newLabel)
+    }
+
+    /// "+ New Budget", "+ New Goal" or "+ New Debt", as a glass pill like the section menu beside it.
+    private var newPill: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "plus")
+                .font(.app(.subheadline, weight: .semibold))
+            Text(newLabel)
+                .font(.app(.body, weight: .medium))
+                .lineLimit(1)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .foregroundColor(Color.PrimaryText)
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .fixedSize()
+        .contentShape(Capsule())
     }
 
     var newLabel: LocalizedStringKey {

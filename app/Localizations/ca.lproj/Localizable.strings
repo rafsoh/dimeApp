@@ -1185,10 +1185,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Ajust de saldo";
 "Adjust Balance" = "Ajusta el saldo";
-"Edit Adjustment" = "Edita l'ajust";
 "Current balance: %@" = "Saldo actual: %@";
 "Adjustment: %@" = "Ajust: %@";
-"Only updates the balance, never spending, income or budgets" = "Només actualitza el saldo, mai les despeses, els ingressos ni els pressupostos";
 "No change, balance already matches" = "Cap canvi, el saldo ja coincideix";
 "Type the balance you see in your bank or wallet" = "Escriu el saldo que veus al banc o a la cartera";
 "Delete Adjustment?" = "Vols eliminar l'ajust?";
@@ -1197,3 +1195,18 @@
 "Negative Amount" = "Import negatiu";
 "Filter Log" = "Filtra el registre";
 "Includes amounts converted to %@ using each transaction's date." = "Inclou els imports convertits a %@ amb la data de cada transacció.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "El gestor de despeses senzill i privat";
+"Log in seconds" = "Anota en segons";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Escriu un import i tria una categoria. Apple Pay fins i tot pot anotar per tu.";
+"See where it goes" = "Mira on van els diners";
+"Spending by day, category and account, over any period." = "Despeses per dia, categoria i compte, en qualsevol període.";
+"Plan ahead" = "Planifica amb temps";
+"Budgets, savings goals and debts, in any currency." = "Pressupostos, objectius d'estalvi i deutes, en qualsevol moneda.";
+"No sign-up, no ads. Your data stays yours." = "Sense registre ni anuncis. Les teves dades són teves.";
+"Used for %@ and for totals across your accounts." = "S'utilitza per a %@ i per als totals de tots els comptes.";
+"Set Balance" = "Defineix el saldo";
+"Turn On Reminders" = "Activa els recordatoris";
+"Nice start" = "Bon començament";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Toca una anotació per editar-la o llisca-la cap a l'esquerra per eliminar-la. Afegeix un widget de Dime a la pantalla d'inici per anotar amb un sol toc.";

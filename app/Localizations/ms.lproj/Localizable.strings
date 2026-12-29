@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Pelarasan baki";
 "Adjust Balance" = "Laraskan Baki";
-"Edit Adjustment" = "Edit Pelarasan";
 "Current balance: %@" = "Baki semasa: %@";
 "Adjustment: %@" = "Pelarasan: %@";
-"Only updates the balance, never spending, income or budgets" = "Hanya mengemas kini baki, tidak sekali-kali dikira sebagai perbelanjaan, pendapatan atau belanjawan";
 "No change, balance already matches" = "Tiada perubahan, baki sudah sepadan";
 "Type the balance you see in your bank or wallet" = "Taip baki yang anda lihat di bank atau dompet anda";
 "Delete Adjustment?" = "Padam Pelarasan?";
@@ -1196,3 +1194,18 @@
 "Negative Amount" = "Amaun Negatif";
 "Filter Log" = "Tapis Log";
 "Includes amounts converted to %@ using each transaction's date." = "Termasuk jumlah yang ditukar kepada %@ mengikut tarikh setiap transaksi.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Penjejak perbelanjaan yang ringkas dan peribadi";
+"Log in seconds" = "Rekod dalam beberapa saat";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Taip jumlah dan pilih kategori. Apple Pay juga boleh merekod untuk anda.";
+"See where it goes" = "Lihat ke mana wang pergi";
+"Spending by day, category and account, over any period." = "Perbelanjaan mengikut hari, kategori dan akaun, untuk sebarang tempoh.";
+"Plan ahead" = "Rancang lebih awal";
+"Budgets, savings goals and debts, in any currency." = "Bajet, matlamat simpanan dan hutang, dalam sebarang mata wang.";
+"No sign-up, no ads. Your data stays yours." = "Tiada pendaftaran, tiada iklan. Data anda kekal milik anda.";
+"Used for %@ and for totals across your accounts." = "Digunakan untuk %@ dan jumlah merentas akaun anda.";
+"Set Balance" = "Tetapkan Baki";
+"Turn On Reminders" = "Hidupkan Peringatan";
+"Nice start" = "Permulaan yang baik";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Ketik rekod untuk mengeditnya, atau leret ke kiri untuk memadamkannya. Tambah widget Dime pada Skrin Utama untuk merekod dengan satu ketikan.";

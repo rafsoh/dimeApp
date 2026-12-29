@@ -225,6 +225,40 @@ final class MainCurrencyChangeManager: ObservableObject {
         }
     }
 
+    /// Changes the main currency during onboarding, when the only amounts there can be are balances just typed for
+    /// accounts in the main currency: those were typed in the new one, so they're relabelled. False when anything
+    /// else has been logged or imported, which needs the full change.
+    func changeDuringSetup(to newCurrency: String) -> Bool {
+        let plan = MainCurrencyChangePlan(kind: .relabel, oldCurrency: dataController.currencyConverter.mainCurrency, newCurrency: newCurrency.uppercased())
+        guard plan.oldCurrency != plan.newCurrency, !isWorking, pendingPlan == nil else { return false }
+
+        let context = dataController.container.viewContext
+        let logged: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        logged.predicate = BalanceAdjustmentPredicate.excluded
+        let templates: NSFetchRequest<TemplateTransaction> = TemplateTransaction.fetchRequest()
+        let typed: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        typed.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            BalanceAdjustmentPredicate.only,
+            plan.predicate,
+            NSPredicate(format: "account == nil OR account.currencyCode == nil")
+        ])
+
+        do {
+            guard try context.count(for: logged) == 0, try context.count(for: templates) == 0 else { return false }
+
+            let balances = try context.fetch(typed)
+            balances.forEach { $0.currencyCode = plan.newCurrency }
+            if !balances.isEmpty {
+                dataController.save()
+            }
+            finish(plan, changed: balances.count)
+            return true
+        } catch {
+            DataIntegrityLog.readFailed(error, entity: "Transaction", operation: "fetch")
+            return false
+        }
+    }
+
     func resumeIfNeeded() {
         guard let plan = pendingPlan, !isWorking, dataController.isDataCurrentWithICloud else {
             return

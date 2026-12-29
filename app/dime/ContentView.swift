@@ -29,8 +29,12 @@ struct ContentView: View {
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
 
-    @State var showIntro: Bool = false
+    /// Onboarding stands in for the home screen rather than covering it: iOS drops a cover asked for while an alert,
+    /// such as the one about paused iCloud Sync, is on screen.
+    @State private var showIntro = Onboarding.showsAtLaunch
     @State private var preparedStartup = false
+    /// Onboarding is done, and the first log opens once the sync notice is closed.
+    @State private var logsFirstAfterSyncNotice = false
     @State private var checkedStartupIntros = false
     @State private var startupIntro: StartupIntro?
 
@@ -128,13 +132,17 @@ struct ContentView: View {
             let topEdge = proxy.safeAreaInsets.top
             let bottomEdge = proxy.safeAreaInsets.bottom
 
-            HomeView(topEdge: topEdge, bottomEdge: bottomEdge == 0 ? 15 : bottomEdge)
-                .environment(\.windowSafeAreaBottom, proxy.frame(in: .global).maxY)
-                .ignoresSafeArea(.all, edges: .bottom)
-                .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
-                .fullScreenCover(isPresented: $showIntro) {
-                    WelcomeSheetView()
+            Group {
+                if showIntro {
+                    WelcomeSheetView(onFinish: finishOnboarding)
+                        .transition(.opacity)
+                } else {
+                    HomeView(topEdge: topEdge, bottomEdge: bottomEdge == 0 ? 15 : bottomEdge)
+                        .environment(\.windowSafeAreaBottom, proxy.frame(in: .global).maxY)
+                        .ignoresSafeArea(.all, edges: .bottom)
                 }
+            }
+                .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
                 .sheet(item: $startupIntro) { intro in
                     startupSheet(intro)
                         .onAppear {
@@ -178,7 +186,7 @@ struct ContentView: View {
             )
         }
         .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
-        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager))
+        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager, holdsSyncNotice: !preparedStartup || showIntro))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
@@ -196,9 +204,17 @@ struct ContentView: View {
                 defaults.set(1, forKey: "firstDayOfMonth")
             }
 
+            if forcedStartupIntro != nil {
+                showIntro = false
+            }
+            if showIntro {
+                StartupIntroQueue.shared.skipForOnboarding()
+            }
+
             if firstLaunch {
                 if forcedStartupIntro == nil {
-                    showIntro = true
+                    // Until Continue on Accounts, onboarding shows again at the next launch.
+                    defaults.set(showIntro, forKey: Onboarding.pendingKey)
                     firstLaunch = false
                     StartupIntroQueue.shared.skipForOnboarding()
                     WhatsNew.markSeen()
@@ -281,16 +297,12 @@ struct ContentView: View {
             }
 
             #if DEBUG
-            // UI tests start on a fresh simulator, where the welcome flow would cover the screen they test. The
-            // first launch still sets everything else up as usual.
-            if ProcessInfo.processInfo.arguments.contains("-skipOnboarding") {
-                showIntro = false
-            }
-
-            // Force the welcome flow at the page given by `-onboarding welcome|categories|accounts`.
-            if ProcessInfo.processInfo.arguments.contains("-onboarding") {
-                showIntro = true
-                StartupIntroQueue.shared.skipForOnboarding()
+            // `-skipOnboarding` and `-onboarding welcome|accounts|categories|reminders` are read in Onboarding. UI tests
+            // skip it on a fresh simulator; the first launch still sets everything else up as usual.
+            if launchArguments.contains("-onboarding") {
+                // Leaves nothing behind for a later launch without the argument.
+                defaults.set(false, forKey: Onboarding.pendingKey)
+                defaults.removeObject(forKey: Onboarding.seededDateKey)
             }
             #endif
 
@@ -322,9 +334,16 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)) { _ in
             MainCurrencyChangeManager.shared.resumeIfNeeded()
+            Onboarding.removeRepeatedStartingCategories()
+        }
+        .onChange(of: dataController.syncPausedNotice == nil) { isClosed in
+            guard isClosed, logsFirstAfterSyncNotice else { return }
+            logsFirstAfterSyncNotice = false
+            openFirstLog()
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .background {
+                FirstLogTip.shared.appWentToBackground()
                 dataController.save()
                 backupManager.backUpIfNeeded()
                 // Widgets should show the last change while the app is suspended.
@@ -353,6 +372,31 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Goes on to the first log, unless a link that arrived meanwhile has somewhere else to go.
+    private func finishOnboarding() {
+        FirstLogTip.shared.waitForFirstLog()
+        let hasLink = PendingLaunchURL.isHolding
+
+        withAnimation(.easeInOut(duration: 0.3)) {
+            showIntro = false
+        }
+
+        guard !hasLink else { return }
+        // The notice was held during onboarding and shows now. Only one of the two can be on screen.
+        if dataController.syncPausedNotice != nil {
+            logsFirstAfterSyncNotice = true
+        } else {
+            openFirstLog()
+        }
+    }
+
+    private func openFirstLog() {
+        // Once the home screen is in place: a sheet asked for as it appears can be dropped.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            NotificationCenter.default.post(name: Onboarding.logFirstTransaction, object: nil)
         }
     }
 
@@ -407,12 +451,14 @@ struct ContentView: View {
 private struct DataSafetyAlerts: ViewModifier {
     @ObservedObject var dataController: DataController
     @ObservedObject var backupManager: BackupManager
+    /// The sync notice waits for the welcome flow, so a new user isn't met by an alert.
+    let holdsSyncNotice: Bool
     @Environment(\.openURL) private var openURL
 
     func body(content: Content) -> some View {
         content
             .background(
-                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
+                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil && !holdsSyncNotice ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
                     switch notice.reason {
                     case .noAccount:
                         return Alert(
@@ -548,7 +594,6 @@ private struct ReviewInvitation: View {
                         root.present(feedback, animated: true)
                     }
                 })
-                alert.addAction(UIAlertAction(title: NSLocalizedString("Not now", comment: ""), style: .cancel))
                 root.present(alert, animated: true) { ReviewEngagement.markShown() }
             }
     }

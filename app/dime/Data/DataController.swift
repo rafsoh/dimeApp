@@ -6181,7 +6181,7 @@ extension DataController {
                 let adjustment = Transaction(context: context)
                 adjustment.id = UUID()
                 adjustment.transferID = adjustment.id
-                adjustment.note = DemoLocale.text("Bank sync")
+                adjustment.note = ""
                 adjustment.amount = DemoLocale.amount(44.5)
                 adjustment.income = false
                 adjustment.currencyCode = mainCurrency
@@ -6255,6 +6255,11 @@ extension DataController {
         // transfers into it above arrive from the main currency. Only when the main currency is something else.
         if ProcessInfo.processInfo.arguments.contains("-demoAccountCurrencies"), currencyCode != "EUR" {
             travel.currencyCode = "EUR"
+        }
+
+        // `-demoLongAccountName` gives Checking a name too long for a sheet's header, for screenshots.
+        if ProcessInfo.processInfo.arguments.contains("-demoLongAccountName") {
+            checking.name = "Everyday Checking at Northside Community Credit Union"
         }
 
         let morning = min(calendar.date(bySettingHour: 8, minute: 5, second: 0, of: now) ?? now, now.addingTimeInterval(-300))

@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "残高調整";
 "Adjust Balance" = "残高を調整";
-"Edit Adjustment" = "調整を編集";
 "Current balance: %@" = "現在の残高：%@";
 "Adjustment: %@" = "調整額：%@";
-"Only updates the balance, never spending, income or budgets" = "残高だけを更新し、支出・収入・予算には含まれません";
 "No change, balance already matches" = "変更なし、残高はすでに一致しています";
 "Type the balance you see in your bank or wallet" = "銀行や財布で確認した残高を入力してください";
 "Delete Adjustment?" = "調整を削除しますか？";
@@ -1194,3 +1192,18 @@
 "Negative Amount" = "マイナスの金額";
 "Filter Log" = "記録を絞り込む";
 "Includes amounts converted to %@ using each transaction's date." = "各取引の日付のレートで%@に換算した金額を含みます。";
+
+/* Onboarding */
+"The simple, private expense tracker" = "シンプルでプライベートな支出管理";
+"Log in seconds" = "数秒で記録";
+"Type an amount and pick a category. Apple Pay can even log for you." = "金額を入力してカテゴリを選ぶだけ。Apple Payなら自動で記録もできます。";
+"See where it goes" = "お金の行き先がわかる";
+"Spending by day, category and account, over any period." = "日別、カテゴリ別、口座別の支出を、どの期間でも。";
+"Plan ahead" = "先を見て計画";
+"Budgets, savings goals and debts, in any currency." = "予算、貯金の目標、借金を、どの通貨でも。";
+"No sign-up, no ads. Your data stays yours." = "登録も広告もなし。データはあなたのものです。";
+"Used for %@ and for totals across your accounts." = "%@と、すべての口座の合計に使われます。";
+"Set Balance" = "残高を設定";
+"Turn On Reminders" = "リマインダーをオンにする";
+"Nice start" = "いいスタートです";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "記録をタップすると編集、左にスワイプすると削除できます。ホーム画面にDimeのウィジェットを追加すると、ワンタップで記録できます。";

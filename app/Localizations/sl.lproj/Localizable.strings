@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Uskladitev stanja";
 "Adjust Balance" = "Uskladi stanje";
-"Edit Adjustment" = "Uredi uskladitev";
 "Current balance: %@" = "Trenutno stanje: %@";
 "Adjustment: %@" = "Uskladitev: %@";
-"Only updates the balance, never spending, income or budgets" = "Spremeni le stanje, nikoli porabe, prihodkov ali proračunov";
 "No change, balance already matches" = "Brez spremembe, stanje se že ujema";
 "Type the balance you see in your bank or wallet" = "Vnesite stanje, ki ga vidite v banki ali denarnici";
 "Delete Adjustment?" = "Želite izbrisati uskladitev?";
@@ -1195,3 +1193,18 @@
 "Negative Amount" = "Negativen znesek";
 "Filter Log" = "Filtriraj dnevnik";
 "Includes amounts converted to %@ using each transaction's date." = "Vključuje zneske, pretvorjene v %@ po datumu vsake transakcije.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Preprosto in zasebno spremljanje stroškov";
+"Log in seconds" = "Vnos v nekaj sekundah";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Vpišite znesek in izberite kategorijo. Apple Pay lahko vnaša celo namesto vas.";
+"See where it goes" = "Poglejte, kam gre denar";
+"Spending by day, category and account, over any period." = "Poraba po dnevih, kategorijah in računih za katero koli obdobje.";
+"Plan ahead" = "Načrtujte vnaprej";
+"Budgets, savings goals and debts, in any currency." = "Proračuni, varčevalni cilji in dolgovi v kateri koli valuti.";
+"No sign-up, no ads. Your data stays yours." = "Brez registracije, brez oglasov. Vaši podatki ostanejo vaši.";
+"Used for %@ and for totals across your accounts." = "Uporablja se za %@ in za skupne zneske vseh računov.";
+"Set Balance" = "Nastavi stanje";
+"Turn On Reminders" = "Vklopi opomnike";
+"Nice start" = "Dober začetek";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Tapnite vnos, da ga uredite, ali podrsajte v levo, da ga izbrišete. Na začetni zaslon dodajte pripomoček Dime za vnos z enim dotikom.";

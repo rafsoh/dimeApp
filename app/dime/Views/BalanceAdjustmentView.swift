@@ -46,9 +46,9 @@ struct BalanceAdjustmentView: View {
     @State private var isEditingDecimal = false
     @State private var decimalValuesAssigned: AssignedDecimal = .none
     @State private var date: Date
-    @State private var note: String
-    @State private var noteFocused = false
     @State private var showingDatePicker = false
+    @State private var usesVerticalBar = VerticalBar.isActiveInKeyWindow
+    @State private var isDismissDragging = false
 
     /// The account's balance today, in its currency. Nil until it's worked out.
     @State private var currentBalance: MoneyTotal?
@@ -62,7 +62,6 @@ struct BalanceAdjustmentView: View {
         currencyCode = account.currency(mainCurrency: CurrencyConverter.currentMainCurrency())
         _hasEntry = State(initialValue: false)
         _date = State(initialValue: .now)
-        _note = State(initialValue: "")
     }
 
     init(editing adjustment: Transaction) {
@@ -73,7 +72,6 @@ struct BalanceAdjustmentView: View {
         _price = State(initialValue: adjustment.amount)
         _isNegative = State(initialValue: !adjustment.income)
         _date = State(initialValue: adjustment.wrappedDate)
-        _note = State(initialValue: adjustment.wrappedNote)
     }
 
     private var isEditing: Bool {
@@ -125,15 +123,14 @@ struct BalanceAdjustmentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        EntrySheetLayout(
+            usesVerticalBar: $usesVerticalBar,
+            isLocked: hasUnsavedInput,
+            isDismissDragging: $isDismissDragging
+        ) {
             header
-                .padding(.top, 3)
-
-            accountLine
-
+        } display: {
             VStack(spacing: 8) {
-                Spacer(minLength: 0)
-
                 NumberPadTextView(
                     price: entry,
                     isEditingDecimal: $isEditingDecimal,
@@ -143,59 +140,54 @@ struct BalanceAdjustmentView: View {
                     isNegative: isNegative
                 )
                 .opacity(hasEntry ? 1 : 0.4)
-                .padding(.horizontal, 52)
-                .overlay(alignment: .leading) {
-                    signToggle
-                }
 
-                preview
-
-                NoteView(note: $note, focused: $noteFocused)
-
-                Spacer(minLength: 0)
+                // Where New Transaction has its note.
+                prompt
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            dateToken
-                .padding(.bottom, 4)
-
+        } footer: {
+            EntryDateToken(date: date) {
+                showingDatePicker = true
+            }
+            .disabled(isDismissDragging)
+            .padding(.bottom, 4)
+        } pad: { floats in
             NumberPad(
                 price: entry,
                 category: .constant(nil),
                 isEditingDecimal: $isEditingDecimal,
                 decimalValuesAssigned: $decimalValuesAssigned,
+                fillsSheet: floats,
                 fractionDigits: fractionDigits,
                 submit: submit
             )
-        }
-        .padding(17)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color.PrimaryBackground)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if noteFocused {
-                hideKeyboard()
+            .disabled(isDismissDragging)
+        } sideBarItems: {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    dismiss()
+                } label: {
+                    Label("Close", systemImage: "xmark")
+                }
             }
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .ignoresSafeArea(.keyboard, edges: .all)
-        .modifier(TransactionSheetPresentation())
-        .interactiveDismissDisabled(hasUnsavedInput)
-        .sideBarSheet {
-            SideBarCloseItem { dismiss() }
-            // Conditions go inside the item: `if` in toolbar content needs iOS 16.
-            ToolbarItem(placement: .topBarTrailing) {
+
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button(action: toggleSign) {
+                    Label("Negative Amount", systemImage: "plus.slash.minus")
+                }
+                .tint(isNegative ? Color.AlertRed : Color.PrimaryText)
+                .accessibilityAddTraits(isNegative ? .isSelected : [])
+
                 if isEditing {
                     Button(role: .destructive) {
                         deleteMode = true
                     } label: {
-                        Label("Delete", systemImage: "trash")
+                        Label("Delete", systemImage: "trash.fill")
                     }
+                    .tint(Color.AlertRed)
                 }
             }
         }
         .task {
-            guard !isEditing else { return }
             let balances = await dataController.loadAccountBalances()
             currentBalance = balances[account.key] ?? MoneyTotal()
         }
@@ -252,10 +244,10 @@ struct BalanceAdjustmentView: View {
 
     private var hasUnsavedInput: Bool {
         guard let edited else {
-            return hasEntry || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return hasEntry
         }
         guard !edited.isGone else { return false }
-        return signedEntry != edited.signedAdjustment || note != edited.wrappedNote || date != edited.wrappedDate
+        return signedEntry != edited.signedAdjustment || date != edited.wrappedDate
     }
 
     /// Up to now: a balance is reconciled as it is today or was before, never ahead of time.
@@ -265,18 +257,44 @@ struct BalanceAdjustmentView: View {
         return earliest ... max(now, earliest)
     }
 
+    private func toggleSign() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        isNegative.toggle()
+    }
+
     // MARK: - Header
 
+    /// Laid out like New Transaction's: close on the left, the sign on the right, and delete under it when editing.
+    /// The middle names the account and its balance today.
     private var header: some View {
-        HStack {
-            GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
-                dismiss()
+        HStack(spacing: 10) {
+            if !usesVerticalBar {
+                GlassIconButton(systemName: "xmark", accessibilityLabel: "Close") {
+                    dismiss()
+                }
+
+                Spacer()
+
+                GlassIconButton(
+                    systemName: "plus.slash.minus",
+                    accessibilityLabel: "Negative Amount",
+                    foreground: isNegative ? Color.LightIcon : Color.PrimaryText,
+                    tint: isNegative ? Color.DarkBackground : Color.glassTint,
+                    fallback: isNegative ? Color.DarkBackground : Color.SecondaryBackground,
+                    action: toggleSign
+                )
+                .accessibilityAddTraits(isNegative ? .isSelected : [])
             }
-            .hiddenInSideBar()
-
-            Spacer()
-
-            if isEditing {
+        }
+        .frame(height: 44)
+        .frame(maxWidth: .infinity)
+        .overlay {
+            accountTitle
+                // Clear of the buttons on either side.
+                .padding(.horizontal, usesVerticalBar ? 0 : 44 + 10)
+        }
+        .overlay(alignment: .topTrailing) {
+            if isEditing && !usesVerticalBar {
                 GlassIconButton(
                     systemName: "trash.fill",
                     accessibilityLabel: "Delete",
@@ -286,66 +304,45 @@ struct BalanceAdjustmentView: View {
                 ) {
                     deleteMode = true
                 }
-                .hiddenInSideBar()
+                .offset(y: 44 + 10)
             }
-        }
-        .frame(height: 44)
-        .overlay {
-            CategoryEditorTitle(title: isEditing ? "Edit Adjustment" : "Adjust Balance")
         }
     }
 
-    /// The account, its currency when it isn't the main one, and today's balance to compare with.
-    private var accountLine: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 6) {
-                AccountIconView(symbol: account.symbol)
-                    .font(.app(.subheadline, weight: .semibold))
+    /// The account's name, and under it the balance it has today, in its own currency.
+    private var accountTitle: some View {
+        VStack(spacing: 1) {
+            Text(verbatim: accountName)
+                .font(.app(.body, weight: .semibold))
+                .foregroundColor(Color.PrimaryText)
 
-                Text(verbatim: showsCurrencyCode ? "\(accountName) · \(currencyCode)" : accountName)
-                    .font(.app(.body, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundColor(Color.PrimaryText)
-
-            if !isEditing {
-                Group {
-                    if let currentBalance {
-                        Text("Current balance: \(signedBalance(currentBalance.value))")
-                    } else {
-                        Text(verbatim: " ")
-                    }
+            Group {
+                if let currentBalance {
+                    Text("Current balance: \(balanceText(currentBalance.value))")
+                } else {
+                    Text(verbatim: " ")
                 }
-                .font(.app(.subheadline, weight: .medium))
-                .foregroundColor(Color.SubtitleText)
-                .lineLimit(1)
             }
+            .font(.app(.subheadline, weight: .medium))
+            .foregroundColor(Color.SubtitleText)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .multilineTextAlignment(.center)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
-    private func signedBalance(_ value: Double) -> String {
-        value <= -0.5 / pow(10, Double(fractionDigits)) ? "−" + money(abs(value)) : money(abs(value))
+    /// The balance, with its currency's code after it when that isn't the main currency.
+    private func balanceText(_ value: Double) -> String {
+        let amount = value <= -0.5 / pow(10, Double(fractionDigits)) ? "−" + money(abs(value)) : money(abs(value))
+        return showsCurrencyCode ? "\(amount) \(currencyCode)" : amount
     }
 
-    /// Flips the typed amount between above and below zero, for a card or an overdraft.
-    private var signToggle: some View {
-        GlassIconButton(
-            systemName: "plus.slash.minus",
-            accessibilityLabel: "Negative Amount",
-            foreground: isNegative ? Color.LightIcon : Color.PrimaryText,
-            tint: isNegative ? Color.DarkBackground : Color.glassTint,
-            fallback: isNegative ? Color.DarkBackground : Color.SecondaryBackground
-        ) {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            isNegative.toggle()
-        }
-        .accessibilityAddTraits(isNegative ? .isSelected : [])
-    }
-
-    /// The difference this logs, and that it only moves the balance.
-    private var preview: some View {
-        VStack(spacing: 2) {
+    /// In the note's place: what to type, then the difference it logs.
+    private var prompt: some View {
+        Group {
             if let difference {
                 if difference == 0 {
                     Text(isEditing ? LocalizedStringKey("Missing Amount") : LocalizedStringKey("No change, balance already matches"))
@@ -353,54 +350,22 @@ struct BalanceAdjustmentView: View {
                 } else {
                     Text("Adjustment: \(signed(difference))")
                         .foregroundColor(Color.PrimaryText)
-
-                    Text("Only updates the balance, never spending, income or budgets")
-                        .font(.app(.footnote, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
                 }
             } else {
                 Text("Type the balance you see in your bank or wallet")
-                    .foregroundColor(Color.SubtitleText)
+                    .foregroundColor(Color.SubtitleText.opacity(0.6))
             }
         }
-        .font(.app(.subheadline, weight: .semibold))
+        .font(.app(.body, weight: .medium))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .multilineTextAlignment(.center)
+        // Full size like the note it stands in for, on two lines where one is too narrow, as on the SE.
         .lineLimit(2)
-        .minimumScaleFactor(0.8)
-        .frame(minHeight: 40)
+        .minimumScaleFactor(0.85)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 24)
+        .frame(minHeight: 44)
         .animation(.easeInOut(duration: 0.15), value: difference)
-    }
-
-    private var dateToken: some View {
-        Button {
-            hideKeyboard()
-            showingDatePicker = true
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "calendar")
-                    .font(.app(.subheadline, weight: .semibold))
-
-                Text(dateText)
-                    .font(.app(.body, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundColor(Color.SubtitleText)
-            .padding(.vertical, 11)
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Date") + Text(", ") + Text(dateText))
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var dateText: String {
-        let time = date.formatted(date: .omitted, time: .shortened)
-        if Calendar.current.isDateInToday(date) {
-            return String(format: NSLocalizedString("Today, %@", comment: ""), time)
-        }
-        return CachedFormatter.date(template: "EdMMM").string(from: date) + ", " + time
     }
 
     // MARK: - Saving
@@ -442,7 +407,8 @@ struct BalanceAdjustmentView: View {
         let account = self.account
         let currencyCode = self.currencyCode
         let date = min(self.date, .now)
-        let note = self.note
+        // There's no note to type: a new adjustment is titled "Balance adjustment", and an edit keeps the note it had.
+        let note = edited?.wrappedNote ?? ""
 
         // Like other edits, the change waits for the sheet to start closing so the list animates it.
         DispatchQueue.main.asyncAfter(deadline: .now() + (edited == nil ? 0 : 0.3)) {

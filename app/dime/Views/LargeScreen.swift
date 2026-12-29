@@ -97,7 +97,6 @@ extension EnvironmentValues {
 struct LargeScreenSidebar: View {
     let style: LargeScreenLayout.Sidebar
     @Binding var currentTab: String
-    let addTransaction: () -> Void
 
     private struct Item: Identifiable {
         /// The tab's tag, which is also its image's name.
@@ -117,37 +116,31 @@ struct LargeScreenSidebar: View {
         style == .rail
     }
 
-    var body: some View {
-        VStack(alignment: isRail ? .center : .leading, spacing: 6) {
-            if !isRail {
-                Text(verbatim: "Dime")
-                    .font(.app(size: 26, weight: .bold))
-                    .foregroundColor(Color.PrimaryText)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 18)
-                    .accessibilityAddTraits(.isHeader)
-            }
+    /// The sections not shown, as on the Mac: labels dark enough to read (4.5:1 on white), icons lighter still.
+    private static let idleLabel = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x98 / 255, green: 0x98 / 255, blue: 0x9F / 255, alpha: 1)
+        : UIColor(red: 0x76 / 255, green: 0x76 / 255, blue: 0x7A / 255, alpha: 1) })
+    private static let idleIcon = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x48 / 255, green: 0x48 / 255, blue: 0x4A / 255, alpha: 1)
+        : UIColor(red: 0xC7 / 255, green: 0xC7 / 255, blue: 0xCC / 255, alpha: 1) })
 
+    var body: some View {
+        // One white surface with the page: no tint, no divider, no wordmark, only the four sections, starting level
+        // with each page's title row. The selected one sits on the same soft grey as a selected row in the log.
+        // New Transaction floats over the page instead (FloatingAddButton), as in Things.
+        VStack(alignment: isRail ? .center : .leading, spacing: 2) {
             ForEach(items) { item in
                 tabButton(item)
             }
 
-            Spacer(minLength: 16)
-
-            addButton
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, isRail ? 12 : 16)
-        .padding(.top, 24)
+        .padding(.horizontal, isRail ? 16 : 16)
+        .padding(.top, 20)
         .padding(.bottom, 20)
         .frame(width: style.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.SecondaryBackground.ignoresSafeArea())
-        .overlay(alignment: .trailing) {
-            Rectangle()
-                .fill(Color.Outline)
-                .frame(width: 1)
-                .ignoresSafeArea()
-        }
+        .background(Color.PrimaryBackground.ignoresSafeArea())
     }
 
     private func tabButton(_ item: Item) -> some View {
@@ -160,59 +153,57 @@ struct LargeScreenSidebar: View {
                 currentTab = item.id
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
                 Image(item.id)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 22, height: 22)
+                    .foregroundColor(selected ? Color.PrimaryText : Self.idleIcon)
 
                 if !isRail {
                     Text(item.title)
-                        .font(.app(size: 16, weight: selected ? .semibold : .medium))
+                        .font(.app(size: 17, weight: selected ? .semibold : .medium))
+                        .foregroundColor(selected ? Color.PrimaryText : Self.idleLabel)
                         .lineLimit(1)
 
                     Spacer(minLength: 0)
                 }
             }
-            .foregroundColor(selected ? Color.LightIcon : Color.GreyIcon)
             .padding(.horizontal, isRail ? 0 : 12)
             .frame(width: isRail ? 52 : nil, height: isRail ? 52 : 44)
             .frame(maxWidth: isRail ? nil : CGFloat.infinity, alignment: .leading)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color.DarkBackground)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.SettingsBackground)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(StaticButtonStyle())
         .accessibilityLabel(Text(item.title))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .hoverEffect(.highlight)
     }
+}
 
-    private var addButton: some View {
+/// New Transaction on a wide screen with the app's own sidebar: a round button floating at the page's bottom trailing
+/// corner on every tab, true black (white in dark mode).
+struct FloatingAddButton: View {
+    let action: () -> Void
+
+    var body: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            addTransaction()
+            action()
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .bold))
-
-                if !isRail {
-                    Text("New Transaction")
-                        .font(.app(size: 16, weight: .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
-            .foregroundColor(Color.LightIcon)
-            .frame(width: isRail ? 56 : nil, height: isRail ? 56 : 50)
-            .frame(maxWidth: isRail ? nil : CGFloat.infinity)
-            .background(Color.DarkBackground, in: Capsule())
-            .contentShape(Capsule())
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundColor(Color.PrimaryBackground)
+                .frame(width: 56, height: 56)
+                .background(Color.PrimaryText, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 9, x: 0, y: 6)
+                .contentShape(Circle())
         }
         .buttonStyle(BouncyButton(duration: 0.2, scale: 0.92))
         .keyboardShortcut("n", modifiers: .command)

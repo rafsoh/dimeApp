@@ -1181,10 +1181,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "ବାଲାନ୍ସ ସମନ୍ୱୟ";
 "Adjust Balance" = "ବାଲାନ୍ସ ସମନ୍ୱୟ କରନ୍ତୁ";
-"Edit Adjustment" = "ସମନ୍ୱୟ ସମ୍ପାଦନ କରନ୍ତୁ";
 "Current balance: %@" = "ବର୍ତ୍ତମାନର ବାଲାନ୍ସ: %@";
 "Adjustment: %@" = "ସମନ୍ୱୟ: %@";
-"Only updates the balance, never spending, income or budgets" = "କେବଳ ବାଲାନ୍ସ ଅପଡେଟ୍ କରେ, ଖର୍ଚ୍ଚ, ଆୟ କିମ୍ବା ବଜେଟରେ କେବେ ଗଣାଯାଏ ନାହିଁ";
 "No change, balance already matches" = "କୌଣସି ପରିବର୍ତ୍ତନ ନାହିଁ, ବାଲାନ୍ସ ପୂର୍ବରୁ ମେଳ ଖାଉଛି";
 "Type the balance you see in your bank or wallet" = "ଆପଣଙ୍କ ବ୍ୟାଙ୍କ କିମ୍ବା ୱାଲେଟରେ ଦେଖୁଥିବା ବାଲାନ୍ସ ଟାଇପ୍ କରନ୍ତୁ";
 "Delete Adjustment?" = "ସମନ୍ୱୟ ଡିଲିଟ୍ କରିବେ?";
@@ -1193,3 +1191,18 @@
 "Negative Amount" = "ଋଣାତ୍ମକ ରାଶି";
 "Filter Log" = "ଲଗ୍ ଫିଲ୍ଟର୍ କରନ୍ତୁ";
 "Includes amounts converted to %@ using each transaction's date." = "ପ୍ରତ୍ୟେକ କାରବାରର ତାରିଖର ହାରରେ %@କୁ ରୂପାନ୍ତରିତ ରାଶି ଅନ୍ତର୍ଭୁକ୍ତ।";
+
+/* Onboarding */
+"The simple, private expense tracker" = "ସରଳ, ବ୍ୟକ୍ତିଗତ ଖର୍ଚ୍ଚ ଟ୍ରାକର୍";
+"Log in seconds" = "କିଛି ସେକେଣ୍ଡରେ ଲେଖନ୍ତୁ";
+"Type an amount and pick a category. Apple Pay can even log for you." = "ପରିମାଣ ଲେଖି ଏକ ବର୍ଗ ବାଛନ୍ତୁ। Apple Pay ଆପଣଙ୍କ ପାଇଁ ମଧ୍ୟ ଲେଖିପାରିବ।";
+"See where it goes" = "ଟଙ୍କା କେଉଁଠି ଯାଏ ଦେଖନ୍ତୁ";
+"Spending by day, category and account, over any period." = "ଯେକୌଣସି ସମୟର ଦିନ, ବର୍ଗ ଏବଂ ଖାତା ଅନୁସାରେ ଖର୍ଚ୍ଚ।";
+"Plan ahead" = "ଆଗରୁ ଯୋଜନା କରନ୍ତୁ";
+"Budgets, savings goals and debts, in any currency." = "ଯେକୌଣସି ମୁଦ୍ରାରେ ବଜେଟ୍, ସଞ୍ଚୟ ଲକ୍ଷ୍ୟ ଏବଂ ଋଣ।";
+"No sign-up, no ads. Your data stays yours." = "ସାଇନ୍-ଅପ୍ ନାହିଁ, ବିଜ୍ଞାପନ ନାହିଁ। ଆପଣଙ୍କ ଡାଟା ଆପଣଙ୍କର ହିଁ ରହେ।";
+"Used for %@ and for totals across your accounts." = "%@ ଏବଂ ଆପଣଙ୍କ ସମସ୍ତ ଖାତାର ମୋଟ ପାଇଁ ବ୍ୟବହୃତ ହୁଏ।";
+"Set Balance" = "ବାଲାନ୍ସ ସେଟ୍ କରନ୍ତୁ";
+"Turn On Reminders" = "ରିମାଇଣ୍ଡର୍ ଚାଲୁ କରନ୍ତୁ";
+"Nice start" = "ଭଲ ଆରମ୍ଭ";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "ସମ୍ପାଦନା ପାଇଁ ଲେଖା ଉପରେ ଟାପ୍ କରନ୍ତୁ, କିମ୍ବା ବିଲୋପ ପାଇଁ ବାମକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ। ଗୋଟିଏ ଟାପ୍‌ରେ ଲେଖିବାକୁ ହୋମ୍ ସ୍କ୍ରିନ୍‌ରେ Dime ୱିଜେଟ୍ ଯୋଡ଼ନ୍ତୁ।";

@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Egyenlegkorrekció";
 "Adjust Balance" = "Egyenleg korrigálása";
-"Edit Adjustment" = "Korrekció szerkesztése";
 "Current balance: %@" = "Jelenlegi egyenleg: %@";
 "Adjustment: %@" = "Korrekció: %@";
-"Only updates the balance, never spending, income or budgets" = "Csak az egyenleget frissíti, sosem a kiadásokat, bevételeket vagy kereteket";
 "No change, balance already matches" = "Nincs változás, az egyenleg már egyezik";
 "Type the balance you see in your bank or wallet" = "Írd be az egyenleget, amelyet a bankodban vagy a pénztárcádban látsz";
 "Delete Adjustment?" = "Törlöd a korrekciót?";
@@ -1195,3 +1193,18 @@
 "Negative Amount" = "Negatív összeg";
 "Filter Log" = "Napló szűrése";
 "Includes amounts converted to %@ using each transaction's date." = "Tartalmazza az egyes tranzakciók dátuma szerint %@ pénznemre átváltott összegeket.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Az egyszerű, privát kiadáskövető";
+"Log in seconds" = "Rögzítés másodpercek alatt";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Írj be egy összeget, és válassz kategóriát. Az Apple Pay akár helyetted is rögzíthet.";
+"See where it goes" = "Lásd, hová megy a pénz";
+"Spending by day, category and account, over any period." = "Kiadások nap, kategória és számla szerint, bármely időszakra.";
+"Plan ahead" = "Tervezz előre";
+"Budgets, savings goals and debts, in any currency." = "Keretek, megtakarítási célok és tartozások, bármilyen pénznemben.";
+"No sign-up, no ads. Your data stays yours." = "Nincs regisztráció, nincs reklám. Az adataid a tieid maradnak.";
+"Used for %@ and for totals across your accounts." = "A(z) %@ számlához és az összes számla összesítéséhez használjuk.";
+"Set Balance" = "Egyenleg megadása";
+"Turn On Reminders" = "Emlékeztetők bekapcsolása";
+"Nice start" = "Szép kezdés";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Koppints egy bejegyzésre a szerkesztéshez, vagy húzd balra a törléshez. Adj Dime-widgetet a Főképernyőhöz, és rögzíts egyetlen koppintással.";

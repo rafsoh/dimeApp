@@ -573,6 +573,12 @@ struct LogListContent: View, Equatable {
             TransactionsList(filter: filter, category: category, account: account, dateFilter: dateFilter, entryKind: entryKind)
                 .zIndex(0)
                 .padding(.horizontal, 20)
+
+            if filter == .all {
+                FirstLogTipCard()
+                    .padding(.horizontal, .settingsPageInset)
+                    .padding(.top, 12)
+            }
         }
     }
 }

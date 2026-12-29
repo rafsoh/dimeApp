@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Điều chỉnh số dư";
 "Adjust Balance" = "Điều chỉnh số dư";
-"Edit Adjustment" = "Sửa điều chỉnh";
 "Current balance: %@" = "Số dư hiện tại: %@";
 "Adjustment: %@" = "Điều chỉnh: %@";
-"Only updates the balance, never spending, income or budgets" = "Chỉ cập nhật số dư, không bao giờ tính vào chi tiêu, thu nhập hay ngân sách";
 "No change, balance already matches" = "Không thay đổi, số dư đã khớp";
 "Type the balance you see in your bank or wallet" = "Nhập số dư bạn thấy trong ngân hàng hoặc ví";
 "Delete Adjustment?" = "Xóa điều chỉnh?";
@@ -1196,3 +1194,18 @@
 "Negative Amount" = "Số tiền âm";
 "Filter Log" = "Lọc nhật ký";
 "Includes amounts converted to %@ using each transaction's date." = "Bao gồm số tiền quy đổi sang %@ theo tỷ giá ngày của từng giao dịch.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Ứng dụng theo dõi chi tiêu đơn giản, riêng tư";
+"Log in seconds" = "Ghi trong vài giây";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Nhập số tiền và chọn danh mục. Apple Pay thậm chí có thể ghi giúp bạn.";
+"See where it goes" = "Xem tiền đi đâu";
+"Spending by day, category and account, over any period." = "Chi tiêu theo ngày, danh mục và tài khoản, trong mọi khoảng thời gian.";
+"Plan ahead" = "Lên kế hoạch trước";
+"Budgets, savings goals and debts, in any currency." = "Ngân sách, mục tiêu tiết kiệm và khoản nợ, bằng mọi loại tiền tệ.";
+"No sign-up, no ads. Your data stays yours." = "Không đăng ký, không quảng cáo. Dữ liệu của bạn vẫn là của bạn.";
+"Used for %@ and for totals across your accounts." = "Dùng cho %@ và cho tổng của tất cả tài khoản.";
+"Set Balance" = "Đặt số dư";
+"Turn On Reminders" = "Bật lời nhắc";
+"Nice start" = "Khởi đầu tốt";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Chạm vào một mục để sửa, hoặc vuốt sang trái để xóa. Thêm tiện ích Dime vào Màn hình chính để ghi chỉ với một chạm.";

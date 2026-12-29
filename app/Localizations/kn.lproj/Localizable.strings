@@ -1181,10 +1181,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "ಬ್ಯಾಲೆನ್ಸ್ ಹೊಂದಾಣಿಕೆ";
 "Adjust Balance" = "ಬ್ಯಾಲೆನ್ಸ್ ಹೊಂದಿಸಿ";
-"Edit Adjustment" = "ಹೊಂದಾಣಿಕೆ ಎಡಿಟ್ ಮಾಡಿ";
 "Current balance: %@" = "ಪ್ರಸ್ತುತ ಬ್ಯಾಲೆನ್ಸ್: %@";
 "Adjustment: %@" = "ಹೊಂದಾಣಿಕೆ: %@";
-"Only updates the balance, never spending, income or budgets" = "ಬ್ಯಾಲೆನ್ಸ್ ಮಾತ್ರ ಅಪ್‌ಡೇಟ್ ಮಾಡುತ್ತದೆ, ಖರ್ಚು, ಆದಾಯ ಅಥವಾ ಬಜೆಟ್‌ಗಳಲ್ಲಿ ಎಂದಿಗೂ ಎಣಿಸುವುದಿಲ್ಲ";
 "No change, balance already matches" = "ಯಾವುದೇ ಬದಲಾವಣೆ ಇಲ್ಲ, ಬ್ಯಾಲೆನ್ಸ್ ಈಗಾಗಲೇ ಹೊಂದಿಕೆಯಾಗಿದೆ";
 "Type the balance you see in your bank or wallet" = "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಅಥವಾ ವ್ಯಾಲೆಟ್‌ನಲ್ಲಿ ಕಾಣುವ ಬ್ಯಾಲೆನ್ಸ್ ಟೈಪ್ ಮಾಡಿ";
 "Delete Adjustment?" = "ಹೊಂದಾಣಿಕೆ ಅಳಿಸಬೇಕೇ?";
@@ -1193,3 +1191,18 @@
 "Negative Amount" = "ಋಣಾತ್ಮಕ ಮೊತ್ತ";
 "Filter Log" = "ಲಾಗ್ ಫಿಲ್ಟರ್ ಮಾಡಿ";
 "Includes amounts converted to %@ using each transaction's date." = "ಪ್ರತಿ ವಹಿವಾಟಿನ ದಿನಾಂಕದ ದರದಲ್ಲಿ %@ಗೆ ಪರಿವರ್ತಿಸಿದ ಮೊತ್ತಗಳನ್ನು ಒಳಗೊಂಡಿದೆ.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "ಸರಳ, ಖಾಸಗಿ ವೆಚ್ಚ ಟ್ರ್ಯಾಕರ್";
+"Log in seconds" = "ಸೆಕೆಂಡುಗಳಲ್ಲಿ ದಾಖಲಿಸಿ";
+"Type an amount and pick a category. Apple Pay can even log for you." = "ಮೊತ್ತ ಬರೆದು ವರ್ಗ ಆಯ್ಕೆಮಾಡಿ. Apple Pay ನಿಮ್ಮ ಪರವಾಗಿಯೂ ದಾಖಲಿಸಬಹುದು.";
+"See where it goes" = "ಹಣ ಎಲ್ಲಿ ಹೋಗುತ್ತದೆ ನೋಡಿ";
+"Spending by day, category and account, over any period." = "ಯಾವುದೇ ಅವಧಿಗೆ ದಿನ, ವರ್ಗ ಮತ್ತು ಖಾತೆಯ ಪ್ರಕಾರ ವೆಚ್ಚ.";
+"Plan ahead" = "ಮುಂಚಿತವಾಗಿ ಯೋಜಿಸಿ";
+"Budgets, savings goals and debts, in any currency." = "ಯಾವುದೇ ಕರೆನ್ಸಿಯಲ್ಲಿ ಬಜೆಟ್‌ಗಳು, ಉಳಿತಾಯ ಗುರಿಗಳು ಮತ್ತು ಸಾಲಗಳು.";
+"No sign-up, no ads. Your data stays yours." = "ಸೈನ್-ಅಪ್ ಇಲ್ಲ, ಜಾಹೀರಾತುಗಳಿಲ್ಲ. ನಿಮ್ಮ ಡೇಟಾ ನಿಮ್ಮದೇ.";
+"Used for %@ and for totals across your accounts." = "%@ ಗೆ ಮತ್ತು ನಿಮ್ಮ ಎಲ್ಲಾ ಖಾತೆಗಳ ಒಟ್ಟು ಮೊತ್ತಕ್ಕೆ ಬಳಸಲಾಗುತ್ತದೆ.";
+"Set Balance" = "ಬ್ಯಾಲೆನ್ಸ್ ನಿಗದಿಪಡಿಸಿ";
+"Turn On Reminders" = "ಜ್ಞಾಪನೆಗಳನ್ನು ಆನ್ ಮಾಡಿ";
+"Nice start" = "ಉತ್ತಮ ಆರಂಭ";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "ದಾಖಲೆಯನ್ನು ತಿದ್ದಲು ಟ್ಯಾಪ್ ಮಾಡಿ ಅಥವಾ ಅಳಿಸಲು ಎಡಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ. ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ದಾಖಲಿಸಲು ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ಗೆ Dime ವಿಜೆಟ್ ಸೇರಿಸಿ.";

@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Saldon korjaus";
 "Adjust Balance" = "Korjaa saldo";
-"Edit Adjustment" = "Muokkaa korjausta";
 "Current balance: %@" = "Nykyinen saldo: %@";
 "Adjustment: %@" = "Korjaus: %@";
-"Only updates the balance, never spending, income or budgets" = "Päivittää vain saldon, ei koskaan kuluja, tuloja tai budjetteja";
 "No change, balance already matches" = "Ei muutosta, saldo täsmää jo";
 "Type the balance you see in your bank or wallet" = "Kirjoita saldo, jonka näet pankissasi tai lompakossasi";
 "Delete Adjustment?" = "Poistetaanko korjaus?";
@@ -1194,3 +1192,18 @@
 "Negative Amount" = "Negatiivinen summa";
 "Filter Log" = "Suodata kirjaukset";
 "Includes amounts converted to %@ using each transaction's date." = "Sisältää summat muunnettuina valuuttaan %@ kunkin tapahtuman päivän kurssilla.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "Yksinkertainen ja yksityinen kuluseuranta";
+"Log in seconds" = "Kirjaa sekunneissa";
+"Type an amount and pick a category. Apple Pay can even log for you." = "Kirjoita summa ja valitse kategoria. Apple Pay voi jopa kirjata puolestasi.";
+"See where it goes" = "Näe, mihin rahat menevät";
+"Spending by day, category and account, over any period." = "Kulut päivän, kategorian ja tilin mukaan miltä tahansa ajalta.";
+"Plan ahead" = "Suunnittele etukäteen";
+"Budgets, savings goals and debts, in any currency." = "Budjetit, säästötavoitteet ja velat missä tahansa valuutassa.";
+"No sign-up, no ads. Your data stays yours." = "Ei rekisteröitymistä, ei mainoksia. Tietosi pysyvät sinulla.";
+"Used for %@ and for totals across your accounts." = "Käytössä tilillä %@ ja kaikkien tiliesi yhteissummissa.";
+"Set Balance" = "Aseta saldo";
+"Turn On Reminders" = "Ota muistutukset käyttöön";
+"Nice start" = "Hyvä alku";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "Muokkaa kirjausta napauttamalla tai poista se pyyhkäisemällä vasemmalle. Lisää Dime-widget Koti-valikkoon, niin kirjaat yhdellä napautuksella.";
