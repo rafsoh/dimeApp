@@ -126,7 +126,7 @@ struct QuickAddView: View {
                     .onSubmit(add)
                     .accessibilityLabel("Amount")
                 if !leads {
-                    currencyButton.padding(.leading, 8)
+                    currencyButton.padding(.leading, 2)
                     Spacer(minLength: 8)
                 }
                 if let preview = model.conversionPreview(amount, currencyCode: currency, landingIn: model.choice(forKey: accountKey), on: .now) {

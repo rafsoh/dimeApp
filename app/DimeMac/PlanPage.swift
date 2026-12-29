@@ -573,8 +573,9 @@ private struct PaceMeter: View {
             Text(verbatim: Self.verdict(budget, currencyCode: currencyCode)).dmText(.body, .semibold)
             Text("Even spending would be \(MoneyText.string(budget.total * pace, currencyCode: currencyCode)) by today").dmText(.detail).foregroundStyle(DM.secondary)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        // Longer languages take a second line rather than being cut off.
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(width: 244, alignment: .leading)

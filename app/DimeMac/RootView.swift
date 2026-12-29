@@ -245,13 +245,13 @@ private struct SidebarRow<Icon: View, Trailing: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                icon.foregroundStyle(isOn ? DM.ink : DM.secondary)
+            HStack(spacing: 0) {
+                icon.foregroundStyle(isOn ? DM.ink : DM.secondary).padding(.trailing, 10)
                 (isVerbatim ? Text(verbatim: title) : Text(LocalizedStringKey(title)))
                     .dmText(.body, .medium)
                     .foregroundStyle(DM.ink)
                     .lineLimit(1)
-                Spacer(minLength: 4)
+                Spacer(minLength: 8)
                 trailing
             }
             .padding(.horizontal, 10)
