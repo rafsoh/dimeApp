@@ -1705,3 +1705,8 @@
 "It’s the last category in %@, so the group goes too." = "Det er den siste kategorien i %@, så gruppen forsvinner også.";
 "Ungroup…" = "Opphev gruppe…";
 "New Group with %@…" = "Ny gruppe med %@…";
+"Notifications are off for Dime" = "Varslinger er slått av for Dime";
+"Allow them in System Settings to get reminders on this Mac." = "Tillat dem i Systeminnstillinger for å få påminnelser på denne Macen.";
+"Open System Settings…" = "Åpne Systeminnstillinger…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Alle påminnelser kommer på dette tidspunktet, også de for mål og gjeld.";
+"Monthly on the %@" = "Hver måned den %@";

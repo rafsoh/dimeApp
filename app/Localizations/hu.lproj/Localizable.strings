@@ -1704,3 +1704,8 @@
 "It’s the last category in %@, so the group goes too." = "Ez az utolsó kategória itt: %@, ezért a csoport is megszűnik.";
 "Ungroup…" = "Csoport felbontása…";
 "New Group with %@…" = "Új csoport ezzel: %@…";
+"Notifications are off for Dime" = "A Dime értesítései ki vannak kapcsolva";
+"Allow them in System Settings to get reminders on this Mac." = "Engedélyezd őket a Rendszerbeállításokban, hogy emlékeztetőket kapj ezen a Macen.";
+"Open System Settings…" = "Rendszerbeállítások megnyitása…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Minden emlékeztető ekkor érkezik, a céloké és a tartozásoké is.";
+"Monthly on the %@" = "Havonta, ezen a napon: %@";

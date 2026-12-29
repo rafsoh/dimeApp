@@ -1703,3 +1703,8 @@
 "It’s the last category in %@, so the group goes too." = "這是「%@」中的最後一個類別，因此群組也會移除。";
 "Ungroup…" = "解散群組…";
 "New Group with %@…" = "以「%@」新增群組…";
+"Notifications are off for Dime" = "Dime 的通知已關閉";
+"Allow them in System Settings to get reminders on this Mac." = "請在「系統設定」中允許通知，以便在這部 Mac 上收到提醒。";
+"Open System Settings…" = "打開系統設定…";
+"Every reminder arrives at this time, including those set on goals and debts." = "所有提醒都會在這個時間送達，包括目標與債務的提醒。";
+"Monthly on the %@" = "每月 %@ 日";

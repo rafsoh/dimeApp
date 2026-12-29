@@ -1708,3 +1708,8 @@
 "It’s the last category in %@, so the group goes too." = "C’est la dernière catégorie de %@, le groupe disparaît donc aussi.";
 "Ungroup…" = "Dissocier…";
 "New Group with %@…" = "Nouveau groupe avec %@…";
+"Notifications are off for Dime" = "Les notifications sont désactivées pour Dime";
+"Allow them in System Settings to get reminders on this Mac." = "Autorisez-les dans Réglages Système pour recevoir des rappels sur ce Mac.";
+"Open System Settings…" = "Ouvrir Réglages Système…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Tous les rappels arrivent à cette heure, y compris ceux des objectifs et des dettes.";
+"Monthly on the %@" = "Chaque mois, le %@";

@@ -1703,3 +1703,8 @@
 "It’s the last category in %@, so the group goes too." = "'%@'의 마지막 카테고리이므로 그룹도 삭제됩니다.";
 "Ungroup…" = "그룹 해제…";
 "New Group with %@…" = "%@ 포함 새 그룹…";
+"Notifications are off for Dime" = "Dime 알림이 꺼져 있습니다";
+"Allow them in System Settings to get reminders on this Mac." = "이 Mac에서 리마인더를 받으려면 시스템 설정에서 알림을 허용하세요.";
+"Open System Settings…" = "시스템 설정 열기…";
+"Every reminder arrives at this time, including those set on goals and debts." = "목표와 빚의 리마인더를 포함해 모든 리마인더가 이 시간에 도착합니다.";
+"Monthly on the %@" = "매월 %@일";

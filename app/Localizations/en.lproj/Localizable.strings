@@ -1705,3 +1705,8 @@
 "It’s the last category in %@, so the group goes too." = "It’s the last category in %@, so the group goes too.";
 "Ungroup…" = "Ungroup…";
 "New Group with %@…" = "New Group with %@…";
+"Notifications are off for Dime" = "Notifications are off for Dime";
+"Allow them in System Settings to get reminders on this Mac." = "Allow them in System Settings to get reminders on this Mac.";
+"Open System Settings…" = "Open System Settings…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Every reminder arrives at this time, including those set on goals and debts.";
+"Monthly on the %@" = "Monthly on the %@";

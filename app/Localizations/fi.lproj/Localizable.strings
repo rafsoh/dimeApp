@@ -1703,3 +1703,8 @@
 "It’s the last category in %@, so the group goes too." = "Tämä on ryhmän %@ viimeinen kategoria, joten ryhmäkin poistuu.";
 "Ungroup…" = "Pura ryhmä…";
 "New Group with %@…" = "Uusi ryhmä: %@…";
+"Notifications are off for Dime" = "Dimen ilmoitukset ovat pois päältä";
+"Allow them in System Settings to get reminders on this Mac." = "Salli ne Järjestelmäasetuksissa, niin saat muistutuksia tähän Maciin.";
+"Open System Settings…" = "Avaa Järjestelmäasetukset…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Kaikki muistutukset tulevat tähän aikaan, myös tavoitteiden ja velkojen.";
+"Monthly on the %@" = "Kuukausittain, %@ päivä";

@@ -1704,3 +1704,8 @@
 "It’s the last category in %@, so the group goes too." = "Je to poslední kategorie ve skupině %@, takže zmizí i skupina.";
 "Ungroup…" = "Zrušit seskupení…";
 "New Group with %@…" = "Nová skupina s kategorií %@…";
+"Notifications are off for Dime" = "Oznámení pro Dime jsou vypnutá";
+"Allow them in System Settings to get reminders on this Mac." = "Povolte je v Nastavení systému, aby na tento Mac chodily připomínky.";
+"Open System Settings…" = "Otevřít Nastavení systému…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Všechny připomínky přijdou v tento čas, i ty u cílů a dluhů.";
+"Monthly on the %@" = "Každý měsíc, den: %@";

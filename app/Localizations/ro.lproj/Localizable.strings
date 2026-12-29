@@ -1705,3 +1705,8 @@
 "It’s the last category in %@, so the group goes too." = "E ultima categorie din %@, așa că dispare și grupul.";
 "Ungroup…" = "Anulează gruparea…";
 "New Group with %@…" = "Grup nou cu %@…";
+"Notifications are off for Dime" = "Notificările sunt dezactivate pentru Dime";
+"Allow them in System Settings to get reminders on this Mac." = "Permite-le în Configurări sistem ca să primești mementouri pe acest Mac.";
+"Open System Settings…" = "Deschide Configurări sistem…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Toate mementourile ajung la ora asta, inclusiv cele pentru obiective și datorii.";
+"Monthly on the %@" = "Lunar, ziua: %@";

@@ -1707,3 +1707,8 @@
 "It’s the last category in %@, so the group goes too." = "Это последняя категория в группе «%@», поэтому группа тоже удалится.";
 "Ungroup…" = "Разгруппировать…";
 "New Group with %@…" = "Новая группа с «%@»…";
+"Notifications are off for Dime" = "Уведомления для Dime выключены";
+"Allow them in System Settings to get reminders on this Mac." = "Разрешите их в Системных настройках, чтобы получать напоминания на этом Mac.";
+"Open System Settings…" = "Открыть Системные настройки…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Все напоминания приходят в это время, включая напоминания о целях и долгах.";
+"Monthly on the %@" = "Каждый месяц, число: %@";

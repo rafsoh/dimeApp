@@ -1704,3 +1704,8 @@
 "It’s the last category in %@, so the group goes too." = "זו הקטגוריה האחרונה ב-%@, ולכן גם הקבוצה תוסר.";
 "Ungroup…" = "בטל קיבוץ…";
 "New Group with %@…" = "קבוצה חדשה עם %@…";
+"Notifications are off for Dime" = "ההתראות של Dime כבויות";
+"Allow them in System Settings to get reminders on this Mac." = "יש לאפשר אותן בהגדרות המערכת כדי לקבל תזכורות ב‑Mac הזה.";
+"Open System Settings…" = "פתיחת הגדרות המערכת…";
+"Every reminder arrives at this time, including those set on goals and debts." = "כל התזכורות מגיעות בשעה הזו, כולל אלה של יעדים וחובות.";
+"Monthly on the %@" = "מדי חודש, ביום %@";

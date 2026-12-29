@@ -1704,3 +1704,8 @@
 "It’s the last category in %@, so the group goes too." = "এটি %@-এর শেষ বিভাগ, তাই গ্রুপটিও সরে যাবে।";
 "Ungroup…" = "গ্রুপ ভেঙে দিন…";
 "New Group with %@…" = "%@ দিয়ে নতুন গ্রুপ…";
+"Notifications are off for Dime" = "Dime-এর নোটিফিকেশন বন্ধ আছে";
+"Allow them in System Settings to get reminders on this Mac." = "এই Mac-এ রিমাইন্ডার পেতে সিস্টেম সেটিংসে নোটিফিকেশন চালু করুন।";
+"Open System Settings…" = "সিস্টেম সেটিংস খুলুন…";
+"Every reminder arrives at this time, including those set on goals and debts." = "লক্ষ্য ও ঋণের রিমাইন্ডারসহ সব রিমাইন্ডার এই সময়ে আসে।";
+"Monthly on the %@" = "প্রতি মাসের %@ তারিখে";

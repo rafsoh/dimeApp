@@ -1705,3 +1705,8 @@
 "It’s the last category in %@, so the group goes too." = "Đây là danh mục cuối cùng trong %@ nên nhóm cũng sẽ bị xóa.";
 "Ungroup…" = "Bỏ nhóm…";
 "New Group with %@…" = "Nhóm mới với %@…";
+"Notifications are off for Dime" = "Thông báo của Dime đang tắt";
+"Allow them in System Settings to get reminders on this Mac." = "Hãy cho phép trong Cài đặt hệ thống để nhận lời nhắc trên máy Mac này.";
+"Open System Settings…" = "Mở Cài đặt hệ thống…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Mọi lời nhắc đều đến vào giờ này, kể cả lời nhắc cho mục tiêu và khoản nợ.";
+"Monthly on the %@" = "Hằng tháng, ngày %@";

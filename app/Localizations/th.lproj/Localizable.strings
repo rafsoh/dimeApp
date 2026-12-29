@@ -1705,3 +1705,8 @@
 "It’s the last category in %@, so the group goes too." = "นี่คือหมวดหมู่สุดท้ายใน %@ กลุ่มจึงถูกลบด้วย";
 "Ungroup…" = "เลิกจัดกลุ่ม…";
 "New Group with %@…" = "กลุ่มใหม่พร้อม %@…";
+"Notifications are off for Dime" = "การแจ้งเตือนของ Dime ปิดอยู่";
+"Allow them in System Settings to get reminders on this Mac." = "อนุญาตการแจ้งเตือนในการตั้งค่าระบบเพื่อรับการเตือนบน Mac เครื่องนี้";
+"Open System Settings…" = "เปิดการตั้งค่าระบบ…";
+"Every reminder arrives at this time, including those set on goals and debts." = "การเตือนทั้งหมดจะมาถึงในเวลานี้ รวมถึงของเป้าหมายและหนี้";
+"Monthly on the %@" = "ทุกเดือน วันที่ %@";

@@ -1703,3 +1703,8 @@
 "It’s the last category in %@, so the group goes too." = "Bu, %@ grubundaki son kategori, bu yüzden grup da kaldırılır.";
 "Ungroup…" = "Grubu çöz…";
 "New Group with %@…" = "%@ ile yeni grup…";
+"Notifications are off for Dime" = "Dime için bildirimler kapalı";
+"Allow them in System Settings to get reminders on this Mac." = "Bu Mac’te hatırlatma almak için Sistem Ayarları’nda bildirimlere izin ver.";
+"Open System Settings…" = "Sistem Ayarları’nı Aç…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Hedef ve borç hatırlatmaları dahil tüm hatırlatmalar bu saatte gelir.";
+"Monthly on the %@" = "Her ay, gün: %@";

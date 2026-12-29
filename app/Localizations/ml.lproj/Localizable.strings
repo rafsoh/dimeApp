@@ -1702,3 +1702,8 @@
 "It’s the last category in %@, so the group goes too." = "ഇത് %@-ലെ അവസാന വിഭാഗമാണ്, അതിനാൽ ഗ്രൂപ്പും നീക്കം ചെയ്യപ്പെടും.";
 "Ungroup…" = "ഗ്രൂപ്പ് പിരിക്കുക…";
 "New Group with %@…" = "%@ ഉൾപ്പെടുത്തി പുതിയ ഗ്രൂപ്പ്…";
+"Notifications are off for Dime" = "Dime-നുള്ള അറിയിപ്പുകൾ ഓഫാണ്";
+"Allow them in System Settings to get reminders on this Mac." = "ഈ Mac-ൽ ഓർമ്മപ്പെടുത്തലുകൾ ലഭിക്കാൻ സിസ്റ്റം ക്രമീകരണത്തിൽ അവ അനുവദിക്കുക.";
+"Open System Settings…" = "സിസ്റ്റം ക്രമീകരണം തുറക്കുക…";
+"Every reminder arrives at this time, including those set on goals and debts." = "ലക്ഷ്യങ്ങളുടെയും കടങ്ങളുടെയും ഉൾപ്പെടെ എല്ലാ ഓർമ്മപ്പെടുത്തലുകളും ഈ സമയത്ത് എത്തും.";
+"Monthly on the %@" = "എല്ലാ മാസവും %@-ാം തീയതി";

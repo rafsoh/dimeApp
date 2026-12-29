@@ -1704,3 +1704,8 @@
 "It’s the last category in %@, so the group goes too." = "ही %@ मधील शेवटची श्रेणी आहे, म्हणून गटही काढला जाईल.";
 "Ungroup…" = "गट मोडा…";
 "New Group with %@…" = "%@ सह नवीन गट…";
+"Notifications are off for Dime" = "Dime साठी सूचना बंद आहेत";
+"Allow them in System Settings to get reminders on this Mac." = "या Mac वर रिमाइंडर मिळवण्यासाठी सिस्टम सेटिंग्जमध्ये सूचनांना परवानगी द्या.";
+"Open System Settings…" = "सिस्टम सेटिंग्ज उघडा…";
+"Every reminder arrives at this time, including those set on goals and debts." = "उद्दिष्टे आणि कर्जांच्या रिमाइंडरसह सर्व रिमाइंडर याच वेळी येतात.";
+"Monthly on the %@" = "दर महिन्याच्या %@ तारखेला";

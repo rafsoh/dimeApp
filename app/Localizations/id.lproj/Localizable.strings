@@ -1705,3 +1705,8 @@
 "It’s the last category in %@, so the group goes too." = "Ini kategori terakhir di %@, jadi grup juga akan dihapus.";
 "Ungroup…" = "Pisahkan Grup…";
 "New Group with %@…" = "Grup Baru dengan %@…";
+"Notifications are off for Dime" = "Notifikasi dimatikan untuk Dime";
+"Allow them in System Settings to get reminders on this Mac." = "Izinkan di Pengaturan Sistem untuk mendapat pengingat di Mac ini.";
+"Open System Settings…" = "Buka Pengaturan Sistem…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Semua pengingat datang pada waktu ini, termasuk untuk target dan utang.";
+"Monthly on the %@" = "Setiap bulan, tanggal %@";

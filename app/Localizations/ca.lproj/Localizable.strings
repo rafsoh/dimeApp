@@ -1706,3 +1706,8 @@
 "It’s the last category in %@, so the group goes too." = "És l'última categoria de %@, així que el grup també desapareix.";
 "Ungroup…" = "Desagrupa…";
 "New Group with %@…" = "Grup nou amb %@…";
+"Notifications are off for Dime" = "Les notificacions del Dime estan desactivades";
+"Allow them in System Settings to get reminders on this Mac." = "Permet-les a Configuració del Sistema per rebre recordatoris en aquest Mac.";
+"Open System Settings…" = "Obre Configuració del Sistema…";
+"Every reminder arrives at this time, including those set on goals and debts." = "Tots els recordatoris arriben a aquesta hora, també els dels objectius i els deutes.";
+"Monthly on the %@" = "Cada mes, el dia %@";
