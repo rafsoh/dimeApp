@@ -14,7 +14,7 @@ final class BackupSafetyTests: XCTestCase {
     private var directory: URL!
     private var saved: [String: Any] = [:]
     private let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!
-    private let keys = [DataController.lastBulkDeletionKey, DataController.deletedSinceBackupKey, "handledRestoreSuggestion"]
+    private let keys = [DataController.lastBulkDeletionKey, DataController.deletedSinceBackupKey, "handledRestoreSuggestion"] // The Mac puts its own prefix before these.
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -129,6 +129,50 @@ final class BackupSafetyTests: XCTestCase {
         XCTAssertEqual(result.rowsAdded, 1)
         XCTAssertEqual(result.live, 1)
         XCTAssertEqual(result.stopped, 0)
+    }
+
+    // MARK: Whether everything from iCloud is here
+
+    /// Signed in, set up and quiet, with a store that an earlier launch already filled.
+    private var settled: RestoreReadiness {
+        RestoreReadiness(isSyncEnabled: true, isMirroring: true, hasSetUpThisLaunch: true, hasImportedBefore: true, isGateOpen: true)
+    }
+
+    func testRestoringIsAllowedOnceSyncHasSettled() {
+        XCTAssertTrue(settled.allowsRestore, "CloudKit often runs no import when nothing changed")
+
+        var fresh = RestoreReadiness(isSyncEnabled: true, isMirroring: true, hasSetUpThisLaunch: true)
+        XCTAssertFalse(fresh.allowsRestore)
+        fresh.hasImportedThisLaunch = true
+        XCTAssertTrue(fresh.allowsRestore)
+    }
+
+    func testRestoringIsAllowedWithSyncTurnedOff() {
+        XCTAssertTrue(RestoreReadiness(isSyncEnabled: false, isMirroring: false).allowsRestore)
+    }
+
+    func testRestoringWaitsWhileTheStoreMayBeIncomplete() {
+        func readiness(_ change: (inout RestoreReadiness) -> Void) -> Bool {
+            var readiness = settled
+            readiness.hasImportedThisLaunch = true
+            change(&readiness)
+            return readiness.allowsRestore
+        }
+        XCTAssertFalse(readiness { $0.isMirroring = false }, "Signed out, or another account")
+        XCTAssertFalse(readiness { $0.hasIncomingProblem = true })
+        XCTAssertFalse(readiness { $0.isReceiving = true })
+
+        // The minute ran out on a store this account never filled.
+        var timedOut = settled
+        timedOut.hasImportedBefore = false
+        XCTAssertFalse(timedOut.allowsRestore)
+        // Before sync has had its minute.
+        var early = settled
+        early.isGateOpen = false
+        XCTAssertFalse(early.allowsRestore)
+        var notSetUp = settled
+        notSetUp.hasSetUpThisLaunch = false
+        XCTAssertFalse(notSetUp.allowsRestore)
     }
 
     func testTheBackupBeingRestoredIsNotPruned() throws {
