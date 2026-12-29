@@ -18,6 +18,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import androidx.room.Transaction as RoomTransaction
 
+private const val FOREIGN_DATES = """
+    SELECT date FROM transactions WHERE currency != :mainCurrency
+        OR accountId IN (SELECT id FROM accounts WHERE currencyCode IS NOT NULL AND currencyCode != :mainCurrency)
+"""
+
 /** What happens to a deleted category's transactions and Quick Adds. */
 sealed interface CategoryFate {
     /** Moved to another category, or to none. */
@@ -53,9 +58,12 @@ abstract class DimeDao {
     @Query("SELECT * FROM transactions WHERE transferId = :transferId")
     abstract suspend fun transfer(transferId: String): List<Transaction>
 
-    /** Dates of transactions in other currencies, whose exchange rates are needed. */
-    @Query("SELECT date FROM transactions WHERE currency != :mainCurrency")
-    abstract suspend fun foreignCurrencyDates(mainCurrency: String): List<java.time.Instant>
+    /** Dates of transactions in other currencies, or in accounts kept in one, whose exchange rates are needed. */
+    @Query(FOREIGN_DATES)
+    abstract suspend fun foreignCurrencyDates(mainCurrency: String): List<Instant>
+
+    @Query(FOREIGN_DATES)
+    abstract fun foreignCurrencyDatesFlow(mainCurrency: String): Flow<List<Instant>>
 
     @Query("SELECT COUNT(*) FROM transactions")
     abstract suspend fun transactionCount(): Int
@@ -374,6 +382,35 @@ abstract class DimeDao {
         ))
         return true
     }
+
+    // The main currency
+
+    /** How much [changeMainCurrency] would change. Nothing means it can change without asking which way. */
+    @Query("""
+        SELECT (SELECT COUNT(*) FROM transactions WHERE currency = :old) + (SELECT COUNT(*) FROM quick_adds WHERE currency = :old)
+            + (SELECT COUNT(*) FROM accounts WHERE id != 'main' AND (currencyCode IS NULL OR currencyCode = :old))
+    """)
+    abstract suspend fun countInMainCurrency(old: String): Int
+
+    /**
+     * What changing the main currency from [old] to [new] does to the data (iOS `MainCurrencyChanger`). With [relabel],
+     * everything was in [new] all along: amounts stay and take its code. Otherwise nothing is renamed, and accounts
+     * that followed the main currency are pinned to [old], so their targets and starting balances keep their worth.
+     * Doing it again after an interruption changes nothing more.
+     */
+    @RoomTransaction
+    open suspend fun changeMainCurrency(old: String, new: String, relabel: Boolean) {
+        if (relabel) {
+            relabelTransactions(old, new)
+            relabelQuickAdds(old, new)
+            relabelAccounts(old, new)
+        } else pinAccounts(old)
+    }
+
+    @Query("UPDATE transactions SET currency = :new WHERE currency = :old") protected abstract suspend fun relabelTransactions(old: String, new: String)
+    @Query("UPDATE quick_adds SET currency = :new WHERE currency = :old") protected abstract suspend fun relabelQuickAdds(old: String, new: String)
+    @Query("UPDATE accounts SET currencyCode = :new WHERE currencyCode = :old") protected abstract suspend fun relabelAccounts(old: String, new: String)
+    @Query("UPDATE accounts SET currencyCode = :old WHERE currencyCode IS NULL AND id != 'main'") protected abstract suspend fun pinAccounts(old: String)
 
     // Everything
 

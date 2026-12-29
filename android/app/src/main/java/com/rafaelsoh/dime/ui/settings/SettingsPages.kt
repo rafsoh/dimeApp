@@ -101,14 +101,10 @@ internal fun AppearancePage(state: SettingsState, actions: SettingsActions, back
     }
 }
 
-/**
- * iOS `SettingsCurrencyView`, with a search field. Every transaction here names its currency, so changing the main
- * currency converts nothing and needs none of iOS's questions.
- */
+/** iOS `SettingsCurrencyView`, with a search field. Picking another currency asks how to change to it once there's data. */
 @Composable
 internal fun CurrencyPage(state: SettingsState, actions: SettingsActions, back: () -> Unit) {
     val colors = Dime.colors
-    val choose = choosing(back)
     val current = state.values[Keys.currency]
     val all = remember { Currencies.all(current) }
     val query = rememberTextFieldState()
@@ -123,6 +119,7 @@ internal fun CurrencyPage(state: SettingsState, actions: SettingsActions, back: 
             contentPadding = PaddingValues(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp, bottom = tabBarClearance()),
             modifier = Modifier.fillMaxSize().glassSource(),
         ) {
+            item(key = "about") { SectionFooter(t("Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too."), Modifier.padding(bottom = 14.dp)) }
             item(key = "search") { SearchField(query) }
             itemsIndexed(shown, key = { _, it -> it.code }) { index, currency ->
                 val last = index == shown.lastIndex
@@ -131,7 +128,7 @@ internal fun CurrencyPage(state: SettingsState, actions: SettingsActions, back: 
                     bottomStart = if (last) 22.dp else 0.dp, bottomEnd = if (last) 22.dp else 0.dp,
                 )
                 Box(Modifier.background(colors.settings, shape).padding(horizontal = RowInset)) {
-                    OptionRow(currency.name, currency.code == current, { choose { actions.set(Keys.currency, currency.code) } }, divider = !last) {
+                    OptionRow(currency.name, currency.code == current, { if (!state.working) actions.changeCurrency(currency.code) }, divider = !last) {
                         Text(currency.code, style = appFont(17, FontWeight.SemiBold), color = colors.subtitleText, maxLines = 1, modifier = Modifier.width(45.dp))
                     }
                 }
