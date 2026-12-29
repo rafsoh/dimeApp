@@ -317,7 +317,7 @@ internal fun SectionHeader(title: String, trailing: @Composable () -> Unit) {
             title.uppercase(Locale.getDefault()),
             style = appFont(15, FontWeight.SemiBold),
             color = Dime.colors.subtitleText,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         trailing()

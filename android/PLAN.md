@@ -293,6 +293,12 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 
 ## Progress log
 
+- 2026-12-29: Fixes from the first run on a phone. Pages read the clock as they're worked out, never before
+  (`ui/Live.kt`): against an earlier reading, an entry just saved counts as still to come. `SettingsStore.all` is one
+  flow for good; as a getter it made `MainActivity` redraw nonstop. The welcome page is laid out in full from the first
+  frame, onboarding ends on the home screen without opening an entry (iOS is changing too), and one-line text
+  ellipsizes. Opening Dime no longer replaces a reminder Android is about to deliver.
+
 - 2026-12-29: Launch sweep: data safety, account currencies, app lock, reminders, onboarding, and layouts for seven
   window sizes (`LayoutSweepTest`). From 600 dp wide the tab bar is a side rail (`SideRail`), pages keep to a column
   (`pageColumn`), and short windows put the number pad beside the entry (`EntryPage`). Run `:app:lintDebug` before a

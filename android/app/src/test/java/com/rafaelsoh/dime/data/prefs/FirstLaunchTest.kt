@@ -15,6 +15,8 @@ import org.robolectric.annotation.Config
 class FirstLaunchTest {
     @Test fun onboardingComesBackUntilItsPastAccounts() = runTest {
         val settings = SettingsStore(ApplicationProvider.getApplicationContext())
+        // Settings outlive a test, so this may not look like a first launch.
+        settings.set(Keys.firstLaunch, true)
         assertTrue(settings.takeFirstLaunch())
         assertFalse(settings.flow(Keys.firstLaunch).first())
         assertTrue(settings.takeFirstLaunch())

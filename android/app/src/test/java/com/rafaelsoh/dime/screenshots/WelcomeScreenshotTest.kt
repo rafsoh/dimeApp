@@ -3,7 +3,9 @@ package com.rafaelsoh.dime.screenshots
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -22,6 +24,7 @@ import com.rafaelsoh.dime.ui.welcome.OnboardingCategories
 import com.rafaelsoh.dime.ui.welcome.OnboardingReminders
 import com.rafaelsoh.dime.ui.welcome.WelcomePage
 import com.rafaelsoh.dime.ui.welcome.startingCategories
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +55,22 @@ class WelcomeScreenshotTest {
 
     @Test
     fun welcome() = capture("welcome") { WelcomePage(onStart = {}, onImport = {}) }
+
+    /** The features slide in without moving anything: the name, the line under it and the last line stay put. */
+    @Test
+    fun welcomeHoldsStill() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { DimeTheme(ColourScheme.Light) { WelcomePage(onStart = {}, onImport = {}) } }
+        fun places() = listOf("Dime", "The simple, private expense tracker", "Log in seconds", "Plan ahead", "No sign-up, no ads. Your data stays yours.", "Get Started")
+            .map { compose.onNodeWithText(it, substring = true).fetchSemanticsNode().let { node -> node.layoutInfo.coordinates.positionInRoot().y to node.size } }
+        compose.mainClock.advanceTimeByFrame()
+        val first = places()
+        repeat(80) { frame ->
+            if (frame % 8 == 0) captureScreenRoboImage("build/screenshots/welcome-frame-%02d.png".format(frame))
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("frame $frame", first, places())
+        }
+    }
 
     @Test
     fun accounts() = capture("welcome-accounts") {

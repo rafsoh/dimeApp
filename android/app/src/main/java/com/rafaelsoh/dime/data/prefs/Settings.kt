@@ -106,14 +106,15 @@ object Keys {
 }
 
 /** Every setting at once, for a screen that shows many: `values[Keys.showCents]`. */
-class SettingValues(private val preferences: Preferences = emptyPreferences()) {
+data class SettingValues(private val preferences: Preferences = emptyPreferences()) {
     operator fun <T> get(setting: Setting<T>): T = preferences[setting.key] ?: setting.default
 }
 
 class SettingsStore(private val context: Context) {
     fun <T> flow(setting: Setting<T>): Flow<T> = context.dataStore.data.map { it[setting.key] ?: setting.default }
 
-    val all: Flow<SettingValues> get() = context.dataStore.data.map(::SettingValues)
+    /** One flow for good: a new one each time would restart whatever collects it in a composable, redrawing nonstop. */
+    val all: Flow<SettingValues> = context.dataStore.data.map(::SettingValues)
 
     suspend fun <T> set(setting: Setting<T>, value: T) {
         context.dataStore.edit { it[setting.key] = value }

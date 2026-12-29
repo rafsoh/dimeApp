@@ -681,7 +681,6 @@ final class TransferLegIndex {
 /// two legs share an ID that's neither of theirs. Devices on versions before 3.2.5 see it as a transfer whose other leg
 /// hasn't synced, so it still only moves the balance there, and the store needs no new attribute.
 enum BalanceAdjustmentPredicate {
-    /// Only balance adjustments.
     static var only: NSPredicate {
         NSPredicate(format: "%K != nil AND %K == %K", #keyPath(Transaction.transferID), #keyPath(Transaction.transferID), "id")
     }

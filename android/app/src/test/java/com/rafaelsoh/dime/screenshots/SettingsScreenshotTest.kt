@@ -43,6 +43,9 @@ import com.rafaelsoh.dime.ui.settings.SettingsState
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
 import org.junit.Rule
+import org.junit.Before
+import org.robolectric.Shadows.shadowOf
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -81,6 +84,10 @@ class SettingsScreenshotTest {
     }
 
     @Test fun list() = screenshot("settings") { Settings() }
+
+    /** Allowed in Android's settings, or the page shows them off. */
+    @Before fun allowNotifications() =
+        shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
 
     @Test fun notifications() = screenshot("settings-notifications") {
         Settings(SettingsPage.Notifications, state.copy(values = SettingValues(preferencesOf(Keys.showNotifications.key to true, Keys.notificationOption.key to 3))))
