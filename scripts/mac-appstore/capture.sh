@@ -29,16 +29,16 @@ shot() {  # name, extra args...
   screencapture -o -x -l"$(winid)" "$OUT/$name.png"
   echo "captured $name"
 }
-shot 01-log-light        -macPage log
-shot 02-insights-light   -macPage insights
-shot 03-plan-light       -macPage plan
-shot 04-goals-light      -macPage goals
-shot 05-accounts-light   -macPage accounts
-shot 06-editor-light     -macPage editor
-shot 07-log-dark         -macPage log -storeDark
-shot 08-insights-dark    -macPage insights -storeDark
-shot 09-goals-dark       -macPage goals -storeDark
+L="-demoColourScheme 1"; D="-demoColourScheme 2"
+shot 01-log-light        -macPage log $L
+shot 02-insights-light   -macPage insights $L
+shot 03-plan-light       -macPage plan $L
+shot 04-goals-light      -macPage goals $L
+shot 05-accounts-light   -macPage accounts $L
+shot 07-log-dark         -macPage log $D
+shot 08-insights-dark    -macPage insights $D
+shot 09-plan-dark        -macPage plan $D
 # The menu bar quick add: open it by clicking Dime's menu bar item, then capture the popover window:
 #   screencapture -o -x -l"$(winid popover)" "$OUT/10-quick-add-light.png"
-# and once more after relaunching with -storeDark for 11-quick-add-dark.png.
+# (launched with -demoColourScheme 1), and once more after relaunching with -demoColourScheme 2 for 11-quick-add-dark.png.
 osascript -e 'quit app "Dime"' >/dev/null 2>&1 || true

@@ -24,7 +24,8 @@ enum MacDemo {
 
     /// `-storeShots` (with `-macDemo`) tunes the demo for the App Store screenshots: the week ends today, so the
     /// Log and Insights show seven full days whatever day the shots are taken, the week has more entries, and
-    /// the main window opens at its default 1280 × 800 pt. Light appearance, or dark with `-storeDark`.
+    /// budgets are on track, and the main window opens at its default 1280 × 800 pt. Light or dark comes from
+    /// `-demoColourScheme 1|2`, which the shared demo seed reads.
     static var isStoreShots: Bool {
         isRequested && ProcessInfo.processInfo.arguments.contains("-storeShots")
     }
@@ -37,10 +38,15 @@ enum MacDemo {
         dimeDefaults?.set(true, forKey: "showCents")
         if isStoreShots {
             // The week starts tomorrow's weekday, so it runs from six days ago to today.
+            // Shots can be taken at any hour, so the app's clock is moved to a time zone where it's about 9 PM:
+            // the whole day's entries then sit under Today, at the times they were written for.
+            var utc = Calendar(identifier: .gregorian)
+            utc.timeZone = TimeZone(identifier: "UTC") ?? .current
+            var offset = (21 - utc.component(.hour, from: Date())) * 3600
+            if offset > 14 * 3600 { offset -= 86_400 } else if offset < -12 * 3600 { offset += 86_400 }
+            if let zone = TimeZone(secondsFromGMT: offset) { NSTimeZone.default = zone }
             let today = Calendar.current.component(.weekday, from: Date())
             dimeDefaults?.set(today % 7 + 1, forKey: "firstWeekday")
-            let dark = ProcessInfo.processInfo.arguments.contains("-storeDark")
-            dimeDefaults?.set(dark ? 2 : 1, forKey: "colourScheme")
         }
     }
 
@@ -171,13 +177,15 @@ enum MacDemo {
             let component: Calendar.Component = type == 2 ? .weekOfYear : .month
             budget.startDate = calendar.dateInterval(of: component, for: now)?.start ?? now
         }
-        budget(food, 400, type: 3)
-        budget(groceries, 500, type: 3)
-        budget(coffee, 15, type: 2)
-        budget(health, 80, type: 3)
+        // The store shots show budgets mostly on track, not three in the red.
+        let roomy = isStoreShots
+        budget(food, roomy ? 800 : 400, type: 3)
+        budget(groceries, roomy ? 550 : 500, type: 3)
+        budget(coffee, roomy ? 25 : 15, type: 2)
+        budget(health, roomy ? 350 : 80, type: 3)
         budget(transport, 250, type: 3)
         budget(fun, 150, type: 3)
-        budget(shopping, 406, type: 3)
+        budget(shopping, roomy ? 650 : 406, type: 3)
 
         // Goals and debts.
         let deadline = calendar.date(byAdding: .month, value: 4, to: now)
