@@ -167,6 +167,12 @@ struct TransactionEditor: View {
             kind = request.transfer ? .transfer : (request.income ? .income : .expense)
             accountKey = AccountChoice.main.key
             toAccountKey = model.everydayChoices.dropFirst().first?.key ?? AccountChoice.main.key
+            if MacDemo.isStoreShots {
+                // The App Store screenshot shows an expense being filled in.
+                amountText = "24.60"
+                name = "Dinner with Sam"
+                categoryID = data.getAllCategories(income: false).first?.objectID
+            }
         }
     }
 
