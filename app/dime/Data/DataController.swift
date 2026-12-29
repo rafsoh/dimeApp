@@ -1959,7 +1959,9 @@ class DataController: ObservableObject {
             Budget.fetchRequest(),
             MainBudget.fetchRequest(),
             Category.fetchRequest(),
-            Account.fetchRequest()
+            Account.fetchRequest(),
+            GroupBudget.fetchRequest(),
+            CategoryGroup.fetchRequest()
         ]
 
         for fetchRequest in fetchRequests {
@@ -1990,7 +1992,7 @@ class DataController: ObservableObject {
         var deletedCounts: [String: Int] = [:]
         for object in deletedObjects {
             guard let name = object.entity.name,
-                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction"].contains(name)
+                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "CategoryGroup", "GroupBudget"].contains(name)
             else {
                 continue
             }
@@ -4641,7 +4643,9 @@ class DataController: ObservableObject {
             "Budget": "budgets",
             "MainBudget": "mainBudgets",
             "TemplateTransaction": "templates",
-            "Account": "accounts"
+            "Account": "accounts",
+            "CategoryGroup": "categoryGroups",
+            "GroupBudget": "groupBudgets"
         ]
 
         var counts: [String: Int] = [:]

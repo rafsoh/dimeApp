@@ -1,0 +1,223 @@
+//
+//  CategoryGroupEditor.swift
+//  dime
+//
+//  Every change to groups goes through here. Each one is made by the person: nothing calls these on launch, on
+//  import, or while reading. They write `CategoryGroup` and `GroupBudget` objects and `Category.order`, and nothing
+//  else (tested by `CategoryGroupsOnlyAddTests`). They don't save: the caller saves once, so one action is one save.
+//
+
+import CoreData
+import Foundation
+
+struct CategoryGroupEditor {
+    let context: NSManagedObjectContext
+
+    enum EditError: Error, Equatable {
+        /// A group needs at least one category.
+        case noCategories
+        /// The last category can't be taken out; ungroup instead.
+        case lastCategory
+        /// Expense and income categories can't share a group.
+        case mixedTypes
+        case missingName
+    }
+
+    /// What a change did beyond what was asked, for the toast that says so.
+    struct Outcome: Equatable {
+        /// Groups removed because the change took away their last category.
+        var removedGroupNames: [String] = []
+    }
+
+    // MARK: - Make
+
+    /// Makes a group from ticked categories. A ticked category in another group moves; a group left with no
+    /// categories by that is removed. The group sits where its first ticked category sat, members together.
+    func makeGroup(name: String, colour: String?, categories: [Category]) throws -> (group: CategoryGroup, outcome: Outcome) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw EditError.missingName }
+        let categories = live(categories)
+        guard let first = categories.first else { throw EditError.noCategories }
+        guard categories.allSatisfy({ $0.income == first.income }) else { throw EditError.mixedTypes }
+
+        let before = CategoryGroups.resolve(in: context, income: first.income)
+        let outcome = takeFromOtherGroups(categories, joining: nil, resolved: before)
+
+        let group = CategoryGroup(context: context)
+        group.id = UUID()
+        group.name = name
+        group.colour = colour ?? first.colour
+        group.income = first.income
+        group.dateCreated = Date()
+        group.memberIDs = CategoryGroups.format(categories.compactMap(\.id))
+
+        renumber(income: first.income)
+        return (group, outcome)
+    }
+
+    // MARK: - Membership
+
+    /// Sets which categories a group holds, from the group sheet or Add Categories. Categories ticked here are added
+    /// (moving from another group if they were in one); live members unticked here are taken out. Ids that name no
+    /// category on this device are kept: the category may still be on its way from iCloud.
+    func setMembers(_ categories: [Category], of group: CategoryGroup) throws -> Outcome {
+        let categories = live(categories)
+        guard !categories.isEmpty else { throw EditError.lastCategory }
+        guard categories.allSatisfy({ $0.income == group.income }) else { throw EditError.mixedTypes }
+
+        let before = CategoryGroups.resolve(in: context, income: group.income)
+        let liveIDs = Set(before.members(of: group).compactMap(\.id))
+        let tickedIDs = categories.compactMap(\.id)
+        let removedIDs = liveIDs.subtracting(tickedIDs)
+
+        let outcome = takeFromOtherGroups(categories, joining: group, resolved: before)
+
+        var ids = CategoryGroups.parse(group.memberIDs).filter { !removedIDs.contains($0) }
+        for id in tickedIDs where !ids.contains(id) {
+            ids.append(id)
+        }
+        setIDs(ids, of: group)
+
+        renumber(income: group.income)
+        return outcome
+    }
+
+    func add(_ categories: [Category], to group: CategoryGroup) throws -> Outcome {
+        let resolved = CategoryGroups.resolve(in: context, income: group.income)
+        return try setMembers(resolved.members(of: group) + live(categories), of: group)
+    }
+
+    /// Takes one category out. Refused for the last one: the person ungroups instead.
+    func remove(_ category: Category, from group: CategoryGroup) throws {
+        let resolved = CategoryGroups.resolve(in: context, income: group.income)
+        let members = resolved.members(of: group)
+        guard members.contains(category) else { return }
+        guard members.count > 1 else { throw EditError.lastCategory }
+        _ = try setMembers(members.filter { $0 != category }, of: group)
+    }
+
+    /// Moves one category into a group. Its old group goes if this was its last category.
+    func move(_ category: Category, to group: CategoryGroup) throws -> Outcome {
+        try add([category], to: group)
+    }
+
+    /// The group a move or a delete would leave with no categories, for the warning shown before it.
+    func groupEmptied(byTaking category: Category) -> CategoryGroup? {
+        let resolved = CategoryGroups.resolve(in: context, income: category.income)
+        guard let group = resolved.group(of: category), resolved.members(of: group) == [category] else { return nil }
+        return group
+    }
+
+    // MARK: - Name and colour
+
+    func rename(_ group: CategoryGroup, to name: String) throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw EditError.missingName }
+        if group.name != name { group.name = name }
+    }
+
+    func recolour(_ group: CategoryGroup, to colour: String) {
+        if group.colour != colour { group.colour = colour }
+    }
+
+    // MARK: - Ungroup and delete
+
+    /// Removes the group and its own budget. Its categories, their transactions and budgets stay as they are.
+    func ungroup(_ group: CategoryGroup) {
+        guard !group.isDeleted, group.managedObjectContext != nil else { return }
+        context.delete(group)
+    }
+
+    /// Called by the person's own delete of a category, before it's deleted. Takes the category out of its group and
+    /// removes the group if it was the last one. Deletes the app makes by itself never call this.
+    func categoryWillBeDeleted(_ category: Category) -> Outcome {
+        guard let id = category.id else { return Outcome() }
+        var outcome = Outcome()
+        if let emptied = groupEmptied(byTaking: category) {
+            outcome.removedGroupNames.append(emptied.wrappedName)
+            context.delete(emptied)
+        }
+        for group in allGroups() where !group.isDeleted {
+            let ids = CategoryGroups.parse(group.memberIDs)
+            if ids.contains(id) { setIDs(ids.filter { $0 != id }, of: group) }
+        }
+        return outcome
+    }
+
+    // MARK: - Reorder
+
+    /// Writes a new top-level order from Reorder, where each group is one row that carries its members.
+    func reorder(_ rows: [CategoryGroups.Resolved.Row]) {
+        let ordered = rows.flatMap { row -> [Category] in
+            switch row {
+            case let .group(_, members): return members
+            case let .category(category): return [category]
+            }
+        }
+        write(order: ordered)
+    }
+
+    // MARK: - Budgets
+
+    func makeBudget(for group: CategoryGroup, amount: Double, type: Int16, startDate: Date, accountScope: String?) -> GroupBudget {
+        if let existing = group.budget, !existing.isDeleted { return existing }
+        let budget = GroupBudget(context: context)
+        budget.id = UUID()
+        budget.dateCreated = Date()
+        budget.amount = amount
+        budget.type = type
+        budget.startDate = startDate
+        budget.accountScope = accountScope
+        budget.group = group
+        return budget
+    }
+
+    // MARK: - Helpers
+
+    private func live(_ categories: [Category]) -> [Category] {
+        var seen = Set<NSManagedObjectID>()
+        return categories.filter { !$0.isDeleted && $0.managedObjectContext != nil && seen.insert($0.objectID).inserted }
+    }
+
+    private func allGroups() -> [CategoryGroup] {
+        (try? context.fetch(CategoryGroup.fetchRequest())) ?? []
+    }
+
+    private func setIDs(_ ids: [UUID], of group: CategoryGroup) {
+        let text = CategoryGroups.format(ids)
+        if group.memberIDs != text { group.memberIDs = text }
+    }
+
+    /// Takes categories out of every other group that lists them. A group whose last live category leaves is
+    /// removed, as the person was told before confirming.
+    private func takeFromOtherGroups(_ categories: [Category], joining target: CategoryGroup?, resolved: CategoryGroups.Resolved) -> Outcome {
+        var outcome = Outcome()
+        let movingIDs = Set(categories.compactMap(\.id))
+        let moving = Set(categories.map(\.objectID))
+        for group in allGroups() where group != target && !group.isDeleted {
+            let ids = CategoryGroups.parse(group.memberIDs)
+            guard ids.contains(where: movingIDs.contains) else { continue }
+            let liveMembers = resolved.members(of: group)
+            if resolved.isVisible(group), liveMembers.allSatisfy({ moving.contains($0.objectID) }) {
+                outcome.removedGroupNames.append(group.wrappedName)
+                context.delete(group)
+            } else {
+                setIDs(ids.filter { !movingIDs.contains($0) }, of: group)
+            }
+        }
+        return outcome
+    }
+
+    /// Keeps `Category.order` in list order (each group's members together, where the group sits), so older
+    /// versions show the same list. Only categories whose number changes are written.
+    private func renumber(income: Bool) {
+        let resolved = CategoryGroups.resolve(in: context, income: income)
+        write(order: resolved.flattenedCategories)
+    }
+
+    private func write(order categories: [Category]) {
+        for (index, category) in categories.enumerated() where category.order != Int64(index) {
+            category.order = Int64(index)
+        }
+    }
+}

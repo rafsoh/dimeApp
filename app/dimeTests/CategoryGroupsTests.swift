@@ -1,0 +1,413 @@
+//
+//  CategoryGroupsTests.swift
+//  dimeTests
+//
+//  The rules in docs/category-groups.md: groups only add data, a category is in one group, groups are never empty,
+//  reading never writes, and the list order old versions see stays sensible.
+//
+
+import CoreData
+@testable import dime
+import XCTest
+
+final class CategoryGroupsTests: XCTestCase {
+    private var context: NSManagedObjectContext!
+    private var editor: CategoryGroupEditor { CategoryGroupEditor(context: context) }
+
+    override func setUpWithError() throws {
+        let coordinator = NSPersistentStoreCoordinator(managedObjectModel: DataController.shared.container.managedObjectModel)
+        try coordinator.addPersistentStore(ofType: NSInMemoryStoreType, configurationName: nil, at: nil)
+        context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        context.persistentStoreCoordinator = coordinator
+    }
+
+    override func tearDownWithError() throws {
+        context = nil
+    }
+
+    // MARK: - Fixtures
+
+    private let start = Date(timeIntervalSinceReferenceDate: 700_000_000)
+
+    @discardableResult
+    private func category(_ name: String, order: Int64, income: Bool = false, id: UUID = UUID(), created: Date? = nil) -> dime.Category {
+        let category = Category(context: context)
+        category.id = id
+        category.name = name
+        category.emoji = "🙂"
+        category.colour = "#EC7A58"
+        category.income = income
+        category.order = order
+        category.dateCreated = created ?? start.addingTimeInterval(Double(order))
+        return category
+    }
+
+    @discardableResult
+    private func transaction(_ category: dime.Category?, _ amount: Double, daysAgo: Double = 0) -> Transaction {
+        let transaction = Transaction(context: context)
+        transaction.id = UUID()
+        transaction.amount = amount
+        transaction.note = "Row"
+        transaction.date = start.addingTimeInterval(-daysAgo * 86_400)
+        transaction.income = category?.income ?? false
+        transaction.category = category
+        return transaction
+    }
+
+    private func names(_ resolved: CategoryGroups.Resolved) -> [String] {
+        resolved.rows.map { row in
+            switch row {
+            case let .group(group, members): return "[\(group.wrappedName): \(members.map(\.wrappedName).joined(separator: ","))]"
+            case let .category(category): return category.wrappedName
+            }
+        }
+    }
+
+    private func resolved(income: Bool = false) -> CategoryGroups.Resolved {
+        CategoryGroups.resolve(in: context, income: income)
+    }
+
+    private func standardCategories() -> (food: dime.Category, groceries: dime.Category, transport: dime.Category, coffee: dime.Category, shopping: dime.Category) {
+        (category("Food", order: 0), category("Groceries", order: 1), category("Transport", order: 2), category("Coffee", order: 3), category("Shopping", order: 4))
+    }
+
+    // MARK: - Membership list
+
+    func testParseAcceptsMixedCaseAndDropsDuplicatesAndJunk() {
+        let id = UUID()
+        let text = "\(id.uuidString.uppercased()), \(id.uuidString.lowercased()),not-a-uuid,,"
+        XCTAssertEqual(CategoryGroups.parse(text), [id])
+        XCTAssertEqual(CategoryGroups.format([id, id]), id.uuidString.lowercased())
+        XCTAssertEqual(CategoryGroups.parse(nil), [])
+    }
+
+    // MARK: - Making and the list
+
+    func testMakingAGroupPutsItWhereItsFirstCategoryWasWithMembersTogether() throws {
+        let c = standardCategories()
+        _ = try editor.makeGroup(name: "Food & drink", colour: nil, categories: [c.food, c.coffee, c.groceries])
+
+        XCTAssertEqual(names(resolved()), ["[Food & drink: Food,Groceries,Coffee]", "Transport", "Shopping"])
+        // Older versions sort by Category.order alone: they see the members together.
+        let flat = try context.fetch(Category.fetchRequest()).sorted { $0.order < $1.order }.map(\.wrappedName)
+        XCTAssertEqual(flat, ["Food", "Groceries", "Coffee", "Transport", "Shopping"])
+    }
+
+    func testAGroupNeedsACategoryAndAName() {
+        let c = standardCategories()
+        XCTAssertThrowsError(try editor.makeGroup(name: "Empty", colour: nil, categories: [])) {
+            XCTAssertEqual($0 as? CategoryGroupEditor.EditError, .noCategories)
+        }
+        XCTAssertThrowsError(try editor.makeGroup(name: "  ", colour: nil, categories: [c.food])) {
+            XCTAssertEqual($0 as? CategoryGroupEditor.EditError, .missingName)
+        }
+    }
+
+    func testExpenseAndIncomeCategoriesCantShareAGroup() {
+        let food = category("Food", order: 0)
+        let salary = category("Salary", order: 0, income: true)
+        XCTAssertThrowsError(try editor.makeGroup(name: "Mixed", colour: nil, categories: [food, salary])) {
+            XCTAssertEqual($0 as? CategoryGroupEditor.EditError, .mixedTypes)
+        }
+    }
+
+    func testNoGroupsMeansTheListIsExactlyTheCategories() {
+        _ = standardCategories()
+        XCTAssertFalse(resolved().hasGroups)
+        XCTAssertEqual(names(resolved()), ["Food", "Groceries", "Transport", "Coffee", "Shopping"])
+    }
+
+    func testTiesInOrderSortTheSameWhateverTheFetchOrder() {
+        let a = category("A", order: 5, id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, created: start)
+        let b = category("B", order: 5, id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, created: start)
+        let forward = CategoryGroups.resolve(groups: [], categories: [a, b])
+        let backward = CategoryGroups.resolve(groups: [], categories: [b, a])
+        XCTAssertEqual(names(forward), ["B", "A"])
+        XCTAssertEqual(names(backward), ["B", "A"])
+    }
+
+    func testANewCategoryMadeWithLastPlusOneLandsAtTheEnd() throws {
+        let c = standardCategories()
+        _ = try editor.makeGroup(name: "Food & drink", colour: nil, categories: [c.food, c.coffee])
+        category("Gifts", order: 5)
+        XCTAssertEqual(names(resolved()).last, "Gifts")
+    }
+
+    // MARK: - One group per category
+
+    func testPickingACategoryFromAnotherGroupMovesIt() throws {
+        let c = standardCategories()
+        let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.groceries])
+        let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.groceries, c.coffee])
+
+        let r = resolved()
+        XCTAssertEqual(r.members(of: first), [c.food])
+        XCTAssertEqual(Set(r.members(of: second)), [c.groceries, c.coffee])
+        XCTAssertFalse(CategoryGroups.parse(first.memberIDs).contains(c.groceries.id!))
+    }
+
+    func testMovingAGroupsLastCategoryRemovesThatGroup() throws {
+        let c = standardCategories()
+        let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food])
+        let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.coffee])
+
+        XCTAssertEqual(editor.groupEmptied(byTaking: c.food), first)
+        let outcome = try editor.move(c.food, to: second)
+
+        XCTAssertEqual(outcome.removedGroupNames, ["One"])
+        XCTAssertTrue(first.isDeleted)
+        XCTAssertEqual(Set(resolved().members(of: second)), [c.food, c.coffee])
+    }
+
+    func testACategoryListedByTwoGroupsBelongsToTheEarliestOnEveryDevice() {
+        let shared = category("Coffee", order: 0)
+        let older = CategoryGroup(context: context)
+        older.id = UUID(); older.name = "Older"; older.dateCreated = start; older.memberIDs = shared.id!.uuidString
+        let newer = CategoryGroup(context: context)
+        newer.id = UUID(); newer.name = "Newer"; newer.dateCreated = start.addingTimeInterval(60); newer.memberIDs = shared.id!.uuidString.lowercased()
+
+        for order in [[older, newer], [newer, older]] {
+            let r = CategoryGroups.resolve(groups: order, categories: [shared])
+            XCTAssertEqual(r.group(of: shared), older)
+            XCTAssertEqual(r.members(of: newer), [])
+            XCTAssertFalse(r.isVisible(newer))
+        }
+    }
+
+    func testIdsOfTheOtherTypeAreIgnored() {
+        let salary = category("Salary", order: 0, income: true)
+        let group = CategoryGroup(context: context)
+        group.id = UUID(); group.name = "Food"; group.income = false; group.memberIDs = salary.id!.uuidString
+        let r = CategoryGroups.resolve(groups: [group], categories: [salary])
+        XCTAssertNil(r.group(of: salary))
+        XCTAssertFalse(r.isVisible(group))
+    }
+
+    // MARK: - Never empty
+
+    func testTheLastCategoryCantBeTakenOut() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+
+        try editor.remove(c.food, from: group)
+        XCTAssertEqual(resolved().members(of: group), [c.coffee])
+        XCTAssertThrowsError(try editor.remove(c.coffee, from: group)) {
+            XCTAssertEqual($0 as? CategoryGroupEditor.EditError, .lastCategory)
+        }
+        XCTAssertThrowsError(try editor.setMembers([], of: group))
+        XCTAssertEqual(resolved().members(of: group), [c.coffee])
+    }
+
+    func testATakenOutCategoryLandsRightAfterTheGroup() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.groceries, c.coffee])
+        try editor.remove(c.groceries, from: group)
+        XCTAssertEqual(names(resolved()), ["[One: Food,Coffee]", "Groceries", "Transport", "Shopping"])
+    }
+
+    func testDeletingTheLastCategoryRemovesTheGroupOnlyWhenThePersonDoesIt() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food])
+        try context.save()
+
+        // A delete the app makes by itself (say, a repeated starter category) leaves the group, hidden.
+        context.delete(c.food)
+        XCTAssertFalse(group.isDeleted)
+        XCTAssertFalse(resolved().isVisible(group))
+        context.rollback()
+
+        let outcome = editor.categoryWillBeDeleted(c.food)
+        XCTAssertEqual(outcome.removedGroupNames, ["One"])
+        XCTAssertTrue(group.isDeleted)
+    }
+
+    // MARK: - Sync
+
+    func testAGroupArrivingBeforeItsCategoriesIsHiddenNotDeleted() throws {
+        let later = UUID()
+        let group = CategoryGroup(context: context)
+        group.id = UUID(); group.name = "Early"; group.dateCreated = start; group.memberIDs = later.uuidString
+        try context.save()
+
+        XCTAssertFalse(resolved().isVisible(group))
+        XCTAssertFalse(group.isDeleted)
+        XCTAssertFalse(context.hasChanges, "Reading must never write")
+
+        let arrived = category("Coffee", order: 0, id: later)
+        XCTAssertEqual(resolved().members(of: group), [arrived])
+    }
+
+    func testEditingAGroupKeepsMembersThatHaventArrivedYet() throws {
+        let c = standardCategories()
+        let pending = UUID()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        group.memberIDs = CategoryGroups.format(CategoryGroups.parse(group.memberIDs) + [pending])
+
+        _ = try editor.add([c.shopping], to: group)
+        try editor.remove(c.coffee, from: group)
+        try editor.rename(group, to: "Renamed")
+
+        let ids = CategoryGroups.parse(group.memberIDs)
+        XCTAssertTrue(ids.contains(pending))
+        XCTAssertTrue(ids.contains(c.shopping.id!))
+        XCTAssertFalse(ids.contains(c.coffee.id!))
+    }
+
+    func testReadingNeverWrites() throws {
+        let c = standardCategories()
+        _ = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        try context.save()
+        _ = resolved()
+        _ = resolved(income: true)
+        _ = CategoryGroups.resolve(in: context)
+        XCTAssertFalse(context.hasChanges)
+    }
+
+    // MARK: - Groups only add
+
+    /// Every value of every object that a group operation must not touch.
+    private func snapshot() throws -> [String: [String: String]] {
+        var result: [String: [String: String]] = [:]
+        for entity in ["Transaction", "Account", "Budget", "MainBudget", "TemplateTransaction", "Category"] {
+            let objects = try context.fetch(NSFetchRequest<NSManagedObject>(entityName: entity))
+            for object in objects {
+                var values: [String: String] = [:]
+                for (name, _) in object.entity.attributesByName where !(entity == "Category" && name == "order") {
+                    values[name] = String(describing: object.value(forKey: name))
+                }
+                for (name, relationship) in object.entity.relationshipsByName {
+                    let value = object.value(forKey: name)
+                    if relationship.isToMany {
+                        let ids = ((value as? Set<NSManagedObject>) ?? []).map { $0.objectID.uriRepresentation().absoluteString }.sorted()
+                        values[name] = ids.joined(separator: ",")
+                    } else {
+                        values[name] = (value as? NSManagedObject)?.objectID.uriRepresentation().absoluteString ?? "nil"
+                    }
+                }
+                result[object.objectID.uriRepresentation().absoluteString] = values
+            }
+        }
+        return result
+    }
+
+    func testEveryGroupOperationLeavesEverythingElseAlone() throws {
+        let c = standardCategories()
+        let salary = category("Salary", order: 0, income: true)
+        for (index, category) in [c.food, c.groceries, c.transport, c.coffee, c.shopping, salary].enumerated() {
+            transaction(category, Double(index) + 0.5)
+            transaction(category, 12.34, daysAgo: 3)
+        }
+        transaction(nil, 9.99)
+        let budget = Budget(context: context)
+        budget.id = UUID(); budget.amount = 200; budget.category = c.food; budget.startDate = start
+        let account = Account(context: context)
+        account.id = UUID(); account.name = "Main"; account.startingBalance = 100
+        let template = TemplateTransaction(context: context)
+        template.id = UUID(); template.amount = 3; template.category = c.coffee
+        try context.save()
+        let before = try snapshot()
+
+        let (group, _) = try editor.makeGroup(name: "Food & drink", colour: "#F0973C", categories: [c.food, c.coffee])
+        try context.save()
+        _ = try editor.add([c.groceries, c.shopping], to: group)
+        try editor.remove(c.shopping, from: group)
+        try editor.rename(group, to: "Eating")
+        editor.recolour(group, to: "#5FAF9F")
+        let (other, _) = try editor.makeGroup(name: "Other", colour: nil, categories: [c.transport])
+        _ = try editor.move(c.transport, to: group)
+        XCTAssertTrue(other.isDeleted)
+        _ = editor.makeBudget(for: group, amount: 500, type: 3, startDate: start, accountScope: nil)
+        try context.save()
+        editor.reorder(Array(resolved().rows.reversed()))
+        try context.save()
+        context.delete(group.budget!)
+        editor.ungroup(group)
+        try context.save()
+
+        XCTAssertEqual(try snapshot(), before)
+        XCTAssertEqual(try context.count(for: CategoryGroup.fetchRequest()), 0)
+        XCTAssertEqual(try context.count(for: GroupBudget.fetchRequest()), 0)
+    }
+
+    func testUngroupKeepsCategoriesWhereTheGroupWas() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.transport, c.shopping])
+        let before = resolved().flattenedCategories
+        editor.ungroup(group)
+        XCTAssertEqual(resolved().flattenedCategories, before)
+        XCTAssertFalse(resolved().hasGroups)
+    }
+
+    func testUngroupRemovesOnlyTheGroupsOwnBudget() throws {
+        let c = standardCategories()
+        let foodBudget = Budget(context: context)
+        foodBudget.id = UUID(); foodBudget.amount = 100; foodBudget.category = c.food
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        let groupBudget = editor.makeBudget(for: group, amount: 300, type: 3, startDate: start, accountScope: nil)
+        try context.save()
+
+        editor.ungroup(group)
+        try context.save()
+
+        XCTAssertTrue(groupBudget.isDeleted || groupBudget.managedObjectContext == nil)
+        XCTAssertFalse(foodBudget.isDeleted)
+        XCTAssertEqual(foodBudget.category, c.food)
+    }
+
+    // MARK: - Reorder
+
+    func testReorderMovesAGroupWithItsMembers() throws {
+        let c = standardCategories()
+        _ = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.groceries])
+        var rows = resolved().rows
+        let group = rows.removeFirst()
+        rows.append(group)
+        editor.reorder(rows)
+        XCTAssertEqual(names(resolved()), ["Transport", "Coffee", "Shopping", "[One: Food,Groceries]"])
+        let flat = try context.fetch(Category.fetchRequest()).sorted { $0.order < $1.order }.map(\.wrappedName)
+        XCTAssertEqual(flat, ["Transport", "Coffee", "Shopping", "Food", "Groceries"])
+    }
+
+    func testAnOlderVersionsReorderOnlyMovesTheGroupToItsFirstMember() throws {
+        let c = standardCategories()
+        _ = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.groceries])
+        // 3.2 drags Food to the end: the members are apart in Category.order.
+        c.food.order = 10
+        XCTAssertEqual(names(resolved()), ["[One: Groceries,Food]", "Transport", "Coffee", "Shopping"])
+    }
+
+    // MARK: - Totals
+
+    func testAGroupsTransactionsAreItsMembersAndEachIsCountedOnce() throws {
+        let c = standardCategories()
+        let rows: [(dime.Category?, Double)] = [(c.food, 10), (c.food, 2.5), (c.coffee, 4.35), (c.groceries, 54.9), (c.shopping, 151.45), (nil, 7)]
+        for (category, amount) in rows { transaction(category, amount) }
+        let (group, _) = try editor.makeGroup(name: "Food & drink", colour: nil, categories: [c.food, c.coffee, c.groceries])
+        try context.save()
+
+        let members = resolved().members(of: group)
+        let request = Transaction.fetchRequest()
+        request.predicate = CategoryGroups.transactionPredicate(members: members)
+        let groupTotal = try context.fetch(request).reduce(0) { $0 + $1.amount }
+        XCTAssertEqual(groupTotal, 10 + 2.5 + 4.35 + 54.9, accuracy: 1e-9)
+
+        // Top-level rows add up to every categorised transaction, each once.
+        var topLevel = 0.0
+        for row in resolved().rows {
+            let request = Transaction.fetchRequest()
+            switch row {
+            case let .group(_, members): request.predicate = CategoryGroups.transactionPredicate(members: members)
+            case let .category(category): request.predicate = NSPredicate(format: "category == %@", category)
+            }
+            topLevel += try context.fetch(request).reduce(0) { $0 + $1.amount }
+        }
+        XCTAssertEqual(topLevel, 10 + 2.5 + 4.35 + 54.9 + 151.45, accuracy: 1e-9)
+    }
+
+    func testAnEmptyMemberListMatchesNothingNotEverything() throws {
+        transaction(category("Food", order: 0), 10)
+        let request = Transaction.fetchRequest()
+        request.predicate = CategoryGroups.transactionPredicate(members: [])
+        XCTAssertEqual(try context.count(for: request), 0)
+    }
+}

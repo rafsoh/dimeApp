@@ -66,7 +66,9 @@ enum StoreSnapshot {
             "Budget": "budgets",
             "MainBudget": "mainBudgets",
             "TemplateTransaction": "templates",
-            "Account": "accounts"
+            "Account": "accounts",
+            "CategoryGroup": "categoryGroups",
+            "GroupBudget": "groupBudgets"
         ]
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
 
