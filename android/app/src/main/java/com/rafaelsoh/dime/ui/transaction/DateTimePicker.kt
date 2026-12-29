@@ -78,6 +78,7 @@ internal fun DateTimePickerSheet(
     onDateChange: (LocalDateTime) -> Unit,
     haptic: (HapticFeedbackType) -> Unit,
     onDismiss: () -> Unit,
+    days: ClosedRange<LocalDate>? = null,
 ) {
     val scope = rememberCoroutineScope()
     DimeSheet(onDismiss) { dismiss ->
@@ -87,6 +88,7 @@ internal fun DateTimePickerSheet(
                 selection = date,
                 today = today,
                 firstWeekday = firstWeekday,
+                days = days,
                 onSelect = onDateChange,
                 onPick = {
                     haptic(HapticFeedbackType.SegmentTick)
@@ -130,10 +132,10 @@ internal fun GlassDatePicker(
     fun startOfWeek(day: LocalDate) = day.with(TemporalAdjusters.previousOrSame(weekStart))
 
     val chosen = selection.toLocalDate()
-    // Five years back and two ahead of today and the chosen day, worked out once so picking doesn't move the rows.
+    // Thirty years back and two ahead of today and the chosen day, worked out once so picking doesn't move the rows.
     val weeks = remember(scrollBounds, weekStart) {
         val last = startOfWeek(scrollBounds?.endInclusive ?: maxOf(chosen, today).plusYears(2))
-        val first = startOfWeek(scrollBounds?.start ?: minOf(chosen, today).minusYears(5))
+        val first = startOfWeek(scrollBounds?.start ?: minOf(chosen, today).minusYears(30))
         generateSequence(first) { it.plusWeeks(1) }.takeWhile { it <= last }.toList()
     }
     // The chosen day's week opens on the bottom row, with the weeks before it in view.

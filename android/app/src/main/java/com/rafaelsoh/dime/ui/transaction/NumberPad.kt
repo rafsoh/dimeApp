@@ -123,13 +123,21 @@ private fun KeyText(text: String) = Text(text, style = appFont(34), color = Dime
  * has its delete button beside it.
  */
 @Composable
-internal fun AmountDisplay(entry: AmountEntry, currency: String, onEntryChange: ((AmountEntry) -> AmountEntry) -> Unit) {
+internal fun AmountDisplay(
+    entry: AmountEntry,
+    currency: String,
+    /** Tapping the amount picks its currency; null when it can't change. */
+    onCurrencyTap: (() -> Unit)? = null,
+    negative: Boolean = false,
+    onEntryChange: ((AmountEntry) -> AmountEntry) -> Unit,
+) {
     val colors = Dime.colors
     val sideButtons: Dp = if (entry.decimalPoint) 52.dp else 0.dp
     Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxWidth()) {
         BasicText(
             text = buildAnnotatedString {
                 val layout = Money.layout(currency)
+                if (negative) append("−")
                 withStyle(SpanStyle(color = colors.subtitleText)) { append(layout.prefix) }
                 append(entry.text.replace('.', decimalSeparator))
                 withStyle(SpanStyle(color = colors.subtitleText)) { append(layout.suffix) }
@@ -137,7 +145,13 @@ internal fun AmountDisplay(entry: AmountEntry, currency: String, onEntryChange: 
             style = appFont(50).copy(color = colors.primaryText, textAlign = TextAlign.Center),
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = 25.sp, maxFontSize = 50.sp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = sideButtons),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = sideButtons)
+                .then(
+                    if (onCurrencyTap == null) Modifier
+                    else Modifier.clickable(interactionSource = null, indication = null, onClickLabel = t("Currency"), role = Role.Button, onClick = onCurrencyTap),
+                ),
         )
         if (entry.decimalPoint) {
             GlassIconButton(

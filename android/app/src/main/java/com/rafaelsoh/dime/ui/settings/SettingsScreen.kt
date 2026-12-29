@@ -80,6 +80,8 @@ fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit, onQuickAdd:
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importBackup(it) }
     val openCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { viewModel.importCsv(it) }
 
+    val openFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { viewModel.chooseBackupFolder(it) }
+
     val actions = remember(viewModel, onCategories, onAccounts, onQuickAdd) {
         object : SettingsActions {
             override fun <T> set(setting: Setting<T>, value: T) = viewModel.set(setting, value)
@@ -99,6 +101,10 @@ fun SettingsScreen(onCategories: () -> Unit, onAccounts: () -> Unit, onQuickAdd:
             override fun closeExport() = viewModel.closeExport()
             override fun exportCsv(period: ExportPeriod) = save(Outgoing.Csv(period))
             override fun eraseAll() = viewModel.eraseAll()
+            override fun changeCurrency(code: String) = viewModel.changeCurrency(code)
+            override fun confirmCurrency(relabel: Boolean) = viewModel.confirmCurrency(relabel)
+            override fun chooseBackupFolder() = openFolder.launch(null)
+            override fun stopBackupFolder() = viewModel.stopBackupFolder()
             override fun open(link: Link) = context.open(link)
 
             private fun save(file: Outgoing) {

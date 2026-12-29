@@ -1,12 +1,14 @@
 package com.rafaelsoh.dime.data.prefs
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +16,14 @@ import kotlinx.coroutines.flow.map
 import java.util.Currency
 import java.util.Locale
 
-private val Context.dataStore by preferencesDataStore(name = "settings")
+/**
+ * A damaged file starts again with the defaults; without this, every launch would crash on reading it. It isn't a first
+ * launch, so onboarding stays away from someone who has data.
+ */
+private val Context.dataStore by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { preferencesOf(booleanPreferencesKey("firstLaunch") to false) },
+)
 
 class Setting<T>(val key: Preferences.Key<T>, val default: T)
 
@@ -30,8 +39,14 @@ object Keys {
     val savingsReminderDays = text("savingsReminderDays", "")
     val savingsIntroSeen = flag("savingsIntroSeen", false)
     val firstLaunch = flag("firstLaunch", true)
+    /** Android's own: the folder automatic backups are copied to, as a tree URI, or empty for none. */
+    val backupFolder = text("backupFolder", "")
+    /** Android's own: the last copy to [backupFolder] couldn't be saved. */
+    val backupFolderFailed = flag("backupFolderFailed", false)
     /** The main currency, ISO 4217. */
     val currency = text("currency", runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrNull() ?: "USD")
+    /** The last currencies entries were made in, newest first (iOS `recentCurrencies`); see `Currencies.recent`. */
+    val recentCurrencies = text("recentCurrencies", "")
     /** 0 follows the system, 1 light, 2 dark. */
     val colourScheme = number("colourScheme", 0)
     /** 1 Sunday … 7 Saturday. */

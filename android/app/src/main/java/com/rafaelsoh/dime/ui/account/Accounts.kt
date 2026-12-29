@@ -98,6 +98,7 @@ import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.ui.components.glassTint
 import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.ui.dimeApp
+import com.rafaelsoh.dime.ui.saving
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.transaction.GlassToast
@@ -282,12 +283,12 @@ private fun Accounts(mode: AccountsMode, onClose: () -> Unit) {
     val accounts = allAccounts?.filter { it.kind == AccountKind.Everyday }
     val actions = remember(dao, allAccounts) {
         object : AccountActions {
-            override fun save(account: Account) { scope.launch { dao.save(account) } }
-            override fun delete(account: Account) { scope.launch { dao.delete(account) } }
-            override fun reorder(accounts: List<Account>) { scope.launch { dao.reorderAccounts(accounts) } }
+            override fun save(account: Account) { scope.saving { dao.save(account) } }
+            override fun delete(account: Account) { scope.saving { dao.delete(account) } }
+            override fun reorder(accounts: List<Account>) { scope.saving { dao.reorderAccounts(accounts) } }
             override fun add(name: String) {
                 val last = allAccounts.orEmpty().maxOfOrNull { it.sortOrder } ?: 0L
-                scope.launch { dao.save(Account(name = name, sortOrder = last + 1)) }
+                scope.saving { dao.save(Account(name = name, sortOrder = last + 1)) }
             }
         }
     }

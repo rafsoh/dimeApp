@@ -5,11 +5,11 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelsoh.dime.data.backup.BackupFile
-import com.rafaelsoh.dime.data.backup.BackupStore
+import com.rafaelsoh.dime.data.backup.BackupService
 import com.rafaelsoh.dime.data.backup.BackupSummary
 import com.rafaelsoh.dime.data.backup.BackupJson
-import com.rafaelsoh.dime.data.backup.backupOf
 import com.rafaelsoh.dime.data.backup.restoreRows
+import com.rafaelsoh.dime.data.backup.stoppedRepeating
 import com.rafaelsoh.dime.data.db.DimeDao
 import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.data.prefs.Setting
@@ -49,6 +49,8 @@ sealed interface Prompt {
     data class Restore(val backup: BackupSummary) : Prompt
     /** A backup file picked to import, and how many transactions this device has now. */
     data class Import(val file: BackupFile, val transactionsNow: Int) : Prompt
+    /** Changing the main currency with data in the old one: relabel it, or convert it. */
+    data class Currency(val old: String, val new: String) : Prompt
     data class Notice(val title: String, val message: String) : Prompt
 }
 
@@ -56,6 +58,8 @@ data class SettingsState(
     val values: SettingValues = SettingValues(),
     /** Automatic backups, newest first. */
     val backups: List<BackupSummary> = emptyList(),
+    /** The backup folder's name; null when there's none, or it's gone. */
+    val folderName: String? = null,
     val rates: RatesInfo = RatesInfo(),
     /** Months with transactions, while Export Data is open. */
     val export: ExportCatalog? = null,
@@ -87,6 +91,11 @@ interface SettingsActions {
     /** Asks where to save the [period]'s CSV, then saves it there. */
     fun exportCsv(period: ExportPeriod) {}
     fun eraseAll() {}
+    fun changeCurrency(code: String) {}
+    fun confirmCurrency(relabel: Boolean) {}
+    /** Asks for a folder to copy automatic backups to. */
+    fun chooseBackupFolder() {}
+    fun stopBackupFolder() {}
     fun open(link: Link) {}
 }
 
@@ -104,12 +113,12 @@ sealed interface Outgoing {
 class SettingsViewModel(
     private val dao: DimeDao,
     private val settings: SettingsStore,
-    private val backups: BackupStore,
+    private val backups: BackupService,
     private val rates: ExchangeRateStore,
     private val files: ContentResolver,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
-    private val local = MutableStateFlow(SettingsState(backups = backups.list(), rates = ratesInfo(), zone = zone))
+    private val local = MutableStateFlow(SettingsState(backups = backups.store.list(), rates = ratesInfo(), zone = zone))
 
     val state: StateFlow<SettingsState> = combine(settings.all, local) { values, state -> state.copy(values = values) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), local.value)
@@ -130,11 +139,17 @@ class SettingsViewModel(
     private fun ratesInfo() = RatesInfo(rates.latestSource, rates.lastUpdated, rates.dayCount)
 
     /** Reads the backups and rates again, which change in the background. */
-    fun reload() = local.update { it.copy(backups = backups.list(), rates = ratesInfo()) }
+    fun reload() {
+        local.update { it.copy(backups = backups.store.list(), rates = ratesInfo()) }
+        viewModelScope.launch {
+            val tree = settings.flow(Keys.backupFolder).first()
+            val name = if (tree.isEmpty()) null else withContext(Dispatchers.IO) { backups.folder?.name(Uri.parse(tree)) }
+            local.update { it.copy(folderName = name) }
+        }
+    }
 
     fun backUpNow() = work {
-        val file = backupFile()
-        withContext(Dispatchers.IO) { backups.write(file) }
+        backups.write(backups.file())
         reload()
     }
 
@@ -145,18 +160,27 @@ class SettingsViewModel(
     /** Goes ahead with the prompt's restore. */
     fun confirm() {
         val file: suspend () -> BackupFile = when (val prompt = local.value.prompt) {
-            is Prompt.Restore -> ({ withContext(Dispatchers.IO) { backups.read(prompt.backup) } })
+            is Prompt.Restore -> ({ withContext(Dispatchers.IO) { backups.store.read(prompt.backup) } })
             is Prompt.Import -> ({ prompt.file })
             else -> return
         }
         dismissPrompt()
         work {
-            val rows = restoreRows(file(), dao.snapshot(), settings.flow(Keys.currency).first())
+            // Read before backing up, which can push out the oldest backup.
+            val backup = file()
+            backups.backUpFirst()
+            val rows = restoreRows(backup, dao.snapshot(), settings.flow(Keys.currency).first(), zone = zone)
             dao.insert(rows)
+            reload()
             val count = rows.itemCount
+            val stopped = stoppedRepeating(backup, rows)
             notify(
                 if (count == 0) t("Nothing was missing") else t("Restore complete"),
-                if (count == 0) t("Everything in this backup is already in Dime.") else t("Items added back: %lld.", count),
+                if (count == 0) t("Everything in this backup is already in Dime.") else t("Items added back: %lld.", count) + when (stopped) {
+                    0 -> ""
+                    1 -> " One repeating transaction came back without repeating, because its next date has passed. Turn it on again if you still need it."
+                    else -> " $stopped repeating transactions came back without repeating, because their next dates have passed. Turn them on again if you still need them."
+                },
             )
         }
     }
@@ -172,7 +196,7 @@ class SettingsViewModel(
         if (uri == null) return
         work {
             val text = when (file) {
-                is Outgoing.Backup -> BackupJson.encode(backupFile())
+                is Outgoing.Backup -> BackupJson.encode(backups.file())
                 is Outgoing.Csv -> {
                     val data = dao.snapshot()
                     val inPeriod = data.transactions.filter { YearMonth.from(it.date.atZone(zone)) in file.period }
@@ -207,7 +231,10 @@ class SettingsViewModel(
             val text = read(uri) ?: return@work
             when (val result = DimeCsv.read(text, dao.snapshot(), settings.flow(Keys.currency).first())) {
                 is DimeCsv.Result.Rows -> {
-                    dao.insert(result.rows)
+                    if (!result.rows.isEmpty) {
+                        backups.backUpFirst()
+                        dao.insert(result.rows)
+                    }
                     val added = result.rows.transactions.size
                     val message = if (added == 1) t("1 transaction was added to Dime.") else t("%lld transactions were added to Dime.", added)
                     val skipped = if (result.skipped > 0) " " + t("%lld were already in Dime.", result.skipped) else ""
@@ -249,11 +276,63 @@ class SettingsViewModel(
 
     fun closeExport() = local.update { it.copy(export = null) }
 
-    fun eraseAll() {
-        viewModelScope.launch { dao.eraseAll() }
+    fun eraseAll() = work {
+        backups.backUpFirst()
+        dao.eraseAll()
+        // They name accounts that are gone.
+        settings.set(Keys.lastUsedAccount, Keys.lastUsedAccount.default)
+        settings.set(Keys.insightsAccount, Keys.insightsAccount.default)
+        settings.set(Keys.savingsReminderDays, Keys.savingsReminderDays.default)
     }
 
-    private suspend fun backupFile(): BackupFile = backupOf(dao.snapshot(), settings.flow(Keys.currency).first(), Instant.now(), zone)
+    /** Asks which way to change the main currency, or changes it straight away when nothing is in the old one. */
+    fun changeCurrency(new: String) = work {
+        val old = settings.flow(Keys.currency).first()
+        when {
+            old == new -> Unit
+            dao.countInMainCurrency(old) == 0 -> settings.set(Keys.currency, new)
+            else -> local.update { it.copy(prompt = Prompt.Currency(old, new)) }
+        }
+    }
+
+    /** iOS `MainCurrencyChangeManager`: backs up, then relabels everything as the new currency, or converts to it. */
+    fun confirmCurrency(relabel: Boolean) {
+        val prompt = local.value.prompt as? Prompt.Currency ?: return
+        dismissPrompt()
+        work {
+            backups.backUpFirst()
+            dao.changeMainCurrency(prompt.old, prompt.new, relabel)
+            settings.set(Keys.currency, prompt.new)
+            // New entries start in the new currency, not in the last one used.
+            settings.set(Keys.recentCurrencies, "")
+            reload()
+        }
+    }
+
+    /** Copies automatic backups to the folder at [tree] from now on, starting with one now; null if the person cancelled. */
+    fun chooseBackupFolder(tree: Uri?) {
+        if (tree == null) return
+        work {
+            val folder = backups.folder ?: return@work
+            forgetBackupFolder()
+            folder.take(tree)
+            settings.set(Keys.backupFolder, tree.toString())
+            backups.write(backups.file())
+            reload()
+        }
+    }
+
+    fun stopBackupFolder() = work {
+        forgetBackupFolder()
+        reload()
+    }
+
+    private suspend fun forgetBackupFolder() {
+        val old = settings.flow(Keys.backupFolder).first()
+        if (old.isNotEmpty()) backups.folder?.release(Uri.parse(old))
+        settings.set(Keys.backupFolder, "")
+        settings.set(Keys.backupFolderFailed, false)
+    }
 
     private fun notify(title: String, message: String) = local.update { it.copy(prompt = Prompt.Notice(title, message)) }
 

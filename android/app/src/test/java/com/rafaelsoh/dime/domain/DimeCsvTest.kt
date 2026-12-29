@@ -74,6 +74,37 @@ class DimeCsvTest {
         assertEquals(5, second.skipped)
     }
 
+    @Test fun equalRowsAreBothKeptAndNeverAddedAgain() {
+        val fares = """
+            Date,Note,Amount,Category,Type,Currency,Account
+            2025-02-11 09:00:00 +0800,Bus,2.00,,Expense,SGD,Main
+            2025-02-11 09:00:00 +0800,Bus,2.00,,Expense,SGD,Main
+        """.trimIndent()
+        val first = rows(fares).rows
+        assertEquals(2, first.transactions.size)
+        assertEquals(2, rows(fares, existing.copy(transactions = first.transactions)).skipped)
+        // With one of them deleted, only that one comes back.
+        assertEquals(1, rows(fares, existing.copy(transactions = first.transactions.take(1))).rows.transactions.size)
+    }
+
+    @Test fun readsAndWritesBalanceAdjustments() {
+        val text = "Date,Note,Amount,Category,Type,Currency,Account\n2025-02-11 09:00:00 +0800,,40.00,,Adjustment Out,SGD,Main\n"
+        val adjustment = rows(text).rows.transactions.single()
+        assertTrue(adjustment.isBalanceAdjustment)
+        assertEquals(false, adjustment.income)
+        assertEquals(text, write(adjustment))
+    }
+
+    @Test fun aRenamedAccountDoesntAddEverythingAgain() {
+        val first = rows().rows
+        val renamed = Snapshot(
+            accounts = existing.accounts + first.accounts.map { it.copy(name = it.name + " 2") },
+            categories = existing.categories + first.categories,
+            transactions = first.transactions,
+        )
+        assertTrue(rows(data = renamed).rows.isEmpty)
+    }
+
     @Test fun olderExportsWithoutCurrencyOrAccount() {
         val old = "Date,Note,Amount,Category,Type\n2024-01-01 10:00:00 +0000,Bus,2.50,Transport,Expense\n"
         val transaction = rows(old).rows.transactions.single()
