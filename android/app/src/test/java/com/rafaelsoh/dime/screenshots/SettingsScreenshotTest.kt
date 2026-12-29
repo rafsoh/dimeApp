@@ -16,7 +16,13 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.rafaelsoh.dime.data.backup.BackupSummary
 import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.prefs.Keys
+import com.rafaelsoh.dime.domain.AmountEntry
+import com.rafaelsoh.dime.ui.account.AdjustmentState
+import com.rafaelsoh.dime.ui.account.BalanceAdjustmentPage
+import com.rafaelsoh.dime.ui.components.CurrencyPicker
+import java.math.BigDecimal
 import com.rafaelsoh.dime.ui.account.AccountActions
+import com.rafaelsoh.dime.ui.account.AccountBalances
 import com.rafaelsoh.dime.ui.account.AccountEditor
 import com.rafaelsoh.dime.ui.theme.Dime
 import androidx.compose.foundation.background
@@ -76,9 +82,31 @@ class SettingsScreenshotTest {
 
     @Test fun list() = screenshot("settings") { Settings() }
 
+    @Test fun notifications() = screenshot("settings-notifications") {
+        Settings(SettingsPage.Notifications, state.copy(values = SettingValues(preferencesOf(Keys.showNotifications.key to true, Keys.notificationOption.key to 3))))
+    }
+
+    @Test fun appLock() = screenshot("settings-app-lock") {
+        Settings(SettingsPage.AppLock, state.copy(values = SettingValues(preferencesOf(Keys.appLockEnabled.key to true))))
+    }
+
+    private fun adjustment(typed: String?, negative: Boolean = false) = AdjustmentState(
+        "Trip to Japan", "SGD", false, if (typed == null) AmountEntry(2, true) else AmountEntry.of(BigDecimal(typed), 2, true), Samples.NOW,
+        negative = negative, hasEntry = typed != null, balance = BigDecimal("1204.5"),
+    )
+
+    @Composable
+    private fun Adjustment(state: AdjustmentState) = BalanceAdjustmentPage(state, {}, {}, {}, {}, Samples.NOW.atZone(Samples.ZONE))
+
+    @Test fun adjustBalance() = screenshot("adjust-balance") { Adjustment(adjustment(null)) }
+
+    @Test fun adjustBalanceTyped() = screenshot("adjust-balance-typed") { Adjustment(adjustment("1350")) }
+
+    @Test fun currencyPicker() = screenshot("currency-picker") { CurrencyPicker("SGD", listOf("SGD", "JPY"), {}, {}) }
+
     /** Pushed from Settings like Categories, not a sheet. */
     @Test fun accounts() = screenshot("settings-accounts") {
-        AccountsContent(Samples.accounts + Account(id = "CARD", name = "Credit Card", sortOrder = 2), object : AccountActions {}, AccountsMode.Settings)
+        AccountsContent(Samples.accounts + Account(id = "CARD", name = "Credit Card", sortOrder = 2), object : AccountActions {}, AccountsMode.Settings, balances = AccountBalances("SGD", mapOf("main" to BigDecimal("1250.5"), "CARD" to BigDecimal("-84.2"), Samples.savings.id to BigDecimal("9000"))))
     }
 
     @Test fun accountEditor() = screenshot("account-editor") {

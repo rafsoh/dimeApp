@@ -1,9 +1,11 @@
 package com.rafaelsoh.dime.ui.budget
 
+import com.rafaelsoh.dime.ui.saving
 import android.icu.text.ListFormatter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.data.db.AccountKind
 import com.rafaelsoh.dime.data.db.Budget
 import com.rafaelsoh.dime.data.db.Category
 import com.rafaelsoh.dime.data.db.DimeDao
@@ -16,7 +18,13 @@ import com.rafaelsoh.dime.domain.BudgetFigures
 import com.rafaelsoh.dime.domain.BudgetMoney
 import com.rafaelsoh.dime.domain.BudgetSegment
 import com.rafaelsoh.dime.domain.BudgetSnapshot
+import com.rafaelsoh.dime.domain.LocalOrder
+import com.rafaelsoh.dime.domain.BudgetChart
+import com.rafaelsoh.dime.domain.CategoryTotal
 import com.rafaelsoh.dime.domain.LogDay
+import com.rafaelsoh.dime.domain.categoryTotals
+import com.rafaelsoh.dime.domain.chart
+import com.rafaelsoh.dime.domain.anchored
 import com.rafaelsoh.dime.domain.PeriodSettings
 import com.rafaelsoh.dime.domain.RolloverNotice
 import com.rafaelsoh.dime.domain.budgetFigures
@@ -37,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -57,6 +66,8 @@ data class BudgetOptions(
     /** iOS `numberEntryType` 2. */
     val decimalPoint: Boolean = true,
     val periods: PeriodSettings = PeriodSettings(),
+    /** The order the category budgets were dragged into; see [LocalOrder]. */
+    val order: String = "",
     /** iOS `haptics`: 0 none, 1 subtle, 2 also every number pad key. */
     val haptics: Int = 1,
 )
@@ -83,6 +94,9 @@ data class BudgetDetail(
     val hasPrevious: Boolean,
     val hasNext: Boolean,
     val days: List<LogDay>,
+    /** The overall budget's spending by category; empty for a category's. */
+    val breakdown: List<CategoryTotal>,
+    val chart: BudgetChart?,
     /** "Only Card and Cash", for a budget limited to some accounts. */
     val accounts: String?,
 )
@@ -93,6 +107,9 @@ data class BudgetEditor(
     val original: Budget?,
     /** Expense categories it can be for: those without a budget, and its own. */
     val categories: List<Category>,
+    /** The accounts it can count: Main, everyday accounts and debts. Spending from goals never counts. */
+    val accounts: List<Account>,
+    val allAccounts: List<Account>,
     /** A new budget can be the overall one while there isn't one. */
     val canChooseOverall: Boolean,
     /** What rolled into the edited budget's current period. */
@@ -121,7 +138,7 @@ data class BudgetState(
 
 /** Everything the tab shows, from the database's rows, the settings, and what's open. */
 fun budgetState(
-    budgets: List<Budget>,
+    rows: List<Budget>,
     transactions: List<Transaction>,
     categories: List<Category>,
     accounts: List<Account>,
@@ -132,6 +149,7 @@ fun budgetState(
     route: DetailRoute? = null,
     editing: Editing? = null,
 ): BudgetState {
+    val budgets = rows.map { it.anchored(options.periods, zone) }
     val converter = CurrencyConverter(options.currency, rates)
     val counted = transactions.withoutGoalSpending(accounts)
     val byId = categories.associateBy { it.id }
@@ -158,6 +176,8 @@ fun budgetState(
             hasPrevious = budget.reaches(route.offset + 1, earliest, now, zone),
             hasNext = budget.reaches(route.offset - 1, earliest, now, zone),
             days = logDays(card.figures.transactions, now, zone, converter),
+            breakdown = if (card.category == null) card.figures.categoryTotals(converter) else emptyList(),
+            chart = card.figures.chart(converter),
             // "Only Card and Cash", listed in the user's language.
             accounts = budget.scope(accountIds)?.let { scope ->
                 accounts.filter { it.id in scope }.map { it.name }.takeIf { it.isNotEmpty() }?.let { t("Only %@", ListFormatter.getInstance().format(it)) }
@@ -168,14 +188,17 @@ fun budgetState(
     val editor = editing?.let { editing ->
         val original = editing.budgetId?.let { id -> budgets.find { it.id == id } }
         val today = now.atZone(zone).toLocalDate()
+        val countable = accounts.filter { it.kind != AccountKind.Goal }
         val carry = original?.let { card(it)?.snapshot?.carryIn } ?: BigDecimal.ZERO
         BudgetEditor(
             draft = editing.draft,
             original = original,
             categories = categories.filter { !it.income && (it.id !in budgeted || it.id == original?.categoryId) },
+            accounts = countable,
+            allAccounts = accounts,
             canChooseOverall = original == null && budgets.none { it.isOverall },
             carry = carry,
-            notice = rolloverNotice(editing.draft, original, carry, today, zone, BudgetMoney(options.currency, options.showCents)),
+            notice = rolloverNotice(editing.draft, original, carry, today, zone, BudgetMoney(options.currency, options.showCents), countable.map { it.id }),
         )
     }
 
@@ -184,7 +207,8 @@ fun budgetState(
         overall = budgets.find { it.isOverall }?.let { card(it) },
         budgets = budgets.filter { !it.isOverall }
             .mapNotNull { card(it) }
-            .sortedWith(compareBy<BudgetCard> { it.category?.sortOrder }.thenBy { it.budget.createdAt }),
+            .sortedWith(compareBy<BudgetCard> { it.category?.sortOrder }.thenBy { it.budget.createdAt })
+            .let { cards -> LocalOrder.sorted(cards, options.order) { it.budget.id } },
         detail = detail,
         editor = editor,
         categories = byId,
@@ -209,13 +233,17 @@ interface BudgetActions {
     fun closeEditor() {}
     fun save() {}
     fun delete(budget: Budget) {}
+    /** Keeps the order the category budgets were dragged into. */
+    fun reorder(budgets: List<Budget>) {}
+    /** Adds an account from the editor, which counts it unless it counts every account anyway. */
+    fun addAccount(account: Account) {}
     fun editTransaction(id: String) {}
     fun deleteTransaction(transaction: Transaction) {}
 }
 
 class BudgetViewModel(
     private val dao: DimeDao,
-    settings: SettingsStore,
+    private val settings: SettingsStore,
     rates: ExchangeRates,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel(), BudgetActions {
@@ -265,18 +293,29 @@ class BudgetViewModel(
     /** Saves the page's budget; the page checks first that it has an amount and a category. */
     override fun save() {
         val editor = state.value.editor ?: return
-        val budget = editor.draft.toBudget(editor.original, today(), zone, editor.carry)
+        val budget = editor.draft.toBudget(editor.original, today(), zone, editor.carry, editor.accounts.map { it.id })
         editing.value = null
-        viewModelScope.launch { dao.save(budget) }
+        viewModelScope.saving { dao.save(budget) }
     }
 
     override fun delete(budget: Budget) {
         if (route.value?.budgetId == budget.id) route.value = null
-        viewModelScope.launch { dao.delete(budget) }
+        viewModelScope.saving { dao.delete(budget) }
+    }
+
+    override fun reorder(budgets: List<Budget>) {
+        viewModelScope.launch { settings.set(Keys.budgetOrder, LocalOrder.saving(budgets.map { it.id }, settings.flow(Keys.budgetOrder).first())) }
+    }
+
+    override fun addAccount(account: Account) {
+        viewModelScope.saving {
+            dao.save(account)
+            change { draft -> draft.copy(accounts = draft.accounts?.plus(account.id)) }
+        }
     }
 
     override fun deleteTransaction(transaction: Transaction) {
-        viewModelScope.launch { dao.delete(transaction) }
+        viewModelScope.saving { dao.delete(transaction) }
     }
 
     private fun today() = now().atZone(zone).toLocalDate()
@@ -295,7 +334,7 @@ private fun SettingsStore.budgetOptions(): Flow<BudgetOptions> {
         BudgetOptions(currency, cents, sign, swap, rows)
     }
     val periods = combine(flow(Keys.firstWeekday), flow(Keys.firstDayOfMonth), ::PeriodSettings)
-    return combine(display, flow(Keys.numberEntryType), periods, flow(Keys.haptics)) { options, entry, periods, haptics ->
-        options.copy(decimalPoint = entry == 2, periods = periods, haptics = haptics)
+    return combine(display, flow(Keys.numberEntryType), periods, flow(Keys.haptics), flow(Keys.budgetOrder)) { options, entry, periods, haptics, order ->
+        options.copy(decimalPoint = entry == 2, periods = periods, haptics = haptics, order = order)
     }
 }

@@ -93,8 +93,18 @@ import com.rafaelsoh.dime.ui.components.TransactionRow
 import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.sheetBackground
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.plan.expandsFromHalf
 import com.rafaelsoh.dime.ui.theme.appFont
 import kotlinx.coroutines.launch
+import com.rafaelsoh.dime.domain.BudgetChart
+import com.rafaelsoh.dime.domain.CategoryTotal
+import com.rafaelsoh.dime.domain.InsightsFormatter
+import com.rafaelsoh.dime.domain.chartLabel
+import com.rafaelsoh.dime.ui.insights.IconRow
+import com.rafaelsoh.dime.ui.insights.InsightsAmountText
+import com.rafaelsoh.dime.ui.insights.InsightsBarChart
+import com.rafaelsoh.dime.ui.theme.hexColor
+import androidx.compose.foundation.layout.size
 import java.math.BigDecimal
 import java.util.Date
 import java.util.TimeZone
@@ -114,7 +124,7 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
 
     DimePageSheet(
         onDismiss = actions::closeDetail,
-        expandable = true,
+        expandable = expandsFromHalf(),
         containerColor = colors.sheetBackground,
         bottomBar = {
             val period = detail.card.budget.period.name.lowercase()
@@ -140,6 +150,9 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
                     .padding(top = 16.dp, bottom = 24.dp + 64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
             ) {
                 Summary(detail, state)
+                val formatter = remember(state.options.currency, state.options.showCents) { InsightsFormatter(state.options.currency, state.options.showCents) }
+                if (detail.breakdown.isNotEmpty()) Breakdown(detail.breakdown, state, formatter)
+                detail.chart?.let { SpendingChart(it, detail, state, formatter) }
                 Transactions(detail, state, actions, ask = { deletion = it })
             }
         }
@@ -206,6 +219,33 @@ private fun Summary(detail: BudgetDetail, state: BudgetState) {
         ConversionNote(detail.card.figures.spending.report)
         detail.accounts?.let { Text(it, style = appFont(13, FontWeight.Medium), color = colors.subtitleText, modifier = Modifier.padding(top = 6.dp)) }
     }
+}
+
+@Composable
+private fun Breakdown(totals: List<CategoryTotal>, state: BudgetState, formatter: InsightsFormatter) = Column(Modifier.padding(horizontal = 8.dp)) {
+    totals.forEach { total ->
+        val category = total.slice.categoryId?.let { state.categories[it] }
+        val name = category?.name ?: t("No Category")
+        IconRow(
+            spoken = t("%@, %@, %lld percent of spending", name, formatter.string(total.amount), total.percent),
+            icon = { CategoryIcon(category, income = false, modifier = Modifier.size(it)) },
+            title = name,
+            subtitle = t("%lld%% of spending", total.percent),
+        ) { InsightsAmountText(total.amount, formatter, 17, FontWeight.Medium) }
+    }
+}
+
+/** Spending by day, or by month for a yearly budget, under what's left a day and where it's heading. */
+@Composable
+private fun SpendingChart(chart: BudgetChart, detail: BudgetDetail, state: BudgetState, formatter: InsightsFormatter) {
+    val snapshot = detail.card.snapshot
+    InsightsBarChart(
+        chart.bars, chart.average, formatter,
+        modifier = Modifier.padding(horizontal = 24.dp),
+        colour = detail.card.category?.let { hexColor(it.colour) } ?: Dime.colors.primaryText,
+        title = snapshot.chartLabel(state.money).orEmpty(),
+        note = if (snapshot.span.isCurrent && snapshot.projected > snapshot.spent) t("~%@ forecasted", state.money.approx(snapshot.projected)) else null,
+    )
 }
 
 /** iOS `BudgetRolloverChip`: what rolled in, green for a surplus and red for an overspend. */

@@ -108,8 +108,8 @@ class SavingsEditorScreenshotTest {
         val settings = SettingValues(preferencesOf(Keys.currency.key to "USD", Keys.numberEntryType.key to 2))
         compose.setContent {
             DimeTheme(scheme) {
-                SavingsEditorSheet(kind, null, Samples.accounts, settings, null, Samples.TODAY, Samples.ZONE, onDismiss = {}) { account, amount, day ->
-                    onSave(account, amount, day)
+                SavingsEditorSheet(kind, null, Samples.accounts, settings, null, Samples.TODAY, Samples.ZONE, onDismiss = {}) { edit ->
+                    onSave(edit.account, edit.openingOrOwed, edit.reminder)
                     true
                 }
             }

@@ -140,6 +140,13 @@ final class ExchangeRateStore: ExchangeRateProviding {
     static let frankfurterFirstDay = RateDay(year: 1999, month: 1, day: 4)
 
     static var defaultFileURL: URL {
+        #if DEBUG
+        // A demo runs on an in-memory store, so its rates stay out of the real cache too.
+        if ProcessInfo.processInfo.arguments.contains("-demoData") {
+            return FileManager.default.temporaryDirectory.appendingPathComponent("DemoExchangeRates", isDirectory: true).appendingPathComponent("rates.json")
+        }
+        #endif
+
         #if canImport(Darwin)
         let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: CurrencyConverter.appGroup)
         #else
@@ -159,8 +166,14 @@ final class ExchangeRateStore: ExchangeRateProviding {
     var changeCheckInterval: TimeInterval = Bundle.main.bundleURL.pathExtension == "appex" ? 0 : 5
     var delayBetweenRequests: TimeInterval = 0.25
 
+    /// Replaced in tests, to hold a write up.
+    var writeFile: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
+
     private let session: URLSession
+    /// Guards the properties below. Views take it on the main thread, so it's never held while the file is written.
     private let lock = NSLock()
+    /// Held for a whole write, so writes happen one at a time. Taken before `lock`, never while holding it.
+    private let writeLock = NSLock()
     private let logger = RateLog()
     private var cache = ExchangeRateCache()
     private var sortedDays: [String] = []
@@ -168,6 +181,10 @@ final class ExchangeRateStore: ExchangeRateProviding {
     private var lastChangeCheck: Date?
     private var hasLoaded = false
     private var isRefreshing = false
+    /// Goes up with each change to `cache` that belongs in the file.
+    private var revision = 0
+    /// The last revision the file was written for, or that failed to write.
+    private var writtenRevision = 0
 
     init(fileURL: URL, session: URLSession = .shared, calendar: Calendar = Calendar(identifier: .gregorian)) {
         self.fileURL = fileURL
@@ -248,7 +265,8 @@ final class ExchangeRateStore: ExchangeRateProviding {
         lock.lock()
         defer { lock.unlock() }
 
-        guard hasLoaded else {
+        // While rates are waiting to be written, the file is older than what's in memory.
+        guard hasLoaded, revision == writtenRevision else {
             return
         }
 
@@ -322,17 +340,49 @@ final class ExchangeRateStore: ExchangeRateProviding {
         sortedDays = cache.days.keys.sorted()
     }
 
-    // Call with the lock held.
-    private func save() {
-        sortedDays = cache.days.keys.sorted()
+    /// Writes the cache if it changed since the last write. Call without the lock held.
+    ///
+    /// Encoding and writing used to happen under `lock`, and the main thread waited there for as long as the disk
+    /// took. Each write takes the newest cache once the one before it is done, so an older one can't replace it.
+    private func writeChanges() {
+        writeLock.lock()
+        defer { writeLock.unlock() }
+
+        lock.lock()
+        let cache = self.cache
+        let revision = self.revision
+        let isWritten = revision == writtenRevision
+        lock.unlock()
+
+        guard !isWritten else {
+            return
+        }
+
+        var written = false
 
         do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(cache).write(to: fileURL, options: .atomic)
-            loadedModificationDate = modificationDate()
+            if cache == ExchangeRateCache() {
+                try? FileManager.default.removeItem(at: fileURL)
+            } else {
+                try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try writeFile(JSONEncoder().encode(cache), fileURL)
+            }
+
+            written = true
         } catch {
             logger.error("Saving exchange rates failed: \(error)")
         }
+
+        let date = written ? modificationDate() : nil
+
+        lock.lock()
+        writtenRevision = revision
+
+        if written {
+            loadedModificationDate = date
+        }
+
+        lock.unlock()
     }
 
     func removeAll() {
@@ -340,9 +390,10 @@ final class ExchangeRateStore: ExchangeRateProviding {
         cache = ExchangeRateCache()
         sortedDays = []
         hasLoaded = true
-        try? FileManager.default.removeItem(at: fileURL)
-        loadedModificationDate = nil
+        revision += 1
         lock.unlock()
+
+        writeChanges()
     }
 
     // MARK: - Planning
@@ -518,6 +569,12 @@ final class ExchangeRateStore: ExchangeRateProviding {
     }
 
     private func store(_ days: [RateDay: DayRates], covering requested: [RateDay], latest: RateDay?, now: Date) -> Int {
+        let added = merge(days, covering: requested, latest: latest, now: now)
+        writeChanges()
+        return added
+    }
+
+    private func merge(_ days: [RateDay: DayRates], covering requested: [RateDay], latest: RateDay?, now: Date) -> Int {
         lock.lock()
         defer { lock.unlock() }
         loadIfNeeded()
@@ -543,7 +600,8 @@ final class ExchangeRateStore: ExchangeRateProviding {
             cache.latestFetchedAt = now
         }
 
-        save()
+        sortedDays = cache.days.keys.sorted()
+        revision += 1
         return added
     }
 

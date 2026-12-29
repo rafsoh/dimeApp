@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.plan
 
+import com.rafaelsoh.dime.ui.Problems
+import kotlinx.coroutines.CancellationException
 import android.Manifest
 import android.os.Build
 import android.text.format.DateFormat
@@ -116,6 +118,18 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.rafaelsoh.dime.domain.currency
+import com.rafaelsoh.dime.domain.rounded
+import com.rafaelsoh.dime.domain.currency.CurrencyConverter
+import com.rafaelsoh.dime.ui.components.CapsuleButton
+import com.rafaelsoh.dime.ui.components.ConfirmationSheet
+import com.rafaelsoh.dime.ui.components.CurrencyPickerSheet
+import java.time.Instant
+import com.rafaelsoh.dime.ui.components.glassTint
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -127,6 +141,18 @@ private enum class Timing(val label: String) {
     AnyTime("with no deadline"), ByDate("by a date"), Monthly("every month"),
 }
 
+/** What the editor saves: the goal or debt, with its currency, and what goes with it. */
+internal data class SavingsEdit(
+    val account: Account,
+    /** What was in a goal before Dime, or what a debt owes; null when what's owed wasn't touched. In the account's currency. */
+    val openingOrOwed: BigDecimal?,
+    /** The day of the month to be reminded on, or null for never. */
+    val reminder: Int?,
+    /** The amounts were converted to a new currency, so those kept for the account itself are too. */
+    val convertsAmounts: Boolean = false,
+)
+
+/** [balance] is in [previous]'s own currency; [converter] converts into the main one. */
 @Composable
 internal fun SavingsEditorSheet(
     kind: AccountKind,
@@ -137,10 +163,17 @@ internal fun SavingsEditorSheet(
     today: LocalDate,
     zone: ZoneId,
     onDismiss: () -> Unit,
-    onSave: suspend (Account, BigDecimal?, Int?) -> Boolean,
+    converter: CurrencyConverter = CurrencyConverter(settings[Keys.currency], null),
+    onSave: suspend (SavingsEdit) -> Boolean,
 ) {
     val debt = kind == AccountKind.Debt
-    val currency = settings[Keys.currency]
+    val mainCurrency = settings[Keys.currency].uppercase()
+    val storedCurrency = previous?.currency(mainCurrency) ?: mainCurrency
+    var currency by rememberSaveable { mutableStateOf(storedCurrency) }
+    var convertsAmounts by rememberSaveable { mutableStateOf(false) }
+    var showCurrencies by rememberSaveable { mutableStateOf(false) }
+    // A currency picked while the sentence has amounts, waiting on whether to convert them to it.
+    var pendingCurrency by rememberSaveable { mutableStateOf<String?>(null) }
     val digits = Money.fractionDigits(currency)
     val decimalPoint = settings[Keys.numberEntryType] == 2
     val name = rememberTextFieldState(previous?.name.orEmpty())
@@ -149,14 +182,48 @@ internal fun SavingsEditorSheet(
         if (it == AccountIcons.DEFAULT) (if (debt) "creditcard" else "star") else it
     }
     // Keep the opening debt stable while editing, even if the ledger refreshes in the background.
-    val originalOwed = rememberSaveable {
+    var originalOwedText by rememberSaveable { mutableStateOf(
         balance?.negate()?.max(BigDecimal.ZERO)?.setScale(digits, RoundingMode.HALF_UP)?.toPlainString().orEmpty()
-    }.toBigDecimalOrNull()
+    ) }
+    val originalOwed = originalOwedText.toBigDecimalOrNull()
     val amount = rememberAmount(if (debt) originalOwed else previous?.targetAmount, digits, decimalPoint)
     val saved = rememberAmount(previous?.startingBalance.takeUnless { debt }, digits, decimalPoint)
     val rate = rememberAmount(previous?.interestRate, 2, decimalPoint)
     val payment = rememberAmount(previous?.paymentAmount, digits, decimalPoint)
     val amounts = mapOf(Field.Amount to amount, Field.Saved to saved, Field.Rate to rate, Field.Payment to payment)
+
+    fun convertAmounts(to: String) {
+        val now = Instant.now()
+        fun converted(amount: BigDecimal) = converter.rounded(amount, currency, to, now)
+        listOf(amount, saved, payment).forEach { state ->
+            val value = converted(state.value.amount) ?: return@forEach
+            state.value = AmountEntry.of(value, Money.fractionDigits(to), decimalPoint)
+        }
+        originalOwed?.let { owed -> converted(owed)?.let { originalOwedText = it.toPlainString() } }
+        currency = to
+        convertsAmounts = to != storedCurrency
+    }
+
+    /** Takes up [to] with the amounts as they're typed, to the cents it has. */
+    fun keepAmounts(to: String) {
+        listOf(amount, saved, payment).forEach { state ->
+            val places = Money.fractionDigits(to)
+            state.value = AmountEntry.of(state.value.amount.setScale(places, RoundingMode.HALF_UP), places, decimalPoint)
+        }
+        currency = to
+        // What's owed has to come out as the number that's kept, whatever its transactions convert to.
+        originalOwedText = ""
+        convertsAmounts = false
+    }
+
+    fun pickCurrency(code: String) {
+        val hasAmounts = listOf(amount, saved, payment).any { it.value.amount.signum() != 0 }
+        when {
+            code == currency -> Unit
+            hasAmounts && converter.rounded(BigDecimal.ONE, currency, code, Instant.now()) != null -> pendingCurrency = code
+            else -> keepAmounts(code)
+        }
+    }
 
     var deadlineDay by rememberSaveable { mutableStateOf(previous?.targetDate?.atZone(zone)?.toLocalDate()?.toEpochDay() ?: today.plusYears(1).toEpochDay()) }
     val deadline = LocalDate.ofEpochDay(deadlineDay)
@@ -236,6 +303,8 @@ internal fun SavingsEditorSheet(
             name = named,
             symbol = symbol,
             kind = kind,
+            // One without a currency of its own follows the main one, so it stays that way until another is picked.
+            currencyCode = if (base.currencyCode == null && currency == mainCurrency) null else currency,
             targetAmount = if (debt) base.targetAmount else amount.value.amount,
             targetDate = deadline.takeIf { !debt && timing == Timing.ByDate }?.atStartOfDay(zone)?.toInstant(),
             repeatsMonthly = !debt && timing == Timing.Monthly,
@@ -248,7 +317,7 @@ internal fun SavingsEditorSheet(
         saving = true
         scope.launch {
             try {
-                if (onSave(draft, opening, day)) {
+                if (onSave(SavingsEdit(draft, opening, day, convertsAmounts))) {
                     haptic(HapticFeedbackType.Confirm)
                     if (day != null && Build.VERSION.SDK_INT >= 33) {
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -257,10 +326,19 @@ internal fun SavingsEditorSheet(
                 } else {
                     report(t("Some exchange rates are missing. Refresh them in Settings and try again."))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Problems.reportSave(error)
             } finally {
                 saving = false
             }
         }
+    }
+
+    // What's moved in or out of a goal since it began, in the currency picked.
+    val movedSince = remember(currency, balance, previous) {
+        (balance.orZero() - previous?.startingBalance.orZero()).let { converter.rounded(it, storedCurrency, currency, Instant.now()) ?: it }
     }
 
     LaunchedEffect(problemCount) {
@@ -312,8 +390,11 @@ internal fun SavingsEditorSheet(
                 } else if (!details) {
                     Text(title, style = appFont(20, FontWeight.SemiBold), color = Dime.colors.primaryText)
                 }
-                if (details && previous != null) {
-                    GlassIconButton(R.drawable.ic_sf_pencil, "${t("Edit")}, ${t("Name")}", { if (!saving) showName() }, Modifier.align(Alignment.CenterEnd))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.CenterEnd)) {
+                    if (problem == null) CurrencyToken(currency) { if (!saving) { active = null; showCurrencies = true } }
+                    if (details && previous != null) {
+                        GlassIconButton(R.drawable.ic_sf_pencil, "${t("Edit")}, ${t("Name")}", { if (!saving) showName() })
+                    }
                 }
             }
 
@@ -355,7 +436,7 @@ internal fun SavingsEditorSheet(
                                 },
                             )
                             savingsHint(debt, timing, today, deadline, currency, settings[Keys.showCents],
-                                amount.value.amount, saved.value.amount + (balance.orZero() - previous?.startingBalance.orZero()),
+                                amount.value.amount, saved.value.amount + movedSince,
                                 rate.value.amount, payment.value.amount,
                             )?.let { Text(it, style = appFont(17, FontWeight.Medium), color = Dime.colors.subtitleText) }
                         }
@@ -407,6 +488,20 @@ internal fun SavingsEditorSheet(
         }
     }
 
+    if (showCurrencies) CurrencyPickerSheet(currency, listOf(mainCurrency), onSelect = ::pickCurrency, onDismiss = { showCurrencies = false })
+    pendingCurrency?.takeUnless { showCurrencies }?.let { code ->
+        ConfirmationSheet(t("Currency"), "$currency → $code", onDismiss = { pendingCurrency = null }) { dismiss ->
+            CapsuleButton(t("Convert to %@", code), Dime.colors.lightIcon, Dime.colors.darkBackground) {
+                convertAmounts(code)
+                dismiss()
+            }
+            CapsuleButton(t("Keep the Same Amounts"), Dime.colors.primaryText, Dime.colors.glassTint) {
+                keepAmounts(code)
+                dismiss()
+            }
+            CapsuleButton(t("Cancel"), Dime.colors.primaryText, Dime.colors.glassTint, dismiss)
+        }
+    }
     if (calendarSheet) {
         DimeSheet(onDismiss = { calendarSheet = false }) { close ->
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
@@ -419,6 +514,22 @@ internal fun SavingsEditorSheet(
             }
         }
     }
+}
+
+/** The currency every amount in the sentence is in. */
+@Composable
+private fun CurrencyToken(currency: String, onClick: () -> Unit) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    modifier = Modifier
+        .height(44.dp)
+        .clip(CircleShape)
+        .clickable(role = Role.Button, onClick = onClick)
+        .clearAndSetSemantics { contentDescription = "${t("Currency")}, $currency" }
+        .padding(horizontal = 8.dp),
+) {
+    Text(currency, style = appFont(17, FontWeight.SemiBold), color = Dime.colors.subtitleText)
+    Icon(painterResource(R.drawable.ic_sf_chevron_up_chevron_down), null, tint = Dime.colors.subtitleText, modifier = Modifier.size(12.dp))
 }
 
 @Composable

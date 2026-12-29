@@ -12,8 +12,11 @@ import com.rafaelsoh.dime.data.prefs.SettingsStore
 import com.rafaelsoh.dime.domain.Insights
 import com.rafaelsoh.dime.domain.InsightsDashboard
 import com.rafaelsoh.dime.domain.InsightsFormatter
+import com.rafaelsoh.dime.domain.InsightsPeriod
+import com.rafaelsoh.dime.domain.InsightsSide
 import com.rafaelsoh.dime.domain.InsightsTimeFrame
 import com.rafaelsoh.dime.domain.PeriodSettings
+import com.rafaelsoh.dime.domain.currency
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.ExchangeRates
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +43,9 @@ data class InsightsOptions(
     val periods: PeriodSettings = PeriodSettings(),
 )
 
+/** Until the database is read. `LocalDate.EPOCH` is only there from Android 14 and crashes before it. */
+private val NO_DAY: LocalDate = LocalDate.ofEpochDay(0)
+
 data class InsightsState(
     /** False until the database has been read, so the empty state doesn't flash up first. */
     val loaded: Boolean = false,
@@ -53,13 +59,23 @@ data class InsightsState(
     val accountId: String? = null,
     val converter: CurrencyConverter = CurrencyConverter("USD", null),
     val options: InsightsOptions = InsightsOptions(),
-    val today: LocalDate = LocalDate.EPOCH,
+    /** What the top row has picked; the dashboard falls back to spending when it can't show it. */
+    val side: InsightsSide = InsightsSide.Spent,
+    /** The days a custom range can be picked from. */
+    val pickableDays: ClosedRange<LocalDate> = NO_DAY..NO_DAY,
+    val today: LocalDate = NO_DAY,
     val zone: ZoneId = ZoneId.systemDefault(),
 ) {
-    val formatter get() = InsightsFormatter(options.currency, options.showCents)
+    /** One account with a currency of its own is shown in that currency throughout; otherwise the main one. */
+    fun formatter(showCents: Boolean) = InsightsFormatter(dashboard?.account?.currency(options.currency) ?: options.currency, showCents)
+
+    val formatter get() = formatter(options.showCents)
 }
 
-/** Insights for the period [offset] periods before the current one. */
+/** A custom range in place of the saved time frame: [days], or the last two weeks until some are picked. */
+data class CustomRange(val days: ClosedRange<LocalDate>? = null)
+
+/** Insights for the period [offset] periods before the current one, or for a [custom] range. */
 fun insightsState(
     transactions: List<Transaction>,
     categories: List<Category>,
@@ -70,24 +86,29 @@ fun insightsState(
     zone: ZoneId,
     accounts: List<Account> = emptyList(),
     account: String = "",
+    side: InsightsSide = InsightsSide.Spent,
+    custom: CustomRange? = null,
 ): InsightsState {
     val converter = CurrencyConverter(options.currency, rates)
     if (transactions.isEmpty()) return InsightsState(loaded = true, converter = converter, options = options, accounts = accounts)
     val accountId = account.takeIf { id -> accounts.size > 1 && accounts.any { it.id == id } }
-    val insights = Insights(transactions, converter, now, zone, options.periods, accountId)
-    val period = insights.currentPeriod(options.timeFrame).shifted(offset)
+    val insights = Insights(transactions, converter, now, zone, options.periods, accountId, accounts)
+    val today = insights.today
+    val period = if (custom != null) InsightsPeriod.custom(custom.days, today) else insights.currentPeriod(options.timeFrame).shifted(offset)
     return InsightsState(
         loaded = true,
         insights = insights,
         dashboard = insights.dashboard(period, options.incomeTracking, breaksDownByAccount = accounts.size > 1 && accountId == null),
-        canStepBack = !period.shifted(-1).start.isBefore(insights.earliestStart(options.timeFrame)),
-        canStepForward = offset < 0,
+        canStepBack = custom == null && !period.shifted(-1).start.isBefore(insights.earliestStart(options.timeFrame)),
+        canStepForward = custom == null && offset < 0,
         categories = categories.associateBy { it.id },
         accounts = accounts,
         accountId = accountId,
         converter = converter,
         options = options,
-        today = now.atZone(zone).toLocalDate(),
+        side = side,
+        pickableDays = listOfNotNull(period.start, insights.firstDay, today.minusYears(5)).min()..today,
+        today = today,
         zone = zone,
     )
 }
@@ -100,6 +121,8 @@ class InsightsViewModel(
 ) : ViewModel() {
     /** Periods back from the current one. */
     private val offset = MutableStateFlow(0)
+    /** Not saved: Insights opens on the time frame picked before it. */
+    private val custom = MutableStateFlow<CustomRange?>(null)
     private val now = MutableStateFlow(now())
 
     private class Rows(val transactions: List<Transaction>, val categories: List<Category>, val accounts: List<Account>)
@@ -108,11 +131,11 @@ class InsightsViewModel(
         combine(
             combine(dao.transactions(), dao.categories(), dao.accounts(), ::Rows),
             settings.insightsOptions(),
-            settings.flow(Keys.insightsAccount),
-            offset,
+            combine(settings.flow(Keys.insightsAccount), settings.flow(Keys.insightsSide), ::Pair),
+            combine(offset, custom, ::Pair),
             now,
-        ) { rows, options, account, offset, now ->
-            insightsState(rows.transactions, rows.categories, options, offset, rates, now, zone, rows.accounts, account)
+        ) { rows, options, (account, side), (offset, custom), now ->
+            insightsState(rows.transactions, rows.categories, options, offset, rates, now, zone, rows.accounts, account, InsightsSide.fromRaw(side), custom)
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InsightsState())
@@ -121,7 +144,26 @@ class InsightsViewModel(
 
     fun setTimeFrame(frame: InsightsTimeFrame) {
         offset.value = 0
-        viewModelScope.launch { settings.set(Keys.chartTimeFrame, frame.raw) }
+        if (frame == InsightsTimeFrame.Custom) {
+            custom.update { it ?: CustomRange(lastDays) }
+            return
+        }
+        viewModelScope.launch {
+            settings.set(Keys.chartTimeFrame, frame.raw)
+            custom.value = null
+        }
+    }
+
+    /** The range picked last, for coming back to it. */
+    private var lastDays: ClosedRange<LocalDate>? = null
+
+    fun setCustomDays(days: ClosedRange<LocalDate>) {
+        lastDays = days
+        custom.value = CustomRange(days)
+    }
+
+    fun setSide(side: InsightsSide) {
+        viewModelScope.launch { settings.set(Keys.insightsSide, side.raw) }
     }
 
     /** Scopes the dashboard to an account, or every account with null. */

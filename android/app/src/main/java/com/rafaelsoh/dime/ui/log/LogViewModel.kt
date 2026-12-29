@@ -1,5 +1,18 @@
 package com.rafaelsoh.dime.ui.log
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import java.math.BigDecimal
+import com.rafaelsoh.dime.ui.saving
+import com.rafaelsoh.dime.t
+import com.rafaelsoh.dime.domain.isTransferBetweenAccounts
+import com.rafaelsoh.dime.domain.isBalanceAdjustment
+import com.rafaelsoh.dime.domain.searchedAmount
+import com.rafaelsoh.dime.domain.searchFold
+import com.rafaelsoh.dime.domain.TransactionSearch
+import com.rafaelsoh.dime.domain.logBalances
+import com.rafaelsoh.dime.domain.LogBalances
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelsoh.dime.data.db.Account
@@ -20,7 +33,6 @@ import com.rafaelsoh.dime.domain.Period
 import com.rafaelsoh.dime.domain.PeriodSettings
 import com.rafaelsoh.dime.domain.Periods
 import com.rafaelsoh.dime.domain.TimeFrame
-import com.rafaelsoh.dime.domain.amountText
 import com.rafaelsoh.dime.domain.isTransfer
 import com.rafaelsoh.dime.domain.title
 import com.rafaelsoh.dime.domain.TransferRoute
@@ -47,12 +59,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The log header's total (iOS `logInsightsType`). */
 enum class LogTotal(val raw: Int) {
-    Net(1), Income(2), Spent(3);
+    Net(1), Income(2), Spent(3), Balances(4);
 
     companion object {
         fun fromRaw(raw: Int) = entries.firstOrNull { it.raw == raw } ?: Net
@@ -72,8 +82,8 @@ data class LogOptions(
     val upcomingSoonOnly: Boolean = false,
     val periods: PeriodSettings = PeriodSettings(),
 ) {
-    /** Without income tracking, the header can only show spending. */
-    val shownTotal get() = if (incomeTracking) total else LogTotal.Spent
+    /** Without income tracking, the header can only show spending or balances. */
+    val shownTotal get() = if (incomeTracking || total == LogTotal.Balances) total else LogTotal.Spent
 }
 
 /** The log's filters, in iOS's menu order (iOS `FilterType`). */
@@ -103,6 +113,8 @@ data class LogState(
     /** There are no transactions at all, not even upcoming ones. */
     val isEmpty: Boolean = false,
     val summary: LogSummary? = null,
+    /** Only while the header shows them. */
+    val balances: LogBalances? = null,
     val upcoming: List<Upcoming> = emptyList(),
     val upcomingTotal: MoneyTotal? = null,
     val days: List<LogDay> = emptyList(),
@@ -124,6 +136,33 @@ data class LogState(
 ) {
     /** Rows name their account once there's one besides Main. */
     val showsAccountNames get() = accountNames.size > 1
+
+    /** The account the account filter shows. */
+    val filteredAccount get() = accounts.firstOrNull { it.id == filter.accountId } ?: accounts.firstOrNull { it.isMain }
+
+    /** Everything listed by id, for the page beside the log. */
+    fun transaction(id: String): Transaction? =
+        days.firstNotNullOfOrNull { day -> day.transactions.firstOrNull { it.id == id } } ?: upcoming.firstOrNull { it.transaction.id == id }?.transaction
+}
+
+/** One wording of a search, read as text, an amount and a currency (iOS `FilteredSearchView.textPredicate`). */
+private class SearchWords(words: String, currency: String) {
+    private val needle = searchFold(words)
+    private val amount = searchedAmount(words, currency)
+    private val code = words.takeIf { it.length == 3 && it.all(Char::isLetter) }
+    // Not stored, but it's what an adjustment is titled.
+    private val adjustments = needle in searchFold(t("Balance adjustment"))
+
+    fun matches(transaction: Transaction, category: String?, account: String?, route: String?): Boolean =
+        sequenceOf(transaction.note, category, account, route).any { it != null && needle in searchFold(it) } ||
+            adjustments && transaction.isBalanceAdjustment ||
+            // To the cent, however many decimals are stored.
+            amount != null && (transaction.amount - amount).abs() < HALF_CENT ||
+            code != null && transaction.currency.equals(code, ignoreCase = true)
+
+    private companion object {
+        val HALF_CENT = BigDecimal("0.005")
+    }
 }
 
 /** Everything the log shows, worked out from the database's rows and the settings. */
@@ -183,7 +222,7 @@ fun logState(
     val matches: (Transaction) -> Boolean = when (type) {
         LogFilterType.All, LogFilterType.Upcoming -> { _ -> true }
         LogFilterType.Type -> when (filter.kind) {
-            EntryKind.Transfer -> { tx -> tx.isTransfer }
+            EntryKind.Transfer -> { tx -> tx.isTransferBetweenAccounts }
             EntryKind.Income -> { tx -> tx.income && !tx.isTransfer }
             EntryKind.Expense -> { tx -> !tx.income && !tx.isTransfer }
         }
@@ -192,21 +231,20 @@ fun logState(
         }
         LogFilterType.Category -> { tx -> !tx.isTransfer && tx.slice == categorySlice }
         LogFilterType.Account -> { tx -> tx.accountId == accountId }
-        LogFilterType.Recurring -> { tx -> tx.fromRepeat && !tx.isTransfer }
+        LogFilterType.Recurring -> { tx -> tx.fromRepeat }
     }
-    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(zone)
-    val matching = transactions.filter { transaction ->
-        matches(transaction) && (!searching || sequenceOf(
-            transaction.note,
-            transaction.categoryId?.let { categoryById[it]?.let { category -> "${category.emoji} ${category.name}" } },
-            accountNames[transaction.accountId],
-            transaction.transferId?.let { routes[it]?.title(accountNames) },
-            transaction.amount.toPlainString(),
-            transaction.amountText(options.showCents, options.showSign, neutral = transaction.isTransfer),
-            day(transaction).toString(),
-            dateFormat.format(transaction.date),
-            transaction.currency,
-        ).filterNotNull().any { it.contains(term, ignoreCase = true) })
+    val matching = if (searching) {
+        val dates = TransactionSearch(today, options.periods).parse(term)
+        val words = SearchWords(term, options.currency)
+        // A date narrows the list, and words beside it have to match too. The original wording still counts on its own.
+        val rest = dates.remainder.takeIf { it.isNotEmpty() }?.let { SearchWords(it, options.currency) }
+        fun SearchWords.match(tx: Transaction) =
+            matches(tx, tx.categoryId?.let(categoryById::get)?.name, accountNames[tx.accountId], tx.transferId?.let { routes[it]?.title(accountNames) })
+        transactions.filter { tx ->
+            (dates.period != null && day(tx) in dates.period && rest?.match(tx) != false) || words.match(tx)
+        }
+    } else {
+        transactions.filter(matches)
     }
     // iOS shows upcoming transactions above everything, or alone when filtered to them.
     val upcoming = when {
@@ -217,7 +255,7 @@ fun logState(
     }
     val logged = if (type == LogFilterType.Upcoming) emptyList() else matching
     // An account's own list counts its transfers in each day's total: money did leave or reach it.
-    val days = logDays(logged, now, zone, converter, countsTransfers = type == LogFilterType.Account)
+    val days = logDays(logged, now, zone, converter, countsTransfers = type == LogFilterType.Account, includesFuture = searching)
     val narrowed = type != LogFilterType.All || searching
     return LogState(
         loaded = true,
@@ -227,6 +265,7 @@ fun logState(
         step = step,
         datePickerDays = datePickerDays,
         categorySlice = categorySlice,
+        balances = if (options.shownTotal == LogTotal.Balances) logBalances(accounts, transactions, converter, now) else null,
         summary = logSummary(transactions, options.timeFrame, now, zone, options.periods, converter),
         upcoming = upcoming,
         upcomingTotal = signedTotal(upcoming.map { it.transaction }, converter),
@@ -252,6 +291,13 @@ class LogViewModel(
     private val filter = MutableStateFlow(LogFilter())
     private class Rows(val transactions: List<Transaction>, val categories: List<Category>, val accounts: List<Account>)
 
+    init {
+        // The period picked no longer starts where it did.
+        viewModelScope.launch {
+            settings.logOptions().map { it.periods }.distinctUntilChanged().drop(1).collect { filter.update { it.copy(dateStart = null) } }
+        }
+    }
+
     val state: StateFlow<LogState> = combine(
         combine(dao.transactions(), dao.categories(), dao.accounts(), ::Rows),
         settings.logOptions(),
@@ -272,9 +318,11 @@ class LogViewModel(
 
     fun setTotal(total: LogTotal) = viewModelScope.launch { settings.set(Keys.logInsightsType, total.raw) }
 
-    fun delete(transaction: Transaction) = viewModelScope.launch { dao.delete(transaction) }
+    fun delete(transaction: Transaction) = viewModelScope.saving { dao.delete(transaction) }
 
-    fun stopRepeating(transaction: Transaction) = viewModelScope.launch { dao.stopRepeating(transaction) }
+    fun stopRepeating(transaction: Transaction) = viewModelScope.saving { dao.stopRepeating(transaction) }
+
+    fun save(account: Account) = viewModelScope.saving { dao.save(account) }
 
     /**
      * The time, each minute: future transactions join the log when their time comes, "today" moves on at

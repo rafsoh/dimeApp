@@ -280,6 +280,87 @@ final class ExchangeRateStoreTests: XCTestCase {
         XCTAssertEqual(widget.unitsPerDollar(of: "EUR", on: now), 0.9)
     }
 
+    /// The main thread reads rates on every body, and used to wait for the whole write.
+    func testReadingDoesNotWaitForASlowWrite() async {
+        let store = makeStore()
+        store.changeCheckInterval = 0
+        let now = date("2025-06-10")
+        stub(.currencyAPILatest, currencyAPI("2025-06-09", ["EUR": 0.9]))
+        let (writing, finishWriting) = holdUpWrites(of: store)
+
+        let refresh = Task { await store.refresh(dates: [], now: now) }
+        await fulfillment(of: [writing], timeout: 10)
+
+        let read = expectation(description: "read during the write")
+        DispatchQueue.global().async {
+            store.reloadIfChanged()
+            // The new rates, not the file's, which isn't written yet.
+            XCTAssertEqual(store.unitsPerDollar(of: "EUR", on: now), 0.9)
+            read.fulfill()
+        }
+        await fulfillment(of: [read], timeout: 5)
+
+        finishWriting.signal()
+        _ = await refresh.value
+        XCTAssertEqual(makeStore().unitsPerDollar(of: "EUR", on: now), 0.9)
+    }
+
+    func testAnOlderWriteDoesNotReplaceANewerChange() async {
+        let store = makeStore()
+        let now = date("2025-06-10")
+        stub(.currencyAPILatest, currencyAPI("2025-06-09", ["EUR": 0.9]))
+        let (writing, finishWriting) = holdUpWrites(of: store)
+
+        let refresh = Task { await store.refresh(dates: [], now: now) }
+        await fulfillment(of: [writing], timeout: 10)
+
+        let removed = expectation(description: "removed")
+        DispatchQueue.global().async {
+            store.removeAll()
+            removed.fulfill()
+        }
+
+        while store.snapshot != ExchangeRateCache() {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+
+        finishWriting.signal()
+        _ = await refresh.value
+        await fulfillment(of: [removed], timeout: 5)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+    }
+
+    func testAFailedWriteKeepsTheRatesInMemoryAndIsWrittenNextTime() async {
+        let store = makeStore()
+        store.changeCheckInterval = 0
+        let now = date("2025-06-10")
+        stub(.currencyAPILatest, currencyAPI("2025-06-09", ["EUR": 0.9]))
+
+        let write = store.writeFile
+        store.writeFile = { _, _ in throw CocoaError(.fileWriteOutOfSpace) }
+        await store.refresh(dates: [], now: now)
+        store.reloadIfChanged()
+        XCTAssertEqual(store.unitsPerDollar(of: "EUR", on: now), 0.9)
+        XCTAssertNil(makeStore().unitsPerDollar(of: "EUR", on: now))
+
+        store.writeFile = write
+        await store.refresh(dates: [], force: true, now: now)
+        XCTAssertEqual(makeStore().unitsPerDollar(of: "EUR", on: now), 0.9)
+    }
+
+    /// Makes the store's writes wait for the semaphore, up to 20 seconds each.
+    private func holdUpWrites(of store: ExchangeRateStore) -> (writing: XCTestExpectation, finish: DispatchSemaphore) {
+        let writing = expectation(description: "writing")
+        let finish = DispatchSemaphore(value: 0)
+        let write = store.writeFile
+        store.writeFile = { data, url in
+            writing.fulfill()
+            _ = finish.wait(timeout: .now() + 20)
+            try write(data, url)
+        }
+        return (writing, finish)
+    }
+
     func testCorruptCacheIsDiscardedAndRefetched() async throws {
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("{not json".utf8).write(to: fileURL)

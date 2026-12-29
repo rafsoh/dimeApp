@@ -37,6 +37,16 @@ object Currencies {
         return currencies.filter { needle in it.code.lowercase(locale) || needle in it.name.lowercase(locale) }
     }
 
+    /** iOS `CurrencyPreferences`: the last currencies used, newest first, stored as one text. */
+    fun recent(stored: String): List<String> = stored.split(',').filter { it.isNotBlank() }
+
+    fun recording(code: String, stored: String): String = (listOf(code.uppercase()) + recent(stored)).distinct().take(5).joinToString(",")
+
+    /** What a new entry starts in: its account's own currency, otherwise the last one used, otherwise the main one. */
+    fun forNewEntry(accountCurrency: String, mainCurrency: String, recent: String): String =
+        if (!accountCurrency.equals(mainCurrency, ignoreCase = true)) accountCurrency.uppercase()
+        else recent(recent).firstOrNull() ?: mainCurrency.uppercase()
+
     private fun name(code: String, locale: Locale) =
         runCatching { Currency.getInstance(code).getDisplayName(locale) }.getOrNull()?.takeUnless { it == code }.orEmpty()
 }

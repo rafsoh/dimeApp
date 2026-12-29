@@ -1,5 +1,12 @@
 package com.rafaelsoh.dime.screenshots
 
+import java.math.BigDecimal
+import com.rafaelsoh.dime.ui.log.LogTotal
+import com.rafaelsoh.dime.data.db.AccountKind
+import com.rafaelsoh.dime.data.db.Account
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -144,4 +151,29 @@ class LogScreenshotTest {
 
     @Test
     fun byMonth() = screenshot("log-filter-month") { Log(Samples.transactions + Samples.transfer, filter = LogFilter(LogFilterType.Date, dateFrame = TimeFrame.Month)) }
+
+    private val adjustment = Transaction(id = "ADJ", amount = BigDecimal("12.5"), currency = "USD", income = true, date = Samples.NOW.minusSeconds(60), note = "", transferId = "ADJ")
+
+    /** iOS's Balances: a card for each account, and the cash apart from the goal. */
+    @Test
+    fun balances() = screenshot("log-balances") {
+        val goal = Account(id = "GOAL", name = "Summer Trip", kind = AccountKind.Goal, startingBalance = BigDecimal(620), targetAmount = BigDecimal(1000))
+        val card = Account(id = "CARD", name = "Credit card", kind = AccountKind.Debt, startingBalance = BigDecimal(-1500), targetAmount = BigDecimal(2000))
+        LogContent(
+            state = logState(Samples.transactions + Samples.transfer + adjustment, Samples.categories, Samples.accounts + goal + card, LogOptions(total = LogTotal.Balances), rates = null, now = Samples.NOW, zone = Samples.ZONE),
+            onEdit = {}, onDelete = {}, onStopRepeating = {}, onTimeFrame = {}, onTotal = {},
+        )
+    }
+
+    /** Pulling the list down past its top and letting go opens search; a short pull doesn't. */
+    @Test
+    fun pullingDownOpensSearch() {
+        compose.setContent { DimeTheme(ColourScheme.Light) { Log(Samples.transactions) } }
+        compose.onNodeWithText("Freelance").performTouchInput { down(center); moveBy(Offset(0f, 60.dp.toPx())); moveBy(Offset(0f, 10.dp.toPx())); up() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Search by note, category, amount or date").assertDoesNotExist()
+        compose.onNodeWithText("Freelance").performTouchInput { down(center); repeat(6) { moveBy(Offset(0f, 40.dp.toPx())) }; up() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Search by note, category, amount or date").assertExists()
+    }
 }
