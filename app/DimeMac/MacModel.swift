@@ -424,6 +424,25 @@ enum MacCurrency {
             .store(in: &cancellables)
     }
 
+    /// Someone starting on the Mac creates their first entries here. Their main currency goes to iCloud then, if
+    /// no device has put one there yet, so an iPhone set up later uses it instead of its region's default.
+    static func publishIfUnset(_ code: String) {
+        let kvs = NSUbiquitousKeyValueStore.default
+        guard !MacDemo.isRequested, code.count == 3, kvs.string(forKey: "currency") == nil else { return }
+        kvs.set(code.uppercased(), forKey: "currency")
+        kvs.synchronize()
+        if dimeDefaults?.string(forKey: "currency") == nil {
+            dimeDefaults?.set(code.uppercased(), forKey: "currency")
+        }
+    }
+
+    /// Gives a new account, goal or debt the main currency it was made in, so its amounts keep their meaning
+    /// if the main currency changes later.
+    static func stamp(_ account: Account, with code: String) {
+        if account.currencyCode == nil { account.currencyCode = code.uppercased() }
+        publishIfUnset(code)
+    }
+
     private static func adoptFromICloud() {
         guard let code = NSUbiquitousKeyValueStore.default.string(forKey: "currency")?.uppercased(), code.count == 3,
               dimeDefaults?.string(forKey: "currency") != code else { return }

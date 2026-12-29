@@ -216,6 +216,7 @@ struct NewAccountSheet: View {
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Add Account") {
                     let account = data.addAccount(named: name.trimmingCharacters(in: .whitespaces))
+                    MacCurrency.stamp(account, with: model.mainCurrency)
                     data.save()
                     model.selectedAccountKey = account.key
                     dismiss()

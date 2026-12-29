@@ -468,11 +468,14 @@ struct NewGoalSheet: View {
 
     private func add() {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let account: Account
         if isDebt {
-            data.addDebt(named: trimmed, symbol: symbol, owed: number(amount), yearlyRate: number(rate), payment: number(payment))
+            account = data.addDebt(named: trimmed, symbol: symbol, owed: number(amount), yearlyRate: number(rate), payment: number(payment))
         } else {
-            data.addGoal(named: trimmed, symbol: symbol, target: number(amount), repeatsMonthly: monthly, deadline: nil, alreadySaved: 0)
+            account = data.addGoal(named: trimmed, symbol: symbol, target: number(amount), repeatsMonthly: monthly, deadline: nil, alreadySaved: 0)
         }
+        MacCurrency.stamp(account, with: model.mainCurrency)
+        data.save()
         dismiss()
     }
 }

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4C00 /* Backups.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DCA5B1C44C8843357B82C4 /* Backups.swift */; };
+		A1B2C3D4E5F60718293A4C01 /* MainCurrencyChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9104AD882C4292ADE2F51B2 /* MainCurrencyChange.swift */; };
 		A1B2C3D4E5F60718293A4B02 /* AmountInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */; };
 		A1B2C3D4E5F60718293A4B03 /* AmountInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */; };
 		A1B2C3D4E5F60718293A4B05 /* AmountInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */; };
@@ -2207,6 +2209,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D4E5F60718293A4C00 /* Backups.swift in Sources */,
+				A1B2C3D4E5F60718293A4C01 /* MainCurrencyChange.swift in Sources */,
 				A1B2C3D4E5F60718293A4B03 /* AmountInput.swift in Sources */,
 				0FB29E14770FAB88A686BD6E /* WidgetConfiguration.intentdefinition in Sources */,
 				4DB12D708F945B1A7479BEF9 /* DimeMacApp.swift in Sources */,
