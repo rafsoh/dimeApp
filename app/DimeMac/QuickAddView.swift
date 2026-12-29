@@ -122,7 +122,7 @@ struct QuickAddView: View {
         _ = data.newTransaction(note: note, category: category, income: income, amount: amount,
                                 currencyCode: model.currency(of: choice), account: choice.account, date: .now,
                                 repeatType: 0, repeatCoefficient: 1, delay: false)
-        MacCurrency.publishIfUnset(model.mainCurrency)
+        MacCurrency.publishIfUnset(data)
         added = "Added \(MoneyText.string(amount, currencyCode: model.currency(of: choice)))"
         amountText = ""
         note = ""

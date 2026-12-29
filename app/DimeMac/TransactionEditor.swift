@@ -196,7 +196,7 @@ struct TransactionEditor: View {
                                                   repeatType: repeatType, repeatCoefficient: 1, delay: false)
             model.selection = transaction.objectID
         }
-        MacCurrency.publishIfUnset(model.mainCurrency)
+        MacCurrency.publishIfUnset(data)
         dismiss()
     }
 }

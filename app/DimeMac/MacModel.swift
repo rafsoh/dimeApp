@@ -417,6 +417,10 @@ enum MacCurrency {
             .receive(on: DispatchQueue.main)
             .sink { _ in adoptFromICloud() }
             .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { _ in publishIfUnset(data) }
+            .store(in: &cancellables)
         // Until one is known, look again as iCloud brings transactions in.
         NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: data.container.viewContext)
             .debounce(for: .seconds(2), scheduler: RunLoop.main)
@@ -424,23 +428,28 @@ enum MacCurrency {
             .store(in: &cancellables)
     }
 
-    /// Someone starting on the Mac creates their first entries here. Their main currency goes to iCloud then, if
-    /// no device has put one there yet, so an iPhone set up later uses it instead of its region's default.
-    static func publishIfUnset(_ code: String) {
+    /// For someone who started on the Mac: once iCloud's data is fully brought in and no device has put a main
+    /// currency in iCloud, this Mac's goes there, so an iPhone set up later uses it instead of its region's
+    /// default. Never while sync is off or paused (that Mac is local-only), and never before the import, so an
+    /// existing user's transactions decide the currency rather than this Mac's region.
+    static func publishIfUnset(_ data: DataController) {
+        guard !MacDemo.isRequested, data.isCloudKitSyncEnabled, data.isDataCurrentWithICloud else { return }
         let kvs = NSUbiquitousKeyValueStore.default
-        guard !MacDemo.isRequested, code.count == 3, kvs.string(forKey: "currency") == nil else { return }
-        kvs.set(code.uppercased(), forKey: "currency")
         kvs.synchronize()
-        if dimeDefaults?.string(forKey: "currency") == nil {
-            dimeDefaults?.set(code.uppercased(), forKey: "currency")
-        }
+        // Key-value storage syncs apart from CloudKit, so another device's currency may only arrive now.
+        adoptFromICloud()
+        guard kvs.string(forKey: "currency") == nil else { return }
+        inferIfUnset(data)
+        let code = (dimeDefaults?.string(forKey: "currency") ?? data.currencyConverter.mainCurrency).uppercased()
+        guard code.count == 3 else { return }
+        kvs.set(code, forKey: "currency")
+        kvs.synchronize()
     }
 
     /// Gives a new account, goal or debt the main currency it was made in, so its amounts keep their meaning
     /// if the main currency changes later.
     static func stamp(_ account: Account, with code: String) {
         if account.currencyCode == nil { account.currencyCode = code.uppercased() }
-        publishIfUnset(code)
     }
 
     private static func adoptFromICloud() {
