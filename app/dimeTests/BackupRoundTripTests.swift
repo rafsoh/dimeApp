@@ -257,7 +257,7 @@ final class BackupRoundTripTests: XCTestCase {
 
     func testBackupFromANewerFormatIsNotRestored() throws {
         let json = """
-        {"version": 5, "createdAt": 700000000, "categories": [], "transactions": [{"amount": 1, "income": false, "onceRecurring": false, "recurringType": 0, "recurringCoefficient": 1}], "budgets": [], "mainBudgets": [], "templates": []}
+        {"version": 6, "createdAt": 700000000, "categories": [], "transactions": [{"amount": 1, "income": false, "onceRecurring": false, "recurringType": 0, "recurringCoefficient": 1}], "budgets": [], "mainBudgets": [], "templates": []}
         """
         let url = directory.appendingPathComponent("backup-700000000-1.json")
         try Data(json.utf8).write(to: url)
@@ -484,6 +484,122 @@ final class BackupRoundTripTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    // MARK: Groups
+
+    private func expenseCategory(_ name: String, order: Int64, in context: NSManagedObjectContext) -> dime.Category {
+        let category = Category(context: context)
+        category.id = UUID()
+        category.name = name
+        category.emoji = "🔹"
+        category.colour = "#336699"
+        category.order = order
+        category.dateCreated = Date(timeIntervalSinceReferenceDate: 700_000_000)
+        return category
+    }
+
+    func testGroupsAndTheirBudgetsRoundTrip() throws {
+        let source = try makeContext()
+        try populate(source)
+        let food = try XCTUnwrap(all(Category.self, in: source).first { $0.name == "Food" })
+        let coffee = expenseCategory("Coffee", order: 5, in: source)
+        let editor = CategoryGroupEditor(context: source)
+        let (group, _) = try editor.makeGroup(name: "Eating out", colour: "#F0973C", categories: [food, coffee])
+        let budget = editor.makeBudget(for: group, amount: 300, type: 3, startDate: Date(timeIntervalSinceReferenceDate: 700_000_000), accountScope: nil)
+        budget.rolloverEnabled = true
+        budget.rolloverBalance = 12.5
+        try source.save()
+
+        let store = BackupStore(directory: directory)
+        let backup = try store.write(from: source, mainCurrency: nil)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: backup.url)) as? [String: Any])
+        XCTAssertEqual(json["version"] as? Int, 5)
+
+        let target = try makeContext()
+        let result = try store.restore(backup, into: target)
+        try target.save()
+
+        XCTAssertEqual(result.groups, 1)
+        let restored = try XCTUnwrap(all(CategoryGroup.self, in: target).first)
+        XCTAssertEqual(restored.id, group.id)
+        XCTAssertEqual(restored.name, "Eating out")
+        XCTAssertEqual(restored.memberIDs, group.memberIDs)
+        let restoredBudget = try XCTUnwrap(restored.budget)
+        XCTAssertEqual(restoredBudget.amount, 300)
+        XCTAssertEqual(restoredBudget.type, 3)
+        XCTAssertTrue(restoredBudget.rolloverEnabled)
+        XCTAssertEqual(restoredBudget.rolloverBalance, 12.5)
+        XCTAssertEqual(CategoryGroups.resolve(in: target, income: false).members(of: restored).map(\.name), ["Food", "Coffee"])
+
+        // Restoring again adds nothing.
+        XCTAssertEqual(try store.restore(backup, into: target).groups, 0)
+        XCTAssertEqual(try all(CategoryGroup.self, in: target).count, 1)
+        XCTAssertEqual(try all(GroupBudget.self, in: target).count, 1)
+    }
+
+    // A matched category can have another id here: the restored group must list this store's id.
+    func testRestoredGroupsListThisStoresCategories() throws {
+        let source = try makeContext()
+        let coffee = expenseCategory("Coffee", order: 0, in: source)
+        let tea = expenseCategory("Tea", order: 1, in: source)
+        _ = try CategoryGroupEditor(context: source).makeGroup(name: "Drinks", colour: nil, categories: [coffee, tea])
+        try source.save()
+        let store = BackupStore(directory: directory)
+        let backup = try store.write(from: source, mainCurrency: nil)
+
+        let target = try makeContext()
+        let localCoffee = expenseCategory("Coffee", order: 0, in: target)
+        try target.save()
+        _ = try store.restore(backup, into: target)
+        try target.save()
+
+        let group = try XCTUnwrap(all(CategoryGroup.self, in: target).first)
+        let members = CategoryGroups.resolve(in: target, income: false).members(of: group)
+        XCTAssertEqual(members.map(\.name), ["Coffee", "Tea"])
+        XCTAssertEqual(members.first?.id, localCoffee.id)
+    }
+
+    // Restoring never changes a group that's here, and never takes a category out of one.
+    func testRestoreLeavesGroupsHereAlone() throws {
+        let source = try makeContext()
+        let coffee = expenseCategory("Coffee", order: 0, in: source)
+        let tea = expenseCategory("Tea", order: 1, in: source)
+        _ = try CategoryGroupEditor(context: source).makeGroup(name: "Drinks", colour: nil, categories: [coffee, tea])
+        try source.save()
+        let store = BackupStore(directory: directory)
+        let backup = try store.write(from: source, mainCurrency: nil)
+
+        let target = try makeContext()
+        let localCoffee = expenseCategory("Coffee", order: 0, in: target)
+        let localTea = expenseCategory("Tea", order: 1, in: target)
+        let (mine, _) = try CategoryGroupEditor(context: target).makeGroup(name: "Mine", colour: nil, categories: [localCoffee])
+        try target.save()
+        let before = mine.memberIDs
+
+        _ = try store.restore(backup, into: target)
+        try target.save()
+
+        XCTAssertEqual(mine.memberIDs, before)
+        let restored = try XCTUnwrap(all(CategoryGroup.self, in: target).first { $0.name == "Drinks" })
+        XCTAssertEqual(CategoryGroups.resolve(in: target, income: false).members(of: restored), [localTea])
+    }
+
+    func testARestoredGroupWithNothingLeftIsNotMade() throws {
+        let source = try makeContext()
+        let coffee = expenseCategory("Coffee", order: 0, in: source)
+        _ = try CategoryGroupEditor(context: source).makeGroup(name: "Drinks", colour: nil, categories: [coffee])
+        try source.save()
+        let store = BackupStore(directory: directory)
+        let backup = try store.write(from: source, mainCurrency: nil)
+
+        let target = try makeContext()
+        let localCoffee = expenseCategory("Coffee", order: 0, in: target)
+        _ = try CategoryGroupEditor(context: target).makeGroup(name: "Mine", colour: nil, categories: [localCoffee])
+        try target.save()
+
+        XCTAssertEqual(try store.restore(backup, into: target).groups, 0)
+        XCTAssertEqual(try all(CategoryGroup.self, in: target).map(\.name), ["Mine"])
+    }
 
     private func makeContext() throws -> NSManagedObjectContext {
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: DataController.shared.container.managedObjectModel)

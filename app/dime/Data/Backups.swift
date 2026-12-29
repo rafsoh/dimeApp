@@ -28,6 +28,7 @@ struct RestoreResult {
     var budgets = 0
     var templates = 0
     var accounts = 0
+    var groups = 0
     /// Transactions and templates still in the store that had lost their account, put back in it.
     var relinked = 0
     /// Main's name and icon in the backup. Main has no object to restore, so the manager adopts them
@@ -35,13 +36,19 @@ struct RestoreResult {
     var mainAccountName: String?
     var mainAccountSymbol: String?
 
-    var total: Int { transactions + categories + budgets + templates + accounts + relinked }
+    var total: Int { transactions + categories + budgets + templates + accounts + groups + relinked }
 }
 
 private struct BackupFile: Codable {
     // 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes. 4 added
-    // Account.currencyCode.
-    static let currentVersion = 4
+    // Account.currencyCode. 5 added category groups and their budgets. A backup without groups is still written as
+    // 4, so a version from before groups can restore it.
+    static let currentVersion = 5
+
+    /// The version a file is written as: the lowest that holds everything in it.
+    static func version(hasGroups: Bool) -> Int {
+        hasGroups ? 5 : 4
+    }
 
     var version = BackupFile.currentVersion
     var createdAt: Date
@@ -58,6 +65,32 @@ private struct BackupFile: Codable {
     var mainAccountName: String?
     /// Main's own icon, when the user changed it.
     var mainAccountSymbol: String?
+    /// Category groups, from version 5. Missing when there are none.
+    var groups: [GroupRecord]? = nil
+}
+
+private struct GroupRecord: Codable {
+    var id: UUID?
+    var name: String?
+    var colour: String?
+    var income: Bool
+    var dateCreated: Date?
+    /// The group's categories as category refs, in its order. An id this store had no category for is kept as it is.
+    var memberRefs: [String]
+    var budget: GroupBudgetRecord?
+}
+
+private struct GroupBudgetRecord: Codable {
+    var id: UUID?
+    var amount: Double
+    var dateCreated: Date?
+    var green: Bool
+    var startDate: Date?
+    var type: Int16
+    var rolloverEnabled: Bool
+    var rolloverAnchor: Date?
+    var rolloverBalance: Double
+    var accountScope: String?
 }
 
 private struct AccountRecord: Codable {
@@ -229,8 +262,10 @@ struct BackupStore {
         let mainBudgets: [MainBudget] = try context.fetch(MainBudget.fetchRequest())
         let templates: [TemplateTransaction] = try context.fetch(TemplateTransaction.fetchRequest())
         let accounts: [Account] = try context.fetch(Account.fetchRequest())
+        let groups: [CategoryGroup] = try context.fetch(CategoryGroup.fetchRequest())
+        let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
 
-        let file = BackupFile(
+        var file = BackupFile(
             createdAt: date,
             mainCurrency: mainCurrency?.uppercased(),
             categories: categories.map {
@@ -254,6 +289,18 @@ struct BackupStore {
             mainAccountName: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.nameKey),
             mainAccountSymbol: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.symbolKey)
         )
+        if !groups.isEmpty {
+            file.groups = groups.map { group in
+                let memberRefs = CategoryGroups.parse(group.memberIDs).map { id in
+                    categoriesByID[id].map(Self.reference(for:)) ?? id.uuidString
+                }
+                let budget = group.budget.map {
+                    GroupBudgetRecord(id: $0.id, amount: $0.amount, dateCreated: $0.dateCreated, green: $0.green, startDate: $0.startDate, type: $0.type, rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
+                }
+                return GroupRecord(id: group.id, name: group.name, colour: group.colour, income: group.income, dateCreated: group.dateCreated, memberRefs: memberRefs, budget: budget)
+            }
+        }
+        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false)
 
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("backup-\(Int(date.timeIntervalSince1970))-\(transactions.count).json")
@@ -512,7 +559,63 @@ struct BackupStore {
             result.templates += 1
         }
 
+        try restoreGroups(file.groups ?? [], categoriesByRef: categoriesByRef, restoredScope: restoredScope, into: context, result: &result)
+
         return result
+    }
+
+    /// Adds back groups the store lacks. A group that's here is left as it is, and a category that a group here
+    /// already lists stays in that group: the restored group only gets the rest, and isn't made if nothing's left.
+    private func restoreGroups(_ records: [GroupRecord], categoriesByRef: [String: Category], restoredScope: (String?) -> String?, into context: NSManagedObjectContext, result: inout RestoreResult) throws {
+        guard !records.isEmpty else { return }
+        let existing: [CategoryGroup] = try context.fetch(CategoryGroup.fetchRequest())
+        var groupIDs = Set(existing.compactMap(\.id))
+        var claimed = Set(existing.filter { !$0.isDeleted }.flatMap { CategoryGroups.parse($0.memberIDs) })
+        let categories: [Category] = try context.fetch(Category.fetchRequest())
+        let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
+        let existingGroupBudgetIDs = Set(try context.fetch(GroupBudget.fetchRequest()).compactMap(\.id))
+
+        for record in records {
+            if let id = record.id, groupIDs.contains(id) {
+                continue
+            }
+
+            var members: [Category] = []
+            for ref in record.memberRefs {
+                guard let category = categoriesByRef[ref] ?? UUID(uuidString: ref).flatMap({ categoriesByID[$0] }),
+                      category.income == record.income, let id = category.id, !claimed.contains(id),
+                      !members.contains(category) else { continue }
+                members.append(category)
+            }
+            guard !members.isEmpty else { continue }
+
+            let group = CategoryGroup(context: context)
+            group.id = record.id ?? UUID()
+            group.name = record.name
+            group.colour = record.colour
+            group.income = record.income
+            group.dateCreated = record.dateCreated ?? Date.now
+            group.memberIDs = CategoryGroups.format(members.compactMap(\.id))
+            claimed.formUnion(members.compactMap(\.id))
+            groupIDs.insert(group.id!)
+            result.groups += 1
+
+            if let budgetRecord = record.budget, budgetRecord.id.map({ !existingGroupBudgetIDs.contains($0) }) ?? true {
+                let budget = GroupBudget(context: context)
+                budget.id = budgetRecord.id ?? UUID()
+                budget.amount = budgetRecord.amount
+                budget.dateCreated = budgetRecord.dateCreated
+                budget.green = budgetRecord.green
+                budget.startDate = budgetRecord.startDate
+                budget.type = budgetRecord.type
+                budget.rolloverEnabled = budgetRecord.rolloverEnabled
+                budget.rolloverAnchor = budgetRecord.rolloverAnchor
+                budget.rolloverBalance = budgetRecord.rolloverBalance
+                budget.accountScope = restoredScope(budgetRecord.accountScope)
+                budget.group = group
+                result.budgets += 1
+            }
+        }
     }
 }
 
@@ -621,8 +724,9 @@ extension BackupStore {
         let mainBudgets = try all("MainBudget")
         let templates = try all("TemplateTransaction")
         let accounts = try all("Account")
+        let groups = try all("CategoryGroup")
 
-        return BackupFile(
+        var file = BackupFile(
             createdAt: date,
             mainCurrency: mainCurrency?.uppercased(),
             categories: categories.map { (object: NSManagedObject) -> CategoryRecord in
@@ -647,6 +751,22 @@ extension BackupStore {
             mainAccountName: nil,
             mainAccountSymbol: nil
         )
+
+        if !groups.isEmpty {
+            var refsByID: [UUID: String] = [:]
+            for category in categories {
+                if let id = category.snapshotUUID("id") { refsByID[id] = reference(category) }
+            }
+            file.groups = groups.map { (object: NSManagedObject) -> GroupRecord in
+                let memberRefs = CategoryGroups.parse(object.snapshotString("memberIDs")).map { refsByID[$0] ?? $0.uuidString }
+                let budget = object.snapshotRelated("budget").map { (budget: NSManagedObject) -> GroupBudgetRecord in
+                    GroupBudgetRecord(id: budget.snapshotUUID("id"), amount: budget.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: budget.snapshotDate("dateCreated"), green: budget.snapshotNumber("green")?.boolValue ?? false, startDate: budget.snapshotDate("startDate"), type: budget.snapshotNumber("type")?.int16Value ?? 0, rolloverEnabled: budget.snapshotNumber("rolloverEnabled")?.boolValue ?? false, rolloverAnchor: budget.snapshotDate("rolloverAnchor"), rolloverBalance: budget.snapshotNumber("rolloverBalance")?.doubleValue ?? 0, accountScope: budget.snapshotString("accountScope"))
+                }
+                return GroupRecord(id: object.snapshotUUID("id"), name: object.snapshotString("name"), colour: object.snapshotString("colour"), income: object.snapshotNumber("income")?.boolValue ?? false, dateCreated: object.snapshotDate("dateCreated"), memberRefs: memberRefs, budget: budget)
+            }
+        }
+        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false)
+        return file
     }
 }
 
@@ -1281,6 +1401,7 @@ final class BackupManager: ObservableObject {
                             "budgets": restored.budgets,
                             "templates": restored.templates,
                             "accounts": restored.accounts,
+                            "groups": restored.groups,
                             "relinked": restored.relinked,
                             "backupTransactions": backup.transactionCount
                         ]
