@@ -68,13 +68,15 @@ struct BudgetWidgetData {
     let snapshot: BudgetSnapshot
     let segments: [BudgetMeterSegment]
     var conversion = ConversionReport()
+    /// A group's budget: shown with a folder in this colour, as it has no emoji.
+    var groupColour: String?
 
     var isOverall: Bool {
-        emoji == nil
+        emoji == nil && groupColour == nil
     }
 
     var url: URL? {
-        isOverall ? URL(string: "dimeapp://budget") : URL(string: "dimeapp://budget?budget=\(name)")
+        isOverall || groupColour != nil ? URL(string: "dimeapp://budget") : URL(string: "dimeapp://budget?budget=\(name)")
     }
 
     /// "left of $200" or "over $200", so every budget widget shows what the budget is.
@@ -107,8 +109,13 @@ struct BudgetWidgetData {
         guard let identifier,
               let url = URL(string: identifier),
               let objectID = dataController.container.persistentStoreCoordinator.managedObjectID(forURIRepresentation: url),
-              let budget = try? context.existingObject(with: objectID) as? Budget
+              let object = try? context.existingObject(with: objectID)
         else { return nil }
+
+        if let budget = object as? GroupBudget {
+            return group(budget)
+        }
+        guard let budget = object as? Budget, !budget.isGone else { return nil }
 
         let period = BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate).current
         let spending = transactions(in: period, category: budget.category, accounts: budget.accountPredicate).total(using: dataController.currencyConverter)
@@ -118,6 +125,24 @@ struct BudgetWidgetData {
         return BudgetWidgetData(name: budget.wrappedName, emoji: budget.wrappedEmoji, snapshot: snapshot,
                             segments: [BudgetMeterSegment(id: "fill", share: snapshot.share, colour: Color(hex: budget.wrappedColour))],
                             conversion: spending.report)
+    }
+
+    /// A group's budget, counting its categories now. Nil once the group is gone or hidden.
+    private static func group(_ budget: GroupBudget) -> BudgetWidgetData? {
+        let dataController = DataController.shared
+        guard !budget.isGone, let entry = dataController.visibleGroupBudgets().first(where: { $0.budget == budget }) else { return nil }
+
+        let period = BudgetPeriod(type: Int(budget.type), start: budget.wrappedDate).current
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = budgetPredicate(from: period.start, to: period.end, scope: .members(entry.members), accounts: budget.accountPredicate)
+        let transactions = dataController.results(for: request)
+        let spending = transactions.total(using: dataController.currencyConverter)
+        let carry = dataController.rolloverCarryIn(for: budget, scope: .members(entry.members), at: period.start)
+        let snapshot = BudgetSnapshot(amount: budget.amount, spent: spending.value, period: period, carryIn: carry)
+
+        return BudgetWidgetData(name: entry.group.wrappedName, emoji: nil, snapshot: snapshot,
+                                segments: groupBudgetSegments(transactions, members: entry.members, denominator: max(snapshot.amount, snapshot.spent)),
+                                conversion: spending.report, groupColour: entry.group.wrappedColour(members: entry.members))
     }
 
     static func overall() -> BudgetWidgetData? {
@@ -170,6 +195,11 @@ struct BudgetTileWidgetView: View {
                 if let emoji = budget.emoji {
                     Text(emoji)
                         .font(.app(.subheadline))
+                } else if let colour = budget.groupColour {
+                    Image(systemName: "folder.fill")
+                        .font(.app(.footnote, weight: .semibold))
+                        .foregroundColor(Color(hex: colour))
+                        .widgetAccent()
                 }
                 Text(budget.name)
                     .font(.app(.subheadline, weight: .semibold))
@@ -272,6 +302,8 @@ struct BudgetAccessoryCircleView: View {
             Gauge(value: budget.snapshot.share) {
                 if let emoji = budget.emoji {
                     Text(emoji)
+                } else if budget.groupColour != nil {
+                    Image(systemName: "folder.fill")
                 } else {
                     Image(systemName: "dollarsign.circle.fill")
                 }
