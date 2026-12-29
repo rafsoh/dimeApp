@@ -105,6 +105,7 @@ import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.theme.hexColor
 import java.math.BigDecimal
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAccessor
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
@@ -255,6 +256,17 @@ internal fun CardTitle(title: String, modifier: Modifier = Modifier) = Text(
     modifier = modifier.semantics { heading() },
 )
 
+/** One line that shrinks to [least] of its size before it's cut short (iOS `minimumScaleFactor`). */
+@Composable
+internal fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, least: Float = 0.7f) = BasicText(
+    text,
+    style = style.copy(color = color),
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * least, maxFontSize = style.fontSize),
+    modifier = modifier,
+)
+
 /** iOS `InsightsAmountText`: the number with its sign and currency symbol in grey, placed as the locale writes it. */
 @Composable
 internal fun InsightsAmountText(amount: BigDecimal, formatter: InsightsFormatter, size: Int, weight: FontWeight, modifier: Modifier = Modifier, sign: String = "") {
@@ -267,7 +279,8 @@ internal fun InsightsAmountText(amount: BigDecimal, formatter: InsightsFormatter
         },
         style = appFont(size, weight),
         maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = (size * 0.6).sp, maxFontSize = size.sp),
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = (size * 0.45).sp, maxFontSize = size.sp),
         modifier = modifier.semantics { contentDescription = sign + formatter.string(amount) },
     )
 }
@@ -377,13 +390,11 @@ private fun BalanceCard(dashboard: InsightsDashboard, formatter: InsightsFormatt
                     pill?.let { InsightsPill(it, Modifier.padding(top = 8.dp)) }
                     // So the balance isn't read as this period's alone.
                     if (!overview.startBalance.isNothing()) {
-                        Text(
+                        FitText(
                             t("%@ carried over", signOf(overview.startBalance, plus = false) + formatter.string(overview.startBalance.abs())),
-                            style = appFont(13, FontWeight.Medium),
-                            color = Dime.colors.subtitleText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 6.dp),
+                            appFont(13, FontWeight.Medium),
+                            Dime.colors.subtitleText,
+                            Modifier.padding(top = 6.dp),
                         )
                     }
                 }
@@ -453,7 +464,7 @@ private fun TileCard(tile: Tile, selected: Boolean, pill: Pill?, compact: Boolea
     val fade by animateFloatAsState(if (selected) 1f else 0f, tween(200), label = "tile")
     val content: @Composable (Color, Color, Modifier) -> Unit = { background, title, look ->
         Column(look.fillMaxSize().background(background, shape).padding(if (compact) 12.dp else 16.dp)) {
-            Text(tile.title, style = appFont(15, FontWeight.SemiBold), color = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitText(tile.title, appFont(15, FontWeight.SemiBold), title)
             InsightsAmountText(tile.amount, formatter, if (compact) 20 else 22, FontWeight.SemiBold, Modifier.padding(top = 2.dp), sign = tile.sign)
             if (pill != null) {
                 Spacer(Modifier.weight(1f))
@@ -664,7 +675,7 @@ private fun TransfersCard(overview: InsightsOverview, state: InsightsState) {
             val other = state.accounts.firstOrNull { it.id == transfer.otherId }
             val title = if (other == null) t("Transfer") else t(if (transfer.amount.signum() > 0) "From %@" else "To %@", other.name)
             val amount = state.formatter.signed(transfer.amount)
-            val day = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()).format(transfer.day)
+            val day = dayMonth(transfer.day)
             IconRow(
                 spoken = "$title, $day, $amount",
                 icon = { side ->
@@ -787,8 +798,8 @@ private fun IconRow(
     ) {
         icon(44.sp.scaled())
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
-            Text(title, style = appFont(17, FontWeight.Medium), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = subtitleStyle ?: appFont(15).copy(color = colors.subtitleText), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitText(title, appFont(17, FontWeight.Medium), colors.primaryText, least = 0.8f)
+            FitText(subtitle, subtitleStyle ?: appFont(15), subtitleStyle?.color ?: colors.subtitleText, least = 0.75f)
         }
         Box(Modifier.clearAndSetSemantics {}) { trailing() }
     }
@@ -879,4 +890,6 @@ internal fun InsightsState.category(id: String?) = id?.let { categories[it] }
 
 /** iOS's "d MMM" subtitle, upper-cased: "26 NOV". */
 internal fun dayMonth(transaction: Transaction, state: InsightsState): String =
-    DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()).format(transaction.date.atZone(state.zone)).uppercase()
+    dayMonth(transaction.date.atZone(state.zone)).uppercase()
+
+internal fun dayMonth(day: TemporalAccessor): String = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()).format(day)

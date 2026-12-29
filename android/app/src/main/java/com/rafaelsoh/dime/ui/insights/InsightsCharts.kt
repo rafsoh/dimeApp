@@ -148,7 +148,7 @@ internal fun InsightsBarChart(
                     if (movesUp) {
                         Text(averageText, style = style, color = colors.subtitleText, maxLines = 1, modifier = Modifier.alignByBaseline().semantics { contentDescription = spokenAverage })
                     } else if (note != null) {
-                        Text(note, style = style, color = colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+                        FitText(note, style, colors.subtitleText, Modifier.alignByBaseline())
                     }
                 }
             }

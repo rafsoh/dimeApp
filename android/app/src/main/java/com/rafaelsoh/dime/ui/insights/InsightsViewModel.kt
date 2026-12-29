@@ -43,6 +43,9 @@ data class InsightsOptions(
     val periods: PeriodSettings = PeriodSettings(),
 )
 
+/** Until the database is read. `LocalDate.EPOCH` is only there from Android 14 and crashes before it. */
+private val NO_DAY: LocalDate = LocalDate.ofEpochDay(0)
+
 data class InsightsState(
     /** False until the database has been read, so the empty state doesn't flash up first. */
     val loaded: Boolean = false,
@@ -59,8 +62,8 @@ data class InsightsState(
     /** What the top row has picked; the dashboard falls back to spending when it can't show it. */
     val side: InsightsSide = InsightsSide.Spent,
     /** The days a custom range can be picked from. */
-    val pickableDays: ClosedRange<LocalDate> = LocalDate.EPOCH..LocalDate.EPOCH,
-    val today: LocalDate = LocalDate.EPOCH,
+    val pickableDays: ClosedRange<LocalDate> = NO_DAY..NO_DAY,
+    val today: LocalDate = NO_DAY,
     val zone: ZoneId = ZoneId.systemDefault(),
 ) {
     /** One account with a currency of its own is shown in that currency throughout; otherwise the main one. */

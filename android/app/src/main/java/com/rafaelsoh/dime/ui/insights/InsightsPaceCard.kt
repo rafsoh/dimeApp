@@ -104,7 +104,7 @@ private fun Badge(pace: InsightsPace) {
         is PaceState.Month -> InsightsPill(Pill(t("%lld days left", state.daysLeft), PillTone.Neutral))
         is PaceState.Adding -> BadgeNote(t("with no deadline"))
         is PaceState.Debt -> if (pace.account.interestRate.signum() > 0) {
-            BadgeNote(t("%@%% a year", NumberFormat.getNumberInstance(Locale.getDefault()).apply { maximumFractionDigits = 2 }.format(pace.account.interestRate)))
+            BadgeNote(t("%@%% a year", yearlyRate(pace.account.interestRate)))
         }
     }
 }
@@ -114,7 +114,9 @@ private fun BadgeNote(text: String) = Text(text, style = appFont(15, FontWeight.
 
 private fun month(date: TemporalAccessor): String = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()).format(date)
 
-private fun day(date: TemporalAccessor): String = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()).format(date)
+private fun shortMonth(date: TemporalAccessor): String = DateTimeFormatter.ofPattern("MMM", Locale.getDefault()).format(date)
+
+private fun yearlyRate(rate: BigDecimal): String = NumberFormat.getNumberInstance(Locale.getDefault()).apply { maximumFractionDigits = 2 }.format(rate)
 
 private fun headline(pace: InsightsPace, formatter: InsightsFormatter): String {
     val left = t("%@ left", formatter.rounded(pace.remaining))
@@ -152,7 +154,7 @@ private fun paceDetail(pace: InsightsPace, formatter: InsightsFormatter): String
     is PaceState.NotStarted -> state.needed?.let { t("Needed to make it in time.") }
     is PaceState.Paused -> when {
         state.isRecent -> t("More came out than went in lately.")
-        state.lastIn != null -> t("Last contribution: %@", day(state.lastIn))
+        state.lastIn != null -> t("Last contribution: %@", dayMonth(state.lastIn))
         else -> t("No recent contributions.")
     }
     is PaceState.Overdue -> state.perMonth?.takeIf { state.reach != null }?.let { rate(it, formatter) }
@@ -177,7 +179,7 @@ private fun progressText(pace: InsightsPace): String {
 private fun targetText(pace: InsightsPace, formatter: InsightsFormatter): String {
     val amount = formatter.rounded(pace.target)
     if (pace.isDebt) return t("%@ borrowed", amount)
-    return pace.deadline?.let { t("of %@ by %@", amount, day(it)) } ?: amount
+    return pace.deadline?.let { t("of %@ by %@", amount, dayMonth(it)) } ?: amount
 }
 
 /**
@@ -211,7 +213,7 @@ private fun MonthStrip(months: List<PaceMonth>) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             months.forEach { month ->
                 Text(
-                    DateTimeFormatter.ofPattern("MMM", Locale.getDefault()).format(month.month),
+                    shortMonth(month.month),
                     style = appFont(13, if (month.isCurrent) FontWeight.SemiBold else FontWeight.Medium),
                     color = if (month.isCurrent) colors.primaryText else colors.subtitleText,
                     textAlign = TextAlign.Center,

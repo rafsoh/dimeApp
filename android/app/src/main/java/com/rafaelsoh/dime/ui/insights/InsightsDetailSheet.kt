@@ -213,6 +213,11 @@ private fun Recurring(state: InsightsState, onEdit: (String) -> Unit) {
     }
 }
 
+private fun ratioCaption(ratio: Double, monthly: Boolean): String {
+    val times = String.format(Locale.getDefault(), "%.1f", ratio)
+    return if (monthly) t("%@× your monthly average", times) else t("%@× your daily average", times)
+}
+
 @Composable
 private fun BucketDetail(route: InsightsRoute.Bucket, period: InsightsPeriod, state: InsightsState, onEdit: (String) -> Unit) {
     val insights = state.insights ?: return
@@ -224,8 +229,7 @@ private fun BucketDetail(route: InsightsRoute.Bucket, period: InsightsPeriod, st
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SheetSummary(detail.total.value, state) {
             if (detail.ratio > 0) {
-                val ratio = String.format(Locale.getDefault(), "%.1f", detail.ratio)
-                Caption(if (period.countsMonths) t("%@× your monthly average", ratio) else t("%@× your daily average", ratio))
+                Caption(ratioCaption(detail.ratio, period.countsMonths))
             }
         }
         TallyList(period.barTitle(route.day), detail.transactions, detail.total, if (income) "+" else "", state, onEdit) {
