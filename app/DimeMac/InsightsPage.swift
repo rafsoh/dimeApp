@@ -27,7 +27,6 @@ struct InsightsPage: View {
                     model.filteredTransactions(in: interval).oneLegPerTransfer()
                 }
             }
-            .overlay(alignment: .leading) { ShowSidebarButton() }
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 12) {

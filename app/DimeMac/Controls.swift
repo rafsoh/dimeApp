@@ -194,6 +194,15 @@ struct PageHeader<Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    @EnvironmentObject private var model: MacModel
+
+    /// With the sidebar hidden, the title starts after the traffic lights and the Show Sidebar button; in full
+    /// screen, where the traffic lights aren't in the window, only after the button.
+    private var leadingInset: CGFloat {
+        guard !model.sidebarVisible else { return 20 }
+        return model.isFullScreen ? 14 + 28 + 10 : 88 + 28 + 10
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
@@ -208,9 +217,15 @@ struct PageHeader<Trailing: View>: View {
             Spacer(minLength: 16)
             trailing
         }
-        .padding(.leading, 20)
+        .padding(.leading, leadingInset)
         .padding(.trailing, 14)
         .frame(height: 52)
+        .overlay(alignment: .leading) {
+            ShowSidebarButton()
+                .padding(.leading, model.isFullScreen ? 14 : 88)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("pageHeader")
     }
 }
 
@@ -452,6 +467,7 @@ struct AccountScopeMenu: View {
         .buttonStyle(.plain)
         .focusable(false)
         .onHover { isHovered = $0 }
+        .accessibilityIdentifier("accountScope")
         .background(MenuAnchor(view: $anchor))
     }
 }

@@ -18,13 +18,22 @@ struct PeriodControl: View {
         let interval = model.interval()
         HStack(spacing: 2) {
             IconButton(symbol: "chevron.left", help: String(localized: "Previous Period (⌘[)")) { model.offset -= 1 }
+                .accessibilityIdentifier("previousPeriod")
             Button { showsPanel.toggle() } label: {
                 HStack(spacing: 5) {
-                    Text(model.periodLabel(interval))
-                        .font(.system(size: 13, weight: .medium))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize()
+                    // As wide as the widest week, month or year label, in this language, so switching periods or
+                    // clicking through months never moves the arrows or anything else in the bar.
+                    ZStack(alignment: .center) {
+                        ForEach(model.periodLabelSamples, id: \.self) { sample in
+                            Text(sample).hidden()
+                        }
+                        Text(model.periodLabel(interval))
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityIdentifier("periodLabel")
                     DimeIcon("chevron.down", size: 10).foregroundStyle(DM.secondary)
                 }
                 .padding(.horizontal, 8)
@@ -37,11 +46,13 @@ struct PeriodControl: View {
             .help(String(localized: "Choose a week, month or year"))
             .accessibilityLabel(Text(model.periodLabel(interval)))
             .accessibilityHint(Text("Choose a week, month or year"))
+            .accessibilityIdentifier("periodButton")
             .popover(isPresented: $showsPanel, arrowEdge: .bottom) {
                 PeriodPanel { showsPanel = false }
                     .environmentObject(model)
             }
             IconButton(symbol: "chevron.right", help: String(localized: "Next Period (⌘])")) { model.offset += 1 }
+                .accessibilityIdentifier("nextPeriod")
                 .disabled(model.offset >= 0)
                 .opacity(model.offset >= 0 ? 0.35 : 1)
         }
