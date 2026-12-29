@@ -302,8 +302,6 @@ struct PageBar<Leading: View, Trailing: View>: View {
 
     /// Where the traffic lights end. In full screen they aren't in the window.
     private var lights: CGFloat { model.isFullScreen ? 16 : 88 }
-    /// The page's own margin, so the bar lines up with what's under it.
-    private var margin: CGFloat { DM.pageMargin(width: model.pageWidth) }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -311,8 +309,9 @@ struct PageBar<Leading: View, Trailing: View>: View {
             Spacer(minLength: 16)
             trailing
         }
-        .padding(.leading, model.sidebarVisible ? margin : lights + DM.controlHeight + 8)
-        .padding(.trailing, margin)
+        // The title lines up with the page's text, and the buttons with its rows and cards.
+        .padding(.leading, model.sidebarVisible ? DM.pageMargin : lights + DM.controlHeight + 8)
+        .padding(.trailing, DM.pageMargin - DM.rowInset)
         .frame(height: DM.topBar)
         .overlay(alignment: .leading) { ShowSidebarButton().padding(.leading, lights) }
         .accessibilityElement(children: .contain)

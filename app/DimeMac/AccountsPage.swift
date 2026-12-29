@@ -47,7 +47,7 @@ struct AccountsPage: View {
             }
 
             GeometryReader { proxy in
-                let margin = DM.pageMargin(width: proxy.size.width)
+                let margin = DM.pageMargin
                 let columns = AccountColumns(width: proxy.size.width - margin * 2)
                 ScrollViewReader { scroller in
                     ScrollView(.vertical, showsIndicators: false) {
@@ -381,7 +381,8 @@ private struct AccountTableRow: View {
                         Spacer(minLength: 12)
                         Legend(items: line.kind == .debt ? [(DM.income, "Paid"), (DM.ink, "Added")] : [(DM.income, "In"), (DM.ink, "Out")])
                     }
-                    PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22) {
+                    PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22,
+                              emptyText: String(localized: "Nothing in or out yet")) {
                         MoneyText.string($0, currencyCode: line.currency)
                     }
                 }
@@ -389,7 +390,7 @@ private struct AccountTableRow: View {
                 .padding(.trailing, DM.rowInset)
                 .padding(.top, 8)
                 .padding(.bottom, 16)
-                .transition(.opacity)
+                .transition(DMMotion.detail)
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)

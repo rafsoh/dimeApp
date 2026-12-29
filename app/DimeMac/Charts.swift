@@ -92,6 +92,8 @@ struct PeriodChart: View {
     var pastColour: Color = DM.barPast
     var highlightColour: Color = DM.ink
     let currencyCode: String
+    /// Said over the empty tracks when there's nothing in the whole period.
+    var emptyText = ""
     let onSelect: (Int) -> Void
     let detail: (Int) -> ChartDetail
 
@@ -100,6 +102,8 @@ struct PeriodChart: View {
 
     private static let axisWidth: CGFloat = 64
     private static let detailWidth: CGFloat = 200
+
+    private var isEmpty: Bool { !items.contains { $0.value != 0 } }
 
     /// Top and bottom of the chart, and where its lines are.
     private var scale: (top: Double, bottom: Double, ticks: [Double]) {
@@ -127,6 +131,7 @@ struct PeriodChart: View {
                         .overlay(alignment: .topLeading) { lines(scale) }
                         .overlay { pointerArea(width: proxy.size.width, bar: width) }
                         .overlay(alignment: .topLeading) { tooltip(width: proxy.size.width, bar: width) }
+                        .overlay { if isEmpty, !emptyText.isEmpty { EmptyChartLabel(text: emptyText) } }
                     row(width: width) { index in
                         Text(verbatim: items[index].label ?? "")
                             .dmText(.axis, items[index].isCurrent ? .bold : .medium)
@@ -212,7 +217,7 @@ struct PeriodChart: View {
 
     private func axis(_ scale: (top: Double, bottom: Double, ticks: [Double])) -> some View {
         // An empty chart has no scale to speak of.
-        let hasValues = items.contains { $0.value != 0 }
+        let hasValues = !isEmpty
         let averageY = average.flatMap { $0 > 0 ? y($0, scale) : nil }
         return ZStack(alignment: .topTrailing) {
             Color.clear
@@ -247,7 +252,7 @@ struct PeriodChart: View {
                     let x = direction == .rightToLeft ? width - point.x : point.x
                     let pitch = (width - bar) / CGFloat(max(items.count - 1, 1))
                     let index = Int(((x - bar / 2) / max(pitch, 1)).rounded())
-                    let next = items.indices.contains(index) && !items[index].isFuture ? index : nil
+                    let next = !isEmpty && items.indices.contains(index) && !items[index].isFuture ? index : nil
                     if next != hovered { hovered = next }
                 case .ended:
                     hovered = nil
@@ -307,13 +312,34 @@ private struct ChartDetailCard: View {
     }
 }
 
-/// Money in and out side by side for each period. `value` is in, `second` is out.
+/// Says a chart has nothing to show, over its empty tracks, as on the iPhone.
+struct EmptyChartLabel: View {
+    let text: String
+    @Environment(\.dmOnCard) private var onCard
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
+        Text(verbatim: text).dmText(.body, .medium).foregroundStyle(DM.secondary).lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(onCard ? DM.card : DM.background, in: shape)
+            .overlay(shape.strokeBorder(DM.line, lineWidth: 1))
+            .allowsHitTesting(false)
+    }
+}
+
+/// Money in and out side by side for each period, on full-height tracks. `value` is in, `second` is out.
 struct PairChart: View {
     let buckets: [Bucket]
     let current: Int?
     var height: CGFloat = 160
     var barWidth: CGFloat = 8
+    /// Said over the empty tracks when nothing moved in any of the periods.
+    var emptyText = ""
     let format: (Double) -> String
+    @Environment(\.dmOnCard) private var onCard
+
+    private var isEmpty: Bool { !buckets.contains { $0.value > 0 || $0.second > 0 } }
 
     private var maximum: Double {
         max(buckets.map { max($0.value, $0.second) }.max() ?? 0, 0.01) * 1.05
@@ -341,12 +367,18 @@ struct PairChart: View {
                 .help("\(bucket.label): in \(format(bucket.value)), out \(format(bucket.second))")
             }
         }
+        .overlay(alignment: .top) {
+            if isEmpty, !emptyText.isEmpty { EmptyChartLabel(text: emptyText).frame(height: height) }
+        }
     }
 
     private func bar(_ value: Double, colour: Color) -> some View {
-        RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous)
-            .fill(value > 0 ? colour : DM.track)
-            .frame(width: barWidth, height: value > 0 ? max(CGFloat(value / maximum) * height, DM.barRadius * 2) : DM.barRadius * 2)
+        let shape = RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous)
+        return ZStack(alignment: .bottom) {
+            shape.fill(onCard ? DM.trackOnCard : DM.track)
+            if value > 0 { shape.fill(colour).frame(height: max(CGFloat(value / maximum) * height, DM.barRadius * 2)) }
+        }
+        .frame(width: barWidth, height: height)
     }
 }
 
