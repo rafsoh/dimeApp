@@ -69,8 +69,9 @@ struct SettingsView: View {
             .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(width: 672, height: 520)
-        .background(DM.background)
         .ignoresSafeArea(.container, edges: .top)
+        // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
+        .background(DM.background.ignoresSafeArea())
         .navigationTitle(tabs[tab].0)
         .background(SettingsWindowConfigurator())
         .focusEffectDisabled()
@@ -166,7 +167,6 @@ struct GeneralSettings: View {
                 SettingsRow(title: "Week starts on") {
                     MenuField(options: [(0, "System setting"), (1, "Sunday"), (2, "Monday"), (7, "Saturday")], selection: $firstWeekday)
                         .fixedSize()
-                        .frame(width: 150)
                 }
             }
             SettingsGroup(title: "On this Mac") {
