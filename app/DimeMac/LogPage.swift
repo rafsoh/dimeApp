@@ -839,19 +839,7 @@ private struct OpenTransactionRow: View {
 
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
-        RepeatChip(type: $form.draft.repeatType, custom: customRepeat)
-    }
-
-    /// "Every 2 weeks", set on an iPhone.
-    private var customRepeat: String? {
-        let every = Int(transaction.recurringCoefficient)
-        guard every > 1, form.draft.repeatType == form.original.repeatType else { return nil }
-        switch form.draft.repeatType {
-        case 1: return String(localized: "Every \(every) days")
-        case 2: return String(localized: "Every \(every) weeks")
-        case 3: return String(localized: "Every \(every) months")
-        default: return nil
-        }
+        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery)
     }
 
     @ViewBuilder private var conversion: some View {

@@ -168,7 +168,7 @@ struct TransactionEditor: View {
 
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
-        RepeatChip(type: $form.draft.repeatType)
+        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery)
     }
 
     private var hint: String {
