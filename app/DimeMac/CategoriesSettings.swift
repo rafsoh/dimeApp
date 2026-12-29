@@ -27,6 +27,9 @@ struct CategoriesSettings: View {
     @State private var groupDraft = GroupDraft()
     @State private var newGroup: NewGroupRequest?
     @State private var question: Question?
+    @State private var drag: Drag?
+    @State private var viewport = Viewport()
+    @DMMetric private var rowHeight = DM.row
 
     /// What the list draws: each group, with its categories under it.
     private enum Row: Identifiable {
@@ -108,60 +111,23 @@ struct CategoriesSettings: View {
             }
             .padding(.horizontal, DM.rowInset)
 
-            // A List, for its own drag to reorder.
             ScrollViewReader { scroller in
-                List {
-                    ForEach(rows) { row in
-                        Group {
-                            switch row {
-                            case let .category(category, group):
-                                if editing == category {
-                                    openRow(category, in: categories)
-                                        .padding(.leading, group == nil ? 0 : GroupIndent.width)
-                                } else {
-                                    CategoryListRow(category: category, group: group) { if close() { open(category) } }
-                                        .contextMenu { menu(category, in: group, rows: rows, groups: resolved.groups) }
-                                }
-                            case let .group(group, members):
-                                if editingGroup == group {
-                                    openGroupRow(group)
-                                } else {
-                                    GroupListRow(group: group, members: members) { if close() { open(group) } }
-                                        .contextMenu { menu(group, rows: rows) }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        list(rows, categories: categories, groups: resolved.groups, scroller: scroller)
+
+                        if !suggestions.isEmpty {
+                            suggestionsHeader
+                            if showsSuggestions {
+                                ForEach(suggestions, id: \.self) { suggestion in
+                                    suggestionRow(suggestion, existing: categories).frame(minHeight: DM.row)
                                 }
                             }
                         }
-                        // Not while one is open: a drag could change the categories it shows as ticked.
-                        .moveDisabled(editing != nil || editingGroup != nil)
                     }
-                    .onMove { source, destination in
-                        guard let source = source.first else { return }
-                        let lines = rows.map(\.line)
-                        apply(CategoryGroups.moving(lines, from: source, to: destination), over: lines, moved: lines[source].category)
-                    }
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-
-                    if !suggestions.isEmpty {
-                        suggestionsHeader
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                        if showsSuggestions {
-                            ForEach(suggestions, id: \.self) { suggestion in suggestionRow(suggestion, existing: categories) }
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets())
-                                .listRowBackground(Color.clear)
-                        }
-                    }
+                    .padding(.bottom, 12)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
                 .scrollIndicators(.never)
-                .environment(\.defaultMinListRowHeight, DM.row)
-                // A List insets its rows by this much, whatever their own insets are.
-                .padding(.horizontal, -8)
                 .onChange(of: editing?.objectID ?? editingGroup?.objectID) { _, id in
                     guard let id else { return }
                     DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
@@ -190,6 +156,98 @@ struct CategoriesSettings: View {
     }
 
     // MARK: Moving
+
+    /// A row being dragged. The rows stay where they are, and a line shows where it will land.
+    private struct Drag {
+        let id: NSManagedObjectID
+        /// How far the pointer has moved, and the gap between rows that it's nearest to.
+        var distance: CGFloat
+        var destination: Int
+    }
+
+    /// What's on screen, in the list's own coordinates. Kept out of the view's state, so scrolling redraws nothing.
+    private final class Viewport {
+        var visible: CGRect = .null
+    }
+
+    private static let listSpace = "categoryRows"
+
+    /// The rows, with a drag of their own: a List's wouldn't start in this window. They're all the same height while
+    /// one is dragged, because nothing can be dragged while one is open.
+    private func list(_ rows: [Row], categories: [Category], groups: [CategoryGroup], scroller: ScrollViewProxy) -> some View {
+        let source = drag.flatMap { drag in rows.firstIndex { $0.id == drag.id } }
+        return VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                let isDragged = source.map { index == $0 || row.line.parent == rows[$0].id } ?? false
+                listRow(row, rows: rows, categories: categories, groups: groups)
+                    .background {
+                        if isDragged { RoundedRectangle(cornerRadius: DM.radius, style: .continuous).fill(DM.selection) }
+                    }
+                    .opacity(isDragged ? 0.85 : 1)
+                    .offset(y: isDragged ? drag?.distance ?? 0 : 0)
+                    .zIndex(isDragged ? 1 : 0)
+                    // Ahead of the row's click, which still counts when the pointer hasn't moved.
+                    .highPriorityGesture(dragging(row, rows: rows, scroller: scroller), including: editing == nil && editingGroup == nil ? .all : .subviews)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let drag, let source, let line = CategoryGroups.dropLine(rows.map(\.line), from: source, to: drag.destination) {
+                Capsule().fill(DM.ink)
+                    .frame(height: 2)
+                    .padding(.leading, DM.rowInset + (line.isInGroup ? GroupIndent.width : 0))
+                    .padding(.trailing, DM.rowInset)
+                    .offset(y: CGFloat(line.gap) * rowHeight - 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .coordinateSpace(name: Self.listSpace)
+        .onGeometryChange(for: CGRect.self) { $0.bounds(of: .scrollView) ?? .null } action: { viewport.visible = $0 }
+    }
+
+    @ViewBuilder private func listRow(_ row: Row, rows: [Row], categories: [Category], groups: [CategoryGroup]) -> some View {
+        switch row {
+        case let .category(category, group):
+            if editing == category {
+                openRow(category, in: categories)
+                    .padding(.leading, group == nil ? 0 : GroupIndent.width)
+            } else {
+                CategoryListRow(category: category, group: group) { if close() { open(category) } }
+                    .contextMenu { menu(category, in: group, rows: rows, groups: groups) }
+            }
+        case let .group(group, members):
+            if editingGroup == group {
+                openGroupRow(group)
+            } else {
+                GroupListRow(group: group, members: members) { if close() { open(group) } }
+                    .contextMenu { menu(group, rows: rows) }
+            }
+        }
+    }
+
+    private func dragging(_ row: Row, rows: [Row], scroller: ScrollViewProxy) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.listSpace))
+            .onChanged { value in
+                let destination = min(max(Int((value.location.y / rowHeight).rounded()), 0), rows.count)
+                drag = Drag(id: row.id, distance: value.translation.height, destination: destination)
+                // Near the top or bottom edge, bring the next row into view.
+                if value.location.y < viewport.visible.minY + rowHeight, destination > 0 {
+                    scroller.scrollTo(rows[destination - 1].id)
+                } else if value.location.y > viewport.visible.maxY - rowHeight, destination < rows.count {
+                    scroller.scrollTo(rows[destination].id)
+                }
+            }
+            .onEnded { _ in
+                guard let ended = drag else { return }
+                withAnimation(DMMotion.open) {
+                    drag = nil
+                    // The rows can have changed since the last move, if something synced.
+                    guard let source = rows.firstIndex(where: { $0.id == ended.id }), ended.destination <= rows.count else { return }
+                    let lines = rows.map(\.line)
+                    apply(CategoryGroups.moving(lines, from: source, to: ended.destination), over: lines, moved: lines[source].category)
+                }
+            }
+    }
 
     /// Saves a new order, and the move into or out of a group that came with it. Asks first when that would leave a
     /// group with no categories, because the group then goes.
@@ -481,8 +539,8 @@ private struct CategoryDraft {
     }
 }
 
-/// The Settings window moves when its background is dragged, and the list's rows count as background, so dragging one
-/// moved the window instead. While this is on screen only the top edge moves the window.
+/// The Settings window moves when its background is dragged, and can take a drag that starts on a row. While this is on
+/// screen only the top edge moves the window.
 private struct WindowStaysPut: NSViewRepresentable {
     final class Holder: NSView {
         override func viewWillMove(toWindow newWindow: NSWindow?) {

@@ -450,6 +450,25 @@ final class CategoryGroupsTests: XCTestCase {
         }
     }
 
+    func testTheDropLineSitsWhereTheRowLands() {
+        let rows: [CategoryGroups.ListRow<Int>] = [.group(1), .member(10, of: 1), .member(11, of: 1), .category(20), .category(21)]
+
+        // Into the group, and just past its last category.
+        XCTAssertEqual(CategoryGroups.dropLine(rows, from: 4, to: 2)?.gap, 2)
+        XCTAssertEqual(CategoryGroups.dropLine(rows, from: 4, to: 2)?.isInGroup, true)
+        XCTAssertEqual(CategoryGroups.dropLine(rows, from: 4, to: 3)?.gap, 3)
+        XCTAssertEqual(CategoryGroups.dropLine(rows, from: 4, to: 3)?.isInGroup, false)
+        // Out of the group, to the end.
+        XCTAssertEqual(CategoryGroups.dropLine(rows, from: 1, to: 5)?.gap, 5)
+        XCTAssertEqual(CategoryGroups.dropLine(rows, from: 1, to: 5)?.isInGroup, false)
+        // A whole group, below the next category.
+        XCTAssertEqual(CategoryGroups.dropLine(rows, from: 0, to: 4)?.gap, 4)
+        // Nowhere new.
+        XCTAssertNil(CategoryGroups.dropLine(rows, from: 3, to: 3))
+        XCTAssertNil(CategoryGroups.dropLine(rows, from: 3, to: 4))
+        XCTAssertNil(CategoryGroups.dropLine(rows, from: 0, to: 2))
+    }
+
     func testMoveUpAndDownStepOverWholeGroups() {
         let list = lines("a G .b .c d")
         XCTAssertEqual(CategoryGroups.stepping(list, at: 0, by: 1).map(text), "G .b .c a d")

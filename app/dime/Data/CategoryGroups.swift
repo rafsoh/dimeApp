@@ -171,6 +171,24 @@ enum CategoryGroups {
         return rest
     }
 
+    /// Where the line that shows a drop goes: above `rows[gap]`, or below them all. Nil when dropping there changes
+    /// nothing. `moving` decides, so the line never promises something else.
+    static func dropLine<ID: Hashable>(_ rows: [ListRow<ID>], from source: Int, to destination: Int) -> (gap: Int, isInGroup: Bool)? {
+        let result = moving(rows, from: source, to: destination)
+        guard result != rows else { return nil }
+        let count: Int
+        let landed: Int?
+        if case let .group(id) = rows[source] {
+            count = 1 + rows.filter { $0.parent == id }.count
+            landed = result.firstIndex(of: rows[source])
+        } else {
+            count = 1
+            landed = result.firstIndex { $0.category == rows[source].category && $0.category != nil }
+        }
+        guard let landed else { return nil }
+        return (landed <= source ? landed : landed + count, result[landed].parent != nil)
+    }
+
     /// The list with a line moved one place up (-1) or down (1), for menus and VoiceOver: a category in a group
     /// moves inside it, and anything else steps over whole groups. Nil when it's already at the end.
     static func stepping<ID: Hashable>(_ rows: [ListRow<ID>], at index: Int, by step: Int) -> [ListRow<ID>]? {
