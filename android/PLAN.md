@@ -251,6 +251,8 @@ Ported to today's iOS (an Overall card with a split bar, a 70% ring in the detai
 - [x] Version 1.0.0; release signing from the building machine (`DIME_KEYSTORE` and friends, see
       `app/build.gradle.kts`), checked with a throwaway key; minified release APK and Play bundle build in CI
 - [x] CI uploads the debug APK for every pull request (`dime-debug-apk`)
+- [x] `./gradlew :app:assemblePreview`: the minified build as "Dime Preview" (`com.rafaelsoh.dime.preview`), for trying on
+      a phone that already has Dime. Debug keys differ per machine and per CI run, and Android won't update across keys
 - [x] Play listing, English (`fastlane/metadata/android/en-US`), claiming only what Android does
 - [x] Privacy policy: Android section (needs the maintainer's review)
 - [ ] **Run it on a phone** (no emulator in the cloud sandbox): first launch, add and edit, each tab, backup
