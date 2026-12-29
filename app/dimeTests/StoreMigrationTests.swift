@@ -250,6 +250,10 @@ final class StoreMigrationTests: XCTestCase {
         earlierModels.first { $0.entitiesByName["Account"]?.attributesByName["kind"] != nil && $0.entitiesByName["Account"]?.attributesByName["currencyCode"] == nil }
     }
 
+    private var modelNine: NSManagedObjectModel? {
+        earlierModels.first { $0.entitiesByName["Account"]?.attributesByName["currencyCode"] != nil && $0.entitiesByName["CategoryGroup"] == nil }
+    }
+
     func testModelThreeOnlyAddsAnOptionalCurrencyToTransactions() throws {
         try assertOnlyAddsOptionalCurrency(from: XCTUnwrap(modelTwo), to: XCTUnwrap(modelThree), on: "Transaction")
     }
@@ -395,7 +399,23 @@ final class StoreMigrationTests: XCTestCase {
     /// Model 9 only gives accounts an optional currency, with no default: nil is the main currency, which is what
     /// every account was in before. Older versions keep syncing every other field.
     func testModelNineOnlyAddsAnOptionalCurrencyToAccounts() throws {
-        try assertOnlyAddsOptionalCurrency(from: XCTUnwrap(modelEight), to: currentModel, on: "Account")
+        try assertOnlyAddsOptionalCurrency(from: XCTUnwrap(modelEight), to: XCTUnwrap(modelNine), on: "Account")
+    }
+
+    /// Model 10 adds category groups and their budgets, and changes nothing that was there, so older versions keep
+    /// syncing what they know. Every new field is optional, as CloudKit needs.
+    func testModelTenOnlyAddsCategoryGroups() throws {
+        let previous = try XCTUnwrap(modelNine)
+        XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys).union(["CategoryGroup", "GroupBudget"]))
+        for (name, entity) in previous.entitiesByName {
+            XCTAssertEqual(currentModel.entitiesByName[name]?.versionHash, entity.versionHash, "\(name) changed")
+        }
+        for name in ["CategoryGroup", "GroupBudget"] {
+            let entity = try XCTUnwrap(currentModel.entitiesByName[name])
+            for (property, description) in entity.propertiesByName {
+                XCTAssertTrue(description.isOptional, "\(name).\(property) must be optional")
+            }
+        }
     }
 
     /// A model 8 store's accounts come through with no currency, so they stay in the main currency, and keep the

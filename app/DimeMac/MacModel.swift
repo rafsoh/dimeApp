@@ -98,8 +98,8 @@ final class MacModel: ObservableObject {
     @Published var planTab = 0
     /// The Log and Insights account filter: nil is all accounts, otherwise an AccountChoice key.
     @Published var accountFilter: String?
-    /// The Log's category filter, by category name; nil is every category.
-    @Published var categoryFilter: String? {
+    /// The Log's category filter, by category; nil is every category.
+    @Published var categoryFilter: NSManagedObjectID? {
         didSet { if categoryFilter != nil { groupFilter = nil } }
     }
     /// The Log's filter to every category in a group. Only one of this and `categoryFilter` is set.
@@ -367,7 +367,10 @@ final class MacModel: ObservableObject {
     var hasCategoryFilter: Bool { categoryFilter != nil || groupFilter != nil }
 
     /// The category or group filter's name, for the Log's subtitle.
-    var categoryFilterName: String? { categoryFilter ?? filteredGroup?.group.wrappedName }
+    var categoryFilterName: String? {
+        if let categoryFilter { return (try? context.existingObject(with: categoryFilter) as? Category)?.wrappedName }
+        return filteredGroup?.group.wrappedName
+    }
 
     func clearCategoryFilter() {
         categoryFilter = nil
@@ -381,7 +384,7 @@ final class MacModel: ObservableObject {
             return group.members.contains(category)
         }
         if groupFilter != nil { return false }
-        return categoryFilter == nil || transaction.wrappedCategoryName == categoryFilter
+        return categoryFilter == nil || transaction.category?.objectID == categoryFilter
     }
 
     /// Totals by category, with each group's categories added up under the group, largest first.

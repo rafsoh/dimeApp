@@ -1094,14 +1094,15 @@ struct InsightsCategoryTotal: Identifiable {
 
     var id: String { slice.id }
 
-    static func make(from transactions: [Transaction], using converter: CurrencyConverter = .current()) -> [InsightsCategoryTotal] {
+    /// Shares are of `denominator`, or of these transactions' own total without one.
+    static func make(from transactions: [Transaction], of denominator: Double? = nil, using converter: CurrencyConverter = .current()) -> [InsightsCategoryTotal] {
         var totals = [CategorySlice: Double]()
 
         for transaction in transactions {
             totals[CategorySlice(transaction), default: 0] += converter.amountInBreakdown(of: transaction.money)
         }
 
-        let total = totals.values.reduce(0, +)
+        let total = denominator ?? totals.values.reduce(0, +)
 
         return totals
             .map { InsightsCategoryTotal(slice: $0.key, amount: $0.value, share: total > 0 ? $0.value / total : 0) }
@@ -4304,6 +4305,11 @@ struct InsightsCategoryRow: View {
         Int((total.share * 100).rounded())
     }
 
+    /// A group says it is one, so VoiceOver can tell it from a category.
+    private var spokenName: String {
+        total.slice.group == nil ? total.slice.name : String(localized: "\(total.slice.name), group")
+    }
+
     var body: some View {
         Group {
             if let action {
@@ -4317,8 +4323,8 @@ struct InsightsCategoryRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(total.slice.income
-            ? Text(verbatim: "\(total.slice.name), \(formatter.string(total.amount)), ") + Text("\(share)% of income")
-            : Text("\(total.slice.name), \(formatter.string(total.amount)), \(share) percent of spending"))
+            ? Text(verbatim: "\(spokenName), \(formatter.string(total.amount)), ") + Text("\(share)% of income")
+            : Text("\(spokenName), \(formatter.string(total.amount)), \(share) percent of spending"))
         .accessibilityAddTraits(action != nil ? .isButton : [])
     }
 
@@ -5111,7 +5117,7 @@ struct InsightsDetailSheet: View {
 
             if slice.group != nil {
                 // A group opens to its split by category; each row opens that category.
-                let split = InsightsCategoryTotal.make(from: items, using: converter)
+                let split = InsightsCategoryTotal.make(from: items, of: allTotal, using: converter)
                 if !split.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("By category")

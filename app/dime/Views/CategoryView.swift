@@ -6,6 +6,7 @@
 //
 
 import Combine
+import CoreData
 import CoreHaptics
 import SwiftUI
 import UIKit
@@ -35,6 +36,7 @@ struct CategoryView: View {
     @State private var naming: NamingGroup?
     @State private var removalWarning: GroupRemovalWarning?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var pageDirection
 
     private struct NamingGroup: Identifiable {
         let id = UUID()
@@ -60,7 +62,7 @@ struct CategoryView: View {
         CategoryListView(income: $income, mode: mode, picking: $picking) { emoji, origin in
             guard groupButtonFrame != .zero, !reduceMotion else { return }
             // The Group button's contents are centred: its folder sits a little before the middle.
-            let target = CGPoint(x: groupButtonFrame.midX - 30, y: groupButtonFrame.midY)
+            let target = CGPoint(x: groupButtonFrame.midX + (pageDirection == .rightToLeft ? 30 : -30), y: groupButtonFrame.midY)
             flights.append(EmojiFlight(emoji: emoji, from: origin, to: target))
         }
             .bottomBar {
@@ -68,7 +70,7 @@ struct CategoryView: View {
                     GroupPickingBar(count: picking.picked.count, changingGroup: picking.target != nil, bump: landedCount, cancel: {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { self.picking = nil }
                     }, confirm: confirmPicking)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 } else {
                     standardBar
                 }
@@ -1340,7 +1342,7 @@ struct DeleteCategoryAlert: View {
                 ConfirmationCancelButton { dismiss() }
             }
         } else {
-            ConfirmationSheet(title: "Delete '\(name)'?", message: message(name: name, count: count)) {
+            ConfirmationSheet(title: "Delete '\(name)'?", message: message(name: name, count: count), detail: emptiedGroupName.map { "It's the last category in \($0), so the group goes too. This action cannot be undone." }) {
                 VStack(spacing: 0) {
                     moveRow
 
@@ -1374,11 +1376,6 @@ struct DeleteCategoryAlert: View {
     }
 
     private func message(name: String, count: Int) -> LocalizedStringKey {
-        if let group = emptiedGroupName {
-            return count == 1
-                ? "\(name) has 1 transaction and is the last category in \(group), so the group goes too. What should happen to the transaction?"
-                : "\(name) has \(count) transactions and is the last category in \(group), so the group goes too. What should happen to them?"
-        }
         if count == 1 {
             return "\(name) has 1 transaction. What should happen to it?"
         }

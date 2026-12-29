@@ -191,12 +191,13 @@ struct InsightsPage: View {
                                 if open { unfolded.remove(id) } else { unfolded.insert(id) }
                             }
                         } label: {
-                            categoryRow(total, spent: spent, chevron: open ? "chevron.down" : "chevron.right")
+                            categoryRow(total, spent: spent, chevron: open ? "chevron.down" : "chevron.forward")
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("\(total.name), group")
-                        .accessibilityValue(open ? "Expanded" : "Collapsed")
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(Text(open ? "Expanded" : "Collapsed"))
+                        .accessibilityAddTraits(.isButton)
                         if open {
                             ForEach(total.members) { member in
                                 categoryRow(member, spent: spent, chevron: nil)
@@ -224,8 +225,10 @@ struct InsightsPage: View {
                 EmojiTile(emoji: total.emoji, colour: total.colour)
             }
             Text(total.name).lineLimit(1).layoutPriority(1)
+                .accessibilityLabel(total.isGroup ? Text("\(total.name), group") : Text(total.name))
             if let chevron {
                 Image(systemName: chevron).font(.system(size: 10, weight: .semibold)).foregroundStyle(DM.secondary)
+                    .accessibilityHidden(true)
             }
             Spacer(minLength: 8)
             Text("\(Int((total.total / max(spent, 0.01) * 100).rounded()))%").font(.system(size: 12)).monospacedDigit()

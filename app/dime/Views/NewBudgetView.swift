@@ -960,7 +960,9 @@ struct BrandNewBudgetView: View {
     /// What has rolled into the edited budget's current period so far, under its saved settings.
     var currentCarry: Double {
         guard let budget = editedBudget, let start = originalCurrentStart else { return 0 }
-        if let group = toEditGroupBudget?.group {
+        if let toEditGroupBudget {
+            // Its group can go on another device. Never fall through to a scope that counts all spending.
+            guard let group = toEditGroupBudget.group else { return 0 }
             let members = CategoryGroups.resolve(in: moc, income: false).members(of: group)
             return dataController.rolloverCarryIn(for: budget, scope: .members(members), at: start) ?? 0
         }

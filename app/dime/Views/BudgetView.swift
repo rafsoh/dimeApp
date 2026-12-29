@@ -604,6 +604,11 @@ enum BudgetDetailRoute: Identifiable {
         return false
     }
 
+    var isGroup: Bool {
+        if case .group = self { return true }
+        return false
+    }
+
     /// Whether the detail lists spending by category: the overall budget and a group's.
     var showsBreakdown: Bool {
         if case .category = self { return false }
@@ -896,8 +901,9 @@ struct BudgetDetailContent: View {
         self.period = period
         rollover = route.rollover
         let accounts = route.accountPredicate
-        let scope = route.scope
-        members = route.members
+        let members = route.members
+        self.members = members
+        let scope = route.isGroup ? BudgetScope.members(members) : route.scope
         _rolloverTransactions = FetchRequest(sortDescriptors: [], predicate: BudgetRollover.spendingPredicate(rollover, before: period.start, scope: scope, accounts: accounts))
         _periodTransactions = FetchRequest(sortDescriptors: [SortDescriptor(\.date)], predicate: budgetPredicate(from: period.start, to: period.end, scope: scope, accounts: accounts))
         _list = FetchRequest(sortDescriptors: [

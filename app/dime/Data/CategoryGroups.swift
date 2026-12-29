@@ -144,7 +144,8 @@ enum CategoryGroups {
         let groupRequest = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
         let categoryRequest = NSFetchRequest<Category>(entityName: "Category")
         if let income {
-            groupRequest.predicate = NSPredicate(format: "income == %@", NSNumber(value: income))
+            // Groups are filtered in memory below: a group synced without its type is an expense group, which a
+            // stored "income == NO" wouldn't match.
             categoryRequest.predicate = NSPredicate(format: "income == %@", NSNumber(value: income))
         }
         let groups = (try? context.fetch(groupRequest)) ?? []

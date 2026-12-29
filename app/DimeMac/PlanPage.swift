@@ -196,7 +196,8 @@ struct PlanPage: View {
                                 .frame(width: 20, height: 20)
                                 .overlay(Image(systemName: "folder.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color(dimeColour: colour)))
                             Text(entry.group.wrappedName).lineLimit(1)
-                            Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(DM.secondary)
+                                .accessibilityLabel(Text("\(entry.group.wrappedName), group"))
+                            Image(systemName: open ? "chevron.down" : "chevron.forward").font(.system(size: 10, weight: .semibold)).foregroundStyle(DM.secondary).accessibilityHidden(true)
                         }
                         .frame(width: 220, alignment: .leading)
                         Text(resets(entry.budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
@@ -221,8 +222,9 @@ struct PlanPage: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(entry.group.wrappedName), group budget")
-                .accessibilityValue(open ? "Expanded" : "Collapsed")
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(Text(open ? "Expanded" : "Collapsed"))
+                .accessibilityAddTraits(.isButton)
 
                 if open {
                     ForEach(result.split, id: \.category.objectID) { part in

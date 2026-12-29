@@ -140,7 +140,7 @@ enum ExportCSV {
         let groupNames = groupNames(for: transactions)
         var csv = includesPrimaryAmounts ? CSVExport.convertedHeader : CSVExport.header
         if !groupNames.isEmpty {
-            csv = csv.dropLast() + ",\(CSVExport.groupColumn)\n"
+            csv = String(csv.dropLast()) + ",\(CSVExport.groupColumn)\n"
         }
         for transaction in transactions.sorted(by: { $0.wrappedDate > $1.wrappedDate }) {
             let date = formatter.string(from: transaction.wrappedDate)

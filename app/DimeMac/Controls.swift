@@ -330,11 +330,11 @@ struct FilterMenu: View {
                     if let group = section.group {
                         entries.append(.separator)
                         entries.append(.header(group.wrappedName))
-                        entries.append(MenuEntry(title: "All of \(group.wrappedName)", isOn: model.groupFilter == group.objectID) { model.groupFilter = group.objectID })
+                        entries.append(MenuEntry(title: String(localized: "All of \(group.wrappedName)"), isOn: model.groupFilter == group.objectID) { model.groupFilter = group.objectID })
                     }
                     for category in section.categories {
-                        let name = category.wrappedName
-                        entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(name)", isOn: model.categoryFilter == name) { model.categoryFilter = name })
+                        let id = category.objectID
+                        entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)", isOn: model.categoryFilter == id) { model.categoryFilter = id })
                     }
                 }
             }

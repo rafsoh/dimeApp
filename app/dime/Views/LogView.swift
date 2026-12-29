@@ -262,7 +262,6 @@ struct LogView: View {
         }
     }
 
-    /// Shows only `account`'s logs, as picking it in the account filter does.
     /// Groups whose names contain the search, that can be seen.
     private func groupSuggestions(for query: String) -> [CategoryGroup] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -271,6 +270,7 @@ struct LogView: View {
         request.predicate = NSPredicate(format: "name CONTAINS[cd] %@", query)
         guard let groups = try? moc.fetch(request), !groups.isEmpty else { return [] }
         return [false, true].flatMap { income -> [CategoryGroup] in
+            guard groups.contains(where: { $0.income == income }) else { return [] }
             let resolved = CategoryGroups.resolve(in: moc, income: income)
             return resolved.groups.filter { groups.contains($0) && resolved.isVisible($0) }
         }
@@ -285,6 +285,7 @@ struct LogView: View {
         }
     }
 
+    /// Shows only `account`'s logs, as picking it in the account filter does.
     func filterLog(to account: AccountChoice) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             accountFilter = account

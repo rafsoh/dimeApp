@@ -252,6 +252,7 @@ struct GroupPickingBar: View {
     let cancel: () -> Void
     let confirm: () -> Void
     @State private var swelling = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
@@ -274,6 +275,7 @@ struct GroupPickingBar: View {
                         .font(.app(.body, weight: .semibold))
                         .scaleEffect(swelling ? 1.25 : 1)
                         .onChange(of: bump) { _ in
+                            guard !reduceMotion else { return }
                             withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) { swelling = true }
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
                                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { swelling = false }
@@ -425,7 +427,9 @@ struct GroupSheet: View {
     @State private var nameFocusRequest = 0
     @State private var nameFocused = false
     @State private var shake = 0
-    private let openingColour: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the person picked a colour. A group with none of its own shows its first category's, which isn't saved.
+    @State private var colourPicked = false
 
     init(group: CategoryGroup, bottomSpacers: Bool, addCategories: @escaping () -> Void, ungroup: @escaping () -> Void) {
         self.group = group
@@ -436,10 +440,7 @@ struct GroupSheet: View {
         _categories = FetchRequest(sortDescriptors: [SortDescriptor(\.order)], predicate: type)
         _groups = FetchRequest(sortDescriptors: [], predicate: type)
         _name = State(initialValue: group.wrappedName)
-        // A group with no colour of its own shows its first category's. Only a colour the person picks is saved.
-        let shown = group.wrappedColour(members: CategoryGroups.resolve(in: group.managedObjectContext ?? DataController.shared.container.viewContext, income: group.income).members(of: group))
-        _colour = State(initialValue: shown)
-        openingColour = shown
+        _colour = State(initialValue: group.colour ?? "")
     }
 
     private var resolved: CategoryGroups.Resolved {
@@ -451,7 +452,8 @@ struct GroupSheet: View {
     var body: some View {
         let resolved = resolved
         let members = resolved.members(of: group)
-        let tint = group.income ? Color.IncomeGreen : Color(hex: colour)
+        let shownColour = colourPicked ? colour : group.wrappedColour(members: members)
+        let tint = group.income ? Color.IncomeGreen : Color(hex: shownColour)
         // Deleted, or hidden because its categories went, on another device.
         let gone = group.isGone || !resolved.isVisible(group)
 
@@ -497,7 +499,7 @@ struct GroupSheet: View {
 
             HStack(spacing: 10) {
                 if !group.income {
-                    CategoryColourTile(selection: $colour, isActive: $showingColourPicker, used: []) {
+                    CategoryColourTile(selection: Binding(get: { shownColour }, set: { colour = $0; colourPicked = true }), isActive: $showingColourPicker, used: []) {
                         nameFocusRequest += 1
                     }
                     .onChange(of: showingColourPicker) { showing in
@@ -585,7 +587,7 @@ struct GroupSheet: View {
             GroupHaptics.tick()
         } catch {
             GroupHaptics.refuse()
-            withAnimation(.linear(duration: 0.4)) { shake += 1 }
+            if !reduceMotion { withAnimation(.linear(duration: 0.4)) { shake += 1 } }
             Toasts.shared.showProblem("A group needs at least one category", systemImage: "folder")
         }
     }
@@ -594,7 +596,7 @@ struct GroupSheet: View {
         guard !group.isGone else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty, trimmed != group.name { try? editor.rename(group, to: trimmed) }
-        if !group.income, colour != openingColour { editor.recolour(group, to: colour) }
+        if !group.income, colourPicked { editor.recolour(group, to: colour) }
         if moc.hasChanges { DataController.shared.save() }
     }
 

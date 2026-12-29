@@ -150,6 +150,8 @@ final class CategoryGroupsTests: XCTestCase {
         let c = standardCategories()
         let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food])
         let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.coffee])
+        // isDeleted only stays true for objects that were saved.
+        try context.save()
 
         XCTAssertEqual(editor.groupEmptied(byTaking: c.food), first)
         let outcome = try editor.move(c.food, to: second)
@@ -273,7 +275,9 @@ final class CategoryGroupsTests: XCTestCase {
             for object in objects {
                 var values: [String: String] = [:]
                 for (name, _) in object.entity.attributesByName where !(entity == "Category" && name == "order") {
-                    values[name] = String(describing: object.value(forKey: name))
+                    // A UUID or Date is compared by value: NSUUID's description includes its address.
+                    let value = object.value(forKey: name)
+                    values[name] = (value as? UUID)?.uuidString ?? (value as? Date).map { String($0.timeIntervalSinceReferenceDate) } ?? String(describing: value)
                 }
                 for (name, relationship) in object.entity.relationshipsByName {
                     let value = object.value(forKey: name)
@@ -314,6 +318,7 @@ final class CategoryGroupsTests: XCTestCase {
         try editor.rename(group, to: "Eating")
         editor.recolour(group, to: "#5FAF9F")
         let (other, _) = try editor.makeGroup(name: "Other", colour: nil, categories: [c.transport])
+        try context.save()
         _ = try editor.move(c.transport, to: group)
         XCTAssertTrue(other.isDeleted)
         _ = editor.makeBudget(for: group, amount: 500, type: 3, startDate: start, accountScope: nil)
@@ -402,6 +407,50 @@ final class CategoryGroupsTests: XCTestCase {
             topLevel += try context.fetch(request).reduce(0) { $0 + $1.amount }
         }
         XCTAssertEqual(topLevel, 10 + 2.5 + 4.35 + 54.9 + 151.45, accuracy: 1e-9)
+    }
+
+    /// Two devices can each put a category in a group. Insights still counts its spending once, under one group.
+    func testInsightsCountsACategoryListedByTwoGroupsOnce() throws {
+        let c = standardCategories()
+        let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.groceries])
+        first.dateCreated = start
+        second.dateCreated = start.addingTimeInterval(60)
+        second.memberIDs = CategoryGroups.format(CategoryGroups.parse(second.memberIDs) + [c.coffee.id!])
+        let transactions = [transaction(c.food, 10), transaction(c.coffee, 4), transaction(c.groceries, 20), transaction(c.shopping, 30), transaction(nil, 6)]
+        try context.save()
+
+        let flat = InsightsCategoryTotal.make(from: transactions)
+        let grouped = InsightsCategoryTotal.make(from: transactions, groupedIn: context, income: false)
+        XCTAssertEqual(grouped.reduce(0) { $0 + $1.amount }, flat.reduce(0) { $0 + $1.amount }, accuracy: 1e-9)
+        XCTAssertEqual(grouped.reduce(0) { $0 + $1.amount }, 70, accuracy: 1e-9)
+        XCTAssertEqual(grouped.reduce(0) { $0 + $1.share }, 1, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(grouped.first { $0.slice.group == first }).amount, 14, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(grouped.first { $0.slice.group == second }).amount, 20, accuracy: 1e-9)
+    }
+
+    /// Changing or losing a group whose budget rolls over touches no other object.
+    func testRolloverAndDeletePathsLeaveEverythingElseAlone() throws {
+        let c = standardCategories()
+        for category in [c.food, c.coffee, c.shopping] { transaction(category, 12.5) }
+        let budget = Budget(context: context)
+        budget.id = UUID(); budget.amount = 200; budget.category = c.food; budget.startDate = start
+        let (group, _) = try editor.makeGroup(name: "Eating", colour: nil, categories: [c.food, c.coffee])
+        let groupBudget = editor.makeBudget(for: group, amount: 100, type: 3, startDate: start, accountScope: nil)
+        groupBudget.rolloverEnabled = true
+        groupBudget.rolloverAnchor = start.addingTimeInterval(-86_400 * 62)
+        try context.save()
+        let before = try snapshot()
+
+        try editor.remove(c.coffee, from: group)
+        try context.save()
+        XCTAssertEqual(try snapshot(), before)
+
+        // The step before a category is deleted: its group goes, and the category and its budget are still as they were.
+        _ = editor.categoryWillBeDeleted(c.food)
+        try context.save()
+        XCTAssertEqual(try snapshot(), before)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<GroupBudget>(entityName: "GroupBudget")), 0)
     }
 
     func testAnEmptyMemberListMatchesNothingNotEverything() throws {

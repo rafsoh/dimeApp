@@ -96,6 +96,7 @@ final class BackupRoundTripTests: XCTestCase {
 
         let mainBudget = try XCTUnwrap(all(MainBudget.self, in: target).first)
         XCTAssertEqual(mainBudget.amount, 1_800)
+        XCTAssertTrue(mainBudget.green)
         XCTAssertEqual(mainBudget.type, 3)
         XCTAssertFalse(mainBudget.rolloverEnabled)
         XCTAssertNil(mainBudget.rolloverAnchor)
@@ -666,6 +667,7 @@ final class BackupRoundTripTests: XCTestCase {
 
         let mainBudget = MainBudget(context: context)
         mainBudget.amount = 1_800
+        mainBudget.green = true
         mainBudget.type = 3
         mainBudget.startDate = start
 

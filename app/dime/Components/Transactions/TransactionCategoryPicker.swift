@@ -591,7 +591,7 @@ struct CategoryTileGrid<Categories: RandomAccessCollection>: View where Categori
             onSelect()
         } icon: {
             Image(systemName: "folder.fill")
-                .font(.app(.title2, weight: .semibold))
+                .font(.app(.title2))
                 .foregroundColor(tint)
         }
     }
