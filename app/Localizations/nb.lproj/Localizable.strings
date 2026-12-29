@@ -365,14 +365,19 @@
 "Back Up Now" = "Sikkerhetskopier nå";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Den siste sikkerhetskopien mislyktes fordi enheten er tom for lagringsplass. Frigjør plass, og trykk deretter på Sikkerhetskopier nå.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime sikkerhetskopierer dataene dine på denne enheten én gang om dagen og beholder de 14 siste kopiene. Gjenoppretting legger tilbake det som mangler, og fjerner eller endrer aldri det du har nå. Sikkerhetskopiene slettes hvis du sletter Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime sikkerhetskopierer dataene dine på denne enheten én gang om dagen og beholder de 14 siste kopiene. Gjenoppretting legger tilbake det som mangler, og kan ikke angres. Sikkerhetskopiene slettes hvis du sletter Dime.";
 "No backups yet" = "Ingen sikkerhetskopier ennå";
 "Restore" = "Gjenopprett";
 "Restore this backup?" = "Gjenopprette denne sikkerhetskopien?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Alt som mangler i Dime, blir lagt tilbake fra sikkerhetskopien laget %@. Ingenting du har nå, blir fjernet eller endret.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Alt som mangler i Dime, blir lagt tilbake fra sikkerhetskopien laget %@. Det gjelder også oppføringer du har slettet siden. Oppføringer i %@ flyttes tilbake til kontoen de lå i da. Dette skjer på alle enheter og kan ikke angres.";
 "Nothing was missing" = "Ingenting manglet";
 "Restore complete" = "Gjenoppretting fullført";
 "Everything in this backup is already in Dime." = "Alt i denne sikkerhetskopien finnes allerede i Dime.";
 "Items added back: %lld." = "Elementer lagt tilbake: %lld.";
+"The %@ that was already in it is no longer counted." = "De %@ som allerede stod i den, telles ikke lenger med.";
+"The %@ already owed on it is no longer counted." = "De %@ som allerede var skyldig på den, telles ikke lenger med.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Gjentakende oppføringer som allerede hadde forfalt, kom tilbake uten gjentakelse, så ingenting ekstra blir loggført. Slå på gjentakelse igjen for dem du fortsatt vil ha.";
 "Waiting for iCloud" = "Venter på iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Du kan gjenopprette når iCloud er ferdig med å synkronisere, så ingenting blir lagt til to ganger.";
 "Something went wrong" = "Noe gikk galt";
@@ -380,6 +385,7 @@
 "OK" = "OK";
 "Some of your data may be missing" = "Noe av dataene dine kan mangle";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Sikkerhetskopi fra %@: %lld transaksjoner. På denne enheten nå: %lld. Gjenopprette det som mangler? Ingenting du har nå, blir fjernet eller endret.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Sikkerhetskopi fra %@: %lld transaksjoner. På denne enheten nå: %lld. Gjenopprette det som mangler? Det gjelder også oppføringer du har slettet siden. Oppføringer i %@ flyttes tilbake til kontoen de lå i da. Dette skjer på alle enheter og kan ikke angres.";
 "Not Now" = "Ikke nå";
 
 /* Multiple currencies */
@@ -1036,6 +1042,7 @@
 "Make an Account a Debt" = "Gjør en konto til gjeld";
 "Make an Account a Goal" = "Gjør en konto til et mål";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Penger du satte inn går tilbake dit de kom fra, og forbruk derfra flyttes til %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Penger du satte inn går tilbake dit de kom fra, og forbruk derfra flyttes til %@. De %@ som allerede stod i den, telles ikke lenger med.";
 "Monthly payment" = "Månedlig betaling";
 "New Debt" = "Ny gjeld";
 "New Goal" = "Nytt mål";
@@ -1167,6 +1174,7 @@
 "%@ saved" = "%@ spart";
 "%@ borrowed" = "%@ lånt";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Begge posteringene for alle overføringer og de tilknyttede rentene slettes. Andre utgifter flyttes til %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Begge posteringene for alle overføringer og de tilknyttede rentene slettes. Andre utgifter flyttes til %@. De %@ som allerede var skyldig på den, telles ikke lenger med.";
 "Goals & Debts" = "Mål & Gjeld";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spar til noe eller betal ned noe, rett i Plan-fanen. Penger går inn med en overføring, så de teller aldri som forbruk.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Et mål fylles opp til det er nådd, og en gjeld går ned til den er nedbetalt.";

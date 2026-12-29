@@ -364,14 +364,19 @@
 "Backups" = "బ్యాకప్‌లు";
 "Back Up Now" = "ఇప్పుడే బ్యాకప్ చేయి";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime ఈ పరికరంలో రోజుకు ఒకసారి మీ డేటాను బ్యాకప్ చేసి, చివరి 14 బ్యాకప్‌లను ఉంచుతుంది. పునరుద్ధరిస్తే తప్పిపోయినవి తిరిగి జోడించబడతాయి, ఇప్పుడున్నవి ఎప్పటికీ తొలగించబడవు, మారవు. Dimeను తొలగిస్తే బ్యాకప్‌లు కూడా తొలగించబడతాయి.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime ఈ పరికరంలో రోజుకు ఒకసారి మీ డేటాను బ్యాకప్ చేసి, చివరి 14 బ్యాకప్‌లను ఉంచుతుంది. పునరుద్ధరిస్తే తప్పిపోయినవి తిరిగి జోడించబడతాయి, దీన్ని రద్దు చేయడం సాధ్యం కాదు. Dimeను తొలగిస్తే బ్యాకప్‌లు కూడా తొలగించబడతాయి.";
 "No backups yet" = "ఇంకా బ్యాకప్‌లు లేవు";
 "Restore" = "పునరుద్ధరించు";
 "Restore this backup?" = "ఈ బ్యాకప్‌ను పునరుద్ధరించాలా?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dimeలో లేనివి %@ చేసిన బ్యాకప్ నుండి తిరిగి జోడించబడతాయి. ఇప్పుడు మీ దగ్గర ఉన్నవేవీ తొలగించబడవు, మారవు.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dimeలో లేనివి %@ చేసిన బ్యాకప్ నుండి తిరిగి జోడించబడతాయి. అప్పటి నుండి మీరు తొలగించిన ఎంట్రీలు కూడా ఇందులో ఉన్నాయి. %@లోని ఎంట్రీలు అప్పుడు ఉన్న ఖాతాకు తిరిగి వెళ్తాయి. ఇది ప్రతి పరికరంలో జరుగుతుంది, రద్దు చేయడం సాధ్యం కాదు.";
 "Nothing was missing" = "ఏదీ తప్పిపోలేదు";
 "Restore complete" = "పునరుద్ధరణ పూర్తయింది";
 "Everything in this backup is already in Dime." = "ఈ బ్యాకప్‌లోని ప్రతిదీ ఇప్పటికే Dimeలో ఉంది.";
 "Items added back: %lld." = "తిరిగి జోడించిన అంశాలు: %lld.";
+"The %@ that was already in it is no longer counted." = "అందులో ముందే ఉన్న %@ ఇకపై లెక్కించబడవు.";
+"The %@ already owed on it is no longer counted." = "దానిపై ముందే బాకీ ఉన్న %@ ఇకపై లెక్కించబడవు.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ఇప్పటికే గడువు వచ్చిన పునరావృత ఎంట్రీలు పునరావృతం లేకుండా తిరిగి వచ్చాయి, కాబట్టి అదనంగా ఏమీ నమోదు కాదు. ఇంకా కావాల్సిన వాటికి పునరావృతాన్ని మళ్లీ ఆన్ చేయండి.";
 "Waiting for iCloud" = "iCloud కోసం వేచి ఉంది";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud సింక్ పూర్తయ్యాక పునరుద్ధరించవచ్చు, అప్పుడు ఏదీ రెండుసార్లు జోడించబడదు.";
 "Something went wrong" = "ఏదో తప్పు జరిగింది";
@@ -379,6 +384,7 @@
 "OK" = "సరే";
 "Some of your data may be missing" = "మీ డేటాలో కొంత తప్పిపోయి ఉండవచ్చు";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ బ్యాకప్: %lld లావాదేవీలు. ప్రస్తుతం ఈ పరికరంలో: %lld. తప్పిపోయినవాటిని పునరుద్ధరించాలా? ఇప్పుడు మీ దగ్గర ఉన్నవేవీ తొలగించబడవు, మారవు.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ బ్యాకప్: %lld లావాదేవీలు. ప్రస్తుతం ఈ పరికరంలో: %lld. తప్పిపోయినవాటిని పునరుద్ధరించాలా? అప్పటి నుండి మీరు తొలగించిన ఎంట్రీలు కూడా ఇందులో ఉన్నాయి. %@లోని ఎంట్రీలు అప్పుడు ఉన్న ఖాతాకు తిరిగి వెళ్తాయి. ఇది ప్రతి పరికరంలో జరుగుతుంది, రద్దు చేయడం సాధ్యం కాదు.";
 "Not Now" = "ఇప్పుడు కాదు";
 
 /* Multiple currencies */
@@ -1035,6 +1041,7 @@
 "Make an Account a Debt" = "ఖాతాను అప్పుగా మార్చండి";
 "Make an Account a Goal" = "ఖాతాను లక్ష్యంగా మార్చండి";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "వేసిన డబ్బు వచ్చిన చోటికే తిరిగి వెళ్తుంది, దాని నుండి చేసిన ఖర్చు %@ కి మారుతుంది.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "వేసిన డబ్బు వచ్చిన చోటికే తిరిగి వెళ్తుంది, దాని నుండి చేసిన ఖర్చు %@ కి మారుతుంది. అందులో ముందే ఉన్న %@ ఇకపై లెక్కించబడవు.";
 "Monthly payment" = "నెలవారీ చెల్లింపు";
 "New Debt" = "కొత్త అప్పు";
 "New Goal" = "కొత్త లక్ష్యం";
@@ -1166,6 +1173,7 @@
 "%@ saved" = "%@ పొదుపు చేశారు";
 "%@ borrowed" = "అప్పుగా తీసుకున్నది %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "అన్ని బదిలీలకు సంబంధించిన రెండు నమోదులు, వాటికి అనుసంధానమైన వడ్డీ తొలగించబడతాయి. ఇతర ఖర్చులు %@ ఖాతాకు మారతాయి.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "అన్ని బదిలీలకు సంబంధించిన రెండు నమోదులు, వాటికి అనుసంధానమైన వడ్డీ తొలగించబడతాయి. ఇతర ఖర్చులు %@ ఖాతాకు మారతాయి. దానిపై ముందే బాకీ ఉన్న %@ ఇకపై లెక్కించబడవు.";
 "Goals & Debts" = "లక్ష్యాలు & అప్పులు";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ప్రణాళిక ట్యాబ్‌లోనే దేనికోసమైనా పొదుపు చేయండి లేదా అప్పు తీర్చండి. డబ్బు బదిలీ ద్వారా వెళ్తుంది, కాబట్టి అది ఎప్పుడూ ఖర్చుగా లెక్కించబడదు.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "లక్ష్యం చేరే వరకు నిండుతుంది, అప్పు తీరే వరకు తగ్గుతుంది.";

@@ -364,14 +364,19 @@
 "Backups" = "ബാക്കപ്പുകൾ";
 "Back Up Now" = "ഇപ്പോൾ ബാക്കപ്പ് ചെയ്യുക";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime ഈ ഉപകരണത്തിൽ ദിവസത്തിലൊരിക്കൽ നിങ്ങളുടെ ഡാറ്റ ബാക്കപ്പ് ചെയ്യുകയും അവസാനത്തെ 14 ബാക്കപ്പുകൾ സൂക്ഷിക്കുകയും ചെയ്യുന്നു. പുനഃസ്ഥാപിച്ചാൽ നഷ്ടപ്പെട്ടവ തിരികെ ചേർക്കും, ഇപ്പോഴുള്ളവ ഒരിക്കലും നീക്കം ചെയ്യുകയോ മാറ്റുകയോ ഇല്ല. Dime ഇല്ലാതാക്കിയാൽ ബാക്കപ്പുകളും ഇല്ലാതാകും.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime ഈ ഉപകരണത്തിൽ ദിവസത്തിലൊരിക്കൽ നിങ്ങളുടെ ഡാറ്റ ബാക്കപ്പ് ചെയ്യുകയും അവസാനത്തെ 14 ബാക്കപ്പുകൾ സൂക്ഷിക്കുകയും ചെയ്യുന്നു. പുനഃസ്ഥാപിച്ചാൽ നഷ്ടപ്പെട്ടവ തിരികെ ചേർക്കും, ഇത് പഴയപടിയാക്കാനാവില്ല. Dime ഇല്ലാതാക്കിയാൽ ബാക്കപ്പുകളും ഇല്ലാതാകും.";
 "No backups yet" = "ഇതുവരെ ബാക്കപ്പുകളില്ല";
 "Restore" = "പുനഃസ്ഥാപിക്കുക";
 "Restore this backup?" = "ഈ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കണോ?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime-ൽ ഇല്ലാത്തവ %@ എടുത്ത ബാക്കപ്പിൽ നിന്ന് തിരികെ ചേർക്കും. ഇപ്പോഴുള്ള ഒന്നും നീക്കം ചെയ്യുകയോ മാറ്റുകയോ ഇല്ല.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime-ൽ ഇല്ലാത്തവ %@ എടുത്ത ബാക്കപ്പിൽ നിന്ന് തിരികെ ചേർക്കും. അതിനുശേഷം നിങ്ങൾ ഇല്ലാതാക്കിയ എൻട്രികളും ഇതിൽ ഉൾപ്പെടും. %@-ലെ എൻട്രികൾ അന്ന് ഉണ്ടായിരുന്ന അക്കൗണ്ടിലേക്ക് തിരികെ പോകും. ഇത് എല്ലാ ഉപകരണങ്ങളിലും സംഭവിക്കും, പഴയപടിയാക്കാനാവില്ല.";
 "Nothing was missing" = "ഒന്നും നഷ്ടപ്പെട്ടിരുന്നില്ല";
 "Restore complete" = "പുനഃസ്ഥാപനം പൂർത്തിയായി";
 "Everything in this backup is already in Dime." = "ഈ ബാക്കപ്പിലുള്ളതെല്ലാം ഇതിനകം Dime-ൽ ഉണ്ട്.";
 "Items added back: %lld." = "തിരികെ ചേർത്ത ഇനങ്ങൾ: %lld.";
+"The %@ that was already in it is no longer counted." = "അതിൽ മുമ്പേ ഉണ്ടായിരുന്ന %@ ഇനി കണക്കാക്കില്ല.";
+"The %@ already owed on it is no longer counted." = "അതിൽ മുമ്പേ കുടിശ്ശികയായിരുന്ന %@ ഇനി കണക്കാക്കില്ല.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "സമയമായിക്കഴിഞ്ഞ ആവർത്തന എൻട്രികൾ ആവർത്തനമില്ലാതെ തിരികെ വന്നു, അതിനാൽ അധികമൊന്നും രേഖപ്പെടുത്തില്ല. ഇപ്പോഴും വേണ്ടവയ്ക്ക് ആവർത്തനം വീണ്ടും ഓണാക്കുക.";
 "Waiting for iCloud" = "iCloud-നായി കാത്തിരിക്കുന്നു";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud സിങ്ക് പൂർത്തിയായ ശേഷം പുനഃസ്ഥാപിക്കാം, അങ്ങനെ ഒന്നും രണ്ടുതവണ ചേർക്കപ്പെടില്ല.";
 "Something went wrong" = "എന്തോ കുഴപ്പം സംഭവിച്ചു";
@@ -379,6 +384,7 @@
 "OK" = "ശരി";
 "Some of your data may be missing" = "നിങ്ങളുടെ ചില ഡാറ്റ നഷ്ടപ്പെട്ടിരിക്കാം";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@-ലെ ബാക്കപ്പ്: %lld ഇടപാടുകൾ. ഇപ്പോൾ ഈ ഉപകരണത്തിൽ: %lld. നഷ്ടപ്പെട്ടവ പുനഃസ്ഥാപിക്കണോ? ഇപ്പോഴുള്ള ഒന്നും നീക്കം ചെയ്യുകയോ മാറ്റുകയോ ഇല്ല.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@-ലെ ബാക്കപ്പ്: %lld ഇടപാടുകൾ. ഇപ്പോൾ ഈ ഉപകരണത്തിൽ: %lld. നഷ്ടപ്പെട്ടവ പുനഃസ്ഥാപിക്കണോ? അതിനുശേഷം നിങ്ങൾ ഇല്ലാതാക്കിയ എൻട്രികളും ഇതിൽ ഉൾപ്പെടും. %@-ലെ എൻട്രികൾ അന്ന് ഉണ്ടായിരുന്ന അക്കൗണ്ടിലേക്ക് തിരികെ പോകും. ഇത് എല്ലാ ഉപകരണങ്ങളിലും സംഭവിക്കും, പഴയപടിയാക്കാനാവില്ല.";
 "Not Now" = "ഇപ്പോൾ വേണ്ട";
 
 /* Multiple currencies */
@@ -1033,6 +1039,7 @@
 "Make an Account a Debt" = "അക്കൗണ്ട് കടമാക്കുക";
 "Make an Account a Goal" = "അക്കൗണ്ട് ലക്ഷ്യമാക്കുക";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "ഇട്ട പണം വന്നിടത്തേക്ക് മടങ്ങും, അതിൽ നിന്നുള്ള ചെലവ് %@-ലേക്ക് മാറും.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "ഇട്ട പണം വന്നിടത്തേക്ക് മടങ്ങും, അതിൽ നിന്നുള്ള ചെലവ് %@-ലേക്ക് മാറും. അതിൽ മുമ്പേ ഉണ്ടായിരുന്ന %@ ഇനി കണക്കാക്കില്ല.";
 "Monthly payment" = "പ്രതിമാസ അടവ്";
 "New Debt" = "പുതിയ കടം";
 "New Goal" = "പുതിയ ലക്ഷ്യം";
@@ -1164,6 +1171,7 @@
 "%@ saved" = "%@ സമ്പാദിച്ചു";
 "%@ borrowed" = "വായ്പയെടുത്തത് %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "എല്ലാ കൈമാറ്റങ്ങളുടെയും ഇരുവശത്തെയും രേഖകളും ബന്ധപ്പെട്ട പലിശയും നീക്കം ചെയ്യും. മറ്റ് ചെലവുകൾ %@ അക്കൗണ്ടിലേക്ക് മാറ്റും.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "എല്ലാ കൈമാറ്റങ്ങളുടെയും ഇരുവശത്തെയും രേഖകളും ബന്ധപ്പെട്ട പലിശയും നീക്കം ചെയ്യും. മറ്റ് ചെലവുകൾ %@ അക്കൗണ്ടിലേക്ക് മാറ്റും. അതിൽ മുമ്പേ കുടിശ്ശികയായിരുന്ന %@ ഇനി കണക്കാക്കില്ല.";
 "Goals & Debts" = "ലക്ഷ്യങ്ങൾ & കടങ്ങൾ";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "പ്ലാൻ ടാബിൽ തന്നെ എന്തിനെങ്കിലും വേണ്ടി സമ്പാദിക്കുക അല്ലെങ്കിൽ കടം വീട്ടുക. പണം ട്രാൻസ്ഫർ വഴിയാണ് പോകുന്നത്, അതിനാൽ അത് ഒരിക്കലും ചെലവായി കണക്കാക്കില്ല.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "ലക്ഷ്യം എത്തുന്നതുവരെ നിറയുന്നു, കടം തീരുന്നതുവരെ കുറയുന്നു.";

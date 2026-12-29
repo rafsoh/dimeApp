@@ -364,14 +364,19 @@
 "Backups" = "Sao lưu";
 "Back Up Now" = "Sao lưu ngay";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime sao lưu dữ liệu trên thiết bị này mỗi ngày một lần và giữ 14 bản sao lưu gần nhất. Khôi phục sẽ thêm lại những gì bị thiếu và không bao giờ xóa hay thay đổi dữ liệu hiện có. Các bản sao lưu sẽ bị xóa nếu bạn xóa Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime sao lưu dữ liệu trên thiết bị này mỗi ngày một lần và giữ 14 bản sao lưu gần nhất. Khôi phục sẽ thêm lại những gì bị thiếu và không thể hoàn tác. Các bản sao lưu sẽ bị xóa nếu bạn xóa Dime.";
 "No backups yet" = "Chưa có bản sao lưu";
 "Restore" = "Khôi phục";
 "Restore this backup?" = "Khôi phục bản sao lưu này?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Những gì bị thiếu trong Dime sẽ được thêm lại từ bản sao lưu tạo %@. Dữ liệu hiện có sẽ không bị xóa hay thay đổi.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Những gì bị thiếu trong Dime sẽ được thêm lại từ bản sao lưu tạo %@. Bao gồm cả các mục bạn đã xóa từ đó đến nay. Các mục trong %@ sẽ trở về tài khoản mà chúng thuộc về lúc đó. Việc này áp dụng trên mọi thiết bị và không thể hoàn tác.";
 "Nothing was missing" = "Không thiếu gì cả";
 "Restore complete" = "Đã khôi phục xong";
 "Everything in this backup is already in Dime." = "Mọi thứ trong bản sao lưu này đã có trong Dime.";
 "Items added back: %lld." = "Số mục đã thêm lại: %lld.";
+"The %@ that was already in it is no longer counted." = "Số %@ đã có sẵn trong đó sẽ không còn được tính.";
+"The %@ already owed on it is no longer counted." = "Số %@ đã nợ sẵn trên đó sẽ không còn được tính.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Các mục định kỳ đã đến hạn được khôi phục mà không lặp lại, để không ghi thêm gì. Hãy bật lại lặp lại cho những mục bạn vẫn muốn.";
 "Waiting for iCloud" = "Đang chờ iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Bạn có thể khôi phục sau khi iCloud đồng bộ xong, để không có gì bị thêm hai lần.";
 "Something went wrong" = "Đã xảy ra lỗi";
@@ -379,6 +384,7 @@
 "OK" = "OK";
 "Some of your data may be missing" = "Một số dữ liệu của bạn có thể bị thiếu";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Bản sao lưu từ %@: %lld giao dịch. Hiện có trên thiết bị: %lld. Khôi phục phần bị thiếu? Dữ liệu hiện có sẽ không bị xóa hay thay đổi.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Bản sao lưu từ %@: %lld giao dịch. Hiện có trên thiết bị: %lld. Khôi phục phần bị thiếu? Bao gồm cả các mục bạn đã xóa từ đó đến nay. Các mục trong %@ sẽ trở về tài khoản mà chúng thuộc về lúc đó. Việc này áp dụng trên mọi thiết bị và không thể hoàn tác.";
 "Not Now" = "Để sau";
 
 /* Multiple currencies */
@@ -1036,6 +1042,7 @@
 "Make an Account a Debt" = "Biến tài khoản thành khoản nợ";
 "Make an Account a Goal" = "Biến tài khoản thành mục tiêu";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Tiền bạn đã bỏ vào sẽ về lại nơi xuất phát, và chi tiêu từ nó chuyển sang %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Tiền bạn đã bỏ vào sẽ về lại nơi xuất phát, và chi tiêu từ nó chuyển sang %@. Số %@ đã có sẵn trong đó sẽ không còn được tính.";
 "Monthly payment" = "Thanh toán hằng tháng";
 "New Debt" = "Khoản nợ mới";
 "New Goal" = "Mục tiêu mới";
@@ -1167,6 +1174,7 @@
 "%@ saved" = "Đã tiết kiệm %@";
 "%@ borrowed" = "Đã vay %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Cả hai bút toán của mọi giao dịch chuyển tiền và tiền lãi liên quan sẽ bị xóa. Các khoản chi khác sẽ chuyển sang %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Cả hai bút toán của mọi giao dịch chuyển tiền và tiền lãi liên quan sẽ bị xóa. Các khoản chi khác sẽ chuyển sang %@. Số %@ đã nợ sẵn trên đó sẽ không còn được tính.";
 "Goals & Debts" = "Mục tiêu & Khoản nợ";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Tiết kiệm cho một điều gì đó hoặc trả dần một khoản nợ, ngay trong tab Kế hoạch. Tiền được chuyển vào bằng chuyển khoản, nên không bao giờ bị tính là chi tiêu.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Mục tiêu đầy dần cho đến khi đạt được, và khoản nợ giảm dần cho đến khi trả xong.";

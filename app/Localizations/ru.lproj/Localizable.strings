@@ -365,14 +365,19 @@
 "Backups" = "Резервные копии";
 "Back Up Now" = "Создать копию сейчас";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime раз в день сохраняет резервную копию данных на этом устройстве и хранит 14 последних копий. При восстановлении возвращается только то, чего не хватает, — текущие данные не удаляются и не изменяются. Если удалить Dime, резервные копии тоже удалятся.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime раз в день сохраняет резервную копию данных на этом устройстве и хранит 14 последних копий. Восстановление возвращает то, чего не хватает, и его нельзя отменить. Если удалить Dime, резервные копии тоже удалятся.";
 "No backups yet" = "Резервных копий пока нет";
 "Restore" = "Восстановить";
 "Restore this backup?" = "Восстановить эту копию?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Всё, чего не хватает в Dime, будет восстановлено из копии от %@. Текущие данные не будут удалены или изменены.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Всё, чего не хватает в Dime, будет восстановлено из копии от %@. Сюда входят и записи, удалённые с тех пор. Записи в %@ вернутся на счёт, на котором были тогда. Это произойдёт на всех устройствах, и отменить это нельзя.";
 "Nothing was missing" = "Ничего не потеряно";
 "Restore complete" = "Восстановление завершено";
 "Everything in this backup is already in Dime." = "Всё из этой копии уже есть в Dime.";
 "Items added back: %lld." = "Восстановлено элементов: %lld.";
+"The %@ that was already in it is no longer counted." = "%@, которые уже были в нём, больше не учитываются.";
+"The %@ already owed on it is no longer counted." = "%@, которые уже были должны по нему, больше не учитываются.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Повторяющиеся записи, срок которых уже наступил, вернулись без повтора, чтобы не записалось ничего лишнего. Снова включите повтор для тех, что ещё нужны.";
 "Waiting for iCloud" = "Ожидание iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Восстановление станет доступно после синхронизации с iCloud, чтобы ничего не добавилось дважды.";
 "Something went wrong" = "Что-то пошло не так";
@@ -380,6 +385,7 @@
 "OK" = "ОК";
 "Some of your data may be missing" = "Похоже, часть данных пропала";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Резервная копия от %@: транзакций — %lld. Сейчас на устройстве: %lld. Восстановить недостающее? Текущие данные не будут удалены или изменены.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Резервная копия от %@: транзакций — %lld. Сейчас на устройстве: %lld. Восстановить недостающее? Сюда входят и записи, удалённые с тех пор. Записи в %@ вернутся на счёт, на котором были тогда. Это произойдёт на всех устройствах, и отменить это нельзя.";
 "Not Now" = "Не сейчас";
 
 /* Multiple currencies */
@@ -1038,6 +1044,7 @@
 "Make an Account a Debt" = "Сделать счёт долгом";
 "Make an Account a Goal" = "Сделать счёт целью";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Внесённые деньги вернутся туда, откуда пришли, а траты с неё перейдут на %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Внесённые деньги вернутся туда, откуда пришли, а траты с неё перейдут на %@. %@, которые уже были в нём, больше не учитываются.";
 "Monthly payment" = "Ежемесячный платёж";
 "New Debt" = "Новый долг";
 "New Goal" = "Новая цель";
@@ -1169,6 +1176,7 @@
 "%@ saved" = "Накоплено %@";
 "%@ borrowed" = "Взято в долг %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Обе записи каждого перевода и связанные проценты будут удалены. Прочие расходы перейдут на счёт %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Обе записи каждого перевода и связанные проценты будут удалены. Прочие расходы перейдут на счёт %@. %@, которые уже были должны по нему, больше не учитываются.";
 "Goals & Debts" = "Цели & Долги";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Копите на что-нибудь или гасите долг прямо на вкладке «План». Деньги поступают переводом, поэтому никогда не считаются расходами.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Цель заполняется, пока не будет достигнута, а долг уменьшается, пока не будет погашен.";

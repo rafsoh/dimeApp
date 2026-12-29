@@ -32,6 +32,8 @@ struct ContentView: View {
     /// Onboarding stands in for the home screen rather than covering it: iOS drops a cover asked for while an alert,
     /// such as the one about paused iCloud Sync, is on screen.
     @State private var showIntro = Onboarding.showsAtLaunch
+    /// What the restore from the "data may be missing" offer added back, shown once it finishes.
+    @State private var restoredFromOffer: RestoredFromOffer?
     @State private var preparedStartup = false
     /// Onboarding is done, and the first log opens once the sync notice is closed.
     @State private var logsFirstAfterSyncNotice = false
@@ -204,15 +206,29 @@ struct ContentView: View {
         .alert(item: $backupManager.suggestedRestore) { suggestion in
             Alert(
                 title: Text("Some of your data may be missing"),
-                message: Text("Backup from \(suggestion.backup.createdAt.formatted(date: .abbreviated, time: .shortened)): \(suggestion.backup.transactionCount) transactions. On this device now: \(suggestion.currentTransactionCount). Restore what's missing? Nothing you have now will be removed or changed."),
+                message: Text("Backup from \(suggestion.backup.createdAt.formatted(date: .abbreviated, time: .shortened)): \(suggestion.backup.transactionCount) transactions. On this device now: \(suggestion.currentTransactionCount). Restore what's missing? That includes entries you deleted since. Entries in \(MainAccount.name) go back to the account they were in then. This happens on every device and can't be undone."),
                 primaryButton: .default(Text("Restore")) {
-                    backupManager.restore(suggestion.backup) { _ in }
+                    backupManager.restore(suggestion.backup) { result in
+                        // Repeating entries already due come back without repeating, which needs saying.
+                        if case let .success(restored) = result {
+                            restoredFromOffer = RestoredFromOffer(count: restored.total, stoppedRepeating: restored.stoppedRepeating)
+                        }
+                    }
                 },
                 secondaryButton: .cancel(Text("Not Now")) {
                     backupManager.dismissSuggestion(suggestion)
                 }
             )
         }
+        .background(
+            Color.clear.alert(item: $restoredFromOffer) { restored in
+                Alert(
+                    title: restored.count == 0 ? Text("Nothing was missing") : Text("Restore complete"),
+                    message: restored.count == 0 ? Text("Everything in this backup is already in Dime.") : Text("Items added back: \(restored.count).") + (restored.stoppedRepeating == 0 ? Text(verbatim: "") : Text(verbatim: " ") + Text("Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want.")),
+                    dismissButton: .default(Text("OK"))
+                )
+            }
+        )
         .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
         .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager, holdsSyncNotice: !preparedStartup || showIntro))
         .onAppear {
@@ -484,6 +500,12 @@ struct ContentView: View {
 
 /// Tells the person when iCloud sync was paused to protect what's on this device, and when entries went missing
 /// that no backup here can bring back. The restore offer, when there is one, goes first.
+private struct RestoredFromOffer: Identifiable {
+    let id = UUID()
+    let count: Int
+    let stoppedRepeating: Int
+}
+
 private struct DataSafetyAlerts: ViewModifier {
     @ObservedObject var dataController: DataController
     @ObservedObject var backupManager: BackupManager

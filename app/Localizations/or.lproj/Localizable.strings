@@ -364,14 +364,19 @@
 "Backups" = "ବ୍ୟାକଅପ୍";
 "Back Up Now" = "ଏବେ ବ୍ୟାକଅପ୍ ନିଅନ୍ତୁ";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime ଏହି ଡିଭାଇସରେ ଦିନକୁ ଥରେ ଆପଣଙ୍କ ଡାଟାର ବ୍ୟାକଅପ୍ ନିଏ ଏବଂ ଶେଷ 14ଟି ବ୍ୟାକଅପ୍ ରଖେ। ପୁନଃସ୍ଥାପନ କଲେ ଯାହା ହଜିଛି ତାହା ଫେରି ଆସେ, ଏବଂ ଆପଣଙ୍କ ବର୍ତ୍ତମାନର ଡାଟା କେବେ ହଟେ ନାହିଁ କି ବଦଳେ ନାହିଁ। Dime ଡିଲିଟ୍ କଲେ ବ୍ୟାକଅପ୍ ମଧ୍ୟ ଡିଲିଟ୍ ହୋଇଯାଏ।";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime ଏହି ଡିଭାଇସରେ ଦିନକୁ ଥରେ ଆପଣଙ୍କ ଡାଟାର ବ୍ୟାକଅପ୍ ନିଏ ଏବଂ ଶେଷ 14ଟି ବ୍ୟାକଅପ୍ ରଖେ। ପୁନଃସ୍ଥାପନ କଲେ ଯାହା ହଜିଛି ତାହା ଫେରି ଆସେ, ଏବଂ ଏହାକୁ ପୂର୍ବାବସ୍ଥାକୁ ଫେରାଇ ହେବ ନାହିଁ। Dime ଡିଲିଟ୍ କଲେ ବ୍ୟାକଅପ୍ ମଧ୍ୟ ଡିଲିଟ୍ ହୋଇଯାଏ।";
 "No backups yet" = "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବ୍ୟାକଅପ୍ ନାହିଁ";
 "Restore" = "ପୁନଃସ୍ଥାପନ କରନ୍ତୁ";
 "Restore this backup?" = "ଏହି ବ୍ୟାକଅପ୍ ପୁନଃସ୍ଥାପନ କରିବେ କି?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dimeରେ ଯାହା ନାହିଁ, ତାହା %@ ନିଆଯାଇଥିବା ବ୍ୟାକଅପ୍‌ରୁ ଫେରାଇ ଯୋଡାଯିବ। ଆପଣଙ୍କ ପାଖରେ ବର୍ତ୍ତମାନ ଥିବା କିଛି ହଟିବ ନାହିଁ କି ବଦଳିବ ନାହିଁ।";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dimeରେ ଯାହା ନାହିଁ, ତାହା %@ ନିଆଯାଇଥିବା ବ୍ୟାକଅପ୍‌ରୁ ଫେରାଇ ଯୋଡାଯିବ। ସେବେଠାରୁ ଆପଣ ବିଲୋପ କରିଥିବା ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ ମଧ୍ୟ ଏଥିରେ ଅଛି। %@ରେ ଥିବା ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ ସେତେବେଳେ ଯେଉଁ ଖାତାରେ ଥିଲା ସେଠାକୁ ଫେରିଯିବ। ଏହା ପ୍ରତ୍ୟେକ ଡିଭାଇସରେ ହେବ ଏବଂ ପୂର୍ବାବସ୍ଥାକୁ ଫେରାଇ ହେବ ନାହିଁ।";
 "Nothing was missing" = "କିଛି ହଜି ନଥିଲା";
 "Restore complete" = "ପୁନଃସ୍ଥାପନ ସମ୍ପୂର୍ଣ୍ଣ";
 "Everything in this backup is already in Dime." = "ଏହି ବ୍ୟାକଅପ୍‌ର ସବୁକିଛି ପୂର୍ବରୁ Dimeରେ ଅଛି।";
 "Items added back: %lld." = "ଫେରାଇ ଯୋଡାଯାଇଥିବା ଆଇଟମ୍: %lld।";
+"The %@ that was already in it is no longer counted." = "ଏଥିରେ ପୂର୍ବରୁ ଥିବା %@ ଆଉ ଗଣାଯିବ ନାହିଁ।";
+"The %@ already owed on it is no longer counted." = "ଏହା ଉପରେ ପୂର୍ବରୁ ବାକି ଥିବା %@ ଆଉ ଗଣାଯିବ ନାହିଁ।";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ଯେଉଁ ପୁନରାବୃତ୍ତ ଏଣ୍ଟ୍ରିର ସମୟ ହୋଇସାରିଥିଲା ସେଗୁଡ଼ିକ ପୁନରାବୃତ୍ତି ବିନା ଫେରିଛି, ତେଣୁ ଅତିରିକ୍ତ କିଛି ଲଗ୍ ହେବ ନାହିଁ। ଯାହା ଏବେ ବି ଚାହାଁନ୍ତି ସେଗୁଡ଼ିକ ପାଇଁ ପୁନରାବୃତ୍ତି ପୁଣି ଅନ୍ କରନ୍ତୁ।";
 "Waiting for iCloud" = "iCloud ପାଇଁ ଅପେକ୍ଷା";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud ସିଙ୍କ୍ ଶେଷ ହେବା ପରେ ପୁନଃସ୍ଥାପନ କରିପାରିବେ, ଯାହାଦ୍ୱାରା କିଛି ଦୁଇଥର ଯୋଡାଯିବ ନାହିଁ।";
 "Something went wrong" = "କିଛି ଭୁଲ ହେଲା";
@@ -379,6 +384,7 @@
 "OK" = "ଠିକ୍ ଅଛି";
 "Some of your data may be missing" = "ଆପଣଙ୍କ କିଛି ଡାଟା ହଜିଥାଇପାରେ";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ର ବ୍ୟାକଅପ୍: %lld କାରବାର। ବର୍ତ୍ତମାନ ଏହି ଡିଭାଇସରେ: %lld। ଯାହା ହଜିଛି ତାହା ପୁନଃସ୍ଥାପନ କରିବେ କି? ଆପଣଙ୍କ ପାଖରେ ବର୍ତ୍ତମାନ ଥିବା କିଛି ହଟିବ ନାହିଁ କି ବଦଳିବ ନାହିଁ।";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ର ବ୍ୟାକଅପ୍: %lld କାରବାର। ବର୍ତ୍ତମାନ ଏହି ଡିଭାଇସରେ: %lld। ଯାହା ହଜିଛି ତାହା ପୁନଃସ୍ଥାପନ କରିବେ କି? ସେବେଠାରୁ ଆପଣ ବିଲୋପ କରିଥିବା ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ ମଧ୍ୟ ଏଥିରେ ଅଛି। %@ରେ ଥିବା ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ ସେତେବେଳେ ଯେଉଁ ଖାତାରେ ଥିଲା ସେଠାକୁ ଫେରିଯିବ। ଏହା ପ୍ରତ୍ୟେକ ଡିଭାଇସରେ ହେବ ଏବଂ ପୂର୍ବାବସ୍ଥାକୁ ଫେରାଇ ହେବ ନାହିଁ।";
 "Not Now" = "ଏବେ ନୁହେଁ";
 
 /* Multiple currencies */
@@ -1033,6 +1039,7 @@
 "Make an Account a Debt" = "ଖାତାକୁ ଋଣ କରନ୍ତୁ";
 "Make an Account a Goal" = "ଖାତାକୁ ଲକ୍ଷ୍ୟ କରନ୍ତୁ";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "ରଖିଥିବା ଟଙ୍କା ଯେଉଁଠୁ ଆସିଥିଲା ସେଠାକୁ ଫେରେ, ଏବଂ ଏଥିରୁ ଖର୍ଚ୍ଚ %@ କୁ ଯାଏ।";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "ରଖିଥିବା ଟଙ୍କା ଯେଉଁଠୁ ଆସିଥିଲା ସେଠାକୁ ଫେରେ, ଏବଂ ଏଥିରୁ ଖର୍ଚ୍ଚ %@ କୁ ଯାଏ। ଏଥିରେ ପୂର୍ବରୁ ଥିବା %@ ଆଉ ଗଣାଯିବ ନାହିଁ।";
 "Monthly payment" = "ମାସିକ ପେମେଣ୍ଟ";
 "New Debt" = "ନୂଆ ଋଣ";
 "New Goal" = "ନୂଆ ଲକ୍ଷ୍ୟ";
@@ -1164,6 +1171,7 @@
 "%@ saved" = "%@ ସଞ୍ଚୟ ହୋଇଛି";
 "%@ borrowed" = "ଋଣ ରାଶି %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "ସମସ୍ତ ସ୍ଥାନାନ୍ତରର ଉଭୟ ପକ୍ଷର ରେକର୍ଡ ଓ ସମ୍ପୃକ୍ତ ସୁଧ ହଟାଯିବ। ଅନ୍ୟ ଖର୍ଚ୍ଚ %@ ଖାତାକୁ ଯିବ।";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "ସମସ୍ତ ସ୍ଥାନାନ୍ତରର ଉଭୟ ପକ୍ଷର ରେକର୍ଡ ଓ ସମ୍ପୃକ୍ତ ସୁଧ ହଟାଯିବ। ଅନ୍ୟ ଖର୍ଚ୍ଚ %@ ଖାତାକୁ ଯିବ। ଏହା ଉପରେ ପୂର୍ବରୁ ବାକି ଥିବା %@ ଆଉ ଗଣାଯିବ ନାହିଁ।";
 "Goals & Debts" = "ଲକ୍ଷ୍ୟଗୁଡ଼ିକ & ଋଣଗୁଡ଼ିକ";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ଯୋଜନା ଟ୍ୟାବରେ ହିଁ କିଛି ପାଇଁ ସଞ୍ଚୟ କରନ୍ତୁ କିମ୍ବା ଋଣ ପରିଶୋଧ କରନ୍ତୁ। ଟଙ୍କା ଟ୍ରାନ୍ସଫର ମାଧ୍ୟମରେ ଯାଏ, ତେଣୁ ଏହା କେବେ ଖର୍ଚ୍ଚ ଭାବେ ଗଣାଯାଏ ନାହିଁ।";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "ଲକ୍ଷ୍ୟ ପୂରଣ ହେବା ପର୍ଯ୍ୟନ୍ତ ଭରିହୁଏ, ଏବଂ ଋଣ ପରିଶୋଧ ହେବା ପର୍ଯ୍ୟନ୍ତ କମିଯାଏ।";

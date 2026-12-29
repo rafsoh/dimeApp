@@ -365,14 +365,19 @@
 "Back Up Now" = "Αντίγραφο τώρα";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Το τελευταίο αντίγραφο απέτυχε γιατί αυτή η συσκευή δεν έχει χώρο. Ελευθέρωσε χώρο και πάτα Αντίγραφο τώρα.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Το Dime κρατά αντίγραφο των δεδομένων σου σε αυτή τη συσκευή μία φορά την ημέρα και φυλάει τα 14 τελευταία. Η επαναφορά προσθέτει ό,τι λείπει και δεν αφαιρεί ούτε αλλάζει ό,τι έχεις τώρα. Τα αντίγραφα διαγράφονται αν διαγράψεις το Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Το Dime κρατά αντίγραφο των δεδομένων σου σε αυτή τη συσκευή μία φορά την ημέρα και φυλάει τα 14 τελευταία. Η επαναφορά προσθέτει ό,τι λείπει και δεν αναιρείται. Τα αντίγραφα διαγράφονται αν διαγράψεις το Dime.";
 "No backups yet" = "Δεν υπάρχουν αντίγραφα ακόμα";
 "Restore" = "Επαναφορά";
 "Restore this backup?" = "Επαναφορά αυτού του αντιγράφου;";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Ό,τι λείπει από το Dime θα επιστρέψει από το αντίγραφο στις %@. Ό,τι έχεις τώρα δεν θα αφαιρεθεί ούτε θα αλλάξει.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Ό,τι λείπει από το Dime θα επιστρέψει από το αντίγραφο στις %@. Αυτό περιλαμβάνει και τις καταχωρήσεις που διέγραψες από τότε. Οι καταχωρήσεις στο %@ επιστρέφουν στον λογαριασμό όπου ήταν τότε. Αυτό ισχύει σε κάθε συσκευή και δεν αναιρείται.";
 "Nothing was missing" = "Δεν έλειπε τίποτα";
 "Restore complete" = "Η επαναφορά ολοκληρώθηκε";
 "Everything in this backup is already in Dime." = "Ό,τι έχει αυτό το αντίγραφο είναι ήδη στο Dime.";
 "Items added back: %lld." = "Επανήλθαν %lld στοιχεία.";
+"The %@ that was already in it is no longer counted." = "Τα %@ που υπήρχαν ήδη σε αυτόν δεν υπολογίζονται πλέον.";
+"The %@ already owed on it is no longer counted." = "Τα %@ που οφείλονταν ήδη σε αυτόν δεν υπολογίζονται πλέον.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Οι επαναλαμβανόμενες καταχωρήσεις που είχαν ήδη λήξει επέστρεψαν χωρίς επανάληψη, ώστε να μην καταγραφεί τίποτα επιπλέον. Ενεργοποίησε ξανά την επανάληψη σε όσες θέλεις ακόμη.";
 "Waiting for iCloud" = "Αναμονή για το iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Μπορείς να κάνεις επαναφορά μόλις τελειώσει ο συγχρονισμός του iCloud, ώστε να μην προστεθεί τίποτα δύο φορές.";
 "Something went wrong" = "Κάτι πήγε στραβά";
@@ -380,6 +385,7 @@
 "OK" = "OK";
 "Some of your data may be missing" = "Μπορεί να λείπουν κάποια δεδομένα σου";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Αντίγραφο από %@: %lld συναλλαγές. Σε αυτή τη συσκευή τώρα: %lld. Να επαναφέρω ό,τι λείπει; Ό,τι έχεις τώρα δεν θα αφαιρεθεί ούτε θα αλλάξει.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Αντίγραφο από %@: %lld συναλλαγές. Σε αυτή τη συσκευή τώρα: %lld. Να επαναφέρω ό,τι λείπει; Αυτό περιλαμβάνει και τις καταχωρήσεις που διέγραψες από τότε. Οι καταχωρήσεις στο %@ επιστρέφουν στον λογαριασμό όπου ήταν τότε. Αυτό ισχύει σε κάθε συσκευή και δεν αναιρείται.";
 "Not Now" = "Όχι τώρα";
 
 /* Multiple currencies */
@@ -1036,6 +1042,7 @@
 "Make an Account a Debt" = "Λογαριασμός σε χρέος";
 "Make an Account a Goal" = "Λογαριασμός σε στόχο";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Τα χρήματα που βάλατε επιστρέφουν από εκεί που ήρθαν, και οι δαπάνες από αυτόν μεταφέρονται στο %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Τα χρήματα που βάλατε επιστρέφουν από εκεί που ήρθαν, και οι δαπάνες από αυτόν μεταφέρονται στο %@. Τα %@ που υπήρχαν ήδη σε αυτόν δεν υπολογίζονται πλέον.";
 "Monthly payment" = "Μηνιαία πληρωμή";
 "New Debt" = "Νέο χρέος";
 "New Goal" = "Νέος στόχος";
@@ -1167,6 +1174,7 @@
 "%@ saved" = "Αποταμιεύτηκε %@";
 "%@ borrowed" = "Δανεισμός: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Θα διαγραφούν και οι δύο εγγραφές κάθε μεταφοράς και οι σχετικοί τόκοι. Οι άλλες χρεώσεις θα μεταφερθούν στον λογαριασμό %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Θα διαγραφούν και οι δύο εγγραφές κάθε μεταφοράς και οι σχετικοί τόκοι. Οι άλλες χρεώσεις θα μεταφερθούν στον λογαριασμό %@. Τα %@ που οφείλονταν ήδη σε αυτόν δεν υπολογίζονται πλέον.";
 "Goals & Debts" = "Στόχοι & Χρέη";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Αποταμιεύστε για κάτι ή ξεπληρώστε κάτι, κατευθείαν στην καρτέλα Σχέδιο. Τα χρήματα μπαίνουν με μεταφορά, οπότε δεν μετρούν ποτέ ως έξοδα.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ένας στόχος γεμίζει μέχρι να επιτευχθεί και ένα χρέος μειώνεται μέχρι να εξοφληθεί.";

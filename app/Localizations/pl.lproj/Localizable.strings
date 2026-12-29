@@ -364,14 +364,19 @@
 "Back Up Now" = "Zrób kopię";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Ostatnia kopia nie udała się, bo na urządzeniu brakuje miejsca. Zwolnij miejsce, a potem stuknij Zrób kopię.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime raz dziennie tworzy na tym urządzeniu kopię danych i trzyma 14 ostatnich kopii. Przywracanie dodaje to, czego brakuje, i nigdy nie usuwa ani nie zmienia tego, co masz teraz. Kopie znikają, jeśli usuniesz Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime raz dziennie tworzy na tym urządzeniu kopię danych i trzyma 14 ostatnich kopii. Przywracanie dodaje to, czego brakuje, i nie można go cofnąć. Kopie znikają, jeśli usuniesz Dime.";
 "No backups yet" = "Jeszcze nie ma kopii";
 "Restore" = "Przywróć";
 "Restore this backup?" = "Przywrócić tę kopię?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "To, czego brakuje w Dime, wróci z kopii z %@. Nic z tego, co masz teraz, nie zostanie usunięte ani zmienione.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "To, czego brakuje w Dime, wróci z kopii z %@. Obejmuje to także wpisy usunięte od tamtej pory. Wpisy w %@ wrócą na konto, na którym wtedy były. Dotyczy to wszystkich urządzeń i nie można tego cofnąć.";
 "Nothing was missing" = "Niczego nie brakowało";
 "Restore complete" = "Przywracanie gotowe";
 "Everything in this backup is already in Dime." = "Wszystko z tej kopii jest już w Dime.";
 "Items added back: %lld." = "Przywrócono pozycji: %lld.";
+"The %@ that was already in it is no longer counted." = "Kwota %@, która już w nim była, przestaje być liczona.";
+"The %@ already owed on it is no longer counted." = "Kwota %@, która już była na nim do spłaty, przestaje być liczona.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Cykliczne wpisy, których termin już minął, wróciły bez powtarzania, więc nic nie zostanie zapisane dodatkowo. Włącz powtarzanie ponownie dla tych, których nadal chcesz.";
 "Waiting for iCloud" = "Czekam na iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Przywracanie będzie możliwe, gdy iCloud skończy synchronizację, żeby nic nie dodało się dwa razy.";
 "Something went wrong" = "Coś poszło nie tak";
@@ -379,6 +384,7 @@
 "OK" = "OK";
 "Some of your data may be missing" = "Część danych może brakować";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Kopia z %@: transakcji %lld. Na tym urządzeniu teraz: %lld. Przywrócić brakujące? Nic z tego, co masz teraz, nie zostanie usunięte ani zmienione.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Kopia z %@: transakcji %lld. Na tym urządzeniu teraz: %lld. Przywrócić brakujące? Obejmuje to także wpisy usunięte od tamtej pory. Wpisy w %@ wrócą na konto, na którym wtedy były. Dotyczy to wszystkich urządzeń i nie można tego cofnąć.";
 "Not Now" = "Nie teraz";
 
 /* Multiple currencies */
@@ -1035,6 +1041,7 @@
 "Make an Account a Debt" = "Zmień konto w dług";
 "Make an Account a Goal" = "Zmień konto w cel";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Wpłacone pieniądze wracają tam, skąd przyszły, a wydatki z niego przechodzą do %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Wpłacone pieniądze wracają tam, skąd przyszły, a wydatki z niego przechodzą do %@. Kwota %@, która już w nim była, przestaje być liczona.";
 "Monthly payment" = "Rata miesięczna";
 "New Debt" = "Nowy dług";
 "New Goal" = "Nowy cel";
@@ -1166,6 +1173,7 @@
 "%@ saved" = "Zaoszczędzono %@";
 "%@ borrowed" = "Pożyczono %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Oba zapisy każdego przelewu i powiązane odsetki zostaną usunięte. Pozostałe obciążenia trafią na konto %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Oba zapisy każdego przelewu i powiązane odsetki zostaną usunięte. Pozostałe obciążenia trafią na konto %@. Kwota %@, która już była na nim do spłaty, przestaje być liczona.";
 "Goals & Debts" = "Cele & Długi";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Oszczędzaj na coś lub spłacaj dług, bezpośrednio na karcie Plan. Pieniądze trafiają tam przelewem, więc nigdy nie liczą się jako wydatki.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Cel się zapełnia, aż go osiągniesz, a dług maleje, aż go spłacisz.";

@@ -363,14 +363,19 @@
 "Back Up Now" = "Varmuuskopioi nyt";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Viimeisin varmuuskopiointi epäonnistui, koska laitteen tallennustila on täynnä. Vapauta tilaa ja napauta sitten Varmuuskopioi nyt.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime varmuuskopioi tietosi tälle laitteelle kerran päivässä ja säilyttää 14 viimeisintä kopiota. Palautus lisää takaisin sen, mikä puuttuu, eikä koskaan poista tai muuta sitä, mitä sinulla nyt on. Varmuuskopiot poistuvat, jos poistat Dimen.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime varmuuskopioi tietosi tälle laitteelle kerran päivässä ja säilyttää 14 viimeisintä kopiota. Palautus lisää takaisin sen, mikä puuttuu, eikä sitä voi kumota. Varmuuskopiot poistuvat, jos poistat Dimen.";
 "No backups yet" = "Ei vielä varmuuskopioita";
 "Restore" = "Palauta";
 "Restore this backup?" = "Palautetaanko tämä varmuuskopio?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dimestä puuttuva lisätään takaisin varmuuskopiosta, joka on tehty %@. Mitään nykyistä ei poisteta eikä muuteta.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dimestä puuttuva lisätään takaisin varmuuskopiosta, joka on tehty %@. Mukana ovat myös sen jälkeen poistamasi merkinnät. Tilin %@ merkinnät palaavat tilille, jolla ne silloin olivat. Tämä koskee kaikkia laitteita, eikä sitä voi kumota.";
 "Nothing was missing" = "Mitään ei puuttunut";
 "Restore complete" = "Palautus valmis";
 "Everything in this backup is already in Dime." = "Kaikki tästä varmuuskopiosta on jo Dimessä.";
 "Items added back: %lld." = "Takaisin lisätty: %lld kohdetta.";
+"The %@ that was already in it is no longer counted." = "Siinä jo ollutta %@ ei enää lasketa mukaan.";
+"The %@ already owed on it is no longer counted." = "Siihen jo velkana ollutta %@ ei enää lasketa mukaan.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Jo erääntyneet toistuvat merkinnät palasivat ilman toistoa, joten mitään ylimääräistä ei kirjata. Laita toisto takaisin päälle niille, jotka haluat yhä.";
 "Waiting for iCloud" = "Odotetaan iCloudia";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Voit palauttaa, kun iCloud on synkronoinut loppuun, jotta mitään ei lisätä kahteen kertaan.";
 "Something went wrong" = "Jokin meni pieleen";
@@ -378,6 +383,7 @@
 "OK" = "OK";
 "Some of your data may be missing" = "Osa tiedoistasi saattaa puuttua";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Varmuuskopio %@: %lld tapahtumaa. Tällä laitteella nyt: %lld. Palautetaanko puuttuvat? Mitään nykyistä ei poisteta eikä muuteta.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Varmuuskopio %@: %lld tapahtumaa. Tällä laitteella nyt: %lld. Palautetaanko puuttuvat? Mukana ovat myös sen jälkeen poistamasi merkinnät. Tilin %@ merkinnät palaavat tilille, jolla ne silloin olivat. Tämä koskee kaikkia laitteita, eikä sitä voi kumota.";
 "Not Now" = "Ei nyt";
 
 /* Multiple currencies */
@@ -1034,6 +1040,7 @@
 "Make an Account a Debt" = "Tee tilistä velka";
 "Make an Account a Goal" = "Tee tilistä tavoite";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Siihen siirretty raha palaa sinne, mistä se tuli, ja siitä käytetty siirtyy tilille %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Siihen siirretty raha palaa sinne, mistä se tuli, ja siitä käytetty siirtyy tilille %@. Siinä jo ollutta %@ ei enää lasketa mukaan.";
 "Monthly payment" = "Kuukausierä";
 "New Debt" = "Uusi velka";
 "New Goal" = "Uusi tavoite";
@@ -1165,6 +1172,7 @@
 "%@ saved" = "%@ säästetty";
 "%@ borrowed" = "%@ lainattu";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Kaikkien siirtojen molemmat kirjaukset ja niihin liittyvät korot poistetaan. Muut kulut siirretään tilille %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Kaikkien siirtojen molemmat kirjaukset ja niihin liittyvät korot poistetaan. Muut kulut siirretään tilille %@. Siihen jo velkana ollutta %@ ei enää lasketa mukaan.";
 "Goals & Debts" = "Tavoitteet & Velat";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Säästä johonkin tai maksa jotain pois suoraan Suunnitelma-välilehdellä. Rahat siirtyvät siirrolla, joten niitä ei koskaan lasketa kuluiksi.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Tavoite täyttyy, kunnes se saavutetaan, ja velka pienenee, kunnes se on maksettu.";

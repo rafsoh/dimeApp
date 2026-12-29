@@ -365,14 +365,19 @@
 "Back Up Now" = "Säkerhetskopiera nu";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Den senaste säkerhetskopian misslyckades eftersom enheten har slut på lagringsutrymme. Frigör utrymme och tryck sedan på Säkerhetskopiera nu.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime säkerhetskopierar dina data på den här enheten en gång om dagen och behåller de senaste 14 kopiorna. Återställning lägger tillbaka det som saknas och tar aldrig bort eller ändrar det du har nu. Säkerhetskopiorna raderas om du raderar Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime säkerhetskopierar dina data på den här enheten en gång om dagen och behåller de senaste 14 kopiorna. Återställning lägger tillbaka det som saknas och kan inte ångras. Säkerhetskopiorna raderas om du raderar Dime.";
 "No backups yet" = "Inga säkerhetskopior än";
 "Restore" = "Återställ";
 "Restore this backup?" = "Återställa den här säkerhetskopian?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Allt som saknas i Dime läggs tillbaka från säkerhetskopian som gjordes %@. Inget du har nu tas bort eller ändras.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Allt som saknas i Dime läggs tillbaka från säkerhetskopian som gjordes %@. Det gäller även poster du har raderat sedan dess. Poster i %@ flyttas tillbaka till kontot de låg i då. Det sker på alla enheter och kan inte ångras.";
 "Nothing was missing" = "Inget saknades";
 "Restore complete" = "Återställningen är klar";
 "Everything in this backup is already in Dime." = "Allt i den här säkerhetskopian finns redan i Dime.";
 "Items added back: %lld." = "Poster som lagts tillbaka: %lld.";
+"The %@ that was already in it is no longer counted." = "De %@ som redan fanns i det räknas inte längre.";
+"The %@ already owed on it is no longer counted." = "De %@ som redan var skuld på det räknas inte längre.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Återkommande poster som redan hade förfallit kom tillbaka utan upprepning, så att inget extra loggas. Slå på upprepning igen för dem du fortfarande vill ha.";
 "Waiting for iCloud" = "Väntar på iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Du kan återställa när iCloud har synkat klart, så att inget läggs till två gånger.";
 "Something went wrong" = "Något gick fel";
@@ -380,6 +385,7 @@
 "OK" = "OK";
 "Some of your data may be missing" = "En del av dina data kan saknas";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Säkerhetskopia från %@: %lld transaktioner. På den här enheten nu: %lld. Återställa det som saknas? Inget du har nu tas bort eller ändras.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Säkerhetskopia från %@: %lld transaktioner. På den här enheten nu: %lld. Återställa det som saknas? Det gäller även poster du har raderat sedan dess. Poster i %@ flyttas tillbaka till kontot de låg i då. Det sker på alla enheter och kan inte ångras.";
 "Not Now" = "Inte nu";
 
 /* Multiple currencies */
@@ -1036,6 +1042,7 @@
 "Make an Account a Debt" = "Gör ett konto till en skuld";
 "Make an Account a Goal" = "Gör ett konto till ett mål";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Pengar du satt in går tillbaka dit de kom ifrån, och utgifter därifrån flyttas till %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Pengar du satt in går tillbaka dit de kom ifrån, och utgifter därifrån flyttas till %@. De %@ som redan fanns i det räknas inte längre.";
 "Monthly payment" = "Månadsbetalning";
 "New Debt" = "Ny skuld";
 "New Goal" = "Nytt mål";
@@ -1167,6 +1174,7 @@
 "%@ saved" = "%@ sparat";
 "%@ borrowed" = "%@ lånat";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Båda posterna för varje överföring och tillhörande ränta tas bort. Övriga utgifter flyttas till %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Båda posterna för varje överföring och tillhörande ränta tas bort. Övriga utgifter flyttas till %@. De %@ som redan var skuld på det räknas inte längre.";
 "Goals & Debts" = "Mål & Skulder";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spara till något eller betala av något, direkt på fliken Plan. Pengar förs in med en överföring, så de räknas aldrig som utgifter.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Ett mål fylls på tills det är nått, och en skuld minskar tills den är betald.";

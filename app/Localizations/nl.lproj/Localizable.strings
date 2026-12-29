@@ -363,14 +363,19 @@
 "Backups" = "Reservekopieën";
 "Back Up Now" = "Maak nu reservekopie";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime maakt één keer per dag een reservekopie van je gegevens op dit apparaat en bewaart de laatste 14. Bij herstellen wordt alleen toegevoegd wat ontbreekt; wat je nu hebt wordt nooit verwijderd of gewijzigd. De reservekopieën worden verwijderd als je Dime verwijdert.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime maakt één keer per dag een reservekopie van je gegevens op dit apparaat en bewaart de laatste 14. Herstellen voegt toe wat ontbreekt en kan niet ongedaan worden gemaakt. De reservekopieën worden verwijderd als je Dime verwijdert.";
 "No backups yet" = "Nog geen reservekopieën";
 "Restore" = "Herstel";
 "Restore this backup?" = "Deze reservekopie herstellen?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Wat in Dime ontbreekt, wordt teruggezet uit de reservekopie van %@. Niets van wat je nu hebt wordt verwijderd of gewijzigd.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Wat in Dime ontbreekt, wordt teruggezet uit de reservekopie van %@. Ook items die je sindsdien hebt verwijderd. Items in %@ gaan terug naar de rekening waarin ze toen stonden. Dit gebeurt op elk apparaat en kan niet ongedaan worden gemaakt.";
 "Nothing was missing" = "Er ontbrak niets";
 "Restore complete" = "Herstel voltooid";
 "Everything in this backup is already in Dime." = "Alles uit deze reservekopie staat al in Dime.";
 "Items added back: %lld." = "Teruggezette items: %lld.";
+"The %@ that was already in it is no longer counted." = "De %@ die er al in zat, telt niet meer mee.";
+"The %@ already owed on it is no longer counted." = "De %@ die er al op openstond, telt niet meer mee.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Terugkerende items die al verschuldigd waren, komen terug zonder herhaling, zodat er niets extra wordt vastgelegd. Zet herhalen weer aan voor de items die je nog wilt.";
 "Waiting for iCloud" = "Wachten op iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Je kunt herstellen zodra iCloud klaar is met synchroniseren, zodat niets dubbel wordt toegevoegd.";
 "Something went wrong" = "Er ging iets mis";
@@ -378,6 +383,7 @@
 "OK" = "OK";
 "Some of your data may be missing" = "Mogelijk ontbreken er gegevens";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Reservekopie van %@: %lld transacties. Nu op dit apparaat: %lld. Herstellen wat ontbreekt? Niets van wat je nu hebt wordt verwijderd of gewijzigd.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Reservekopie van %@: %lld transacties. Nu op dit apparaat: %lld. Herstellen wat ontbreekt? Ook items die je sindsdien hebt verwijderd. Items in %@ gaan terug naar de rekening waarin ze toen stonden. Dit gebeurt op elk apparaat en kan niet ongedaan worden gemaakt.";
 "Not Now" = "Niet nu";
 
 /* Multiple currencies */
@@ -1033,6 +1039,7 @@
 "Make an Account a Debt" = "Maak van een rekening een schuld";
 "Make an Account a Goal" = "Maak van een rekening een doel";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Geld dat je erin stopte gaat terug naar waar het vandaan kwam, en uitgaven eruit gaan naar %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Geld dat je erin stopte gaat terug naar waar het vandaan kwam, en uitgaven eruit gaan naar %@. De %@ die er al in zat, telt niet meer mee.";
 "Monthly payment" = "Maandelijkse betaling";
 "New Debt" = "Nieuwe schuld";
 "New Goal" = "Nieuw doel";
@@ -1164,6 +1171,7 @@
 "%@ saved" = "%@ gespaard";
 "%@ borrowed" = "%@ geleend";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Beide boekingen van alle overboekingen en de bijbehorende rente worden verwijderd. De overige kosten gaan naar %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Beide boekingen van alle overboekingen en de bijbehorende rente worden verwijderd. De overige kosten gaan naar %@. De %@ die er al op openstond, telt niet meer mee.";
 "Goals & Debts" = "Doelen & Schulden";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Spaar voor iets of los iets af, gewoon op het tabblad Plan. Geld gaat erin via een overboeking, dus het telt nooit als uitgave.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Een doel loopt vol tot het bereikt is, en een schuld daalt tot hij is afbetaald.";

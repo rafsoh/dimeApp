@@ -364,14 +364,19 @@
 "Backups" = "बॅकअप";
 "Back Up Now" = "आता बॅकअप घ्या";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime या डिव्हाइसवर दिवसातून एकदा तुमच्या डेटाचा बॅकअप घेते आणि शेवटचे 14 बॅकअप ठेवते. रिस्टोअर केल्यावर जे गहाळ आहे ते परत जोडले जाते, आणि तुमचा सध्याचा डेटा कधीही हटवला किंवा बदलला जात नाही. Dime हटवल्यास बॅकअपही हटवले जातात.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime या डिव्हाइसवर दिवसातून एकदा तुमच्या डेटाचा बॅकअप घेते आणि शेवटचे 14 बॅकअप ठेवते. रिस्टोअर केल्यावर जे गहाळ आहे ते परत जोडले जाते, आणि ते पूर्ववत करता येत नाही. Dime हटवल्यास बॅकअपही हटवले जातात.";
 "No backups yet" = "अजून कोणताही बॅकअप नाही";
 "Restore" = "रिस्टोअर करा";
 "Restore this backup?" = "हा बॅकअप रिस्टोअर करायचा?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime मधून जे गहाळ आहे ते %@ घेतलेल्या बॅकअपमधून परत जोडले जाईल. तुमचे सध्याचे काहीही हटवले किंवा बदलले जाणार नाही.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime मधून जे गहाळ आहे ते %@ घेतलेल्या बॅकअपमधून परत जोडले जाईल. त्यात तेव्हापासून तुम्ही हटवलेल्या नोंदीही आहेत. %@ मधील नोंदी तेव्हा ज्या खात्यात होत्या तिथे परत जातील. हे प्रत्येक डिव्हाइसवर होईल आणि पूर्ववत करता येणार नाही.";
 "Nothing was missing" = "काहीही गहाळ नव्हते";
 "Restore complete" = "रिस्टोअर पूर्ण झाले";
 "Everything in this backup is already in Dime." = "या बॅकअपमधील सर्व काही आधीच Dime मध्ये आहे.";
 "Items added back: %lld." = "परत जोडलेल्या गोष्टी: %lld.";
+"The %@ that was already in it is no longer counted." = "त्यात आधीपासून असलेले %@ आता मोजले जाणार नाहीत.";
+"The %@ already owed on it is no longer counted." = "त्यावर आधीपासून थकलेले %@ आता मोजले जाणार नाहीत.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "ज्यांची वेळ आधीच झाली होती अशा पुनरावृत्ती नोंदी पुनरावृत्तीशिवाय परत आल्या आहेत, त्यामुळे जास्तीचे काहीही नोंदवले जाणार नाही. ज्या अजूनही हव्या आहेत त्यांच्यासाठी पुनरावृत्ती पुन्हा सुरू करा.";
 "Waiting for iCloud" = "iCloud ची प्रतीक्षा";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud चे सिंक पूर्ण झाल्यावर तुम्ही रिस्टोअर करू शकता, म्हणजे काहीही दोनदा जोडले जाणार नाही.";
 "Something went wrong" = "काहीतरी चुकले";
@@ -379,6 +384,7 @@
 "OK" = "ठीक आहे";
 "Some of your data may be missing" = "तुमचा काही डेटा गहाळ असू शकतो";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ चा बॅकअप: %lld व्यवहार. सध्या या डिव्हाइसवर: %lld. जे गहाळ आहे ते रिस्टोअर करायचे? तुमचे सध्याचे काहीही हटवले किंवा बदलले जाणार नाही.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ चा बॅकअप: %lld व्यवहार. सध्या या डिव्हाइसवर: %lld. जे गहाळ आहे ते रिस्टोअर करायचे? त्यात तेव्हापासून तुम्ही हटवलेल्या नोंदीही आहेत. %@ मधील नोंदी तेव्हा ज्या खात्यात होत्या तिथे परत जातील. हे प्रत्येक डिव्हाइसवर होईल आणि पूर्ववत करता येणार नाही.";
 "Not Now" = "आता नको";
 
 /* Multiple currencies */
@@ -1035,6 +1041,7 @@
 "Make an Account a Debt" = "खाते कर्ज बनवा";
 "Make an Account a Goal" = "खाते उद्दिष्ट बनवा";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "टाकलेले पैसे जिथून आले तिथे परत जातात, आणि त्यातील खर्च %@ मध्ये जातो.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "टाकलेले पैसे जिथून आले तिथे परत जातात, आणि त्यातील खर्च %@ मध्ये जातो. त्यात आधीपासून असलेले %@ आता मोजले जाणार नाहीत.";
 "Monthly payment" = "मासिक भरणा";
 "New Debt" = "नवीन कर्ज";
 "New Goal" = "नवीन उद्दिष्ट";
@@ -1166,6 +1173,7 @@
 "%@ saved" = "%@ वाचवले";
 "%@ borrowed" = "कर्ज घेतले %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "सर्व हस्तांतरणांच्या दोन्ही बाजूंच्या नोंदी आणि संबंधित व्याज हटवले जाईल. इतर खर्च %@ खात्यात जातील.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "सर्व हस्तांतरणांच्या दोन्ही बाजूंच्या नोंदी आणि संबंधित व्याज हटवले जाईल. इतर खर्च %@ खात्यात जातील. त्यावर आधीपासून थकलेले %@ आता मोजले जाणार नाहीत.";
 "Goals & Debts" = "उद्दिष्टे & कर्जे";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "नियोजन टॅबवरच एखाद्या गोष्टीसाठी बचत करा किंवा कर्ज फेडा. पैसे ट्रान्सफरने जातात, त्यामुळे ते कधीच खर्चात मोजले जात नाहीत.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "उद्दिष्ट पूर्ण होईपर्यंत भरत जाते, आणि कर्ज फिटेपर्यंत कमी होत जाते.";

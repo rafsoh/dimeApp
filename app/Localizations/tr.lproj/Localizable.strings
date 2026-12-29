@@ -363,14 +363,19 @@
 "Backups" = "Yedekler";
 "Back Up Now" = "Şimdi yedekle";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime verilerini bu aygıtta günde bir kez yedekler ve son 14 yedeği saklar. Geri yükleme yalnızca eksik olanları geri ekler; şu anki verilerini asla silmez veya değiştirmez. Dime’ı silersen yedekler de silinir.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime verilerini bu aygıtta günde bir kez yedekler ve son 14 yedeği saklar. Geri yükleme eksik olanları geri ekler ve geri alınamaz. Dime’ı silersen yedekler de silinir.";
 "No backups yet" = "Henüz yedek yok";
 "Restore" = "Geri yükle";
 "Restore this backup?" = "Bu yedek geri yüklensin mi?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime’da eksik olan her şey %@ tarihli yedekten geri eklenecek. Şu anki verilerinden hiçbiri silinmeyecek veya değiştirilmeyecek.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime’da eksik olan her şey %@ tarihli yedekten geri eklenecek. Buna o zamandan beri sildiğin kayıtlar da dahil. %@ içindeki kayıtlar o zaman bulundukları hesaba geri döner. Bu tüm cihazlarda olur ve geri alınamaz.";
 "Nothing was missing" = "Eksik bir şey yoktu";
 "Restore complete" = "Geri yükleme tamamlandı";
 "Everything in this backup is already in Dime." = "Bu yedekteki her şey zaten Dime’da var.";
 "Items added back: %lld." = "Geri eklenen öğe: %lld.";
+"The %@ that was already in it is no longer counted." = "İçinde zaten olan %@ artık hesaba katılmaz.";
+"The %@ already owed on it is no longer counted." = "Üzerinde zaten borç olan %@ artık hesaba katılmaz.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Vadesi gelmiş tekrarlanan kayıtlar tekrarlanmadan geri geldi, böylece fazladan bir şey kaydedilmez. Hâlâ istediklerin için tekrarı yeniden aç.";
 "Waiting for iCloud" = "iCloud bekleniyor";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Hiçbir şeyin iki kez eklenmemesi için iCloud eşzamanlamayı bitirdiğinde geri yükleyebilirsin.";
 "Something went wrong" = "Bir sorun oluştu";
@@ -378,6 +383,7 @@
 "OK" = "Tamam";
 "Some of your data may be missing" = "Verilerinin bir kısmı eksik olabilir";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ tarihli yedek: %lld işlem. Şu anda bu aygıtta: %lld. Eksikler geri yüklensin mi? Şu anki verilerinden hiçbiri silinmeyecek veya değiştirilmeyecek.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ tarihli yedek: %lld işlem. Şu anda bu aygıtta: %lld. Eksikler geri yüklensin mi? Buna o zamandan beri sildiğin kayıtlar da dahil. %@ içindeki kayıtlar o zaman bulundukları hesaba geri döner. Bu tüm cihazlarda olur ve geri alınamaz.";
 "Not Now" = "Şimdi değil";
 
 /* Multiple currencies */
@@ -1034,6 +1040,7 @@
 "Make an Account a Debt" = "Bir Hesabı Borç Yap";
 "Make an Account a Goal" = "Bir Hesabı Hedef Yap";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Koyduğun para geldiği yere döner, ondan yapılan harcamalar %@ hesabına taşınır.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Koyduğun para geldiği yere döner, ondan yapılan harcamalar %@ hesabına taşınır. İçinde zaten olan %@ artık hesaba katılmaz.";
 "Monthly payment" = "Aylık ödeme";
 "New Debt" = "Yeni Borç";
 "New Goal" = "Yeni Hedef";
@@ -1165,6 +1172,7 @@
 "%@ saved" = "Biriktirilen: %@";
 "%@ borrowed" = "Borç alınan: %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Tüm transferlerin her iki kaydı ve ilgili faizler silinir. Diğer harcamalar %@ hesabına taşınır.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Tüm transferlerin her iki kaydı ve ilgili faizler silinir. Diğer harcamalar %@ hesabına taşınır. Üzerinde zaten borç olan %@ artık hesaba katılmaz.";
 "Goals & Debts" = "Hedefler & Borçlar";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Bir şey için birikim yapın ya da bir borcu kapatın, doğrudan Plan sekmesinde. Para bir transferle girer, bu yüzden asla harcama sayılmaz.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Bir hedef ulaşılana kadar dolar, bir borç da ödenene kadar azalır.";
