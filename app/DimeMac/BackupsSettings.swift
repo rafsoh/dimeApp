@@ -193,6 +193,11 @@ final class MacBackups {
             }
             .store(in: &cancellables)
 
+        // Someone who left to free up space comes back to it being saved.
+        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .sink { _ in DataController.shared.retryFailedSave() }
+            .store(in: &cancellables)
+
         NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
             .sink { [weak self] _ in
                 guard self?.isStoreOpen == true else { return }
