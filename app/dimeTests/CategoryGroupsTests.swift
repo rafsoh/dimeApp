@@ -255,6 +255,65 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertFalse(ids.contains(c.coffee.id!))
     }
 
+    /// A second context on the same store, standing in for changes that iCloud imports from another device.
+    private func otherDevice() -> NSManagedObjectContext {
+        let other = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        other.persistentStoreCoordinator = context.persistentStoreCoordinator
+        other.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        return other
+    }
+
+    func testTwoDevicesEditingOneGroupKeepEveryCategoryAndTransaction() throws {
+        let c = standardCategories()
+        for category in [c.food, c.coffee, c.groceries, c.shopping] { transaction(category, 5) }
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        try context.save()
+        context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+
+        let other = otherDevice()
+        let theirs = try XCTUnwrap(other.existingObject(with: group.objectID) as? CategoryGroup)
+        let theirShopping = try XCTUnwrap(other.existingObject(with: c.shopping.objectID) as? dime.Category)
+        _ = try CategoryGroupEditor(context: other).add([theirShopping], to: theirs)
+        _ = try editor.add([c.groceries], to: group)
+        try other.save()
+        try context.save()
+        context.refreshAllObjects()
+
+        // One device's list wins. The other's addition is back outside the group: nothing is lost or shown twice.
+        XCTAssertEqual(Set(resolved().members(of: group)), [c.food, c.coffee, c.groceries])
+        XCTAssertEqual(resolved().flattenedCategories.count, 5)
+        XCTAssertEqual(Set(resolved().flattenedCategories).count, 5)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<Transaction>(entityName: "Transaction")), 4)
+    }
+
+    func testAGroupUngroupedOnAnotherDeviceLeavesItsCategories() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        _ = editor.makeBudget(for: group, amount: 100, type: 3, startDate: start, accountScope: nil)
+        try context.save()
+
+        let other = otherDevice()
+        CategoryGroupEditor(context: other).ungroup(try XCTUnwrap(other.existingObject(with: group.objectID) as? CategoryGroup))
+        try other.save()
+        context.reset()
+
+        XCTAssertFalse(resolved().hasGroups)
+        XCTAssertEqual(resolved().flattenedCategories.count, 5)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<GroupBudget>(entityName: "GroupBudget")), 0)
+    }
+
+    /// A budget can arrive without its group, or outlive it. It shows nowhere, and so counts nothing.
+    func testABudgetWithoutItsGroupIsNotShown() throws {
+        _ = standardCategories()
+        let budget = GroupBudget(context: context)
+        budget.id = UUID(); budget.amount = 100; budget.type = 3; budget.startDate = start
+        try context.save()
+
+        XCTAssertTrue(DataController.shared.visibleGroupBudgets(in: context).isEmpty)
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertFalse(budget.isDeleted)
+    }
+
     func testReadingNeverWrites() throws {
         let c = standardCategories()
         _ = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])

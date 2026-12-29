@@ -156,7 +156,8 @@ The new record types sync as `CD_CategoryGroup` and `CD_GroupBudget`. A Producti
 record types and fields can't be deleted, renamed or retyped afterwards. So, before any TestFlight build with
 `MainModel 10`:
 
-1. The model is reviewed, and run in Development with real sync between two devices or simulators.
+1. The model is reviewed. Rafael chose on 29 December 2026 to skip a two-device sync test, so sync conflicts are
+   covered only by the tests that imitate them, and real sync is first seen in TestFlight.
 2. A Debug build runs with `-initializeCloudKitSchema` (sync on, signed in) until "Initialized the CloudKit schema".
 3. In the CloudKit Console, Development shows exactly the record types and fields listed in this document, nothing
    else; then Deploy Schema Changes to Production.
