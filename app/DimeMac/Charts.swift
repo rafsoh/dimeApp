@@ -2,18 +2,103 @@
 //  Charts.swift
 //  DimeMac
 //
-//  The two chart shapes, as in the approved design: wide rounded columns on light tracks, and rounded in/out
-//  pairs. The current period is black (white in dark mode); earlier ones are grey.
+//  The app has two bars and no others: a column for amounts over time, and a 12 pt meter for a share of a whole.
+//  Both have 4 pt corners and stand on a track. Black (white in dark mode) is all spending; a category's colour is
+//  that category; grey is earlier.
 //
 
 import SwiftUI
+
+/// One column, standing on its track. The parent decides the width.
+struct ColumnBar: View {
+    /// Of the full height, 0 to 1.
+    let share: Double
+    let height: CGFloat
+    var colour: Color = DM.ink
+    var isFuture = false
+    @Environment(\.dmOnCard) private var onCard
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous)
+        ZStack(alignment: .bottom) {
+            shape.fill(isFuture ? DM.trackFuture : (onCard ? DM.trackOnCard : DM.track))
+            if share > 0 {
+                // Never so short that the corners swallow it.
+                shape.fill(colour).frame(height: max(height * CGFloat(min(share, 1)), DM.barRadius * 2))
+            }
+        }
+        .frame(height: height)
+    }
+}
+
+/// A share of a whole: a budget, a goal, a category's part of spending. Its row says the same in words, so
+/// VoiceOver skips it.
+struct Meter: View {
+    struct Segment {
+        let share: Double
+        let colour: Color
+    }
+
+    let segments: [Segment]
+    /// Where even spending would be by today, 0 to 1. Drawn as a line, taller than the bar so it can't pass for
+    /// part of it; whoever shows one also says what it means, in a label or on hover.
+    var pace: Double?
+    @Environment(\.dmOnCard) private var onCard
+
+    static let height: CGFloat = 12
+    static let paceHeight: CGFloat = 20
+
+    init(share: Double, colour: Color = DM.ink, pace: Double? = nil) {
+        self.init(segments: [Segment(share: share, colour: colour)], pace: pace)
+    }
+
+    init(segments: [Segment], pace: Double? = nil) {
+        self.segments = segments.filter { $0.share > 0 }
+        self.pace = pace
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            // Over the whole, the parts share the full width in proportion.
+            let total = max(segments.reduce(0) { $0 + $1.share }, 1)
+            ZStack(alignment: .leading) {
+                HStack(spacing: 0) {
+                    ForEach(segments.indices, id: \.self) { index in
+                        let width = proxy.size.width * CGFloat(segments[index].share / total)
+                        let gap: CGFloat = index < segments.count - 1 ? min(2, width / 2) : 0
+                        Rectangle().fill(segments[index].colour)
+                            .frame(width: max(width - gap, 1))
+                            .padding(.trailing, gap)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(width: proxy.size.width, height: Meter.height, alignment: .leading)
+                .background(onCard ? DM.trackOnCard : DM.track)
+                .clipShape(RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous))
+                if let pace {
+                    let x = (proxy.size.width - 2) * CGFloat(min(max(pace, 0), 1))
+                    RoundedRectangle(cornerRadius: 1).fill(DM.ink)
+                        .frame(width: 2, height: Meter.paceHeight)
+                        .padding(.horizontal, 2)
+                        .background(onCard ? DM.card : DM.background)
+                        // Padding rather than an offset, so it mirrors in right-to-left languages.
+                        .padding(.leading, max(x - 2, 0))
+                        .fixedSize()
+                }
+            }
+            .frame(width: proxy.size.width, height: Meter.height, alignment: .leading)
+        }
+        .frame(height: Meter.height)
+        .accessibilityHidden(true)
+    }
+}
 
 struct ColumnChart: View {
     let buckets: [Bucket]
     let current: Int?
     var height: CGFloat = 210
     var spacing: CGFloat = 12
-    var radius: CGFloat = 10
+    var radius: CGFloat = DM.barRadius
     var average: Double?
     var averageLabel = ""
     var format: (Double) -> String = { String(format: "%.2f", $0) }
@@ -67,8 +152,7 @@ struct ColumnChart: View {
                     .fixedSize()
                     .padding(.horizontal, 8)
                     .frame(height: 22)
-                    .background(DM.control, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
+                    .dmCard(floats: true)
                     .offset(y: -barHeight - 8)
                     .zIndex(2)
             }
@@ -137,9 +221,9 @@ struct PairChart: View {
     }
 
     private func bar(_ value: Double, colour: Color) -> some View {
-        Capsule()
+        RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous)
             .fill(value > 0 ? colour : DM.track)
-            .frame(width: barWidth, height: value > 0 ? max(CGFloat(value / maximum) * height, barWidth) : barWidth)
+            .frame(width: barWidth, height: value > 0 ? max(CGFloat(value / maximum) * height, DM.barRadius * 2) : DM.barRadius * 2)
     }
 }
 

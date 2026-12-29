@@ -245,7 +245,7 @@ struct InsightsPage: View {
                             .font(.system(size: 12)).monospacedDigit()
                             .foregroundStyle(over ? DM.over : DM.secondary)
                     }
-                    ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
+                    Meter(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                 }
                 .padding(.bottom, 12)
             }

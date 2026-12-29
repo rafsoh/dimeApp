@@ -119,7 +119,7 @@ struct PlanPage: View {
                         Text("\(MoneyText.string(total, currencyCode: model.mainCurrency, showCents: false)) budget")
                     }
                     .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
-                    ProgressBar(share: total > 0 ? spent / total : 0, colour: left < 0 ? DM.over : DM.ink, height: 8)
+                    Meter(share: total > 0 ? spent / total : 0, colour: left < 0 ? DM.over : DM.ink)
                 }
                 .padding(.bottom, 6)
             }
@@ -156,7 +156,7 @@ struct PlanPage: View {
                     }
                     .frame(width: 220, alignment: .leading)
                     Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
-                    ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
+                    Meter(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                         .frame(maxWidth: 240)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 4) {
@@ -277,7 +277,7 @@ struct GoalCard: View {
             if account.isDebt {
                 let status = account.debtStatus(using: converter)
                 amountLine(status.borrowed - status.owed, of: status.borrowed, currency: currency)
-                ProgressBar(share: status.paidShare)
+                Meter(share: status.paidShare)
                 Text(status.isPaidOff ? "Paid off" : "\(MoneyText.string(status.owed, currencyCode: currency, showCents: false)) left"
                      + (status.payment > 0 ? " · \(MoneyText.string(status.payment, currencyCode: currency, showCents: false)) a month" : ""))
                     .font(.system(size: 12)).foregroundStyle(DM.secondary).lineLimit(1).padding(.top, 10)
@@ -285,7 +285,7 @@ struct GoalCard: View {
                 let progress = account.goalProgress(using: converter)
                 amountLine(progress.repeatsMonthly ? progress.savedThisMonth : progress.saved, of: progress.target, currency: currency,
                            suffix: progress.repeatsMonthly ? "this month" : "")
-                ProgressBar(share: progress.share)
+                Meter(share: progress.share)
                 Text(progress.isReached ? "Reached" : (progress.hasTarget ? "\(MoneyText.string(progress.remaining, currencyCode: currency, showCents: false)) to go" : "No target"))
                     .font(.system(size: 12)).foregroundStyle(DM.secondary).padding(.top, 10)
             }

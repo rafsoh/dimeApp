@@ -82,6 +82,7 @@ struct DimeMacApp: App {
                 .environmentObject(model)
                 .frame(minWidth: 700, minHeight: 540)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
                 .focusEffectDisabled()
                 .onAppear { applyAppearance(); model.openMainWindows += 1 }
                 .onDisappear { model.openMainWindows -= 1 }
@@ -116,6 +117,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -127,6 +129,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
                 .focusEffectDisabled()
                 .onAppear { applyAppearance() }
         } label: {
