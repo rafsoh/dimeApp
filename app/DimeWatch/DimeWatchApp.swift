@@ -173,6 +173,17 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                   currency: currency, income: income, transfer: transfer,
                   date: now.addingTimeInterval(-hoursAgo * hour), fractionDigits: digits)
         }
+        let eating = UUID()
+        // Grouped categories come after the others, as the phone sends them.
+        let categories: [WatchSummary.Category] = screen == "groups" ? [
+            .init(id: UUID(), name: "Transport", emoji: "🚆"), .init(id: UUID(), name: "Bills", emoji: "💡"),
+            .init(id: food, name: "Food", emoji: "🍔", group: "Eating & drinking", groupID: eating),
+            .init(id: UUID(), name: "Groceries", emoji: "🛒", group: "Eating & drinking", groupID: eating),
+            .init(id: UUID(), name: "Coffee", emoji: "☕️", group: "Eating & drinking", groupID: eating)
+        ] : [
+            .init(id: food, name: "Food", emoji: "🍔"), .init(id: UUID(), name: "Transport", emoji: "🚆"),
+            .init(id: UUID(), name: "Groceries", emoji: "🛒")
+        ]
         model.summary = WatchSummary(
             currency: currency, digits: digits,
             recent: screen == "empty" ? [] : [
@@ -181,8 +192,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 item("Groceries", "🛒", 46.15, hoursAgo: 28), item("Salary", "💼", 2400, hoursAgo: 50, income: true),
                 item("Dinner", "🍔", 31, hoursAgo: 55)
             ],
-            categories: [.init(id: food, name: "Food", emoji: "🍔"), .init(id: UUID(), name: "Transport", emoji: "🚆"),
-                         .init(id: UUID(), name: "Groceries", emoji: "🛒")],
+            categories: categories,
             incomeCategories: [.init(id: salary, name: "Salary", emoji: "💼")],
             accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold"),
                        .init(id: "card", name: "Credit Card", symbol: "creditcard"),
@@ -202,14 +212,14 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                               spent: WatchPreviewMoney.amount(over ? 1310 : 640, currency: currency), until: later),
                 hidesAmounts: true, made: now)
         }
-        if ["amount", "review", "kinds", "income", "transfer", "categories", "accounts", "saved"].contains(screen) {
+        if ["amount", "review", "kinds", "income", "transfer", "categories", "groups", "accounts", "saved"].contains(screen) {
             model.startEntry()
             for key in WatchPreviewMoney.keypad(4.5, currency: currency) { model.amount.enter(String(key), digits: digits) }
             if screen != "amount" { model.path.append(.review) }
             if screen == "income" { model.choose(.income) }
             if screen == "transfer" { model.choose(.transfer) }
             if screen == "kinds" { model.path.append(.kinds) }
-            if screen == "categories" { model.path.append(.categories) }
+            if screen == "categories" || screen == "groups" { model.path.append(.categories) }
             if screen == "accounts" { model.path.append(.accounts(destination: false)) }
             if screen == "saved" { model.save() }
         }
