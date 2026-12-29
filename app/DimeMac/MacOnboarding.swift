@@ -335,7 +335,7 @@ struct FirstLogTipCard: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Nice start").font(.system(size: 13, weight: .semibold))
-                    Text("Double-click a transaction to edit it, or press Delete to remove it. Dime is in your menu bar too, so you can log an expense without opening this window.")
+                    Text("Double-click a transaction or press Return to edit it, and press Delete to remove it. Dime is in your menu bar too, so you can log an expense without opening this window.")
                         .font(.system(size: 12.5)).foregroundStyle(DM.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -538,6 +538,8 @@ private struct AccountsStep: View {
     @State private var currency = dimeDefaults?.string(forKey: "currency") ?? Locale.current.currency?.identifier ?? "USD"
     @State private var mainBalance = ""
     @State private var added: [MacOnboardingAccount] = []
+    /// The account name being typed, so New Account goes straight to the new row's name.
+    @FocusState private var focusedName: UUID?
     @State private var suggestions = [
         MacOnboardingAccount(name: String(localized: "Cash"), symbol: "banknote"),
         MacOnboardingAccount(name: String(localized: "Debit Card"), symbol: "creditcard"),
@@ -575,7 +577,8 @@ private struct AccountsStep: View {
                                        balance: $mainBalance, onRemove: nil)
                             ForEach($added) { $entry in
                                 Divider().overlay(DM.line)
-                                accountRow(symbol: entry.symbol, name: $entry.name, editable: true, balance: $entry.balance) {
+                                accountRow(symbol: entry.symbol, name: $entry.name, editable: true, balance: $entry.balance,
+                                           id: entry.id) {
                                     remove(entry)
                                 }
                             }
@@ -617,7 +620,9 @@ private struct AccountsStep: View {
         } leading: {
             Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
             LinkButton(title: "New Account", icon: "plus") {
-                added.append(MacOnboardingAccount(name: "", symbol: "wallet.bifold"))
+                let account = MacOnboardingAccount(name: "", symbol: "wallet.bifold")
+                added.append(account)
+                DispatchQueue.main.async { focusedName = account.id }
             }
         } trailing: {
             Button("Continue") {
@@ -654,11 +659,12 @@ private struct AccountsStep: View {
     }
 
     private func accountRow(symbol: String, name: Binding<String>, editable: Bool, balance: Binding<String>,
-                            onRemove: (() -> Void)?) -> some View {
+                            id: UUID? = nil, onRemove: (() -> Void)?) -> some View {
         HStack(spacing: 12) {
             SymbolTile(symbol: symbol, size: 28)
             if editable {
                 TextField("Account name", text: name).textFieldStyle(.plain).font(.system(size: 13))
+                    .focused($focusedName, equals: id)
             } else {
                 Text(name.wrappedValue).font(.system(size: 13))
             }
@@ -670,6 +676,7 @@ private struct AccountsStep: View {
                 Button(action: onRemove) { DimeIcon("xmark", size: 12).foregroundStyle(DM.secondary).frame(width: 20, height: 20) }
                     .buttonStyle(.plain)
                     .help("Remove")
+                    .accessibilityLabel(name.wrappedValue.isEmpty ? "Remove account" : "Remove \(name.wrappedValue)")
             }
         }
         .frame(height: 44)

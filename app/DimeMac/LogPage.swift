@@ -13,6 +13,7 @@ struct LogPage: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.undoManager) private var undoManager
     @FocusState private var searchFocused: Bool
+    @FocusState private var listFocused: Bool
 
     var body: some View {
         let _ = model.revision
@@ -36,6 +37,15 @@ struct LogPage: View {
                     model.showsInspector.toggle()
                 }
                 SearchField(text: $model.search, focus: $searchFocused)
+                    // Return goes to the results, with the first one selected; Esc clears the search and goes back.
+                    .onSubmit {
+                        if let first = shown.first { model.select(first.objectID) }
+                        listFocused = true
+                    }
+                    .onExitCommand {
+                        model.search = ""
+                        listFocused = true
+                    }
                 NewTransactionButton()
             }
             .overlay(alignment: .leading) { ShowSidebarButton() }
@@ -66,18 +76,30 @@ struct LogPage: View {
                         FirstLogTipCard(hasLogs: shown.contains { !$0.isBalanceAdjustment })
                             .padding(.horizontal, 20)
                             .padding(.bottom, 8)
-                        LogTable(days: group(shown))
+                        LogTable(days: group(shown), focused: $listFocused)
                     }
                 }
                 if model.showsInspector {
                     Rectangle().fill(DM.line).frame(width: 1)
-                    TransactionDetails(transaction: model.transaction(with: model.selection))
-                        .frame(width: DM.inspectorWidth)
+                    Group {
+                        if model.selection.count > 1 {
+                            SelectionSummary(transactions: model.selectedTransactions)
+                        } else {
+                            TransactionDetails(transaction: model.selectedID.flatMap { model.transaction(with: $0) })
+                        }
+                    }
+                    .frame(width: DM.inspectorWidth)
                 }
             }
         }
-        .onDeleteCommand {
-            if let transaction = model.transaction(with: model.selection) { model.delete(transaction, undoManager: undoManager) }
+        // Rows that left the period, or were filtered or searched away, aren't acted on unseen.
+        .onChange(of: shown.map(\.objectID)) { _, visible in
+            var selection = model.logSelection
+            if selection.keep(only: visible) { model.logSelection = selection }
+        }
+        .onAppear {
+            // Arrow keys work as soon as the Log shows, without clicking a row first.
+            DispatchQueue.main.async { if !searchFocused { listFocused = true } }
         }
     }
 
@@ -127,6 +149,24 @@ struct LogDay: Identifiable {
     var id: Date { day }
 }
 
+/// One line of the Log's list: a day's heading or a transaction.
+private enum LogItem: Identifiable {
+    case day(LogDay)
+    case row(Transaction)
+
+    enum ID: Hashable {
+        case day(Date)
+        case row(NSManagedObjectID)
+    }
+
+    var id: ID {
+        switch self {
+        case .day(let day): return .day(day.day)
+        case .row(let transaction): return .row(transaction.objectID)
+        }
+    }
+}
+
 /// Column widths for the Log table. Name always keeps the most room: below
 /// 680 pt the Time column goes, and below 620 pt Account goes too, the way
 /// Finder drops columns rather than squeezing names.
@@ -144,9 +184,24 @@ struct LogColumns: Equatable {
     }
 }
 
+/// The Log's transactions, driven by mouse or keyboard the way Finder and Things lists are:
+/// - click selects one, ⌘-click adds or removes one, Shift-click selects a run;
+/// - ↑ and ↓ move (Shift extends, ⌥ or ⌘ jumps to the first or last), Page Up and Page Down move by a screen;
+/// - Return edits, Space shows or hides the details, Delete deletes, Esc deselects, ⌘A selects all.
 private struct LogTable: View {
     let days: [LogDay]
+    var focused: FocusState<Bool>.Binding
     @EnvironmentObject private var model: MacModel
+    @Environment(\.undoManager) private var undoManager
+
+    /// The selectable rows, top to bottom.
+    private var order: [NSManagedObjectID] {
+        days.flatMap { $0.transactions.map(\.objectID) }
+    }
+
+    private var items: [LogItem] {
+        days.flatMap { day in [LogItem.day(day)] + day.transactions.map(LogItem.row) }
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -169,20 +224,121 @@ private struct LogTable: View {
             .frame(height: 28)
             .overlay(alignment: .bottom) { Rectangle().fill(DM.line).frame(height: 1) }
             .padding(.horizontal, 20)
+            .accessibilityHidden(true)
 
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: 0) {
-                    ForEach(days) { day in
-                        dayHeader(day)
-                        ForEach(day.transactions, id: \.objectID) { transaction in
-                            LogRow(transaction: transaction, isSelected: model.selection == transaction.objectID, columns: columns)
+            let joins = selectionJoins()
+            ScrollViewReader { scroller in
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVStack(spacing: 0) {
+                        ForEach(items) { item in
+                            switch item {
+                            case .day(let day):
+                                dayHeader(day)
+                            case .row(let transaction):
+                                let id = transaction.objectID
+                                LogRow(transaction: transaction, isSelected: model.selection.contains(id),
+                                       joinsAbove: joins[id]?.above ?? false, joinsBelow: joins[id]?.below ?? false,
+                                       columns: columns, actOn: rowsToActOn(transaction)) {
+                                    click(transaction.objectID)
+                                }
+                            }
                         }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                // The list takes keyboard focus like a native table, without the system's blue ring: the selected
+                // rows already show where it is.
+                .focusable()
+                .focused(focused)
+                .focusEffectDisabled()
+                .onKeyPress(keys: [.upArrow, .downArrow, .pageUp, .pageDown, .home, .end]) { press in
+                    handle(press, scroller: scroller)
+                }
+                .onKeyPress(.return) {
+                    guard let transaction = model.selectedTransaction, !transaction.isTransfer else { return .ignored }
+                    afterKeyPress { model.editor = EditorRequest(editing: transaction.objectID) }
+                    return .handled
+                }
+                .onKeyPress(.space) {
+                    afterKeyPress { withAnimation(.easeOut(duration: 0.15)) { model.showsInspector.toggle() } }
+                    return .handled
+                }
+                .onKeyPress(.escape) {
+                    guard !model.selection.isEmpty else { return .ignored }
+                    model.changeSelectionFromKey { $0.select(nil) }
+                    return .handled
+                }
+                .onDeleteCommand(perform: deleteSelection)
+                .onCommand(#selector(NSResponder.selectAll(_:))) {
+                    model.logSelection.selectAll(order)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Transactions")
             }
         }
+    }
+
+    /// For each selected row, whether the rows just above and below it in the same day are selected too, so a run
+    /// of selected rows reads as one block, the way Finder draws it. Day headings break the run.
+    private func selectionJoins() -> [NSManagedObjectID: (above: Bool, below: Bool)] {
+        let selection = model.selection
+        guard selection.count > 1 else { return [:] }
+        var joins: [NSManagedObjectID: (above: Bool, below: Bool)] = [:]
+        for day in days {
+            let ids = day.transactions.map(\.objectID)
+            for (index, id) in ids.enumerated() where selection.contains(id) {
+                joins[id] = (index > 0 && selection.contains(ids[index - 1]),
+                             index + 1 < ids.count && selection.contains(ids[index + 1]))
+            }
+        }
+        return joins
+    }
+
+    /// A row's context menu acts on the whole selection when the row is part of it, and on just that row otherwise.
+    private func rowsToActOn(_ transaction: Transaction) -> () -> [Transaction] {
+        { model.selection.contains(transaction.objectID) ? model.selectedTransactions : [transaction] }
+    }
+
+    private func click(_ id: NSManagedObjectID) {
+        focused.wrappedValue = true
+        let flags = NSEvent.modifierFlags
+        model.logSelection.click(id, in: order, command: flags.contains(.command), shift: flags.contains(.shift))
+    }
+
+    private func handle(_ press: KeyPress, scroller: ScrollViewProxy) -> KeyPress.Result {
+        let jumps = press.modifiers.contains(.option) || press.modifiers.contains(.command)
+        let screen = 12
+        let move: ListSelection<NSManagedObjectID>.Move
+        switch press.key {
+        case .home: move = .first
+        case .end: move = .last
+        case .upArrow: move = jumps ? .first : .up
+        case .downArrow: move = jumps ? .last : .down
+        case .pageUp: move = .pageUp(screen)
+        case .pageDown: move = .pageDown(screen)
+        default: return .ignored
+        }
+        guard !order.isEmpty else { return .ignored }
+        var landed: NSManagedObjectID?
+        let extend = press.modifiers.contains(.shift)
+        model.changeSelectionFromKey { landed = $0.move(move, in: order, extend: extend) }
+        // Keeps the row it lands on in view, scrolling no more than it takes.
+        if let landed { afterKeyPress { scroller.scrollTo(LogItem.ID.row(landed)) } }
+        return .handled
+    }
+
+    /// SwiftUI calls key handlers while it updates views, where changing the model is a runtime warning (and can be
+    /// lost), so the change waits for the next turn of the run loop; the key is still reported handled right away.
+    private func afterKeyPress(_ change: @escaping () -> Void) {
+        DispatchQueue.main.async(execute: change)
+    }
+
+    /// Deletes the selected rows, then selects the row that followed them, so Delete can be pressed again.
+    private func deleteSelection() {
+        let selected = model.selectedTransactions
+        guard !selected.isEmpty else { return }
+        model.delete(selected, undoManager: undoManager, selectingAfter: model.logSelection.survivor(in: order))
     }
 
     private func dayHeader(_ day: LogDay) -> some View {
@@ -195,6 +351,8 @@ private struct LogTable: View {
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
         .frame(height: 48, alignment: .bottom)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func dayTitle(_ day: Date) -> String {
@@ -208,9 +366,14 @@ private struct LogTable: View {
 private struct LogRow: View {
     @ObservedObject var transaction: Transaction
     let isSelected: Bool
+    /// Whether the selected row above or below is selected too: the corners between them are square.
+    var joinsAbove = false
+    var joinsBelow = false
     let columns: LogColumns
+    /// What the context menu acts on, read when it opens.
+    let actOn: () -> [Transaction]
+    let onClick: () -> Void
     @EnvironmentObject private var model: MacModel
-    @EnvironmentObject private var data: DataController
     @Environment(\.undoManager) private var undoManager
     @State private var isHovering = false
 
@@ -234,6 +397,8 @@ private struct LogRow: View {
             Text(transaction.isTransfer ? "Transfer" : transaction.wrappedCategoryName)
                 .frame(width: columns.category, alignment: .leading)
                 .foregroundStyle(DM.secondary)
+                // A long name is cut off to fit the column; the whole one shows on hover.
+                .help(transaction.isTransfer ? "" : transaction.wrappedCategoryName)
             if columns.showsAccount {
                 Text(model.accountLabel(transaction))
                     .frame(width: columns.account, alignment: .leading)
@@ -254,43 +419,154 @@ private struct LogRow: View {
         .lineLimit(1)
         .padding(.horizontal, 8)
         .frame(height: 36)
-        .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: UnevenRoundedRectangle(
+            topLeadingRadius: isSelected && joinsAbove ? 0 : 6, bottomLeadingRadius: isSelected && joinsBelow ? 0 : 6,
+            bottomTrailingRadius: isSelected && joinsBelow ? 0 : 6, topTrailingRadius: isSelected && joinsAbove ? 0 : 6,
+            style: .continuous))
+        // A quick crossfade as rows join or leave a run, so the block grows and shrinks smoothly.
+        .animation(.easeOut(duration: 0.12), value: isSelected)
+        .animation(.easeOut(duration: 0.12), value: joinsAbove)
+        .animation(.easeOut(duration: 0.12), value: joinsBelow)
         .contentShape(Rectangle())
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
         .onTapGesture(count: 2) {
             if !transaction.isTransfer { model.editor = EditorRequest(editing: transaction.objectID) }
         }
-        .simultaneousGesture(TapGesture().onEnded { model.selection = transaction.objectID })
-        .contextMenu { menu }
+        .simultaneousGesture(TapGesture().onEnded(onClick))
+        .contextMenu { TransactionMenu(transactions: actOn()) }
+        // One VoiceOver stop per row, read as a sentence, with the row's actions in the Actions rotor.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityAction { onClick() }
+        .accessibilityAction(named: "Edit") {
+            if !transaction.isTransfer { model.editor = EditorRequest(editing: transaction.objectID) }
+        }
+        .accessibilityAction(named: "Delete") { model.delete(transaction, undoManager: undoManager) }
     }
 
-    @ViewBuilder private var menu: some View {
-        if !transaction.isTransfer {
-            Button { model.editor = EditorRequest(editing: transaction.objectID) } label: { Label("Edit…", systemImage: "pencil") }
-            Button { model.duplicate(transaction, undoManager: undoManager) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-                .keyboardShortcut("d", modifiers: .command)
-            Divider()
-            Menu {
-                // An inline picker draws the system checkmark beside the current category.
-                Picker("Category", selection: Binding(
-                    get: { transaction.category?.objectID },
-                    set: { id in
-                        guard let id, let category = try? data.container.viewContext.existingObject(with: id) as? Category else { return }
-                        model.setCategory(category, of: transaction, undoManager: undoManager)
-                    })) {
-                    ForEach(data.getAllCategories(income: transaction.income), id: \.objectID) { category in
-                        Text("\(category.wrappedEmoji)  \(category.wrappedName)").tag(Optional(category.objectID))
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
-                Label("Category", systemImage: "tag")
-            }
-            Divider()
+    private var accessibilityText: String {
+        let amount = MoneyText.string(transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency,
+                                      sign: transaction.income || transaction.isTransfer ? .none : .expense)
+        let kind = transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : transaction.wrappedCategoryName)
+        let time = transaction.wrappedDate.formatted(date: .omitted, time: .shortened)
+        return [model.title(transaction), amount, kind, model.accountLabel(transaction), time].joined(separator: ", ")
+    }
+}
+
+/// The actions for one transaction or several, shared by a row's context menu and the Transaction menu in the
+/// menu bar: Edit, Duplicate, Category and Delete. Edit and Duplicate need exactly one, and Category needs
+/// transactions that all take the same kind of category.
+struct TransactionMenu: View {
+    let transactions: [Transaction]
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.undoManager) private var undoManager
+    /// The menu bar's copy has no window of its own: it acts on the front window's undo stack.
+    var inMenuBar = false
+
+    private var undo: UndoManager? { inMenuBar ? NSApp.keyWindow?.undoManager : undoManager }
+    private var single: Transaction? { transactions.count == 1 ? transactions.first : nil }
+
+    var body: some View {
+        let categories = model.sharedCategories(for: transactions)
+        Button { if let single { model.editor = EditorRequest(editing: single.objectID) } } label: {
+            Label("Edit…", systemImage: "pencil")
         }
-        Button(role: .destructive) { model.delete(transaction, undoManager: undoManager) } label: { Label("Delete", systemImage: "trash") }
-            .keyboardShortcut(.delete, modifiers: .command)
+        .disabled(single == nil || single?.isTransfer == true)
+        Button { if let single { model.duplicate(single, undoManager: undo) } } label: {
+            Label("Duplicate", systemImage: "plus.square.on.square")
+        }
+        .keyboardShortcut("d", modifiers: .command)
+        .disabled(single == nil || single?.isTransfer == true)
+        Divider()
+        Menu {
+            ForEach(categories, id: \.objectID) { category in
+                // The system checkmark beside the category they all share already.
+                Toggle(isOn: Binding(
+                    get: { transactions.allSatisfy { $0.category?.objectID == category.objectID } },
+                    set: { _ in model.setCategory(category, of: transactions, undoManager: undo) })) {
+                    Text("\(category.wrappedEmoji)  \(category.wrappedName)")
+                }
+            }
+        } label: {
+            Label("Category", systemImage: "tag")
+        }
+        .disabled(categories.isEmpty)
+        Divider()
+        Button(role: .destructive) {
+            // Menu shortcuts come before text fields: in one, ⌘⌫ keeps its usual meaning.
+            if inMenuBar, NSApp.keyWindow?.firstResponder is NSText {
+                NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
+            } else {
+                model.delete(transactions, undoManager: undo)
+            }
+        } label: {
+            Label(transactions.count > 1 ? "Delete \(transactions.count) Transactions" : "Delete", systemImage: "trash")
+        }
+        .keyboardShortcut(.delete, modifiers: .command)
+        .disabled(transactions.isEmpty)
+    }
+}
+
+/// The right-hand panel when several transactions are selected: how many, their total, and what can be done to
+/// all of them at once.
+struct SelectionSummary: View {
+    let transactions: [Transaction]
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.undoManager) private var undoManager
+    @State private var anchor: NSView?
+
+    var body: some View {
+        let spent = model.spent(transactions)
+        let earned = model.earned(transactions)
+        let net = earned - spent
+        let categories = model.sharedCategories(for: transactions)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                SymbolTile(symbol: "checkmark", size: 40)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(transactions.count) transactions").font(.system(size: 15, weight: .semibold))
+                    Text(dateRange).font(.system(size: 12)).foregroundStyle(DM.secondary)
+                }
+            }
+            MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : .none, size: 28, weight: .semibold)
+                .padding(.top, 20)
+                .padding(.bottom, 12)
+            if spent > 0 {
+                PropertyRow(label: "Spent") { MoneyText(amount: spent, currencyCode: model.mainCurrency, sign: .expense, size: 13) }
+            }
+            if earned > 0 {
+                PropertyRow(label: "Income") { MoneyText(amount: earned, currencyCode: model.mainCurrency, sign: .none, size: 13) }
+            }
+            HStack(spacing: 8) {
+                Button("Category…") {
+                    guard let anchor else { return }
+                    popUpMenu(categories.map { category in
+                        MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)",
+                                  isOn: transactions.allSatisfy { $0.category?.objectID == category.objectID }) {
+                            model.setCategory(category, of: transactions, undoManager: undoManager)
+                        }
+                    }, below: anchor)
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .background(MenuAnchor(view: $anchor))
+                .disabled(categories.isEmpty)
+                .help(categories.isEmpty ? "Expenses and income have different categories, and transfers have none." : "")
+                Button("Delete \(transactions.count)") { model.delete(transactions, undoManager: undoManager) }
+                    .buttonStyle(SecondaryButtonStyle(destructive: true))
+            }
+            .padding(.top, 16)
+            Spacer()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var dateRange: String {
+        guard let newest = transactions.first?.wrappedDate, let oldest = transactions.last?.wrappedDate else { return "" }
+        let format = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        if model.calendar.isDate(newest, inSameDayAs: oldest) { return newest.formatted(format) }
+        return "\(oldest.formatted(format)) – \(newest.formatted(format))"
     }
 }
 

@@ -18,6 +18,11 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             let mainWindow = NSApp.windows.first { $0.canBecomeMain && !($0 is NSPanel) }
             mainWindow?.deminiaturize(nil)
+            if MacDemo.isStoreShots, let window = mainWindow {
+                // The App Store screenshots: the default size, whatever size the window was saved at.
+                window.setContentSize(NSSize(width: 1280, height: 800))
+                window.center()
+            }
             mainWindow?.makeKeyAndOrderFront(nil)
             mainWindow?.orderFrontRegardless()
             NSApp.activate(ignoringOtherApps: true)
@@ -83,7 +88,8 @@ struct DimeMacApp: App {
                 .frame(minWidth: 1000, minHeight: 540)
                 .preferredColorScheme(scheme)
                 .focusEffectDisabled()
-                .onAppear { applyAppearance() }
+                .onAppear { applyAppearance(); model.openMainWindows += 1 }
+                .onDisappear { model.openMainWindows -= 1 }
                 .onChange(of: colourScheme) { applyAppearance() }
         }
         .windowStyle(.hiddenTitleBar)
@@ -94,33 +100,17 @@ struct DimeMacApp: App {
                 OpenSettingsButton()
             }
             CommandGroup(replacing: .newItem) {
-                Button("New Transaction") { model.editor = EditorRequest() }.keyboardShortcut("n", modifiers: .command)
-                Button("New Income") { model.editor = EditorRequest(income: true) }.keyboardShortcut("n", modifiers: [.command, .shift])
-                Button("New Transfer") { model.editor = EditorRequest(transfer: true) }.keyboardShortcut("t", modifiers: [.command, .shift])
+                NewItemCommands(isEnabled: !onboarding.isActive)
+                    .environmentObject(model)
             }
-            CommandGroup(after: .pasteboard) {
-                Divider()
-                Button("Duplicate") {
-                    if let transaction = model.selectedTransaction, !transaction.isTransfer {
-                        model.duplicate(transaction, undoManager: NSApp.keyWindow?.undoManager)
-                    }
-                }
-                .keyboardShortcut("d", modifiers: .command)
-                .disabled(model.selection == nil)
-                Button("Delete Transaction") {
-                    // Menu shortcuts come before text fields: in one, ⌘⌫ keeps its usual meaning.
-                    if NSApp.keyWindow?.firstResponder is NSText {
-                        NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
-                    } else if let transaction = model.selectedTransaction {
-                        model.delete(transaction, undoManager: NSApp.keyWindow?.undoManager)
-                    }
-                }
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(model.selection == nil)
+            CommandMenu("Transaction") {
+                TransactionMenu(transactions: onboarding.isActive ? [] : model.selectedTransactions, inMenuBar: true)
+                    .environmentObject(model)
             }
             CommandGroup(after: .sidebar) {
-                Button(model.showsInspector ? "Hide Details" : "Show Details") { model.showsInspector.toggle() }
-                    .keyboardShortcut("i", modifiers: [.command, .option])
+                ViewCommands()
+                    .environmentObject(model)
+                    .disabled(onboarding.isActive)
             }
         }
 
@@ -157,5 +147,64 @@ struct DimeMacApp: App {
                 .frame(minWidth: 520, minHeight: 420)
         }
         .windowResizability(.contentMinSize)
+    }
+}
+
+/// File > New Transaction, New Income and New Transfer. They work with the window closed too: it opens first, and
+/// the editor follows once it's there.
+private struct NewItemCommands: View {
+    let isEnabled: Bool
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Group {
+            Button("New Transaction") { open(EditorRequest()) }.keyboardShortcut("n", modifiers: .command)
+            Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
+            Button("New Transfer") { open(EditorRequest(transfer: true)) }.keyboardShortcut("t", modifiers: [.command, .shift])
+        }
+        .disabled(!isEnabled)
+    }
+
+    private func open(_ request: EditorRequest) {
+        guard model.openMainWindows == 0 else {
+            model.editor = request
+            return
+        }
+        openWindow(id: "main")
+        // The sheet needs the window: it's set once the window has had a moment to appear.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { model.editor = request }
+    }
+}
+
+/// The View menu: the four pages, the sidebar and details, and the period, so every one has a shortcut that works
+/// with the sidebar hidden too.
+private struct ViewCommands: View {
+    @EnvironmentObject private var model: MacModel
+
+    var body: some View {
+        ForEach(MacPage.allCases) { page in
+            Button(page.title) { model.page = page }.keyboardShortcut(page.shortcut, modifiers: .command)
+        }
+        Divider()
+        Button(model.showsSidebar ? "Hide Sidebar" : "Show Sidebar") {
+            withAnimation(.easeOut(duration: 0.15)) { model.showsSidebar.toggle() }
+        }
+        .keyboardShortcut("s", modifiers: [.command, .control])
+        Button(model.showsInspector ? "Hide Details" : "Show Details") { model.showsInspector.toggle() }
+            .keyboardShortcut("i", modifiers: [.command, .option])
+            .disabled(model.page != .log)
+        Divider()
+        // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
+        let hasPeriod = model.page == .log || model.page == .insights
+        Button("Previous Period") { model.offset -= 1 }
+            .keyboardShortcut("[", modifiers: .command)
+            .disabled(!hasPeriod)
+        Button("Next Period") { model.offset += 1 }
+            .keyboardShortcut("]", modifiers: .command)
+            .disabled(!hasPeriod || model.offset >= 0)
+        Button("Current Period") { model.offset = 0 }
+            .keyboardShortcut("0", modifiers: .command)
+            .disabled(!hasPeriod || model.offset == 0)
     }
 }

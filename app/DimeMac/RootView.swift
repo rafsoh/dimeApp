@@ -12,6 +12,7 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         HStack(spacing: 0) {
@@ -41,7 +42,7 @@ struct RootView: View {
         .background(WindowConfigurator())
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
-            TransactionEditor(request: request)
+            TransactionEditor(request: request, undoManager: undoManager)
                 .environmentObject(model)
                 .environmentObject(data)
         }
@@ -186,7 +187,8 @@ private struct SidebarRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(page.shortcut, modifiers: .command)
+        // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
+        .help("\(page.title) (⌘\(String(page.shortcut.character)))")
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .onHover { isHovered = $0 }
     }
