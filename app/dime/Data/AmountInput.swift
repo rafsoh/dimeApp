@@ -25,7 +25,7 @@ enum AmountInput {
         let separator = trimmed[last]
         let before = trimmed[..<last].filter(\.isNumber)
         let after = String(trimmed[trimmed.index(after: last)...])
-        let decimalSeparator = locale.decimalSeparator ?? "."
+        let decimalSeparator = decimalSeparator(of: locale)
         let separatorsBefore = trimmed[..<last].filter { $0 == "." || $0 == "," }
         // The same separator more than once ("1,234,567") is always grouping.
         let isRepeated = separatorsBefore.contains(separator)
@@ -35,6 +35,12 @@ enum AmountInput {
             return Double("\(before.isEmpty ? "0" : before).\(after.isEmpty ? "0" : after)")
         }
         return Double(before + after)
+    }
+
+    /// The region's decimal separator as `sanitized` writes it: Arabic and Persian's ٫ is kept as a point.
+    static func decimalSeparator(of locale: Locale) -> String {
+        let separator = locale.decimalSeparator ?? "."
+        return separator == "\u{066B}" ? "." : separator
     }
 
     /// Like `parse`, but a leading minus (or −) makes it negative, for balances that can be below zero.
@@ -90,16 +96,20 @@ enum TransactionEditRules {
     /// however many decimals that has; anything typed is cut to what the currency has, so ¥12.5 is ¥12.
     static func amount(typed: Double, stored: Double? = nil, isUnchanged: Bool = false, currencyCode: String) -> Double {
         if let stored, isUnchanged { return stored }
+        // Nothing real is this large, and past it a Double can't hold the decimals. Zero can't be saved.
+        guard typed < 1e12 else { return 0 }
         return AmountEntry.truncated(typed, fractionDigits: CurrencyDigits.fractionDigits(for: currencyCode))
     }
 
-    /// Whether typing one more character is allowed: not a decimal the currency doesn't have. Pasted and existing
-    /// text is left alone, and so are thousands separators.
-    static func allowsTyping(_ text: String, after previous: String, currencyCode: String, locale: Locale = .current) -> Bool {
-        guard text.count == previous.count + 1 else { return true }
-        let parts = text.components(separatedBy: locale.decimalSeparator ?? ".")
-        guard parts.count == 2 else { return true }
-        return parts[1].count <= CurrencyDigits.fractionDigits(for: currencyCode)
+    /// Typed text without decimals its currency doesn't have: "12.505" in dollars is "12.50", "12.5" in yen is "12".
+    /// Thousands separators are left alone.
+    static func trimmingDecimals(_ text: String, currencyCode: String, locale: Locale = .current) -> String {
+        let parts = text.components(separatedBy: AmountInput.decimalSeparator(of: locale))
+        guard parts.count == 2 else { return text }
+        let digits = CurrencyDigits.fractionDigits(for: currencyCode)
+        guard digits > 0 else { return parts[0] }
+        guard parts[1].count > digits else { return text }
+        return String(text.dropLast(parts[1].count - digits))
     }
 
     /// Whether a new transaction's currency becomes the last used one. Not when it only came from an account with a

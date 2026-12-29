@@ -2354,8 +2354,8 @@ class DataController: ObservableObject {
         save()
     }
 
-    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, delay _: Bool) -> Transaction {
-        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
+    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, delay _: Bool, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
+        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient, inserted: inserted)
 
         save()
 
@@ -2414,12 +2414,13 @@ class DataController: ObservableObject {
     }
 
     /// Inserts a transaction without saving, so imports can save many at once. No account means Main.
-    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1) -> Transaction {
+    /// `inserted` gets each repeat already due that was logged along with it, for a backdated one.
+    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
         let transaction = Transaction(context: container.viewContext)
         Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: currencyCode ?? currencyForNewTransaction(in: AccountChoice(account)), account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
 
         if repeatType > 0 {
-            updateRecurringTransaction(transaction: transaction)
+            updateRecurringTransaction(transaction: transaction, inserted: inserted)
         }
 
         return transaction

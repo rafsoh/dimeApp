@@ -28,8 +28,8 @@ final class CurrencyUITests: XCTestCase {
 
     private func expectCurrency(_ name: String, line: UInt = #line) {
         let deadline = Date().addingTimeInterval(3)
-        while !text("currencyName").contains(name) && Date() < deadline { usleep(100_000) }
-        XCTAssertTrue(text("currencyName").contains(name), "Shows \(text("currencyName")), not \(name)", line: line)
+        while !text("currencyName").hasPrefix(name) && Date() < deadline { usleep(100_000) }
+        XCTAssertTrue(text("currencyName").hasPrefix(name), "Shows \(text("currencyName")), not \(name)", line: line)
     }
 
     private func closeEditor(saving: Bool) {
@@ -66,7 +66,7 @@ final class CurrencyUITests: XCTestCase {
         XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 2), "⇧⌘C did nothing")
         app.typeText("JPY")
         app.typeKey(.return, modifierFlags: [])
-        expectCurrency("Yen")
+        expectCurrency("Japanese Yen")
         XCTAssertEqual(app.textFields["amount"].value as? String, "20")
         closeEditor(saving: true)
 
@@ -78,7 +78,7 @@ final class CurrencyUITests: XCTestCase {
 
         app.typeKey("z", modifierFlags: [.command, .shift])
         openSelected()
-        expectCurrency("Yen")
+        expectCurrency("Japanese Yen")
         closeEditor(saving: false)
     }
 

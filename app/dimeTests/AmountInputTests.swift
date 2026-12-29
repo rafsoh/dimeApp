@@ -84,20 +84,49 @@ final class AmountInputTests: XCTestCase {
     }
 
     func testTypingStopsAtTheCurrencysDecimals() {
-        func allows(_ text: String, _ code: String, _ locale: Locale) -> Bool {
-            TransactionEditRules.allowsTyping(text, after: String(text.dropLast()), currencyCode: code, locale: locale)
+        func trimmed(_ text: String, _ code: String, _ locale: Locale) -> String {
+            TransactionEditRules.trimmingDecimals(text, currencyCode: code, locale: locale)
         }
-        XCTAssertTrue(allows("12.50", "USD", us))
-        XCTAssertFalse(allows("12.505", "USD", us))
-        XCTAssertFalse(allows("12.5", "JPY", us))
-        XCTAssertTrue(allows("1.250", "KWD", us))
-        XCTAssertFalse(allows("1.2505", "KWD", us))
-        XCTAssertFalse(allows("12,505", "EUR", germany))
-        // Thousands separators, pastes and deleting are never blocked.
-        XCTAssertTrue(allows("1,500", "JPY", us))
-        XCTAssertTrue(allows("1.500", "JPY", germany))
-        XCTAssertTrue(TransactionEditRules.allowsTyping("12.505", after: "", currencyCode: "USD", locale: us))
-        XCTAssertTrue(TransactionEditRules.allowsTyping("12.50", after: "12.505", currencyCode: "USD", locale: us))
+        XCTAssertEqual(trimmed("12.", "USD", us), "12.")
+        XCTAssertEqual(trimmed("12.50", "USD", us), "12.50")
+        XCTAssertEqual(trimmed("12.505", "USD", us), "12.50")
+        XCTAssertEqual(trimmed("12.5", "JPY", us), "12")
+        XCTAssertEqual(trimmed("1.2505", "KWD", us), "1.250")
+        XCTAssertEqual(trimmed("12,505", "EUR", germany), "12,50")
+        // Thousands separators stay.
+        XCTAssertEqual(trimmed("1,500", "JPY", us), "1,500")
+        XCTAssertEqual(trimmed("1.500", "JPY", germany), "1.500")
+    }
+
+    func testLargeAmountsAreStoredExactly() {
+        for amount in [1_000_000, 10_000_000, 150_000_000, 1_000_000_000, 99_999_999_999] as [Double] {
+            for code in ["IDR", "USD", "JPY", "KWD"] {
+                XCTAssertEqual(TransactionEditRules.amount(typed: amount, currencyCode: code), amount, code)
+            }
+        }
+        XCTAssertEqual(TransactionEditRules.amount(typed: 10_000_000.29, currencyCode: "USD"), 10_000_000.29)
+        XCTAssertEqual(TransactionEditRules.amount(typed: 0.29, currencyCode: "USD"), 0.29)
+        // Too long to be an amount: it can't be saved, and doesn't crash.
+        XCTAssertEqual(TransactionEditRules.amount(typed: 99_999_999_999_999_999, currencyCode: "USD"), 0)
+        XCTAssertEqual(AmountEntry.truncated(1e30, fractionDigits: 2), 1e30, accuracy: 1e20)
+    }
+
+    func testArabicDecimalsAreNotThousands() {
+        let kuwait = Locale(identifier: "ar_KW@numbers=arab")
+        let typed = AmountInput.sanitized("١٫٢٣٤")
+        XCTAssertEqual(AmountInput.parse(typed, locale: kuwait), 1.234)
+        XCTAssertEqual(TransactionEditRules.trimmingDecimals("12.505", currencyCode: "EGP", locale: kuwait), "12.50")
+    }
+
+    func testSearchPutsTheObviousCurrencyFirst() {
+        let list = [("CHE", "WIR Euro", "CHE"), ("EUR", "Euro", "€"), ("AUD", "Australian Dollar", "A$"), ("USD", "US Dollar", "$"), ("JPY", "Japanese Yen", "¥")]
+            .map { (code: $0.0, name: $0.1, symbol: $0.2) }
+        XCTAssertEqual(CurrencySearch.matches("euro", in: list, preferred: []), ["EUR", "CHE"])
+        XCTAssertEqual(CurrencySearch.matches("€", in: list, preferred: []), ["EUR"])
+        XCTAssertEqual(CurrencySearch.matches("jp", in: list, preferred: []), ["JPY"])
+        XCTAssertEqual(CurrencySearch.matches("dollar", in: list, preferred: []), ["AUD", "USD"])
+        XCTAssertEqual(CurrencySearch.matches("dollar", in: list, preferred: ["USD"]), ["USD", "AUD"])
+        XCTAssertTrue(CurrencySearch.matches("zzz", in: list, preferred: []).isEmpty)
     }
 
     func testOnlyAChosenCurrencyOrOneFromMainIsRemembered() {

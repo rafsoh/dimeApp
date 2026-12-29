@@ -58,7 +58,6 @@ struct QuickAddView: View {
     private var currencyButton: some View {
         CurrencySymbolButton(code: Binding(get: { currency }, set: { code in
             chosenCurrency = code
-            data.ensureLatestExchangeRates()
             amountFocused = true
         }), suggested: [model.currency(of: model.choice(forKey: accountKey)), model.mainCurrency],
         size: 30, colour: amountText.isEmpty ? DM.tertiary : DM.ink)
@@ -86,6 +85,7 @@ struct QuickAddView: View {
                     .monospacedDigit()
                     .focused($amountFocused)
                     .sanitizingAmount($amountText, currencyCode: currency)
+                    .fittingAmount($amountText, to: currency)
                     .onSubmit(add)
                 if !CurrencyLayout.of(currency).symbolLeads { currencyButton }
                 if let preview = model.conversionPreview(amount, currencyCode: currency, landingIn: model.choice(forKey: accountKey), on: .now) {
@@ -132,6 +132,9 @@ struct QuickAddView: View {
         .frame(width: 340)
         .background(DM.background)
         .onAppear { amountFocused = true }
+        .onChange(of: currency) { _, code in
+            if code != model.mainCurrency.uppercased() { data.ensureLatestExchangeRates() }
+        }
     }
 
     private func add() {

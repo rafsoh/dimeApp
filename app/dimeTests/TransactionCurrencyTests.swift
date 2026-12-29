@@ -112,6 +112,18 @@ final class TransactionCurrencyTests: XCTestCase {
         XCTAssertEqual(balance(of: dinar).value, -4.936, accuracy: 0.0001)
     }
 
+    /// The Mac's Undo of a backdated repeat deletes everything it logged, so it has to be told about each one.
+    func testABackdatedRepeatReportsTheOnesAlreadyDue() throws {
+        let start = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -3, to: .now))
+        var repeats: [Transaction] = []
+        let first = data.newTransaction(note: "Test", category: nil, income: false, amount: 5, currencyCode: "EUR", date: start,
+                                        repeatType: 1, repeatCoefficient: 1, delay: false) { repeats.append($0) }
+        inserted.append(first)
+        inserted += repeats
+        XCTAssertEqual(repeats.count, 3)
+        XCTAssertTrue(repeats.allSatisfy { $0.currencyCode == "EUR" && $0.wrappedAmount == 5 })
+    }
+
     func testTheFirstDayOfTheWeekChangesNoTransactionBudgetOrBalance() throws {
         let transaction = add(20, "USD")
         let budget = MainBudget(context: context)

@@ -63,11 +63,11 @@ struct CurrencyList: View {
         let all = Currency.allCurrencies.map { Row(code: $0.code, name: $0.name.isEmpty ? $0.code : $0.name) }
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty {
-            let matches = all.filter {
-                $0.code.localizedCaseInsensitiveContains(trimmed) || $0.name.localizedStandardContains(trimmed)
-                    || MoneyText.symbol(for: $0.code) == trimmed
-            }
-            return [(String(localized: "Results"), matches)]
+            let recent = CurrencyPreferences.recentCurrencies(in: dimeDefaults)
+            let codes = CurrencySearch.matches(trimmed, in: all.map { ($0.code, $0.name, MoneyText.symbol(for: $0.code)) },
+                                               preferred: suggested + recent)
+            let byCode = Dictionary(all.map { ($0.code, $0) }, uniquingKeysWith: { first, _ in first })
+            return [(String(localized: "Results"), codes.compactMap { byCode[$0] })]
         }
         let recent = CurrencyPreferences.recentCurrencies(in: dimeDefaults)
         var top: [String] = []

@@ -312,13 +312,23 @@ struct AmountField: View {
 }
 
 extension View {
+    /// An amount loses the decimals a newly picked currency doesn't have, as on the iPhone, so what's shown is what's saved.
+    func fittingAmount(_ text: Binding<String>, to currencyCode: String, unless isStored: @escaping () -> Bool = { false }) -> some View {
+        onChange(of: currencyCode) { _, code in
+            guard !isStored(), let typed = AmountInput.parse(text.wrappedValue) else { return }
+            let kept = TransactionEditRules.amount(typed: typed, currencyCode: code)
+            if kept != typed { text.wrappedValue = kept > 0 ? AmountInput.sanitized(AmountInput.text(for: kept)) : "" }
+        }
+    }
+
     /// Keeps only an amount in `text` as it's typed or pasted, for amount fields drawn their own way.
-    /// With a currency, it also stops at the decimals that currency has: two for dollars, none for yen.
-    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false, currencyCode: String? = nil) -> some View {
-        onChange(of: text.wrappedValue) { previous, typed in
+    /// With a currency, it also drops decimals that currency doesn't have, except in `stored`, the text of an amount
+    /// already saved.
+    func sanitizingAmount(_ text: Binding<String>, allowsNegative: Bool = false, currencyCode: String? = nil, stored: String = "") -> some View {
+        onChange(of: text.wrappedValue) { _, typed in
             var clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
-            if let currencyCode, !TransactionEditRules.allowsTyping(clean, after: previous, currencyCode: currencyCode) {
-                clean = previous
+            if let currencyCode, clean != stored {
+                clean = TransactionEditRules.trimmingDecimals(clean, currencyCode: currencyCode)
             }
             if clean != typed { text.wrappedValue = clean }
         }
