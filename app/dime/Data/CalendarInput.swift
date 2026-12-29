@@ -39,15 +39,17 @@ enum TimeInput {
                 separatorAt = digits.count
             } else if character.isLetter {
                 letters.append(character)
-            } else if !character.isWhitespace, character != ".", character.unicodeScalars.contains(where: { $0.properties.generalCategory != .format }) {
+            } else if !character.isWhitespace, character != ".", character != "॰", character.unicodeScalars.contains(where: { $0.properties.generalCategory != .format }) {
                 return nil
             }
         }
         func lettersOnly(_ symbol: String?) -> String { (symbol ?? "").lowercased(with: locale).filter(\.isLetter) }
         let isMorning = !letters.isEmpty && (["a", "am"].contains(letters) || letters == lettersOnly(formatter.amSymbol))
         let isAfternoon = !letters.isEmpty && (["p", "pm"].contains(letters) || letters == lettersOnly(formatter.pmSymbol))
+        // Some regions name the part of the day instead, such as "रात 9:45", so those are the hours shown with the word typed.
+        let namedHours = letters.isEmpty || isMorning || isAfternoon || letters == "h" ? [] : hours(shownWith: letters, formatter: formatter)
         // "h" as in the French "13 h 31" isn't AM or PM.
-        guard letters.isEmpty || isMorning || isAfternoon || letters == "h" else { return nil }
+        guard letters.isEmpty || isMorning || isAfternoon || letters == "h" || !namedHours.isEmpty else { return nil }
 
         let split = separatorAt ?? (digits.count > 2 ? digits.count - 2 : digits.count)
         guard (1 ... 2).contains(split), digits.count - split <= 2,
@@ -56,7 +58,21 @@ enum TimeInput {
         if isMorning || isAfternoon {
             guard (1 ... 12).contains(hour) else { return nil }
             hour = hour % 12 + (isAfternoon ? 12 : 0)
+        } else if !namedHours.isEmpty {
+            guard (1 ... 12).contains(hour), let named = namedHours.first(where: { $0 % 12 == hour % 12 }) else { return nil }
+            hour = named
         }
         return (0 ... 23).contains(hour) ? (hour, minute) : nil
+    }
+
+    /// The hours whose time, as the region shows it, has exactly these letters.
+    private static func hours(shownWith letters: String, formatter: DateFormatter) -> [Int] {
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return (0 ..< 24).filter { hour in
+            let shown = formatter.string(from: Date(timeIntervalSince1970: Double(hour) * 3600))
+            return shown.lowercased(with: formatter.locale).filter(\.isLetter) == letters
+        }
     }
 }
