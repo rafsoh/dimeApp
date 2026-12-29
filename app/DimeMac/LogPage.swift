@@ -14,6 +14,7 @@ struct LogPage: View {
     @FocusState private var searchFocused: Bool
     @FocusState private var listFocused: Bool
     @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
+    @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
 
     var body: some View {
         let _ = model.revision
@@ -21,7 +22,7 @@ struct LogPage: View {
         let all = model.filteredTransactions(in: interval).filter { matchesCategory($0) }
         let shown = searched(all)
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
-        let upcoming = showsUpcoming && model.offset == 0 && !isSearching ? model.upcomingTransactions().filter { matchesCategory($0.transaction) } : []
+        let upcoming = showsUpcoming && model.offset == 0 && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil).filter { matchesCategory($0.transaction) } : []
 
         VStack(spacing: 0) {
             PageBar {
@@ -131,11 +132,12 @@ struct UpcomingTransaction {
 }
 
 extension MacModel {
-    /// The next two weeks' transactions, soonest first, narrowed to the account filter. Each transfer once.
-    func upcomingTransactions(now: Date = .now) -> [UpcomingTransaction] {
+    /// What's still to come, soonest first, narrowed to the account filter: everything, or only the next `days`.
+    /// Each transfer once.
+    func upcomingTransactions(within days: Int?, now: Date = .now) -> [UpcomingTransaction] {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSPredicate(format: "%K > 0 OR %K > %@", #keyPath(Transaction.recurringType), #keyPath(Transaction.date), now as NSDate)
-        let end = calendar.date(byAdding: .day, value: 14, to: calendar.startOfDay(for: now)) ?? now
+        let end = days.flatMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now)) } ?? .distantFuture
         return ((try? context.fetch(request)) ?? [])
             .filter { !$0.isDeleted && (accountFilter == nil || $0.accountChoice.key == accountFilter) }
             .oneLegPerTransfer()
@@ -574,6 +576,7 @@ private struct UpcomingHeading: View {
     let items: [UpcomingTransaction]
     let isOpen: Bool
     let action: () -> Void
+    @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
     @EnvironmentObject private var model: MacModel
     @DMMetric private var height = DM.row
 
@@ -585,7 +588,7 @@ private struct UpcomingHeading: View {
                 DimeIcon("chevron.right", size: 12).rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: DM.tile)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text("Upcoming").dmText(.body, .medium)
-                    Text("\(items.count) in the next two weeks").dmText(.detail)
+                    Text(limitsUpcoming ? String(localized: "\(items.count) in the next two weeks") : String(items.count)).dmText(.detail)
                 }
                 Spacer(minLength: 8)
                 if net != 0 {
@@ -984,6 +987,13 @@ struct TransactionMenu: View {
         }
         .keyboardShortcut("d", modifiers: .command)
         .disabled(single == nil || single?.isTransfer == true)
+        // Only where there's a repeat to stop. The menu bar's copy keeps its items, so it's dimmed there instead.
+        if inMenuBar || (single?.recurringType ?? 0) > 0 {
+            Button { if let single { model.stopRecurring(single, undoManager: undo) } } label: {
+                Label("Stop Recurring", systemImage: "xmark")
+            }
+            .disabled((single?.recurringType ?? 0) == 0)
+        }
         Divider()
         Menu {
             ForEach(categories, id: \.objectID) { category in
