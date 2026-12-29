@@ -109,7 +109,7 @@ struct EmojiTileButton: View {
             }
             .frame(width: size, height: size)
             .overlay(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .strokeBorder(showsPicker ? DM.ink.opacity(0.55) : (isHovering ? DM.controlBorder : .clear), lineWidth: 1))
+                .strokeBorder(showsPicker ? DM.ink.opacity(0.55) : (isHovering ? DM.tertiary : .clear), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -170,10 +170,10 @@ struct EmojiPicker: View {
                         .focused($searchFocused)
                         .onSubmit { pick(highlighted ?? flat.first) }
                 }
-                .font(.system(size: 13))
+                .dmText(.body)
                 .padding(.horizontal, 8)
                 .frame(height: 28)
-                .background(DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(DM.track, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .padding(10)
 
                 if query.isEmpty {
@@ -198,7 +198,7 @@ struct EmojiPicker: View {
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         if flat.isEmpty {
-                            Text("No Emoji Found").font(.system(size: 13)).foregroundStyle(DM.secondary)
+                            Text("No Emoji Found").dmText(.body).foregroundStyle(DM.secondary)
                                 .frame(maxWidth: .infinity).padding(.top, 40)
                         }
                         ForEach(sections) { section in
@@ -213,7 +213,7 @@ struct EmojiPicker: View {
                             } header: {
                                 if query.isEmpty {
                                     Text(section.group.title)
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .dmText(.detail, .semibold)
                                         .foregroundStyle(DM.secondary)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.horizontal, 14)
@@ -253,7 +253,7 @@ struct EmojiPicker: View {
         Button { pick(key) } label: {
             Text(emoji.character).font(.system(size: 22))
                 .frame(width: Self.cell, height: Self.cell)
-                .background(highlighted == key ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(highlighted == key ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

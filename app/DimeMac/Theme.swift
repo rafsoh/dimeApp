@@ -2,8 +2,8 @@
 //  Theme.swift
 //  DimeMac
 //
-//  The Mac app's colours, type and small shared pieces. One white surface, no accent colour: selection and focus
-//  are neutral, and colour only appears in data (categories, money in, over budget).
+//  The Mac app's design system: colours, type, spacing, motion, surfaces and small shared pieces. No accent colour:
+//  selection and focus are neutral, and colour only appears in data (categories, money in, over budget).
 //
 
 import AppKit
@@ -11,30 +11,234 @@ import SwiftUI
 
 let dimeDefaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
 
+/// Every colour, size and corner in the Mac app. Nothing outside this file writes a hex value.
 enum DM {
-    static let background = Color(light: 0xFFFFFF, dark: 0x1E1E20)
-    static let line = Color(light: 0xE5E5E8, dark: 0x343437)
-    static let track = Color(light: 0xF2F2F4, dark: 0x2A2A2D)
-    static let selection = Color(light: 0xEDEDF0, dark: 0x323236)
-    static let hover = Color(light: 0xF5F5F7, dark: 0x28282B)
-    static let control = Color(light: 0xFFFFFF, dark: 0x3A3A3D)
-    static let controlBorder = Color(light: 0xD8D8DC, dark: 0x4A4A4E)
-    static let barPast = Color(light: 0x5B5B5F, dark: 0x8E8E93)
-    static let income = Color(light: 0x1DB173, dark: 0x34D18E)
-    /// Green for text: darker in light mode so it stays readable (4.5:1) on white.
-    static let incomeText = Color(light: 0x0E8A56, dark: 0x34D18E)
-    static let incomePast = Color(light: 0x9ADFC2, dark: 0x2F7A58)
-    static let over = Color(light: 0xD7322B, dark: 0xFF6B5E)
-    static let ink = Color(light: 0x1D1D1F, dark: 0xF2F2F4)
-    static let inkReversed = Color(light: 0xFFFFFF, dark: 0x1D1D1F)
-    static let secondary = Color(light: 0x6E6E73, dark: 0x98989D)
-    static let tertiary = Color(light: 0xAEAEB2, dark: 0x636366)
+    // Surfaces
+    static let background = Color(light: 0xFFFFFF, dark: 0x1C1C1E)
+    static let sidebar = Color(light: 0xF7F7F8, dark: 0x161618)
+    /// A filled group on the page: a Settings section, the chosen total on Insights.
+    static let panel = Color(light: 0xF5F5F6, dark: 0x252528)
+    /// Anything lifted off the page: an open row, a popover, a sheet. Use `.dmCard()`, which adds the shadow.
+    static let card = Color(light: 0xFFFFFF, dark: 0x2A2A2D)
+    static let line = Color(light: 0xE8E8EA, dark: 0x303034)
+
+    // Rows and controls
+    static let hover = Color(light: 0xF5F5F7, dark: 0x252528)
+    static let selection = Color(light: 0xEBEBED, dark: 0x323236)
+    static let hoverOnCard = Color(light: 0xF5F5F7, dark: 0x343438)
+    static let selectionOnCard = Color(light: 0xEBEBED, dark: 0x45454B)
+    /// A button, field or chip: a fill and no border.
+    static let fill = Color(light: 0xEBEBED, dark: 0x313135)
+    static let fillOnCard = Color(light: 0xEBEBED, dark: 0x3A3A3E)
+    static let fillHover = Color(light: 0xE2E2E5, dark: 0x3A3A3E)
+    static let fillHoverOnCard = Color(light: 0xE2E2E5, dark: 0x434348)
+    static let fillPressed = Color(light: 0xD6D6DA, dark: 0x45454A)
+    static let fillDisabled = Color(light: 0xF1F1F2, dark: 0x29292C)
+    static let inkDisabled = Color(light: 0x929297, dark: 0x77777D)
     static let switchOff = Color(light: 0xE3E3E6, dark: 0x48484C)
 
-    static let sidebarWidth: CGFloat = 220
+    // Text
+    static let ink = Color(light: 0x1D1D1F, dark: 0xF2F2F4)
+    static let inkReversed = Color(light: 0xFFFFFF, dark: 0x1D1D1F)
+    static let secondary = Color(light: 0x6A6A6F, dark: 0x9E9EA4)
+    static let tertiary = Color(light: 0xA5A5AA, dark: 0x6C6C72)
+    /// Green for text: darker in light mode so it stays readable (4.5:1) on white.
+    static let incomeText = Color(light: 0x0E8A56, dark: 0x34D18E)
+    static let over = Color(light: 0xD7322B, dark: 0xFF6B5E)
+
+    // Data
+    static let track = Color(light: 0xEBEBED, dark: 0x313135)
+    static let trackOnCard = Color(light: 0xEBEBED, dark: 0x3A3A3E)
+    /// Days that haven't come yet.
+    static let trackFuture = Color(light: 0xF5F5F6, dark: 0x242427)
+    static let barPast = Color(light: 0x7A7A7D, dark: 0x8E8E93)
+    static let income = Color(light: 0x1DB173, dark: 0x34D18E)
+    static let incomePast = Color(light: 0x9ADFC2, dark: 0x2F7A58)
+
+    // Spacing: 4, 8, 12, 16, 24, 32 and nothing between.
+    static let sidebarWidth: CGFloat = 216
     static let inspectorWidth: CGFloat = 280
     static let edge: CGFloat = 16
+    static let pageMargin: CGFloat = 32
+    /// The page margin in a window whose page is narrower than `narrowPage`.
+    static let pageMarginNarrow: CGFloat = 24
+    static let narrowPage: CGFloat = 640
+    static let topBar: CGFloat = 52
+    static let sidebarRow: CGFloat = 32
+    static let row: CGFloat = 40
+    static let controlHeight: CGFloat = 28
+    static let tile: CGFloat = 24
+    /// How far a row's hover and selection reach past its text on each side.
+    static let rowInset: CGFloat = 12
+
+    // Corners
+    static let barRadius: CGFloat = 4
+    static let radius: CGFloat = 8
     static let panelRadius: CGFloat = 12
+}
+
+// MARK: - Type
+
+/// The six text sizes. SF Pro Rounded with equal-width digits, as on the iPhone.
+enum DMText {
+    /// One amount per page at most.
+    case display
+    /// The page's title, and the amounts of its main totals.
+    case title
+    /// Section and day headings, sheet titles.
+    case heading
+    /// Rows, controls, fields. Medium for names and amounts, regular for the rest.
+    case body
+    /// Column heads, captions, balances in the sidebar.
+    case detail
+    /// Chart axes only.
+    case axis
+
+    var size: CGFloat {
+        switch self {
+        case .display: return 32
+        case .title: return 22
+        case .heading: return 15
+        case .body: return 14
+        case .detail: return 12
+        case .axis: return 11
+        }
+    }
+
+    var lineHeight: CGFloat {
+        switch self {
+        case .display: return 38
+        case .title: return 28
+        case .heading, .body: return 20
+        case .detail: return 16
+        case .axis: return 14
+        }
+    }
+
+    var weight: Font.Weight {
+        switch self {
+        case .display, .heading: return .semibold
+        case .title: return .bold
+        case .body, .detail: return .regular
+        case .axis: return .medium
+        }
+    }
+}
+
+/// Settings' Text size: 1 is standard. Text and the rows that hold it grow together.
+enum DMScale {
+    static let key = "macTextScale"
+
+    static func clamped(_ value: Double) -> CGFloat { CGFloat(min(max(value, 0.85), 1.4)) }
+}
+
+private struct DMTextModifier: ViewModifier {
+    let style: DMText
+    let weight: Font.Weight?
+    @AppStorage(DMScale.key, store: dimeDefaults) private var scale = 1.0
+
+    func body(content: Content) -> some View {
+        let scale = DMScale.clamped(scale)
+        content
+            .font(.system(size: style.size * scale, weight: weight ?? style.weight, design: .rounded))
+            .monospacedDigit()
+            // SF Pro's own line is about 1.19 times its size.
+            .lineSpacing(max(0, style.lineHeight - style.size * 1.19) * scale)
+    }
+}
+
+extension View {
+    func dmText(_ style: DMText, _ weight: Font.Weight? = nil) -> some View {
+        modifier(DMTextModifier(style: style, weight: weight))
+    }
+}
+
+/// A height or width that grows with Text size: `@DMMetric private var row = DM.row`.
+@propertyWrapper struct DMMetric: DynamicProperty {
+    private let base: CGFloat
+    @AppStorage(DMScale.key, store: dimeDefaults) private var scale = 1.0
+
+    init(wrappedValue: CGFloat) { base = wrappedValue }
+
+    var wrappedValue: CGFloat { (base * DMScale.clamped(scale)).rounded() }
+}
+
+// MARK: - Motion
+
+/// Every animation. With Reduce Motion on they are all the same short fade.
+enum DMMotion {
+    private static let fade = Animation.easeOut(duration: 0.12)
+
+    private static func unlessReduced(_ animation: Animation) -> Animation {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? fade : animation
+    }
+
+    /// Hover, press, selection.
+    static var hover: Animation { fade }
+    static var popover: Animation { unlessReduced(.easeOut(duration: 0.18)) }
+    /// A row opening in place, the sidebar.
+    static var open: Animation { unlessReduced(.spring(response: 0.3, dampingFraction: 0.85)) }
+    static var chart: Animation { unlessReduced(.easeInOut(duration: 0.25)) }
+}
+
+// MARK: - Surfaces
+
+private struct OnCardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True inside `.dmCard()`, where dark mode needs lighter fills to stay visible.
+    var dmOnCard: Bool {
+        get { self[OnCardKey.self] }
+        set { self[OnCardKey.self] = newValue }
+    }
+}
+
+private struct DMCard: ViewModifier {
+    let floats: Bool
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous)
+        let outline: Color = contrast == .increased ? DM.secondary : (scheme == .dark ? .white.opacity(0.07) : .black.opacity(0.05))
+        content
+            .environment(\.dmOnCard, true)
+            .background {
+                shape.fill(DM.card)
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.07), radius: floats ? 14 : 6, y: floats ? 6 : 2)
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.2 : 0.05), radius: 1, y: 0.5)
+            }
+            .overlay(shape.strokeBorder(outline, lineWidth: 1).allowsHitTesting(false))
+    }
+}
+
+private struct DMFocusRing: ViewModifier {
+    let isFocused: Bool
+    let radius: CGFloat
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            RoundedRectangle(cornerRadius: radius + 4, style: .continuous)
+                .strokeBorder(DM.ink, lineWidth: 2)
+                .padding(-4)
+                .opacity(isFocused ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+extension View {
+    /// Lifts the view off the page. `floats` is for tooltips and popovers, which sit higher than an open row.
+    func dmCard(floats: Bool = false) -> some View {
+        modifier(DMCard(floats: floats))
+    }
+
+    /// Keyboard focus: a 2 pt ring, 2 pt outside the control.
+    func dmFocusRing(_ isFocused: Bool, radius: CGFloat = DM.radius) -> some View {
+        modifier(DMFocusRing(isFocused: isFocused, radius: radius))
+    }
 }
 
 extension Color {
@@ -82,14 +286,19 @@ struct MoneyText: View {
     var colour: Color = DM.ink
     /// Cards and summaries pass false to round to whole units whatever the setting.
     var allowsCents = true
+    /// One of the six text sizes, in place of `size`.
+    var style: DMText?
 
     @AppStorage("showCents", store: dimeDefaults) private var showCents = true
 
     var body: some View {
-        Text(MoneyText.attributed(amount, currencyCode: currencyCode, sign: sign, showCents: showCents && allowsCents, colour: colour))
-            .font(.system(size: size, weight: weight))
-            .monospacedDigit()
+        let text = Text(MoneyText.attributed(amount, currencyCode: currencyCode, sign: sign, showCents: showCents && allowsCents, colour: colour))
             .lineLimit(1)
+        if let style {
+            text.dmText(style, weight)
+        } else {
+            text.font(.system(size: size, weight: weight)).monospacedDigit()
+        }
     }
 
     /// Amounts use the short symbol ("$", "¥") unless it would read as the main currency's; see `usesNarrowSymbol`.
@@ -148,10 +357,10 @@ struct MoneyText: View {
 struct EmojiTile: View {
     let emoji: String
     let colour: String
-    var size: CGFloat = 20
+    var size: CGFloat = DM.tile
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        RoundedRectangle(cornerRadius: size / 3, style: .continuous)
             .fill(Color(dimeColour: colour).opacity(0.2))
             .frame(width: size, height: size)
             .overlay(Text(emoji).font(.system(size: size * 0.6)))
@@ -161,10 +370,10 @@ struct EmojiTile: View {
 /// A plain tile for rows without a category, such as transfers and accounts.
 struct SymbolTile: View {
     let symbol: String
-    var size: CGFloat = 20
+    var size: CGFloat = DM.tile
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        RoundedRectangle(cornerRadius: size / 3, style: .continuous)
             .fill(DM.track)
             .frame(width: size, height: size)
             .overlay(AccountSymbol(symbol: symbol, size: size * 0.6).foregroundStyle(DM.secondary))
@@ -193,8 +402,8 @@ struct RowBackground: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
+            .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .onHover { hovering in withAnimation(DMMotion.hover) { isHovering = hovering } }
     }
 }
 
@@ -228,24 +437,6 @@ struct PanelTitle: View {
             Text(trailing).font(.system(size: 12)).foregroundStyle(DM.secondary)
         }
         .padding(.bottom, 12)
-    }
-}
-
-/// A thin bar for budgets and goals.
-struct ProgressBar: View {
-    let share: Double
-    var colour: Color = DM.ink
-    var height: CGFloat = 6
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(DM.track)
-                Capsule().fill(colour).frame(width: max(height, proxy.size.width * min(max(share, 0), 1)))
-                    .opacity(share > 0 ? 1 : 0)
-            }
-        }
-        .frame(height: height)
     }
 }
 

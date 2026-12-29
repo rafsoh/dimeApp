@@ -272,7 +272,7 @@ private struct MenuList: View {
             if state.isSearchable {
                 HStack(spacing: 6) {
                     DimeIcon("magnifyingglass", size: 13).foregroundStyle(DM.secondary)
-                    TextField("Search", text: $state.query).textFieldStyle(.plain).font(.system(size: 13)).focused($searchFocused)
+                    TextField("Search", text: $state.query).textFieldStyle(.plain).dmText(.body).focused($searchFocused)
                 }
                 .padding(.horizontal, DMFloating.textInset)
                 .frame(height: DMFloating.searchHeight)
@@ -283,7 +283,7 @@ private struct MenuList: View {
                     LazyVStack(spacing: 0) {
                         ForEach(state.shown, id: \.self) { index in line(index).id(index) }
                         if state.shown.isEmpty {
-                            Text("No Results").font(.system(size: 13)).foregroundStyle(DM.secondary).padding(.top, 24)
+                            Text("No Results").dmText(.body).foregroundStyle(DM.secondary).padding(.top, 24)
                         }
                     }
                     .padding(DMFloating.inset)
@@ -312,7 +312,7 @@ private struct MenuList: View {
         case .separator:
             Rectangle().fill(DMFloating.border).frame(height: 1).padding(.horizontal, 5).frame(height: DMFloating.separatorHeight)
         case .header:
-            Text(entry.title).font(.system(size: 11, weight: .semibold)).foregroundStyle(DM.secondary)
+            Text(entry.title).dmText(.detail, .semibold).foregroundStyle(DM.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, DMFloating.textInset - DMFloating.inset)
                 .frame(height: DMFloating.headerHeight)
@@ -321,7 +321,7 @@ private struct MenuList: View {
             Button { onChoose(index) } label: {
                 HStack(spacing: 8) {
                     // Starts where the field's own text does, and the checkmark has a slot of its own after it.
-                    Text(entry.title).font(.system(size: 13)).foregroundStyle(DM.ink).lineLimit(1)
+                    Text(entry.title).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
                     Spacer(minLength: 0)
                     DimeIcon("checkmark", size: 12).foregroundStyle(DM.ink).opacity(entry.isOn ? 1 : 0).frame(width: 12)
                 }

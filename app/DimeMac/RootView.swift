@@ -168,7 +168,7 @@ struct Sidebar: View {
 
             Spacer()
         }
-        .background(DM.background)
+        .background(DM.sidebar)
     }
 }
 

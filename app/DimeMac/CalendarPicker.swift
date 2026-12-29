@@ -80,7 +80,7 @@ struct CalendarPicker: View {
             }
             HStack(spacing: 0) {
                 Text(month.formatted(.dateTime.month(.wide).year()))
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(DM.ink)
+                    .dmText(.body, .semibold).foregroundStyle(DM.ink)
                     .padding(.leading, 8)
                 Spacer()
                 IconButton(symbol: "chevron.left", help: String(localized: "Previous Month")) { showMonth(-1) }
@@ -91,7 +91,7 @@ struct CalendarPicker: View {
                     ForEach(0..<7, id: \.self) { column in
                         let index = (calendar.firstWeekday - 1 + column) % 7
                         Text(calendar.veryShortStandaloneWeekdaySymbols[index])
-                            .font(.system(size: 11)).foregroundStyle(DM.secondary)
+                            .dmText(.detail).foregroundStyle(DM.secondary)
                             .frame(width: Self.cell, height: 20)
                             .accessibilityLabel(calendar.standaloneWeekdaySymbols[index])
                     }
@@ -112,17 +112,17 @@ struct CalendarPicker: View {
             }
             Rectangle().fill(DMFloating.border).frame(height: 1)
             HStack {
-                Text("Time").font(.system(size: 13)).foregroundStyle(DM.secondary).padding(.leading, 8)
+                Text("Time").dmText(.body).foregroundStyle(DM.secondary).padding(.leading, 8)
                 Spacer()
                 TextField("Time", text: $timeText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 13)).monospacedDigit()
+                    .dmText(.body).monospacedDigit()
                     .multilineTextAlignment(.center)
                     .focused($focus, equals: .time)
                     .onSubmit { if commitTime() { onDone() } }
                     .frame(width: 84, height: 28)
-                    .background(DMFloating.highlight, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .background(DMFloating.highlight, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
                         .strokeBorder(focus == .time ? DM.ink.opacity(0.55) : .clear, lineWidth: 1))
                     .accessibilityIdentifier("time")
             }
@@ -148,8 +148,8 @@ struct CalendarPicker: View {
                 .foregroundStyle(isSelected ? DM.inkReversed : (isInMonth ? DM.ink : DM.tertiary))
                 .frame(width: 28, height: 28)
                 .background(isSelected ? DM.ink : (hovered == day ? DMFloating.highlight : .clear),
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
                     .strokeBorder(isToday && !isSelected ? DM.tertiary : .clear, lineWidth: 1))
                 .frame(width: Self.cell, height: 30)
                 .contentShape(Rectangle())
@@ -165,9 +165,9 @@ struct CalendarPicker: View {
         let day = calendar.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
         let isOn = calendar.isDate(date, inSameDayAs: day)
         return Button { pick(day) } label: {
-            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(isOn ? DM.ink : DM.secondary)
+            Text(title).dmText(.body, .medium).foregroundStyle(isOn ? DM.ink : DM.secondary)
                 .frame(maxWidth: .infinity).frame(height: 28)
-                .background(isOn ? DMFloating.highlight : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(isOn ? DMFloating.highlight : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

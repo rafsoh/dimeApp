@@ -24,7 +24,7 @@ struct CurrencySymbolButton: View {
                 .font(.system(size: size, weight: .semibold))
                 .foregroundStyle(colour)
                 .padding(.horizontal, 4)
-                .background((isHovering || showsList) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background((isHovering || showsList) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -92,23 +92,23 @@ struct CurrencyList: View {
                         .focused($searchFocused)
                         .onSubmit { if let code = active ?? flat.first { onPick(code) } }
                 }
-                .font(.system(size: 13))
+                .dmText(.body)
                 .padding(.horizontal, 8)
                 .frame(height: 28)
-                .background(DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(DM.track, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .padding(10)
                 Rectangle().fill(DM.line).frame(height: 1)
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if flat.isEmpty {
-                            Text("No Currency Found").font(.system(size: 13)).foregroundStyle(DM.secondary)
+                            Text("No Currency Found").dmText(.body).foregroundStyle(DM.secondary)
                                 .frame(maxWidth: .infinity).padding(.top, 30)
                         }
                         ForEach(sections.indices, id: \.self) { index in
                             let section = sections[index]
                             if !section.rows.isEmpty {
                                 Text(section.title)
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .dmText(.detail, .semibold)
                                     .foregroundStyle(DM.secondary)
                                     .padding(.horizontal, 14)
                                     .padding(.top, 8)
@@ -148,16 +148,16 @@ struct CurrencyList: View {
     private func rowView(_ row: Row, isActive: Bool) -> some View {
         Button { onPick(row.code) } label: {
             HStack(spacing: 10) {
-                Text(row.code).font(.system(size: 12, weight: .semibold)).foregroundStyle(DM.secondary).monospaced()
+                Text(row.code).dmText(.detail, .semibold).foregroundStyle(DM.secondary).monospaced()
                     .frame(width: 36, alignment: .leading)
-                Text(row.name).font(.system(size: 13)).foregroundStyle(DM.ink).lineLimit(1)
+                Text(row.name).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
                 Spacer(minLength: 8)
                 // One slot whether or not it's checked, so names line up.
                 DimeIcon("checkmark", size: 11).foregroundStyle(DM.ink).opacity(row.code == selection ? 1 : 0).frame(width: 12)
             }
             .padding(.horizontal, 8)
             .frame(height: 28)
-            .background(isActive ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(isActive ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .padding(.horizontal, 6)
             .contentShape(Rectangle())
         }

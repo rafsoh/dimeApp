@@ -86,6 +86,12 @@ struct TransactionEditor: View {
         .background(DM.background)
         .onAppear {
             form.load(request, model: model, data: data)
+            if MacDemo.isStoreShots, request.editing == nil {
+                // The App Store screenshot shows an expense being filled in.
+                form.draft.amountText = "24.60"
+                form.draft.name = "Dinner with Sam"
+                form.draft.categoryID = form.categories.first?.objectID
+            }
             amountFocused = true
         }
     }

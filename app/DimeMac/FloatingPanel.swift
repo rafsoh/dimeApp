@@ -14,25 +14,30 @@ import SwiftUI
 /// Everything a drop-down's look is made of, so a new spec changes only this.
 enum DMFloating {
     static let gap: CGFloat = 6
-    static let radius: CGFloat = 12
+    static let radius = DM.panelRadius
     static let inset: CGFloat = 4
     /// Where text starts in a field and in its menu, so the two line up.
     static let textInset: CGFloat = 10
-    static let rowHeight: CGFloat = 28
-    static let rowRadius: CGFloat = 8
+    static let rowHeight = DM.controlHeight
+    static let rowRadius = DM.radius
     static let headerHeight: CGFloat = 26
     static let separatorHeight: CGFloat = 11
     static let searchHeight: CGFloat = 38
     static let maximumWidth: CGFloat = 340
     static let maximumHeight: CGFloat = 340
-    static let font = NSFont.systemFont(ofSize: 13)
+    /// What menus measure their items with: body text at the person's Text size.
+    static var font: NSFont {
+        let size = DMText.body.size * DMScale.clamped(dimeDefaults?.object(forKey: DMScale.key) as? Double ?? 1)
+        let plain = NSFont.systemFont(ofSize: size, weight: .medium)
+        return plain.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? plain
+    }
     static let fadeIn = 0.1
     static let fadeOut = 0.08
-    static let surface = Color(light: 0xFFFFFF, dark: 0x29292C)
-    static let highlight = Color(light: 0xEBEBED, dark: 0x3D3D42)
+    static let surface = DM.card
+    static let highlight = DM.selectionOnCard
 
     static var border: Color {
-        NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? DM.secondary : DM.controlBorder
+        NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? DM.secondary : DM.fillOnCard
     }
 }
 
@@ -48,6 +53,8 @@ private struct FloatingSurface<Content: View>: View {
 
     var body: some View {
         content
+            .fontDesign(.rounded)
+            .environment(\.dmOnCard, true)
             .background(DMFloating.surface)
             .clipShape(RoundedRectangle(cornerRadius: DMFloating.radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: DMFloating.radius, style: .continuous).strokeBorder(DMFloating.border, lineWidth: 1))
@@ -109,7 +116,7 @@ final class FloatingPanel {
         let hosting = NSHostingView(rootView: FloatingSurface(content: content) { [weak self] in self?.place(size: $0) })
         hosting.sizingOptions = []
         window.contentView = hosting
-        let measured = NSHostingView(rootView: content.fixedSize()).fittingSize
+        let measured = NSHostingView(rootView: content.fontDesign(.rounded).fixedSize()).fittingSize
         place(size: measured, choosingSide: true)
 
         parent.addChildWindow(window, ordered: .above)

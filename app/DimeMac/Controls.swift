@@ -7,51 +7,86 @@
 
 import SwiftUI
 
-/// The black button: New, Add Expense, and the first action of an empty state.
-///
-/// Disabled, it isn't the black button faded: it steps back to a quiet grey fill with dimmed text, so it sits behind
-/// Cancel rather than shouting over it, and fades to black without changing size once it can be pressed.
-struct PrimaryButtonStyle: ButtonStyle {
-    /// Onboarding's wider buttons.
-    var wide = false
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorSchemeContrast) private var contrast
+/// The fills every button, field and chip is drawn with: no border, a step darker on hover and again when pressed, and
+/// lighter in dark mode on a card. Disabled, a control steps back to a quiet fill and dimmed text at the same size.
+struct ControlFill {
+    var onCard: Bool
+    var isEnabled = true
+    var isHovered = false
+    var isPressed = false
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(isEnabled ? DM.inkReversed : DM.secondary.opacity(contrast == .increased ? 1 : 0.7))
-            .padding(.horizontal, wide ? 16 : 12)
-            .frame(height: 28)
-            .background(isEnabled ? DM.ink.opacity(configuration.isPressed ? 0.8 : 1) : DM.track,
-                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .overlay {
-                if !isEnabled && contrast == .increased {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(DM.controlBorder, lineWidth: 1)
-                }
-            }
-            .animation(.easeOut(duration: 0.15), value: isEnabled)
+    var colour: Color {
+        if !isEnabled { return DM.fillDisabled }
+        if isPressed { return DM.fillPressed }
+        if isHovered { return onCard ? DM.fillHoverOnCard : DM.fillHover }
+        return onCard ? DM.fillOnCard : DM.fill
     }
 }
 
-/// A white bordered button: Import, Duplicate, Cancel.
-struct SecondaryButtonStyle: ButtonStyle {
-    var destructive = false
-    /// The same 28 pt as the black button, so a Cancel and its default action line up wherever they sit together.
-    var height: CGFloat = 28
-    @Environment(\.isEnabled) private var isEnabled
+/// The black button: New, Add Expense, and the first action of an empty state.
+struct PrimaryButtonStyle: ButtonStyle {
+    /// Onboarding's wider buttons.
+    var wide = false
 
     func makeBody(configuration: Configuration) -> some View {
+        DMButtonFace(configuration: configuration, kind: .primary, padding: wide ? 16 : 12)
+    }
+}
+
+/// The quiet button: Import, Duplicate, Cancel.
+struct SecondaryButtonStyle: ButtonStyle {
+    var destructive = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        DMButtonFace(configuration: configuration, kind: destructive ? .destructive : .secondary, padding: 12)
+    }
+}
+
+/// One shape for every labelled button, so any two side by side are the same height and nothing changes size with
+/// its state.
+private struct DMButtonFace: View {
+    enum Kind { case primary, secondary, destructive }
+
+    let configuration: ButtonStyleConfiguration
+    let kind: Kind
+    let padding: CGFloat
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.dmOnCard) private var onCard
+    @Environment(\.colorSchemeContrast) private var contrast
+    @DMMetric private var height = DM.controlHeight
+
+    private var ink: Color {
+        guard isEnabled else { return contrast == .increased ? DM.secondary : DM.inkDisabled }
+        switch kind {
+        case .primary: return DM.inkReversed
+        case .secondary: return DM.ink
+        case .destructive: return DM.over
+        }
+    }
+
+    private var fill: Color {
+        if kind == .primary, isEnabled { return DM.ink.opacity(configuration.isPressed ? 0.75 : (isHovered ? 0.87 : 1)) }
+        return ControlFill(onCard: onCard, isEnabled: isEnabled, isHovered: isHovered, isPressed: configuration.isPressed).colour
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
         configuration.label
-            .font(.system(size: 13))
-            .foregroundStyle(isEnabled ? (destructive ? DM.over : DM.ink) : DM.secondary.opacity(0.7))
-            .padding(.horizontal, 10)
+            .dmText(.body, .medium)
+            .lineLimit(1)
+            .foregroundStyle(ink)
+            .padding(.horizontal, padding)
             .frame(height: height)
-            .background(isEnabled ? (configuration.isPressed ? DM.selection : DM.control) : DM.background,
-                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(isEnabled ? DM.controlBorder : DM.line, lineWidth: 1))
-            .animation(.easeOut(duration: 0.15), value: isEnabled)
+            .background(fill, in: shape)
+            .overlay { if contrast == .increased { shape.strokeBorder(DM.secondary, lineWidth: 1) } }
+            .dmFocusRing(isFocused)
+            .focusEffectDisabled()
+            .contentShape(shape)
+            .onHover { isHovered = $0 }
+            .animation(DMMotion.hover, value: isEnabled)
+            .animation(DMMotion.hover, value: isHovered)
     }
 }
 
@@ -62,31 +97,53 @@ struct IconButton: View {
     var isOn = false
     let action: () -> Void
 
-    @State private var isHovered = false
-
     var body: some View {
-        Button(action: action) {
-            DimeIcon(symbol, size: 16)
-                .foregroundStyle(isOn ? DM.ink : DM.secondary)
-                .frame(width: 28, height: 28)
-                .background((isOn || isHovered) ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .focusEffectDisabled()
-        .help(help)
-        .accessibilityLabel(help)
-        .onHover { isHovered = $0 }
+        Button(action: action) { DimeIcon(symbol, size: 16) }
+            .buttonStyle(IconButtonStyle(isOn: isOn))
+            .focusable(false)
+            .help(help)
+            .accessibilityLabel(help)
     }
 }
 
-/// The segmented control: a grey track with the selected segment raised in white.
+private struct IconButtonStyle: ButtonStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, isOn: isOn) }
+
+    private struct Face: View {
+        let configuration: ButtonStyleConfiguration
+        let isOn: Bool
+        @State private var isHovered = false
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.dmOnCard) private var onCard
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
+            let isActive = isEnabled && (isOn || isHovered || configuration.isPressed)
+            configuration.label
+                .foregroundStyle(isEnabled ? (isActive ? DM.ink : DM.secondary) : DM.inkDisabled)
+                .frame(width: DM.controlHeight, height: DM.controlHeight)
+                .background(isActive ? ControlFill(onCard: onCard, isPressed: configuration.isPressed).colour : .clear, in: shape)
+                .contentShape(shape)
+                .onHover { isHovered = $0 }
+                .animation(DMMotion.hover, value: isHovered)
+        }
+    }
+}
+
+/// The segmented control: a grey track with the selected segment raised.
 struct Segmented<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
     /// Stretches to the width it's given, with equal segments, to line up with full-width fields below it.
     var fills = false
+    @Environment(\.dmOnCard) private var onCard
+    @Environment(\.colorScheme) private var scheme
+    @DMMetric private var height = DM.controlHeight
+
+    /// White on the grey track in light, a lighter grey in dark.
+    private var raised: Color { scheme == .dark ? DM.selectionOnCard : DM.card }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -96,15 +153,15 @@ struct Segmented<Value: Hashable>: View {
                 Button {
                     selection = option.0
                 } label: {
-                    SteadyText(option.1, size: 12.5, weight: .regular, selectedWeight: .medium, isSelected: isOn)
+                    Text(LocalizedStringKey(option.1)).dmText(.body, .medium).lineLimit(1)
                         .foregroundStyle(isOn ? DM.ink : DM.secondary)
                         .padding(.horizontal, 12)
                         .frame(maxWidth: fills ? .infinity : nil)
-                        .frame(height: 24)
+                        .frame(height: height - 4)
                         .background {
                             if isOn {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(DM.control)
-                                    .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(raised)
+                                    .shadow(color: .black.opacity(0.1), radius: 1, y: 0.5)
                             }
                         }
                         .contentShape(Rectangle())
@@ -114,7 +171,7 @@ struct Segmented<Value: Hashable>: View {
             }
         }
         .padding(2)
-        .background(DM.track, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(onCard ? DM.trackOnCard : DM.track, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
     }
 }
 
@@ -141,8 +198,8 @@ struct SteadyText: View {
     private var label: Text { verbatim ? Text(verbatim: text) : Text(LocalizedStringKey(text)) }
 
     var body: some View {
-        label.font(.system(size: size, weight: selectedWeight)).hidden()
-            .overlay { label.font(.system(size: size, weight: isSelected ? selectedWeight : weight)) }
+        label.font(.system(size: size, weight: selectedWeight, design: .rounded)).hidden()
+            .overlay { label.font(.system(size: size, weight: isSelected ? selectedWeight : weight, design: .rounded)) }
             .lineLimit(1)
     }
 }
@@ -151,18 +208,17 @@ struct SteadyText: View {
 struct SearchField: View {
     @Binding var text: String
     var focus: FocusState<Bool>.Binding
+    @DMMetric private var height = DM.controlHeight
 
     var body: some View {
         HStack(spacing: 6) {
             DimeIcon("magnifyingglass", size: 14).foregroundStyle(DM.secondary)
             TextField("Search", text: $text)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13))
+                .dmText(.body)
                 .focused(focus)
             if text.isEmpty {
-                Text("⌘F").font(.system(size: 11)).foregroundStyle(DM.secondary)
-                    .padding(.horizontal, 4).frame(height: 16)
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(DM.controlBorder, lineWidth: 0.5))
+                Text("⌘F").dmText(.detail).foregroundStyle(DM.secondary)
             } else {
                 Button { text = "" } label: {
                     DimeIcon("xmark", size: 12).foregroundStyle(DM.tertiary)
@@ -171,15 +227,76 @@ struct SearchField: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, DMFloating.textInset)
         // Gives up width first when the toolbar is tight, down to room for a few letters.
         .frame(minWidth: 110, idealWidth: 168, maxWidth: 168)
-        .frame(height: 28)
-        .background(DM.track, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .frame(height: height)
+        .background(DM.fill, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+        .dmFocusRing(focus.wrappedValue)
     }
 }
 
-/// A page's title row: title and subtitle on the left, controls on the right, level with the traffic lights.
+/// Search as an icon that opens into the field, for a bar with little room. It stays open while there's text in it or
+/// the cursor is there, and grows to the left, so nothing on its right moves.
+struct SearchButton: View {
+    @Binding var text: String
+    var focus: FocusState<Bool>.Binding
+    @State private var isOpen = false
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            if isOpen || !text.isEmpty {
+                SearchField(text: $text, focus: focus)
+                    .onAppear { DispatchQueue.main.async { focus.wrappedValue = true } }
+                    .onChange(of: focus.wrappedValue) { _, isFocused in if !isFocused, text.isEmpty { isOpen = false } }
+            } else {
+                IconButton(symbol: "magnifyingglass", help: String(localized: "Search (⌘F)")) { isOpen = true }
+                    .accessibilityIdentifier("search")
+            }
+        }
+        .animation(DMMotion.hover, value: isOpen)
+        .background {
+            Button("Find") { if isOpen { focus.wrappedValue = true } else { isOpen = true } }
+                .keyboardShortcut("f", modifiers: .command).hidden()
+        }
+    }
+}
+
+/// The bar at the top of every page, level with the traffic lights: a title on the left, controls on the right. It
+/// makes room for the traffic lights and the Show Sidebar button itself when the sidebar is hidden.
+struct PageBar<Leading: View, Trailing: View>: View {
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+    @EnvironmentObject private var model: MacModel
+
+    /// Where the traffic lights end. In full screen they aren't in the window.
+    private var lights: CGFloat { model.isFullScreen ? 16 : 88 }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            leading.layoutPriority(1)
+            Spacer(minLength: 16)
+            trailing
+        }
+        .padding(.leading, model.sidebarVisible ? DM.pageMargin : lights + DM.controlHeight + 8)
+        .padding(.trailing, 16)
+        .frame(height: DM.topBar)
+        .overlay(alignment: .leading) { ShowSidebarButton().padding(.leading, lights) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("pageHeader")
+    }
+}
+
+/// A page's title, for pages that aren't about a period. `PeriodTitle` is its counterpart for those that are.
+struct PageTitle: View {
+    let title: String
+
+    var body: some View {
+        Text(LocalizedStringKey(title)).dmText(.title).foregroundStyle(DM.ink).lineLimit(1).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A title and subtitle in a `PageBar`, for pages that haven't moved to the new layout.
 struct PageHeader<Trailing: View>: View {
     let title: String
     let subtitle: String
@@ -187,80 +304,48 @@ struct PageHeader<Trailing: View>: View {
     var shortSubtitle: String?
     @ViewBuilder var trailing: Trailing
 
-    init(title: String, subtitle: String, shortSubtitle: String? = nil, @ViewBuilder trailing: () -> Trailing) {
-        self.title = title
-        self.subtitle = subtitle
-        self.shortSubtitle = shortSubtitle
-        self.trailing = trailing()
-    }
-
-    @EnvironmentObject private var model: MacModel
-
-    /// With the sidebar hidden, the title starts after the traffic lights and the Show Sidebar button; in full
-    /// screen, where the traffic lights aren't in the window, only after the button.
-    private var leadingInset: CGFloat {
-        guard !model.sidebarVisible else { return 20 }
-        return model.isFullScreen ? 14 + 28 + 10 : 88 + 28 + 10
-    }
-
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 15, weight: .semibold))
+        PageBar {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).dmText(.heading)
                 ViewThatFits(in: .horizontal) {
                     Text(subtitle).fixedSize()
                     Text(shortSubtitle ?? subtitle).lineLimit(1)
                 }
-                .font(.system(size: 11.5)).foregroundStyle(DM.secondary)
+                .dmText(.detail).foregroundStyle(DM.secondary)
             }
-            .layoutPriority(1)
-            Spacer(minLength: 16)
+        } trailing: {
             trailing
-        }
-        .padding(.leading, leadingInset)
-        .padding(.trailing, 14)
-        .frame(height: 52)
-        .overlay(alignment: .leading) {
-            ShowSidebarButton()
-                .padding(.leading, model.isFullScreen ? 14 : 88)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("pageHeader")
-    }
-}
-
-/// The ‹ Dec 6 – 12 › stepper beside the period control.
-struct PeriodStepper: View {
-    let label: String
-    let back: () -> Void
-    let forward: () -> Void
-    var canGoForward = true
-
-    var body: some View {
-        HStack(spacing: 2) {
-            IconButton(symbol: "chevron.left", help: "Previous", action: back)
-            Text(label).font(.system(size: 13, weight: .medium)).monospacedDigit().frame(minWidth: 86)
-            IconButton(symbol: "chevron.right", help: "Next", action: forward).disabled(!canGoForward).opacity(canGoForward ? 1 : 0.35)
         }
     }
 }
 
 // MARK: - Form fields
 
-/// The outlined box every form field shares: full width, 28 pt, 1 pt border, 6 pt corners.
+/// The filled box every form field shares: full width, 28 pt, no border. While typing it's outlined on the surface
+/// behind it.
 struct FieldBox<Content: View>: View {
     var isFocused = false
-    var fill: Color = DM.control
     @ViewBuilder var content: Content
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dmOnCard) private var onCard
+    @Environment(\.colorSchemeContrast) private var contrast
+    @DMMetric private var height = DM.controlHeight
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
         HStack(spacing: 6) { content }
-            .font(.system(size: 13))
+            .dmText(.body)
             .padding(.horizontal, DMFloating.textInset)
-            .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
-            .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .strokeBorder(isFocused ? DM.ink.opacity(0.55) : DM.controlBorder, lineWidth: 1))
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .leading)
+            .background(isFocused ? (onCard ? DM.card : DM.background) : ControlFill(onCard: onCard, isEnabled: isEnabled, isHovered: isHovered).colour, in: shape)
+            .overlay {
+                if isFocused { shape.strokeBorder(DM.ink, lineWidth: 1.5) }
+                else if contrast == .increased { shape.strokeBorder(DM.secondary, lineWidth: 1) }
+            }
+            .onHover { isHovered = $0 }
+            .animation(DMMotion.hover, value: isHovered)
     }
 }
 
@@ -293,8 +378,7 @@ struct AmountField: View {
     var body: some View {
         let layout = CurrencyLayout.of(currencyCode)
         let symbol = MoneyText.symbol(for: currencyCode)
-        // Drawn on the surface it sits on, with just a hairline, so a column of them doesn't read as heavy grey bars.
-        FieldBox(isFocused: focused, fill: DM.background) {
+        FieldBox(isFocused: focused) {
             if layout.symbolLeads { Text(symbol).foregroundStyle(DM.secondary) }
             TextField(placeholder, text: $text)
                 .textFieldStyle(.plain)
@@ -386,12 +470,12 @@ struct AccountScopeMenu: View {
             popUpMenu(entries, below: anchor)
         } label: {
             HStack(spacing: 5) {
-                Text(model.accountFilterName).font(.system(size: 12.5))
+                Text(model.accountFilterName).dmText(.body, .medium).lineLimit(1)
                 DimeIcon("updown", size: 11).foregroundStyle(DM.secondary)
             }
             .padding(.horizontal, DMFloating.textInset)
-            .frame(height: 28)
-            .background(isHovered ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(height: DM.controlHeight)
+            .background(ControlFill(onCard: false, isHovered: isHovered).colour, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

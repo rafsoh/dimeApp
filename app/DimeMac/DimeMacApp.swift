@@ -18,6 +18,11 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             let mainWindow = NSApp.windows.first { $0.canBecomeMain && !($0 is NSPanel) }
             mainWindow?.deminiaturize(nil)
+            if MacDemo.isStoreShots, let window = mainWindow {
+                // The App Store screenshots: the default size, whatever size the window was saved at.
+                window.setContentSize(NSSize(width: 1280, height: 800))
+                window.center()
+            }
             mainWindow?.makeKeyAndOrderFront(nil)
             mainWindow?.orderFrontRegardless()
             NSApp.activate(ignoringOtherApps: true)
@@ -82,6 +87,7 @@ struct DimeMacApp: App {
                 .environmentObject(model)
                 .frame(minWidth: 700, minHeight: 540)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
                 .focusEffectDisabled()
                 .onAppear { applyAppearance(); model.openMainWindows += 1 }
                 .onDisappear { model.openMainWindows -= 1 }
@@ -116,6 +122,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -127,6 +134,7 @@ struct DimeMacApp: App {
                 .environmentObject(dataController)
                 .environmentObject(model)
                 .preferredColorScheme(scheme)
+                .fontDesign(.rounded)
                 .focusEffectDisabled()
                 .onAppear { applyAppearance() }
         } label: {
