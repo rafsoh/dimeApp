@@ -13,6 +13,15 @@ import SwiftUI
 final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.activate(ignoringOtherApps: true)
+        // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
+        // behind other apps. Ordering the main window front regardless brings it into view either way.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            let mainWindow = NSApp.windows.first { $0.canBecomeMain && !($0 is NSPanel) }
+            mainWindow?.deminiaturize(nil)
+            mainWindow?.makeKeyAndOrderFront(nil)
+            mainWindow?.orderFrontRegardless()
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { true }
