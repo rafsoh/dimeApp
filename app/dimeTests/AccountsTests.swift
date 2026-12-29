@@ -417,6 +417,25 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(balance(bystander), 20, accuracy: 0.001)
     }
 
+    // What was in a goal before Dime has no transaction to move, so it leaves the total, as the delete sheet says.
+    // Everything else stays.
+    func testDeletingAGoalDropsOnlyItsStartingBalance() throws {
+        let from = makeAccount("From")
+        add(900, income: true, account: from)
+        let goal = dataController.addGoal(named: "Trip \(UUID().uuidString)", symbol: "airplane", target: 2_000, repeatsMonthly: false, deadline: nil, alreadySaved: 500)
+        inserted.append(goal)
+        transfer(100, from: .account(from), to: .account(goal))
+        try context.save()
+        func balance(_ account: Account) -> Double { account.balance(using: dataController.currencyConverter).value }
+        let mainBefore = dataController.balance(of: .main).value
+        XCTAssertEqual(balance(from) + balance(goal), 1_400, accuracy: 0.001)
+
+        dataController.deleteAccount(goal)
+
+        XCTAssertEqual(balance(from), 900, accuracy: 0.001)
+        XCTAssertEqual(dataController.balance(of: .main).value, mainBefore, accuracy: 0.001)
+    }
+
     func testDeletingAnAccountNeverCountsAsABulkDeletion() throws {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let previous = defaults?.object(forKey: DataController.lastBulkDeletionKey)

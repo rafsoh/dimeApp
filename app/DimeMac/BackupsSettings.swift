@@ -5,6 +5,7 @@
 //  Backups on this Mac: the list in Settings, and writing them as the app is used. All of the reading, writing and restoring is the iPhone's own BackupManager.
 //
 
+import Combine
 import SwiftUI
 
 // MARK: - Settings
@@ -12,9 +13,14 @@ import SwiftUI
 struct BackupRows: View {
     @ObservedObject private var manager = BackupManager.shared
     @ObservedObject private var status = DataController.shared.syncStatus
-    @State private var confirming: BackupSummary?
+    @State private var confirming: Confirmation?
     @State private var result: Message?
     @State private var showsAll = false
+
+    private struct Confirmation {
+        let backup: BackupSummary
+        let preview: RestoreResult
+    }
 
     private struct Message: Identifiable {
         let id = UUID()
@@ -41,7 +47,7 @@ struct BackupRows: View {
             ForEach(showsAll ? backups : Array(backups.prefix(Self.shortCount))) { backup in
                 SettingsRow(title: backup.createdAt.formatted(date: .abbreviated, time: .shortened),
                             detail: String(localized: "\(backup.transactionCount) transactions")) {
-                    Button("Restore…") { confirming = backup }
+                    Button("Restore…") { ask(about: backup) }
                         .buttonStyle(SecondaryButtonStyle())
                         .disabled(manager.isWorking)
                 }
@@ -56,11 +62,11 @@ struct BackupRows: View {
             }
         }
         .onAppear { manager.refreshList() }
-        .alert("Restore this backup?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming) { backup in
-            Button("Restore on Every Device") { restore(backup) }
+        .alert("Restore this backup?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming) { confirmation in
+            Button("Restore on Every Device") { restore(confirmation.backup) }
             Button("Cancel", role: .cancel) {}
-        } message: { backup in
-            Text("Anything that’s in the backup from \(backup.createdAt.formatted(date: .abbreviated, time: .shortened)) but not in Dime now is added back, including entries you deleted since. With iCloud on, they come back on your iPhone and every other device too. Nothing you have now is removed or changed, and Dime backs up this Mac first.")
+        } message: { confirmation in
+            Text(explanation(confirmation))
         }
         // On its own view, so it can follow the confirmation straight away.
         .background {
@@ -84,41 +90,71 @@ struct BackupRows: View {
         Message(title: String(localized: "Something went wrong"), text: String(localized: "Dime couldn't finish. Please try again."))
     }
 
-    /// Sync is part way through bringing entries in or sending them. The shared check opens after the first download,
-    /// or a timeout, which can be before the last one.
-    private var isSyncing: Bool {
-        switch status.summary {
-        case .waiting, .syncing: return true
-        default: return false
+    /// Why nothing can be restored yet: what's wrong with iCloud when something is, or else that it's still working.
+    private var waiting: Message {
+        let title = String(localized: "Waiting for iCloud")
+        guard let problem = status.incomingProblem else {
+            return Message(title: title, text: String(localized: "You can restore once iCloud finishes syncing, so nothing gets added twice."))
+        }
+        return Message(title: title, text: String(localized: "\(problem.message) Restoring waits until everything has synced, so nothing gets added twice. To restore without iCloud, turn off Sync with iCloud and reopen Dime."))
+    }
+
+    private static var nothingMissing: Message {
+        Message(title: String(localized: "Nothing was missing"), text: String(localized: "Everything in this backup is already in Dime."))
+    }
+
+    /// Counts what would come back first, so the confirmation can say.
+    private func ask(about backup: BackupSummary) {
+        manager.previewRestore(backup) { outcome in
+            switch outcome {
+            case let .success(preview) where preview.total == 0: result = Self.nothingMissing
+            case let .success(preview): confirming = Confirmation(backup: backup, preview: preview)
+            case let .failure(error): result = message(for: error)
+            }
         }
     }
 
-    private static var waiting: Message {
-        Message(title: String(localized: "Waiting for iCloud"),
-                text: String(localized: "You can restore once iCloud finishes syncing, so nothing gets added twice."))
+    private func explanation(_ confirmation: Confirmation) -> String {
+        let preview = confirmation.preview
+        var sentences = [String(localized: "Dime adds back what’s in the backup from \(confirmation.backup.createdAt.formatted(date: .abbreviated, time: .shortened)) and missing now, including entries you deleted since.")]
+        sentences.append(String(localized: "Items to add back: \(preview.total - preview.relinked)."))
+        if preview.relinked > 0 {
+            sentences.append(String(localized: "Items in \(MainAccount.name) that go back to the account they were in then: \(preview.relinked)."))
+        }
+        sentences.append(String(localized: "This happens on every device that syncs with iCloud, and can’t be undone."))
+        return sentences.joined(separator: " ")
+    }
+
+    private func message(for error: Error) -> Message {
+        switch error {
+        case BackupManager.RestoreError.waitingForICloud:
+            return waiting
+        case BackupManager.RestoreError.currencyChangeInProgress:
+            return Message(title: String(localized: "Can't restore yet"),
+                           text: String(localized: "Dime is still finishing your last currency change. Try again in a moment."))
+        case BackupManager.RestoreError.backupFailed:
+            return Message(title: String(localized: "Nothing was restored"),
+                           text: String(localized: "Dime couldn't back up what's here first. Free up some space on this Mac, then try again."))
+        default:
+            return Self.failed
+        }
     }
 
     private func restore(_ backup: BackupSummary) {
-        guard !isSyncing else {
-            result = Self.waiting
-            return
-        }
         manager.backUpThenRestore(backup) { outcome in
             switch outcome {
             case let .success(restored):
-                result = restored.total == 0
-                    ? Message(title: String(localized: "Nothing was missing"), text: String(localized: "Everything in this backup is already in Dime."))
-                    : Message(title: String(localized: "Restore complete"), text: String(localized: "Items added back: \(restored.total)."))
-            case .failure(BackupManager.RestoreError.waitingForICloud):
-                result = Self.waiting
-            case .failure(BackupManager.RestoreError.currencyChangeInProgress):
-                result = Message(title: String(localized: "Can't restore yet"),
-                                 text: String(localized: "Dime is still finishing your last currency change. Try again in a moment."))
-            case .failure(BackupManager.RestoreError.backupFailed):
-                result = Message(title: String(localized: "Nothing was restored"),
-                                 text: String(localized: "Dime couldn't back up what's here first. Free up some space on this Mac, then try again."))
-            case .failure:
-                result = Self.failed
+                guard restored.total > 0 else {
+                    result = Self.nothingMissing
+                    return
+                }
+                var text = String(localized: "Items added back: \(restored.total).")
+                if restored.stoppedRepeating > 0 {
+                    text += " " + String(localized: "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want.")
+                }
+                result = Message(title: String(localized: "Restore complete"), text: text)
+            case let .failure(error):
+                result = message(for: error)
             }
         }
     }
@@ -126,35 +162,115 @@ struct BackupRows: View {
 
 // MARK: - The main window
 
-/// Starts backups with the main window, writes one when Dime stops being the active app, and says when changes are
-/// waiting to reach iCloud.
+/// Starts backups once the store is open, and writes one whenever Dime stops being the active app. Run by the app
+/// rather than its window, so entries added from the menu bar are backed up with the window closed.
+final class MacBackups {
+    static let shared = MacBackups()
+
+    private var cancellables = Set<AnyCancellable>()
+    private var isStoreOpen = false
+
+    func start() {
+        guard cancellables.isEmpty else { return }
+        let data = DataController.shared
+
+        data.$storeActivity.combineLatest(data.$storeLoadFailure)
+            .map { activity, failure in activity == .ready && failure == nil }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isOpen in
+                self?.isStoreOpen = isOpen
+                // Only once the store is open: before that there's nothing to compare a backup with.
+                guard isOpen else { return }
+                let manager = BackupManager.shared
+                // Backups only. Offering a restore when entries look missing stays off here: see `offersRestores`.
+                manager.offersRestores = false
+                manager.requiresFinishedSync = true
+                manager.start()
+            }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
+            .sink { [weak self] _ in
+                guard self?.isStoreOpen == true else { return }
+                BackupManager.shared.backUpIfNeeded()
+            }
+            .store(in: &cancellables)
+    }
+}
+
+/// Says when entries have gone, when automatic backups have paused, and when changes are waiting to reach iCloud.
 struct BackupSafety: ViewModifier {
     @ObservedObject var data: DataController
     @ObservedObject var status: CloudSyncStatus
     @ObservedObject private var manager = BackupManager.shared
+    @Environment(\.openWindow) private var openWindow
+    /// The newest backup when the person last read that backups are paused, so it's said once and not at every launch.
+    @AppStorage("macBackupPauseSeen") private var pauseSeen = ""
 
-    private var isStoreOpen: Bool { data.storeLoadFailure == nil && data.storeActivity == .ready }
+    private enum Notice: Identifiable {
+        case loss(DataController.DetectedLoss)
+        case paused(newest: String)
+
+        var id: String {
+            switch self {
+            case let .loss(loss): return loss.id.uuidString
+            case let .paused(newest): return newest
+            }
+        }
+    }
+
+    private var notice: Notice? {
+        // Only one alert can show at a time.
+        guard data.syncPausedNotice == nil else { return nil }
+        if let loss = data.detectedLoss { return .loss(loss) }
+        if manager.isAutomaticBackupPaused, let newest = manager.backups.first?.url.lastPathComponent, newest != pauseSeen {
+            return .paused(newest: newest)
+        }
+        return nil
+    }
 
     func body(content: Content) -> some View {
         content
-            // Only once the store is open: before that there's nothing to compare a backup with.
-            .onAppear { if isStoreOpen { start() } }
-            .onChange(of: isStoreOpen) { _, isOpen in if isOpen { start() } }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
-                guard isStoreOpen else { return }
-                manager.backUpIfNeeded()
-            }
+            .background { missingAlert }
             .background { uploadAlert }
     }
 
-    /// Backups only. Offering a restore when entries look missing stays off here: see `offersRestores`.
-    private func start() {
-        manager.offersRestores = false
-        manager.start()
+    private func dismiss(_ notice: Notice) {
+        switch notice {
+        case .loss:
+            data.acknowledgeDetectedLoss()
+            // The pause that follows has the same cause.
+            pauseSeen = manager.backups.first?.url.lastPathComponent ?? pauseSeen
+        case let .paused(newest):
+            pauseSeen = newest
+        }
+    }
+
+    private var missingAlert: some View {
+        Color.clear.alert(item: Binding(get: { notice }, set: { if $0 == nil, let notice { dismiss(notice) } })) { notice in
+            let open = Alert.Button.default(Text("Show Backups")) {
+                dismiss(notice)
+                UserDefaults.standard.set(SettingsView.dataTab, forKey: SettingsView.tabKey)
+                openWindow(id: SettingsView.windowID)
+            }
+            switch notice {
+            case let .loss(loss):
+                return Alert(
+                    title: Text("Some of your entries are gone"),
+                    message: Text("Dime has \(loss.after) transactions, down from \(loss.before). If you deleted them, on this Mac or another device, there’s nothing to do. If you didn’t, you can add them back from a backup."),
+                    primaryButton: open, secondaryButton: .cancel(Text("OK")))
+            case .paused:
+                return Alert(
+                    title: Text("Automatic backups are paused"),
+                    message: Text("Dime has far fewer transactions than its last backup, so it’s keeping your older backups as they are. If you deleted the entries, back up now to carry on. If you didn’t, you can add them back."),
+                    primaryButton: open, secondaryButton: .cancel(Text("OK")))
+            }
+        }
     }
 
     private var uploadAlert: some View {
-        Color.clear.alert(item: Binding(get: { data.syncPausedNotice == nil ? status.uploadAlert : nil },
+        Color.clear.alert(item: Binding(get: { data.syncPausedNotice == nil && notice == nil ? status.uploadAlert : nil },
                                         set: { if $0 == nil { status.acknowledgeUploadAlert() } })) { alert in
             let since = alert.pendingSince.formatted(date: .abbreviated, time: .omitted)
             return Alert(

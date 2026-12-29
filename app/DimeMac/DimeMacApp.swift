@@ -13,6 +13,7 @@ import SwiftUI
 final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MacAppLock.shared.start()
+        MacBackups.shared.start()
         NSApp.activate(ignoringOtherApps: true)
         // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
         // behind other apps. Ordering the main window front regardless brings it into view either way.

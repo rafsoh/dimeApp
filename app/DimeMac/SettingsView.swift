@@ -32,6 +32,7 @@ struct SettingsView: View {
     /// Kept in defaults, so "Manage Categories…" can open its tab and Settings reopens where it was.
     static let tabKey = "macSettingsTab"
     static let categoriesTab = 2
+    static let dataTab = 4
     @AppStorage(SettingsView.tabKey) private var tab = 0
 
     private let tabs: [(name: String, icon: String)] = [
@@ -57,7 +58,7 @@ struct SettingsView: View {
                 case 1: SettingsPage { AppearanceSettings() }
                 case Self.categoriesTab: CategoriesSettings()
                 case 3: SettingsPage { ReminderSettings() }
-                case 4: SettingsPage { DataSettings() }
+                case Self.dataTab: SettingsPage { DataSettings() }
                 default: SettingsPage { GeneralSettings() }
                 }
             }

@@ -13,6 +13,7 @@ struct RootView: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
     @Environment(\.undoManager) private var undoManager
+    @State private var switchBackupFailed = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -48,6 +49,7 @@ struct RootView: View {
                 }
         })
         .background(WindowConfigurator())
+        .background { switchFailedAlert }
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
             TransactionEditor(request: request, undoManager: undoManager)
@@ -65,18 +67,29 @@ struct RootView: View {
             case .accountChanged:
                 return Alert(
                     title: Text("A different iCloud account is signed in"),
-                    message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this Mac as it was. To sync with this account, Dime backs up this Mac first and starts syncing the next time you open it."),
+                    message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this Mac as it was. To sync with this account, Dime backs up this Mac first and starts syncing the next time you open it. If entries are missing after that, add them back in Settings › Data."),
                     primaryButton: .default(Text("Sync With This Account")) {
                         BackupManager.shared.backUpNow { succeeded in
                             // Without a fresh backup, switching could lose what only this Mac has.
                             if succeeded {
                                 data.useCurrentICloudAccount()
+                            } else {
+                                switchBackupFailed = true
                             }
                         }
                     },
                     secondaryButton: .cancel(Text("Not Now"))
                 )
             }
+        }
+    }
+
+    /// On its own view, so it can follow the alert that started the backup.
+    private var switchFailedAlert: some View {
+        Color.clear.alert("Dime couldn’t back up this Mac", isPresented: $switchBackupFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Nothing has changed, and iCloud Sync is still paused. Make sure this Mac has free space, then reopen Dime to try again.")
         }
     }
 
