@@ -161,6 +161,7 @@ private struct SettingsPage<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .toggleStyle(DimeSwitchStyle())
         }
+        .dmScrollEdge()
     }
 }
 
@@ -205,7 +206,7 @@ struct GeneralSettings: View {
                         HStack(spacing: 8) {
                             if changeManager.isWorking { ProgressView().controlSize(.small) }
                             MenuField(options: currencies, selection: Binding(get: { currency }, set: pick))
-                                .frame(width: 220)
+                                .fixedSize()
                                 .disabled(changeManager.isWorking)
                         }
                     }
@@ -391,7 +392,8 @@ struct ICloudSettings: View {
 
     private var statusText: String {
         switch syncStatus.summary {
-        case .off: return "Off"
+        // Just turned on: it starts with the next launch.
+        case .off: return syncsWithICloud ? "Starts when you reopen Dime" : "Off"
         case .waiting: return "Waiting"
         case .syncing: return "Syncing"
         case .upToDate: return "Up to date"
@@ -432,7 +434,6 @@ struct ReminderSettings: View {
                     }))
                     .frame(width: 120)
                     .disabled(!dailyReminder)
-                    .opacity(dailyReminder ? 1 : 0.5)
                 }
             }
         }

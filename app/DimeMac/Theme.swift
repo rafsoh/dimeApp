@@ -148,6 +148,15 @@ extension View {
     func dmText(_ style: DMText, _ weight: Font.Weight? = nil) -> some View {
         modifier(DMTextModifier(style: style, weight: weight))
     }
+
+    /// Fades what scrolls out under the bar above, instead of cutting it off. Leave 12 pt clear at the top.
+    func dmScrollEdge() -> some View {
+        overlay(alignment: .top) {
+            LinearGradient(colors: [DM.background, DM.background.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 12)
+                .allowsHitTesting(false)
+        }
+    }
 }
 
 /// A height or width that grows with Text size: `@DMMetric private var row = DM.row`.

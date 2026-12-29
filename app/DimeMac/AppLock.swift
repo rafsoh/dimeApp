@@ -141,7 +141,7 @@ struct AppLockRows: View {
                     .labelsHidden()
             }
             // Always there, so turning App Lock on moves nothing.
-            SettingsRow(title: String(localized: "Grace period"), detail: String(localized: "How long you can use other apps before Dime locks again.")) {
+            SettingsRow(title: String(localized: "Lock after"), detail: String(localized: "How long you can use other apps before Dime locks again.")) {
                 MenuField(options: AppLockGracePeriod.allCases.map { ($0, $0.title) }, selection: $lock.gracePeriod)
                     .frame(width: 150)
                     .disabled(!lock.isAppLockEnabled)

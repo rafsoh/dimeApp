@@ -34,7 +34,7 @@ struct BackupRows: View {
     var body: some View {
         let backups = manager.backups
         SettingsGroup(title: String(localized: "Backups")) {
-            SettingsRow(title: String(localized: "Back up now"), detail: detail) {
+            SettingsRow(title: String(localized: "Automatic backups"), detail: detail) {
                 Button("Back Up Now") {
                     manager.backUpNow { succeeded in
                         // Running out of space is said in the row.

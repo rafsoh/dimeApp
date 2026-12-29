@@ -286,7 +286,7 @@ struct AccountsContent {
             guard code != main.uppercased() else { return line(choice, .everyday, note: name) }
             // Just the currency when there's no rate for it.
             guard let worth = converter.convert(summary.balances[choice.key]?.value ?? 0, from: code, on: .now) else { return line(choice, .everyday, note: name) }
-            return line(choice, .everyday, note: String(localized: "\(code), about \(MoneyText.string(worth, currencyCode: main, sign: worth < 0 ? .expense : .none, showCents: false))"))
+            return line(choice, .everyday, note: String(localized: "\(name), about \(MoneyText.string(worth, currencyCode: main, sign: worth < 0 ? .expense : .none, showCents: false))"))
         }
         goals = data.accounts(of: .goal).map { account in
             let progress = account.goalProgress(using: converter)

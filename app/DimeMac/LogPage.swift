@@ -349,6 +349,7 @@ private struct LogTable: View {
                 }
             }
         }
+        .dmScrollEdge()
         .overlay(alignment: .bottom) {
             if model.selection.count > 1 {
                 SelectionBar(transactions: model.selectedTransactions)
@@ -782,7 +783,16 @@ private struct OpenTransactionRow: View {
         .dmCard()
         .onSubmit(onSave)
         .onExitCommand(perform: onCancel)
-        .onAppear { DispatchQueue.main.async { focus = .name } }
+        .onAppear {
+            DispatchQueue.main.async {
+                focus = .name
+                // A field selects all its text when it gets the keyboard, so a stray key would replace the name.
+                DispatchQueue.main.async {
+                    guard focus == .name, let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+                    editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+                }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("openTransaction")
         .clickProbe("logOpen")
