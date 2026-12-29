@@ -26,6 +26,7 @@ struct AccountsPage: View {
         VStack(spacing: 0) {
             PageHeader(title: "Accounts", subtitle: subtitle(summary, count: choices.count)) {
                 Button("Adjust Balance…") { showsAdjust = true }.buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier("adjustBalance")
                 Button {
                     showsNewAccount = true
                 } label: {
@@ -35,8 +36,8 @@ struct AccountsPage: View {
                     }
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("newAccount")
             }
-            .overlay(alignment: .leading) { ShowSidebarButton() }
 
             HStack(spacing: 0) {
                 ScrollView(.vertical, showsIndicators: false) {

@@ -211,7 +211,6 @@ struct ShowSidebarButton: View {
             IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
                 withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
             }
-            .padding(.leading, 72)
         }
     }
 }
@@ -254,25 +253,122 @@ struct NewTransactionButton: View {
         }
         .buttonStyle(PrimaryButtonStyle())
         .help("New Transaction (⌘N)")
+        .accessibilityIdentifier("newTransaction")
     }
 }
 
-/// Gives the window a 52 pt title bar with no title, so the traffic lights sit centred on each page's title row as
-/// in the design. The bar is transparent and the page draws underneath it.
+/// The window has no title bar strip: the page draws from the top edge and the traffic lights sit centred on each
+/// page's 52 pt title row. It deliberately has no NSToolbar. A toolbar's view sits over the top 52 pt and swallows
+/// clicks meant for the page's controls there, which is how the Insights and Plan headers went dead with the sidebar
+/// hidden. Without one, AppKit hands those clicks to the page and still drags the window from its empty parts.
 struct WindowConfigurator: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { ConfiguratorView() }
+    @EnvironmentObject private var model: MacModel
+
+    func makeNSView(context: Context) -> NSView {
+        let view = ConfiguratorView()
+        view.onFullScreenChange = { [weak model] isFullScreen in model?.isFullScreen = isFullScreen }
+        return view
+    }
+
     func updateNSView(_ nsView: NSView, context: Context) {}
 
-    private final class ConfiguratorView: NSView {
+    final class ConfiguratorView: NSView {
+        var onFullScreenChange: ((Bool) -> Void)?
+        private var observers: [NSObjectProtocol] = []
+
+        /// The title row's height, and where the traffic lights' left edge sits, as in the design.
+        static let titleRowHeight: CGFloat = 52
+        static let trafficLightsInset: CGFloat = 20
+
+        /// Only for comparing against the old window in tests: `-legacyToolbar` puts the empty toolbar back.
+        private var usesLegacyToolbar: Bool {
+            #if DEBUG
+            ProcessInfo.processInfo.arguments.contains("-legacyToolbar")
+            #else
+            false
+            #endif
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            guard let window, window.toolbar == nil else { return }
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
+            guard let window else { return }
             window.styleMask.insert(.fullSizeContentView)
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.titlebarSeparatorStyle = .none
-            window.toolbar = NSToolbar(identifier: "DimeMainWindow")
-            window.toolbarStyle = .unified
+            if usesLegacyToolbar {
+                if window.toolbar == nil {
+                    window.toolbar = NSToolbar(identifier: "DimeMainWindow")
+                    window.toolbarStyle = .unified
+                }
+            } else {
+                window.toolbar = nil
+                let names: [Notification.Name] = [
+                    NSWindow.didResizeNotification, NSWindow.didEndLiveResizeNotification,
+                    NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                    NSWindow.didExitFullScreenNotification, NSWindow.didChangeScreenNotification,
+                ]
+                for name in names {
+                    observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                        self?.placeTrafficLights()
+                    })
+                }
+                DispatchQueue.main.async { [weak self] in self?.placeTrafficLights() }
+            }
+            for (name, isFullScreen) in [(NSWindow.willEnterFullScreenNotification, true), (NSWindow.willExitFullScreenNotification, false)] {
+                observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    self?.onFullScreenChange?(isFullScreen)
+                })
+            }
+            onFullScreenChange?(window.styleMask.contains(.fullScreen))
+            #if DEBUG
+            // For UI tests and screenshots: `-macWindowSize 700x600` opens the window at that size.
+            let arguments = ProcessInfo.processInfo.arguments
+            if let index = arguments.firstIndex(of: "-macWindowSize"), index + 1 < arguments.count {
+                let parts = arguments[index + 1].split(separator: "x").compactMap { Double($0) }
+                if parts.count == 2 {
+                    DispatchQueue.main.async {
+                        window.setContentSize(NSSize(width: parts[0], height: parts[1]))
+                        window.center()
+                    }
+                }
+            }
+            #endif
         }
+
+        override func layout() {
+            super.layout()
+            if !usesLegacyToolbar { placeTrafficLights() }
+        }
+
+        /// Centres the close, minimise and zoom buttons on the title row. AppKit lays them out again on resizes and
+        /// focus changes, so this runs after each of those. In full screen they live in the menu bar's reveal, so
+        /// they're left alone.
+        private func placeTrafficLights() {
+            guard let window, !window.styleMask.contains(.fullScreen),
+                  let close = window.standardWindowButton(.closeButton),
+                  let miniaturize = window.standardWindowButton(.miniaturizeButton),
+                  let zoom = window.standardWindowButton(.zoomButton),
+                  let titlebar = close.superview, let container = titlebar.superview else { return }
+            let height = Self.titleRowHeight
+            var frame = container.frame
+            if abs(frame.height - height) > 0.5 || abs(frame.minY - (window.frame.height - height)) > 0.5 {
+                frame.size.height = height
+                frame.origin.y = window.frame.height - height
+                container.frame = frame
+                titlebar.frame = container.bounds
+            }
+            let spacing = miniaturize.frame.minX - close.frame.minX
+            let gap = spacing > 0 ? spacing : 20
+            for (index, button) in [close, miniaturize, zoom].enumerated() {
+                let origin = NSPoint(x: Self.trafficLightsInset + CGFloat(index) * gap,
+                                     y: ((height - button.frame.height) / 2).rounded())
+                if button.frame.origin != origin { button.setFrameOrigin(origin) }
+            }
+        }
+
+        deinit { observers.forEach(NotificationCenter.default.removeObserver) }
     }
 }

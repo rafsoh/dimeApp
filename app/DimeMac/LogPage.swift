@@ -45,7 +45,6 @@ struct LogPage: View {
                     }
                 NewTransactionButton()
             }
-            .overlay(alignment: .leading) { ShowSidebarButton() }
             .background {
                 Button("Find") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).hidden()
             }

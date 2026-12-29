@@ -126,6 +126,8 @@ final class MacModel: ObservableObject {
     /// these, so they come back when there's room again.
     @Published var showsInspector = true
     @Published var showsSidebar = true
+    /// In full screen the traffic lights go to the menu bar, so page headers don't leave room for them.
+    @Published var isFullScreen = false
     /// The main window's width, which decides whether the sidebar and details fit.
     @Published var windowWidth: CGFloat = 1280
     /// Shown by hand while the window was too narrow for them, until it's wide again.
@@ -292,6 +294,26 @@ final class MacModel: ObservableObject {
         case .year:
             return interval.start.formatted(.dateTime.year())
         }
+    }
+
+    /// Every label the period control can show, for sizing it to the widest: each month of this year in full, a
+    /// week inside each month and one crossing into the next, and the year. Week labels use two-digit days.
+    var periodLabelSamples: [String] {
+        let year = calendar.component(.year, from: .now)
+        var samples: [String] = [String(year)]
+        for month in 1...12 {
+            guard let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+                  let twentyFirst = calendar.date(from: DateComponents(year: year, month: month, day: 21)),
+                  let twentyEighth = calendar.date(from: DateComponents(year: year, month: month, day: 28)),
+                  let nextMonth = calendar.date(byAdding: .month, value: 1, to: first),
+                  let crossing = calendar.date(byAdding: .day, value: 3, to: nextMonth) else { continue }
+            samples.append(first.formatted(.dateTime.month(.wide).year()))
+            let start = twentyFirst.formatted(.dateTime.month(.abbreviated).day())
+            samples.append("\(start) – \(twentyEighth.formatted(.dateTime.day()))")
+            let crossStart = twentyEighth.formatted(.dateTime.month(.abbreviated).day())
+            samples.append("\(crossStart) – \(crossing.formatted(.dateTime.month(.abbreviated).day()))")
+        }
+        return Array(Set(samples)).sorted()
     }
 
     /// "This week", "Last month", or the period itself.

@@ -37,6 +37,7 @@ struct PlanPage: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("newBudget")
                 } else {
                     Button {
                         showsNewGoal = true
@@ -47,9 +48,9 @@ struct PlanPage: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("newGoalOrDebt")
                 }
             }
-            .overlay(alignment: .leading) { ShowSidebarButton() }
 
             ScrollView(.vertical, showsIndicators: false) {
                 if model.planTab == 0 {
