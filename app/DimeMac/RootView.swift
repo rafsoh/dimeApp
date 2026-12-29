@@ -179,10 +179,18 @@ struct Sidebar: View {
                         } icon: {
                             AccountSymbol(symbol: choice.symbol)
                         } trailing: {
-                            MoneyText(amount: balance, currencyCode: model.currency(of: choice), sign: balance < 0 ? .expense : .none,
-                                      colour: DM.secondary, style: .detail)
-                                .minimumScaleFactor(0.8)
-                                .layoutPriority(1)
+                            let code = model.currency(of: choice)
+                            Group {
+                                // Millions are shortened, so the account's name keeps its room.
+                                if abs(balance) >= 1_000_000 {
+                                    Text(verbatim: MoneyText.short(balance, currencyCode: code)).dmText(.detail).foregroundStyle(DM.secondary)
+                                } else {
+                                    MoneyText(amount: balance, currencyCode: code, sign: balance < 0 ? .expense : .none, colour: DM.secondary, style: .detail)
+                                }
+                            }
+                            .minimumScaleFactor(0.8)
+                            .layoutPriority(1)
+                            .help(MoneyText.string(balance, currencyCode: code, sign: balance < 0 ? .expense : .none))
                         }
                         .help(choice.name)
                     }
@@ -448,10 +456,13 @@ struct WindowConfigurator: NSViewRepresentable {
                 container.frame = frame
                 titlebar.frame = container.bounds
             }
-            let spacing = miniaturize.frame.minX - close.frame.minX
+            let spacing = abs(miniaturize.frame.minX - close.frame.minX)
             let gap = spacing > 0 ? spacing : 20
+            // On the right in right-to-left languages, over the sidebar there, with Close still the outermost.
+            let isMirrored = NSApp.userInterfaceLayoutDirection == .rightToLeft
             for (index, button) in [close, miniaturize, zoom].enumerated() {
-                let origin = NSPoint(x: Self.trafficLightsInset + CGFloat(index) * gap,
+                let inset = Self.trafficLightsInset + CGFloat(index) * gap
+                let origin = NSPoint(x: isMirrored ? titlebar.bounds.width - inset - button.frame.width : inset,
                                      y: ((height - button.frame.height) / 2).rounded())
                 if button.frame.origin != origin { button.setFrameOrigin(origin) }
             }

@@ -27,14 +27,7 @@ struct PlanPage: View {
         let content = memo(model.revision) { PlanContent(model: model) }
         VStack(spacing: 0) {
             PageBar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        if !model.sidebarVisible { Text("Plan").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
-                        Text(verbatim: content.title).dmText(.title).fixedSize()
-                    }
-                    Text(verbatim: content.title).dmText(.title).lineLimit(1)
-                }
-                .accessibilityAddTraits(.isHeader)
+                Text(verbatim: content.title).dmText(.title).lineLimit(1).accessibilityAddTraits(.isHeader)
             } trailing: {
                 Button { if let newAnchor { showNewMenu(from: newAnchor) } } label: {
                     HStack(spacing: 5) {
@@ -58,17 +51,23 @@ struct PlanPage: View {
                 }
             } else {
                 GeometryReader { proxy in
-                    let margin = DM.pageMargin(width: proxy.size.width)
+                    let margin = DM.pageMargin
                     let columns = PlanColumns(width: proxy.size.width - margin * 2)
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            hero(content)
-                            if !content.budgets.isEmpty { budgetTable(content, columns).padding(.top, 20) }
-                            if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
+                    ScrollViewReader { scroller in
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                hero(content)
+                                if !content.budgets.isEmpty { budgetTable(content, columns).padding(.top, 20) }
+                                if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
+                            }
+                            .padding(.top, 4)
+                            .padding(.horizontal, margin)
+                            .padding(.bottom, 32)
                         }
-                        .padding(.top, 4)
-                        .padding(.horizontal, margin)
-                        .padding(.bottom, 32)
+                        .onChange(of: opened) { _, id in
+                            guard let id else { return }
+                            DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
+                        }
                     }
                 }
             }
@@ -182,6 +181,7 @@ struct PlanPage: View {
                                },
                                onEdit: { budgetSheet = .edit(budget.object) },
                                onDelete: { askToDelete(budget.object) })
+                    .id(budget.id)
                     .contextMenu { budgetMenu(budget.object) }
             }
         }
@@ -602,7 +602,7 @@ private struct BudgetTableRow: View {
                     .padding(.trailing, DM.rowInset)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
-                    .transition(.opacity)
+                    .transition(DMMotion.detail)
             }
         }
         .padding(.vertical, isOpen ? 4 : 0)
@@ -619,9 +619,11 @@ private struct BudgetTableRow: View {
             EmojiTile(emoji: budget.emoji ?? "", colour: budget.hex)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: budget.name).dmText(.body, .medium).layoutPriority(1).help(budget.name)
-                if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
+                if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
             }
         }
+        // A long name is cut off. Only amounts shrink to fit.
+        .minimumScaleFactor(1)
     }
 
     private var limitCell: some View {
@@ -713,7 +715,9 @@ private struct BudgetOpenDetail: View {
             }
         }
         .overlay(alignment: .top) {
-            if highest > 0 {
+            if !history.periods.contains(where: { $0.spent > 0 }) {
+                EmptyChartLabel(text: String(localized: "Nothing spent yet")).frame(height: height)
+            } else if highest > 0 {
                 LimitLine().stroke(DM.ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(height: 1.5)
                     .padding(.top, height * CGFloat(1 - budget.total / highest))
                     .allowsHitTesting(false)
@@ -775,9 +779,10 @@ private struct GoalTableRow: View {
             SymbolTile(symbol: goal.symbol)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: goal.name).dmText(.body, .medium).layoutPriority(1).help(goal.name)
-                if let note = goal.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
+                if let note = goal.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary).fixedSize() }
             }
         }
+        .minimumScaleFactor(1)
     }
 
     private static let nothing = Text(verbatim: "—")

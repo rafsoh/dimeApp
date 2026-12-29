@@ -315,16 +315,41 @@ struct AppearanceSettings: View {
                 Segmented(options: [(0, "System"), (1, "Light"), (2, "Dark")], selection: $colourScheme)
             }
             SettingsRow(title: "Text size") {
+                // The letters keep their size and the slider its place while the text around it changes, so the knob
+                // stays under the pointer.
                 HStack(spacing: 10) {
-                    Text(verbatim: "A").dmFont(size: 11, weight: .medium).foregroundStyle(DM.secondary)
+                    Text(verbatim: "A").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(DM.secondary)
                     TextSizeSlider(scale: $textScale)
-                    Text(verbatim: "A").dmFont(size: 18, weight: .medium)
+                    Text(verbatim: "A").font(.system(size: 18, weight: .medium, design: .rounded)).foregroundStyle(DM.ink)
                 }
+                .fixedSize()
+                .environment(\.layoutDirection, .leftToRight)
                 .accessibilityElement(children: .combine)
             }
         }
         FontRows()
     }
+}
+
+/// Follows the mouse from the moment it's pressed. The Settings window moves when its background is dragged, and takes
+/// drags from SwiftUI's own gestures; an AppKit view can say that it doesn't move the window.
+private struct DragSurface: NSViewRepresentable {
+    let onMove: (CGFloat) -> Void
+
+    final class Surface: NSView {
+        var onMove: (CGFloat) -> Void = { _ in }
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) { follow(event) }
+        override func mouseDragged(with event: NSEvent) { follow(event) }
+        override func isAccessibilityElement() -> Bool { false }
+
+        private func follow(_ event: NSEvent) { onMove(convert(event.locationInWindow, from: nil).x) }
+    }
+
+    func makeNSView(context: Context) -> Surface { Surface() }
+
+    func updateNSView(_ view: Surface, context: Context) { view.onMove = onMove }
 }
 
 /// Seven sizes on a line, standard at the third. It snaps, so the same size is easy to come back to.
@@ -348,11 +373,9 @@ private struct TextSizeSlider: View {
                 .offset(x: CGFloat(index) * gap)
         }
         .frame(width: Self.width, height: DM.controlHeight)
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-            let step = Int(((value.location.x - Self.knob / 2) / gap).rounded())
-            choose(step)
-        })
+        .overlay {
+            DragSurface { x in choose(Int(((x - Self.knob / 2) / gap).rounded())) }
+        }
         .accessibilityElement()
         .accessibilityLabel("Text size")
         .accessibilityValue(Self.steps[index].formatted(.percent.precision(.fractionLength(0))))

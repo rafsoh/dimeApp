@@ -308,30 +308,6 @@ final class MacModel: ObservableObject {
         return "\(interval.start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day()))"
     }
 
-    /// Every label the period control can show, for sizing it to the widest: each month of this year in full, a
-    /// week inside each month and one crossing into the next, and the year. Week labels use two-digit days.
-    var periodLabelSamples: [String] {
-        let year = calendar.component(.year, from: .now)
-        var samples: [String] = [String(year)]
-        for month in 1...12 {
-            guard let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
-                  let twentyFirst = calendar.date(from: DateComponents(year: year, month: month, day: 21)),
-                  let twentyEighth = calendar.date(from: DateComponents(year: year, month: month, day: 28)),
-                  let nextMonth = calendar.date(byAdding: .month, value: 1, to: first),
-                  let crossing = calendar.date(byAdding: .day, value: 3, to: nextMonth) else { continue }
-            samples.append(first.formatted(.dateTime.month(.wide).year()))
-            let start = twentyFirst.formatted(.dateTime.month(.abbreviated).day())
-            samples.append("\(start) – \(twentyEighth.formatted(.dateTime.day()))")
-            let crossStart = twentyEighth.formatted(.dateTime.month(.abbreviated).day())
-            samples.append("\(crossStart) – \(crossing.formatted(.dateTime.month(.abbreviated).day()))")
-        }
-        // The labels themselves for four years of months that don't start on the 1st, so a leap year is in there too.
-        if monthStartDaySetting() != 1 {
-            samples += (-47 ... 0).map { monthLabel(interval(.month, offset: $0)) }
-        }
-        return Array(Set(samples)).sorted()
-    }
-
     /// "This week", "Last month", or the period itself.
     var periodName: String {
         switch (span, offset) {

@@ -61,46 +61,52 @@ struct CategoriesSettings: View {
             .padding(.horizontal, DM.rowInset)
 
             // A List, for its own drag to reorder.
-            List {
-                ForEach(rows) { row in
-                    switch row {
-                    case let .category(category):
-                        if editing == category {
-                            openRow(category, in: categories)
-                        } else {
-                            CategoryListRow(category: category) { if close() { open(category) } }
-                                .contextMenu { menu(category, in: categories) }
+            ScrollViewReader { scroller in
+                List {
+                    ForEach(rows) { row in
+                        switch row {
+                        case let .category(category):
+                            if editing == category {
+                                openRow(category, in: categories)
+                            } else {
+                                CategoryListRow(category: category) { if close() { open(category) } }
+                                    .contextMenu { menu(category, in: categories) }
+                            }
                         }
                     }
-                }
-                .onMove { source, destination in
-                    var ids = rows.map(\.id)
-                    ids.move(fromOffsets: source, toOffset: destination)
-                    data.reorderCategories(ids, income: income)
-                }
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                    .onMove { source, destination in
+                        var ids = rows.map(\.id)
+                        ids.move(fromOffsets: source, toOffset: destination)
+                        data.reorderCategories(ids, income: income)
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
 
-                if !suggestions.isEmpty {
-                    suggestionsHeader
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    if showsSuggestions {
-                        ForEach(suggestions, id: \.self) { suggestion in suggestionRow(suggestion, existing: categories) }
+                    if !suggestions.isEmpty {
+                        suggestionsHeader
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
+                        if showsSuggestions {
+                            ForEach(suggestions, id: \.self) { suggestion in suggestionRow(suggestion, existing: categories) }
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                        }
                     }
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollIndicators(.never)
+                .environment(\.defaultMinListRowHeight, DM.row)
+                // A List insets its rows by this much, whatever their own insets are.
+                .padding(.horizontal, -8)
+                .onChange(of: editing) { _, category in
+                    guard let id = category?.objectID else { return }
+                    DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
+                }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollIndicators(.never)
-            .environment(\.defaultMinListRowHeight, DM.row)
-            // A List insets its rows by this much, whatever their own insets are.
-            .padding(.horizontal, -8)
         }
         .padding(.horizontal, 40 - DM.rowInset)
         .padding(.top, 12)
@@ -118,7 +124,10 @@ struct CategoriesSettings: View {
     private func open(_ category: Category) {
         draft = CategoryDraft(category)
         withAnimation(DMMotion.open) { editing = category }
-        DispatchQueue.main.async { nameFocused = true }
+        DispatchQueue.main.async {
+            nameFocused = true
+            DispatchQueue.main.async { FieldEditor.settle() }
+        }
     }
 
     /// Saves the open category and closes it. False when it can't be saved, and it stays open to say why.
@@ -143,6 +152,10 @@ struct CategoriesSettings: View {
                     .textFieldStyle(.plain)
                     .dmText(.heading)
                     .focused($nameFocused)
+                    // Clicked into again, after the emoji picker say.
+                    .onChange(of: nameFocused) { _, isFocused in
+                        if isFocused { DispatchQueue.main.async { FieldEditor.settle(movesCursor: false) } }
+                    }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("categoryName")
                 IconButton(symbol: "trash", help: String(localized: "Delete…")) { deleting = category }
