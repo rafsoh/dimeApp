@@ -146,8 +146,7 @@ struct ShowSidebarButton: View {
     }
 }
 
-/// Settings: a plain white titlebar with no hairline under it, so the tab row
-/// sits on the same surface as the window title.
+/// Settings: a plain white titlebar with no hairline, and the title drawn by SettingsView.
 struct SettingsWindowConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { ConfiguratorView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
@@ -156,9 +155,17 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
+            // A 52 pt titlebar (an empty unified toolbar) puts the traffic lights on the same line as the
+            // centred title SettingsView draws itself.
+            window.styleMask.insert(.fullSizeContentView)
+            window.titleVisibility = .hidden
             window.titlebarSeparatorStyle = .none
             window.titlebarAppearsTransparent = true
             window.backgroundColor = .textBackgroundColor
+            if window.toolbar == nil {
+                window.toolbar = NSToolbar(identifier: "DimeSettings")
+                window.toolbarStyle = .unified
+            }
         }
     }
 }

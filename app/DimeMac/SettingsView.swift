@@ -22,6 +22,12 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // The window's own title is hidden: this one sits centred on the traffic lights' line, with no
+            // hairline under it, as in the design.
+            Text(tabs[tab].0)
+                .font(.system(size: 13.5, weight: .semibold))
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
             HStack(spacing: 4) {
                 ForEach(tabs.indices, id: \.self) { index in
                     let isOn = tab == index
@@ -29,11 +35,11 @@ struct SettingsView: View {
                         tab = index
                     } label: {
                         VStack(spacing: 4) {
-                            DimeIcon(tabs[index].1, size: 18)
-                            Text(tabs[index].0).font(.system(size: 11, weight: isOn ? .medium : .regular))
+                            DimeIcon(tabs[index].1, size: 20)
+                            Text(tabs[index].0).font(.system(size: 11, weight: isOn ? .semibold : .medium))
                         }
                         .foregroundStyle(isOn ? DM.ink : DM.secondary)
-                        .frame(width: 76, height: 48)
+                        .frame(width: 72, height: 48)
                         .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .contentShape(Rectangle())
                     }
@@ -41,8 +47,7 @@ struct SettingsView: View {
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
-            .padding(.top, 4)
-            .padding(.bottom, 4)
+            .padding(.bottom, 8)
 
             Group {
                 switch tab {
@@ -55,8 +60,9 @@ struct SettingsView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(width: 600, height: 470)
+        .frame(width: 672, height: 552)
         .background(DM.background)
+        .ignoresSafeArea(.container, edges: .top)
         .navigationTitle(tabs[tab].0)
         .background(SettingsWindowConfigurator())
         .focusEffectDisabled()
@@ -105,9 +111,10 @@ private struct SettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) { content }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 20)
+        VStack(alignment: .leading, spacing: 24) { content }
+            .padding(.horizontal, 40)
+            .padding(.top, 12)
+            .padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .toggleStyle(.switch)
             .tint(DM.ink)
@@ -132,6 +139,7 @@ struct GeneralSettings: View {
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
                 SettingsRow(title: "Week starts on") {
                     MenuField(options: [(0, "System setting"), (1, "Sunday"), (2, "Monday"), (7, "Saturday")], selection: $firstWeekday)
+                        .fixedSize()
                         .frame(width: 150)
                 }
             }
