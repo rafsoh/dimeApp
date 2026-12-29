@@ -347,7 +347,8 @@ struct CSVImportSession {
 
     /// Adds the rows, with any new categories and accounts, in one save. `colours` are the category colours to give
     /// out. Returns how many rows were added, or nil when they couldn't be saved, and then none are left behind.
-    func run(in dataController: DataController, colours: [String]) -> Int? {
+    /// `save` is for tests, which can't make the store refuse one.
+    func run(in dataController: DataController, colours: [String], save: ((DataController) -> Bool)? = nil) -> Int? {
         let rows = rowsToImport
         guard !rows.isEmpty else { return 0 }
         let transactionsBefore = dataController.transactionCount()
@@ -462,7 +463,7 @@ struct CSVImportSession {
             made.append(dataController.insertTransaction(note: row.note, category: category, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date))
         }
 
-        guard dataController.saveChanges() else {
+        guard save?(dataController) ?? dataController.saveChanges() else {
             dataController.discardUnsaved(made)
             return nil
         }
