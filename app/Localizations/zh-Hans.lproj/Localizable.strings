@@ -1192,3 +1192,18 @@
 "Negative Amount" = "负数金额";
 "Filter Log" = "筛选记录";
 "Includes amounts converted to %@ using each transaction's date." = "包含按每笔交易当日汇率换算成 %@ 的金额。";
+
+/* Onboarding */
+"The simple, private expense tracker" = "简单、私密的支出记录工具";
+"Log in seconds" = "几秒即可记账";
+"Type an amount and pick a category. Apple Pay can even log for you." = "输入金额，选择类别。Apple Pay 还能替你记账。";
+"See where it goes" = "看清钱花在哪里";
+"Spending by day, category and account, over any period." = "按日期、类别和账户查看任意时段的支出。";
+"Plan ahead" = "提前规划";
+"Budgets, savings goals and debts, in any currency." = "预算、储蓄目标和债务，支持任何货币。";
+"No sign-up, no ads. Your data stays yours." = "无需注册，没有广告。你的数据始终属于你。";
+"Used for %@ and for totals across your accounts." = "用于%@以及所有账户的总计。";
+"Set Balance" = "设置余额";
+"Turn On Reminders" = "开启提醒";
+"Nice start" = "好的开始";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "轻点记录即可编辑，向左轻扫即可删除。将 Dime 小组件添加到主屏幕，轻点一下就能记账。";

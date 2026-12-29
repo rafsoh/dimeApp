@@ -1193,3 +1193,18 @@
 "Negative Amount" = "ऋणात्मक राशि";
 "Filter Log" = "लॉग फ़िल्टर करें";
 "Includes amounts converted to %@ using each transaction's date." = "हर लेन-देन की तारीख़ की दर से %@ में बदली गई रकम शामिल है।";
+
+/* Onboarding */
+"The simple, private expense tracker" = "आसान, निजी खर्च ट्रैकर";
+"Log in seconds" = "सेकंडों में दर्ज करें";
+"Type an amount and pick a category. Apple Pay can even log for you." = "रकम लिखें और श्रेणी चुनें। Apple Pay आपके लिए भी दर्ज कर सकता है।";
+"See where it goes" = "देखें पैसा कहाँ जाता है";
+"Spending by day, category and account, over any period." = "किसी भी अवधि में दिन, श्रेणी और खाते के हिसाब से खर्च।";
+"Plan ahead" = "पहले से योजना बनाएँ";
+"Budgets, savings goals and debts, in any currency." = "किसी भी मुद्रा में बजट, बचत लक्ष्य और कर्ज़।";
+"No sign-up, no ads. Your data stays yours." = "न साइन-अप, न विज्ञापन। आपका डेटा आपका ही रहता है।";
+"Used for %@ and for totals across your accounts." = "%@ और आपके सभी खातों के कुल योग के लिए इस्तेमाल होती है।";
+"Set Balance" = "बैलेंस सेट करें";
+"Turn On Reminders" = "रिमाइंडर चालू करें";
+"Nice start" = "अच्छी शुरुआत";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "एंट्री बदलने के लिए उस पर टैप करें या हटाने के लिए बाईं ओर स्वाइप करें। एक टैप में दर्ज करने के लिए होम स्क्रीन पर Dime विजेट जोड़ें।";

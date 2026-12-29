@@ -1193,3 +1193,18 @@
 "Negative Amount" = "எதிர்மறைத் தொகை";
 "Filter Log" = "பதிவை வடிகட்டு";
 "Includes amounts converted to %@ using each transaction's date." = "ஒவ்வொரு பரிவர்த்தனையின் தேதியின் விகிதத்தில் %@ க்கு மாற்றிய தொகைகள் அடங்கும்.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "எளிய, தனிப்பட்ட செலவு கண்காணிப்பு";
+"Log in seconds" = "நொடிகளில் பதிவு செய்யுங்கள்";
+"Type an amount and pick a category. Apple Pay can even log for you." = "தொகையை உள்ளிட்டு ஒரு வகையைத் தேர்ந்தெடுங்கள். Apple Pay உங்களுக்காகவும் பதிவு செய்யும்.";
+"See where it goes" = "பணம் எங்கே செல்கிறது எனப் பாருங்கள்";
+"Spending by day, category and account, over any period." = "எந்தக் காலத்திற்கும் நாள், வகை, கணக்கு வாரியாகச் செலவு.";
+"Plan ahead" = "முன்கூட்டியே திட்டமிடுங்கள்";
+"Budgets, savings goals and debts, in any currency." = "எந்த நாணயத்திலும் பட்ஜெட்கள், சேமிப்பு இலக்குகள், கடன்கள்.";
+"No sign-up, no ads. Your data stays yours." = "பதிவுசெய்யத் தேவையில்லை, விளம்பரங்கள் இல்லை. உங்கள் தரவு உங்களுடையதே.";
+"Used for %@ and for totals across your accounts." = "%@ கணக்கிற்கும் உங்கள் எல்லாக் கணக்குகளின் மொத்தத்திற்கும் பயன்படுகிறது.";
+"Set Balance" = "இருப்பை அமை";
+"Turn On Reminders" = "நினைவூட்டல்களை இயக்கு";
+"Nice start" = "நல்ல தொடக்கம்";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "பதிவைத் திருத்த அதைத் தட்டுங்கள், நீக்க இடதுபுறம் ஸ்வைப் செய்யுங்கள். ஒரே தட்டலில் பதிவு செய்ய முகப்புத் திரையில் Dime விட்ஜெட்டைச் சேருங்கள்.";

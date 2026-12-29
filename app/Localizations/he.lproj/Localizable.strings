@@ -1193,3 +1193,18 @@
 "Negative Amount" = "סכום שלילי";
 "Filter Log" = "סינון היומן";
 "Includes amounts converted to %@ using each transaction's date." = "כולל סכומים שהומרו ל-%@ לפי התאריך של כל עסקה.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "מעקב הוצאות פשוט ופרטי";
+"Log in seconds" = "רישום תוך שניות";
+"Type an amount and pick a category. Apple Pay can even log for you." = "הקלידו סכום ובחרו קטגוריה. Apple Pay יכול אפילו לרשום בשבילכם.";
+"See where it goes" = "רואים לאן הכסף הולך";
+"Spending by day, category and account, over any period." = "הוצאות לפי יום, קטגוריה וחשבון, בכל תקופה.";
+"Plan ahead" = "מתכננים מראש";
+"Budgets, savings goals and debts, in any currency." = "תקציבים, יעדי חיסכון וחובות, בכל מטבע.";
+"No sign-up, no ads. Your data stays yours." = "בלי הרשמה ובלי פרסומות. הנתונים שלכם נשארים שלכם.";
+"Used for %@ and for totals across your accounts." = "משמש עבור %@ ועבור הסכומים הכוללים של כל החשבונות.";
+"Set Balance" = "הגדרת יתרה";
+"Turn On Reminders" = "הפעלת תזכורות";
+"Nice start" = "התחלה יפה";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "הקישו על רישום כדי לערוך אותו, או החליקו שמאלה כדי למחוק. הוסיפו ווידג׳ט של Dime למסך הבית כדי לרשום בהקשה אחת.";

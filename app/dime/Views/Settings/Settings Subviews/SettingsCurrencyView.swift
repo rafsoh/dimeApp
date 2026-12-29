@@ -9,6 +9,9 @@ import Foundation
 import SwiftUI
 
 struct SettingsCurrencyView: View {
+  /// In onboarding, where there's usually nothing to convert yet, a tap picks the currency and goes back.
+  let isSetup: Bool
+
   @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   var currencyCode: String = Locale.current.currencyCode ?? "USD"
   @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
@@ -22,11 +25,17 @@ struct SettingsCurrencyView: View {
 
   @Namespace var animation
 
+  init(isSetup: Bool = false) {
+    self.isSetup = isSetup
+  }
+
   var body: some View {
     VStack(spacing: 0) {
-      SettingsSectionFooter("Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too.")
-        .padding(.top, -10)
-        .padding(.bottom, 14)
+      if !isSetup {
+        SettingsSectionFooter("Main and every account without a currency of its own use your primary currency. Totals across accounts are shown in it too.")
+          .padding(.top, -10)
+          .padding(.bottom, 14)
+      }
 
       VStack(spacing: 0) {
         ForEach(currencies, id: \.self) { currency in
@@ -58,6 +67,15 @@ struct SettingsCurrencyView: View {
               return
             }
 
+            if isSetup, changeManager.changeDuringSetup(to: currency.code) {
+              UISelectionFeedbackGenerator().selectionChanged()
+              DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                presentationMode.wrappedValue.dismiss()
+              }
+              return
+            }
+
+            // After an import there are transactions to ask about, as in Settings.
             proposedCurrency = currency
           }
           .overlay(alignment: .bottom) {
@@ -71,7 +89,7 @@ struct SettingsCurrencyView: View {
       }
       .settingsSectionBackground()
     }
-    .modifier(SettingsSubviewModifier(title: "Primary Currency", initialScrollTarget: currencyCode))
+    .modifier(SettingsSubviewModifier(title: "Primary Currency", initialScrollTarget: currencyCode, isInOnboarding: isSetup))
     .overlay {
       if changeManager.isWorking {
         ProgressView()

@@ -1193,3 +1193,18 @@
 "Negative Amount" = "ప్రతికూల మొత్తం";
 "Filter Log" = "లాగ్‌ను ఫిల్టర్ చేయండి";
 "Includes amounts converted to %@ using each transaction's date." = "ప్రతి లావాదేవీ తేదీ రేటుతో %@కి మార్చిన మొత్తాలు ఉంటాయి.";
+
+/* Onboarding */
+"The simple, private expense tracker" = "సరళమైన, ప్రైవేట్ ఖర్చుల ట్రాకర్";
+"Log in seconds" = "సెకన్లలో నమోదు చేయండి";
+"Type an amount and pick a category. Apple Pay can even log for you." = "మొత్తం టైప్ చేసి వర్గాన్ని ఎంచుకోండి. Apple Pay మీ తరఫున కూడా నమోదు చేయగలదు.";
+"See where it goes" = "డబ్బు ఎక్కడికి వెళ్తుందో చూడండి";
+"Spending by day, category and account, over any period." = "ఏ కాలానికైనా రోజు, వర్గం, ఖాతా వారీగా ఖర్చు.";
+"Plan ahead" = "ముందుగానే ప్లాన్ చేయండి";
+"Budgets, savings goals and debts, in any currency." = "ఏ కరెన్సీలోనైనా బడ్జెట్‌లు, పొదుపు లక్ష్యాలు, అప్పులు.";
+"No sign-up, no ads. Your data stays yours." = "సైన్-అప్ లేదు, ప్రకటనలు లేవు. మీ డేటా మీదే.";
+"Used for %@ and for totals across your accounts." = "%@ కోసం, మీ అన్ని ఖాతాల మొత్తాల కోసం ఉపయోగించబడుతుంది.";
+"Set Balance" = "బ్యాలెన్స్ సెట్ చేయండి";
+"Turn On Reminders" = "రిమైండర్‌లు ఆన్ చేయి";
+"Nice start" = "మంచి ప్రారంభం";
+"Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "నమోదును సవరించడానికి ట్యాప్ చేయండి లేదా తొలగించడానికి ఎడమకు స్వైప్ చేయండి. ఒక్క ట్యాప్‌తో నమోదు చేయడానికి హోమ్ స్క్రీన్‌కు Dime విడ్జెట్‌ను జోడించండి.";

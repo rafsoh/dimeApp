@@ -450,7 +450,7 @@ final class PickerKeyboardHost: UITextField, UITextFieldDelegate {
 }
 
 enum AccountsViewMode {
-    /// In Settings; in onboarding, after categories; once, as a half sheet, for people updating from before accounts;
+    /// In Settings; in onboarding, after the welcome page; once, as a half sheet, for people updating from before accounts;
     /// and from the account picker's Edit button, as the category picker opens its categories.
     case settings, welcome, announcement, picker
 }
@@ -513,32 +513,10 @@ private struct FinishOnboardingKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Closes the welcome sheet from any page pushed inside it.
+    /// Ends onboarding from any page pushed inside it.
     var finishOnboarding: (() -> Void)? {
         get { self[FinishOnboardingKey.self] }
         set { self[FinishOnboardingKey.self] = newValue }
-    }
-}
-
-/// Pushes the accounts step of onboarding.
-struct OnboardingAccountsStep: ViewModifier {
-    @Binding var isPresented: Bool
-
-    func body(content: Content) -> some View {
-        if #available(iOS 16.0, *) {
-            content
-                .navigationDestination(isPresented: $isPresented) {
-                    AccountsView(mode: .welcome)
-                }
-        } else {
-            content
-                .background {
-                    NavigationLink(destination: AccountsView(mode: .welcome), isActive: $isPresented) {
-                        EmptyView()
-                    }
-                    .hidden()
-                }
-        }
     }
 }
 
@@ -549,7 +527,6 @@ struct AccountsView: View {
 
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.finishOnboarding) private var finishOnboarding
 
     /// Everyday accounts. Goals and debts are on the Budget tab.
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: AccountKind.everyday.predicate) private var accounts: FetchedResults<Account>
@@ -557,6 +534,11 @@ struct AccountsView: View {
     /// Redraws Main's row when it's renamed or given another icon, here or on another device.
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainSymbol = ""
+
+    /// Onboarding picks the primary currency here, and a new one redraws the balances.
+    @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var currency: String = Locale.current.currencyCode ?? "USD"
+    @State private var showsCurrencies = false
+    @State private var showsCategoriesStep = false
 
     @State private var isReordering = false
     @State private var editing: AccountEditorSheet.Target?
@@ -569,9 +551,9 @@ struct AccountsView: View {
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var showCents: Bool = true
     private let didSave = NSManagedObjectContext.recordsDidSave
 
-    /// Balances are for managing accounts, not for picking the first ones.
+    /// The announcement is only for meeting accounts. Onboarding shows balances as buttons that set them.
     private var showsBalances: Bool {
-        mode == .settings || mode == .picker
+        mode != .announcement
     }
 
     var body: some View {
@@ -621,18 +603,21 @@ struct AccountsView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button {
-                            if let finishOnboarding {
-                                finishOnboarding()
-                            } else {
-                                dismiss()
-                            }
+                            editing = .new
                         } label: {
-                            Label("Done", systemImage: "checkmark")
+                            Label("New Account", systemImage: "plus")
                         }
-                        .prominentToolbarButton(tint: Color.IncomeGreen, isProminent: true)
                     }
                 }
+                .settingsNavigationBar(hidden: false)
                 .tint(Color.PrimaryText)
+                .modifier(OnboardingDestination(isPresented: $showsCurrencies) {
+                    SettingsCurrencyView(isSetup: true)
+                })
+                .modifier(OnboardingDestination(isPresented: $showsCategoriesStep) {
+                    OnboardingCategoriesView()
+                })
+                .onboardingDebugAdvance(from: .accounts, showsNext: $showsCategoriesStep)
         case .picker:
             // Like the category picker's Edit Categories sheet: close and the title in the bar, New at the bottom.
             if #available(iOS 16.0, *) {
@@ -662,8 +647,17 @@ struct AccountsView: View {
 
     private var content: some View {
         list
+            .frame(maxWidth: mode == .welcome ? 560 : .infinity)
             .bottomBar {
-                if mode != .announcement {
+                if mode == .welcome {
+                    OnboardingButton("Continue") {
+                        Onboarding.passedAccounts(dataController: dataController)
+                        showsCategoriesStep = true
+                    }
+                    .padding(.horizontal, .settingsPageInset)
+                    .padding(.vertical, 8)
+                    .onboardingColumn()
+                } else if mode != .announcement {
                     HStack(spacing: 12) {
                         Spacer(minLength: 0)
 
@@ -710,6 +704,9 @@ struct AccountsView: View {
             .onReceive(didSave) { _ in
                 Task { await loadBalances() }
             }
+            .onChange(of: currency) { _ in
+                Task { await loadBalances() }
+            }
             .modifier(MainAccountDeleteAlert(isPresented: $showsMainDeleteAlert))
             #if DEBUG
             .onAppear {
@@ -741,6 +738,10 @@ struct AccountsView: View {
         let list = List {
             if mode == .announcement {
                 announcement
+            }
+
+            if mode == .welcome {
+                currencySection
             }
 
             Section {
@@ -857,6 +858,7 @@ struct AccountsView: View {
         .environment(\.editMode, .constant(isReordering ? EditMode.active : EditMode.inactive))
         .environment(\.defaultMinListRowHeight, .settingsRowHeight)
         .settingsListMargins()
+        .modifier(OnboardingListMargin(isOn: mode == .welcome))
 
         if #available(iOS 16.0, *) {
             list
@@ -892,6 +894,27 @@ struct AccountsView: View {
             .listRowBackground(Rectangle().fill(Color.SettingsBackground))
             .listRowSeparator(.hidden)
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// Shown only in onboarding: the currency everything starts in, taken from the region until it's changed here.
+    private var currencySection: some View {
+        Section {
+            Button {
+                showsCurrencies = true
+            } label: {
+                SettingsRowView(systemImage: "coloncurrencysign.square.fill", title: "Primary Currency", colour: 103, optionalText: currency)
+            }
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
+            .listRowBackground(Rectangle().fill(Color.SettingsBackground))
+        } footer: {
+            Text("Used for \(MainAccount.name) and for totals across your accounts.")
+                .font(.app(.footnote))
+                .foregroundColor(Color.SubtitleText)
+                .padding(.top, 4)
+                .padding(.bottom, .settingsHeaderSpacing)
+                .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
         }
     }
 
@@ -942,6 +965,25 @@ struct AccountsView: View {
         return (value <= -0.005 ? "-" : "") + MoneyFormatter.string(abs(value), currencyCode: currency, showCents: showCents)
     }
 
+    /// On an account's row in onboarding: its balance once it has one, and until then an invitation to set it.
+    private func setBalanceButton(_ choice: AccountChoice) -> some View {
+        let isSet = abs(balances[choice.key]?.value ?? 0) >= 0.005
+
+        return Button {
+            adjusting = choice
+        } label: {
+            (isSet ? Text(balanceText(of: choice)) : Text("Set Balance"))
+                .font(.app(.body))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .lineLimit(1)
+                .foregroundColor(Color.SubtitleText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        // Its own target: a plain button in a list row would take the whole row's taps.
+        .buttonStyle(.borderless)
+    }
+
     private func row(name: String, symbol: String, isMain: Bool, choice: AccountChoice) -> some View {
         HStack(spacing: 12) {
             AccountIconView(symbol: symbol)
@@ -958,7 +1000,9 @@ struct AccountsView: View {
 
             Spacer()
 
-            if showsBalances {
+            if mode == .welcome {
+                setBalanceButton(choice)
+            } else if showsBalances {
                 Text(balanceText(of: choice))
                     .font(.app(.body))
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -1825,6 +1869,19 @@ private struct DeleteAccountSheet: View {
             .layoutPriority(1)
             .accessibilityLabel(Text("Move to"))
             .accessibilityValue(Text(destination.name))
+        }
+    }
+}
+
+/// In onboarding's narrower column on iPad, a List keeps a smaller margin at the end than at the start. This evens them.
+private struct OnboardingListMargin: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), isOn, UIDevice.current.userInterfaceIdiom == .pad {
+            content.contentMargins(.trailing, .settingsPageInset, for: .scrollContent)
+        } else {
+            content
         }
     }
 }
