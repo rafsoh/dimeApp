@@ -93,6 +93,7 @@ import com.rafaelsoh.dime.ui.components.TransactionRow
 import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.sheetBackground
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.plan.expandsFromHalf
 import com.rafaelsoh.dime.ui.theme.appFont
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -114,7 +115,7 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
 
     DimePageSheet(
         onDismiss = actions::closeDetail,
-        expandable = true,
+        expandable = expandsFromHalf(),
         containerColor = colors.sheetBackground,
         bottomBar = {
             val period = detail.card.budget.period.name.lowercase()

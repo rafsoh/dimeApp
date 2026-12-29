@@ -140,7 +140,7 @@ class BudgetsTest {
         assertEquals(0, dec("48").compareTo(snapshot.perDay))
         assertEquals("$48 a day for 5 days", snapshot.overallLine(money).text)
         assertEquals("left of $300", snapshot.overallAmountWord(money))
-        assertEquals("5 days to go", snapshot.tileStatus.text)
+        assertEquals("left for 5 days", snapshot.tileSubtitle.text)
         assertEquals(0, BigDecimal.ZERO.compareTo(BudgetSnapshot(dec("300"), dec("400"), week).perDay))
     }
 
@@ -148,10 +148,10 @@ class BudgetsTest {
         val week = span(BudgetPeriod.Week, "2025-02-09", at("2025-02-11", 22))
         val over = BudgetSnapshot(dec("80"), dec("87.8"), week)
         assertEquals("over", over.resultWord)
-        assertEquals("Resets ${week.resetText()}", over.tileStatus.text)
+        assertEquals("Resets ${week.resetText()}", over.tileSubtitle.text)
         assertEquals("Spent $87.80 of $80 · resets ${week.resetText()}", over.overallLine(money).text)
-        assertEquals(BudgetLine("Close to limit"), BudgetSnapshot(dec("100"), dec("90"), week).tileStatus)
-        assertEquals(BudgetLine(text = "Nothing spent yet"), BudgetSnapshot(dec("100"), dec("0"), week).tileStatus)
+        assertEquals(BudgetLine("Close to limit"), BudgetSnapshot(dec("100"), dec("90"), week).tileSubtitle)
+        assertEquals(BudgetLine(text = "Nothing spent yet"), BudgetSnapshot(dec("100"), dec("0"), week).tileSubtitle)
         val ended = BudgetSnapshot(dec("100"), dec("40"), span(BudgetPeriod.Month, "2025-01-01", at("2025-02-11")))
         assertEquals("under", ended.resultWord)
         assertEquals("under", ended.overallAmountWord(money))

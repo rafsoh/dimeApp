@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.R
@@ -38,6 +40,25 @@ enum class PlanSection(val title: String, val icon: Int, val newLabel: String, v
 }
 
 internal val PlanHeaderHeight = 76.dp
+
+/**
+ * How many budgets, goals or debts go across a page [width] wide (iOS `PlanGrid`): two on a phone, three or four on a
+ * wide screen, and one per [rows] or with very large text (two on a wide screen).
+ */
+@Composable
+internal fun planColumns(width: Dp, rows: Boolean): Int {
+    val oneAcross = rows || LocalDensity.current.fontScale >= 1.3f
+    return when {
+        width < 680.dp -> if (oneAcross) 1 else 2
+        oneAcross -> 2
+        width >= 1000.dp -> 4
+        else -> 3
+    }
+}
+
+/** Phones held upright open a card's details at half height, as iOS does; tablets and short screens open them in full. */
+@Composable
+internal fun expandsFromHalf(): Boolean = LocalWindowInfo.current.containerDpSize.let { it.width < 600.dp && it.height >= 600.dp }
 
 @Composable
 internal fun PlanHeader(top: Dp, section: PlanSection, onSection: (PlanSection) -> Unit, add: @Composable () -> Unit) {

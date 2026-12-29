@@ -94,11 +94,23 @@ import com.rafaelsoh.dime.ui.transaction.NumberPad
 import com.rafaelsoh.dime.ui.transaction.PickerTile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.rafaelsoh.dime.domain.LAST_DAY_OF_MONTH
+import com.rafaelsoh.dime.domain.accountsText
+import com.rafaelsoh.dime.domain.budgetSentence
+import com.rafaelsoh.dime.domain.icon
+import com.rafaelsoh.dime.ui.account.AccountEditor
+import com.rafaelsoh.dime.ui.account.AccountIcon
+import com.rafaelsoh.dime.ui.category.NewCategorySheet
+import com.rafaelsoh.dime.ui.components.DimeSheet
+import com.rafaelsoh.dime.ui.components.SheetConfirmButton
+import com.rafaelsoh.dime.ui.components.SheetHeader
+import com.rafaelsoh.dime.ui.transaction.NewPickerTile
+import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
 
-/** The editor under the sentence: the number pad, the category tiles, or the start day. */
-private enum class Editor { Amount, Category, Start }
+/** The editor under the sentence: the number pad, the category or account tiles, or the start day. */
+private enum class Editor { Amount, Category, Accounts, Start }
 
 /** A part of the sentence that can be flagged as missing. */
 private enum class Token { Amount, Category }
@@ -143,6 +155,11 @@ internal fun BudgetEditorPage(
     var problem by remember { mutableStateOf<Problem?>(null) }
     var problems by remember { mutableIntStateOf(0) }
     var showsNotice by remember { mutableStateOf(false) }
+    var showsCalendar by remember { mutableStateOf(false) }
+    var newCategory by remember { mutableStateOf(false) }
+    var newAccount by remember { mutableStateOf(false) }
+    // On short screens the calendar would squeeze the sentence out, so it opens in a sheet of its own.
+    val compact = LocalWindowInfo.current.containerDpSize.height < 750.dp
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     fun toggle(editor: Editor) {
@@ -233,6 +250,10 @@ internal fun BudgetEditorPage(
                             Editor.Start -> if (draft.period == BudgetPeriod.Week) {
                                 active = null
                                 menu = Menu.Weekday
+                            } else if (compact && draft.period == BudgetPeriod.Year) {
+                                menu = null
+                                active = null
+                                showsCalendar = true
                             } else toggle(Editor.Start)
                             else -> toggle(token)
                         }
@@ -273,11 +294,25 @@ internal fun BudgetEditorPage(
                         keyHaptics = options.haptics == 2,
                     )
                 }
-                Editor.Category -> CategoryStrip(editor, Modifier.padding(top = 20.dp, bottom = 15.dp + bottomInset)) { overall, categoryId ->
+                Editor.Category -> CategoryStrip(editor, Modifier.padding(top = 20.dp, bottom = 15.dp + bottomInset), onNew = { newCategory = true }) { overall, categoryId ->
                     haptic(HapticFeedbackType.SegmentTick)
                     actions.change { it.copy(overall = overall, categoryId = categoryId) }
                     advance(Editor.Category)
                 }
+                Editor.Accounts -> AccountStrip(
+                    editor,
+                    Modifier.padding(top = 20.dp, bottom = 15.dp + bottomInset),
+                    onAll = {
+                        haptic(HapticFeedbackType.SegmentTick)
+                        actions.change { it.copy(accounts = null) }
+                        advance(Editor.Accounts)
+                    },
+                    onToggle = { id ->
+                        haptic(HapticFeedbackType.SegmentTick)
+                        actions.change { it.toggling(id) }
+                    },
+                    onNew = { newAccount = true },
+                )
                 Editor.Start -> {
                     val pick: () -> Unit = {
                         haptic(HapticFeedbackType.SegmentTick)
@@ -288,27 +323,40 @@ internal fun BudgetEditorPage(
                     }
                     val modifier = Modifier.padding(top = 16.dp, bottom = 15.dp + bottomInset)
                     if (draft.period == BudgetPeriod.Year) {
-                        val today = now.atZone(zone).toLocalDate()
-                        GlassDatePicker(
-                            selection = draft.yearStart.atStartOfDay(),
-                            today = today,
-                            firstWeekday = options.periods.firstWeekday,
-                            onSelect = { date -> actions.change { it.copy(yearStart = date.toLocalDate()) } },
-                            onPick = pick,
-                            modifier = modifier,
-                            visibleWeeks = 5,
-                            days = today.minusYears(1)..today,
-                            showsTime = false,
-                        )
+                        YearStartPicker(draft, now.atZone(zone).toLocalDate(), options, actions, pick, modifier)
                     } else {
-                        DayGrid(draft.monthDay, modifier) { day ->
+                        DayGrid(draft.monthDay, modifier, lastDay = true) { day ->
                             actions.change { it.copy(monthDay = day) }
                             pick()
                         }
                     }
                 }
-                null -> CreateButton(if (editor.original == null) "Create Budget" else t("Save"), ::submit, Modifier.padding(top = 20.dp, bottom = 8.dp + bottomInset))
+                null -> CreateButton(if (editor.original == null) t("Create Budget") else t("Save"), ::submit, Modifier.padding(top = 20.dp, bottom = 8.dp + bottomInset))
             }
+        }
+    }
+
+    if (showsCalendar) {
+        DimeSheet(onDismiss = { showsCalendar = false }) { close ->
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
+                SheetHeader(t("Start Date"), close) { SheetConfirmButton(t("Done"), close) }
+                YearStartPicker(draft, now.atZone(zone).toLocalDate(), options, actions, onPick = {
+                    haptic(HapticFeedbackType.SegmentTick)
+                    scope.launch {
+                        delay(300)
+                        close()
+                    }
+                }, Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+    if (newCategory) NewCategorySheet(income = false, onDismiss = { newCategory = false })
+    if (newAccount) {
+        DimeSheet(onDismiss = { newAccount = false }) { close ->
+            AccountEditor(null, editor.allAccounts, onSave = { account ->
+                actions.addAccount(account)
+                close()
+            }, onClose = close)
         }
     }
 
@@ -353,12 +401,9 @@ private fun Sentence(
     val canChooseCategory = editor.original?.isOverall != true
     fun shaking(token: Token) = if (token in flagged) shake else 0f
 
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Clause(t("Spend at most")) {
+    @Composable
+    fun Token(name: String) = when (name) {
+        "amount" -> {
             val typing = active == Editor.Amount
             val text = draft.amountText(options.currency, typing)
             SentenceToken(
@@ -367,12 +412,12 @@ private fun Sentence(
                 focused = typing,
                 error = Token.Amount in flagged,
                 shake = shaking(Token.Amount),
-                description = "Amount, $text",
+                description = t("Amount") + ", " + text,
                 onClick = { onToken(Editor.Amount) },
                 onClear = onClear.takeIf { typing && (!draft.entry.isEmpty) },
             )
         }
-        Clause(t("on")) {
+        "category" -> {
             val colour = category?.takeIf { !draft.overall }?.let { hexColor(it.colour) }
             val text = when {
                 draft.overall -> t("everything")
@@ -391,55 +436,59 @@ private fun Sentence(
                 onClick = { onToken(Editor.Category) },
             )
         }
-        Clause(t("every")) {
-            Box {
-                SentenceToken(draft.periodText, colors.primaryText, description = t("Repeats every") + " " + draft.periodText, onClick = { onMenu(Menu.Period) })
-                if (menu == Menu.Period) {
-                    GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start) {
-                        BudgetPeriod.entries.forEach { period ->
-                            GlassPopoverRow(period.adjective, selected = period == draft.period, onClick = { onChange { it.copy(period = period) } })
-                        }
+        "accounts" -> {
+            val text = accountsText(draft.accounts?.let { picked -> editor.accounts.filter { it.id in picked }.map { it.name } })
+            SentenceToken(text, colors.primaryText, focused = active == Editor.Accounts, description = t("Accounts") + ", " + text, onClick = { onToken(Editor.Accounts) })
+        }
+        "period" -> Box {
+            SentenceToken(draft.periodText, colors.primaryText, description = t("Repeats every") + " " + draft.periodText, onClick = { onMenu(Menu.Period) })
+            if (menu == Menu.Period) {
+                GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start) {
+                    BudgetPeriod.entries.forEach { period ->
+                        GlassPopoverRow(period.adjective, selected = period == draft.period, onClick = { onChange { it.copy(period = period) } })
                     }
                 }
             }
         }
-        if (draft.period != BudgetPeriod.Day) {
-            Clause(t("starting")) {
-                Box {
-                    val text = draft.startText()
-                    SentenceToken(text, colors.primaryText, focused = active == Editor.Start, description = "Starting $text", onClick = { onToken(Editor.Start) })
-                    if (menu == Menu.Weekday) {
-                        // Seven rows don't fit under the sentence's last lines, so it opens above, as on iOS.
-                        GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start, above = true) {
-                            val first = options.periods.firstWeekday.coerceIn(1, 7)
-                            (0 until 7).map { (first - 1 + it) % 7 + 1 }.forEach { weekday ->
-                                GlassPopoverRow(weekdayName(weekday), selected = weekday == draft.weekday, onClick = { onChange { it.copy(weekday = weekday) } })
-                            }
-                        }
+        "start" -> Box {
+            val text = draft.startText()
+            SentenceToken(text, colors.primaryText, focused = active == Editor.Start, description = "Starting $text", onClick = { onToken(Editor.Start) })
+            if (menu == Menu.Weekday) {
+                // Seven rows don't fit under the sentence's last lines, so it opens above, as on iOS.
+                GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start, above = true) {
+                    val first = options.periods.firstWeekday.coerceIn(1, 7)
+                    (0 until 7).map { (first - 1 + it) % 7 + 1 }.forEach { weekday ->
+                        GlassPopoverRow(weekdayName(weekday), selected = weekday == draft.weekday, onClick = { onChange { it.copy(weekday = weekday) } })
                     }
                 }
             }
         }
-        Clause(t("with")) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    val text = if (draft.rollover) t("rollover") else t("no rollover")
-                    SentenceToken(
-                        text,
-                        if (draft.rollover) colors.primaryText else colors.subtitleText,
-                        description = t("Rollover") + ", " + text,
-                        onClick = { onMenu(Menu.Rollover) },
-                    )
-                    if (menu == Menu.Rollover) {
-                        GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start) {
-                            listOf(false, true).forEach { rollover ->
-                                GlassPopoverRow(if (rollover) t("rollover") else t("no rollover"), selected = rollover == draft.rollover, onClick = { onChange { it.copy(rollover = rollover) } })
-                            }
-                        }
+        "rollover" -> Box {
+            val text = if (draft.rollover) t("rollover") else t("no rollover")
+            SentenceToken(
+                text,
+                if (draft.rollover) colors.primaryText else colors.subtitleText,
+                description = t("Rollover") + ", " + text,
+                onClick = { onMenu(Menu.Rollover) },
+            )
+            if (menu == Menu.Rollover) {
+                GlassPopoverMenu(onDismiss = onCloseMenu, alignment = Alignment.Start) {
+                    listOf(false, true).forEach { rollover ->
+                        GlassPopoverRow(if (rollover) t("rollover") else t("no rollover"), selected = rollover == draft.rollover, onClick = { onChange { it.copy(rollover = rollover) } })
                     }
                 }
-                Text(".", style = SentenceFont, color = colors.primaryText)
             }
+        }
+        else -> Unit
+    }
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        budgetSentence(draft.period, showsAccounts = editor.accounts.size > 1).forEach { part ->
+            Clause(part.lead, part.tail) { part.token?.let { Token(it) } }
         }
     }
 }
@@ -447,14 +496,33 @@ private fun Sentence(
 /** iOS sets the sentence at title size, 27 points, semibold. */
 internal val SentenceFont: TextStyle = appFont(27, FontWeight.SemiBold)
 
-/** A lead word and its token, which wrap to a new line together. */
+/** The words before a token and the token, which wrap to a new line together; a token too long for that wraps under them. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Clause(lead: String, token: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(lead, style = SentenceFont, color = Dime.colors.primaryText, maxLines = 1)
-        token()
+private fun Clause(lead: String, tail: String, token: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        if (lead.isNotEmpty()) Text(lead, style = SentenceFont, color = Dime.colors.primaryText)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f, fill = false)) { token() }
+            if (tail.isNotEmpty()) Text(tail, style = SentenceFont, color = Dime.colors.primaryText)
+        }
     }
 }
+
+/** A yearly budget's start: any day of the past year. */
+@Composable
+private fun YearStartPicker(draft: BudgetDraft, today: LocalDate, options: BudgetOptions, actions: BudgetActions, onPick: () -> Unit, modifier: Modifier) =
+    GlassDatePicker(
+        selection = draft.yearStart.atStartOfDay(),
+        today = today,
+        firstWeekday = options.periods.firstWeekday,
+        onSelect = { date -> actions.change { it.copy(yearStart = date.toLocalDate()) } },
+        onPick = onPick,
+        modifier = modifier,
+        visibleWeeks = 5,
+        days = today.minusYears(1)..today,
+        showsTime = false,
+    )
 
 /** iOS `SentenceTokenButton`: a glass capsule, outlined while its editor is open, red while flagged. */
 @Composable
@@ -516,27 +584,22 @@ internal fun SentenceToken(
 }
 
 /**
- * iOS `BudgetCategoryGrid`: Everything (while a new budget can be the overall one) and the categories it can be for,
- * as tiles in a strip that scrolls sideways, two rows deep once there are more than six.
+ * iOS `BudgetCategoryGrid`: Everything (while a new budget can be the overall one), the categories it can be for, and
+ * New Category.
  */
 @Composable
-private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onSelect: (overall: Boolean, categoryId: String?) -> Unit) {
+private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onNew: () -> Unit, onSelect: (overall: Boolean, categoryId: String?) -> Unit) {
     val colors = Dime.colors
     val draft = editor.draft
     val count = editor.categories.size + if (editor.canChooseOverall) 1 else 0
     if (count == 0) {
-        Text(
-            t("no_expense_categories"),
-            style = appFont(17, FontWeight.Medium),
-            color = colors.subtitleText,
-            textAlign = TextAlign.Center,
-            modifier = modifier.fillMaxWidth().padding(vertical = 12.dp),
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+            Text(t("no_expense_categories"), style = appFont(17, FontWeight.Medium), color = colors.subtitleText, textAlign = TextAlign.Center)
+            Box(Modifier.width(140.dp)) { NewPickerTile(t("New Category"), onNew) }
+        }
         return
     }
-    val rows = if (count > 6) 2 else 1
-    val tileWidth = (LocalWindowInfo.current.containerDpSize.width - 40.dp - 20.dp) / 3
-    val tiles: List<@Composable () -> Unit> = buildList {
+    TileStrip(count, modifier, buildList {
         if (editor.canChooseOverall) add {
             PickerTile(t("Everything"), colors.primaryText, draft.overall, t("Everything, overall budget"), { onSelect(true, null) }, fill = 0.08f, selectedFill = 0.2f) {
                 Icon(painterResource(R.drawable.ic_sf_square_grid_2x2_fill), contentDescription = null, tint = colors.primaryText)
@@ -549,11 +612,48 @@ private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onSelect: (o
                 }
             }
         }
-    }
-    // Runs to the screen's edges, past the page's 20-point margins.
+        add { NewPickerTile(t("New Category"), onNew) }
+    })
+}
+
+/**
+ * iOS `BudgetAccountGrid`: All Accounts, Main and each account it can count, and New Account. Accounts add to or come
+ * out of the budget as they're tapped, so the editor stays open for more; All Accounts moves on.
+ */
+@Composable
+private fun AccountStrip(editor: BudgetEditor, modifier: Modifier, onAll: () -> Unit, onToggle: (String) -> Unit, onNew: () -> Unit) {
+    val colors = Dime.colors
+    val picked = editor.draft.accounts
+    @Composable
+    fun tint(selected: Boolean) = if (selected) colors.lightIcon else colors.primaryText
+    TileStrip(editor.accounts.size + 1, modifier, buildList {
+        add {
+            PickerTile(t("All Accounts"), colors.primaryText, picked == null, t("All Accounts"), onAll, fill = 0.08f, inverts = true) {
+                Icon(painterResource(R.drawable.ic_sf_rectangle_stack), contentDescription = null, tint = tint(picked == null))
+            }
+        }
+        editor.accounts.forEach { account ->
+            val selected = picked != null && account.id in picked
+            add {
+                PickerTile(account.name, colors.primaryText, selected, account.name, { onToggle(account.id) }, fill = 0.08f, inverts = true) {
+                    AccountIcon(account.icon, tint(selected), size = 24.dp)
+                }
+            }
+        }
+        add { NewPickerTile(t("New Account"), onNew) }
+    })
+}
+
+/**
+ * iOS `BudgetTileStrip`: tiles that scroll sideways, two rows deep once there are more than six to choose from. It runs
+ * to the sheet's edges, past the page's 20-point margins.
+ */
+@Composable
+private fun TileStrip(count: Int, modifier: Modifier, tiles: List<@Composable () -> Unit>) = BoxWithConstraints(modifier) {
+    val tileWidth = ((maxWidth - 20.dp) / 3).coerceAtMost(140.dp)
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier
+        modifier = Modifier
             .layout { measurable, constraints ->
                 val margins = 40.dp.roundToPx()
                 val strip = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + margins, maxWidth = constraints.maxWidth + margins))
@@ -562,7 +662,7 @@ private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onSelect: (o
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
     ) {
-        tiles.chunked(rows).forEach { column ->
+        tiles.chunked(if (count > 6) 2 else 1).forEach { column ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.width(tileWidth)) {
                 column.forEach { it() }
             }
@@ -570,9 +670,12 @@ private fun CategoryStrip(editor: BudgetEditor, modifier: Modifier, onSelect: (o
     }
 }
 
-/** iOS `BudgetDayGrid`: a monthly budget's first day, 1 to 28, since not every month has later days. */
+/**
+ * iOS `BudgetDayGrid`: a monthly budget's first day, 1 to 28, since not every month has later days, then with
+ * [lastDay] each month's last one.
+ */
 @Composable
-internal fun DayGrid(selection: Int, modifier: Modifier, dayTitle: (Int) -> String = { "the ${ordinal(it)}" }, onPick: (Int) -> Unit) {
+internal fun DayGrid(selection: Int, modifier: Modifier, dayTitle: (Int) -> String = { "the ${ordinal(it)}" }, lastDay: Boolean = false, onPick: (Int) -> Unit) {
     val colors = Dime.colors
     Column(modifier) {
         for (row in 0 until 4) {
@@ -599,6 +702,27 @@ internal fun DayGrid(selection: Int, modifier: Modifier, dayTitle: (Int) -> Stri
                         )
                     }
                 }
+            }
+        }
+        if (lastDay) {
+            val selected = selection == LAST_DAY_OF_MONTH
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .clickable(role = Role.Button) { onPick(LAST_DAY_OF_MONTH) }
+                    .semantics { this.selected = selected },
+            ) {
+                Text(
+                    t("Last day of month"),
+                    style = appFont(17, if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                    color = if (selected) colors.lightIcon else colors.primaryText,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .then(if (selected) Modifier.background(colors.darkBackground, CircleShape) else Modifier)
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
+                )
             }
         }
     }

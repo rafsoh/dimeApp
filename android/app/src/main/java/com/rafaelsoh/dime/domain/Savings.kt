@@ -18,6 +18,7 @@ private val zero = BigDecimal.ZERO
 private val halfCent = BigDecimal("0.005")
 private val monthsPerPercent = BigDecimal(1200)
 
+/** The balance in [converter]'s currency, which should be the account's own: see [ledgerConverter]. */
 fun Account.ledgerBalance(
     transactions: Iterable<Transaction>,
     converter: CurrencyConverter,
@@ -46,17 +47,21 @@ data class SavingsProgress(
     val overdue: Boolean = false,
     val perMonth: BigDecimal? = null,
     val projection: DebtProjection? = null,
+    /** The goal's or debt's own currency, which every amount here is in. */
+    val currency: String,
 ) {
     val done get() = reached && !account.repeatsMonthly
 }
 
+/** How a goal or debt is doing, in its own currency. [mainConverter] converts into the main one. */
 fun savingsProgress(
     account: Account,
     transactions: List<Transaction>,
-    converter: CurrencyConverter,
+    mainConverter: CurrencyConverter,
     now: Instant,
     zone: ZoneId,
 ): SavingsProgress {
+    val converter = account.ledgerConverter(mainConverter)
     val balance = account.ledgerBalance(transactions, converter, now)
     if (account.kind == AccountKind.Debt) {
         val owed = balance.value.negate().max(zero)
@@ -65,6 +70,7 @@ fun savingsProgress(
         return SavingsProgress(
             account, balance, owed, owed, if (paidOff) 1f else share(borrowed - owed, borrowed), paidOff,
             projection = debtProjection(owed, account.interestRate, account.paymentAmount).takeIf { balance.report.isComplete },
+            currency = converter.mainCurrency,
         )
     }
 
@@ -79,7 +85,7 @@ fun savingsProgress(
     val deadline = account.targetDate?.atZone(zone)?.toLocalDate().takeUnless { account.repeatsMonthly }
     val overdue = deadline != null && deadline < today && !reached
     val perMonth = deadline?.takeUnless { reached }?.let { savingsPerMonth(remaining, today, it) }
-    return SavingsProgress(account, balance, monthly.value, remaining, share(monthly.value, target), reached, overdue, perMonth)
+    return SavingsProgress(account, balance, monthly.value, remaining, share(monthly.value, target), reached, overdue, perMonth, currency = converter.mainCurrency)
 }
 
 internal fun savingsPerMonth(remaining: BigDecimal, today: LocalDate, deadline: LocalDate): BigDecimal? {
@@ -107,6 +113,10 @@ fun debtProjection(owed: BigDecimal, yearlyRate: BigDecimal, payment: BigDecimal
     }
     return null
 }
+
+/** [amount] of [from] in [to] at the rate on [on], rounded to what the currency has; null without a rate. */
+fun CurrencyConverter.rounded(amount: BigDecimal, from: String, to: String, on: Instant): BigDecimal? =
+    converting(to).convert(amount, from, on)?.setScale(Money.fractionDigits(to), RoundingMode.HALF_UP)
 
 fun monthlyDebtInterest(owed: BigDecimal, yearlyRate: BigDecimal, currency: String): BigDecimal =
     owed.max(zero).multiply(yearlyRate.max(zero))

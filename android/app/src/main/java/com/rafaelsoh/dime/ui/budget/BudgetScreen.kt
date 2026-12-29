@@ -71,8 +71,10 @@ import com.rafaelsoh.dime.domain.BudgetSegment
 import com.rafaelsoh.dime.domain.overallAmountWord
 import com.rafaelsoh.dime.domain.overallLine
 import com.rafaelsoh.dime.domain.overallTrailing
-import com.rafaelsoh.dime.domain.resultWord
-import com.rafaelsoh.dime.domain.tileStatus
+import com.rafaelsoh.dime.domain.tileSubtitle
+import com.rafaelsoh.dime.ui.components.ReorderGrid
+import com.rafaelsoh.dime.ui.plan.planColumns
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.rafaelsoh.dime.ui.plan.PlanHeader
 import com.rafaelsoh.dime.ui.plan.PlanHeaderHeight
 import com.rafaelsoh.dime.ui.plan.PlanSection
@@ -130,31 +132,33 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions, onSection: (PlanSe
         when {
             !state.loaded -> Unit
             state.isEmpty -> EmptyStateView(R.drawable.ic_sf_chart_bar, "No budgets yet", Modifier.padding(top = topEdge + PlanHeaderHeight, bottom = bottom))
-            else -> Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .glassSource()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = topEdge + PlanHeaderHeight + 4.dp, bottom = bottom),
-            ) {
-                state.overall?.let { card ->
-                    BudgetButton(onClick = { actions.open(card.budget) }, onEdit = { actions.edit(card.budget) }, onDelete = { deleting = card.budget }) {
-                        OverallCard(card, state.money)
-                    }
-                }
-                val columns = if (state.options.rows) 1 else 2
-                state.budgets.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { card ->
-                            BudgetButton(
-                                onClick = { actions.open(card.budget) },
-                                onEdit = { actions.edit(card.budget) },
-                                onDelete = { deleting = card.budget },
-                                modifier = Modifier.weight(1f),
-                            ) { CategoryTile(card, state.money) }
+            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                val columns = planColumns(maxWidth, state.options.rows)
+                val scroll = rememberScrollState()
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .glassSource()
+                        .verticalScroll(scroll)
+                        .padding(start = 16.dp, end = 16.dp, top = topEdge + PlanHeaderHeight + 4.dp, bottom = bottom),
+                ) {
+                    // It stays at the top, so holding it opens its menu rather than dragging it.
+                    state.overall?.let { card ->
+                        BudgetButton(onClick = { actions.open(card.budget) }, onEdit = { actions.edit(card.budget) }, onDelete = { deleting = card.budget }) {
+                            OverallCard(card, state.money)
                         }
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                    ReorderGrid(
+                        items = state.budgets,
+                        id = { it.budget.id },
+                        columns = columns,
+                        onReorder = { cards -> actions.reorder(cards.map { it.budget }) },
+                        scroll = scroll,
+                        topEdge = topEdge + PlanHeaderHeight,
+                        bottomEdge = bottom,
+                    ) { card ->
+                        BudgetButton(onClick = { actions.open(card.budget) }) { CategoryTile(card, state.money) }
                     }
                 }
             }
@@ -181,9 +185,9 @@ fun BudgetContent(state: BudgetState, actions: BudgetActions, onSection: (PlanSe
     }
 }
 
-/** iOS `InsightsCard` in a button: pressing shrinks and shades it, and a long press offers Edit and Delete. */
+/** iOS `InsightsCard` in a button: pressing shrinks and shades it, and with [onEdit] a long press offers Edit and Delete. */
 @Composable
-private fun BudgetButton(onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun BudgetButton(onClick: () -> Unit, modifier: Modifier = Modifier, onEdit: (() -> Unit)? = null, onDelete: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val colors = Dime.colors
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
@@ -207,14 +211,16 @@ private fun BudgetButton(onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = null,
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menu = true
+                    onLongClick = if (onEdit == null) null else {
+                        {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menu = true
+                        }
                     },
                     onClick = onClick,
                 ),
         )
-        if (menu) {
+        if (menu && onEdit != null) {
             GlassPopoverMenu(onDismiss = { menu = false }) {
                 GlassPopoverRow(t("Edit"), onClick = { menu = false; onEdit() })
                 GlassPopoverRow(t("Delete"), onClick = { menu = false; onDelete() })
@@ -262,12 +268,9 @@ private fun CategoryTile(card: BudgetCard, money: BudgetMoney) {
                 OverIcon()
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 10.dp)) {
-            BudgetAmountText(snapshot.difference, money, 28, Modifier.alignByBaseline())
-            Text(snapshot.resultWord, style = appFont(17, FontWeight.Medium), color = colors.subtitleText, maxLines = 1, modifier = Modifier.alignByBaseline())
-        }
+        BudgetAmountText(snapshot.difference, money, 28, Modifier.padding(top = 10.dp))
         ConversionNote(card.figures.spending.report)
-        LineText(snapshot.tileStatus)
+        LineText(snapshot.tileSubtitle)
         BudgetMeter(card.segments, snapshot.span.elapsed.takeIf { snapshot.showsTick }, Modifier.padding(top = 12.dp))
     }
 }
@@ -317,7 +320,7 @@ private fun AutoText(text: String, size: Int, modifier: Modifier = Modifier) = B
 
 /** A [BudgetLine] at subheadline size: its strong part semibold in the primary colour. */
 @Composable
-private fun LineText(line: BudgetLine, modifier: Modifier = Modifier) {
+internal fun LineText(line: BudgetLine, modifier: Modifier = Modifier) {
     val colors = Dime.colors
     BasicText(
         buildAnnotatedString {
@@ -337,13 +340,13 @@ internal fun BudgetSegment.color(): Color = colour?.let { hexColor(it) } ?: Dime
 
 /**
  * iOS `BudgetMeter`: a capsule filled by [segments], 2 points apart when there are several, with the pace marker
- * hanging from its top edge at [tick] (0 to 1).
+ * hanging from its top edge at [tick] (0 to 1). [fill] colours every segment instead of its own colour.
  */
 @Composable
-private fun BudgetMeter(segments: List<BudgetSegment>, tick: Double?, modifier: Modifier = Modifier, height: Dp = 14.dp) {
+internal fun BudgetMeter(segments: List<BudgetSegment>, tick: Double?, modifier: Modifier = Modifier, height: Dp = 14.dp, fill: Color? = null) {
     val track = Dime.colors.primaryText.copy(alpha = 0.12f)
     val marker = Dime.colors.primaryText
-    val colours = segments.map { it.color() }
+    val colours = segments.map { fill ?: it.color() }
     Box(modifier.fillMaxWidth().height(height)) {
         Canvas(Modifier.matchParentSize().clip(CircleShape)) {
             val visible = segments.indices.filter { segments[it].share * size.width >= 1 }

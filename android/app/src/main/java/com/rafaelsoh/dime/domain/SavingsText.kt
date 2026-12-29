@@ -10,9 +10,11 @@ import java.time.format.FormatStyle
 
 data class SavingsText(val amount: String, val status: String, val detail: String = "")
 
-fun SavingsProgress.text(currency: String, showCents: Boolean, now: Instant, zone: ZoneId): SavingsText {
-    fun money(value: BigDecimal) = Money.format(value, currency, showCents)
-    fun whole(value: BigDecimal) = Money.format(value, currency, false)
+/** How a goal or debt reads (iOS `SavingsSummary`), in its own currency. */
+fun SavingsProgress.text(showCents: Boolean, now: Instant, zone: ZoneId): SavingsText {
+    val formatter = BudgetMoney(currency, showCents)
+    val money = formatter::money
+    val whole = formatter::whole
     val display = money(amount.max(BigDecimal.ZERO))
     val target = whole(account.targetAmount)
     if (account.kind == AccountKind.Debt) {
@@ -24,7 +26,7 @@ fun SavingsProgress.text(currency: String, showCents: Boolean, now: Instant, zon
                 val date = payoff.payoffDate(now.atZone(zone).toLocalDate()).format(DateTimeFormatter.ofPattern("MMM yyyy"))
                 val payment = whole(account.paymentAmount)
                 val detail = if (payoff.interest >= BigDecimal.ONE) {
-                    t("Paying %@ a month, it's paid off by %@, with about %@ in interest.", payment, date, whole(payoff.interest))
+                    t("Paying %@ a month, it's paid off by %@, with about %@ in interest.", payment, date, formatter.approx(payoff.interest))
                 } else t("Paying %@ a month, it's paid off by %@.", payment, date)
                 SavingsText(display, t("left till %@", date), detail)
             }
@@ -52,7 +54,7 @@ fun SavingsProgress.text(currency: String, showCents: Boolean, now: Instant, zon
     return SavingsText(display, t("of %@ saved", target), when {
         reached -> t("You've saved all %@.", target)
         deadline != null && overdue -> t("%@ to go. It was due %@.", money(remaining), deadline)
-        deadline != null && perMonth != null -> t("Put aside about %@ a month to reach it by %@.", whole(perMonth), deadline)
+        deadline != null && perMonth != null -> t("Put aside about %@ a month to reach it by %@.", formatter.approx(perMonth), deadline)
         else -> t("%@ to go.", money(remaining))
     })
 }
