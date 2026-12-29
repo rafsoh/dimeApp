@@ -170,6 +170,9 @@ struct GeneralSettings: View {
     @AppStorage("showCents", store: dimeDefaults) private var showCents = true
     @AppStorage("firstWeekday", store: dimeDefaults) private var firstWeekday = 0
 
+    @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
+    @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
+
     /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
     private var weekStartOptions: [(Int, String)] {
         let days = Calendar.current.standaloneWeekdaySymbols
@@ -221,6 +224,14 @@ struct GeneralSettings: View {
                         .fixedSize()
                 }
                 MonthStartRow()
+            }
+            SettingsGroup(title: "Log") {
+                SettingsRow(title: "Show upcoming transactions") {
+                    Toggle("Show upcoming transactions", isOn: $showsUpcoming).labelsHidden()
+                }
+                SettingsRow(title: "Only the next 14 days") {
+                    Toggle("Only the next 14 days", isOn: $limitsUpcoming).labelsHidden().disabled(!showsUpcoming)
+                }
             }
             SettingsGroup(title: "This Mac") {
                 SettingsRow(title: "Quick Add in the menu bar") {
