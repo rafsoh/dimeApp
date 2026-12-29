@@ -293,6 +293,11 @@ struct ContentView: View {
             }
             #endif
 
+            // Demo data sets its own, and must not reach iCloud's copy.
+            if !isUsingDemoData {
+                PeriodStarts.start()
+            }
+
             dataController.refreshExchangeRates()
             MainCurrencyChangeManager.shared.resumeIfNeeded()
 

@@ -168,10 +168,10 @@ struct GeneralSettings: View {
     @AppStorage("showCents", store: dimeDefaults) private var showCents = true
     @AppStorage("firstWeekday", store: dimeDefaults) private var firstWeekday = 0
 
-    /// The Mac's own setting, then all seven days, as the iPhone offers.
+    /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
     private var weekStartOptions: [(Int, String)] {
         let days = Calendar.current.standaloneWeekdaySymbols
-        return [(0, String(localized: "System setting"))] + days.indices.map { ($0 + 1, days[$0].localizedCapitalized) }
+        return days.indices.map { ($0 + 1, days[$0].localizedCapitalized) }
     }
 
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
@@ -214,7 +214,8 @@ struct GeneralSettings: View {
             }
             SettingsGroup(title: "Periods") {
                 SettingsRow(title: "Week starts on") {
-                    MenuField(options: weekStartOptions, selection: $firstWeekday)
+                    MenuField(options: weekStartOptions, selection: Binding(get: { (1 ... 7).contains(firstWeekday) ? firstWeekday : Calendar.current.firstWeekday },
+                                                                         set: { PeriodStarts.choose($0, for: .week) }))
                         .fixedSize()
                 }
                 MonthStartRow()

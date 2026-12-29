@@ -221,6 +221,7 @@ final class MacModel: ObservableObject {
             .store(in: &cancellables)
         if !MacDemo.isRequested {
             MacCurrency.follow(data: data, cancellables: &cancellables)
+            PeriodStarts.start()
         }
         if MacDemo.isRequested {
             data.whenStoreOpened {
