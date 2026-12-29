@@ -43,7 +43,9 @@ import java.time.Instant
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.GlassIconButton
 import com.rafaelsoh.dime.ui.components.SheetHeader
+import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.dimeApp
+import com.rafaelsoh.dime.ui.saving
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.transaction.TransactionScreen
@@ -69,7 +71,7 @@ internal fun QuickAddScreen(onClose: () -> Unit) {
                 GlassIconButton(R.drawable.ic_sf_plus, t("Add a template"), { editor = "" })
             }
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).pageColumn().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (rows != null && templates.isEmpty()) Text(t("Add templates in Settings to log them from here."),
                 Modifier.padding(16.dp), style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText)
@@ -84,7 +86,7 @@ internal fun QuickAddScreen(onClose: () -> Unit) {
                 Section {
                     ReorderableRows(
                         templates, reordering = reorder, onEdit = { editor = it.id }, onDelete = { deleting = it },
-                        onReorder = { order -> scope.launch { app.dao.reorderQuickAdds(order) } },
+                        onReorder = { order -> scope.saving { app.dao.reorderQuickAdds(order) } },
                     ) { template ->
                         val category = categories.find { it.id == template.categoryId }
                         TemplateLabel(template, category?.emoji, cents, Modifier.weight(1f))
@@ -107,7 +109,7 @@ internal fun QuickAddScreen(onClose: () -> Unit) {
                     val category = categories.find { it.id == suggestion.categoryId }
                     val shape = RoundedCornerShape(18.dp)
                     Row(Modifier.fillMaxWidth().clip(shape).background(Dime.colors.budgetBackground)
-                        .clickable { scope.launch { app.dao.saveQuickAdd(suggestion.copy(id = com.rafaelsoh.dime.data.db.newId())) } }
+                        .clickable { scope.saving { app.dao.saveQuickAdd(suggestion.copy(id = com.rafaelsoh.dime.data.db.newId())) } }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         TemplateLabel(suggestion, category?.emoji, cents, Modifier.weight(1f))
@@ -124,7 +126,7 @@ internal fun QuickAddScreen(onClose: () -> Unit) {
         ConfirmationSheet(t("Delete Template?"), t("This action cannot be undone."),
             onDismiss = { deleting = null }, onConfirm = {
                 deleting = null
-                scope.launch { app.dao.delete(template) }
+                scope.saving { app.dao.delete(template) }
             })
     }
 }

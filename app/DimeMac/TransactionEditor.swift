@@ -73,6 +73,7 @@ struct TransactionEditor: View {
                         .monospacedDigit()
                         .fixedSize()
                         .focused($amountFocused)
+                        .sanitizingAmount($amountText)
                 }
                 Text(Locale.current.localizedString(forCurrencyCode: currency) ?? currency)
                     .font(.system(size: 12)).foregroundStyle(DM.secondary)

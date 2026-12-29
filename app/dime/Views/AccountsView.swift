@@ -1126,7 +1126,6 @@ struct AccountEditorSheet: View {
     @State private var showingCurrencies = false
     /// Set when a new currency could convert what Dime keeps for the account, to ask whether to.
     @State private var askingToConvert = false
-    /// The account whose balance is being adjusted, from the editor's header.
     @State private var adjusting: AccountChoice?
 
     init(target: Target, onCreate: ((AccountChoice) -> Void)? = nil) {
@@ -1802,6 +1801,14 @@ private struct DeleteAccountSheet: View {
                 } else if !deleting && !dataController.transfersCollapsing(from: account, to: destination).isEmpty {
                     detail("Transfers that would start and end in \(destination.name) will be deleted.")
                 }
+            }
+
+            // Only after converting a goal or debt: nothing else sets a starting balance on an everyday account.
+            if abs(account.startingBalance) >= 0.005 {
+                let amount = BudgetFormatter.current.inCurrency(of: account).money(abs(account.startingBalance))
+                detail(account.startingBalance < 0
+                    ? "The \(amount) already owed on it is no longer counted."
+                    : "The \(amount) that was already in it is no longer counted.")
             }
 
             ConfirmationDestructiveButton("Delete Account") {

@@ -309,7 +309,6 @@ struct BalanceAdjustmentView: View {
         }
     }
 
-    /// The account's name, and under it the balance it has today, in its own currency.
     private var accountTitle: some View {
         VStack(spacing: 1) {
             Text(verbatim: accountName)
@@ -334,7 +333,6 @@ struct BalanceAdjustmentView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// The balance, with its currency's code after it when that isn't the main currency.
     private func balanceText(_ value: Double) -> String {
         let amount = value <= -0.5 / pow(10, Double(fractionDigits)) ? "−" + money(abs(value)) : money(abs(value))
         return showsCurrencyCode ? "\(amount) \(currencyCode)" : amount

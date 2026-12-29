@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelsoh.dime.data.backup.BackupService
 import com.rafaelsoh.dime.data.backup.BackupStore
 import com.rafaelsoh.dime.data.db.DimeDatabase
 import com.rafaelsoh.dime.data.db.Transaction
@@ -56,7 +57,7 @@ class SettingsViewModelTest {
         db.dao().insertIfMissing(DimeDatabase.mainAccount())
         val settings = SettingsStore(context).apply { set(Keys.currency, "SGD") }
         val rates = ExchangeRateStore(folder.newFile(), zone) { null }
-        val viewModel = SettingsViewModel(db.dao(), settings, BackupStore(folder.newFolder()), rates, context.contentResolver, zone)
+        val viewModel = SettingsViewModel(db.dao(), settings, BackupService(db.dao(), settings, BackupStore(folder.newFolder()), null, zone), rates, context.contentResolver, zone)
         backgroundScope.launch { viewModel.state.collect {} }
         return viewModel to db
     }

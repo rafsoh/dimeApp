@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.plan
 
+import com.rafaelsoh.dime.domain.currency
+import com.rafaelsoh.dime.ui.saving
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +88,33 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.Instant
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.rafaelsoh.dime.domain.BudgetLine
+import com.rafaelsoh.dime.domain.BudgetMoney
+import com.rafaelsoh.dime.domain.BudgetSegment
+import com.rafaelsoh.dime.domain.LocalOrder
+import com.rafaelsoh.dime.domain.convertedAmountText
+import com.rafaelsoh.dime.domain.displayTitle
+import com.rafaelsoh.dime.domain.ledgerConverter
+import com.rafaelsoh.dime.ui.budget.BudgetAmountText
+import com.rafaelsoh.dime.ui.budget.BudgetButton
+import com.rafaelsoh.dime.ui.budget.BudgetMeter
+import com.rafaelsoh.dime.ui.budget.LineText
+import com.rafaelsoh.dime.ui.components.CategoryIcon
+import com.rafaelsoh.dime.ui.components.ReorderGrid
+import com.rafaelsoh.dime.ui.components.glass
+import com.rafaelsoh.dime.ui.components.glassTint
+import com.rafaelsoh.dime.ui.components.sheetBackground
+import kotlinx.coroutines.flow.first
+import java.util.Date
+import java.util.TimeZone
 import java.time.ZoneId
 
 private data class Editor(val kind: AccountKind, val existing: Account? = null)
@@ -111,8 +140,10 @@ fun SavingsScreen(
     val cents = settings?.get(Keys.showCents) ?: true
     val converter = remember(currency, app) { CurrencyConverter(currency, app.exchangeRates) }
     val entries = remember(transactions) { transactions.groupBy { it.accountId } }
-    val plans = remember(accounts, entries, converter, now, zone, section) {
-        accounts.orEmpty().filter { it.kind == section.kind }
+    val orderKey = if (section == PlanSection.Debts) Keys.debtOrder else Keys.goalOrder
+    val order = settings?.get(orderKey).orEmpty()
+    val plans = remember(accounts, entries, converter, now, zone, section, order) {
+        LocalOrder.sorted(accounts.orEmpty().filter { it.kind == section.kind }, order) { it.id }
             .map { savingsProgress(it, entries[it.id].orEmpty(), converter, now, zone) }
     }
     val everyday = accounts.orEmpty().filter { it.kind == AccountKind.Everyday }
@@ -135,7 +166,8 @@ fun SavingsScreen(
     }
     SavingsContent(
         section, onSection, plans, accounts != null, settings?.get(Keys.budgetViewStyle) ?: false,
-        currency, cents, now, zone, onOpen = { detailId = it.id },
+        cents, now, zone, onOpen = { detailId = it.id },
+        onReorder = { ids -> scope.launch { app.settings.set(orderKey, LocalOrder.saving(ids, app.settings.flow(orderKey).first())) } },
     ) {
         Box {
             GlassIconButton(R.drawable.ic_sf_plus, t(section.newLabel), {
@@ -166,7 +198,7 @@ fun SavingsScreen(
         )
     }
     editor?.let { route ->
-        val balance = route.existing?.let { it.ledgerBalance(entries[it.id].orEmpty(), converter, now).value }
+        val balance = route.existing?.let { it.ledgerBalance(entries[it.id].orEmpty(), it.ledgerConverter(converter), now).value }
         SavingsEditorSheet(
             kind = route.kind,
             previous = route.existing,
@@ -175,11 +207,14 @@ fun SavingsScreen(
             balance = balance,
             today = now.atZone(zone).toLocalDate(),
             zone = zone,
+            converter = converter,
             onDismiss = { editor = null },
-        ) { draft, opening, reminder ->
-            if (!dao.saveSavings(draft, route.existing?.id, opening, converter, Instant.now())) false
+        ) { edit ->
+            if (!dao.saveSavings(edit.account, route.existing?.id, edit.openingOrOwed, converter, Instant.now(), edit.convertsAmounts)) false
             else {
-                app.settings.setSavingsReminder(draft.id, reminder)
+                app.settings.setSavingsReminder(edit.account.id, edit.reminder)
+                // Its balance needs the latest rates, and those of the days it holds other currencies.
+                if (edit.account.currencyCode != null) scope.launch { app.exchangeRates.refresh(dao.foreignCurrencyDates(currency), Instant.now()) }
                 true
             }
         }
@@ -191,17 +226,19 @@ fun SavingsScreen(
             AccountKind.Debt -> t("Make '%@' a debt?", account.name)
             AccountKind.Everyday -> t("Make '%@' an everyday account?", account.name)
         }
-        val balance = account.ledgerBalance(entries[account.id].orEmpty(), converter, now).value
+        val own = account.ledgerConverter(converter)
+        val balance = account.ledgerBalance(entries[account.id].orEmpty(), own, now).value
+        val money = BudgetMoney(own.mainCurrency, cents)
         val expenses = entries[account.id].orEmpty().count { !it.income && !it.isTransfer }
         val message = when (route.kind) {
             AccountKind.Goal -> {
-                val saved = Money.format(balance.max(BigDecimal.ZERO), currency, cents)
+                val saved = money.money(balance.max(BigDecimal.ZERO))
                 if (expenses == 0) t("It starts with the %@ in it now. Nothing is deleted.", saved)
                 else t("It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.", saved, expenses)
             }
             AccountKind.Debt -> t(
                 "It starts out owing %@: its spending less what's come into it. Its expenses still count as spending and against your budgets, and new ones add to what it owes. Nothing is deleted.",
-                Money.format(balance.negate().max(BigDecimal.ZERO), currency, cents),
+                money.money(balance.negate().max(BigDecimal.ZERO)),
             )
             AccountKind.Everyday -> t("It moves back to Settings › Accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted.")
         }
@@ -216,7 +253,7 @@ fun SavingsScreen(
             onDismiss = { convert = null },
             onConfirm = {
                 convert = null
-                scope.launch {
+                scope.saving {
                     val draft = account.copy(
                         kind = route.kind, targetAmount = BigDecimal.ZERO, targetDate = null, repeatsMonthly = false,
                         interestRate = BigDecimal.ZERO, paymentAmount = BigDecimal.ZERO, closedAt = null,
@@ -233,15 +270,20 @@ fun SavingsScreen(
     }
     deleting?.let { account ->
         val main = everyday.firstOrNull { it.isMain }?.name ?: t("Main")
+        // What was in it before Dime has no transaction to move, so it leaves the net worth with the account.
+        val start = account.startingBalance
+        val amount = BudgetMoney(account.currency(converter.mainCurrency), cents).money(start.abs())
         ConfirmationSheet(
             t("Delete '%@'?", account.name),
-            if (account.kind == AccountKind.Debt) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@.", main)
+            if (account.kind == AccountKind.Debt && start.signum() < 0) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted.", main, amount)
+            else if (account.kind == AccountKind.Debt) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@.", main)
+            else if (start.signum() > 0) t("Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted.", main, amount)
             else t("Money you put in goes back to where it came from, and spending from it moves to %@.", main),
             onDismiss = { deleting = null },
             onConfirm = {
                 deleting = null
                 detailId = null
-                scope.launch {
+                scope.saving {
                     dao.deleteSavings(account)
                     app.settings.setSavingsReminder(account.id, null)
                 }
@@ -252,7 +294,7 @@ fun SavingsScreen(
         ConfirmationSheet(t("delete transaction").replaceFirstChar { it.uppercaseChar() }, t("This action cannot be undone."),
             onDismiss = { deletingEntry = null }, onConfirm = {
                 deletingEntry = null
-                scope.launch { dao.delete(transaction) }
+                scope.saving { dao.delete(transaction) }
             },
         )
     }
@@ -272,11 +314,11 @@ internal fun SavingsContent(
     plans: List<SavingsProgress>,
     loaded: Boolean,
     rows: Boolean,
-    currency: String,
     cents: Boolean,
     now: Instant,
     zone: ZoneId,
     onOpen: (Account) -> Unit,
+    onReorder: (List<String>) -> Unit = {},
     add: @Composable () -> Unit,
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -287,20 +329,23 @@ internal fun SavingsContent(
                 Modifier.padding(top = top + PlanHeaderHeight, bottom = bottom))
         } else if (plans.isNotEmpty()) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val columns = when {
-                    rows -> 1
-                    maxWidth >= 720.dp -> 3
-                    else -> 2
-                }
+                val columns = planColumns(maxWidth, rows)
+                val scroll = rememberScrollState()
                 val (done, open) = plans.partition { it.done }
-                Column(Modifier.fillMaxSize().glassSource().verticalScroll(rememberScrollState())
+                Column(Modifier.fillMaxSize().glassSource().verticalScroll(scroll)
                     .padding(start = 16.dp, end = 16.dp, top = top + PlanHeaderHeight + 4.dp, bottom = bottom)) {
-                    SavingsGrid(open, columns, currency, cents, now, zone, onOpen)
+                    // Those still going and those done each keep their own order.
+                    @Composable
+                    fun Tiles(items: List<SavingsProgress>) = ReorderGrid(
+                        items, { it.account.id }, columns, onReorder = { moved -> onReorder(moved.map { it.account.id }) },
+                        scroll = scroll, topEdge = top + PlanHeaderHeight, bottomEdge = bottom,
+                    ) { SavingsTile(it, cents, now, zone) { onOpen(it.account) } }
+                    Tiles(open)
                     if (done.isNotEmpty()) {
                         Text(t(if (section == PlanSection.Goals) "goals-done-section" else "debts-paid-off-section").uppercase(),
-                            modifier = Modifier.padding(start = 14.dp, top = if (open.isEmpty()) 4.dp else 28.dp, bottom = 10.dp),
+                            modifier = Modifier.semantics { heading() }.padding(start = 14.dp, top = if (open.isEmpty()) 4.dp else 28.dp, bottom = 10.dp),
                             style = appFont(15, FontWeight.SemiBold), color = Dime.colors.subtitleText)
-                        SavingsGrid(done, columns, currency, cents, now, zone, onOpen)
+                        Tiles(done)
                     }
                 }
             }
@@ -309,42 +354,31 @@ internal fun SavingsContent(
     }
 }
 
+/** A goal or debt, laid out like a budget's tile. Goals fill towards their target; debts fill as they're paid off. */
 @Composable
-private fun SavingsGrid(
-    items: List<SavingsProgress>, columns: Int, currency: String, cents: Boolean, now: Instant, zone: ZoneId, onOpen: (Account) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { progress ->
-                    val text = progress.text(currency, cents, now, zone)
-                    val shape = RoundedCornerShape(24.dp)
-                    Column(Modifier.weight(1f).clip(shape).background(Dime.colors.budgetBackground)
-                        .clickable { onOpen(progress.account) }.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            AccountIcon(progress.account.icon, Dime.colors.subtitleText)
-                            Text(progress.account.name, style = appFont(17, FontWeight.SemiBold), color = Dime.colors.primaryText,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            if (progress.reached) androidx.compose.material3.Icon(
-                                androidx.compose.ui.res.painterResource(R.drawable.ic_sf_checkmark_circle_fill),
-                                t(if (progress.account.kind == AccountKind.Goal) "Reached" else "Paid off"),
-                                tint = Dime.colors.incomeGreen,
-                            )
-                        }
-                        Text(text.amount, Modifier.padding(top = 10.dp), style = appFont(24, FontWeight.SemiBold),
-                            color = Dime.colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text.status, style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Box(Modifier.padding(top = 12.dp, bottom = 2.dp).fillMaxWidth().height(14.dp)
-                            .clip(CircleShape).background(Dime.colors.primaryText.copy(alpha = 0.08f))) {
-                            Box(Modifier.fillMaxWidth(progress.share).height(14.dp).background(progress.tint, CircleShape))
-                        }
-                    }
-                }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
+private fun SavingsTile(progress: SavingsProgress, cents: Boolean, now: Instant, zone: ZoneId, onOpen: () -> Unit) = BudgetButton(onOpen) {
+    val account = progress.account
+    val text = progress.text(cents, now, zone)
+    val money = BudgetMoney(progress.currency, cents)
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AccountIcon(account.icon, Dime.colors.subtitleText, size = 19.dp)
+            Text(account.name, style = appFont(17, FontWeight.SemiBold), color = Dime.colors.primaryText,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (progress.reached) Icon(
+                painterResource(R.drawable.ic_sf_checkmark_circle_fill),
+                t(if (account.kind == AccountKind.Goal) "Reached" else "Paid off"),
+                tint = Dime.colors.incomeGreen, modifier = Modifier.size(18.dp),
+            )
         }
+        BudgetAmountText(progress.amount.max(BigDecimal.ZERO), money, 28, Modifier.padding(top = 10.dp))
+        ConversionNote(progress.balance.report)
+        LineText(BudgetLine(text = text.status))
+        BudgetMeter(listOf(progress.meter), null, Modifier.padding(top = 12.dp), fill = progress.tint)
     }
 }
+
+private val SavingsProgress.meter get() = BudgetSegment("fill", share.toDouble(), null)
 
 private val SavingsProgress.tint @Composable get() =
     if (account.kind == AccountKind.Goal) Dime.colors.incomeGreen else Dime.colors.primaryText
@@ -358,39 +392,49 @@ private fun SavingsDetail(
 ) {
     val account = progress.account
     val isGoal = account.kind == AccountKind.Goal
-    val words = progress.text(converter.mainCurrency, cents, now, zone)
+    val own = account.ledgerConverter(converter)
+    val money = BudgetMoney(progress.currency, cents)
+    val words = progress.text(cents, now, zone)
     val accent = progress.tint
-    val days = logDays(transactions.filter { it.accountId == account.id }, now, zone, converter, countsTransfers = true)
+    val days = logDays(transactions.filter { it.accountId == account.id }, now, zone, own, countsTransfers = true)
     val routes = transferRoutes(transactions)
     val names = accounts.associate { it.id to it.name }
     val today = now.atZone(zone).toLocalDate()
+    val context = LocalContext.current
+    val time = remember(context, zone) { DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone(zone) } }
     var showMenu by remember { mutableStateOf(false) }
-    DimePageSheet(onDismiss) { close ->
+    DimePageSheet(onDismiss, expandable = expandsFromHalf(), containerColor = Dime.colors.sheetBackground) { close ->
         Column(Modifier.navigationBarsPadding().imePadding()) {
-            SheetHeader(account.name, close, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
-                Box {
+            Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
+                GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), close, Modifier.align(Alignment.CenterStart))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 56.dp).semantics(mergeDescendants = true) { heading() }) {
+                    AccountIcon(account.icon, Dime.colors.primaryText)
+                    Text(account.name, style = appFont(20, FontWeight.SemiBold), color = Dime.colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.align(Alignment.CenterEnd)) {
                     GlassIconButton(R.drawable.ic_sf_ellipsis, t("More"), { showMenu = true })
                     if (showMenu) GlassPopoverMenu(onDismiss = { showMenu = false }, alignment = Alignment.End) {
-                        GlassPopoverRow(t("Edit"), { showMenu = false; onEdit() }, icon = { PopoverIcon(R.drawable.ic_sf_pencil) })
-                        GlassPopoverRow(t("Make It an Everyday Account"), { showMenu = false; onConvert() })
+                        GlassPopoverRow(t(if (isGoal) "Edit Goal" else "Edit Debt"), { showMenu = false; onEdit() }, icon = { PopoverIcon(R.drawable.ic_sf_pencil) })
+                        GlassPopoverRow(t("Make It an Everyday Account"), { showMenu = false; onConvert() }, icon = { PopoverIcon(R.drawable.ic_account_wallet_bifold) })
                         GlassPopoverRow(t(if (isGoal) "Delete Goal" else "Delete Debt"), { showMenu = false; onDelete() }, icon = { PopoverIcon(R.drawable.ic_sf_trash) })
                     }
                 }
             }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                verticalArrangement = Arrangement.spacedBy(32.dp)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ArcRing(listOfNotNull(ArcSegment("fill", 0f, progress.share, accent).takeIf { progress.share >= 0.005f }), showsTrack = true) {
-                        Text(words.amount, style = appFont(28, FontWeight.SemiBold), color = Dime.colors.primaryText)
-                        Text(words.status, style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText, textAlign = TextAlign.Center)
+                        BudgetAmountText(progress.amount.max(BigDecimal.ZERO), money, 28)
+                        Text(words.status, style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 24.dp))
                     }
-                    if (words.detail.isNotEmpty()) Text(words.detail, style = appFont(13, FontWeight.Medium),
+                    if (words.detail.isNotEmpty()) Text(words.detail, Modifier.padding(top = 10.dp), style = appFont(13, FontWeight.Medium),
                         color = Dime.colors.subtitleText, textAlign = TextAlign.Center)
                     ConversionNote(progress.balance.report, Modifier.padding(top = 4.dp))
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PlanButton(t(if (isGoal) "Add Money" else "Pay"), onDeposit, Modifier.weight(1f))
-                    PlanButton(t(if (isGoal) "Take Out" else "Charge"), onOther, Modifier.weight(1f), primary = false)
+                    PlanButton(t(if (isGoal) "Add Money" else "Pay"), onDeposit, Modifier.weight(1f), if (isGoal) R.drawable.ic_sf_plus else R.drawable.ic_sf_arrow_down)
+                    PlanButton(t(if (isGoal) "Take Out" else "Charge"), onOther, Modifier.weight(1f), if (isGoal) R.drawable.ic_sf_minus else R.drawable.ic_sf_plus, primary = false)
                 }
                 Column {
                     days.forEach { day ->
@@ -400,11 +444,15 @@ private fun SavingsDetail(
                             val category = categories.find { it.id == transaction.categoryId }
                             val route = transaction.transferId?.let { routes[it]?.title(names) }
                             TransactionRow(
-                                title = transaction.note.ifBlank { category?.name ?: route ?: t("Uncategorised") },
-                                subtitle = route ?: category?.name.orEmpty(),
+                                title = transaction.displayTitle(route),
+                                subtitle = when {
+                                    route != null -> if (transaction.note.isBlank()) time.format(Date.from(transaction.date)) else route
+                                    else -> category?.name ?: time.format(Date.from(transaction.date))
+                                },
                                 amount = transaction.amountText(cents, true, neutral = false),
                                 amountColor = if (transaction.income) Dime.colors.incomeGreen else Dime.colors.primaryText,
-                                icon = { AccountIcon(account.icon, Dime.colors.subtitleText) },
+                                convertedAmount = transaction.convertedAmountText(own, cents),
+                                icon = { CategoryIcon(category, transaction.income, transfer = transaction.isTransfer) },
                                 onClick = { onEntry(transaction.id) },
                                 repeating = transaction.repeat != null,
                                 onSwipeDelete = { onDeleteEntry(transaction) },
@@ -417,15 +465,19 @@ private fun SavingsDetail(
     }
 }
 
+/** A detail sheet's 48-point capsule: dark for the main action, glass for the other. */
 @Composable
-private fun PlanButton(title: String, action: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = true) {
-    Button(
-        action, modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (primary) Dime.colors.darkBackground else Dime.colors.secondaryBackground,
-            contentColor = if (primary) Dime.colors.lightIcon else Dime.colors.primaryText,
-        ),
-    ) { Text(title, style = appFont(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+private fun PlanButton(title: String, action: () -> Unit, modifier: Modifier = Modifier, icon: Int? = null, primary: Boolean = true) {
+    val colour = if (primary) Dime.colors.lightIcon else Dime.colors.primaryText
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        modifier = modifier.height(48.dp).glass(CircleShape, if (primary) Dime.colors.darkBackground else Dime.colors.glassTint)
+            .clip(CircleShape).clickable(role = Role.Button, onClick = action).padding(horizontal = 14.dp),
+    ) {
+        if (icon != null) Icon(painterResource(icon), null, tint = colour, modifier = Modifier.size(17.dp))
+        Text(title, style = appFont(17, FontWeight.SemiBold), color = colour, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Introduces Plan once to people upgrading from the previous Android version. */
@@ -447,7 +499,11 @@ internal fun SavingsIntro(onDismiss: () -> Unit, onStart: () -> Unit) {
             SheetHeader(t("Goals & Debts"), close)
             Text(t("Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending."),
                 style = appFont(17), color = Dime.colors.primaryText)
-            SavingsGrid(examples.map { savingsProgress(it, emptyList(), converter, now, zone) }, 2, "USD", false, now, zone, {})
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                examples.forEach { example ->
+                    Box(Modifier.weight(1f)) { SavingsTile(savingsProgress(example, emptyList(), converter, now, zone), false, now, zone) {} }
+                }
+            }
             PlanButton(t("Get Started"), { onStart(); close() }, Modifier.fillMaxWidth())
         }
     }

@@ -46,7 +46,7 @@ class SavingsReminderReceiver : BroadcastReceiver() {
                 val transactions = app.dao.transactions().first().groupBy { it.accountId }
                 accounts.filter { it.kind != AccountKind.Everyday && days[it.id] == due.dayOfMonth }
                     .map { savingsProgress(it, transactions[it.id].orEmpty(), currency, now, zone) }
-                    .filterNot { it.done }.forEach { notify(app, it, currency.mainCurrency) }
+                    .filterNot { it.done }.forEach { notify(app, it, it.currency) }
             }
         }
         scheduleSavingsReminders(app, accounts, days)

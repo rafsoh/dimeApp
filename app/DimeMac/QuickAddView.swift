@@ -68,6 +68,7 @@ struct QuickAddView: View {
                     .font(.system(size: 30, weight: .semibold))
                     .monospacedDigit()
                     .focused($amountFocused)
+                    .sanitizingAmount($amountText)
                     .onSubmit(add)
             }
             FlowChips(categories: categories, selection: $categoryID)

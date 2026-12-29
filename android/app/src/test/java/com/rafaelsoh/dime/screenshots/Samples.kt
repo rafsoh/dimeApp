@@ -1,6 +1,7 @@
 package com.rafaelsoh.dime.screenshots
 
 import com.rafaelsoh.dime.data.db.Account
+import com.rafaelsoh.dime.data.db.AccountKind
 import com.rafaelsoh.dime.data.db.Budget
 import com.rafaelsoh.dime.data.db.BudgetPeriod
 import com.rafaelsoh.dime.data.db.Category
@@ -95,4 +96,30 @@ object Samples {
             categoryId = subscriptions.id, repeat = Repeat(RepeatUnit.Month, 1), fromRepeat = true,
         ),
     ) + transferLegs("TR2", "50", "", 3, 0, 0, Repeat(RepeatUnit.Week, 1))
+
+    // Goals and debts, for Insights' net worth, Pace, and goals and debts cards.
+
+    val trip = Account(
+        id = "ACC-TRIP", name = "Summer Trip", symbol = "airplane", sortOrder = 2, createdAt = at(150, 9, 0), kind = AccountKind.Goal,
+        targetAmount = BigDecimal("2000"), targetDate = LocalDate.of(2025, 8, 31).atStartOfDay(ZONE).toInstant(), startingBalance = BigDecimal("400"),
+    )
+    val rainyDay = Account(
+        id = "ACC-RAINY", name = "Rainy day", symbol = "umbrella", sortOrder = 3, createdAt = at(150, 9, 0), kind = AccountKind.Goal,
+        targetAmount = BigDecimal("150"), repeatsMonthly = true,
+    )
+    val carLoan = Account(
+        id = "ACC-CAR", name = "Car Loan", symbol = "car", sortOrder = 4, createdAt = at(150, 9, 0), kind = AccountKind.Debt,
+        targetAmount = BigDecimal("5000"), startingBalance = BigDecimal("-3000"), interestRate = BigDecimal("6"), paymentAmount = BigDecimal("240"),
+    )
+    val savingsAccounts = accounts + listOf(trip, rainyDay, carLoan)
+
+    private fun setAside(id: String, amount: String, to: Account, daysAgo: Long) = listOf(
+        Transaction(id = "$id-OUT", amount = BigDecimal(amount), currency = "USD", income = false, date = at(daysAgo, 9, 0), transferId = id),
+        Transaction(id = "$id-IN", amount = BigDecimal(amount), currency = "USD", income = true, date = at(daysAgo, 9, 0), accountId = to.id, transferId = id),
+    )
+
+    /** What went into them over three months, this week included. */
+    val setAside = setAside("S1", "200", trip, 1) + setAside("S2", "200", trip, 36) + setAside("S3", "200", trip, 68) +
+        setAside("S4", "150", rainyDay, 2) + setAside("S5", "90", rainyDay, 33) + setAside("S6", "150", rainyDay, 65) +
+        setAside("S7", "240", carLoan, 2) + setAside("S8", "240", carLoan, 32)
 }

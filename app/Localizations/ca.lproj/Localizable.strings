@@ -365,21 +365,29 @@
 "Back Up Now" = "Fes una còpia ara";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "L'última còpia ha fallat perquè aquest dispositiu no té espai. Allibera espai i toca Fes una còpia ara.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime fa una còpia de les dades en aquest dispositiu un cop al dia i en guarda les 14 últimes. En restaurar, es recupera el que falti i no s'elimina ni es canvia res del que tens ara. Les còpies s'esborren si elimines Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime fa una còpia de les dades en aquest dispositiu un cop al dia i en guarda les 14 últimes. En restaurar, es recupera el que falti, i no es pot desfer. Les còpies s'esborren si elimines Dime.";
 "No backups yet" = "Encara no hi ha cap còpia";
 "Restore" = "Restaura";
 "Restore this backup?" = "Vols restaurar aquesta còpia?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "El que falti a Dime es recuperarà de la còpia feta %@. No s'eliminarà ni es canviarà res del que tens ara.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "El que falti a Dime es recuperarà de la còpia feta %@. Això inclou les entrades que has esborrat des de llavors. Les entrades de %@ tornen al compte on eren llavors. Això passa a tots els dispositius i no es pot desfer.";
 "Nothing was missing" = "No faltava res";
 "Restore complete" = "Restauració feta";
 "Everything in this backup is already in Dime." = "Tot el que hi ha en aquesta còpia ja és a Dime.";
 "Items added back: %lld." = "Elements recuperats: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Aquest dispositiu no havia acabat de sincronitzar quan es va desactivar la sincronització d’iCloud, així que si la tornes a activar, aquestes entrades poden aparèixer dues vegades.";
+"The %@ that was already in it is no longer counted." = "Els %@ que ja hi havia deixen de comptar.";
+"The %@ already owed on it is no longer counted." = "Els %@ que ja s’hi devien deixen de comptar.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Les entrades periòdiques que ja havien vençut han tornat sense repetir-se, perquè no es registri res de més. Torna a activar la repetició de les que encara vulguis.";
 "Waiting for iCloud" = "S'està esperant l'iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Pots restaurar quan l'iCloud acabi de sincronitzar, perquè no s'afegeixi res dues vegades.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud encara no ha acabat de sincronitzar, així que les entrades que encara són de camí poden aparèixer dues vegades.";
 "Something went wrong" = "Alguna cosa ha fallat";
 "Dime couldn't finish. Please try again." = "Dime no ho ha pogut acabar. Torna-ho a provar.";
 "OK" = "D'acord";
 "Some of your data may be missing" = "Pot ser que faltin algunes dades";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Còpia del %@: %lld transaccions. Ara en aquest dispositiu: %lld. Vols recuperar el que falta? No s'eliminarà ni es canviarà res del que tens ara.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Còpia del %@: %lld transaccions. Ara en aquest dispositiu: %lld. Vols recuperar el que falta? Això inclou les entrades que has esborrat des de llavors. Les entrades de %@ tornen al compte on eren llavors. Això passa a tots els dispositius i no es pot desfer.";
 "Not Now" = "Ara no";
 
 /* Multiple currencies */
@@ -1037,6 +1045,7 @@
 "Make an Account a Debt" = "Converteix un compte en deute";
 "Make an Account a Goal" = "Converteix un compte en objectiu";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "Els diners que hi vas posar tornen d’on venien, i el que s’hi ha gastat passa a %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "Els diners que hi vas posar tornen d’on venien, i el que s’hi ha gastat passa a %@. Els %@ que ja hi havia deixen de comptar.";
 "Monthly payment" = "Pagament mensual";
 "New Debt" = "Deute nou";
 "New Goal" = "Objectiu nou";
@@ -1168,6 +1177,7 @@
 "%@ saved" = "%@ estalviat";
 "%@ borrowed" = "%@ en préstec";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Se suprimiran els dos moviments de totes les transferències i els interessos vinculats. Els altres càrrecs passaran a %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Se suprimiran els dos moviments de totes les transferències i els interessos vinculats. Els altres càrrecs passaran a %@. Els %@ que ja s’hi devien deixen de comptar.";
 "Goals & Debts" = "Objectius & Deutes";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Estalvia per a alguna cosa o paga un deute, directament a la pestanya Pla. Els diners hi entren amb una transferència, així que mai no compten com a despesa.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un objectiu s'omple fins que l'assoleixes, i un deute baixa fins que el pagues.";

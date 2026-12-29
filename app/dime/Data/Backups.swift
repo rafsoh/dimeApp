@@ -31,6 +31,8 @@ struct RestoreResult {
     var groups = 0
     /// Transactions and templates still in the store that had lost their account, put back in it.
     var relinked = 0
+    /// Repeating transactions that came back without repeating, because an occurrence was already due.
+    var stoppedRepeating = 0
     /// Main's name and icon in the backup. Main has no object to restore, so the manager adopts them
     /// where this device hasn't set its own.
     var mainAccountName: String?
@@ -348,8 +350,13 @@ struct BackupStore {
 
     // Adds back whatever the backup has and the store lacks, matched by id. Existing objects are never
     // removed, and only ever changed to fill in an account they've lost. Call on the context's queue; the caller saves.
-    func restore(_ backup: BackupSummary, into context: NSManagedObjectContext) throws -> RestoreResult {
-        let file = try JSONDecoder().decode(BackupFile.self, from: Data(contentsOf: backup.url))
+    // `now` decides which schedules are already due, see `isScheduleDue`.
+    func restore(_ backup: BackupSummary, into context: NSManagedObjectContext, asOf now: Date = .now) throws -> RestoreResult {
+        try restore(contents: Data(contentsOf: backup.url), into: context, asOf: now)
+    }
+
+    func restore(contents: Data, into context: NSManagedObjectContext, asOf now: Date = .now) throws -> RestoreResult {
+        let file = try JSONDecoder().decode(BackupFile.self, from: contents)
 
         // Fields this version doesn't know would be dropped from the restored objects.
         guard file.version <= BackupFile.currentVersion else {
@@ -472,6 +479,10 @@ struct BackupStore {
             transaction.account = record.accountRef.flatMap { accountsByRef[$0] }
             transaction.transferID = record.transferID
             transaction.splitID = record.splitID
+            if Self.isScheduleDue(transaction, asOf: now) {
+                transaction.recurringType = 0
+                result.stoppedRepeating += 1
+            }
             result.transactions += 1
         }
 
@@ -614,6 +625,17 @@ struct BackupStore {
                 result.budgets += 1
             }
         }
+    }
+
+    /// Whether a repeating transaction would log at least one occurrence straight away. Restored like that, it logs
+    /// every one since the backup: beside those a later row already logged, or for something that was cancelled.
+    private static func isScheduleDue(_ transaction: Transaction, asOf now: Date) -> Bool {
+        guard transaction.recurringType > 0,
+              let startOfTomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now)) else {
+            return false
+        }
+
+        return transaction.nextTransactionDate < startOfTomorrow
     }
 }
 
@@ -809,6 +831,9 @@ final class BackupManager: ObservableObject {
     @Published private(set) var isWorking = false
     private(set) var isRestoring = false
     @Published var suggestedRestore: SuggestedRestore?
+    /// On for the Mac: a restore also waits until sync has brought everything in, see `RestoreReadiness`. The iPhone
+    /// still goes by the shared gate alone.
+    var requiresFinishedSync = false
     /// Transactions went missing and no backup on this device has them. The person is asked to contact support
     /// rather than delete the app.
     @Published var unrecoverableLoss: DataController.DetectedLoss?
@@ -819,15 +844,15 @@ final class BackupManager: ObservableObject {
     /// the next launch would take.
     private static let changedBackupInterval: TimeInterval = 60 * 60
     @Published private(set) var lastStorageFailure: Date?
-    private static let storageFailureKey = "backupOutOfSpaceAt"
-    private static let handledBackupKey = "handledRestoreSuggestion"
+    private static let storageFailureKey = DataController.ownKeyPrefix + "backupOutOfSpaceAt"
+    private static let handledBackupKey = DataController.ownKeyPrefix + "handledRestoreSuggestion"
     /// File names of pre-migration copies already turned into backups.
-    private static let importedSnapshotsKey = "backups.importedSnapshots"
+    private static let importedSnapshotsKey = DataController.ownKeyPrefix + "backups.importedSnapshots"
     /// File names of the backups written from those copies.
-    private static let copyBackupsKey = "backups.fromPreMigrationCopies"
+    private static let copyBackupsKey = DataController.ownKeyPrefix + "backups.fromPreMigrationCopies"
     /// Failed reads of a copy, by file name, as "<build>:<count>". A copy that keeps failing is left alone for the
     /// rest of that build rather than read again at every launch; the next build tries it afresh.
-    private static let snapshotFailuresKey = "backups.snapshotImportFailures"
+    private static let snapshotFailuresKey = DataController.ownKeyPrefix + "backups.snapshotImportFailures"
     private static let snapshotAttemptsPerBuild = 3
 
     private let dataController: DataController
@@ -1231,6 +1256,35 @@ final class BackupManager: ObservableObject {
         backUp(automatic: false, completion: completion)
     }
 
+    /// Why a restore can't start now. Main thread.
+    private var restoreBlocker: RestoreError? {
+        // Restoring before iCloud has caught up would re-add items that are about to be downloaded again.
+        guard dataController.isDataCurrentWithICloud, hasEverythingFromICloud else {
+            return .waitingForICloud
+        }
+
+        // Rows restored mid-change could miss it and be read in the wrong currency.
+        guard defaults?.data(forKey: MainCurrencyChangeManager.pendingPlanKey) == nil else {
+            return .currencyChangeInProgress
+        }
+
+        return nil
+    }
+
+    private var hasEverythingFromICloud: Bool {
+        !requiresFinishedSync
+            || restoreReadiness.answer != .waiting
+    }
+
+    private var restoreReadiness: RestoreReadiness {
+        dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud)
+    }
+
+    /// Whether what a restore adds now could arrive a second time once sync is on again. Asked before confirming.
+    var restoreMayDuplicate: Bool {
+        restoreReadiness.answer == .mayDuplicate
+    }
+
     private func backUp(automatic: Bool, isRetry: Bool = false, completion: ((Bool) -> Void)? = nil) {
         guard !isUsingTemporaryStore, !isWorking else {
             completion?(false)
@@ -1322,26 +1376,15 @@ final class BackupManager: ObservableObject {
         }
     }
 
-    func restore(_ backup: BackupSummary, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
-        // Restoring before iCloud has caught up would re-add items that are about to be downloaded again.
-        guard dataController.isDataCurrentWithICloud else {
+    /// `contents` is the backup's file when it's already been read.
+    func restore(_ backup: BackupSummary, contents: Data? = nil, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
+        if let blocker = restoreBlocker {
             DataIntegrityLog.breadcrumb(
                 "restore skipped",
                 numbers: ["backupTransactions": backup.transactionCount],
-                tokens: ["reason": "waitingForICloud"]
+                tokens: ["reason": blocker == .waitingForICloud ? "waitingForICloud" : "currencyChange"]
             )
-            completion(.failure(RestoreError.waitingForICloud))
-            return
-        }
-
-        // Rows restored mid-change could miss it and be read in the wrong currency.
-        guard defaults?.data(forKey: MainCurrencyChangeManager.pendingPlanKey) == nil else {
-            DataIntegrityLog.breadcrumb(
-                "restore skipped",
-                numbers: ["backupTransactions": backup.transactionCount],
-                tokens: ["reason": "currencyChange"]
-            )
-            completion(.failure(RestoreError.currencyChangeInProgress))
+            completion(.failure(blocker))
             return
         }
 
@@ -1351,14 +1394,25 @@ final class BackupManager: ObservableObject {
         )
         isWorking = true
         isRestoring = true
+        let generation = dataController.syncStatus.incomingGeneration
         let context = dataController.container.newBackgroundContext()
         context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
 
         context.perform { [store] in
             let result = Result {
-                let restored = try store.restore(backup, into: context)
+                let restored = try store.restore(contents: contents ?? Data(contentsOf: backup.url), into: context)
 
                 if context.hasChanges {
+                    // An import that began meanwhile may have brought in rows this didn't see. Nothing waits on this
+                    // context, so asking the main thread can't deadlock.
+                    let isUnchanged = DispatchQueue.main.sync {
+                        !self.requiresFinishedSync
+                            || (self.dataController.syncStatus.incomingGeneration == generation && self.hasEverythingFromICloud)
+                    }
+                    guard isUnchanged else {
+                        throw RestoreError.waitingForICloud
+                    }
+
                     try context.save()
                 }
 
@@ -1403,6 +1457,12 @@ final class BackupManager: ObservableObject {
                             "relinked": restored.relinked,
                             "backupTransactions": backup.transactionCount
                         ]
+                    )
+                case .failure(RestoreError.waitingForICloud):
+                    DataIntegrityLog.breadcrumb(
+                        "restore stopped",
+                        numbers: ["backupTransactions": backup.transactionCount],
+                        tokens: ["reason": "importStarted"]
                     )
                 case let .failure(error):
                     DataIntegrityLog.capture(

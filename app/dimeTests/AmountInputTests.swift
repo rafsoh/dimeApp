@@ -69,4 +69,18 @@ final class AmountInputTests: XCTestCase {
         XCTAssertNil(TransactionEditRules.currency(stored: nil, accountChanged: false, newAccountCurrency: "USD"))
         XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", accountChanged: true, newAccountCurrency: "JPY"), "JPY")
     }
+
+    func testSanitizedKeepsOnlyAnAmount() {
+        XCTAssertEqual(AmountInput.sanitized("asdfasf"), "")
+        XCTAssertEqual(AmountInput.sanitized("12a.5b0"), "12.50")
+        XCTAssertEqual(AmountInput.sanitized("$1,234.50"), "1,234.50")
+        XCTAssertEqual(AmountInput.sanitized("1 234,5 €"), "1234,5")
+        XCTAssertEqual(AmountInput.sanitized("-12"), "12")
+        XCTAssertEqual(AmountInput.sanitized("-12", allowsNegative: true), "-12")
+        XCTAssertEqual(AmountInput.sanitized("−12", allowsNegative: true), "-12")
+        XCTAssertEqual(AmountInput.sanitized("1-2", allowsNegative: true), "12")
+        // Arabic-Indic digits and separators become ones `parse` reads.
+        XCTAssertEqual(AmountInput.sanitized("١٢٫٥٠"), "12.50")
+        XCTAssertEqual(AmountInput.parse(AmountInput.sanitized("١٢٫٥٠")), 12.5)
+    }
 }

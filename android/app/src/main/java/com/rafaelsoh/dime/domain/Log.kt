@@ -1,5 +1,9 @@
 package com.rafaelsoh.dime.domain
 
+import java.math.BigDecimal
+import com.rafaelsoh.dime.domain.currency.ConversionReport
+import com.rafaelsoh.dime.data.db.AccountKind
+import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.currency.CurrencyConverter
 import com.rafaelsoh.dime.domain.currency.MoneyEntry
@@ -40,11 +44,11 @@ data class LogDay(val day: LocalDate, val transactions: List<Transaction>, val t
 
 /**
  * Transactions up to [now], by day, newest first, each transfer once. An account's own list [countsTransfers] in
- * its totals, since money did leave or reach it.
+ * its totals, since money did leave or reach it. A search [includesFuture] ones, which have no other list to be in.
  */
-fun logDays(transactions: List<Transaction>, now: Instant, zone: ZoneId, converter: CurrencyConverter, countsTransfers: Boolean = false): List<LogDay> =
+fun logDays(transactions: List<Transaction>, now: Instant, zone: ZoneId, converter: CurrencyConverter, countsTransfers: Boolean = false, includesFuture: Boolean = false): List<LogDay> =
     transactions
-        .filter { it.date <= now }
+        .filter { includesFuture || it.date <= now }
         .sortedWith(compareByDescending<Transaction> { it.date }.thenBy { it.note })
         .groupBy { it.date.atZone(zone).toLocalDate() }
         .map { (day, list) ->
@@ -102,6 +106,25 @@ fun logSummary(
         spent = converter.total(entries.filter { !it.income }),
         income = converter.total(entries.filter { it.income }),
     )
+}
+
+/** The log header's Balances: what's in each account (iOS `AccountBalancesSummary`). */
+data class LogBalances(
+    /** Everything together, in the main currency. */
+    val netWorth: MoneyTotal,
+    /** What's in Main and the everyday accounts, in the main currency; null without a goal or debt to set it apart from. */
+    val cash: MoneyTotal?,
+    /** Each account's own, by id, in its own currency. */
+    val byAccount: Map<String, MoneyTotal>,
+)
+
+fun logBalances(accounts: List<Account>, transactions: List<Transaction>, converter: CurrencyConverter, now: Instant): LogBalances {
+    val entries = transactions.groupBy { it.accountId }
+    val own = accounts.associate { it.id to it.ledgerBalance(entries[it.id].orEmpty(), it.ledgerConverter(converter), now) }
+    fun total(of: List<Account>) = of.map { converter.held(own.getValue(it.id), it.currency(converter.mainCurrency), now) }
+        .fold(MoneyTotal(BigDecimal.ZERO, ConversionReport())) { sum, held -> MoneyTotal(sum.value + held.value, sum.report + held.report) }
+    val everyday = accounts.filter { it.kind == AccountKind.Everyday }
+    return LogBalances(total(accounts), if (everyday.size < accounts.size) total(everyday) else null, own)
 }
 
 /** A day's heading before it's upper-cased: "today", "yesterday", "Tue, 4 Feb", or "Tue, 4 Feb '24" in other years. */

@@ -364,21 +364,29 @@
 "Backups" = "بیک اپس";
 "Back Up Now" = "ابھی بیک اپ لیں";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime اس ڈیوائس پر روزانہ ایک بار آپ کے ڈیٹا کا بیک اپ لیتا ہے اور آخری 14 بیک اپس رکھتا ہے۔ بحال کرنے پر جو کچھ غائب ہے وہ واپس شامل ہو جاتا ہے، اور آپ کا موجودہ ڈیٹا کبھی ہٹایا یا تبدیل نہیں ہوتا۔ Dime حذف کرنے پر بیک اپس بھی حذف ہو جاتے ہیں۔";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime اس ڈیوائس پر روزانہ ایک بار آپ کے ڈیٹا کا بیک اپ لیتا ہے اور آخری 14 بیک اپس رکھتا ہے۔ بحال کرنے پر جو کچھ غائب ہے وہ واپس شامل ہو جاتا ہے، اور اسے واپس نہیں کیا جا سکتا۔ Dime حذف کرنے پر بیک اپس بھی حذف ہو جاتے ہیں۔";
 "No backups yet" = "ابھی کوئی بیک اپ نہیں";
 "Restore" = "بحال کریں";
 "Restore this backup?" = "یہ بیک اپ بحال کریں؟";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Dime میں جو کچھ غائب ہے، وہ %@ کے بیک اپ سے واپس شامل کر دیا جائے گا۔ آپ کا موجودہ کچھ بھی نہ ہٹے گا، نہ بدلے گا۔";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Dime میں جو کچھ غائب ہے، وہ %@ کے بیک اپ سے واپس شامل کر دیا جائے گا۔ اس میں وہ اندراجات بھی شامل ہیں جو آپ نے تب سے حذف کیے۔ %@ میں موجود اندراجات اسی اکاؤنٹ میں واپس چلے جائیں گے جس میں وہ تب تھے۔ یہ ہر آلے پر ہوگا اور اسے واپس نہیں کیا جا سکتا۔";
 "Nothing was missing" = "کچھ بھی غائب نہیں تھا";
 "Restore complete" = "بحالی مکمل";
 "Everything in this backup is already in Dime." = "اس بیک اپ کی ہر چیز پہلے سے Dime میں ہے۔";
 "Items added back: %lld." = "واپس شامل کی گئی اشیاء: %lld۔";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "iCloud سنک بند کیے جانے تک یہ آلہ سنک مکمل نہیں کر سکا تھا، اس لیے اسے دوبارہ آن کرنے پر یہ اندراجات دو بار نظر آ سکتے ہیں۔";
+"The %@ that was already in it is no longer counted." = "اس میں پہلے سے موجود %@ اب شمار نہیں ہوں گے۔";
+"The %@ already owed on it is no longer counted." = "اس پر پہلے سے واجب الادا %@ اب شمار نہیں ہوں گے۔";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "جن دہرائے جانے والے اندراجات کا وقت ہو چکا تھا وہ دہرائے بغیر واپس آئے ہیں، تاکہ کچھ بھی اضافی درج نہ ہو۔ جو آپ اب بھی چاہتے ہیں ان کے لیے دہرانا دوبارہ آن کریں۔";
 "Waiting for iCloud" = "iCloud کا انتظار";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud کا سنک مکمل ہونے کے بعد آپ بحال کر سکتے ہیں، تاکہ کچھ بھی دو بار شامل نہ ہو۔";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud سنک ابھی مکمل نہیں ہوا، اس لیے جو اندراجات ابھی آ رہے ہیں وہ دو بار نظر آ سکتے ہیں۔";
 "Something went wrong" = "کچھ غلط ہو گیا";
 "Dime couldn't finish. Please try again." = "Dime مکمل نہیں کر سکا۔ براہ کرم دوبارہ کوشش کریں۔";
 "OK" = "ٹھیک ہے";
 "Some of your data may be missing" = "آپ کا کچھ ڈیٹا غائب ہو سکتا ہے";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ کا بیک اپ: %lld لین دین۔ اس وقت اس ڈیوائس پر: %lld۔ جو غائب ہے اسے بحال کریں؟ آپ کا موجودہ کچھ بھی نہ ہٹے گا، نہ بدلے گا۔";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ کا بیک اپ: %lld لین دین۔ اس وقت اس ڈیوائس پر: %lld۔ جو غائب ہے اسے بحال کریں؟ اس میں وہ اندراجات بھی شامل ہیں جو آپ نے تب سے حذف کیے۔ %@ میں موجود اندراجات اسی اکاؤنٹ میں واپس چلے جائیں گے جس میں وہ تب تھے۔ یہ ہر آلے پر ہوگا اور اسے واپس نہیں کیا جا سکتا۔";
 "Not Now" = "ابھی نہیں";
 
 /* Multiple currencies */
@@ -1033,6 +1041,7 @@
 "Make an Account a Debt" = "اکاؤنٹ کو قرض بنائیں";
 "Make an Account a Goal" = "اکاؤنٹ کو ہدف بنائیں";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "ڈالی گئی رقم وہیں واپس جاتی ہے جہاں سے آئی تھی، اور اس سے خرچ %@ میں منتقل ہو جاتا ہے۔";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "ڈالی گئی رقم وہیں واپس جاتی ہے جہاں سے آئی تھی، اور اس سے خرچ %@ میں منتقل ہو جاتا ہے۔ اس میں پہلے سے موجود %@ اب شمار نہیں ہوں گے۔";
 "Monthly payment" = "ماہانہ ادائیگی";
 "New Debt" = "نیا قرض";
 "New Goal" = "نیا ہدف";
@@ -1164,6 +1173,7 @@
 "%@ saved" = "%@ کی بچت ہوئی";
 "%@ borrowed" = "قرض کی رقم %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "تمام منتقلیوں کے دونوں اندراجات اور ان سے منسلک سود حذف ہو جائے گا۔ دیگر اخراجات %@ اکاؤنٹ میں منتقل ہو جائیں گے۔";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "تمام منتقلیوں کے دونوں اندراجات اور ان سے منسلک سود حذف ہو جائے گا۔ دیگر اخراجات %@ اکاؤنٹ میں منتقل ہو جائیں گے۔ اس پر پہلے سے واجب الادا %@ اب شمار نہیں ہوں گے۔";
 "Goals & Debts" = "اہداف & قرضے";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "منصوبہ ٹیب پر ہی کسی چیز کے لیے بچت کریں یا قرض اتاریں۔ رقم ٹرانسفر کے ذریعے جاتی ہے، اس لیے یہ کبھی خرچ میں شمار نہیں ہوتی۔";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "ہدف پورا ہونے تک بھرتا ہے، اور قرض ادا ہونے تک کم ہوتا ہے۔";

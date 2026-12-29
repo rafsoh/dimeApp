@@ -27,6 +27,7 @@ struct PlanPage: View {
         VStack(spacing: 0) {
             PageHeader(title: "Plan", subtitle: subtitle(budgets: budgets.count + groupBudgets.count, goals: goals.count, debts: debts.count)) {
                 Segmented(options: [(0, "Budgets"), (1, "Goals & debts")], selection: $model.planTab)
+                    .clickProbe("planTabs")
                 if model.planTab == 0 {
                     Button {
                         showsNewBudget = true
@@ -37,6 +38,8 @@ struct PlanPage: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("newBudget")
+                    .clickProbe("newBudget")
                 } else {
                     Button {
                         showsNewGoal = true
@@ -47,9 +50,9 @@ struct PlanPage: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("newGoalOrDebt")
                 }
             }
-            .overlay(alignment: .leading) { ShowSidebarButton() }
 
             ScrollView(.vertical, showsIndicators: false) {
                 if model.planTab == 0 {
@@ -131,13 +134,16 @@ struct PlanPage: View {
     }
 
     private func budgetTable(_ budgets: [Budget], groupBudgets: [(budget: GroupBudget, group: CategoryGroup, members: [Category])]) -> some View {
-        VStack(spacing: 0) {
+        // Narrower columns in a narrow window, so the progress bars keep room to mean something.
+        let isNarrow = model.isPageNarrow
+        let (name, resetsWidth, amounts, leftWidth): (CGFloat, CGFloat, CGFloat, CGFloat) = isNarrow ? (150, 76, 170, 112) : (220, 100, 220, 120)
+        return VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text("Budget").frame(width: 220, alignment: .leading)
-                Text("Resets").frame(width: 100, alignment: .leading)
+                Text("Budget").frame(width: name, alignment: .leading)
+                if !model.isPageTiny { Text("Resets").frame(width: resetsWidth, alignment: .leading) }
                 Text("Progress").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Spent").frame(width: 220, alignment: .trailing)
-                Text("Left").frame(width: 120, alignment: .trailing)
+                Text("Spent").frame(width: amounts, alignment: .trailing)
+                Text("Left").frame(width: leftWidth, alignment: .trailing)
             }
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(DM.secondary)
@@ -156,10 +162,13 @@ struct PlanPage: View {
                         EmojiTile(emoji: budget.wrappedEmoji, colour: budget.wrappedColour)
                         Text(budget.wrappedName).lineLimit(1)
                     }
-                    .frame(width: 220, alignment: .leading)
-                    Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
+                    .frame(width: name, alignment: .leading)
+                    if !model.isPageTiny {
+                        Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: resetsWidth, alignment: .leading)
+                    }
                     ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                         .frame(maxWidth: 240)
+                        .padding(.trailing, isNarrow ? 8 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 4) {
                         MoneyText(amount: spent, currencyCode: model.mainCurrency)
@@ -167,11 +176,11 @@ struct PlanPage: View {
                         MoneyText(amount: figures.total, currencyCode: model.mainCurrency, allowsCents: false)
                     }
                     .fixedSize()
-                    .frame(width: 220, alignment: .trailing)
+                    .frame(width: amounts, alignment: .trailing)
                     Text(over ? "\(MoneyText.string(-left, currencyCode: model.mainCurrency)) over" : "\(MoneyText.string(left, currencyCode: model.mainCurrency)) left")
                         .monospacedDigit()
                         .foregroundStyle(over ? DM.over : DM.secondary)
-                        .frame(width: 120, alignment: .trailing)
+                        .frame(width: leftWidth, alignment: .trailing)
                 }
                 .font(.system(size: 13))
                 .padding(.horizontal, 8)
@@ -199,10 +208,13 @@ struct PlanPage: View {
                                 .accessibilityLabel(Text("\(entry.group.wrappedName), group"))
                             Image(systemName: open ? "chevron.down" : "chevron.forward").font(.system(size: 10, weight: .semibold)).foregroundStyle(DM.secondary).accessibilityHidden(true)
                         }
-                        .frame(width: 220, alignment: .leading)
-                        Text(resets(entry.budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
+                        .frame(width: name, alignment: .leading)
+                        if !model.isPageTiny {
+                            Text(resets(entry.budget.type)).foregroundStyle(DM.secondary).frame(width: resetsWidth, alignment: .leading)
+                        }
                         ProgressBar(share: figures.total > 0 ? figures.spent / figures.total : 0, colour: figures.isOver ? DM.over : DM.ink)
                             .frame(maxWidth: 240)
+                            .padding(.trailing, isNarrow ? 8 : 0)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 4) {
                             MoneyText(amount: figures.spent, currencyCode: model.mainCurrency)
@@ -210,11 +222,11 @@ struct PlanPage: View {
                             MoneyText(amount: figures.total, currencyCode: model.mainCurrency, allowsCents: false)
                         }
                         .fixedSize()
-                        .frame(width: 220, alignment: .trailing)
+                        .frame(width: amounts, alignment: .trailing)
                         Text(figures.isOver ? "\(MoneyText.string(-figures.left, currencyCode: model.mainCurrency)) over" : "\(MoneyText.string(figures.left, currencyCode: model.mainCurrency)) left")
                             .monospacedDigit()
                             .foregroundStyle(figures.isOver ? DM.over : DM.secondary)
-                            .frame(width: 120, alignment: .trailing)
+                            .frame(width: leftWidth, alignment: .trailing)
                     }
                     .font(.system(size: 13))
                     .padding(.horizontal, 8)
@@ -417,7 +429,7 @@ struct NewBudgetSheet: View {
                 }
                 GridRow {
                     Text("Amount").font(.system(size: 12)).foregroundStyle(DM.secondary)
-                    TextField("400", text: $amountText).textFieldStyle(.roundedBorder)
+                    TextField("400", text: $amountText).textFieldStyle(.roundedBorder).sanitizingAmount($amountText)
                 }
                 GridRow {
                     Text("Resets").font(.system(size: 12)).foregroundStyle(DM.secondary)
@@ -504,11 +516,11 @@ struct NewGoalSheet: View {
                 }
             }
             if isDebt {
-                row("Owed") { BoxedTextField(placeholder: "0", text: $amount) }
-                row("Interest") { BoxedTextField(placeholder: "% a year, optional", text: $rate) }
-                row("Payment") { BoxedTextField(placeholder: "A month, optional", text: $payment) }
+                row("Owed") { BoxedTextField(placeholder: "0", text: $amount).sanitizingAmount($amount) }
+                row("Interest") { BoxedTextField(placeholder: "% a year, optional", text: $rate).sanitizingAmount($rate) }
+                row("Payment") { BoxedTextField(placeholder: "A month, optional", text: $payment).sanitizingAmount($payment) }
             } else {
-                row("Target") { BoxedTextField(placeholder: "0", text: $amount) }
+                row("Target") { BoxedTextField(placeholder: "0", text: $amount).sanitizingAmount($amount) }
                 row("") {
                     Toggle("Save this much every month", isOn: $monthly).toggleStyle(.checkbox).tint(DM.ink)
                 }

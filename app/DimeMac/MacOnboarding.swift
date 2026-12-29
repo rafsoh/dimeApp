@@ -385,10 +385,13 @@ struct MacOnboardingView: View {
 }
 
 /// A step's frame: its name centred at the top, its content in a column, and its buttons along the bottom.
-private struct StepFrame<Content: View, Leading: View, Trailing: View>: View {
+private struct StepFrame<Content: View, Leading: View, Center: View, Trailing: View>: View {
     var title = ""
     @ViewBuilder var content: Content
     @ViewBuilder var leading: Leading
+    /// A secondary action, such as New Account, centred on the window rather than in the space between the
+    /// leading and trailing buttons, which differ in width.
+    @ViewBuilder var center: Center
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -404,6 +407,7 @@ private struct StepFrame<Content: View, Leading: View, Trailing: View>: View {
                 Spacer()
                 trailing
             }
+            .overlay { center }
             .padding(.horizontal, 28)
             .padding(.bottom, 20)
             .frame(height: 68)
@@ -411,16 +415,10 @@ private struct StepFrame<Content: View, Leading: View, Trailing: View>: View {
     }
 }
 
-private struct LargePrimary: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(DM.inkReversed)
-            .padding(.horizontal, 16)
-            .frame(height: 28)
-            .background(DM.ink.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.4)
+extension StepFrame where Center == EmptyView {
+    init(title: String = "", @ViewBuilder content: () -> Content, @ViewBuilder leading: () -> Leading,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.init(title: title, content: content, leading: leading, center: { EmptyView() }, trailing: trailing)
     }
 }
 
@@ -454,7 +452,7 @@ private struct WelcomeStep: View {
                     .frame(width: 96, height: 96)
                 Text("Dime").font(.system(size: 30, weight: .bold)).padding(.top, 14)
                 Text("The simple, private expense tracker").font(.system(size: 14)).foregroundStyle(DM.secondary).padding(.top, 4)
-                HStack(alignment: .top, spacing: 28) {
+                HStack(alignment: .top, spacing: 40) {
                     feature(icon: "list.bullet.rectangle.portrait", colour: "#EC7A58", title: "Log in seconds",
                             detail: "Press ⌘N, or add from the menu bar without opening Dime.")
                     feature(icon: "chart.bar.xaxis", colour: "#279AF4", title: "See where it goes",
@@ -462,7 +460,7 @@ private struct WelcomeStep: View {
                     feature(icon: "target", colour: "#1DB173", title: "Plan ahead",
                             detail: "Budgets, savings goals and debts, in any currency.")
                 }
-                .frame(maxWidth: 640)
+                .fixedSize()
                 .padding(.top, 40)
                 HStack(spacing: 6) {
                     Image(systemName: "lock").font(.system(size: 11))
@@ -476,7 +474,7 @@ private struct WelcomeStep: View {
             EmptyView()
         } trailing: {
             Button("Get Started") { onboarding.getStarted() }
-                .buttonStyle(LargePrimary())
+                .buttonStyle(PrimaryButtonStyle(wide: true))
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -492,7 +490,22 @@ private struct WelcomeStep: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 3)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Each column is as wide as its text, not a third of the row: equal frames with left-aligned text that
+        // stops short leave empty space on the right, which pulled the block off centre under the icon.
+        .frame(width: Self.columnWidth(title: title, detail: detail), alignment: .leading)
+    }
+
+    /// The widest line of the title, or of the detail once wrapped to at most 200 pt, so three fit the narrowest window.
+    private static func columnWidth(title: String, detail: String) -> CGFloat {
+        let maximum: CGFloat = 200
+        let titleFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
+        let detailFont = NSFont.systemFont(ofSize: 12.5)
+        func width(_ text: String, _ font: NSFont) -> CGFloat {
+            NSAttributedString(string: text, attributes: [.font: font])
+                .boundingRect(with: NSSize(width: maximum, height: .greatestFiniteMagnitude),
+                              options: [.usesLineFragmentOrigin, .usesFontLeading]).width
+        }
+        return min(maximum, ceil(max(36, width(title, titleFont), width(detail, detailFont))) + 1)
     }
 }
 
@@ -555,36 +568,40 @@ private struct AccountsStep: View {
 
     var body: some View {
         StepFrame(title: "Accounts") {
+            #if DEBUG
+            let _ = fillForScreenshots()
+            #endif
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 24) {
                     group {
                         HStack(spacing: 12) {
                             tile(text: MoneyText.symbol(for: currency), colour: "#1DB173")
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text("Primary currency").font(.system(size: 13))
                                 Text("Used for Main and for totals across your accounts.").font(.system(size: 11.5)).foregroundStyle(DM.secondary)
                             }
                             Spacer(minLength: 12)
-                            MenuField(options: currencies, selection: $currency).frame(width: 200)
+                            MenuField(options: currencies, selection: $currency).frame(width: OnboardingCard.fieldWidth + 60)
                         }
-                        .padding(.vertical, 10)
+                        .padding(.vertical, OnboardingCard.inset)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
                         header("Accounts")
                         group {
-                            accountRow(symbol: "wallet.bifold", name: .constant(MainAccount.name), editable: false,
-                                       balance: $mainBalance, onRemove: nil)
+                            OnboardingAccountRow(symbol: "wallet.bifold", name: .constant(MainAccount.name), balance: $mainBalance,
+                                                 currency: currency, focusedName: $focusedName)
                             ForEach($added) { $entry in
-                                Divider().overlay(DM.line)
-                                accountRow(symbol: entry.symbol, name: $entry.name, editable: true, balance: $entry.balance,
-                                           id: entry.id) {
-                                    remove(entry)
+                                Rectangle().fill(DM.line).frame(height: 1)
+                                OnboardingAccountRow(symbol: entry.symbol, name: $entry.name, balance: $entry.balance, currency: currency,
+                                                     id: entry.id, focusedName: $focusedName) {
+                                    withAnimation(.easeOut(duration: 0.2)) { remove(entry) }
                                 }
+                                .transition(.opacity)
                             }
                         }
                         Text("Anything not in another account is in Main. You can rename Main, but not delete it.")
-                            .font(.system(size: 11.5)).foregroundStyle(DM.secondary).padding(.leading, 14)
+                            .font(.system(size: 11.5)).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
                     }
 
                     if !suggestions.isEmpty {
@@ -592,21 +609,14 @@ private struct AccountsStep: View {
                             header("Suggested")
                             group {
                                 ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
-                                    if index > 0 { Divider().overlay(DM.line) }
-                                    Button {
-                                        suggestions.removeAll { $0.id == suggestion.id }
-                                        added.append(suggestion)
-                                    } label: {
-                                        HStack(spacing: 12) {
-                                            SymbolTile(symbol: suggestion.symbol, size: 28)
-                                            Text(suggestion.name).font(.system(size: 13))
-                                            Spacer()
-                                            DimeIcon("plus", size: 14).foregroundStyle(DM.secondary)
+                                    if index > 0 { Rectangle().fill(DM.line).frame(height: 1) }
+                                    SuggestedAccountRow(suggestion: suggestion) {
+                                        withAnimation(.easeOut(duration: 0.2)) {
+                                            suggestions.removeAll { $0.id == suggestion.id }
+                                            added.append(suggestion)
                                         }
-                                        .frame(height: 44)
-                                        .contentShape(Rectangle())
                                     }
-                                    .buttonStyle(.plain)
+                                    .transition(.opacity)
                                 }
                             }
                         }
@@ -619,6 +629,7 @@ private struct AccountsStep: View {
             }
         } leading: {
             Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+        } center: {
             LinkButton(title: "New Account", icon: "plus") {
                 let account = MacOnboardingAccount(name: "", symbol: "wallet.bifold")
                 added.append(account)
@@ -628,10 +639,26 @@ private struct AccountsStep: View {
             Button("Continue") {
                 onboarding.saveAccounts(currency: currency, mainBalance: AmountInput.parseSigned(mainBalance), accounts: added)
             }
-            .buttonStyle(LargePrimary())
+            .buttonStyle(PrimaryButtonStyle(wide: true))
             .keyboardShortcut(.defaultAction)
         }
     }
+
+    #if DEBUG
+    /// `-macOnboardingSample`: three accounts with long names and large balances, for screenshots of the page.
+    private func fillForScreenshots() {
+        guard ProcessInfo.processInfo.arguments.contains("-macOnboardingSample"), added.isEmpty, mainBalance.isEmpty else { return }
+        DispatchQueue.main.async {
+            mainBalance = "12450.75"
+            suggestions.removeAll { $0.symbol == "banknote" || $0.symbol == "building.columns" }
+            added = [
+                MacOnboardingAccount(name: String(localized: "Cash"), symbol: "banknote", balance: "180"),
+                MacOnboardingAccount(name: "Joint everyday account with Sam", symbol: "building.columns", balance: "-1250000.5"),
+                MacOnboardingAccount(name: String(localized: "Savings"), symbol: "building.columns", balance: ""),
+            ]
+        }
+    }
+    #endif
 
     private func remove(_ entry: MacOnboardingAccount) {
         added.removeAll { $0.id == entry.id }
@@ -641,14 +668,14 @@ private struct AccountsStep: View {
     }
 
     private func header(_ title: String) -> some View {
-        Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary).padding(.leading, 14)
+        Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
     }
 
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 0) { content() }
-            .padding(.horizontal, 14)
-            .background(DM.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
+            .padding(.horizontal, OnboardingCard.inset)
+            .background(DM.background, in: RoundedRectangle(cornerRadius: OnboardingCard.radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: OnboardingCard.radius, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
     }
 
     private func tile(text: String, colour: String) -> some View {
@@ -657,29 +684,95 @@ private struct AccountsStep: View {
             .frame(width: 28, height: 28)
             .overlay(Text(text).font(.system(size: 13, weight: .bold)).foregroundStyle(Color(dimeColour: colour)))
     }
+}
 
-    private func accountRow(symbol: String, name: Binding<String>, editable: Bool, balance: Binding<String>,
-                            id: UUID? = nil, onRemove: (() -> Void)?) -> some View {
+/// The onboarding cards' one spacing system: content 12 pt from every edge of a row (28 pt icons and fields in
+/// 52 pt rows), and every amount field the same width, so their right edges line up and nothing moves when a row
+/// is added or removed.
+enum OnboardingCard {
+    static let inset: CGFloat = 12
+    static let radius: CGFloat = 12
+    static let fieldWidth: CGFloat = 140
+}
+
+/// An account in onboarding: its icon, name and starting balance. Hovering over the icon of one that can be removed
+/// turns it into a remove button; the row's context menu and VoiceOver offer Remove too.
+private struct OnboardingAccountRow: View {
+    let symbol: String
+    @Binding var name: String
+    @Binding var balance: String
+    let currency: String
+    var id: UUID?
+    var focusedName: FocusState<UUID?>.Binding
+    var onRemove: (() -> Void)?
+    @State private var isHovering = false
+
+    /// While the pointer is over the row or its name is being typed.
+    private var showsRemove: Bool { isHovering || (id != nil && focusedName.wrappedValue == id) }
+
+    var body: some View {
         HStack(spacing: 12) {
-            SymbolTile(symbol: symbol, size: 28)
-            if editable {
-                TextField("Account name", text: name).textFieldStyle(.plain).font(.system(size: 13))
-                    .focused($focusedName, equals: id)
+            if let onRemove {
+                Button(action: onRemove) {
+                    ZStack {
+                        SymbolTile(symbol: symbol, size: 28).opacity(showsRemove ? 0 : 1)
+                        RoundedRectangle(cornerRadius: 28 * 0.3, style: .continuous)
+                            .fill(DM.track)
+                            .frame(width: 28, height: 28)
+                            .overlay(DimeIcon("xmark", size: 12).foregroundStyle(DM.ink))
+                            .opacity(showsRemove ? 1 : 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Remove")
+                .accessibilityLabel(name.isEmpty ? "Remove account" : "Remove \(name)")
             } else {
-                Text(name.wrappedValue).font(.system(size: 13))
+                SymbolTile(symbol: symbol, size: 28)
+            }
+            if id != nil {
+                TextField("Account name", text: $name).textFieldStyle(.plain).font(.system(size: 13))
+                    .focused(focusedName, equals: id)
+            } else {
+                Text(name).font(.system(size: 13))
             }
             Spacer(minLength: 12)
-            BoxedTextField(placeholder: "Set Balance", text: balance)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 140)
-            if let onRemove {
-                Button(action: onRemove) { DimeIcon("xmark", size: 12).foregroundStyle(DM.secondary).frame(width: 20, height: 20) }
-                    .buttonStyle(.plain)
-                    .help("Remove")
-                    .accessibilityLabel(name.wrappedValue.isEmpty ? "Remove account" : "Remove \(name.wrappedValue)")
-            }
+            AmountField(text: $balance, currencyCode: currency, allowsNegative: true)
+                .frame(width: OnboardingCard.fieldWidth)
+                .accessibilityLabel(name.isEmpty ? "Balance" : "\(name) balance")
         }
-        .frame(height: 44)
+        .padding(.vertical, OnboardingCard.inset)
+        .contentShape(Rectangle())
+        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
+        .contextMenu {
+            if let onRemove { Button("Remove", role: .destructive, action: onRemove) }
+        }
+        .accessibilityAction(named: "Remove") { onRemove?() }
+    }
+}
+
+/// A suggested account: click anywhere on the row to add it. The plus sits where the amount fields end.
+private struct SuggestedAccountRow: View {
+    let suggestion: MacOnboardingAccount
+    let onAdd: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: onAdd) {
+            HStack(spacing: 12) {
+                SymbolTile(symbol: suggestion.symbol, size: 28)
+                Text(suggestion.name).font(.system(size: 13))
+                Spacer()
+                DimeIcon("plus", size: 14)
+                    .foregroundStyle(isHovering ? DM.ink : DM.secondary)
+                    .frame(width: 28, height: 28, alignment: .trailing)
+            }
+            .padding(.vertical, OnboardingCard.inset)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
+        .accessibilityLabel("Add \(suggestion.name)")
     }
 }
 
@@ -712,10 +805,11 @@ private struct CategoriesStep: View {
             }
         } leading: {
             Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+        } center: {
             LinkButton(title: "New Category", icon: "plus") { showsNew = true }
         } trailing: {
             Button("Continue") { onboarding.step = .reminders }
-                .buttonStyle(LargePrimary())
+                .buttonStyle(PrimaryButtonStyle(wide: true))
                 .keyboardShortcut(.defaultAction)
         }
         .sheet(isPresented: $showsNew) {
@@ -786,9 +880,15 @@ private struct ChipButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(emoji).font(.system(size: 15))
-                Text(name).font(.system(size: 13, weight: isOn ? .medium : .regular)).foregroundStyle(DM.ink)
-                DimeIcon(isOn ? "checkmark" : "plus", size: 11).foregroundStyle(isOn ? tint : DM.tertiary)
+                SteadyText(name, size: 13, weight: .regular, selectedWeight: .medium, isSelected: isOn, verbatim: true).foregroundStyle(DM.ink)
+                // One 12 pt slot for both symbols, so a chip keeps its width when it's turned on or off.
+                ZStack {
+                    DimeIcon("plus", size: 11).foregroundStyle(DM.tertiary).opacity(isOn ? 0 : 1)
+                    DimeIcon("checkmark", size: 11).foregroundStyle(tint).opacity(isOn ? 1 : 0)
+                }
+                .frame(width: 12, height: 12)
             }
+            .animation(.easeOut(duration: 0.15), value: isOn)
             .padding(.leading, 10)
             .padding(.trailing, 12)
             .frame(height: 30)
@@ -849,29 +949,40 @@ private struct NewCategorySheet: View {
         !name.trimmingCharacters(in: .whitespaces).isEmpty && !emoji.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    @FocusState private var nameFocused: Bool
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("New Category").font(.system(size: 13.5, weight: .semibold))
-            Segmented(options: [(false, "Expense"), (true, "Income")], selection: $income)
-            HStack(spacing: 8) {
-                BoxedTextField(placeholder: "😀", text: $emoji).frame(width: 52)
-                BoxedTextField(placeholder: "Name", text: $name)
+        VStack(spacing: 16) {
+            Text("New Category").font(.system(size: 13, weight: .semibold))
+            // The emoji is a tile that opens the picker, centred above the name, not a text field to type into.
+            EmojiTileButton(emoji: $emoji, size: 64)
+            VStack(spacing: 10) {
+                Segmented(options: [(false, "Expense"), (true, "Income")], selection: $income, fills: true)
+                FieldBox(isFocused: nameFocused) {
+                    TextField("Name", text: $name)
+                        .textFieldStyle(.plain)
+                        .focused($nameFocused)
+                        .onSubmit { if canAdd { add() } }
+                }
             }
-            HStack {
+            HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Add") {
-                    onAdd(name.trimmingCharacters(in: .whitespaces), String(emoji.trimmingCharacters(in: .whitespaces).prefix(1)), income)
-                    dismiss()
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canAdd)
+                Button("Add", action: add)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canAdd)
             }
         }
         .padding(20)
-        .frame(width: 340)
+        .frame(width: 320)
         .background(DM.background)
+        .onAppear { DispatchQueue.main.async { nameFocused = true } }
+    }
+
+    private func add() {
+        onAdd(name.trimmingCharacters(in: .whitespaces), emoji, income)
+        dismiss()
     }
 }
 
@@ -923,11 +1034,11 @@ private struct RemindersStep: View {
                                 .opacity(dailyReminder ? 1 : 0.5)
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .background(DM.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
+                    .padding(.horizontal, OnboardingCard.inset)
+                    .background(DM.background, in: RoundedRectangle(cornerRadius: OnboardingCard.radius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: OnboardingCard.radius, style: .continuous).strokeBorder(DM.line, lineWidth: 1))
                     Text("If Dime is on your iPhone too, you can keep reminders there and leave these off.")
-                        .font(.system(size: 11.5)).foregroundStyle(DM.secondary).padding(.leading, 14)
+                        .font(.system(size: 11.5)).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
                 }
                 Spacer()
             }
@@ -950,7 +1061,7 @@ private struct RemindersStep: View {
                     }
                 }
             }
-            .buttonStyle(LargePrimary())
+            .buttonStyle(PrimaryButtonStyle(wide: true))
             .keyboardShortcut(.defaultAction)
             .disabled(!dailyReminder)
         }

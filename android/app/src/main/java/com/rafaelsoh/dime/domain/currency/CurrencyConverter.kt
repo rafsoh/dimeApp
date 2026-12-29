@@ -45,6 +45,27 @@ data class MoneyTotal(val value: BigDecimal, val report: ConversionReport)
 class CurrencyConverter(mainCurrency: String, private val rates: ExchangeRates?) {
     val mainCurrency = mainCurrency.uppercase()
 
+    /** The same rates, converting into [currency], such as an account's, instead. */
+    fun converting(currency: String) = if (isMainCurrency(currency)) this else CurrencyConverter(currency, rates)
+
+    /**
+     * What [entry] in an account kept in [accountCurrency] is worth now: in the account's currency at the rate on its own
+     * day, which is when the money moved, then in the main currency at the latest rate (iOS `heldAmount`).
+     */
+    fun heldAmount(entry: MoneyEntry, accountCurrency: String, now: Instant): BigDecimal? {
+        val inAccount = converting(accountCurrency).convert(entry.amount, entry.currency, entry.date) ?: return null
+        return convert(inAccount, accountCurrency, now)
+    }
+
+    /** A [balance] in [accountCurrency] at the latest rate. Without one it's left out and reported, never taken as 1:1. */
+    fun held(balance: MoneyTotal, accountCurrency: String, now: Instant): MoneyTotal {
+        if (isMainCurrency(accountCurrency)) return balance
+        val value = convert(balance.value, accountCurrency, now)
+        val report = if (value != null) ConversionReport(convertedCount = 1)
+            else ConversionReport(excludedCount = 1, excludedCurrencies = setOf(accountCurrency.uppercase()))
+        return MoneyTotal(value ?: BigDecimal.ZERO, balance.report + report)
+    }
+
     fun isMainCurrency(currency: String) = currency.equals(mainCurrency, ignoreCase = true)
 
     fun convert(amount: BigDecimal, from: String, on: Instant): BigDecimal? {

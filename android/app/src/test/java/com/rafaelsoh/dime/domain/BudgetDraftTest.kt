@@ -123,4 +123,35 @@ class BudgetDraftTest {
         assertNull(rolloverNotice(draft.copy(period = BudgetPeriod.Week), fresh, BigDecimal.ZERO, today, zone, money))
         assertEquals("Turn On Rollover", rolloverNotice(draft.copy(rollover = true), original.copy(rolloverEnabled = false), BigDecimal.ZERO, today, zone, money)!!.confirm)
     }
+
+    @Test fun monthsCanStartOnTheirLastDay() {
+        val last = draft("300").copy(monthDay = LAST_DAY_OF_MONTH)
+        assertEquals(LocalDate.of(2025, 1, 31), last.start(today))
+        // Never saved as the 28th, which would then stay the 28th.
+        assertEquals(LocalDate.of(2025, 1, 31), last.start(LocalDate.of(2025, 2, 28)))
+        assertEquals(LocalDate.of(2025, 4, 30), last.start(LocalDate.of(2025, 5, 30)))
+        val saved = last.toBudget(null, today, zone, BigDecimal.ZERO)
+        assertEquals(LAST_DAY_OF_MONTH, BudgetDraft.of(saved, "USD", true, today, zone, PeriodSettings()).monthDay)
+    }
+
+    @Test fun countsThePickedAccounts() {
+        val choices = listOf("main", "card", "cash")
+        val picked = draft("300").toggling("card")
+        assertEquals(setOf("card"), picked.savedAccounts(choices))
+        // The last one can't be unpicked, and picking every one is saved as all.
+        assertEquals(setOf("card"), picked.toggling("card").savedAccounts(choices))
+        assertNull(picked.toggling("main").toggling("cash").savedAccounts(choices))
+        // Accounts that are gone don't count.
+        assertNull(draft().copy(accounts = setOf("gone")).savedAccounts(choices))
+        val budget = picked.toBudget(null, today, zone, BigDecimal.ZERO, choices)
+        assertEquals(setOf("card"), budget.accountScope)
+        assertEquals("Card + Cash", accountsText(listOf("Card", "Cash")))
+        assertEquals("all accounts", accountsText(null))
+    }
+
+    @Test fun readsItsSentenceFromAPattern() {
+        val parts = sentenceParts("Spend at most {amount} on {category}, every {period}.")
+        assertEquals(listOf(SentencePart("Spend at most", "amount"), SentencePart("on", "category", ","), SentencePart("every", "period", ".")), parts)
+        assertEquals(listOf("amount", "category", "accounts", "period", "start", "rollover"), budgetSentence(BudgetPeriod.Week, showsAccounts = true).mapNotNull { it.token })
+    }
 }

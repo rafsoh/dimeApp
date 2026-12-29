@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.domain
 
+import com.rafaelsoh.dime.data.db.AccountKind
 import com.rafaelsoh.dime.data.db.Account
 import com.rafaelsoh.dime.data.db.Repeat
 import com.rafaelsoh.dime.data.db.RepeatUnit
@@ -229,5 +230,57 @@ class LogTest {
         assertEquals("yesterday", dayLabel(day("2025-02-10"), today, Locale.UK))
         assertEquals("Sun, 9 Feb", dayLabel(day("2025-02-09"), today, Locale.UK))
         assertEquals("Tue, 31 Dec '24", dayLabel(day("2024-12-31"), today, Locale.UK))
+    }
+
+    private fun search(query: String, rows: List<Transaction>, options: LogOptions = LogOptions(), accounts: List<Account> = this.accounts) =
+        logState(rows, emptyList(), accounts, options, null, now, zone, query = query).days.flatMap { day -> day.transactions.map { it.id } }
+
+    @Test fun searchReadsDatesAndTheWordsBesideThem() {
+        val rows = listOf(
+            tx("coffee", "4", "2025-02-05T09:00", note = "Coffee"),
+            tx("lunch", "9", "2025-02-05T12:00", note = "Lunch"),
+            tx("later", "4", "2025-02-11T09:00", note = "Coffee"),
+            tx("noted", "1", "2025-01-01T09:00", note = "Paid for last week"),
+        )
+        assertEquals(listOf("coffee"), search("coffee last week", rows))
+        // The words as they're written still count.
+        assertEquals(listOf("lunch", "coffee", "noted"), search("last week", rows))
+    }
+
+    @Test fun searchReadsAmountsCurrenciesAndAccents() {
+        val rows = listOf(
+            tx("cafe", "1250.5", "2025-02-05T09:00", note = "Café"),
+            tx("yen", "300", "2025-02-05T08:00", currency = "JPY"),
+            tx("future", "8", "2025-06-01T08:00", note = "Holiday"),
+        )
+        assertEquals(listOf("cafe"), search("$1,250.50", rows))
+        assertEquals(emptyList<String>(), search("125", rows))
+        assertEquals(listOf("cafe"), search("cafe", rows))
+        assertEquals(listOf("yen"), search("jpy", rows))
+        assertEquals(listOf("future"), search("holiday", rows))
+    }
+
+    @Test fun balanceAdjustmentsAreNotTransfers() {
+        val adjustment = tx("adj", "25", "2025-02-11T09:00", income = true).copy(transferId = "adj")
+        val rows = transfer("TR", "50", "2025-02-11T08:00") + adjustment
+        val transfers = logState(rows, emptyList(), accounts, LogOptions(), null, now, zone, filter = LogFilter(LogFilterType.Type, kind = EntryKind.Transfer))
+        assertEquals(listOf("TR-out"), transfers.days.flatMap { day -> day.transactions.map { it.id } })
+        assertEquals(listOf("adj"), search("adjustment", rows))
+        assertEquals("Balance adjustment", adjustment.displayTitle(null))
+    }
+
+    @Test fun balancesKeepGoalsAndDebtsApartFromCash() {
+        val goal = Account(id = "goal", name = "Trip", kind = AccountKind.Goal, currencyCode = "EUR")
+        val rows = listOf(
+            tx("pay", "100", "2025-02-10T09:00", income = true),
+            tx("saved", "10", "2025-02-10T10:00", income = true, currency = "EUR", accountId = "goal"),
+            tx("future", "999", "2025-03-01T09:00", income = true),
+        )
+        val converter = CurrencyConverter("USD") { currency, _ -> mapOf("USD" to 1.0, "EUR" to 0.5)[currency] }
+        val balances = logBalances(accounts + goal, rows, converter, now)
+        assertEquals(0, BigDecimal(120).compareTo(balances.netWorth.value))
+        assertEquals(0, BigDecimal(100).compareTo(balances.cash!!.value))
+        assertEquals(0, BigDecimal(10).compareTo(balances.byAccount.getValue("goal").value))
+        assertNull(logBalances(accounts, rows, converter, now).cash)
     }
 }
