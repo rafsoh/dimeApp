@@ -601,6 +601,23 @@ final class MacModel: ObservableObject {
         undoManager?.setActionName(name)
     }
 
+    /// Stops a transaction logging itself again, with both sides of a transfer. What's logged already stays, and Undo
+    /// starts it again.
+    func stopRecurring(_ transaction: Transaction, undoManager: UndoManager?) {
+        guard !transaction.isGone, transaction.recurringType > 0 else { return }
+        let previous = [transaction, transaction.transferCounterpart].compactMap { $0 }.filter { !$0.isGone }.map { ($0, $0.recurringType) }
+        data.stopRecurring(transaction)
+        undoManager?.registerUndo(withTarget: self) { model in
+            for (transaction, type) in previous where !transaction.isGone { transaction.recurringType = type }
+            model.data.save()
+            undoManager?.registerUndo(withTarget: model) { model in
+                model.stopRecurring(transaction, undoManager: undoManager)
+            }
+            undoManager?.setActionName(String(localized: "Stop Recurring"))
+        }
+        undoManager?.setActionName(String(localized: "Stop Recurring"))
+    }
+
     func setCategory(_ category: Category, of transaction: Transaction, undoManager: UndoManager? = nil) {
         setCategory(category, of: [transaction], undoManager: undoManager)
     }
