@@ -140,7 +140,7 @@ struct TemplateSheet: View {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 row("Amount") {
                     HStack(spacing: 6) {
-                        AmountField(text: $amountText, currencyCode: currency)
+                        AmountField(text: $amountText, currencyCode: currency, startsFocused: true)
                             .sanitizingAmount($amountText, currencyCode: currency, stored: storedText)
                             .fittingAmount($amountText, to: currency) { editing != nil && chosenCurrency == nil }
                             .accessibilityIdentifier("templateAmount")

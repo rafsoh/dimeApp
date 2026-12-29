@@ -11,7 +11,6 @@ import CoreData
 import ServiceManagement
 import SwiftUI
 import UniformTypeIdentifiers
-import UserNotifications
 
 /// Dime > Settings… (⌘,).
 struct OpenSettingsButton: View {
@@ -420,50 +419,6 @@ struct ICloudSettings: View {
         case .upToDate, .syncing: return DM.income
         case .problem: return DM.over
         default: return DM.tertiary
-        }
-    }
-}
-
-struct ReminderSettings: View {
-    @AppStorage("macDailyReminder") private var dailyReminder = false
-    @AppStorage("macDailyReminderTime") private var reminderMinutes = 20 * 60
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            SettingsGroup(title: "Reminders") {
-                SettingsRow(title: "Daily reminder", detail: "A nudge to log what you spent.") {
-                    Toggle("Daily reminder", isOn: Binding(get: { dailyReminder }, set: { on in
-                        dailyReminder = on
-                        Self.schedule(on: on, minutes: reminderMinutes)
-                    }))
-                    .labelsHidden()
-                }
-                SettingsRow(title: "Time") {
-                    MenuField(options: stride(from: 6 * 60, through: 23 * 60, by: 30).map { minutes in
-                        (minutes, (Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now)
-                            .formatted(date: .omitted, time: .shortened))
-                    }, selection: Binding(get: { reminderMinutes }, set: { minutes in
-                        reminderMinutes = minutes
-                        Self.schedule(on: dailyReminder, minutes: minutes)
-                    }))
-                    .frame(width: 120)
-                    .disabled(!dailyReminder)
-                }
-            }
-        }
-    }
-
-    static func schedule(on: Bool, minutes: Int) {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: ["mac-daily-reminder"])
-        guard on else { return }
-        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-            guard granted else { return }
-            let content = UNMutableNotificationContent()
-            content.title = "Log today’s spending"
-            content.body = "Take a moment to add what you spent today."
-            let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)
-            center.add(UNNotificationRequest(identifier: "mac-daily-reminder", content: content, trigger: trigger))
         }
     }
 }

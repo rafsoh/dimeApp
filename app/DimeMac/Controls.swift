@@ -383,6 +383,8 @@ struct AmountField: View {
     let currencyCode: String
     var allowsNegative = false
     var placeholder = "0"
+    /// Takes the cursor when it appears, for a sheet that starts with its amount.
+    var startsFocused = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -395,6 +397,8 @@ struct AmountField: View {
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .focused($focused)
+                // Once the sheet is up: focus set any earlier is lost.
+                .onAppear { if startsFocused { DispatchQueue.main.async { focused = true } } }
             if !layout.symbolLeads { Text(symbol).foregroundStyle(DM.secondary) }
         }
         .onChange(of: text) { _, typed in
