@@ -360,7 +360,8 @@ final class MacModel: ObservableObject {
                                        date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
         selection = copy.objectID
         undoManager?.registerUndo(withTarget: self) { model in
-            model.delete(copy, undoManager: nil)
+            // Deleting registers its own undo, which is Redo here.
+            model.delete(copy, undoManager: undoManager)
         }
         undoManager?.setActionName("Duplicate")
     }

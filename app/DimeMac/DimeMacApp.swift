@@ -85,7 +85,10 @@ struct DimeMacApp: App {
                 .keyboardShortcut("d", modifiers: .command)
                 .disabled(model.selection == nil)
                 Button("Delete Transaction") {
-                    if let transaction = model.selectedTransaction {
+                    // Menu shortcuts come before text fields: in one, ⌘⌫ keeps its usual meaning.
+                    if NSApp.keyWindow?.firstResponder is NSText {
+                        NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
+                    } else if let transaction = model.selectedTransaction {
                         model.delete(transaction, undoManager: NSApp.keyWindow?.undoManager)
                     }
                 }
@@ -105,7 +108,8 @@ struct DimeMacApp: App {
                 .preferredColorScheme(scheme)
         }
 
-        MenuBarExtra(isInserted: $showsMenuBar) {
+        // Hidden during onboarding: a transaction logged then would look like data arriving from iCloud.
+        MenuBarExtra(isInserted: Binding(get: { showsMenuBar && !onboarding.isActive }, set: { showsMenuBar = $0 })) {
             QuickAddView()
                 .environmentObject(dataController)
                 .environmentObject(model)
