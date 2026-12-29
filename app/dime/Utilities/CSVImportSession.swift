@@ -94,7 +94,7 @@ struct CSVImportSession {
         let income = income(for: key)
 
         switch choices[key] {
-        case let .existing(category) where category.income == income:
+        case let .existing(category) where !category.isGone && category.income == income:
             return .existing(category)
         case .create where !key.name.isEmpty:
             return .create
@@ -109,7 +109,7 @@ struct CSVImportSession {
             return .uncategorised
         }
 
-        if let match = categories.first(where: { $0.income == income && $0.wrappedName.compare(key.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
+        if let match = categories.first(where: { !$0.isGone && $0.income == income && $0.wrappedName.compare(key.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
             return .existing(match)
         }
         return .create
@@ -183,53 +183,136 @@ struct CSVImportSession {
         return parsed.rows.enumerated().filter { !duplicateRows.contains($0.offset) }.map(\.element)
     }
 
-    func duplicateKey(date: Date, amount: Double, note: String, income: Bool, currencyCode: String?, mainCurrency: String) -> String {
-        let day = Calendar.current.startOfDay(for: date).timeIntervalSinceReferenceDate
-        // Kept as a Double: a stored amount too large for Int, once in cents, used to crash here (DIME-IOS-4H).
-        let cents = (amount * 100).rounded()
-        return "\(day)|\(cents)|\(note.trimmingCharacters(in: .whitespaces).lowercased())|\(income)|\((currencyCode ?? mainCurrency).uppercased())"
+    /// What a row and a transaction in Dime are compared by.
+    private struct DuplicateKey: Hashable {
+        enum Kind { case entry, transfer, adjustment }
+
+        let day: Date
+        /// Kept as a Double: a stored amount too large for Int, once in cents, used to crash here (DIME-IOS-4H).
+        let units: Double
+        let note: String
+        let income: Bool
+        let currency: String
+        let kind: Kind
+        /// Nil when the file doesn't name accounts: the entry may have been moved to another since.
+        let account: String?
+
+        init(date: Date, amount: Double, note: String, income: Bool, currency: String, kind: Kind, account: String?) {
+            day = Calendar.current.startOfDay(for: date)
+            units = (amount * pow(10, Double(max(2, CurrencyDigits.fractionDigits(for: currency))))).rounded()
+            self.note = note.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            self.income = income
+            self.currency = currency.uppercased()
+            self.kind = kind
+            self.account = account
+        }
     }
 
-    /// Rows that match a transaction already in Dime by day, amount, note and type. Each existing transaction matches
-    /// one row, so repeated purchases in the file beyond what Dime has are still imported.
-    mutating func findDuplicates(in dataController: DataController, mainCurrency: String) {
-        let dates = parsed.rows.map(\.date)
+    /// The account a row goes into, or nil when that's a new one.
+    private func account(for row: ImportedRow) -> AccountChoice? {
+        guard linksAccounts else {
+            return destination.account?.isGone == true ? .main : destination
+        }
+        guard case let .existing(choice) = accountChoice(for: row.accountName) else { return nil }
+        return choice
+    }
+
+    /// What a row is saved in: the currency the file gives it, or else its account's. A new account has the main one.
+    func currency(of row: ImportedRow, mainCurrency: String) -> String {
+        row.currencyCode ?? account(for: row)?.currency(mainCurrency: mainCurrency) ?? mainCurrency
+    }
+
+    /// Finds the rows that match a transaction already in Dime by day, amount, currency, note, type and, when the file
+    /// names them, account. Each existing transaction matches one row, so repeated purchases in the file beyond what
+    /// Dime has are still imported. Compares what `run` would save. Returns whether the answer changed.
+    @discardableResult
+    mutating func findDuplicates(in dataController: DataController, mainCurrency: String) -> Bool {
+        let before = duplicateRows
+        let rows = parsed.rows
+        let dates = rows.map(\.date)
         guard let first = dates.min(), let last = dates.max(),
               let end = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: last))
         else {
             duplicateRows = []
-            return
+            return duplicateRows != before
         }
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSPredicate(format: "date >= %@ AND date < %@", Calendar.current.startOfDay(for: first) as NSDate, end as NSDate)
 
-        var existing: [String: Int] = [:]
+        let comparesAccounts = linksAccounts
+        var existing: [DuplicateKey: Int] = [:]
         for transaction in dataController.results(for: request) {
-            existing[duplicateKey(date: transaction.wrappedDate, amount: transaction.amount, note: transaction.wrappedNote, income: transaction.income, currencyCode: transaction.currencyCode, mainCurrency: mainCurrency), default: 0] += 1
+            let key = DuplicateKey(
+                date: transaction.wrappedDate, amount: transaction.amount, note: transaction.wrappedNote,
+                income: transaction.income, currency: transaction.currencyCode ?? mainCurrency,
+                kind: transaction.isBalanceAdjustment ? .adjustment : (transaction.isTransfer ? .transfer : .entry),
+                account: comparesAccounts ? transaction.accountChoice.key : nil
+            )
+            existing[key, default: 0] += 1
+        }
+
+        /// The first of the row's possible keys that something in Dime still has.
+        func match(_ row: ImportedRow, kinds: [DuplicateKey.Kind], currency: String? = nil) -> DuplicateKey? {
+            let landing = self.account(for: row)
+            // A new account has nothing in it yet.
+            if comparesAccounts, landing == nil { return nil }
+            let currency = currency ?? self.currency(of: row, mainCurrency: mainCurrency)
+
+            for kind in kinds {
+                var notes = [row.note]
+                // An empty note is saved empty. Older versions saved the category's name in its place.
+                if kind == .entry, row.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !row.categoryName.isEmpty {
+                    notes.append(row.categoryName)
+                }
+                for note in notes {
+                    let key = DuplicateKey(
+                        date: row.date, amount: row.amount, note: note, income: income(for: row), currency: currency,
+                        kind: kind, account: comparesAccounts ? landing?.key : nil
+                    )
+                    if existing[key, default: 0] > 0 { return key }
+                }
+            }
+            return nil
         }
 
         var duplicates = Set<Int>()
-        for (index, row) in parsed.rows.enumerated() {
-            // Notes left empty are saved as the category's name.
-            let savedNote = row.note.isEmpty ? row.categoryName : row.note
-            let key = duplicateKey(date: row.date, amount: row.amount, note: savedNote, income: income(for: row), currencyCode: row.currencyCode, mainCurrency: mainCurrency)
-            if let count = existing[key], count > 0 {
-                existing[key] = count - 1
-                duplicates.insert(index)
-            }
+        var paired = Set<Int>()
+
+        // Both halves of a transfer are skipped or neither is: half of one would be added as spending or income.
+        for (outIndex, inIndex) in ImportedRow.transferPairs(in: rows) {
+            paired.formUnion([outIndex, inIndex])
+            let sent = currency(of: rows[outIndex], mainCurrency: mainCurrency)
+            guard let out = match(rows[outIndex], kinds: [.transfer], currency: sent),
+                  let into = match(rows[inIndex], kinds: [.transfer], currency: sent)
+            else { continue }
+            existing[out, default: 0] -= 1
+            existing[into, default: 0] -= 1
+            duplicates.formUnion([outIndex, inIndex])
         }
+
+        for (index, row) in rows.enumerated() where !paired.contains(index) {
+            // A half on its own is one Dime exported alone, or was added as an ordinary entry by an earlier import.
+            let kinds: [DuplicateKey.Kind] = row.isBalanceAdjustment ? [.adjustment] : (row.isTransferLeg ? [.transfer, .entry] : [.entry])
+            guard let key = match(row, kinds: kinds) else { continue }
+            existing[key, default: 0] -= 1
+            duplicates.insert(index)
+        }
+
         duplicateRows = duplicates
+        return duplicateRows != before
     }
 
     // MARK: - Import
 
     /// Adds the rows, with any new categories and accounts, in one save. `colours` are the category colours to give
-    /// out. Returns how many rows were added.
-    func run(in dataController: DataController, colours: [String]) -> Int {
+    /// out. Returns how many rows were added, or nil when they couldn't be saved, and then none are left behind.
+    func run(in dataController: DataController, colours: [String]) -> Int? {
         let rows = rowsToImport
         guard !rows.isEmpty else { return 0 }
         let transactionsBefore = dataController.transactionCount()
+        let categories = categories.filter { !$0.isGone }
+        var made: [NSManagedObject] = []
 
         var created: [String: Category] = [:]
         var nextOrder: [Bool: Int64] = [
@@ -270,6 +353,7 @@ struct CSVImportSession {
                 new.order = nextAccountOrder
                 nextAccountOrder += 1
                 createdAccounts[key] = new
+                made.append(new)
                 return new
             }
         }
@@ -289,6 +373,7 @@ struct CSVImportSession {
                 let leg = rows[index]
                 let transaction = dataController.insertTransaction(note: leg.note, category: nil, income: isIncome, amount: leg.amount, currencyCode: sent, account: account(named: leg.accountName), date: leg.date)
                 transaction.transferID = transferID
+                made.append(transaction)
             }
         }
 
@@ -297,6 +382,7 @@ struct CSVImportSession {
             if row.isBalanceAdjustment, let income = row.income {
                 let transaction = dataController.insertTransaction(note: row.note, category: nil, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date)
                 transaction.transferID = transaction.id
+                made.append(transaction)
                 continue
             }
 
@@ -328,14 +414,18 @@ struct CSVImportSession {
                         new.colour = unusedColours.isEmpty ? colours[created.count % colours.count] : unusedColours.removeFirst()
                     }
                     created[createdKey] = new
+                    made.append(new)
                     category = new
                 }
             }
 
-            _ = dataController.insertTransaction(note: row.note, category: category, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date)
+            made.append(dataController.insertTransaction(note: row.note, category: category, income: income, amount: row.amount, currencyCode: row.currencyCode, account: account(named: row.accountName), date: row.date))
         }
 
-        dataController.save()
+        guard dataController.saveChanges() else {
+            dataController.discardUnsaved(made)
+            return nil
+        }
         dataController.refreshExchangeRates()
         DataIntegrityLog.breadcrumb(
             "csv import finished",
@@ -356,5 +446,39 @@ extension CSVTable {
     /// Spreadsheet apps often save CSVs in a legacy encoding.
     static func text(from data: Data) -> String? {
         String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? String(data: data, encoding: .isoLatin1)
+    }
+}
+
+/// Transactions as CSV, for the Mac's export and its share button in Insights.
+enum DimeCSV {
+    /// The iPhone's words, so importing the file makes a transfer or an adjustment again, not an expense.
+    private static func type(of transaction: Transaction) -> String {
+        if transaction.isBalanceAdjustment {
+            return transaction.income ? CSVExport.adjustmentInType : CSVExport.adjustmentOutType
+        }
+        if transaction.isTransfer {
+            return transaction.income ? CSVExport.transferInType : CSVExport.transferOutType
+        }
+        return transaction.income ? "Income" : "Expense"
+    }
+
+    static func text(for transactions: [Transaction]) -> String {
+        var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
+        let formatter = ISO8601DateFormatter()
+        for transaction in transactions {
+            let currency = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
+            let fields = [
+                formatter.string(from: transaction.wrappedDate),
+                transaction.wrappedNote,
+                // Empty without one, so importing the file doesn't make a category called "No Category".
+                transaction.category?.wrappedName ?? "",
+                type(of: transaction),
+                CSVExport.amount(transaction.wrappedAmount, currencyCode: currency),
+                currency,
+                transaction.accountName,
+            ]
+            lines.append(fields.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ","))
+        }
+        return lines.joined(separator: "\n")
     }
 }

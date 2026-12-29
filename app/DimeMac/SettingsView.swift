@@ -462,7 +462,7 @@ struct DataSettings: View {
             BackupRows()
             SettingsGroup(title: "Import and export") {
                 ImportRow()
-                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel." : exportMessage) {
+                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." : exportMessage) {
                     Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
                 }
             }
@@ -484,8 +484,8 @@ struct DataSettings: View {
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "Dime \(Date().formatted(.iso8601.year().month().day())).csv"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let transactions = (try? data.container.viewContext.fetch(data.fetchRequestForExport())) ?? []
         do {
+            let transactions = try data.container.viewContext.fetch(data.fetchRequestForExport())
             try DimeCSV.text(for: transactions).write(to: url, atomically: true, encoding: .utf8)
             exportMessage = "Exported \(transactions.count) transactions."
         } catch {

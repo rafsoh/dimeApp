@@ -676,41 +676,6 @@ struct EditorRequest: Identifiable {
     var transfer = false
 }
 
-/// Transactions as CSV, for Settings' export and Insights' share button.
-enum DimeCSV {
-    /// The iPhone's words, so importing the file makes a transfer or an adjustment again, not an expense.
-    private static func type(of transaction: Transaction) -> String {
-        if transaction.isBalanceAdjustment {
-            return transaction.income ? CSVExport.adjustmentInType : CSVExport.adjustmentOutType
-        }
-        if transaction.isTransfer {
-            return transaction.income ? CSVExport.transferInType : CSVExport.transferOutType
-        }
-        return transaction.income ? "Income" : "Expense"
-    }
-
-    static func text(for transactions: [Transaction]) -> String {
-        var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
-        let formatter = ISO8601DateFormatter()
-        for transaction in transactions {
-            let currency = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
-            // As many decimals as the currency has: 3 for KWD, none for JPY.
-            let digits = CurrencyDigits.fractionDigits(for: currency)
-            let fields = [
-                formatter.string(from: transaction.wrappedDate),
-                transaction.wrappedNote,
-                transaction.wrappedCategoryName,
-                type(of: transaction),
-                String(format: "%.\(digits)f", transaction.wrappedAmount),
-                currency,
-                transaction.accountName,
-            ]
-            lines.append(fields.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ","))
-        }
-        return lines.joined(separator: "\n")
-    }
-}
-
 /// Insights' share button: the period's transactions as a CSV file, through the system share menu.
 struct ShareCSVButton: View {
     let fileName: String

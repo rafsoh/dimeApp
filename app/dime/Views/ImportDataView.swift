@@ -39,6 +39,7 @@ struct ImportDataView: View {
 
     @State private var isImporting = false
     @State private var importedCount = 0
+    @State private var importFailed = false
     @State private var confetti = 0
 
     @State private var choosingFile = false
@@ -75,6 +76,11 @@ struct ImportDataView: View {
         .background(Color.PrimaryBackground)
         .modifier(TransactionSheetPresentation())
         .interactiveDismissDisabled((step != .start && step != .finished) || isImporting)
+        .alert("Nothing was imported", isPresented: $importFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Dime couldn't save the transactions. Make sure this device has free storage, then try again.")
+        }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText]) { result in
             switch result {
             case let .success(url):
@@ -639,8 +645,8 @@ struct ImportDataView: View {
         // A leg without its other half, or a transfer that doesn't say which way it went, is imported as it reads.
         let unpairedTransfers = rows.indices.filter { rows[$0].isTransferLeg && !transferRows.contains($0) }.count
         let counted = rows.enumerated().filter { !transferRows.contains($0.offset) }.map(\.element)
-        let expenseTotal = converter.total(of: counted.filter { !income(for: $0) }.map { $0.money(income: false) })
-        let incomeTotal = converter.total(of: counted.filter { income(for: $0) }.map { $0.money(income: true) })
+        let expenseTotal = converter.total(of: counted.filter { !income(for: $0) }.map { $0.money(income: false, currency: session.currency(of: $0, mainCurrency: currency)) })
+        let incomeTotal = converter.total(of: counted.filter { income(for: $0) }.map { $0.money(income: true, currency: session.currency(of: $0, mainCurrency: currency)) })
         let expenses = expenseTotal.value
         let incomes = incomeTotal.value
         let newCategories = parsed.categoryKeys.filter { choice(for: $0.key) == .create }.count
@@ -920,15 +926,21 @@ struct ImportDataView: View {
     // MARK: - Import
 
     func runImport() {
-        let rows = rowsToImport
-        guard !rows.isEmpty else { return }
+        // Entries can sync in while this is being looked over. If the answer changed, it's shown before anything is added.
+        guard !session.findDuplicates(in: dataController, mainCurrency: currency), !rowsToImport.isEmpty else { return }
 
         isImporting = true
         advance(to: .finished)
 
         // Lets the progress view appear before the main thread is busy.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            importedCount = session.run(in: dataController, colours: Color.colorArray)
+            guard let count = session.run(in: dataController, colours: Color.colorArray) else {
+                isImporting = false
+                importFailed = true
+                advance(to: .review)
+                return
+            }
+            importedCount = count
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(stepAnimation) {
                 isImporting = false

@@ -41,9 +41,9 @@ final class CSVImportSessionTests: XCTestCase {
     2025-03-03,,30.00,,Transfer In,USD,Session jar
     """
 
-    private func session() throws -> CSVImportSession {
+    private func session(_ text: String? = nil) throws -> CSVImportSession {
         var session = CSVImportSession()
-        session.load(try XCTUnwrap(CSVTable.parse(file)), from: data)
+        session.load(try XCTUnwrap(CSVTable.parse(text ?? file)), from: data)
         session.findDuplicates(in: data, mainCurrency: "USD")
         return session
     }
@@ -70,6 +70,129 @@ final class CSVImportSessionTests: XCTestCase {
         XCTAssertEqual(again.rowsToImport.count, 0)
         XCTAssertEqual(again.run(in: data, colours: ["#279AF4"]), 0)
         XCTAssertEqual(try everything(), after)
+    }
+
+    func testEntriesWithoutANoteAreFoundAgain() throws {
+        let text = """
+        Date,Note,Amount,Category,Type,Currency,Account
+        2025-03-01,,4.50,Session food,Expense,USD,Session card
+        2025-03-02,,8.00,,Expense,USD,Session card
+        """
+        XCTAssertEqual(try session(text).run(in: data, colours: ["#279AF4"]), 2)
+        XCTAssertEqual(try session(text).rowsToImport.count, 0)
+    }
+
+    // Older versions saved the category's name as the note.
+    func testEntriesNotedWithTheirCategoryAreFoundAgain() throws {
+        let text = """
+        Date,Note,Amount,Category,Type,Currency
+        2025-03-01,,4.51,Session food,Expense,USD
+        """
+        let day = try XCTUnwrap(try session(text).parsed.rows.first?.date)
+        _ = data.insertTransaction(note: "Session food", category: nil, income: false, amount: 4.51, currencyCode: "USD", date: day)
+        try context.save()
+        XCTAssertEqual(try session(text).rowsToImport.count, 0)
+    }
+
+    // The Mac's own export, with the kinds of entry that have no category.
+    func testDimesOwnExportAddsNothing() throws {
+        _ = try session().run(in: data, colours: ["#279AF4", "#EC7A58"])
+        let card = try XCTUnwrap(data.accounts().first { $0.wrappedName == "Session card" })
+        let day = try XCTUnwrap(try session().parsed.rows.first?.date)
+        _ = data.insertTransaction(note: "", category: nil, income: false, amount: 3.21, currencyCode: "USD", account: card, date: day)
+        let adjustment = data.insertTransaction(note: "", category: nil, income: true, amount: 7.77, currencyCode: "USD", account: card, date: day)
+        adjustment.transferID = adjustment.id
+        try context.save()
+        let after = try everything()
+        let added = try after.subtracting(before).compactMap { try context.existingObject(with: $0) as? Transaction }
+        XCTAssertEqual(added.count, 6)
+
+        let again = try session(DimeCSV.text(for: added))
+        XCTAssertEqual(again.parsed.rows.count, 6)
+        XCTAssertEqual(again.rowsToImport.count, 0)
+        XCTAssertFalse(again.parsed.categoryKeys.contains { $0.key.name == Uncategorised.name })
+    }
+
+    // Rows without a currency are saved in their account's, so that's what they're compared in.
+    func testFilesWithoutACurrencyAreFoundAgainInAnotherCurrencysAccount() throws {
+        let account = data.addAccount(named: "Session yen")
+        account.currencyCode = "JPY"
+        try context.save()
+        let text = """
+        Date,Note,Amount,Type,Account
+        2025-03-01,Session ramen,900,Expense,Session yen
+        """
+        XCTAssertEqual(try session(text).run(in: data, colours: ["#279AF4"]), 1)
+        XCTAssertEqual((account.transactions as? Set<Transaction>)?.first?.currencyCode, "JPY")
+        XCTAssertEqual(try session(text).rowsToImport.count, 0)
+    }
+
+    func testTheSamePurchaseFromAnotherAccountIsNotADuplicate() throws {
+        _ = data.addAccount(named: "Session other card")
+        _ = try session().run(in: data, colours: ["#279AF4"])
+        let text = """
+        Date,Note,Amount,Category,Type,Currency,Account
+        2025-03-01,Session bakery,4.50,Session food,Expense,USD,Session other card
+        """
+        XCTAssertEqual(try session(text).rowsToImport.count, 1)
+    }
+
+    // One half looks like an entry that's here. Skipping it alone would add the other as income.
+    func testATransferIsNeverHalfSkipped() throws {
+        let card = data.addAccount(named: "Session card")
+        let day = try XCTUnwrap(try session().parsed.rows.last?.date)
+        _ = data.insertTransaction(note: "", category: nil, income: false, amount: 30, currencyCode: "USD", account: card, date: day)
+        try context.save()
+
+        let session = try session()
+        XCTAssertEqual(session.duplicateRows, [])
+        XCTAssertEqual(ImportedRow.transferPairs(in: session.rowsToImport).count, 1)
+    }
+
+    func testEntriesThatArriveBeforeImportingAreFound() throws {
+        var waiting = try session()
+        XCTAssertEqual(waiting.duplicateRows, [])
+        _ = try session().run(in: data, colours: ["#279AF4"])
+        waiting.accounts = data.accounts()
+
+        XCTAssertTrue(waiting.findDuplicates(in: data, mainCurrency: "USD"))
+        XCTAssertEqual(waiting.rowsToImport.count, 0)
+        XCTAssertFalse(waiting.findDuplicates(in: data, mainCurrency: "USD"))
+    }
+
+    // MARK: Reading
+
+    func testTwoDigitYearsAreThisCentury() throws {
+        for sample in ["13/01/24", "13.01.24", "13-01-24"] {
+            let formats = ImportParsing.dateFormats(fitting: [sample])
+            XCTAssertFalse(formats.isEmpty, sample)
+            for format in formats {
+                let date = try XCTUnwrap(ImportParsing.date(sample, format: format))
+                XCTAssertEqual(Calendar(identifier: .gregorian).component(.year, from: date), 2024, "\(sample) as \(format)")
+            }
+        }
+        XCTAssertNil(ImportParsing.date("13/01/24", format: "dd/MM/yyyy"))
+    }
+
+    func testAColumnsDecimalsAreReadOneWay() {
+        XCTAssertEqual(ImportParsing.decimalSeparator(in: ["1.234", "12,50"]), ",")
+        XCTAssertEqual(ImportParsing.decimalSeparator(in: ["1,234", "12.50"]), ".")
+        XCTAssertNil(ImportParsing.decimalSeparator(in: ["1.234", "20"]))
+        XCTAssertEqual(ImportParsing.amount("1.234", decimal: ","), 1_234)
+        XCTAssertEqual(ImportParsing.amount("1,234", decimal: ","), 1.234)
+        // With nothing to go by, as before.
+        XCTAssertEqual(ImportParsing.amount("1.234"), 1.234)
+        XCTAssertEqual(ImportParsing.amount("1,234"), 1_234)
+        XCTAssertEqual(ImportParsing.amount("1.234,50"), 1_234.5)
+        XCTAssertEqual(ImportParsing.amount("1'000"), 1_000)
+        XCTAssertEqual(ImportParsing.amount(".50"), 0.5)
+    }
+
+    func testAmountsThatNameTheirCurrencyKeepIt() {
+        XCTAssertEqual(ImportParsing.currency(inAmount: "€9"), "EUR")
+        XCTAssertEqual(ImportParsing.currency(inAmount: "-12.50 pln"), "PLN")
+        XCTAssertNil(ImportParsing.currency(inAmount: "$9"))
+        XCTAssertNil(ImportParsing.currency(inAmount: "9"))
     }
 
     func testExistingTransactionsAndBalancesStay() throws {

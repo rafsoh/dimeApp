@@ -82,6 +82,7 @@ struct ImportSheet: View {
 
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
+    @ObservedObject private var status = DataController.shared.syncStatus
     @Environment(\.dismiss) private var dismiss
     @State private var session: CSVImportSession
     @State private var step = Step.columns
@@ -89,6 +90,10 @@ struct ImportSheet: View {
     @State private var customFormat = ""
     @State private var isImporting = false
     @State private var importedCount = 0
+    @State private var importFailed = false
+    @State private var showsSkipped = false
+    /// Goes up when iCloud's entries are in, which nothing here would otherwise notice.
+    @State private var arrivals = 0
 
     init(fileName: String, session: CSVImportSession) {
         self.fileName = fileName
@@ -134,6 +139,28 @@ struct ImportSheet: View {
         .frame(width: 600, height: 540)
         .background(DM.background)
         .interactiveDismissDisabled(isImporting)
+        .onReceive(NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)) { _ in arrivals += 1 }
+        // Entries that came in while this waited may be in the file too.
+        .onChange(of: isWaitingForICloud) { _, waiting in if !waiting, step == .review { findDuplicates() } }
+        .onChange(of: model.revision) { if step == .review, !isImporting { findDuplicates() } }
+        .alert("Nothing was imported", isPresented: $importFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Dime couldn’t save the transactions. Make sure this Mac has free space, then try again.")
+        }
+    }
+
+    private var readiness: RestoreReadiness.Answer {
+        _ = arrivals
+        return status.restoreReadiness(isGateOpen: data.isDataCurrentWithICloud).answer
+    }
+
+    /// Until iCloud's data is in, what's already in Dime can't be told from what's new.
+    private var isWaitingForICloud: Bool { readiness == .waiting }
+
+    @discardableResult
+    private func findDuplicates() -> Bool {
+        session.findDuplicates(in: data, mainCurrency: model.mainCurrency)
     }
 
     // MARK: Text
@@ -180,8 +207,7 @@ struct ImportSheet: View {
             }
             return nil
         case .review:
-            // Until iCloud's data is in, what's already in Dime can't be told from what's new.
-            if !data.isDataCurrentWithICloud { return String(localized: "Waiting for iCloud to finish syncing.") }
+            if isWaitingForICloud { return status.incomingProblem?.message ?? String(localized: "Waiting for iCloud to finish syncing.") }
             return session.rowsToImport.isEmpty ? String(localized: "Everything in this file is already in Dime.") : nil
         case .categories, .accounts, .finished: return nil
         }
@@ -214,7 +240,7 @@ struct ImportSheet: View {
 
     @ViewBuilder private var columns: some View {
         ForEach(ImportField.allCases, id: \.self) { field in
-            row(NSLocalizedString(field.title, comment: ""), detail: sample(of: field)) {
+            row(NSLocalizedString(field.title, comment: ""), detail: field == .amount ? amountReading : sample(of: field)) {
                 MenuField(options: columnOptions(required: field.isRequired), selection: column(for: field))
                     .frame(width: 240)
                     .accessibilityIdentifier("importColumn-\(field.title)")
@@ -277,7 +303,7 @@ struct ImportSheet: View {
     }
 
     private var review: some View {
-        let summary = ImportSummary(session: session, converter: model.converter)
+        let summary = ImportSummary(session: session, converter: model.converter, mainCurrency: model.mainCurrency)
         return VStack(spacing: 0) {
             value(String(localized: "Transactions"), "\(session.rowsToImport.count)")
             if let dates = summary.dates { value(String(localized: "Dates"), dates) }
@@ -292,8 +318,16 @@ struct ImportSheet: View {
             if !session.linksAccounts, session.showsAccountsStep { value(String(localized: "Account"), session.destination.name) }
             if !session.duplicateRows.isEmpty {
                 row(String(localized: "Skip duplicates"), detail: String(localized: "\(session.duplicateRows.count) are already in Dime.")) {
-                    Toggle("Skip duplicates", isOn: $session.skipDuplicates).labelsHidden().toggleStyle(DimeSwitchStyle()).controlSize(.small)
+                    HStack(spacing: 12) {
+                        Button(showsSkipped ? String(localized: "Hide") : String(localized: "Show")) { showsSkipped.toggle() }
+                            .buttonStyle(SecondaryButtonStyle())
+                        Toggle("Skip duplicates", isOn: $session.skipDuplicates).labelsHidden().toggleStyle(DimeSwitchStyle()).controlSize(.small)
+                    }
                 }
+                if showsSkipped { duplicates }
+            }
+            if readiness == .mayDuplicate {
+                note(String(localized: "This Mac hadn’t finished syncing when iCloud was turned off. If you turn it on again, entries in this file that iCloud already has may appear twice."))
             }
             ForEach(ImportSkipReason.allCases.filter { (session.parsed.skipped[$0] ?? 0) > 0 }, id: \.self) { reason in
                 note(String(localized: "\(session.parsed.skipped[reason] ?? 0) left out \(NSLocalizedString(reason.description, comment: "")).",
@@ -303,6 +337,25 @@ struct ImportSheet: View {
                 note(String(localized: "\(summary.unpairedTransfers) transfers have no matching other half, so they’re added as ordinary expenses or income."))
             }
         }
+    }
+
+    /// The rows taken for ones already in Dime, so a real one among them can be spotted.
+    @ViewBuilder private var duplicates: some View {
+        let rows = session.duplicateRows.sorted().filter { session.parsed.rows.indices.contains($0) }.map { session.parsed.rows[$0] }
+        let shown = rows.prefix(100)
+        ForEach(shown.indices, id: \.self) { index in
+            let item = shown[index]
+            HStack(spacing: 12) {
+                Text(item.date.formatted(date: .abbreviated, time: .omitted)).frame(width: 96, alignment: .leading)
+                Text(item.note.isEmpty ? item.categoryName : item.note).lineLimit(1)
+                Spacer(minLength: 8)
+                Text(verbatim: MoneyText.string(item.amount, currencyCode: session.currency(of: item, mainCurrency: model.mainCurrency)))
+            }
+            .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
+            .frame(minHeight: 24)
+            .padding(.trailing, 4)
+        }
+        if rows.count > shown.count { note(String(localized: "And \(rows.count - shown.count) more.")) }
     }
 
     private func value(_ title: String, _ text: String) -> some View {
@@ -340,6 +393,17 @@ struct ImportSheet: View {
     private func sample(of field: ImportField) -> String {
         guard let table = session.table, let column = session.mapping[field] else { return "" }
         return table.column(column).first { !$0.isEmpty } ?? ""
+    }
+
+    /// The first amount and how it's read, picking one with a separator, where a wrong reading would show.
+    private var amountReading: String {
+        guard let table = session.table, let column = session.mapping[.amount] else { return "" }
+        let values = table.column(column).filter { !$0.isEmpty }
+        guard let sample = values.first(where: { $0.contains(",") || $0.contains(".") }) ?? values.first else { return "" }
+        guard let amount = ImportParsing.amount(sample, decimal: ImportParsing.decimalSeparator(in: values)) else {
+            return String(localized: "Dime can’t read \(sample)")
+        }
+        return String(localized: "\(sample) reads as \(amount.formatted(.number.precision(.fractionLength(0 ... 3))))")
     }
 
     private var dateReading: String {
@@ -393,16 +457,23 @@ struct ImportSheet: View {
         case .finished:
             dismiss()
         case .review:
+            // Once more, just before adding. If the answer changed, it's shown first.
+            guard !findDuplicates() else { return }
             isImporting = true
             // Lets the button say so before the main thread is busy.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                importedCount = session.run(in: data, colours: MacOnboardingCategories.palette)
+                let count = session.run(in: data, colours: MacOnboardingCategories.palette)
                 isImporting = false
+                guard let count else {
+                    importFailed = true
+                    return
+                }
+                importedCount = count
                 step = .finished
             }
         case .columns, .categories, .accounts:
             guard let index = steps.firstIndex(of: step), index + 1 < steps.count else { return }
-            if steps[index + 1] == .review { session.findDuplicates(in: data, mainCurrency: model.mainCurrency) }
+            if steps[index + 1] == .review { findDuplicates() }
             step = steps[index + 1]
         }
     }
@@ -419,13 +490,13 @@ private struct ImportSummary {
     let newCategories: Int
     let newAccounts: Int
 
-    init(session: CSVImportSession, converter: CurrencyConverter) {
+    init(session: CSVImportSession, converter: CurrencyConverter, mainCurrency: String) {
         let rows = session.rowsToImport
         let pairs = ImportedRow.transferPairs(in: rows)
         let paired = Set(pairs.flatMap { [$0.outgoing, $0.incoming] })
         let counted = rows.enumerated().filter { !paired.contains($0.offset) }.map(\.element)
-        let expenseTotal = converter.total(of: counted.filter { !session.income(for: $0) }.map { $0.money(income: false) })
-        let incomeTotal = converter.total(of: counted.filter { session.income(for: $0) }.map { $0.money(income: true) })
+        let expenseTotal = converter.total(of: counted.filter { !session.income(for: $0) }.map { $0.money(income: false, currency: session.currency(of: $0, mainCurrency: mainCurrency)) })
+        let incomeTotal = converter.total(of: counted.filter { session.income(for: $0) }.map { $0.money(income: true, currency: session.currency(of: $0, mainCurrency: mainCurrency)) })
         expenses = expenseTotal.value
         income = incomeTotal.value
         isEstimate = !expenseTotal.report.isComplete || !incomeTotal.report.isComplete

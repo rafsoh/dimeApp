@@ -2010,17 +2010,24 @@ class DataController: ObservableObject {
         }
     }
 
+    /// Changes a failed save left in the context, say before storage was freed up, get another try.
+    func retryFailedSave() {
+        guard storeActivity == .ready, isStoreLoaded else {
+            return
+        }
+
+        isSaveFailureAcknowledged = false
+        if container.viewContext.hasChanges {
+            save()
+        }
+    }
+
     func applicationWillEnterForeground() {
         guard storeActivity == .ready, isStoreLoaded else {
             return
         }
 
-        // Changes a failed save left in the context, say before storage was freed up, get another try.
-        isSaveFailureAcknowledged = false
-        if container.viewContext.hasChanges {
-            save()
-        }
-
+        retryFailedSave()
         mergeExtensionWrites()
         // A day can pass with the app in the background; a stall is only noticed when something checks.
         syncStatus.evaluateUploadBacklog()
@@ -2220,6 +2227,24 @@ class DataController: ObservableObject {
     func acknowledgeSaveFailure() {
         isSaveFailureAcknowledged = true
         saveFailure = nil
+    }
+
+    /// Takes back objects that were inserted and couldn't be saved, so a later save doesn't add them after all. The
+    /// alert about the failure goes too when nothing else is waiting: the caller says what happened.
+    func discardUnsaved(_ objects: [NSManagedObject]) {
+        let context = container.viewContext
+        for object in objects where !object.isGone {
+            context.delete(object)
+        }
+        context.processPendingChanges()
+
+        if context.insertedObjects.isEmpty, context.updatedObjects.isEmpty, context.deletedObjects.isEmpty {
+            // hasChanges can stay set with nothing left to write; an empty save clears it.
+            if context.hasChanges {
+                try? context.save()
+            }
+            saveFailure = nil
+        }
     }
 
     /// Deletes a category. Its transactions and Quick Add templates either move first (to another
