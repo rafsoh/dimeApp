@@ -215,6 +215,7 @@ struct GeneralSettings: View {
                     MenuField(options: weekStartOptions, selection: $firstWeekday)
                         .fixedSize()
                 }
+                MonthStartRow()
             }
             SettingsGroup(title: "This Mac") {
                 SettingsRow(title: "Quick Add in the menu bar") {

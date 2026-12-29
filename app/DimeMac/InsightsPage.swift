@@ -145,7 +145,11 @@ struct InsightsPage: View {
     private func select(_ column: InsightsFigures.Column, _ content: InsightsContent) {
         if model.span == .year {
             let calendar = model.calendar
-            let months = calendar.dateComponents([.month], from: model.interval(.month, offset: 0).start, to: column.interval.start).month ?? 0
+            // Between the months both go by, whatever day they start on.
+            let current = model.namedMonth(startingAt: model.interval(.month, offset: 0).start)
+            let year = calendar.dateInterval(of: .year, for: column.interval.start)?.start ?? column.interval.start
+            let picked = calendar.date(byAdding: .month, value: column.id, to: year) ?? year
+            let months = calendar.dateComponents([.month], from: current, to: picked).month ?? 0
             model.span = .month
             model.offset = months
         } else if let first = column.entries.max(by: { $0.date < $1.date }) {
@@ -307,6 +311,7 @@ struct InsightsContent {
         let first = model.firstTransactionDate
         isFirstRun = first == nil
         figures = InsightsFigures(entries: entries, periods: periods, unit: model.span == .year ? .month : .day,
+                                  columnStarts: model.span == .year ? model.yearColumnStarts(model.interval(now: now).start) : nil,
                                   firstEntry: first, now: now, calendar: model.calendar)
     }
 
@@ -324,7 +329,7 @@ struct InsightsContent {
         guard figures.isInProgress else {
             switch span {
             case .week: return String(localized: "the week before")
-            case .month: return compared.start.formatted(.dateTime.month(.wide))
+            case .month: return monthPeriodNamedMonth(start: compared.start).formatted(.dateTime.month(.wide))
             case .year: return compared.start.formatted(.dateTime.year())
             }
         }
@@ -336,7 +341,7 @@ struct InsightsContent {
     var changeTitle: String {
         switch span {
         case .week: return String(localized: "vs week before")
-        case .month: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.month(.abbreviated)))")
+        case .month: return String(localized: "vs \(monthPeriodNamedMonth(start: figures.comparison.start).formatted(.dateTime.month(.abbreviated)))")
         case .year: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.year()))")
         }
     }
@@ -352,8 +357,14 @@ struct InsightsContent {
         }
     }
 
+    /// A year's columns are its months in order. One can start late in the month before.
+    private func month(of column: InsightsFigures.Column) -> Date {
+        let first = figures.columns.first?.interval.start ?? column.interval.start
+        return Calendar.current.date(byAdding: .month, value: column.id, to: first) ?? column.interval.start
+    }
+
     func columnName(_ column: InsightsFigures.Column) -> String {
-        span == .year ? column.interval.start.formatted(.dateTime.month(.wide))
+        span == .year ? month(of: column).formatted(.dateTime.month(.wide))
             : column.interval.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
 
@@ -361,7 +372,7 @@ struct InsightsContent {
     func axisLabel(_ column: InsightsFigures.Column) -> String? {
         switch span {
         case .week: return column.interval.start.formatted(.dateTime.weekday(.abbreviated))
-        case .year: return column.interval.start.formatted(.dateTime.month(.abbreviated))
+        case .year: return month(of: column).formatted(.dateTime.month(.abbreviated))
         case .month:
             let last = figures.columns.count - 1
             let today = figures.columns.first(where: \.isCurrent)?.id
