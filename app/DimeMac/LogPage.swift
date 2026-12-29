@@ -226,6 +226,7 @@ private struct LogTable: View {
             .padding(.horizontal, 20)
             .accessibilityHidden(true)
 
+            let joins = selectionJoins()
             ScrollViewReader { scroller in
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(spacing: 0) {
@@ -234,7 +235,9 @@ private struct LogTable: View {
                             case .day(let day):
                                 dayHeader(day)
                             case .row(let transaction):
-                                LogRow(transaction: transaction, isSelected: model.selection.contains(transaction.objectID),
+                                let id = transaction.objectID
+                                LogRow(transaction: transaction, isSelected: model.selection.contains(id),
+                                       joinsAbove: joins[id]?.above ?? false, joinsBelow: joins[id]?.below ?? false,
                                        columns: columns, actOn: rowsToActOn(transaction)) {
                                     click(transaction.objectID)
                                 }
@@ -274,6 +277,22 @@ private struct LogTable: View {
                 .accessibilityLabel("Transactions")
             }
         }
+    }
+
+    /// For each selected row, whether the rows just above and below it in the same day are selected too, so a run
+    /// of selected rows reads as one block, the way Finder draws it. Day headings break the run.
+    private func selectionJoins() -> [NSManagedObjectID: (above: Bool, below: Bool)] {
+        let selection = model.selection
+        guard selection.count > 1 else { return [:] }
+        var joins: [NSManagedObjectID: (above: Bool, below: Bool)] = [:]
+        for day in days {
+            let ids = day.transactions.map(\.objectID)
+            for (index, id) in ids.enumerated() where selection.contains(id) {
+                joins[id] = (index > 0 && selection.contains(ids[index - 1]),
+                             index + 1 < ids.count && selection.contains(ids[index + 1]))
+            }
+        }
+        return joins
     }
 
     /// A row's context menu acts on the whole selection when the row is part of it, and on just that row otherwise.
@@ -338,6 +357,9 @@ private struct LogTable: View {
 private struct LogRow: View {
     @ObservedObject var transaction: Transaction
     let isSelected: Bool
+    /// Whether the selected row above or below is selected too: the corners between them are square.
+    var joinsAbove = false
+    var joinsBelow = false
     let columns: LogColumns
     /// What the context menu acts on, read when it opens.
     let actOn: () -> [Transaction]
@@ -386,7 +408,10 @@ private struct LogRow: View {
         .lineLimit(1)
         .padding(.horizontal, 8)
         .frame(height: 36)
-        .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .background(isSelected ? DM.selection : (isHovering ? DM.hover : .clear), in: UnevenRoundedRectangle(
+            topLeadingRadius: isSelected && joinsAbove ? 0 : 6, bottomLeadingRadius: isSelected && joinsBelow ? 0 : 6,
+            bottomTrailingRadius: isSelected && joinsBelow ? 0 : 6, topTrailingRadius: isSelected && joinsAbove ? 0 : 6,
+            style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
         .onTapGesture(count: 2) {
