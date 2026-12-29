@@ -331,6 +331,8 @@
 		C77227271BCECB2A986F2682 /* CurrencyConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8AA3384CBE3F80582BE7112 /* CurrencyConverter.swift */; };
 		C78D9F181AC734A65F6401E1 /* ConversionNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E9D77F9F42B9754C0943C8 /* ConversionNote.swift */; };
 		CFF3458851630E5DDD45BF0C /* StoreMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 726F48F68CFB577527C9FD9B /* StoreMigrationTests.swift */; };
+		D1E2A3B4C5D6E7F801020301 /* RestoreRepeatingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E2A3B4C5D6E7F801020302 /* RestoreRepeatingTests.swift */; };
+		D1E2A3B4C5D6E7F801020303 /* RestoreReadinessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E2A3B4C5D6E7F801020304 /* RestoreReadinessTests.swift */; };
 		D7E1F2A12F30000200A1B2C3 /* BudgetRolloverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E1F2A12F30000100A1B2C3 /* BudgetRolloverTests.swift */; };
 		D7C0E1A12F2C000700A1B2C3 /* QuickAddTemplateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E1A12F2C000600A1B2C3 /* QuickAddTemplateTests.swift */; };
 		3E535873473CE4BCD6B83943 /* DeleteCategoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8FCB3246270FF26866F1DF /* DeleteCategoryTests.swift */; };
@@ -773,6 +775,8 @@
 		B8543478936A4F038683CD9F /* AppLockGracePeriodTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLockGracePeriodTests.swift; sourceTree = "<group>"; };
 		C4E8F1A3D52B4B9E8F7A6D10 /* GlassDatePickerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlassDatePickerTests.swift; sourceTree = "<group>"; };
 		726F48F68CFB577527C9FD9B /* StoreMigrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoreMigrationTests.swift; sourceTree = "<group>"; };
+		D1E2A3B4C5D6E7F801020302 /* RestoreRepeatingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestoreRepeatingTests.swift; sourceTree = "<group>"; };
+		D1E2A3B4C5D6E7F801020304 /* RestoreReadinessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestoreReadinessTests.swift; sourceTree = "<group>"; };
 		D7E1F2A12F30000100A1B2C3 /* BudgetRolloverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BudgetRolloverTests.swift; sourceTree = "<group>"; };
 		D7C0E1A12F2C000600A1B2C3 /* QuickAddTemplateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuickAddTemplateTests.swift; sourceTree = "<group>"; };
 		7E8FCB3246270FF26866F1DF /* DeleteCategoryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeleteCategoryTests.swift; sourceTree = "<group>"; };
@@ -1494,6 +1498,8 @@
 				64D591C139E5526C2F17E652 /* AccountsTests.swift */,
 				BE3D920CC4528BDE830475E4 /* GoalsTests.swift */,
 				726F48F68CFB577527C9FD9B /* StoreMigrationTests.swift */,
+				D1E2A3B4C5D6E7F801020302 /* RestoreRepeatingTests.swift */,
+				D1E2A3B4C5D6E7F801020304 /* RestoreReadinessTests.swift */,
 				D7E1F2A12F30000100A1B2C3 /* BudgetRolloverTests.swift */,
 				D7C0E1A12F2C000600A1B2C3 /* QuickAddTemplateTests.swift */,
 				7E8FCB3246270FF26866F1DF /* DeleteCategoryTests.swift */,
@@ -2215,6 +2221,8 @@
 				F4343515FBB246810EB3B0D6 /* AccountsTests.swift in Sources */,
 				C37E568310B234A7AA810320 /* GoalsTests.swift in Sources */,
 				CFF3458851630E5DDD45BF0C /* StoreMigrationTests.swift in Sources */,
+				D1E2A3B4C5D6E7F801020301 /* RestoreRepeatingTests.swift in Sources */,
+				D1E2A3B4C5D6E7F801020303 /* RestoreReadinessTests.swift in Sources */,
 				E6BEA10F2D26000100A1B2C1 /* DataIntegrityLogTests.swift in Sources */,
 				D7E1F2A12F30000200A1B2C3 /* BudgetRolloverTests.swift in Sources */,
 				D7C0E1A12F2C000700A1B2C3 /* QuickAddTemplateTests.swift in Sources */,
