@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B7C1D2E3F4A50617283A5B31 /* TransactionForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B30 /* TransactionForm.swift */; };
 		B7C1D2E3F4A50617283A5C23 /* MenuUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5C22 /* MenuUITests.swift */; };
 		B7C1D2E3F4A50617283A5B22 /* CalendarInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B20 /* CalendarInput.swift */; };
 		B7C1D2E3F4A50617283A5B21 /* CalendarInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B20 /* CalendarInput.swift */; };
@@ -471,6 +472,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B7C1D2E3F4A50617283A5B30 /* TransactionForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionForm.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5C22 /* MenuUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuUITests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B20 /* CalendarInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarInput.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B18 /* CalendarInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarInputTests.swift; sourceTree = "<group>"; };
@@ -1491,6 +1493,7 @@
 				A08550DE414B9756BA27D11F /* RootView.swift */,
 				8A5BAEB9F5E18FE1EEF2374F /* LogPage.swift */,
 				7F9839E0C282CAAAB991C743 /* TransactionEditor.swift */,
+				B7C1D2E3F4A50617283A5B30 /* TransactionForm.swift */,
 				4BA3C58F1E9BB0DFBD7446CB /* InsightsPage.swift */,
 				E4AC14F9028387B0A9E84CDB /* PlanPage.swift */,
 				EBDEE881D544A5C56A7BCD43 /* AccountsPage.swift */,
@@ -2386,6 +2389,7 @@
 				4D24AE6228583A08D71B3698 /* RootView.swift in Sources */,
 				29ED0CB056A28AD2E6340ABB /* LogPage.swift in Sources */,
 				BB2FE74F4D3633EBBB9B6451 /* TransactionEditor.swift in Sources */,
+				B7C1D2E3F4A50617283A5B31 /* TransactionForm.swift in Sources */,
 				2B9597FA5E23C3C72970A08A /* InsightsPage.swift in Sources */,
 				EB7697F3D05BFF40EA55F8C2 /* PlanPage.swift in Sources */,
 				4C16AFC3901767FE4CA5D905 /* AccountsPage.swift in Sources */,
