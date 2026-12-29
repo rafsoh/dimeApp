@@ -674,8 +674,18 @@ struct SavingsDetailSheet: View {
     }
 
     var deleteMessage: LocalizedStringKey {
+        // What was in it before Dime has no transaction to move, so it leaves the net worth with the account.
+        let start = account.startingBalance
+        let amount = formatter.money(abs(start))
+
         if account.isGoal {
+            if start >= 0.005 {
+                return "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name). The \(amount) that was already in it is no longer counted."
+            }
             return "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name)."
+        }
+        if start <= -0.005 {
+            return "Both sides of all transfers and their linked interest are deleted. Other charges move to \(MainAccount.name). The \(amount) already owed on it is no longer counted."
         }
         return "Both sides of all transfers and their linked interest are deleted. Other charges move to \(MainAccount.name)."
     }

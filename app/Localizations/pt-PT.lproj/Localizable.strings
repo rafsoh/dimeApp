@@ -365,21 +365,29 @@
 "Back Up Now" = "Fazer cópia agora";
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "A última cópia falhou porque este dispositivo está sem espaço. Liberta espaço e depois toca em Fazer cópia agora.";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "O Dime faz uma cópia dos teus dados neste dispositivo uma vez por dia e guarda as últimas 14. Restaurar volta a pôr o que estiver em falta e nunca apaga nem altera o que tens agora. As cópias desaparecem se apagares o Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "O Dime faz uma cópia dos teus dados neste dispositivo uma vez por dia e guarda as últimas 14. Restaurar volta a pôr o que estiver em falta e não pode ser anulado. As cópias desaparecem se apagares o Dime.";
 "No backups yet" = "Ainda não há cópias";
 "Restore" = "Restaurar";
 "Restore this backup?" = "Restaurar esta cópia?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "O que faltar no Dime volta a ser acrescentado a partir da cópia de %@. Nada do que tens agora é removido ou alterado.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "O que faltar no Dime volta a ser acrescentado a partir da cópia de %@. Isto inclui os movimentos que apagaste desde então. Os movimentos em %@ voltam para a conta em que estavam nessa altura. Isto acontece em todos os dispositivos e não pode ser anulado.";
 "Nothing was missing" = "Não faltava nada";
 "Restore complete" = "Restauro concluído";
 "Everything in this backup is already in Dime." = "Tudo o que está nesta cópia já está no Dime.";
 "Items added back: %lld." = "Itens recuperados: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Este dispositivo ainda não tinha terminado de sincronizar quando a sincronização com o iCloud foi desativada. Se a voltares a ativar, estes movimentos podem aparecer duas vezes.";
+"The %@ that was already in it is no longer counted." = "Os %@ que já lá estavam deixam de ser contados.";
+"The %@ already owed on it is no longer counted." = "Os %@ que já eram devidos deixam de ser contados.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Os movimentos recorrentes que já estavam vencidos voltaram sem se repetir, para que nada a mais seja registado. Volta a ativar a repetição nos que ainda quiseres.";
 "Waiting for iCloud" = "À espera do iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Podes restaurar quando o iCloud acabar de sincronizar, para nada ficar duplicado.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "O iCloud ainda não terminou a sincronização, por isso movimentos que ainda estão a chegar podem aparecer duas vezes.";
 "Something went wrong" = "Alguma coisa correu mal";
 "Dime couldn't finish. Please try again." = "O Dime não conseguiu terminar. Tenta outra vez.";
 "OK" = "OK";
 "Some of your data may be missing" = "Pode faltar alguma coisa nos teus dados";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Cópia de %@: %lld transações. Neste dispositivo agora: %lld. Restaurar o que falta? Nada do que tens agora é removido ou alterado.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Cópia de %@: %lld transações. Neste dispositivo agora: %lld. Restaurar o que falta? Isto inclui os movimentos que apagaste desde então. Os movimentos em %@ voltam para a conta em que estavam nessa altura. Isto acontece em todos os dispositivos e não pode ser anulado.";
 "Not Now" = "Agora não";
 
 /* Multiple currencies */
@@ -1036,6 +1044,7 @@
 "Make an Account a Debt" = "Tornar uma conta uma dívida";
 "Make an Account a Goal" = "Tornar uma conta um objetivo";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "O dinheiro que pôs volta de onde veio, e as despesas feitas a partir dele passam para %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "O dinheiro que pôs volta de onde veio, e as despesas feitas a partir dele passam para %@. Os %@ que já lá estavam deixam de ser contados.";
 "Monthly payment" = "Prestação mensal";
 "New Debt" = "Nova dívida";
 "New Goal" = "Novo objetivo";
@@ -1167,6 +1176,7 @@
 "%@ saved" = "%@ poupado";
 "%@ borrowed" = "%@ pedido emprestado";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Os dois movimentos de cada transferência e os juros associados serão eliminados. Os restantes encargos passarão para %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Os dois movimentos de cada transferência e os juros associados serão eliminados. Os restantes encargos passarão para %@. Os %@ que já eram devidos deixam de ser contados.";
 "Goals & Debts" = "Objetivos & Dívidas";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Poupe para algo ou pague uma dívida, diretamente no separador Plano. O dinheiro entra por transferência, por isso nunca conta como despesa.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Um objetivo enche até ser alcançado, e uma dívida desce até estar paga.";

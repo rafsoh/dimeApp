@@ -32,6 +32,8 @@ struct ContentView: View {
     /// Onboarding stands in for the home screen rather than covering it: iOS drops a cover asked for while an alert,
     /// such as the one about paused iCloud Sync, is on screen.
     @State private var showIntro = Onboarding.showsAtLaunch
+    /// What the restore from the "data may be missing" offer added back, shown once it finishes.
+    @State private var restoredFromOffer: RestoredFromOffer?
     @State private var preparedStartup = false
     /// Onboarding is done, and the first log opens once the sync notice is closed.
     @State private var logsFirstAfterSyncNotice = false
@@ -204,21 +206,68 @@ struct ContentView: View {
         .alert(item: $backupManager.suggestedRestore) { suggestion in
             Alert(
                 title: Text("Some of your data may be missing"),
-                message: Text("Backup from \(suggestion.backup.createdAt.formatted(date: .abbreviated, time: .shortened)): \(suggestion.backup.transactionCount) transactions. On this device now: \(suggestion.currentTransactionCount). Restore what's missing? Nothing you have now will be removed or changed."),
+                message: Text("Backup from \(suggestion.backup.createdAt.formatted(date: .abbreviated, time: .shortened)): \(suggestion.backup.transactionCount) transactions. On this device now: \(suggestion.currentTransactionCount). Restore what's missing? That includes entries you deleted since. Entries in \(MainAccount.name) go back to the account they were in then. This happens on every device and can't be undone.")
+                    + (backupManager.restoreMayDuplicate ? Text(verbatim: " ") + Text("This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice.") : Text(verbatim: "")),
                 primaryButton: .default(Text("Restore")) {
-                    backupManager.restore(suggestion.backup) { _ in }
+                    backupManager.restore(suggestion.backup) { result in
+                        // Said either way: repeating entries already due come back without repeating, and a restore
+                        // that waits for iCloud would otherwise look like it did nothing.
+                        switch result {
+                        case let .success(restored):
+                            restoredFromOffer = .restored(count: restored.total, stoppedRepeating: restored.stoppedRepeating)
+                        case .failure(BackupManager.RestoreError.waitingForICloud):
+                            restoredFromOffer = .waitingForICloud
+                        case .failure(BackupManager.RestoreError.currencyChangeInProgress):
+                            restoredFromOffer = .currencyChangeInProgress
+                        case .failure:
+                            restoredFromOffer = .failed
+                        }
+                    }
                 },
                 secondaryButton: .cancel(Text("Not Now")) {
                     backupManager.dismissSuggestion(suggestion)
                 }
             )
         }
+        .background(
+            Color.clear.alert(item: $restoredFromOffer) { outcome in
+                switch outcome {
+                case let .restored(count, stoppedRepeating):
+                    return Alert(
+                        title: count == 0 ? Text("Nothing was missing") : Text("Restore complete"),
+                        message: count == 0 ? Text("Everything in this backup is already in Dime.") : Text("Items added back: \(count).") + (stoppedRepeating == 0 ? Text(verbatim: "") : Text(verbatim: " ") + Text("Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want.")),
+                        dismissButton: .default(Text("OK"))
+                    )
+                case .waitingForICloud:
+                    return Alert(
+                        title: Text("Waiting for iCloud"),
+                        message: Text("You can restore once iCloud finishes syncing, so nothing gets added twice."),
+                        dismissButton: .default(Text("OK"))
+                    )
+                case .currencyChangeInProgress:
+                    return Alert(
+                        title: Text("Can't restore yet"),
+                        message: Text("Dime is still finishing your last currency change. Try again in a moment."),
+                        dismissButton: .default(Text("OK"))
+                    )
+                case .failed:
+                    return Alert(
+                        title: Text("Something went wrong"),
+                        message: Text("Dime couldn't finish. Please try again."),
+                        dismissButton: .default(Text("OK"))
+                    )
+                }
+            }
+        )
         .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
         .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager, holdsSyncNotice: !preparedStartup || showIntro))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
 
+            // A restore also waits until iCloud has brought everything in, as on the Mac, so it can't add what's
+            // still on its way (see RestoreReadiness).
+            backupManager.requiresFinishedSync = true
             backupManager.start()
 
             if appLockVM.isAppLockEnabled {
@@ -484,6 +533,23 @@ struct ContentView: View {
 
 /// Tells the person when iCloud sync was paused to protect what's on this device, and when entries went missing
 /// that no backup here can bring back. The restore offer, when there is one, goes first.
+/// How the restore from the "data may be missing" offer ended.
+private enum RestoredFromOffer: Identifiable {
+    case restored(count: Int, stoppedRepeating: Int)
+    case waitingForICloud
+    case currencyChangeInProgress
+    case failed
+
+    var id: String {
+        switch self {
+        case let .restored(count, stoppedRepeating): return "restored-\(count)-\(stoppedRepeating)"
+        case .waitingForICloud: return "waiting"
+        case .currencyChangeInProgress: return "currency"
+        case .failed: return "failed"
+        }
+    }
+}
+
 private struct DataSafetyAlerts: ViewModifier {
     @ObservedObject var dataController: DataController
     @ObservedObject var backupManager: BackupManager
