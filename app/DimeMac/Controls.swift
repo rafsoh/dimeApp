@@ -273,7 +273,7 @@ struct PageBar<Leading: View, Trailing: View>: View {
     /// Where the traffic lights end. In full screen they aren't in the window.
     private var lights: CGFloat { model.isFullScreen ? 16 : 88 }
     /// The page's own margin, so the bar lines up with what's under it.
-    private var margin: CGFloat { model.pageWidth < DM.narrowPage ? DM.pageMarginNarrow : DM.pageMargin }
+    private var margin: CGFloat { DM.pageMargin(width: model.pageWidth) }
 
     var body: some View {
         HStack(spacing: 8) {
