@@ -108,10 +108,8 @@ class HeaderClickUITests: XCTestCase {
 
         // Plan
         go(to: 3)
-        click(app.buttons["newBudget"], "Plan: New Budget") { app.sheets.firstMatch.exists }
+        click(app.buttons["newPlan"], "Plan: New") { app.buttons["menu-Category Budget"].exists }
         dismissMenusAndPopovers()
-        click(app.buttons["Goals & debts"], "Plan: Goals & debts tab") { app.buttons["newGoalOrDebt"].exists }
-        click(app.buttons["Budgets"], "Plan: Budgets tab") { app.buttons["newBudget"].exists }
 
         // Accounts
         go(to: 4)

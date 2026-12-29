@@ -83,8 +83,6 @@ struct Bucket: Identifiable {
 @MainActor
 final class MacModel: ObservableObject {
     @Published var page: MacPage = .log
-    /// Plan's Budgets (0) or Goals & debts (1) tab, kept here so it survives page switches.
-    @Published var planTab = 0
     /// The Log and Insights account filter: nil is all accounts, otherwise an AccountChoice key.
     @Published var accountFilter: String?
     /// The Log's category filter, by category name; nil is every category.
@@ -178,7 +176,6 @@ final class MacModel: ObservableObject {
                 self.page = page
             } else if name == "goals" {
                 self.page = .plan
-                self.planTab = 1
             } else if name == "editor" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.editor = EditorRequest() }
             }

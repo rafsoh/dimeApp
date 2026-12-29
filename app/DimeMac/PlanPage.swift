@@ -2,8 +2,8 @@
 //  PlanPage.swift
 //  DimeMac
 //
-//  Budgets as a table under what's left to spend, then goals and debts as cards. The Goals & debts tab shows the
-//  cards larger, with each one's monthly amount, next date and what's left.
+//  What's left to spend. The overall budget comes first, with each category's part of it, then every budget, goal
+//  and debt in the same columns. A budget opens in place to its last six periods and its settings.
 //
 
 import CoreData
@@ -16,84 +16,91 @@ struct PlanPage: View {
     /// The budget the delete confirmation is for.
     @State private var budgetToDelete: NSManagedObject?
     @State private var confirmsDelete = false
-    @State private var showsNewGoal = false
+    @State private var newGoal: NewGoalRequest?
+    @State private var opened: NSManagedObjectID?
+    @State private var cursor: NSManagedObjectID?
+    @State private var memo = Memo<Int, PlanContent>()
+    @State private var newAnchor: NSView?
+    @FocusState private var tableFocused: Bool
 
     var body: some View {
-        let _ = model.revision
-        let budgets = data.getAllBudgets().filter { $0.category != nil }
-        let goals = data.accounts(of: .goal)
-        let debts = data.accounts(of: .debt)
-
+        let content = memo(model.revision) { PlanContent(model: model) }
         VStack(spacing: 0) {
-            PageHeader(title: "Plan", subtitle: subtitle(budgets: budgets.count, goals: goals.count, debts: debts.count)) {
-                Segmented(options: [(0, "Budgets"), (1, "Goals & debts")], selection: $model.planTab)
-                if model.planTab == 0 {
-                    Button {
-                        budgetSheet = .new()
-                    } label: {
-                        HStack(spacing: 5) {
-                            DimeIcon("plus", size: 13)
-                            Text("New Budget")
-                        }
+            PageBar {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        if !model.sidebarVisible { Text("Plan").dmText(.title, .semibold).foregroundStyle(DM.secondary).fixedSize() }
+                        Text(verbatim: content.title).dmText(.title).fixedSize()
                     }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .accessibilityIdentifier("newBudget")
-                } else {
-                    Button {
-                        showsNewGoal = true
-                    } label: {
-                        HStack(spacing: 5) {
-                            DimeIcon("plus", size: 13)
-                            Text("New Goal or Debt")
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .accessibilityIdentifier("newGoalOrDebt")
+                    Text(verbatim: content.title).dmText(.title).lineLimit(1)
                 }
+                .accessibilityAddTraits(.isHeader)
+            } trailing: {
+                Button { if let newAnchor { showNewMenu(from: newAnchor) } } label: {
+                    HStack(spacing: 5) {
+                        DimeIcon("plus", size: 14)
+                        Text("New")
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .background(MenuAnchor(view: $newAnchor))
+                .accessibilityHint(Text("Opens a menu"))
+                .accessibilityIdentifier("newPlan")
             }
 
-            ScrollView(.vertical, showsIndicators: false) {
-                if model.planTab == 0 {
-                    if budgets.isEmpty && mainBudget == nil && goals.isEmpty && debts.isEmpty {
-                        EmptyState(symbol: "clock", title: "No budgets yet",
-                                   message: "Set a limit for all your spending, or for one category, and Dime shows how much is left each day.") {
-                            HStack(spacing: 8) {
-                                Button("Set Overall Budget") { budgetSheet = .new(.overall) }.buttonStyle(PrimaryButtonStyle())
-                                Button("Set Category Budget") { budgetSheet = .new() }.buttonStyle(SecondaryButtonStyle())
-                            }
-                        }
-                    } else {
+            if content.isEmpty {
+                EmptyState(symbol: "clock", title: "Plan what you’ll spend",
+                           message: "Set a limit for all your spending, or for one category, and Dime shows how much is left each day.") {
+                    Button("Set Overall Budget") { budgetSheet = .new(.overall) }.buttonStyle(PrimaryButtonStyle())
+                    Button("Set Category Budget") { budgetSheet = .new() }.buttonStyle(SecondaryButtonStyle())
+                }
+            } else {
+                GeometryReader { proxy in
+                    let margin = proxy.size.width < DM.narrowPage ? DM.pageMarginNarrow : DM.pageMargin
+                    let columns = PlanColumns(width: proxy.size.width - margin * 2)
+                    ScrollView(.vertical, showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
-                            overview(budgets)
-                            if !budgets.isEmpty { budgetTable(budgets) }
-                            if !goals.isEmpty || !debts.isEmpty {
-                                goalsSection(goals: goals, debts: debts)
-                            }
+                            hero(content)
+                            if !content.budgets.isEmpty { budgetTable(content, columns).padding(.top, 20) }
+                            if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
                         }
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 20)
+                        .padding(.top, 4)
+                        .padding(.horizontal, margin)
+                        .padding(.bottom, 32)
                     }
-                } else {
-                    goalsTab(goals: goals, debts: debts)
                 }
             }
         }
-        .onAppear { if data.isStoreLoaded { data.updateBudgetDates() } }
-        .sheet(isPresented: $showsNewGoal) {
-            NewGoalSheet().environmentObject(data).environmentObject(model)
+        .onAppear {
+            if data.isStoreLoaded { data.updateBudgetDates() }
+            DispatchQueue.main.async { tableFocused = true }
+        }
+        .sheet(item: $newGoal) { request in
+            NewGoalSheet(isDebt: request.isDebt).environmentObject(data).environmentObject(model)
         }
         .sheet(item: $budgetSheet) { request in
             BudgetSheet(request: request).environmentObject(data).environmentObject(model)
         }
         .confirmationDialog(deleteTitle, isPresented: $confirmsDelete, presenting: budgetToDelete) { budget in
-            Button("Delete Budget", role: .destructive) { data.delete(budget) }
+            Button("Delete Budget", role: .destructive) {
+                opened = nil
+                data.delete(budget)
+            }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Your transactions stay as they are. This can’t be undone.")
         }
     }
 
-    private var mainBudget: MainBudget? { data.overallBudget }
+    private func showNewMenu(from anchor: NSView) {
+        var entries: [MenuEntry] = []
+        if data.overallBudget == nil { entries.append(MenuEntry(title: String(localized: "Overall Budget")) { budgetSheet = .new(.overall) }) }
+        entries.append(MenuEntry(title: String(localized: "Category Budget")) { budgetSheet = .new() })
+        entries.append(.separator)
+        entries.append(MenuEntry(title: String(localized: "Goal")) { newGoal = NewGoalRequest(isDebt: false) })
+        entries.append(MenuEntry(title: String(localized: "Debt")) { newGoal = NewGoalRequest(isDebt: true) })
+        popUpMenu(entries, below: anchor)
+    }
 
     private var deleteTitle: String {
         if let budget = budgetToDelete as? Budget, !budget.isDeleted {
@@ -102,289 +109,717 @@ struct PlanPage: View {
         return String(localized: "Delete your overall budget?")
     }
 
+    private func askToDelete(_ budget: NSManagedObject) {
+        budgetToDelete = budget
+        confirmsDelete = true
+    }
+
     /// Edit and Delete, for a budget row's context menu and the overall budget's.
     @ViewBuilder private func budgetMenu(_ budget: NSManagedObject) -> some View {
         Button("Edit Budget…") { budgetSheet = .edit(budget) }
         Divider()
-        Button("Delete Budget…", role: .destructive) {
-            budgetToDelete = budget
-            confirmsDelete = true
-        }
+        Button("Delete Budget…", role: .destructive) { askToDelete(budget) }
     }
 
-    private func subtitle(budgets: Int, goals: Int, debts: Int) -> String {
-        let month = Date().formatted(.dateTime.month(.wide).year())
-        if model.planTab == 0 { return "\(month) · \(budgets) budget\(budgets == 1 ? "" : "s")" }
-        return "\(goals) goal\(goals == 1 ? "" : "s") · \(debts) debt\(debts == 1 ? "" : "s")"
+    // MARK: Left to spend
+
+    @ViewBuilder private func hero(_ content: PlanContent) -> some View {
+        if let overall = content.overall {
+            let left = overall.total - overall.spent
+            VStack(alignment: .leading, spacing: 0) {
+                Text(overall.leftTitle).dmText(.body, .medium).foregroundStyle(DM.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    MoneyText(amount: left, currencyCode: model.mainCurrency, sign: left < 0 ? .expense : .none, weight: .semibold,
+                              colour: left < 0 ? DM.over : DM.ink, style: .display)
+                        .minimumScaleFactor(0.6)
+                    Text(verbatim: overall.perDayText(currency: model.mainCurrency)).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+                }
+                PaceMeter(budget: overall, segments: content.overallParts, currencyCode: model.mainCurrency, labelsToday: true)
+                    .padding(.top, 20)
+                HStack {
+                    Text("\(MoneyText.string(overall.spent, currencyCode: model.mainCurrency)) spent")
+                    Spacer(minLength: 16)
+                    LinkText("\(MoneyText.string(overall.total, currencyCode: model.mainCurrency, showCents: overall.total != overall.total.rounded())) overall budget",
+                             label: String(localized: "Edit Overall Budget…")) {
+                        budgetSheet = .edit(overall.object)
+                    }
+                }
+                .dmText(.body)
+                .foregroundStyle(DM.secondary)
+                .lineLimit(1)
+                .padding(.top, 10)
+            }
+            .contentShape(Rectangle())
+            .contextMenu { budgetMenu(overall.object) }
+        } else {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("No overall budget").dmText(.heading)
+                    Text("Set one limit for all your spending and see what’s left each day.").dmText(.body).foregroundStyle(DM.secondary)
+                }
+                Spacer(minLength: 0)
+                Button("Set Overall Budget…") { budgetSheet = .new(.overall) }.buttonStyle(SecondaryButtonStyle()).fixedSize()
+            }
+            .padding(16)
+            .background(DM.panel, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
+        }
     }
 
     // MARK: Budgets
 
-    @ViewBuilder private func overview(_ budgets: [Budget]) -> some View {
-        let monthly = budgets.filter { $0.type == 3 }.map(model.figures(for:))
-        let overall = mainBudget.map(model.figures(for:))
-        let total: Double = overall?.total ?? monthly.reduce(0) { $0 + $1.total }
-        let spent: Double = overall?.spent ?? monthly.reduce(0) { $0 + $1.spent }
-        let left = total - spent
-        let calendar = model.calendar
-        let end = mainBudget?.endDate ?? (calendar.dateInterval(of: .month, for: .now)?.end ?? .now)
-        let daysLeft = max(1, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: end).day ?? 1)
-
-        HStack(alignment: .bottom, spacing: 32) {
-            if total > 0 {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(overviewTitle).font(.system(size: 12)).foregroundStyle(DM.secondary)
-                    MoneyText(amount: left, currencyCode: model.mainCurrency, sign: left < 0 ? .expense : .none, size: 28, weight: .semibold,
-                              colour: left < 0 ? DM.over : DM.ink)
-                    Text("\(MoneyText.string(max(left, 0) / Double(daysLeft), currencyCode: model.mainCurrency, showCents: false)) a day for the next \(daysLeft) day\(daysLeft == 1 ? "" : "s")")
-                        .font(.system(size: 12)).foregroundStyle(DM.secondary)
-                }
-                .fixedSize()
-                VStack(spacing: 8) {
-                    HStack {
-                        Text("\(MoneyText.string(spent, currencyCode: model.mainCurrency)) spent")
-                        Spacer()
-                        Text("\(MoneyText.string(total, currencyCode: model.mainCurrency, showCents: false)) budget")
-                    }
-                    .font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    Meter(share: spent / total, colour: left < 0 ? DM.over : DM.ink)
-                }
-                .padding(.bottom, 6)
-            } else {
-                Text("No overall budget").font(.system(size: 13)).foregroundStyle(DM.secondary).frame(height: 28)
-                Spacer(minLength: 0)
-            }
-            // The overall budget is made and changed here, beside the figures it sets.
-            Button(mainBudget == nil ? "Set Overall Budget…" : "Edit Overall Budget…") {
-                budgetSheet = mainBudget.map(BudgetSheetRequest.edit) ?? .new(.overall)
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .fixedSize()
-        }
-        .padding(.top, 4)
-        .padding(.bottom, 24)
-        .contentShape(Rectangle())
-        .contextMenu {
-            if let mainBudget { budgetMenu(mainBudget) }
-        }
-    }
-
-    private func budgetTable(_ budgets: [Budget]) -> some View {
+    private func budgetTable(_ content: PlanContent, _ columns: PlanColumns) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Text("Budget").frame(minWidth: 120, maxWidth: 220, alignment: .leading)
-                Text("Resets").frame(width: 100, alignment: .leading)
-                Text("Progress").lineLimit(1).frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
-                Text("Spent").frame(width: 220, alignment: .trailing)
-                Text("Left").frame(width: 120, alignment: .trailing)
+            columns.header("Budget", "Spent", "Budget", "Left", "Per day")
+            ForEach(content.budgets) { budget in
+                BudgetTableRow(budget: budget, columns: columns, isOpen: opened == budget.id,
+                               isCurrent: tableFocused && cursor == budget.id && opened != budget.id,
+                               onToggle: {
+                                   tableFocused = true
+                                   cursor = budget.id
+                                   toggle(budget.id)
+                               },
+                               onEdit: { budgetSheet = .edit(budget.object) },
+                               onDelete: { askToDelete(budget.object) })
+                    .contextMenu { budgetMenu(budget.object) }
             }
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(DM.secondary)
-            .padding(.horizontal, 8)
-            .frame(height: 28)
-            .overlay(alignment: .bottom) { Rectangle().fill(DM.line).frame(height: 1) }
-            Color.clear.frame(height: 8)
-
-            ForEach(budgets, id: \.objectID) { budget in
-                let figures = model.figures(for: budget)
-                let left = figures.left
-                let spent = figures.spent
-                let over = figures.isOver
-                HStack(spacing: 0) {
-                    HStack(spacing: 10) {
-                        EmojiTile(emoji: budget.wrappedEmoji, colour: budget.wrappedColour)
-                        Text(budget.wrappedName).lineLimit(1)
-                    }
-                    // Gives way in a narrow window, by the same rule as its column header, so the two stay lined up.
-                    .frame(minWidth: 120, maxWidth: 220, alignment: .leading)
-                    Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
-                    Meter(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
-                        .frame(maxWidth: 240)
-                        .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: 4) {
-                        MoneyText(amount: spent, currencyCode: model.mainCurrency)
-                        Text("of").foregroundStyle(DM.secondary)
-                        MoneyText(amount: figures.total, currencyCode: model.mainCurrency, allowsCents: false)
-                    }
-                    .fixedSize()
-                    .frame(width: 220, alignment: .trailing)
-                    Text(over ? "\(MoneyText.string(-left, currencyCode: model.mainCurrency)) over" : "\(MoneyText.string(left, currencyCode: model.mainCurrency)) left")
-                        .monospacedDigit()
-                        .foregroundStyle(over ? DM.over : DM.secondary)
-                        .frame(width: 120, alignment: .trailing)
-                }
-                .font(.system(size: 13))
-                .padding(.horizontal, 8)
-                .frame(height: 36)
-                .modifier(BudgetRowActions(label: "\(budget.wrappedName), \(MoneyText.string(spent, currencyCode: model.mainCurrency)) of \(MoneyText.string(figures.total, currencyCode: model.mainCurrency))") {
-                    budgetSheet = .edit(budget)
-                })
-                .contextMenu { budgetMenu(budget) }
-            }
+        }
+        .padding(.horizontal, -DM.rowInset)
+        .focusable()
+        .focused($tableFocused)
+        .focusEffectDisabled()
+        .onKeyPress(.downArrow) { move(1, in: content.budgets) }
+        .onKeyPress(.upArrow) { move(-1, in: content.budgets) }
+        .onKeyPress(keys: [.return, .space]) { _ in
+            guard let cursor else { return .ignored }
+            toggle(cursor)
+            return .handled
+        }
+        .onKeyPress(.escape) {
+            guard opened != nil else { return .ignored }
+            withAnimation(DMMotion.open) { opened = nil }
+            return .handled
+        }
+        .onDeleteCommand {
+            if let budget = content.budgets.first(where: { $0.id == cursor }) { askToDelete(budget.object) }
         }
     }
 
-    /// The overall budget's own period: "Left to spend this week" for a weekly one.
-    private var overviewTitle: String {
-        switch mainBudget?.type ?? 3 {
-        case 1: return "Left to spend today"
-        case 2: return "Left to spend this week"
-        case 4: return "Left to spend this year"
-        default: return "Left to spend in \(Date().formatted(.dateTime.month(.wide)))"
-        }
+    private func toggle(_ id: NSManagedObjectID) {
+        withAnimation(DMMotion.open) { opened = opened == id ? nil : id }
     }
 
-    private func resets(_ type: Int16) -> String {
-        switch type {
-        case 1: return "Daily"
-        case 2: return "Weekly"
-        case 3: return "Monthly"
-        case 4: return "Yearly"
-        default: return "—"
-        }
+    private func move(_ step: Int, in budgets: [PlanBudget]) -> KeyPress.Result {
+        guard !budgets.isEmpty else { return .ignored }
+        let index = budgets.firstIndex { $0.id == cursor }.map { min(max($0 + step, 0), budgets.count - 1) } ?? 0
+        cursor = budgets[index].id
+        return .handled
     }
 
     // MARK: Goals and debts
 
-    private func goalsSection(goals: [Account], debts: [Account]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Goals and debts").font(.system(size: 13, weight: .semibold))
-                Spacer()
-                Text(monthlySummary(goals: goals, debts: debts)).font(.system(size: 12)).foregroundStyle(DM.secondary)
-            }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 12)], spacing: 12) {
-                ForEach(goals + debts, id: \.objectID) { account in
-                    GoalCard(account: account, detailed: false)
+    private func goalTable(_ content: PlanContent, _ columns: PlanColumns) -> some View {
+        VStack(spacing: 0) {
+            columns.header("Goals and debts", "Paid in", "Target", "To go", "Monthly")
+            ForEach(content.goals) { goal in
+                GoalTableRow(goal: goal, columns: columns) {
+                    model.selectedAccountKey = goal.key
+                    model.page = .accounts
                 }
             }
         }
-        .padding(.top, 28)
-    }
-
-    private func goalsTab(goals: [Account], debts: [Account]) -> some View {
-        Group {
-            if goals.isEmpty && debts.isEmpty {
-                EmptyState(symbol: "target", title: "No goals or debts yet",
-                           message: "Save toward something, or pay something off. Goals and debts you add here show up on your iPhone too.") {
-                    Button("New Goal or Debt") { showsNewGoal = true }.buttonStyle(PrimaryButtonStyle())
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 20) {
-                    if !goals.isEmpty { cardGrid("Goals", goals) }
-                    if !debts.isEmpty { cardGrid("Debts", debts) }
-                }
-                .padding(.top, 12)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-            }
-        }
-    }
-
-    private func cardGrid(_ title: String, _ accounts: [Account]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.system(size: 13, weight: .semibold))
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                ForEach(accounts, id: \.objectID) { account in
-                    GoalCard(account: account, detailed: true)
-                }
-            }
-        }
-    }
-
-    private func monthlySummary(goals: [Account], debts: [Account]) -> String {
-        let paying = debts.reduce(0) { $0 + $1.paymentAmount }
-        var parts: [String] = []
-        if !goals.isEmpty { parts.append("\(goals.count) goal\(goals.count == 1 ? "" : "s")") }
-        if paying > 0 { parts.append("paying \(MoneyText.string(paying, currencyCode: model.mainCurrency, showCents: false)) a month") }
-        return parts.joined(separator: " · ")
+        .padding(.horizontal, -DM.rowInset)
     }
 }
 
-/// A budget row lights up under the pointer, and a click opens the budget to edit or delete.
-private struct BudgetRowActions: ViewModifier {
-    let label: String
-    let edit: () -> Void
-    @State private var isHovering = false
+// MARK: - Content
 
-    func body(content: Content) -> some View {
-        Button(action: edit) {
-            content
-                .background(isHovering ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+/// A budget in its current period.
+struct PlanBudget: Identifiable {
+    let object: any RolloverBudget
+    let name: String
+    /// Nil for the overall budget.
+    let emoji: String?
+    let hex: String
+    let type: Int16
+    /// What can be spent: its amount plus anything carried over.
+    let total: Double
+    let spent: Double
+    /// How much of the period has gone by the end of today, 0 to 1.
+    let pace: Double
+    /// Counting today.
+    let daysLeft: Int
+
+    var id: NSManagedObjectID { object.objectID }
+    var left: Double { total - spent }
+    var isOver: Bool { left < -0.004 }
+    var share: Double { total > 0 ? spent / total : (spent > 0 ? 1 : 0) }
+    var colour: Color { emoji == nil ? DM.ink : Color(dimeColour: hex) }
+    var perDay: Double? { isOver || type == 1 ? nil : left / Double(daysLeft) }
+
+    /// Beside the name, for the ones that don't follow the month.
+    var periodNote: String? {
+        switch type {
+        case 1: return String(localized: "daily")
+        case 2: return String(localized: "weekly")
+        case 4: return String(localized: "yearly")
+        default: return nil
+        }
+    }
+
+    var periodName: String {
+        switch type {
+        case 1: return String(localized: "Every day")
+        case 2: return String(localized: "Every week")
+        case 4: return String(localized: "Every year")
+        default: return String(localized: "Every month")
+        }
+    }
+
+    var leftTitle: String {
+        switch type {
+        case 1: return String(localized: "Left to spend today")
+        case 2: return String(localized: "Left to spend this week")
+        case 4: return String(localized: "Left to spend this year")
+        default: return String(localized: "Left to spend")
+        }
+    }
+
+    func perDayText(currency: String) -> String {
+        if isOver { return String(localized: "Over budget, with \(daysLeft) days to go") }
+        guard let perDay else { return "" }
+        let money = MoneyText.string(perDay, currencyCode: currency)
+        return daysLeft == 1 ? String(localized: "for the last day") : String(localized: "\(money) a day for \(daysLeft) days")
+    }
+}
+
+struct PlanGoal: Identifiable {
+    let key: String
+    let name: String
+    let note: String?
+    let symbol: String
+    let currency: String
+    let paid: Double
+    let target: Double
+    let left: Double
+    let share: Double
+    let monthly: Double?
+
+    var id: String { key }
+}
+
+/// Everything Plan shows, worked out once and kept until the data changes.
+@MainActor
+struct PlanContent {
+    let title: String
+    let overall: PlanBudget?
+    /// Each category's part of the overall budget, largest first.
+    let overallParts: [Meter.Segment]
+    let budgets: [PlanBudget]
+    let goals: [PlanGoal]
+
+    var isEmpty: Bool { overall == nil && budgets.isEmpty && goals.isEmpty }
+
+    init(model: MacModel) {
+        let data = model.data
+        let calendar = model.calendar
+        let today = calendar.startOfDay(for: .now)
+
+        func make(_ budget: any RolloverBudget, end: Date, figures: MacModel.BudgetFigures, name: String, emoji: String?, hex: String) -> PlanBudget {
+            let start = calendar.startOfDay(for: budget.startDate ?? .now)
+            let days = max(1, calendar.dateComponents([.day], from: start, to: end).day ?? 1)
+            let left = min(max(1, calendar.dateComponents([.day], from: today, to: end).day ?? 1), days)
+            return PlanBudget(object: budget, name: name, emoji: emoji, hex: hex, type: budget.type, total: figures.total, spent: figures.spent,
+                              pace: Double(days - left + 1) / Double(days), daysLeft: left)
+        }
+
+        if let main = data.overallBudget {
+            let overall = make(main, end: main.endDate, figures: model.figures(for: main), name: String(localized: "All spending"), emoji: nil, hex: "")
+            self.overall = overall
+            var parts: [String: Double] = [:]
+            for transaction in data.results(for: data.fetchRequestForMainBudgetTransactions(budget: main)) {
+                parts[transaction.wrappedColour + "|" + transaction.wrappedCategoryName, default: 0] += model.value(transaction)
+            }
+            overallParts = parts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map { key, value in
+                Meter.Segment(share: overall.total > 0 ? value / overall.total : 0, colour: Color(dimeColour: String(key.prefix { $0 != "|" })))
+            }
+            title = PlanContent.title(from: main.startDate ?? .now, to: main.endDate, type: main.type, calendar: calendar)
+        } else {
+            overall = nil
+            overallParts = []
+            title = Date.now.formatted(.dateTime.month(.wide).year())
+        }
+
+        budgets = data.getAllBudgets().filter { $0.category != nil }.map { budget in
+            make(budget, end: budget.endDate, figures: model.figures(for: budget), name: budget.wrappedName, emoji: budget.wrappedEmoji, hex: budget.wrappedColour)
+        }
+
+        let converter = model.converter
+        let currency = model.mainCurrency
+        goals = data.accounts(of: .goal).map { account in
+            let progress = account.goalProgress(using: converter)
+            let note: String?
+            if progress.repeatsMonthly {
+                note = String(localized: "every month")
+            } else if let deadline = progress.deadline {
+                note = String(localized: "by \(deadline.formatted(.dateTime.month(.abbreviated).year(.twoDigits)))")
+            } else {
+                note = nil
+            }
+            return PlanGoal(key: account.key, name: account.wrappedName, note: note, symbol: account.wrappedSymbol,
+                            currency: account.currency(mainCurrency: currency), paid: progress.repeatsMonthly ? progress.savedThisMonth : progress.saved,
+                            target: progress.target, left: progress.remaining, share: progress.share,
+                            monthly: progress.repeatsMonthly ? progress.target : progress.perMonth)
+        } + data.accounts(of: .debt).map { account in
+            let status = account.debtStatus(using: converter)
+            return PlanGoal(key: account.key, name: account.wrappedName,
+                            note: status.yearlyRate > 0 ? (status.yearlyRate / 100).formatted(.percent.precision(.fractionLength(0 ... 2))) : nil,
+                            symbol: account.wrappedSymbol, currency: account.currency(mainCurrency: currency),
+                            paid: max(status.borrowed - status.owed, 0), target: status.borrowed, left: max(status.owed, 0), share: status.paidShare,
+                            monthly: status.payment > 0 ? status.payment : nil)
+        }
+    }
+
+    /// "December 2026", or the days themselves when the budget's month doesn't start on the 1st.
+    private static func title(from start: Date, to end: Date, type: Int16, calendar: Calendar) -> String {
+        switch type {
+        case 1: return start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+        case 3 where calendar.component(.day, from: start) == 1: return start.formatted(.dateTime.month(.wide).year())
+        case 4 where calendar.ordinality(of: .day, in: .year, for: start) == 1: return start.formatted(.dateTime.year())
+        default: return (start ..< max(end.addingTimeInterval(-1), start.addingTimeInterval(1))).formatted(Date.IntervalFormatStyle().month(.abbreviated).day())
+        }
+    }
+}
+
+/// What was spent in a budget's last six periods, oldest first.
+struct BudgetHistory {
+    struct Period: Identifiable {
+        let id: Int
+        let label: String
+        let spent: Double
+        let isCurrent: Bool
+    }
+
+    let periods: [Period]
+    /// Over the finished periods since the first transaction, or nil when there are none.
+    let average: Double?
+    /// How many of `counted` went over today's limit. Budgets don't remember what an earlier limit was.
+    let over: Int
+    let counted: Int
+
+    /// The start of the period `back` before the one starting at `start`.
+    static func start(_ back: Int, before start: Date, type: Int16, calendar: Calendar = .current) -> Date {
+        switch type {
+        case 1: return calendar.date(byAdding: .day, value: -back, to: start) ?? start
+        case 2: return calendar.date(byAdding: .day, value: -7 * back, to: start) ?? start
+        case 4: return calendar.date(byAdding: .year, value: -back, to: start) ?? start
+        default: return monthlyBudgetStart(after: start, months: -back, calendar: calendar)
+        }
+    }
+
+    @MainActor
+    init(budget: PlanBudget, model: MacModel) {
+        let current = budget.object.startDate ?? .now
+        let starts = (0 ... 5).reversed().map { Self.start($0, before: current, type: budget.type) }
+        // The same transactions the budget itself counts: its category and accounts, no transfers, no goal spending.
+        var predicates = [
+            NSPredicate(format: "%K >= %@ AND %K <= %@", #keyPath(Transaction.date), starts[0] as NSDate, #keyPath(Transaction.date), Date.now as NSDate),
+            NSPredicate(format: "income = %d", false), TransferPredicate.excluded, budget.object.accountPredicate,
+        ]
+        if let category = (budget.object as? Budget)?.category {
+            predicates.append(NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category))
+        }
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+        var totals = Array(repeating: 0.0, count: starts.count)
+        for transaction in model.data.results(for: request) {
+            if let index = starts.lastIndex(where: { $0 <= transaction.wrappedDate }) { totals[index] += model.value(transaction) }
+        }
+        let style: Date.FormatStyle
+        switch budget.type {
+        case 1: style = .dateTime.weekday(.abbreviated)
+        case 2: style = .dateTime.month(.abbreviated).day()
+        case 4: style = .dateTime.year()
+        default: style = .dateTime.month(.abbreviated)
+        }
+        periods = starts.indices.map { Period(id: $0, label: starts[$0].formatted(style), spent: totals[$0], isCurrent: $0 == starts.count - 1) }
+
+        let first = model.firstTransactionDate ?? .now
+        let used = starts.indices.filter { $0 == starts.count - 1 || starts[$0 + 1] > first }
+        counted = used.count
+        over = used.filter { totals[$0] > budget.total + 0.004 }.count
+        let finished = used.dropLast()
+        average = finished.isEmpty ? nil : finished.reduce(0) { $0 + totals[$1] } / Double(finished.count)
+    }
+}
+
+// MARK: - Rows
+
+/// The columns budgets, goals and debts share, so every amount on the page lines up.
+struct PlanColumns {
+    let showsMeter: Bool
+    let showsLimit: Bool
+    let showsPerDay: Bool
+    private static let gap: CGFloat = 16
+
+    init(width: CGFloat) {
+        showsPerDay = width >= 700
+        showsMeter = width >= 580
+        showsLimit = width >= 440
+    }
+
+    func row<Name: View, Bar: View, Amount: View, Limit: View, Rest: View, PerDay: View>(
+        name: Name, meter: Bar, amount: Amount, limit: Limit, rest: Rest, perDay: PerDay
+    ) -> some View {
+        HStack(spacing: Self.gap) {
+            if showsMeter {
+                name.frame(width: 180, alignment: .leading)
+                meter.frame(minWidth: 40, maxWidth: .infinity, alignment: .leading)
+            } else {
+                name.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            amount.frame(width: 104, alignment: .trailing)
+            if showsLimit { limit.frame(width: 88, alignment: .trailing) }
+            rest.frame(width: 104, alignment: .trailing)
+            if showsPerDay { perDay.frame(width: 92, alignment: .trailing) }
+        }
+    }
+
+    func header(_ name: LocalizedStringKey, _ amount: LocalizedStringKey, _ limit: LocalizedStringKey, _ rest: LocalizedStringKey,
+                _ perDay: LocalizedStringKey) -> some View {
+        row(name: Text(name), meter: Color.clear.frame(height: 1), amount: Text(amount), limit: Text(limit), rest: Text(rest), perDay: Text(perDay))
+            .dmText(.detail, .medium)
+            .lineLimit(1)
+            .foregroundStyle(DM.secondary)
+            .padding(.horizontal, DM.rowInset)
+            .frame(height: 28)
+            .padding(.bottom, 4)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A budget's meter with today's pace on it, and what that means on hover.
+private struct PaceMeter: View {
+    let budget: PlanBudget
+    var segments: [Meter.Segment]?
+    let currencyCode: String
+    var labelsToday = false
+    @State private var isHovered = false
+
+    var body: some View {
+        // A daily budget is all today's: there's no pace to keep.
+        let pace = budget.type == 1 ? nil : budget.pace
+        Meter(segments: segments ?? [Meter.Segment(share: budget.share, colour: budget.colour)], pace: pace)
+            .frame(maxWidth: .infinity, minHeight: Meter.paceHeight)
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .overlay {
+                GeometryReader { proxy in
+                    if let pace {
+                        let x = proxy.size.width * CGFloat(pace)
+                        if labelsToday {
+                            Text("Today").dmText(.detail).foregroundStyle(DM.secondary)
+                                .frame(width: 60)
+                                .padding(.leading, min(max(0, x - 30), proxy.size.width - 60))
+                                .offset(y: -18)
+                        }
+                        if isHovered {
+                            tooltip(pace)
+                                .padding(.leading, min(max(0, x - 110), max(0, proxy.size.width - 220)))
+                                .offset(y: Meter.paceHeight + 6)
+                                .transition(.opacity)
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+            .animation(DMMotion.hover, value: isHovered)
+            .zIndex(isHovered ? 1 : 0)
+    }
+
+    private func tooltip(_ pace: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: Self.verdict(budget, currencyCode: currencyCode)).dmText(.body, .semibold)
+            Text("Even spending would be \(MoneyText.string(budget.total * pace, currencyCode: currencyCode)) by today").dmText(.detail).foregroundStyle(DM.secondary)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(width: 244, alignment: .leading)
+        .dmCard(floats: true)
+    }
+
+    /// "$111.58 under pace", said on hover and by VoiceOver.
+    static func verdict(_ budget: PlanBudget, currencyCode: String) -> String {
+        let difference = budget.total * budget.pace - budget.spent
+        let money = MoneyText.string(abs(difference), currencyCode: currencyCode)
+        return difference >= 0 ? String(localized: "\(money) under pace") : String(localized: "\(money) over pace")
+    }
+}
+
+private struct BudgetTableRow: View {
+    let budget: PlanBudget
+    let columns: PlanColumns
+    let isOpen: Bool
+    /// Where the keyboard is.
+    let isCurrent: Bool
+    let onToggle: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovered = false
+    @DMMetric private var height = DM.row
+
+    var body: some View {
+        let currency = model.mainCurrency
+        VStack(spacing: 0) {
+            Button(action: onToggle) {
+                columns.row(name: nameCell, meter: PaceMeter(budget: budget, currencyCode: currency),
+                            amount: MoneyText(amount: budget.spent, currencyCode: currency, style: .body),
+                            limit: limitCell, rest: leftCell, perDay: perDayCell)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, DM.rowInset)
+                    .frame(height: height)
+                    .background(isCurrent ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
+                                in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .focusable(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+            .accessibilityHint(isOpen ? "Closes it" : "Shows its history and settings")
+
+            if isOpen {
+                BudgetOpenDetail(budget: budget, isNarrow: !columns.showsMeter, onEdit: onEdit, onDelete: onDelete)
+                    .padding(.leading, DM.rowInset + DM.tile + 12)
+                    .padding(.trailing, DM.rowInset)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.vertical, isOpen ? 4 : 0)
+        .dmCard(isOn: isOpen)
+        .padding(.vertical, isOpen ? 8 : 0)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        // The pace tooltip hangs over the rows below.
+        .zIndex(isHovered ? 2 : (isOpen ? 1 : 0))
+    }
+
+    private var nameCell: some View {
+        HStack(spacing: 12) {
+            EmojiTile(emoji: budget.emoji ?? "", colour: budget.hex)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: budget.name).dmText(.body, .medium).layoutPriority(1).help(budget.name)
+                if let note = budget.periodNote { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
+            }
+        }
+    }
+
+    private var limitCell: some View {
+        MoneyText(amount: budget.total, currencyCode: model.mainCurrency, colour: DM.secondary,
+                  allowsCents: budget.total != budget.total.rounded(), style: .body)
+    }
+
+    private var leftCell: some View {
+        MoneyText(amount: budget.left, currencyCode: model.mainCurrency, sign: budget.isOver ? .expense : .none, weight: .medium,
+                  colour: budget.isOver ? DM.over : DM.ink, style: .body)
+    }
+
+    private var perDayCell: some View {
+        let text = budget.perDay.map { MoneyText.string($0, currencyCode: model.mainCurrency) } ?? "—"
+        return Text(verbatim: text).dmText(.body).foregroundStyle(DM.secondary)
+    }
+
+    private var spoken: String {
+        let currency = model.mainCurrency
+        let spent = MoneyText.string(budget.spent, currencyCode: currency)
+        let total = MoneyText.string(budget.total, currencyCode: currency)
+        let left = MoneyText.string(abs(budget.left), currencyCode: currency)
+        let rest = budget.isOver ? String(localized: "\(left) over") : String(localized: "\(left) left")
+        return "\(budget.name), " + String(localized: "\(spent) of \(total)") + ", \(rest), " + PaceMeter.verdict(budget, currencyCode: currency)
+    }
+}
+
+/// An open budget: its last six periods against today's limit, and its settings.
+private struct BudgetOpenDetail: View {
+    let budget: PlanBudget
+    let isNarrow: Bool
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    @EnvironmentObject private var model: MacModel
+    @State private var memo = Memo<Int, BudgetHistory>()
+
+    var body: some View {
+        let history = memo(model.revision) { BudgetHistory(budget: budget, model: model) }
+        let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 32))
+        layout {
+            chart(history).frame(maxWidth: 420)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 6) {
+                    chip(MoneyText.string(budget.object.amount, currencyCode: model.mainCurrency, showCents: budget.object.amount != budget.object.amount.rounded()), id: "editBudget")
+                    chip(budget.periodName)
+                    if budget.object.rolloverEnabled { chip(String(localized: "Carries over")) }
+                    Spacer(minLength: 8)
+                    IconButton(symbol: "trash", help: String(localized: "Delete Budget…"), action: onDelete)
+                }
+                Text(verbatim: summary(history)).dmText(.body).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Every chip opens the budget's settings, where a change that affects what carries over is explained first.
+    private func chip(_ title: String, id: String = "") -> some View {
+        Button(action: onEdit) { ChipFace(title: title) { EmptyView() } }
+            .buttonStyle(.plain)
+            .help("Edit Budget…")
+            .accessibilityHint("Edits the budget")
+            .accessibilityIdentifier(id)
+    }
+
+    private func chart(_ history: BudgetHistory) -> some View {
+        let height: CGFloat = 96
+        let highest = max(history.periods.map(\.spent).max() ?? 0, budget.total) * 1.08
+        return HStack(alignment: .top, spacing: 12) {
+            ForEach(history.periods) { period in
+                VStack(spacing: 6) {
+                    let shape = RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous)
+                    ZStack(alignment: .bottom) {
+                        shape.fill(DM.trackOnCard)
+                        if period.spent > 0, highest > 0 {
+                            shape.fill(budget.colour.opacity(period.isCurrent ? 1 : 0.55))
+                                .frame(height: max(DM.barRadius * 2, height * CGFloat(period.spent / highest)))
+                        }
+                    }
+                    .frame(height: height)
+                    Text(verbatim: period.label).dmText(.axis, period.isCurrent ? .bold : .medium)
+                        .foregroundStyle(period.isCurrent ? DM.ink : DM.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .help("\(period.label): \(MoneyText.string(period.spent, currencyCode: model.mainCurrency))")
+                .accessibilityElement()
+                .accessibilityLabel(period.label)
+                .accessibilityValue(MoneyText.string(period.spent, currencyCode: model.mainCurrency))
+            }
+        }
+        .overlay(alignment: .top) {
+            if highest > 0 {
+                LimitLine().stroke(DM.ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(height: 1.5)
+                    .padding(.top, height * CGFloat(1 - budget.total / highest))
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private struct LimitLine: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { path in
+                path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+            }
+        }
+    }
+
+    /// Compares with today's limit and says so: budgets don't keep the limits they had before.
+    private func summary(_ history: BudgetHistory) -> String {
+        let limit = MoneyText.string(budget.total, currencyCode: model.mainCurrency, showCents: budget.total != budget.total.rounded())
+        var lines: [String] = []
+        if history.counted > 1 {
+            lines.append(history.over == 0 ? String(localized: "Under \(limit) in all of the last \(history.counted) periods.")
+                : String(localized: "Over \(limit) in \(history.over) of the last \(history.counted) periods."))
+        }
+        if let average = history.average {
+            lines.append(String(localized: "Average \(MoneyText.string(average, currencyCode: model.mainCurrency)) before this one."))
+        }
+        return lines.isEmpty ? String(localized: "Its history shows here after the first period.") : lines.joined(separator: "\n")
+    }
+}
+
+private struct GoalTableRow: View {
+    let goal: PlanGoal
+    let columns: PlanColumns
+    let onOpen: () -> Void
+    @DMMetric private var height = DM.row
+
+    var body: some View {
+        Button(action: onOpen) {
+            columns.row(name: nameCell, meter: Meter(share: goal.share), amount: money(goal.paid),
+                        limit: targetCell.foregroundStyle(DM.secondary), rest: leftCell.fontWeight(.medium),
+                        perDay: monthlyCell.foregroundStyle(DM.secondary))
+                .dmText(.body)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, DM.rowInset)
+                .frame(height: height)
+                .rowBackground()
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
-        .help("Edit Budget")
-        .accessibilityLabel(label)
+        .focusable(false)
+        .help("Show in Accounts")
+        .accessibilityElement(children: .combine)
+    }
+
+    private var nameCell: some View {
+        HStack(spacing: 12) {
+            SymbolTile(symbol: goal.symbol)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: goal.name).dmText(.body, .medium).layoutPriority(1).help(goal.name)
+                if let note = goal.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary) }
+            }
+        }
+    }
+
+    private static let nothing = Text(verbatim: "—")
+
+    private var targetCell: Text { goal.target > 0 ? money(goal.target) : Self.nothing }
+
+    private var leftCell: Text {
+        guard goal.target > 0 else { return Self.nothing }
+        return goal.left < 0.005 ? Text("Done") : money(goal.left)
+    }
+
+    private var monthlyCell: Text { goal.monthly.map { money($0) } ?? Self.nothing }
+
+    private func money(_ amount: Double) -> Text {
+        Text(verbatim: MoneyText.string(max(amount, 0), currencyCode: goal.currency, showCents: false))
     }
 }
 
-struct GoalCard: View {
-    @ObservedObject var account: Account
-    let detailed: Bool
-    @EnvironmentObject private var model: MacModel
+/// Quiet text that can be clicked, darkening under the pointer.
+struct LinkText: View {
+    let text: String
+    let label: String
+    let action: () -> Void
+    @State private var isHovered = false
+
+    init(_ text: String, label: String, action: @escaping () -> Void) {
+        self.text = text
+        self.label = label
+        self.action = action
+    }
 
     var body: some View {
-        let converter = model.converter
-        let currency = account.currency(mainCurrency: model.mainCurrency)
-        Panel {
-            HStack(alignment: .top, spacing: 10) {
-                SymbolTile(symbol: account.wrappedSymbol, size: 32)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(account.wrappedName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    Text(kindLine).font(.system(size: 12)).foregroundStyle(DM.secondary).lineLimit(1)
-                }
-                .layoutPriority(1)
-                Spacer(minLength: 4)
-                Text("\(Int((share * 100).rounded()))%").font(.system(size: 12)).foregroundStyle(DM.secondary).monospacedDigit().fixedSize()
-            }
-            if account.isDebt {
-                let status = account.debtStatus(using: converter)
-                amountLine(status.borrowed - status.owed, of: status.borrowed, currency: currency)
-                Meter(share: status.paidShare)
-                Text(status.isPaidOff ? "Paid off" : "\(MoneyText.string(status.owed, currencyCode: currency, showCents: false)) left"
-                     + (status.payment > 0 ? " · \(MoneyText.string(status.payment, currencyCode: currency, showCents: false)) a month" : ""))
-                    .font(.system(size: 12)).foregroundStyle(DM.secondary).lineLimit(1).padding(.top, 10)
-            } else {
-                let progress = account.goalProgress(using: converter)
-                amountLine(progress.repeatsMonthly ? progress.savedThisMonth : progress.saved, of: progress.target, currency: currency,
-                           suffix: progress.repeatsMonthly ? "this month" : "")
-                Meter(share: progress.share)
-                Text(progress.isReached ? "Reached" : (progress.hasTarget ? "\(MoneyText.string(progress.remaining, currencyCode: currency, showCents: false)) to go" : "No target"))
-                    .font(.system(size: 12)).foregroundStyle(DM.secondary).padding(.top, 10)
-            }
+        Button(action: action) {
+            Text(verbatim: text).foregroundStyle(isHovered ? DM.ink : DM.secondary).contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .help(label)
+        .accessibilityLabel(label)
+        .accessibilityValue(text)
     }
+}
 
-    private var share: Double {
-        account.isDebt ? account.debtStatus(using: model.converter).paidShare : account.goalProgress(using: model.converter).share
-    }
-
-    private var kindLine: String {
-        if account.isDebt {
-            return account.interestRate > 0 ? "Debt · \(String(format: "%.1f", account.interestRate))% interest" : "Debt"
-        }
-        if let date = account.targetDate {
-            return "Goal · by \(date.formatted(.dateTime.month(.abbreviated).year()))"
-        }
-        return account.repeatsMonthly ? "Goal · every month" : "Goal · no deadline"
-    }
-
-    private func amountLine(_ value: Double, of target: Double, currency: String, suffix: String = "") -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            MoneyText(amount: max(value, 0), currencyCode: currency, size: 20, weight: .semibold, allowsCents: false)
-                .fixedSize()
-            if target > 0 {
-                Text("of \(MoneyText.string(target, currencyCode: currency, showCents: false))\(suffix.isEmpty ? "" : " " + suffix)").font(.system(size: 13)).foregroundStyle(DM.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .padding(.top, 14)
-        .padding(.bottom, 8)
-    }
+struct NewGoalRequest: Identifiable {
+    let id = UUID()
+    let isDebt: Bool
 }
 
 /// A new goal (save up to an amount, or an amount every month) or debt (what's owed, the rate, the monthly payment).
@@ -392,13 +827,18 @@ struct NewGoalSheet: View {
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
-    @State private var isDebt = false
+    @State private var isDebt: Bool
     @State private var name = ""
-    @State private var symbol = "target"
+    @State private var symbol: String
     @State private var amount = ""
     @State private var monthly = false
     @State private var rate = ""
     @State private var payment = ""
+
+    init(isDebt: Bool = false) {
+        _isDebt = State(initialValue: isDebt)
+        _symbol = State(initialValue: isDebt ? "creditcard" : "target")
+    }
 
     private static let goalSymbols = ["target", "airplane", "house", "car", "gift", "graduationcap", "heart", "umbrella"]
     private static let debtSymbols = ["creditcard", "car", "house", "graduationcap", "building.columns", "banknote"]

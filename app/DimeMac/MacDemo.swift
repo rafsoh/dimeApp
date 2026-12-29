@@ -188,6 +188,10 @@ enum MacDemo {
         }
         // The store shots show budgets mostly on track, not three in the red.
         let roomy = isStoreShots
+        let overall = MainBudget(context: context)
+        overall.amount = 2500
+        overall.type = 3
+        overall.startDate = calendar.dateInterval(of: .month, for: now)?.start ?? now
         budget(food, roomy ? 800 : 400, type: 3)
         budget(groceries, roomy ? 550 : 500, type: 3)
         budget(coffee, roomy ? 25 : 15, type: 2)
