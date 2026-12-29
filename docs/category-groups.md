@@ -37,7 +37,7 @@ Two new entities. No existing entity gains or loses an attribute or relationship
 | --- | --- | --- |
 | `id` | UUID | |
 | `name` | String | |
-| `colour` | String | One of the category colour names, as `Category.colour`. |
+| `colour` | String | A hex colour such as `#F0973C`, as `Category.colour`. Nil shows the first category's colour. |
 | `income` | Boolean | |
 | `dateCreated` | Date | Breaks ties when a category is claimed by two groups. |
 | `memberIDs` | String | Lowercased category UUIDs, comma separated. A set: order inside the group comes from `Category.order`. |
@@ -66,7 +66,7 @@ visible on the device that made them until sync settles.
 
 ### `GroupBudget`
 
-Mirrors `Budget`'s attributes (`id`, `amount`, `type`, `startDate`, `dateCreated`, `green`, `accountScope`,
+Mirrors `Budget`'s attributes (`id`, `amount`, `type`, `startDate`, `dateCreated`, `accountScope`,
 `rolloverEnabled`, `rolloverBalance`, `rolloverAnchor`) plus a to-one `group` (inverse of `CategoryGroup.budget`,
 nullify).
 
@@ -132,8 +132,8 @@ setup re-ran and added balances on top of synced ones). Group writes happen only
 | Backup from 3.2 restored here | Restores with no groups. |
 | Android | Reads format 4 today. It learns format 5 and keeps groups through restore and backup, with no UI yet, before format 5 ships. |
 
-Backup format 5 adds `groups` (id, name, colour, income, dateCreated, member refs) and `groupBudgets`, written only
-when a group exists. Member refs use the backup's category refs and are remapped through the restore's category
+Backup format 5 adds `groups`: each has id, name, colour, income, dateCreated, `memberRefs` and an optional `budget`
+(the group budget's own fields), written only when a group exists. Member refs use the backup's category refs and are remapped through the restore's category
 matching (by id, then name, then emoji), so they point at the live categories. Restoring never changes existing
 objects: a group whose id already exists is skipped, members already claimed by a live group are dropped, and a group
 left with none is skipped. Group budgets never go through `BudgetRecord`.
@@ -177,7 +177,7 @@ A build whose schema isn't deployed fails to export groups, and only groups.
 | Delete Category | The delete sheet and the edit alert's delete say when deleting removes a group's last category. |
 | Widgets | Insights widget ranks top-level rows (groups count as one, summed from category totals). Budget widget and Lock Screen budget widget can show a group budget (SiriKit intent config included). |
 | Apple Watch | The iPhone sends categories in picker order. `WatchSummary` gains nothing required. |
-| Shortcuts | A group budget is a `BudgetEntity` (shown as its name, no emoji). A Category Group entity for the insights shortcut. New Transaction still takes a category. |
+| Shortcuts | A group budget is a `BudgetEntity` (shown as its name, no emoji). Get Insights still works by category. New Transaction still takes a category. |
 | CSV, backups | As above. |
 | Mac | Transaction editor picker, Log right-click Category menu, Log filter keyed by id (not name), Insights "By category" row that unfolds in place, Plan new-budget list and group budgets, Quick Add. |
 | Unchanged | Recent transactions and Quick Add widgets, auto-categoriser, suggested transactions, receipt scan, notifications, onboarding. |
@@ -228,3 +228,10 @@ One `@FetchRequest<CategoryGroup>` per screen, resolved once and passed down; ne
 built from the category totals Insights already computes (`InsightsDashboardData`), and the group page uses one
 `IN` fetch. Widgets sum category totals rather than refetching. `CategoryGroups.swift` joins the widget, intent, Mac
 and Watch targets.
+
+## Moving a group's last categories
+
+Moving categories (by ticking them into a new or another group, or with Move to Group) can leave a group with none,
+which removes it. When that group has a budget, the person is asked first ("Remove X and its budget?"); without a
+budget it goes, and a toast says so. Ungrouping also frees its categories from a hidden duplicate group (one made on
+another device at the same time that lost them in sync), so it can't come back holding them.
