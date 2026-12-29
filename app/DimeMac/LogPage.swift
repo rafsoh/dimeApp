@@ -160,7 +160,7 @@ extension MacModel {
 /// What came in and went out in the rows shown, and the filters that are on.
 private struct LogTotals: View {
     let transactions: [Transaction]
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     @EnvironmentObject private var model: MacModel
 
     var body: some View {

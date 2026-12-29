@@ -165,7 +165,7 @@ struct DimeMacApp: App {
 /// the editor follows once it's there.
 private struct NewItemCommands: View {
     let isEnabled: Bool
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 

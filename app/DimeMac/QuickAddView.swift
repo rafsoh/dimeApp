@@ -43,7 +43,7 @@ struct QuickAddView: View {
     @State private var categoryID: NSManagedObjectID?
     @State private var accountKey = AccountChoice.main.key
     @State private var income = false
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     @State private var added: String?
     @FocusState private var amountFocused: Bool
     /// New Category or New Account, shown in place of the form: a sheet can't open over the menu bar's panel. The

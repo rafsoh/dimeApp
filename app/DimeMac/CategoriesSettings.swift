@@ -14,7 +14,7 @@ struct CategoriesSettings: View {
     @EnvironmentObject private var data: DataController
     @AppStorage("categorySuggestions", store: dimeDefaults) private var showsSuggestions = true
     @State private var income = false
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     @State private var showsNew = false
     /// The open one. What's typed is kept in `draft` until it closes.
     @State private var editing: Category?
