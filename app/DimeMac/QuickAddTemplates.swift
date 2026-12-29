@@ -270,14 +270,15 @@ private struct TemplateChip: View {
     var body: some View {
         let amount = MoneyText.string(template.wrappedAmount, currencyCode: template.currencyCode ?? model.mainCurrency, sign: template.income ? .income : .none)
         Button(action: action) {
-            HStack(spacing: 6) {
-                TemplateGlyph(template: template)
+            // Two of these share Quick Add's width, so the gaps are tight enough for a name like "Taxi home".
+            HStack(spacing: 0) {
+                TemplateGlyph(template: template).padding(.trailing, 6)
                 Text(verbatim: template.displayTitle).dmText(.body, .medium).lineLimit(1)
-                Spacer(minLength: 4)
+                Spacer(minLength: 6)
                 Text(verbatim: amount).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).layoutPriority(1)
             }
             .foregroundStyle(DM.ink)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
             .frame(height: height)
             .background(isHovered ? DM.fillHoverOnCard : DM.fillOnCard, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
