@@ -356,6 +356,11 @@ final class DataStatusPresenter {
     }
 
     private var remainingMinimum: TimeInterval {
+        // The welcome page follows a first launch's "Opening your data…": gone at once, so it doesn't cover the page.
+        if status == .opening, Onboarding.showsAtLaunch {
+            return 0
+        }
+
         guard let shownAt else {
             return 0
         }
