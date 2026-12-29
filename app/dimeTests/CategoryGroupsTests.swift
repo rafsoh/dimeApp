@@ -410,4 +410,50 @@ final class CategoryGroupsTests: XCTestCase {
         request.predicate = CategoryGroups.transactionPredicate(members: [])
         XCTAssertEqual(try context.count(for: request), 0)
     }
+
+    // MARK: - Budgets and export
+
+    func testAGroupBudgetCountsOnlyItsCategoriesAndEachOnce() throws {
+        let c = standardCategories()
+        let (group, _) = try editor.makeGroup(name: "Eating", colour: nil, categories: [c.food, c.coffee])
+        transaction(c.food, 10)
+        transaction(c.coffee, 4)
+        transaction(c.transport, 50)
+        transaction(nil, 7)
+        try context.save()
+
+        let members = resolved().members(of: group)
+        let request = Transaction.fetchRequest()
+        request.predicate = budgetPredicate(from: start.addingTimeInterval(-86_400 * 30), to: Date.distantFuture, scope: .members(members))
+        let amounts = try context.fetch(request).map(\.amount).sorted()
+        XCTAssertEqual(amounts, [4, 10])
+
+        // An empty group's scope matches nothing, never everything.
+        request.predicate = budgetPredicate(from: .distantPast, to: .distantFuture, scope: .members([]))
+        XCTAssertEqual(try context.count(for: request), 0)
+    }
+
+    func testExportAddsAGroupColumnOnlyWhenACategoryIsInAGroup() throws {
+        let c = standardCategories()
+        let lunch = transaction(c.food, 12)
+        let ride = transaction(c.transport, 8)
+        try context.save()
+
+        let plain = ExportCSV.text(for: [lunch, ride], mainCurrency: "USD")
+        XCTAssertEqual(plain.components(separatedBy: "\n").first, "Date,Note,Amount,Category,Type,Currency,Account")
+
+        _ = try editor.makeGroup(name: "Eating, out", colour: nil, categories: [c.food, c.coffee])
+        try context.save()
+        let grouped = ExportCSV.text(for: [lunch, ride], mainCurrency: "USD")
+        let lines = grouped.components(separatedBy: "\n")
+        XCTAssertEqual(lines.first, "Date,Note,Amount,Category,Type,Currency,Account,Group")
+        XCTAssertTrue(lines.contains { $0.hasSuffix(",\"Eating, out\"") })
+        XCTAssertTrue(lines.contains { $0.contains(",Transport,") && $0.hasSuffix(",") })
+
+        // Importing it reads the category from Category, not from Group.
+        let table = try XCTUnwrap(CSVTable.parse(grouped))
+        let mapping = ColumnMapping.detect(in: table)
+        XCTAssertEqual(mapping[.category], 3)
+        XCTAssertFalse(mapping.columns.values.contains(7))
+    }
 }
