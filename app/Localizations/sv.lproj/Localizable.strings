@@ -381,7 +381,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Återkommande poster som redan hade förfallit kom tillbaka utan upprepning, så att inget extra loggas. Slå på upprepning igen för dem du fortfarande vill ha.";
 "Waiting for iCloud" = "Väntar på iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Du kan återställa när iCloud har synkat klart, så att inget läggs till två gånger.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Du kan importera när iCloud har synkroniserat klart, så att inget läggs till två gånger.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud har inte synkroniserat klart än, så poster som fortfarande är på väg kan visas två gånger.";
 "Something went wrong" = "Något gick fel";
 "Dime couldn't finish. Please try again." = "Dime kunde inte slutföra. Försök igen.";
 "OK" = "OK";

@@ -380,7 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Opakované položky, ktoré už boli splatné, sa vrátili bez opakovania, aby sa nič nezapísalo navyše. Pri tých, ktoré stále chceš, opakovanie znova zapni.";
 "Waiting for iCloud" = "Čakám na iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Obnoviť môžeš, až keď iCloud dosynchronizuje, aby sa nič nepridalo dvakrát.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Importovať pôjde, keď iCloud dokončí synchronizáciu, aby sa nič nepridalo dvakrát.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud ešte nedokončil synchronizáciu, takže položky, ktoré sú ešte na ceste, sa môžu zobraziť dvakrát.";
 "Something went wrong" = "Niečo sa pokazilo";
 "Dime couldn't finish. Please try again." = "Dime to nedokončil. Skús to prosím znova.";
 "OK" = "OK";

@@ -379,7 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "이미 기한이 지난 반복 항목은 반복 없이 복원되어 추가로 기록되지 않습니다. 계속 원하는 항목은 반복을 다시 켜 주세요.";
 "Waiting for iCloud" = "iCloud 대기 중";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "중복을 막기 위해 iCloud 동기화가 끝난 후에 복원할 수 있습니다.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "중복을 막기 위해 iCloud 동기화가 끝난 후에 가져올 수 있습니다.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud 동기화가 아직 끝나지 않아, 아직 도착하지 않은 항목이 두 번 나타날 수 있습니다.";
 "Something went wrong" = "문제가 발생했습니다";
 "Dime couldn't finish. Please try again." = "Dime이 작업을 완료하지 못했습니다. 다시 시도하세요.";
 "OK" = "확인";

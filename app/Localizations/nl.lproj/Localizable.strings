@@ -379,7 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Terugkerende items die al verschuldigd waren, komen terug zonder herhaling, zodat er niets extra wordt vastgelegd. Zet herhalen weer aan voor de items die je nog wilt.";
 "Waiting for iCloud" = "Wachten op iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Je kunt herstellen zodra iCloud klaar is met synchroniseren, zodat niets dubbel wordt toegevoegd.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Je kunt importeren zodra iCloud klaar is met synchroniseren, zodat er niets dubbel wordt toegevoegd.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud is nog niet klaar met synchroniseren, dus items die nog onderweg zijn, kunnen dubbel verschijnen.";
 "Something went wrong" = "Er ging iets mis";
 "Dime couldn't finish. Please try again." = "Dime kon dit niet afronden. Probeer het opnieuw.";
 "OK" = "OK";

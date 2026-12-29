@@ -379,7 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "すでに期日を過ぎていた繰り返し項目は、繰り返しなしで戻りました。余分な記録は作られません。続けたいものは繰り返しを再度オンにしてください。";
 "Waiting for iCloud" = "iCloudを待っています";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "重複を防ぐため、iCloudの同期が終わってから復元できます。";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "重複を防ぐため、iCloudの同期が終わってから読み込めます。";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloudの同期がまだ終わっていないため、まだ届いていない項目が重複して表示されることがあります。";
 "Something went wrong" = "問題が発生しました";
 "Dime couldn't finish. Please try again." = "Dimeは処理を完了できませんでした。もう一度お試しください。";
 "OK" = "OK";

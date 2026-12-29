@@ -381,7 +381,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Gjentakende oppføringer som allerede hadde forfalt, kom tilbake uten gjentakelse, så ingenting ekstra blir loggført. Slå på gjentakelse igjen for dem du fortsatt vil ha.";
 "Waiting for iCloud" = "Venter på iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Du kan gjenopprette når iCloud er ferdig med å synkronisere, så ingenting blir lagt til to ganger.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Du kan importere når iCloud er ferdig med å synkronisere, så ingenting blir lagt til to ganger.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud er ikke ferdig med å synkronisere ennå, så oppføringer som fortsatt er på vei, kan vises to ganger.";
 "Something went wrong" = "Noe gikk galt";
 "Dime couldn't finish. Please try again." = "Dime ble ikke ferdig. Prøv igjen.";
 "OK" = "OK";

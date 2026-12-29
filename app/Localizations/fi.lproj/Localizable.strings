@@ -379,7 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Jo erääntyneet toistuvat merkinnät palasivat ilman toistoa, joten mitään ylimääräistä ei kirjata. Laita toisto takaisin päälle niille, jotka haluat yhä.";
 "Waiting for iCloud" = "Odotetaan iCloudia";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Voit palauttaa, kun iCloud on synkronoinut loppuun, jotta mitään ei lisätä kahteen kertaan.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Voit tuoda, kun iCloud on synkronoinut, jotta mitään ei lisätä kahdesti.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud ei ole vielä synkronoinut kaikkea, joten vielä tulossa olevat merkinnät voivat näkyä kahdesti.";
 "Something went wrong" = "Jokin meni pieleen";
 "Dime couldn't finish. Please try again." = "Dime ei saanut valmista. Yritä uudelleen.";
 "OK" = "OK";

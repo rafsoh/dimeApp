@@ -379,7 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "已到期的重复条目恢复后不再重复，因此不会多记任何内容。对仍需要的条目，请重新开启重复。";
 "Waiting for iCloud" = "正在等待 iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "为避免重复添加，请在 iCloud 同步完成后再恢复。";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "为避免重复添加，iCloud 同步完成后才能导入。";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud 尚未完成同步，仍在传输中的条目可能会出现两次。";
 "Something went wrong" = "出了点问题";
 "Dime couldn't finish. Please try again." = "Dime 未能完成操作，请重试。";
 "OK" = "好";

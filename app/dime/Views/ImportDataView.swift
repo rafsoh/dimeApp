@@ -69,7 +69,6 @@ struct ImportDataView: View {
 
     @State private var choosingFile = false
     @State private var sharingSample = false
-    @State private var waitingForICloud = false
 
 
     @FocusState private var customFormatFocused: Bool
@@ -116,11 +115,6 @@ struct ImportDataView: View {
             }
         }
         .confettiCannon(counter: $confetti, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
-        .alert("Waiting for iCloud", isPresented: $waitingForICloud) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("You can import once iCloud finishes syncing, so nothing gets added twice.")
-        }
         .sideBarSheet {
             SideBarCloseItem(isBack: step != .start && step != .finished, isShown: !isImporting) { goBack() }
         }
@@ -682,6 +676,15 @@ struct ImportDataView: View {
             VStack(alignment: .leading, spacing: 24) {
                 StepTitle(title: "Review Import", subtitle: "Here's what will be added to Dime.")
 
+                // Rows still on their way from iCloud aren't here to be found as duplicates. Said rather than blocking,
+                // so an import still works offline. The same check a restore makes (see RestoreReadiness).
+                if dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud).answer == .waiting {
+                    Text("iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice.")
+                        .font(.app(.footnote))
+                        .foregroundColor(Color.SubtitleText)
+                        .padding(.horizontal, .settingsRowInset)
+                }
+
                 VStack(spacing: 0) {
                     SummaryRow(title: "Transactions", value: "\(rows.count)", color: Color.PrimaryText)
 
@@ -1065,13 +1068,6 @@ struct ImportDataView: View {
     // MARK: - Import
 
     func runImport() {
-        // Entries still on their way from iCloud would be compared against a store that lacks them and added again.
-        // The same check a restore makes (see RestoreReadiness).
-        guard dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud).answer != .waiting else {
-            waitingForICloud = true
-            return
-        }
-
         let rows = rowsToImport
         guard !rows.isEmpty else { return }
 

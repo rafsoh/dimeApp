@@ -380,7 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Intrările recurente care erau deja scadente au revenit fără repetare, ca să nu se înregistreze nimic în plus. Reactivează repetarea pentru cele pe care încă le vrei.";
 "Waiting for iCloud" = "Aștept iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Poți restaura după ce iCloud termină sincronizarea, ca să nu se adauge nimic de două ori.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Vei putea importa după ce iCloud termină sincronizarea, ca nimic să nu fie adăugat de două ori.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud nu a terminat încă sincronizarea, așa că intrările care sunt încă pe drum pot apărea de două ori.";
 "Something went wrong" = "Ceva n-a mers";
 "Dime couldn't finish. Please try again." = "Dime nu a putut termina. Încearcă din nou.";
 "OK" = "OK";

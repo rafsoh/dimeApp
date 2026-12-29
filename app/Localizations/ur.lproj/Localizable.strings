@@ -380,7 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "جن دہرائے جانے والے اندراجات کا وقت ہو چکا تھا وہ دہرائے بغیر واپس آئے ہیں، تاکہ کچھ بھی اضافی درج نہ ہو۔ جو آپ اب بھی چاہتے ہیں ان کے لیے دہرانا دوبارہ آن کریں۔";
 "Waiting for iCloud" = "iCloud کا انتظار";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "iCloud کا سنک مکمل ہونے کے بعد آپ بحال کر سکتے ہیں، تاکہ کچھ بھی دو بار شامل نہ ہو۔";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "iCloud سنک مکمل ہونے کے بعد آپ امپورٹ کر سکیں گے، تاکہ کچھ بھی دو بار شامل نہ ہو۔";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud سنک ابھی مکمل نہیں ہوا، اس لیے جو اندراجات ابھی آ رہے ہیں وہ دو بار نظر آ سکتے ہیں۔";
 "Something went wrong" = "کچھ غلط ہو گیا";
 "Dime couldn't finish. Please try again." = "Dime مکمل نہیں کر سکا۔ براہ کرم دوبارہ کوشش کریں۔";
 "OK" = "ٹھیک ہے";

@@ -380,7 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "רשומות חוזרות שמועדן כבר הגיע חזרו בלי חזרה, כך ששום דבר לא יירשם פעמיים. הפעל שוב את החזרה עבור אלה שאתה עדיין רוצה.";
 "Waiting for iCloud" = "ממתין ל-iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "אפשר לשחזר אחרי ש-iCloud יסיים להסתנכרן, כדי ששום דבר לא יתווסף פעמיים.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "אפשר לייבא אחרי ש־iCloud יסיים לסנכרן, כדי ששום דבר לא יתווסף פעמיים.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud עדיין לא סיים לסנכרן, כך שרשומות שעדיין בדרך עלולות להופיע פעמיים.";
 "Something went wrong" = "משהו השתבש";
 "Dime couldn't finish. Please try again." = "Dime לא סיים. נסה שוב.";
 "OK" = "אישור";

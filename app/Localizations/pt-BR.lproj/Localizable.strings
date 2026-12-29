@@ -379,7 +379,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Os lançamentos recorrentes que já estavam vencidos voltaram sem repetir, para que nada a mais seja registrado. Ative a repetição de novo nos que você ainda quiser.";
 "Waiting for iCloud" = "Aguardando o iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Você poderá restaurar quando o iCloud terminar de sincronizar, para que nada seja adicionado duas vezes.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Você poderá importar quando o iCloud terminar de sincronizar, para que nada seja adicionado duas vezes.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "O iCloud ainda não terminou de sincronizar, então lançamentos que ainda estão chegando podem aparecer duas vezes.";
 "Something went wrong" = "Algo deu errado";
 "Dime couldn't finish. Please try again." = "O Dime não conseguiu concluir. Tente de novo.";
 "OK" = "OK";

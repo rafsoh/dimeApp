@@ -381,7 +381,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Οι επαναλαμβανόμενες καταχωρήσεις που είχαν ήδη λήξει επέστρεψαν χωρίς επανάληψη, ώστε να μην καταγραφεί τίποτα επιπλέον. Ενεργοποίησε ξανά την επανάληψη σε όσες θέλεις ακόμη.";
 "Waiting for iCloud" = "Αναμονή για το iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Μπορείς να κάνεις επαναφορά μόλις τελειώσει ο συγχρονισμός του iCloud, ώστε να μην προστεθεί τίποτα δύο φορές.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Μπορείς να κάνεις εισαγωγή μόλις ολοκληρωθεί ο συγχρονισμός iCloud, ώστε να μην προστεθεί τίποτα δύο φορές.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "Ο συγχρονισμός iCloud δεν έχει ολοκληρωθεί ακόμα, οπότε καταχωρήσεις που βρίσκονται ακόμα καθ’ οδόν μπορεί να εμφανιστούν δύο φορές.";
 "Something went wrong" = "Κάτι πήγε στραβά";
 "Dime couldn't finish. Please try again." = "Το Dime δεν τα κατάφερε. Δοκίμασε ξανά.";
 "OK" = "OK";

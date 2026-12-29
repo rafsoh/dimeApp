@@ -380,7 +380,7 @@
 "Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Các mục định kỳ đã đến hạn được khôi phục mà không lặp lại, để không ghi thêm gì. Hãy bật lại lặp lại cho những mục bạn vẫn muốn.";
 "Waiting for iCloud" = "Đang chờ iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Bạn có thể khôi phục sau khi iCloud đồng bộ xong, để không có gì bị thêm hai lần.";
-"You can import once iCloud finishes syncing, so nothing gets added twice." = "Bạn có thể nhập sau khi iCloud đồng bộ xong, để không có gì bị thêm hai lần.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud chưa đồng bộ xong, nên các mục vẫn đang được tải về có thể xuất hiện hai lần.";
 "Something went wrong" = "Đã xảy ra lỗi";
 "Dime couldn't finish. Please try again." = "Dime không thể hoàn tất. Vui lòng thử lại.";
 "OK" = "OK";
