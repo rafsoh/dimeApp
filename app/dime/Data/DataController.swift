@@ -6197,6 +6197,16 @@ extension DataController {
             }
             seedDemoBudgets(food: food, groceries: groceries, coffee: coffee, shopping: shopping, health: health)
 
+            // `-demoGroups` puts Food, Groceries and Coffee in an "Eating & drinking" group with its own budget,
+            // for screenshots of category groups. Without it, no groups, as for anyone who never makes one.
+            if ProcessInfo.processInfo.arguments.contains("-demoGroups") {
+                let editor = CategoryGroupEditor(context: context)
+                if let made = try? editor.makeGroup(name: DemoLocale.text("Eating & drinking"), colour: nil, categories: [food, groceries, coffee]) {
+                    let month = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+                    _ = editor.makeBudget(for: made.group, amount: DemoLocale.amount(900), type: 3, startDate: month, accountScope: nil)
+                }
+            }
+
             // Groceries all go on the card, so limiting its budget to the card shows the account line
             // without changing what it has spent.
             if let budget = groceries.budget, let card = accounts().first(where: { $0.wrappedName == DemoLocale.text("Card") }) {
