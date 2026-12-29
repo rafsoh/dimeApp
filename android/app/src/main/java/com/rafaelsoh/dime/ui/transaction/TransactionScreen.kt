@@ -173,15 +173,19 @@ private fun TransactionPage(
         onChange { it.withKind(kind, state.accountIds) }
     }
     val swipesKind = state.offersIncome && !draft.transfer
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.primaryBackground)
-            .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
-            .padding(start = 17.dp, end = 17.dp, top = 17.dp, bottom = max(17.dp, bottomInset)),
+    EntryPage(
+        Modifier.pointerInput(Unit) { detectTapGestures { focus.clearFocus() } },
+        pad = { padModifier ->
+            NumberPad(
+                entry = draft.entry,
+                onEntryChange = { change -> onChange { it.copy(entry = change(it.entry)) } },
+                onSubmit = { haptic(if (onSave()) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) },
+                haptic = haptic,
+                keyHaptics = state.haptics == 2,
+                modifier = padModifier,
+            )
+        },
     ) {
         // Close, the kind, and repeat.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(top = 3.dp).fillMaxWidth().height(44.dp)) {
@@ -301,14 +305,6 @@ private fun TransactionPage(
                     if (draft.transfer) transfer() else { category(); accountToken() }
                 }
             },
-        )
-
-        NumberPad(
-            entry = draft.entry,
-            onEntryChange = { change -> onChange { it.copy(entry = change(it.entry)) } },
-            onSubmit = { haptic(if (onSave()) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) },
-            haptic = haptic,
-            keyHaptics = state.haptics == 2,
         )
     }
 

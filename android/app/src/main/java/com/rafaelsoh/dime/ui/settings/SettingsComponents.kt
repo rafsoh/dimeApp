@@ -51,6 +51,7 @@ import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.ui.components.SheetHeader
+import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
@@ -113,6 +114,7 @@ internal fun SettingsPage(
                 .fillMaxSize()
                 .glassSource()
                 .verticalScroll(scroll)
+                .pageColumn()
                 .padding(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp, bottom = tabBarClearance()),
         )
     }
@@ -128,6 +130,8 @@ internal fun PageHeader(height: Dp, header: @Composable () -> Unit, content: @Co
         Column(Modifier.fillMaxWidth().headerFade()) {
             Box(
                 Modifier
+                    .fillMaxWidth()
+                    .pageColumn()
                     .fillMaxWidth()
                     .height(height)
                     .padding(start = 20.dp, end = 20.dp, top = topEdge + 20.dp),
@@ -240,7 +244,7 @@ internal fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> U
 
 /** iOS 26's toggle: a 63 by 28 point track with a 38 by 24 point thumb. */
 @Composable
-private fun Toggle(checked: Boolean) {
+internal fun Toggle(checked: Boolean) {
     val colors = Dime.colors
     val on = if (colors.isDark) ToggleOnDark else ToggleOn
     val off = if (colors.isDark) Color(0xFF5A5A5E) else Color(0xFFC2C2C4)
@@ -253,7 +257,7 @@ private fun Toggle(checked: Boolean) {
 
 /** A choice on a picker page: its title, and a checkmark when [selected]. */
 @Composable
-internal fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, divider: Boolean, leading: @Composable RowScope.() -> Unit = {}) {
+internal fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, divider: Boolean, leading: @Composable RowScope.() -> Unit = {}, trailing: @Composable RowScope.() -> Unit = {}) {
     val colors = Dime.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -267,6 +271,7 @@ internal fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, di
     ) {
         leading()
         Text(title, style = appFont(17), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        trailing()
         if (selected) Icon(painterResource(R.drawable.ic_sf_checkmark), contentDescription = null, tint = colors.darkIcon.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
     }
 }

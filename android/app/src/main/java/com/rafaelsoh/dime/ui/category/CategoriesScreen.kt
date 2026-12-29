@@ -97,6 +97,7 @@ import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.glassTint
 import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.ui.components.headerFade
+import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.components.GlassWindow
 import com.rafaelsoh.dime.ui.dimeApp
 import com.rafaelsoh.dime.ui.theme.Dime
@@ -111,7 +112,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /** Where the page is shown (iOS `CategoryViewMode`), which sets its header. */
-enum class CategoriesMode { Settings, Transaction, Welcome }
+enum class CategoriesMode { Settings, Transaction }
 
 /** A message that shows for two seconds over a page: a problem in red, or a success in green. */
 internal data class Toast(val title: String, val icon: Int, val positive: Boolean)
@@ -166,7 +167,6 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
     val header = when (mode) {
         CategoriesMode.Settings -> 64.dp
         CategoriesMode.Transaction -> 60.dp
-        CategoriesMode.Welcome -> 44.dp
     }
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val emptyTitle = t(if (kindIncome) "no_income_categories" else "no_expense_categories")
@@ -177,6 +177,7 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
                 .fillMaxSize()
                 .glassSource()
                 .verticalScroll(rememberScrollState())
+                .pageColumn()
                 .padding(start = 16.dp, end = 16.dp, top = top + header + 10.dp, bottom = bottom + 80.dp),
         ) {
             SectionHeader(t(if (kindIncome) "Income Categories" else "Expense Categories")) {
@@ -219,7 +220,7 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
             }
         }
 
-        Header(mode, top, onClose, canContinue = state.categories.isNotEmpty())
+        Header(mode, top, onClose)
 
         AnimatedVisibility(
             toast != null,
@@ -237,6 +238,7 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(0f to colors.primaryBackground.copy(alpha = 0f), 0.5f to colors.primaryBackground))
+                .pageColumn()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 12.dp),
         ) {
             if (state.incomeTracking) GlassSegmentedPicker(kindIncome, listOf(false to t("Expense"), true to t("Income")), onSelect = {
@@ -283,37 +285,24 @@ fun CategoriesContent(state: CategoriesState, actions: CategoryActions, mode: Ca
     }
 }
 
-/** Settings' back button and title; in a sheet, a close button; in onboarding, Continue (iOS's navigation bar). */
+/** Settings' back button and title; in a sheet, a close button (iOS's navigation bar). */
 @Composable
-private fun Header(mode: CategoriesMode, top: Dp, onClose: () -> Unit, canContinue: Boolean) {
+private fun Header(mode: CategoriesMode, top: Dp, onClose: () -> Unit) {
     val colors = Dime.colors
     Column(Modifier.fillMaxWidth().headerFade()) {
         Box(Modifier.padding(top = top)) {
             if (mode == CategoriesMode.Settings) {
-                SheetHeader(t("Categories"), onClose, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), back = true)
+                SheetHeader(t("Categories"), onClose, Modifier.pageColumn().padding(start = 20.dp, end = 20.dp, top = 20.dp), back = true)
             } else {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = if (mode == CategoriesMode.Transaction) 16.dp else 0.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp)
                         .fillMaxWidth()
                         .height(44.dp),
                 ) {
                     Text(t("Categories"), style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.semantics { heading() })
-                    if (mode == CategoriesMode.Transaction) {
-                        GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose, Modifier.align(Alignment.CenterStart))
-                    } else {
-                        // Onboarding goes on once there's a category (iOS's prominent green button).
-                        GlassIconButton(
-                            R.drawable.ic_sf_arrow_right,
-                            t("Continue"),
-                            onClose,
-                            Modifier.align(Alignment.CenterEnd),
-                            foreground = if (canContinue) Color.White else colors.primaryText.copy(alpha = 0.3f),
-                            tint = if (canContinue) colors.incomeGreen else colors.glassTint,
-                            enabled = canContinue,
-                        )
-                    }
+                    GlassIconButton(R.drawable.ic_sf_xmark, t("Close"), onClose, Modifier.align(Alignment.CenterStart))
                 }
             }
         }
