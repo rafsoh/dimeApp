@@ -1209,3 +1209,6 @@
 "Turn On Reminders" = "เปิดการเตือน";
 "Nice start" = "เริ่มต้นได้ดี";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "แตะรายการเพื่อแก้ไข หรือปัดไปทางซ้ายเพื่อลบ เพิ่มวิดเจ็ต Dime บนหน้าจอโฮมเพื่อบันทึกได้ในแตะเดียว";
+"Skip Possible Duplicates" = "ข้ามรายการที่อาจซ้ำ";
+"Found in other accounts: %lld" = "พบในบัญชีอื่น: %lld";
+"View Transactions" = "ดูรายการ";

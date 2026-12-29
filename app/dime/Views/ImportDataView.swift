@@ -40,6 +40,8 @@ struct ImportDataView: View {
     @State private var isImporting = false
     @State private var importedCount = 0
     @State private var importFailed = false
+    @State private var showsDuplicates = false
+    @State private var showsPossibleDuplicates = false
     @State private var confetti = 0
 
     @State private var choosingFile = false
@@ -700,6 +702,8 @@ struct ImportDataView: View {
                         }
                         .tint(.green)
                         .importRowHeight()
+
+                        matchedRows(duplicateRows, isShown: $showsDuplicates)
                     }
 
                     if !session.possibleDuplicateRows.isEmpty {
@@ -711,13 +715,15 @@ struct ImportDataView: View {
                                     .font(.app(.body, weight: .medium))
                                     .foregroundColor(Color.PrimaryText)
 
-                                Text("\(session.possibleDuplicateRows.count) look like entries in another account")
+                                Text("Found in other accounts: \(session.possibleDuplicateRows.count)")
                                     .font(.app(.footnote))
                                     .foregroundColor(Color.SubtitleText)
                             }
                         }
                         .tint(.green)
                         .importRowHeight()
+
+                        matchedRows(session.possibleDuplicateRows, isShown: $showsPossibleDuplicates)
                     }
                 }
                 .settingsSectionRows()
@@ -742,6 +748,68 @@ struct ImportDataView: View {
             .padding(.top, 16)
             .padding(.bottom, 20)
             .padding(.horizontal, .settingsPageInset)
+        }
+    }
+
+    /// The rows a switch above skips, so a real purchase among them can be spotted before importing.
+    @ViewBuilder private func matchedRows(_ indices: Set<Int>, isShown: Binding<Bool>) -> some View {
+        let rows = indices.sorted().filter { parsed.rows.indices.contains($0) }.map { parsed.rows[$0] }
+        let shown = rows.prefix(100)
+
+        Divider()
+
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { isShown.wrappedValue.toggle() }
+        } label: {
+            HStack {
+                Text("View Transactions")
+                    .font(.app(.body, weight: .medium))
+                    .foregroundColor(Color.PrimaryText)
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.down")
+                    .font(.app(.footnote, weight: .semibold))
+                    .foregroundColor(Color.SubtitleText)
+                    .rotationEffect(.degrees(isShown.wrappedValue ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .importRowHeight()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isShown.wrappedValue ? Text("Shown") : Text("Hidden"))
+
+        if isShown.wrappedValue {
+            VStack(spacing: 8) {
+                ForEach(shown.indices, id: \.self) { index in
+                    let row = shown[index]
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: row.note.isEmpty ? row.categoryName : row.note)
+                                .foregroundColor(Color.PrimaryText)
+                                .lineLimit(1)
+
+                            Text(row.date.formatted(date: .abbreviated, time: .omitted))
+                                .foregroundColor(Color.SubtitleText)
+                        }
+
+                        Spacer(minLength: 8)
+
+                        Text(verbatim: MoneyFormatter.string(row.amount, currencyCode: session.currency(of: row, mainCurrency: currency)))
+                            .foregroundColor(Color.PrimaryText)
+                            .monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+
+                if rows.count > shown.count {
+                    Text(verbatim: "+\(rows.count - shown.count)")
+                        .foregroundColor(Color.SubtitleText)
+                }
+            }
+            .font(.app(.footnote))
+            .padding(.bottom, 12)
         }
     }
 

@@ -1207,3 +1207,6 @@
 "Turn On Reminders" = "開啟提醒";
 "Nice start" = "好的開始";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "點一下記錄即可編輯，向左滑動即可刪除。將 Dime 小工具加入主畫面，點一下就能記帳。";
+"Skip Possible Duplicates" = "略過可能的重複項目";
+"Found in other accounts: %lld" = "在其他帳戶中找到：%lld";
+"View Transactions" = "檢視交易";

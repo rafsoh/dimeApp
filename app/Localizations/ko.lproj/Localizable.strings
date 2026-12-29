@@ -1207,3 +1207,6 @@
 "Turn On Reminders" = "리마인더 켜기";
 "Nice start" = "좋은 시작이에요";
 "Tap a log to edit it, or swipe left to delete it. Add a Dime widget to your Home Screen to log in one tap." = "기록을 탭하면 편집하고 왼쪽으로 쓸어넘기면 삭제할 수 있어요. 홈 화면에 Dime 위젯을 추가하면 한 번의 탭으로 기록할 수 있어요.";
+"Skip Possible Duplicates" = "중복 가능 항목 건너뛰기";
+"Found in other accounts: %lld" = "다른 계좌에서 찾음: %lld";
+"View Transactions" = "거래 보기";
