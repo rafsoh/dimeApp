@@ -1,0 +1,332 @@
+//
+//  BudgetSheet.swift
+//  DimeMac
+//
+//  New Budget and Edit Budget: the overall budget or a category's, how much, how often it resets and on which day,
+//  and whether what's left carries over. Saved with the iPhone's rules through `BudgetDraft`.
+//
+
+import CoreData
+import SwiftUI
+
+/// Which budget the sheet is for.
+struct BudgetSheetRequest: Identifiable {
+    /// Nil for a new budget.
+    let editing: NSManagedObjectID?
+    /// A new budget's preselected target.
+    var target: BudgetDraft.Target?
+
+    var id: String { editing?.uriRepresentation().absoluteString ?? "new" }
+
+    static func new(_ target: BudgetDraft.Target? = nil) -> BudgetSheetRequest { BudgetSheetRequest(editing: nil, target: target) }
+    static func edit(_ budget: NSManagedObject) -> BudgetSheetRequest { BudgetSheetRequest(editing: budget.objectID) }
+}
+
+struct BudgetSheet: View {
+    let request: BudgetSheetRequest
+
+    @EnvironmentObject private var data: DataController
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var draft = BudgetDraft.new(firstWeekday: 1)
+    @State private var amountText = ""
+    @State private var loaded = false
+    @State private var notice: Notice?
+    @State private var confirmsDelete = false
+    @State private var problem: String?
+
+    private struct Notice: Identifiable {
+        let id = UUID()
+        let change: RolloverChange
+        let title: String
+        let message: String
+        let confirm: String
+        let isDestructive: Bool
+    }
+
+    private var editing: RolloverBudget? {
+        guard let id = request.editing else { return nil }
+        guard let object = try? data.container.viewContext.existingObject(with: id), !object.isDeleted else { return nil }
+        return object as? RolloverBudget
+    }
+
+    var body: some View {
+        let _ = model.revision
+        VStack(alignment: .leading, spacing: 0) {
+            Text(request.editing == nil ? "New Budget" : "Edit Budget")
+                .font(.system(size: 15, weight: .semibold))
+                .padding(.bottom, 16)
+
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                row("For") { targetField }
+                row("Amount") { AmountField(text: $amountText, currencyCode: model.mainCurrency, placeholder: "400") }
+                row("Resets") {
+                    MenuField(options: [(Int16(1), String(localized: "Every day")), (Int16(2), String(localized: "Every week")),
+                                        (Int16(3), String(localized: "Every month")), (Int16(4), String(localized: "Every year"))],
+                              selection: $draft.type)
+                }
+                // Always there, so the sheet doesn't change height as the period changes.
+                row("Starts") { startField }
+                row("Rollover") {
+                    HStack(spacing: 8) {
+                        Text("Carry what’s left into the next \(periodNoun)")
+                            .font(.system(size: 13))
+                            .foregroundStyle(DM.ink)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Toggle("Rollover", isOn: $draft.rollover).toggleStyle(DimeSwitchStyle())
+                    }
+                    .frame(height: 28)
+                }
+            }
+
+            Text(problem ?? " ")
+                .font(.system(size: 12))
+                .foregroundStyle(DM.over)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .padding(.leading, 76)
+                .opacity(problem == nil ? 0 : 1)
+
+            HStack(spacing: 8) {
+                if request.editing != nil {
+                    Button("Delete Budget…") { confirmsDelete = true }
+                        .buttonStyle(SecondaryButtonStyle(destructive: true))
+                }
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+                Button(request.editing == nil ? "Add Budget" : "Save", action: submit)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canSave)
+            }
+        }
+        .padding(20)
+        .frame(width: 460)
+        .background(DM.background)
+        .onAppear(perform: load)
+        .onChange(of: amountText) { _, text in
+            draft.amount = AmountInput.parse(text) ?? 0
+            problem = nil
+        }
+        .onChange(of: draft.target) { _, _ in problem = nil }
+        .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }), presenting: notice) { notice in
+            Button(notice.confirm, role: notice.isDestructive ? .destructive : nil) { save() }
+            Button("Cancel", role: .cancel) {}
+        } message: { notice in
+            Text(notice.message)
+        }
+        .confirmationDialog(deleteTitle, isPresented: $confirmsDelete) {
+            Button("Delete Budget", role: .destructive, action: delete)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your transactions stay as they are. This can’t be undone.")
+        }
+    }
+
+    // MARK: Fields
+
+    private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+        GridRow {
+            Text(label).font(.system(size: 12)).foregroundStyle(DM.secondary)
+                .frame(width: 64, alignment: .trailing)
+                .gridColumnAlignment(.trailing)
+            content().frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The overall budget, and expense categories without a budget of their own. Editing the overall budget keeps it overall.
+    @ViewBuilder private var targetField: some View {
+        if editing is MainBudget {
+            FieldBox { Text("All spending").foregroundStyle(DM.ink); Spacer() }
+        } else {
+            MenuField(options: targetOptions, selection: $draft.target)
+        }
+    }
+
+    private var targetOptions: [(BudgetDraft.Target?, String)] {
+        let editedCategory = (editing as? Budget)?.category
+        var options: [(BudgetDraft.Target?, String)] = []
+        if draft.target == nil { options.append((nil, String(localized: "Choose…"))) }
+        if request.editing == nil, data.overallBudget == nil { options.append((.overall, String(localized: "All spending"))) }
+        for category in data.getAllCategories(income: false) where category.budget == nil || category == editedCategory {
+            options.append((.category(category.objectID), "\(category.wrappedEmoji)  \(category.wrappedName)"))
+        }
+        return options
+    }
+
+    @ViewBuilder private var startField: some View {
+        switch draft.type {
+        case 1:
+            FieldBox { Text("Every day at midnight").foregroundStyle(DM.secondary); Spacer() }
+        case 2:
+            let calendar = model.calendar
+            let weekdays = (0 ..< 7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
+            MenuField(options: weekdays.map { ($0, String(localized: "Every \(calendar.weekdaySymbols[$0 - 1])")) }, selection: $draft.weekday)
+        case 4:
+            YearStartField(date: $draft.yearStart)
+        default:
+            MenuField(options: (Array(1 ... 28) + [lastDayOfMonthStartDay]).map { ($0, Self.monthDayTitle($0)) }, selection: $draft.monthDay)
+        }
+    }
+
+    static func monthDayTitle(_ day: Int) -> String {
+        if day == lastDayOfMonthStartDay { return String(localized: "The last day of the month") }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        let ordinal = formatter.string(from: NSNumber(value: day)) ?? "\(day)"
+        return String(localized: "The \(ordinal) of the month")
+    }
+
+    private var periodNoun: String {
+        switch draft.type {
+        case 1: return String(localized: "day")
+        case 2: return String(localized: "week")
+        case 4: return String(localized: "year")
+        default: return String(localized: "month")
+        }
+    }
+
+    private var deleteTitle: String {
+        if let budget = editing as? Budget { return String(localized: "Delete the ‘\(budget.wrappedName)’ budget?") }
+        return String(localized: "Delete your overall budget?")
+    }
+
+    private var canSave: Bool { draft.amount > 0 && draft.target != nil }
+
+    // MARK: Load and save
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true
+        let firstWeekday = model.calendar.firstWeekday
+        if let editing {
+            draft = BudgetDraft(editing: editing, firstWeekday: firstWeekday)
+            amountText = AmountInput.text(for: editing.amount)
+        } else {
+            var target = request.target
+            if target == .overall && data.overallBudget != nil { target = nil }
+            draft = .new(target: target, firstWeekday: firstWeekday)
+        }
+    }
+
+    private func submit() {
+        if request.editing != nil, editing == nil {
+            problem = String(localized: "This budget was deleted on another device.")
+            return
+        }
+        let change = data.rolloverChange(saving: draft, over: editing)
+        if let notice = notice(for: change) {
+            self.notice = notice
+        } else {
+            save()
+        }
+    }
+
+    private func save() {
+        switch data.saveBudget(draft, editing: editing) {
+        case .success:
+            dismiss()
+        case .failure(let failure):
+            switch failure {
+            case .missingAmount: problem = String(localized: "Enter an amount above zero.")
+            case .missingTarget: problem = String(localized: "Choose what this budget is for.")
+            case .overallExists: problem = String(localized: "You already have an overall budget. Edit that one instead.")
+            case .categoryUnavailable: problem = String(localized: "That category already has a budget, or was deleted.")
+            case .deletedMeanwhile: problem = String(localized: "This budget was deleted on another device.")
+            }
+        }
+    }
+
+    private func delete() {
+        if let editing { data.delete(editing) }
+        dismiss()
+    }
+
+    /// The iPhone's rollover alerts: only for edits that keep, move or lose a carry.
+    private func notice(for change: RolloverChange) -> Notice? {
+        guard let budget = editing else { return nil }
+        let carry = data.currentCarry(of: budget)
+        let hasCarry = abs(carry) >= 0.005
+        let originalStart = data.currentStart(of: budget)
+        let startedThisPeriod = (budget.rolloverAnchor ?? .distantPast) >= originalStart
+        let money = MoneyText.string(abs(carry), currencyCode: model.mainCurrency)
+        let carryPhrase = carry < 0 ? String(localized: "\(money) overspend") : String(localized: "\(money) left over")
+
+        switch change {
+        case .unchanged:
+            return nil
+        case .start:
+            return Notice(change: change, title: String(localized: "Rollover starts this period"),
+                          message: String(localized: "What's left at the end of this period, or overspent, carries into the next one. Earlier periods aren't counted."),
+                          confirm: String(localized: "Turn On Rollover"), isDestructive: false)
+        case .stop:
+            return Notice(change: change, title: String(localized: "Turn off rollover?"),
+                          message: hasCarry
+                              ? String(localized: "The \(carryPhrase) from earlier periods will be cleared. Turning rollover back on starts fresh.")
+                              : String(localized: "Leftovers will stop carrying over. Turning rollover back on starts fresh."),
+                          confirm: String(localized: "Turn Off"), isDestructive: true)
+        case .reset:
+            guard hasCarry || !startedThisPeriod else { return nil }
+            let typeChanged = budget.type != draft.type
+            let message: String
+            if hasCarry {
+                message = typeChanged
+                    ? String(localized: "Changing how often this budget repeats clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
+                    : String(localized: "Changing the category clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
+            } else {
+                message = typeChanged
+                    ? String(localized: "Changing how often this budget repeats restarts rollover from this period.")
+                    : String(localized: "Changing the category restarts rollover from this period.")
+            }
+            return Notice(change: change, title: String(localized: "Reset rollover?"), message: message,
+                          confirm: String(localized: "Save"), isDestructive: true)
+        case .lockIn:
+            guard hasCarry || !startedThisPeriod else { return nil }
+            let amountChanged = budget.amount != draft.amount
+            let startChanged = originalStart != draft.currentStart()
+            let first: String
+            if amountChanged && startChanged {
+                first = String(localized: "Your changes apply from this period on, and earlier periods keep their old settings.")
+            } else if amountChanged {
+                first = String(localized: "The new amount applies from this period on, and earlier periods keep the old one.")
+            } else {
+                first = String(localized: "The new reset day applies from this period on, and earlier periods keep the old one.")
+            }
+            let second = hasCarry ? " " + String(localized: "The \(carryPhrase) from earlier periods is kept.") : ""
+            return Notice(change: change, title: String(localized: "Apply from this period?"), message: first + second,
+                          confirm: String(localized: "Save"), isDestructive: false)
+        }
+    }
+}
+
+/// A yearly budget's first day, within the last year, as a FieldBox that opens a calendar.
+private struct YearStartField: View {
+    @Binding var date: Date
+    @State private var showsPicker = false
+
+    var body: some View {
+        let now = Date.now
+        let yearAgo = Calendar.current.date(byAdding: .year, value: -1, to: now) ?? now
+        Button {
+            showsPicker = true
+        } label: {
+            FieldBox(isFocused: showsPicker) {
+                Text("From \(date.formatted(.dateTime.day().month(.wide).year()))").foregroundStyle(DM.ink).lineLimit(1)
+                Spacer(minLength: 4)
+                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showsPicker, arrowEdge: .bottom) {
+            DatePicker("Start", selection: $date, in: yearAgo ... now, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .padding(12)
+        }
+    }
+}
