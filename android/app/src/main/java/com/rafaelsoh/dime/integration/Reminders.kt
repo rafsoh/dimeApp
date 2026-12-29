@@ -36,6 +36,8 @@ class SavingsReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = runInBackground(context) { app ->
         val accounts = app.dao.accounts().first()
         val days = savingsReminderDays(app.settings.flow(Keys.savingsReminderDays).first())
+        // Set the next first, so a failure below can't end them.
+        scheduleSavingsReminders(app, accounts, days)
         val planned = intent.getLongExtra("planned", 0)
         if (intent.action == ALARM && planned > 0) {
             val due = Instant.ofEpochMilli(planned).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -49,20 +51,19 @@ class SavingsReminderReceiver : BroadcastReceiver() {
                     .filterNot { it.done }.forEach { notify(app, it, it.currency) }
             }
         }
-        scheduleSavingsReminders(app, accounts, days)
     }
 }
 
-internal fun scheduleSavingsReminders(context: Context, accounts: List<Account>, days: Map<String, Int>) {
-    val now = ZonedDateTime.now()
-    val next = accounts.asSequence().filter { it.kind != AccountKind.Everyday }
-        .mapNotNull { days[it.id] }
-        .minOfOrNull { day ->
-            val thisMonth = now.withDayOfMonth(day).with(LocalTime.of(9, 0))
+internal fun scheduleSavingsReminders(context: Context, accounts: List<Account>, days: Map<String, Int>, now: ZonedDateTime = ZonedDateTime.now(), opening: Boolean = false) {
+    val thisMonths = accounts.filter { it.kind != AccountKind.Everyday }.mapNotNull { days[it.id] }.map { now.withDayOfMonth(it).with(LocalTime.of(9, 0)) }
+    val next = thisMonths
+        .minOfOrNull { thisMonth ->
             (if (thisMonth > now) thisMonth else thisMonth.plusMonths(1)).toInstant().toEpochMilli()
         }
     val alarm = context.getSystemService(AlarmManager::class.java)
     val intent = Intent(context, SavingsReminderReceiver::class.java).setAction(ALARM).putExtra("planned", next ?: 0)
+    // See scheduleDailyReminders.
+    if (opening && thisMonths.any { isRecent(it, now) } && isSet(context, 0, intent)) return
     val pending = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     if (next == null) alarm.cancel(pending) else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending)
 }

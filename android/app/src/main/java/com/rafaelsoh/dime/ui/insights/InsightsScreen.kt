@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelsoh.dime.R
@@ -65,10 +64,6 @@ fun InsightsScreen(onEdit: (String) -> Unit) {
     val app = dimeApp()
     val viewModel = viewModel { InsightsViewModel(app.dao, app.settings, app.exchangeRates) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
-        onPauseOrDispose {}
-    }
     InsightsContent(state, onStep = viewModel::step, onTimeFrame = viewModel::setTimeFrame, onEdit = onEdit, onAccount = viewModel::setAccount, onSide = viewModel::setSide, onCustomDays = viewModel::setCustomDays)
 }
 

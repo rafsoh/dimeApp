@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.settings
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.activity.compose.LocalActivity
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -50,12 +52,28 @@ import com.rafaelsoh.dime.ui.transaction.ClockDialog
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** Asks to send notifications, then says whether Dime may. Before Android 13 there's nothing to ask. */
+/**
+ * Asks to send notifications, then says whether Dime may, and if not, whether that's `blocked`: Android didn't ask, and
+ * only its settings can allow them. Before Android 13 there's nothing to ask.
+ */
 @Composable
-internal fun rememberNotificationRequest(onAnswer: (Boolean) -> Unit): () -> Unit {
+internal fun rememberNotificationRequest(onAnswer: (allowed: Boolean, blocked: Boolean) -> Unit): () -> Unit {
     val context = LocalContext.current
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onAnswer(canNotify(context)) }
-    return { if (canNotify(context) || Build.VERSION.SDK_INT < 33) onAnswer(canNotify(context)) else permission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    val activity = LocalActivity.current
+    // Android says this only between a first refusal and a second, so it's true before or after any time it asked.
+    fun refusedOnce() = Build.VERSION.SDK_INT >= 33 && activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+    var before by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val allowed = canNotify(context)
+        onAnswer(allowed, !allowed && (granted || !before && !refusedOnce()))
+    }
+    return {
+        val allowed = canNotify(context)
+        if (allowed || Build.VERSION.SDK_INT < 33) onAnswer(allowed, !allowed) else {
+            before = refusedOnce()
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 }
 
 /** iOS `SettingsNotificationsView`. */
@@ -63,11 +81,17 @@ internal fun rememberNotificationRequest(onAnswer: (Boolean) -> Unit): () -> Uni
 internal fun NotificationsPage(state: SettingsState, actions: SettingsActions, back: () -> Unit) {
     val context = LocalContext.current
     val values = state.values
-    val shown = values[Keys.showNotifications]
-    val request = rememberNotificationRequest { allowed ->
-        if (allowed) actions.set(Keys.showNotifications, true)
-        // Turned down before, so Android won't ask again: only its settings can allow them.
-        else runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+    // Off here too when they're off in Android's settings, looked at again on the way back from there.
+    var allowed by remember { mutableStateOf(canNotify(context)) }
+    LifecycleResumeEffect(Unit) {
+        allowed = canNotify(context)
+        onPauseOrDispose {}
+    }
+    val shown = values[Keys.showNotifications] && allowed
+    val request = rememberNotificationRequest { granted, blocked ->
+        allowed = granted
+        if (granted) actions.set(Keys.showNotifications, true)
+        else if (blocked) runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
     }
     SettingsPage(t("Notifications"), back) {
         Section { ToggleRow(t("Enable Notifications"), shown, { on -> if (on) request() else actions.set(Keys.showNotifications, false) }) }

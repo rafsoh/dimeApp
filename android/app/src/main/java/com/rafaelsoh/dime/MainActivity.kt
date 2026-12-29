@@ -7,8 +7,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +78,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             // Nothing shows until the settings are read, so neither the wrong theme nor a locked log flashes up first.
+            // The bars' sizes are asked for right away: they come a frame later, and would nudge the first page down.
+            WindowInsets.systemBars.asPaddingValues()
             val values by settings.all.collectAsStateWithLifecycle(initialValue = null)
             val shown = values ?: return@setContent
             val lockEnabled = shown[Keys.appLockEnabled]
@@ -95,14 +107,20 @@ class MainActivity : ComponentActivity() {
             DimeTheme(colourScheme = ColourScheme.fromRaw(shown[Keys.colourScheme])) {
                 Box(Modifier.fillMaxSize().background(Dime.colors.primaryBackground))
                 CompositionLocalProvider(LocalAppLock provides control) {
-                    if (opened) when (welcome) {
-                        // Then straight to the first log, as on iOS, unless a widget was waiting to open something.
-                        true -> WelcomeScreen(onFinish = { welcome = false; if (route == null) route = Uri.parse("dimeapp://newExpense") })
-                        false -> HomeScreen(
-                            route, onRouted = { route = null },
-                            savingsIntro = savingsIntro, onIntroClosed = { savingsIntro = false },
-                        )
-                        null -> Unit
+                    // Onboarding fades into the home screen, as on iOS. Any other start just shows it.
+                    if (opened) AnimatedContent(
+                        welcome,
+                        transitionSpec = { if (initialState == true) fadeIn(tween(300)) togetherWith fadeOut(tween(300)) using null else EnterTransition.None togetherWith ExitTransition.None using null },
+                        label = "start",
+                    ) {
+                        when (it) {
+                            true -> WelcomeScreen(onFinish = { welcome = false })
+                            false -> HomeScreen(
+                                route, onRouted = { route = null },
+                                savingsIntro = savingsIntro, onIntroClosed = { savingsIntro = false },
+                            )
+                            null -> Unit
+                        }
                     }
                     ProblemSheet()
                 }

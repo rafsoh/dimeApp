@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.log
 
+import com.rafaelsoh.dime.ui.ticks
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -301,11 +302,11 @@ class LogViewModel(
     val state: StateFlow<LogState> = combine(
         combine(dao.transactions(), dao.categories(), dao.accounts(), ::Rows),
         settings.logOptions(),
-        minutes(),
+        rates.ticks(),
         query,
         filter,
-    ) { rows, options, now, query, filter ->
-        logState(rows.transactions, rows.categories, rows.accounts, options, rates, now, zone, query, filter)
+    ) { rows, options, _, query, filter ->
+        logState(rows.transactions, rows.categories, rows.accounts, options, rates, now(), zone, query, filter)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState())
@@ -323,17 +324,6 @@ class LogViewModel(
     fun stopRepeating(transaction: Transaction) = viewModelScope.saving { dao.stopRepeating(transaction) }
 
     fun save(account: Account) = viewModelScope.saving { dao.save(account) }
-
-    /**
-     * The time, each minute: future transactions join the log when their time comes, "today" moves on at
-     * midnight, and newly fetched exchange rates are picked up.
-     */
-    private fun minutes(): Flow<Instant> = flow {
-        while (true) {
-            emit(now())
-            delay(60_000)
-        }
-    }
 }
 
 private fun SettingsStore.logOptions(): Flow<LogOptions> {

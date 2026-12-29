@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import com.rafaelsoh.dime.R
@@ -170,7 +171,9 @@ fun SheetHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifie
             title,
             style = appFont(20, FontWeight.SemiBold),
             color = Dime.colors.primaryText,
-            modifier = Modifier.semantics { heading() },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() },
         )
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelsoh.dime.R
@@ -140,7 +141,7 @@ private fun TemplateLabel(template: QuickAdd, emoji: String?, cents: Boolean, mo
         if (!emoji.isNullOrEmpty()) Text(emoji, style = appFont(20, FontWeight.Medium))
         Column {
             Text(template.note.ifBlank { t(if (template.income) "Income" else "Expense") },
-                style = appFont(17, FontWeight.SemiBold), color = Dime.colors.primaryText, maxLines = 1)
+                style = appFont(17, FontWeight.SemiBold), color = Dime.colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(Money.format(template.amount, template.currency, cents),
                 style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText, maxLines = 1)
         }
