@@ -96,7 +96,7 @@ struct BackupRows: View {
         guard let problem = status.incomingProblem else {
             return Message(title: title, text: String(localized: "You can restore once iCloud finishes syncing, so nothing gets added twice."))
         }
-        return Message(title: title, text: String(localized: "\(problem.message) Restoring waits until everything has synced, so nothing gets added twice. To restore without iCloud, turn off Sync with iCloud and reopen Dime."))
+        return Message(title: title, text: String(localized: "\(problem.message) Restoring waits until everything has synced, so nothing gets added twice."))
     }
 
     private static var nothingMissing: Message {
@@ -120,6 +120,9 @@ struct BackupRows: View {
         sentences.append(String(localized: "Items to add back: \(preview.total - preview.relinked)."))
         if preview.relinked > 0 {
             sentences.append(String(localized: "Items in \(MainAccount.name) that go back to the account they were in then: \(preview.relinked)."))
+        }
+        if manager.restoreMayDuplicate {
+            sentences.append(String(localized: "This Mac hadn’t finished syncing when iCloud was turned off, so if you turn it on again, these entries may appear twice."))
         }
         sentences.append(String(localized: "This happens on every device that syncs with iCloud, and can’t be undone."))
         return sentences.joined(separator: " ")
