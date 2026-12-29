@@ -128,8 +128,6 @@ final class MacOnboarding: ObservableObject {
                 // iCloud has nothing for them (or can't be reached): they're new.
                 step = .accounts
             }
-        default:
-            break
         }
     }
 
