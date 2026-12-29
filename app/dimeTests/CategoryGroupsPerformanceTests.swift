@@ -109,7 +109,9 @@ final class CategoryGroupsPerformanceTests: XCTestCase {
             XCTAssertGreaterThan(try rolledOver(budget, .members(members)), 0)
         }
         let plan = try time("Plan with 5 group budgets, all rolling over 10 years") {
-            for entry in data.visibleGroupBudgets(in: context) {
+            let budgets = data.visibleGroupBudgets(in: context)
+            XCTAssertEqual(budgets.count, 5)
+            for entry in budgets {
                 _ = try context.fetch(data.fetchRequestForGroupBudgetTransactions(budget: entry.budget, members: entry.members)).total(using: converter)
                 _ = try rolledOver(entry.budget, .members(entry.members))
             }
@@ -120,7 +122,8 @@ final class CategoryGroupsPerformanceTests: XCTestCase {
         year.predicate = NSPredicate(format: "date >= %@", try XCTUnwrap(calendar.date(byAdding: .year, value: -1, to: .now)) as CVarArg)
         try time("Insights, a year without groups") { _ = InsightsCategoryTotal.make(from: try context.fetch(year), using: converter) }
         let insights = try time("Insights, a year with groups") {
-            _ = InsightsCategoryTotal.make(from: try context.fetch(year), groupedIn: context, income: false, using: converter)
+            let rows = InsightsCategoryTotal.make(from: try context.fetch(year), groupedIn: context, income: false, using: converter)
+            XCTAssertEqual(rows.filter { $0.slice.group != nil }.count, 5)
         }
 
         XCTAssertLessThan(resolve, 100)

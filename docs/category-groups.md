@@ -39,7 +39,7 @@ Three new entities. No existing entity gains or loses an attribute or relationsh
 | `name` | String | |
 | `colour` | String | A hex colour such as `#F0973C`, as `Category.colour`. Nil shows the first category's colour. |
 | `income` | Boolean | |
-| `dateCreated` | Date | Breaks ties when a category is claimed by two groups. |
+| `dateCreated` | Date | |
 | `memberships` | to-many `GroupMembership`, cascade | |
 | `budget` | to-one `GroupBudget`, cascade | |
 
@@ -130,10 +130,12 @@ setup re-ran and added balances on top of synced ones). Group writes happen only
 | Situation | What happens |
 | --- | --- |
 | 3.2 or earlier on another device | Sees no groups. Categories sort by `Category.order`, which this version keeps in the flattened list order (group position, then its members), so the old list still reads sensibly. |
-| 3.2 renames, recolours or reorders a category | Membership is untouched (it lives on the group). |
+| 3.2 renames, recolours or reorders a category | Membership is untouched (it has its own records). |
 | 3.2 deletes a grouped category | Its id goes stale and is ignored. If it was the last one, the group is hidden. |
 | 3.2 creates a category | It is ungrouped. |
-| Two devices move the same category to different groups | Both records keep the id; the resolver gives it to one group, the same one on every device. |
+| Two devices move the same category to different groups | Both memberships stay; the latest move has it, the same on every device. |
+| Two devices change different categories of one group | Both changes count. |
+| Two devices each take out one of a group's last two categories | The group is left with none, so it and its budget are hidden. Its categories and transactions stay. Accepted: cleaning it up would mean writing during an import. |
 | Two devices make a group with the same name | Both groups exist. Nothing merges automatically. |
 | A group syncs before its categories | Hidden until they arrive. |
 | Backup from this version restored on 3.2 | Refused if it has groups (format 5), as today for newer formats. A backup with no groups stays format 4 and restores anywhere. |
@@ -160,7 +162,7 @@ policy, history tracking and the iCloud-off store copy need nothing.
 
 ### CloudKit schema
 
-The new record types sync as `CD_CategoryGroup` and `CD_GroupBudget`. A Production schema deploy is permanent:
+The new record types sync as `CD_CategoryGroup`, `CD_GroupMembership` and `CD_GroupBudget`. A Production schema deploy is permanent:
 record types and fields can't be deleted, renamed or retyped afterwards. So, before any TestFlight build with
 `MainModel 10`:
 

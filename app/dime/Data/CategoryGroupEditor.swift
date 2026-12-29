@@ -77,7 +77,7 @@ struct CategoryGroupEditor {
         letGo(of: removedIDs, except: group, resolved: before)
 
         leave(removedIDs, group)
-        join(tickedIDs, group)
+        join(tickedIDs, group, moving: Set(tickedIDs).subtracting(liveIDs))
 
         renumber(income: group.income)
         return outcome
@@ -133,6 +133,13 @@ struct CategoryGroupEditor {
         // They stay where the group was, even if an older version had put them in other places.
         write(order: resolved.flattenedCategories)
         letGo(of: leaving, except: group, resolved: resolved)
+        delete(group)
+    }
+
+    /// Deletes a group with its memberships as fetched now: the relationship the cascade follows may not have
+    /// caught up with an import.
+    private func delete(_ group: CategoryGroup) {
+        memberships(of: group).forEach(context.delete)
         context.delete(group)
     }
 
@@ -145,7 +152,7 @@ struct CategoryGroupEditor {
             let ids = listed(in: other)
             guard !ids.isDisjoint(with: leaving) else { continue }
             if ids.isSubset(of: leaving), !resolved.isVisible(other) {
-                context.delete(other)
+                delete(other)
             } else {
                 leave(leaving, other)
             }
@@ -168,14 +175,16 @@ struct CategoryGroupEditor {
     func categoryWillBeDeleted(_ category: Category) -> Outcome {
         guard let id = category.id else { return Outcome() }
         var outcome = Outcome()
-        if let emptied = groupEmptied(byTaking: category) {
+        let emptied = groupEmptied(byTaking: category)
+        let listing = allGroups().filter { !$0.isDeleted && listed(in: $0).contains(id) }
+        // Its spending stops counting towards its group's budget, so what earlier periods left is settled first. For
+        // every group before any changes: taking it out of one can show it in another that lists it too.
+        listing.forEach { lockRollover(of: $0) }
+        if let emptied {
             outcome.removedGroupNames.append(emptied.wrappedName)
-            context.delete(emptied)
+            delete(emptied)
         }
-        for group in allGroups() where !group.isDeleted {
-            guard listed(in: group).contains(id) else { continue }
-            // Its spending stops counting towards the group's budget, so what earlier periods left is settled first.
-            lockRollover(of: group)
+        for group in listing where group != emptied {
             leave([id], group)
         }
         return outcome
@@ -229,10 +238,15 @@ struct CategoryGroupEditor {
         Set(memberships(of: group).compactMap(\.categoryID))
     }
 
-    /// Adds one record for each category that isn't listed yet, and leaves the others' records alone.
-    private func join(_ ids: [UUID], _ group: CategoryGroup) {
-        var known = listed(in: group)
+    /// Adds one record for each category that isn't listed yet, and leaves the others' records alone. One that's
+    /// listed but was in another group until now (`moving`) is dated now, so this counts as the latest move.
+    private func join(_ ids: [UUID], _ group: CategoryGroup, moving: Set<UUID> = []) {
+        let existing = memberships(of: group)
+        var known = Set(existing.compactMap(\.categoryID))
         let now = Date()
+        for membership in existing where membership.categoryID.map(moving.contains) ?? false {
+            membership.dateAdded = now
+        }
         for id in ids where known.insert(id).inserted {
             let membership = GroupMembership(context: context)
             membership.id = UUID()
@@ -255,13 +269,14 @@ struct CategoryGroupEditor {
         var outcome = Outcome()
         let movingIDs = Set(categories.compactMap(\.id))
         let moving = Set(categories.map(\.objectID))
-        for group in allGroups() where group != target && !group.isDeleted {
-            guard !listed(in: group).isDisjoint(with: movingIDs) else { continue }
-            lockRollover(of: group)
+        let listing = allGroups().filter { $0 != target && !$0.isDeleted && !listed(in: $0).isDisjoint(with: movingIDs) }
+        // All before any changes: taking a category out of one group can show it in another that lists it too.
+        listing.forEach { lockRollover(of: $0) }
+        for group in listing {
             let liveMembers = resolved.members(of: group)
             if resolved.isVisible(group), liveMembers.allSatisfy({ moving.contains($0.objectID) }) {
                 outcome.removedGroupNames.append(group.wrappedName)
-                context.delete(group)
+                delete(group)
             } else {
                 leave(movingIDs, group)
             }

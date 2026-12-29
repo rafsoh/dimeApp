@@ -304,9 +304,10 @@ enum CategoryGroups {
         }
     }
 
-    /// Every category id any group lists, live or not. Deletes the app makes by itself skip these.
+    /// Every category id put in any group, whether the group or category is here yet or not. Deletes the app makes
+    /// by itself skip these.
     static func listedCategoryIDs(in context: NSManagedObjectContext) -> Set<UUID> {
-        Set(memberships(in: context).filter { $0.group != nil }.compactMap(\.categoryID))
+        Set(memberships(in: context).compactMap(\.categoryID))
     }
 
     // MARK: - Predicates

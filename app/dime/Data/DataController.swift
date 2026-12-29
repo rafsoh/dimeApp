@@ -2107,6 +2107,7 @@ class DataController: ObservableObject {
             MainBudget.fetchRequest(),
             Category.fetchRequest(),
             Account.fetchRequest(),
+            GroupMembership.fetchRequest(),
             GroupBudget.fetchRequest(),
             CategoryGroup.fetchRequest()
         ]

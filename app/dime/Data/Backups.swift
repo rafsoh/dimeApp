@@ -291,7 +291,7 @@ struct BackupStore {
             mainAccountSymbol: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.symbolKey)
         )
         if !groups.isEmpty {
-            let memberIDs = Self.memberIDs(CategoryGroups.memberships(in: context).compactMap { (membership: GroupMembership) -> CategoryGroups.Claim<NSManagedObjectID>? in
+            let memberIDs = Self.memberIDs(try context.fetch(NSFetchRequest<GroupMembership>(entityName: "GroupMembership")).compactMap { (membership: GroupMembership) -> CategoryGroups.Claim<NSManagedObjectID>? in
                 guard let id = membership.categoryID, let group = membership.group else { return nil }
                 return CategoryGroups.Claim(group: group.objectID, categoryID: id, dateAdded: membership.dateAdded, id: membership.id)
             })
@@ -574,7 +574,7 @@ struct BackupStore {
             result.templates += 1
         }
 
-        try restoreGroups(file.groups ?? [], categoriesByRef: categoriesByRef, restoredScope: restoredScope, into: context, result: &result)
+        try restoreGroups(file.groups ?? [], madeAt: file.createdAt, categoriesByRef: categoriesByRef, restoredScope: restoredScope, into: context, result: &result)
 
         return result
     }
@@ -587,11 +587,11 @@ struct BackupStore {
 
     /// Adds back groups the store lacks. A group that's here is left as it is, and a category that a group here
     /// already lists stays in that group: the restored group only gets the rest, and isn't made if nothing's left.
-    private func restoreGroups(_ records: [GroupRecord], categoriesByRef: [String: Category], restoredScope: (String?) -> String?, into context: NSManagedObjectContext, result: inout RestoreResult) throws {
+    private func restoreGroups(_ records: [GroupRecord], madeAt date: Date, categoriesByRef: [String: Category], restoredScope: (String?) -> String?, into context: NSManagedObjectContext, result: inout RestoreResult) throws {
         guard !records.isEmpty else { return }
         let existing: [CategoryGroup] = try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))
         var groupIDs = Set(existing.compactMap(\.id))
-        var claimed = CategoryGroups.listedCategoryIDs(in: context)
+        var claimed = Set(try context.fetch(NSFetchRequest<GroupMembership>(entityName: "GroupMembership")).filter { $0.group != nil }.compactMap(\.categoryID))
         let categories: [Category] = try context.fetch(NSFetchRequest<Category>(entityName: "Category"))
         let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
         let existingGroupBudgetIDs = Set(try context.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget")).compactMap(\.id))
@@ -620,7 +620,8 @@ struct BackupStore {
                 let membership = GroupMembership(context: context)
                 membership.id = UUID()
                 membership.categoryID = id
-                membership.dateAdded = Date.now
+                // As old as the backup, so a later move made on another device still wins.
+                membership.dateAdded = date
                 membership.group = group
             }
             claimed.formUnion(members.compactMap(\.id))

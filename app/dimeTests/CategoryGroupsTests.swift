@@ -200,6 +200,28 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertFalse(r.isVisible(group))
     }
 
+    func testAClaimThatCantCountNeverTakesACategory() {
+        let coffee = category("Coffee", order: 0)
+        let group = CategoryGroup(context: context), wrongType = CategoryGroup(context: context)
+        group.id = UUID(); wrongType.id = UUID(); wrongType.income = true
+        list(coffee.id, in: group, added: start)
+        list(coffee.id, in: wrongType, added: start.addingTimeInterval(60))
+        XCTAssertEqual(CategoryGroups.resolve(in: context).group(of: coffee), group)
+    }
+
+    func testMovingACategoryBackCountsAsTheLatestMove() throws {
+        let c = standardCategories()
+        let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.shopping])
+        // The second lists it from an older move that lost.
+        list(c.coffee.id, in: second, added: start)
+        _ = try editor.move(c.coffee, to: second)
+        let record = CategoryGroups.memberships(in: context).first { $0.categoryID == c.coffee.id && $0.group == second }
+        XCTAssertGreaterThan(try XCTUnwrap(record?.dateAdded), start)
+        XCTAssertEqual(resolved().group(of: c.coffee), second)
+        XCTAssertEqual(resolved().members(of: first), [c.food])
+    }
+
     // MARK: - Never empty
 
     func testTheLastCategoryCantBeTakenOut() throws {
@@ -652,6 +674,41 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertEqual(budget.rolloverBalance, 50, accuracy: 0.001)
         XCTAssertEqual(budget.rolloverAnchor, thisMonth)
         XCTAssertEqual(resolved().members(of: group), [c.food])
+    }
+
+    /// A category two groups list only counts in one. Moving or deleting it must not settle the other's rollover as
+    /// if it had counted there, whichever group is read first.
+    func testRolloverIgnoresACategoryThatCountsInAnotherGroup() throws {
+        let c = standardCategories()
+        let calendar = Calendar.current
+        let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: start)).start
+        let lastMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: thisMonth))
+        let groups = [try editor.makeGroup(name: "One", colour: nil, categories: [c.food]).group,
+                      try editor.makeGroup(name: "Two", colour: nil, categories: [c.shopping]).group]
+        let budgets = groups.map { group -> GroupBudget in
+            let budget = editor.makeBudget(for: group, amount: 100, type: 3, startDate: thisMonth, accountScope: nil)
+            budget.rolloverEnabled = true
+            budget.rolloverAnchor = lastMonth
+            return budget
+        }
+        transaction(c.coffee, 50).date = lastMonth.addingTimeInterval(86_400)
+
+        for deletes in [false, true] {
+            for (winner, loser) in [(0, 1), (1, 0)] {
+                CategoryGroups.memberships(in: context).filter { $0.categoryID == c.coffee.id }.forEach(context.delete)
+                list(c.coffee.id, in: groups[winner], added: start.addingTimeInterval(60))
+                list(c.coffee.id, in: groups[loser], added: start)
+                budgets.forEach { $0.rolloverBalance = 0; $0.rolloverAnchor = lastMonth }
+                if deletes {
+                    _ = editor.categoryWillBeDeleted(c.coffee)
+                } else {
+                    let made = try editor.makeGroup(name: "Three", colour: nil, categories: [c.coffee]).group
+                    editor.ungroup(made)
+                }
+                XCTAssertEqual(budgets[winner].rolloverBalance, 50, accuracy: 0.001)
+                XCTAssertEqual(budgets[loser].rolloverBalance, 100, accuracy: 0.001)
+            }
+        }
     }
 
     func testACategoryTwoDevicesGroupedLeavesBothWhenTakenOut() throws {
