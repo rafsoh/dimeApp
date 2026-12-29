@@ -392,7 +392,8 @@ struct ScalesToFitWidth: ViewModifier {
             })
             .onPreferenceChange(NaturalWidthKey.self) { natural = $0 }
             .scaleEffect(scale)
-            .frame(maxWidth: .infinity)
+            // Both bounds, so the frame is as wide as it's offered rather than as wide as the unscaled content.
+            .frame(minWidth: 0, maxWidth: .infinity)
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: AvailableWidthKey.self, value: proxy.size.width)
             })
