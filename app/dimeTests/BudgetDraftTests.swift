@@ -141,6 +141,8 @@ final class BudgetDraftTests: XCTestCase {
     }
 
     func testEditingKeepsTheAccountsABudgetCounts() throws {
+        // With no other account, Main alone is every account, and is saved as that.
+        created.append(dataController.addAccount(named: "Draft Other"))
         let budget = try dataController.saveBudget(draft(.overall, amount: 500), editing: nil).get()
         budget.accountScope = AccountChoice.main.key
         let stored = budget.accountScope
