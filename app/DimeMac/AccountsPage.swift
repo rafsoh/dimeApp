@@ -260,7 +260,7 @@ struct AccountsContent {
 
         // Transfers count here: what matters to an account is what moved through it.
         let intervals = (0 ... 5).reversed().map { model.interval(.month, offset: -$0) }
-        let months = intervals.map { interval -> (in: [String: MoneyTotal], out: [String: MoneyTotal], change: Double) in
+        let months = intervals.map { interval -> (incoming: [String: MoneyTotal], outgoing: [String: MoneyTotal], change: Double) in
             let transactions = model.transactions(in: interval)
             return (DataController.balancesByAccount(transactions.filter(\.income), using: converter, currencies: summary.currencies),
                     DataController.balancesByAccount(transactions.filter { !$0.income }, using: converter, currencies: summary.currencies),
@@ -271,7 +271,7 @@ struct AccountsContent {
         func line(_ choice: AccountChoice, _ kind: AccountKind, note: String) -> AccountLine {
             let buckets = months.indices.map { index in
                 Bucket(id: index, label: intervals[index].start.formatted(.dateTime.month(.abbreviated)),
-                       value: abs(months[index].in[choice.key]?.value ?? 0), second: abs(months[index].out[choice.key]?.value ?? 0))
+                       value: abs(months[index].incoming[choice.key]?.value ?? 0), second: abs(months[index].outgoing[choice.key]?.value ?? 0))
             }
             return AccountLine(choice: choice, kind: kind, currency: choice.currency(mainCurrency: main), note: note,
                                moneyIn: buckets.last?.value ?? 0, moneyOut: buckets.last?.second ?? 0,

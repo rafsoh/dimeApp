@@ -332,21 +332,21 @@ private struct TextSizeSlider: View {
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).onChanged { value in
             let step = Int(((value.location.x - Self.knob / 2) / gap).rounded())
-            set(step)
+            choose(step)
         })
         .accessibilityElement()
         .accessibilityLabel("Text size")
         .accessibilityValue(Self.steps[index].formatted(.percent.precision(.fractionLength(0))))
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: set(index + 1)
-            case .decrement: set(index - 1)
+            case .increment: choose(index + 1)
+            case .decrement: choose(index - 1)
             @unknown default: break
             }
         }
     }
 
-    private func set(_ step: Int) {
+    private func choose(_ step: Int) {
         let value = Self.steps[min(max(step, 0), Self.steps.count - 1)]
         if value != scale { scale = value }
     }
