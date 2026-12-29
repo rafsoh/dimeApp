@@ -92,6 +92,16 @@ extension View {
         }
     }
 
+    /// Always the soft fade under a `bottomBar`. Left to `.automatic`, iOS can draw a dividing line above a bar that
+    /// holds more than a button, as on the iPhone Duo. Goes on the scroll view under the bar.
+    @ViewBuilder func softBottomEdge() -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(.soft, for: .bottom)
+        } else {
+            self
+        }
+    }
+
     /// `solid` puts the page's own white behind the header, for a side page whose short top inset leaves the soft
     /// edge too faint to keep scrolled rows from showing through the title. No line under it: one white surface.
     @ViewBuilder func tabHeader<Content: View>(solid: Bool = false, @ViewBuilder content: () -> Content) -> some View {

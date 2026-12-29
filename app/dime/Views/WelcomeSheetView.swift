@@ -683,6 +683,7 @@ struct OnboardingRemindersView: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .onboardingColumn()
         }
+        .softBottomEdge()
         .bottomBar {
             VStack(spacing: 4) {
                 OnboardingButton("Turn On Reminders", action: turnOn)
