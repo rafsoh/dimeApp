@@ -475,11 +475,11 @@ struct AccountScopeMenu: View {
         } label: {
             HStack(spacing: 5) {
                 Text(model.accountFilterName).dmText(.body, .medium).lineLimit(1)
-                DimeIcon("updown", size: 11).foregroundStyle(DM.secondary)
+                DimeIcon("chevron.down", size: 12).foregroundStyle(isHovered ? DM.ink : DM.secondary)
             }
             .padding(.horizontal, DMFloating.textInset)
             .frame(height: DM.controlHeight)
-            .background(ControlFill(onCard: false, isHovered: isHovered).colour, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .background(isHovered ? DM.fill : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

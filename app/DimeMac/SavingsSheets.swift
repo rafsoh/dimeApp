@@ -244,24 +244,13 @@ struct SavingsSheet: View {
 /// A goal's deadline: today or later, or the date it already has.
 private struct DeadlineField: View {
     @Binding var date: Date
-    @State private var showsPicker = false
+    /// Set once, so moving to a later day doesn't rule out the earlier one it had.
+    @State private var earliest: Date?
 
     var body: some View {
-        Button { showsPicker = true } label: {
-            FieldBox(isFocused: showsPicker) {
-                Text(date.formatted(.dateTime.day().month(.abbreviated).year())).foregroundStyle(DM.ink).lineLimit(1)
-                Spacer(minLength: 4)
-                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: $showsPicker, arrowEdge: .bottom) {
-            DatePicker("Deadline", selection: $date, in: min(date, Calendar.current.startOfDay(for: .now))..., displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .padding(12)
-        }
+        DateField(date: $date, earliest: earliest ?? min(date, Calendar.current.startOfDay(for: .now)), showsTime: false,
+                  title: date.formatted(.dateTime.day().month(.abbreviated).year()))
+            .onAppear { if earliest == nil { earliest = min(date, Calendar.current.startOfDay(for: .now)) } }
     }
 }
 

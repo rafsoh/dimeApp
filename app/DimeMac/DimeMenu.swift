@@ -71,7 +71,7 @@ struct MenuField<Value: Hashable>: View {
                 if let emoji = emojis[selection] { EmojiGlyph(emoji: emoji) }
                 Text(title).lineLimit(1).foregroundStyle(DM.ink)
                 Spacer(minLength: 4)
-                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
+                DimeIcon("chevron.down", size: 12).foregroundStyle(DM.secondary)
             }
             .contentShape(Rectangle())
         }

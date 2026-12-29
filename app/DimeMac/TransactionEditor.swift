@@ -53,6 +53,8 @@ struct TransactionEditor: View {
                     form.pickCurrency(code)
                     focus = .amount
                 }), suggested: form.suggestedCurrencies, showsCode: true)
+                // Its chevron, not its hover fill, lines up with the buttons below.
+                .padding(.trailing, -8)
             }
 
             amount.padding(.top, 20)
@@ -136,6 +138,8 @@ struct TransactionEditor: View {
                 .textFieldStyle(.plain)
                 .dmText(.display)
                 .fixedSize()
+                // Room for the caret beside the symbol.
+                .padding(.leading, leads ? 2 : 0)
                 .focused($focus, equals: .amount)
                 .amountField(of: form)
                 .accessibilityLabel("Amount")

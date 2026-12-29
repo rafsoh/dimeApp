@@ -10,6 +10,13 @@ import SwiftUI
 
 struct DateField: View {
     @Binding var date: Date
+    /// The first and last days that can be picked.
+    var earliest: Date?
+    var latest: Date?
+    /// Off for a day alone, such as a goal's deadline.
+    var showsTime = true
+    /// What the field says, if not the date and time.
+    var title: String?
     @State private var showsPicker = false
 
     var body: some View {
@@ -17,7 +24,7 @@ struct DateField: View {
             FieldBox(isFocused: showsPicker) {
                 Text(label).foregroundStyle(DM.ink).lineLimit(1)
                 Spacer(minLength: 4)
-                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
+                DimeIcon("chevron.down", size: 12).foregroundStyle(DM.secondary)
             }
             .contentShape(Rectangle())
         }
@@ -25,11 +32,12 @@ struct DateField: View {
         .accessibilityIdentifier("date")
         .accessibilityValue(label)
         .floatingPanel(isPresented: $showsPicker) {
-            CalendarPicker(date: date, onChange: { date = $0 }, onDone: { showsPicker = false })
+            CalendarPicker(date: date, earliest: earliest, latest: latest, showsTime: showsTime,
+                           onChange: { date = $0 }, onDone: { showsPicker = false })
         }
     }
 
-    private var label: String { Self.text(for: date) }
+    private var label: String { title ?? Self.text(for: date) }
 
     /// "Today, 7:40 PM", for the field and for a chip that opens the same calendar.
     static func text(for date: Date) -> String {
@@ -46,6 +54,9 @@ struct DateField: View {
 }
 
 struct CalendarPicker: View {
+    let earliest: Date?
+    let latest: Date?
+    let showsTime: Bool
     let onChange: (Date) -> Void
     let onDone: () -> Void
     @State private var date: Date
@@ -58,7 +69,11 @@ struct CalendarPicker: View {
 
     private static let cell: CGFloat = 32
 
-    init(date: Date, onChange: @escaping (Date) -> Void, onDone: @escaping () -> Void) {
+    init(date: Date, earliest: Date? = nil, latest: Date? = nil, showsTime: Bool = true,
+         onChange: @escaping (Date) -> Void, onDone: @escaping () -> Void) {
+        self.earliest = earliest
+        self.latest = latest
+        self.showsTime = showsTime
         self.onChange = onChange
         self.onDone = onDone
         _date = State(initialValue: date)
@@ -77,9 +92,11 @@ struct CalendarPicker: View {
         let calendar = calendar
         let days = MonthGrid.days(covering: month, calendar: calendar)
         VStack(spacing: 8) {
-            HStack(spacing: 4) {
-                shortcut("Today", daysAgo: 0)
-                shortcut("Yesterday", daysAgo: 1)
+            if showsTime {
+                HStack(spacing: 4) {
+                    shortcut("Today", daysAgo: 0)
+                    shortcut("Yesterday", daysAgo: 1)
+                }
             }
             HStack(spacing: 0) {
                 Text(month.formatted(.dateTime.month(.wide).year()))
@@ -87,7 +104,9 @@ struct CalendarPicker: View {
                     .padding(.leading, 8)
                 Spacer()
                 IconButton(symbol: "chevron.left", help: String(localized: "Previous Month")) { showMonth(-1) }
+                    .disabled(!canShowMonth(-1))
                 IconButton(symbol: "chevron.right", help: String(localized: "Next Month")) { showMonth(1) }
+                    .disabled(!canShowMonth(1))
             }
             VStack(spacing: 2) {
                 HStack(spacing: 0) {
@@ -113,21 +132,23 @@ struct CalendarPicker: View {
                 DispatchQueue.main.async { handle(press.key) }
                 return .handled
             }
-            Rectangle().fill(DMFloating.border).frame(height: 1)
-            HStack {
-                Text("Time").dmText(.body).foregroundStyle(DM.secondary).padding(.leading, 8)
-                Spacer()
-                TextField("Time", text: $timeText)
-                    .textFieldStyle(.plain)
-                    .dmText(.body).monospacedDigit()
-                    .multilineTextAlignment(.center)
-                    .focused($focus, equals: .time)
-                    .onSubmit { if commitTime() { onDone() } }
-                    .frame(width: 84, height: 28)
-                    .background(DMFloating.highlight, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
-                        .strokeBorder(focus == .time ? DM.ink.opacity(0.55) : .clear, lineWidth: 1))
-                    .accessibilityIdentifier("time")
+            if showsTime {
+                Rectangle().fill(DMFloating.border).frame(height: 1)
+                HStack {
+                    Text("Time").dmText(.body).foregroundStyle(DM.secondary).padding(.leading, 8)
+                    Spacer()
+                    TextField("Time", text: $timeText)
+                        .textFieldStyle(.plain)
+                        .dmText(.body).monospacedDigit()
+                        .multilineTextAlignment(.center)
+                        .focused($focus, equals: .time)
+                        .onSubmit { if commitTime() { onDone() } }
+                        .frame(width: 84, height: 28)
+                        .background(DMFloating.highlight, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
+                            .strokeBorder(focus == .time ? DM.ink.opacity(0.55) : .clear, lineWidth: 1))
+                        .accessibilityIdentifier("time")
+                }
             }
         }
         .padding(12)
@@ -144,13 +165,14 @@ struct CalendarPicker: View {
         let isSelected = calendar.isDate(day, inSameDayAs: date)
         let isToday = calendar.isDateInToday(day)
         let isInMonth = calendar.isDate(day, equalTo: month, toGranularity: .month)
+        let isAllowed = isInRange(day)
         return Button { pick(day) } label: {
             Text(day.formatted(.dateTime.day()))
                 .font(.system(size: 13, weight: isSelected || isToday ? .semibold : .regular))
                 .monospacedDigit()
-                .foregroundStyle(isSelected ? DM.inkReversed : (isInMonth ? DM.ink : DM.tertiary))
+                .foregroundStyle(isSelected ? DM.inkReversed : (isInMonth && isAllowed ? DM.ink : DM.tertiary))
                 .frame(width: 28, height: 28)
-                .background(isSelected ? DM.ink : (hovered == day ? DMFloating.highlight : .clear),
+                .background(isSelected ? DM.ink : (hovered == day && isAllowed ? DMFloating.highlight : .clear),
                             in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
                     .strokeBorder(isToday && !isSelected ? DM.tertiary : .clear, lineWidth: 1))
@@ -159,6 +181,7 @@ struct CalendarPicker: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
+        .disabled(!isAllowed)
         .onHover { hovered = $0 ? day : (hovered == day ? nil : hovered) }
         .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -179,9 +202,27 @@ struct CalendarPicker: View {
     }
 
     private func pick(_ day: Date) {
-        date = MonthGrid.date(on: day, at: date, calendar: calendar)
+        var picked = MonthGrid.date(on: day, at: date, calendar: calendar)
+        // The arrow keys stop at the first and last days that can be picked.
+        if let earliest, calendar.compare(picked, to: earliest, toGranularity: .day) == .orderedAscending { picked = earliest }
+        if let latest, picked > latest { picked = latest }
+        date = picked
         month = date
         onChange(date)
+    }
+
+    private func isInRange(_ day: Date) -> Bool {
+        if let earliest, calendar.compare(day, to: earliest, toGranularity: .day) == .orderedAscending { return false }
+        if let latest, calendar.compare(day, to: latest, toGranularity: .day) == .orderedDescending { return false }
+        return true
+    }
+
+    /// Whether the month before or after has a day that can be picked.
+    private func canShowMonth(_ step: Int) -> Bool {
+        guard let target = calendar.date(byAdding: .month, value: step, to: month) else { return false }
+        if step < 0, let earliest { return calendar.compare(target, to: earliest, toGranularity: .month) != .orderedAscending }
+        if step > 0, let latest { return calendar.compare(target, to: latest, toGranularity: .month) != .orderedDescending }
+        return true
     }
 
     private func showMonth(_ step: Int) {

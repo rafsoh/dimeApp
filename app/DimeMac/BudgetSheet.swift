@@ -311,27 +311,9 @@ struct BudgetSheet: View {
 /// A yearly budget's first day, within the last year, as a FieldBox that opens a calendar.
 private struct YearStartField: View {
     @Binding var date: Date
-    @State private var showsPicker = false
 
     var body: some View {
-        let now = Date.now
-        let yearAgo = Calendar.current.date(byAdding: .year, value: -1, to: now) ?? now
-        Button {
-            showsPicker = true
-        } label: {
-            FieldBox(isFocused: showsPicker) {
-                Text("From \(date.formatted(.dateTime.day().month(.wide).year()))").foregroundStyle(DM.ink).lineLimit(1)
-                Spacer(minLength: 4)
-                DimeIcon("updown", size: 12).foregroundStyle(DM.secondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: $showsPicker, arrowEdge: .bottom) {
-            DatePicker("Start", selection: $date, in: yearAgo ... now, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .padding(12)
-        }
+        DateField(date: $date, earliest: Calendar.current.date(byAdding: .year, value: -1, to: .now), latest: .now, showsTime: false,
+                  title: String(localized: "From \(date.formatted(.dateTime.day().month(.wide).year()))"))
     }
 }
