@@ -452,7 +452,7 @@ private struct WelcomeStep: View {
                     .frame(width: 96, height: 96)
                 Text("Dime").font(.system(size: 30, weight: .bold)).padding(.top, 14)
                 Text("The simple, private expense tracker").font(.system(size: 14)).foregroundStyle(DM.secondary).padding(.top, 4)
-                HStack(alignment: .top, spacing: 28) {
+                HStack(alignment: .top, spacing: 48) {
                     feature(icon: "list.bullet.rectangle.portrait", colour: "#EC7A58", title: "Log in seconds",
                             detail: "Press ⌘N, or add from the menu bar without opening Dime.")
                     feature(icon: "chart.bar.xaxis", colour: "#279AF4", title: "See where it goes",
@@ -460,7 +460,7 @@ private struct WelcomeStep: View {
                     feature(icon: "target", colour: "#1DB173", title: "Plan ahead",
                             detail: "Budgets, savings goals and debts, in any currency.")
                 }
-                .frame(maxWidth: 640)
+                .fixedSize()
                 .padding(.top, 40)
                 HStack(spacing: 6) {
                     Image(systemName: "lock").font(.system(size: 11))
@@ -490,7 +490,22 @@ private struct WelcomeStep: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 3)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Each column is as wide as its text, not a third of the row: equal frames with left-aligned text that
+        // stops short leave empty space on the right, which pulled the block off centre under the icon.
+        .frame(width: Self.columnWidth(title: title, detail: detail), alignment: .leading)
+    }
+
+    /// The widest line of the title, or of the detail once wrapped to at most 220 pt.
+    private static func columnWidth(title: String, detail: String) -> CGFloat {
+        let maximum: CGFloat = 220
+        let titleFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
+        let detailFont = NSFont.systemFont(ofSize: 12.5)
+        func width(_ text: String, _ font: NSFont) -> CGFloat {
+            NSAttributedString(string: text, attributes: [.font: font])
+                .boundingRect(with: NSSize(width: maximum, height: .greatestFiniteMagnitude),
+                              options: [.usesLineFragmentOrigin, .usesFontLeading]).width
+        }
+        return min(maximum, ceil(max(36, width(title, titleFont), width(detail, detailFont))) + 1)
     }
 }
 
