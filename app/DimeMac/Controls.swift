@@ -220,13 +220,20 @@ struct BoxedTextField: View {
 struct MenuField<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
+    /// A heading shown before an option, such as a group's name before its first category.
+    var headers: [Value: String] = [:]
     @State private var anchor: NSView?
 
     var body: some View {
         Button {
             guard let anchor else { return }
-            let entries = options.map { option in
-                MenuEntry(title: option.1, isOn: option.0 == selection) { selection = option.0 }
+            var entries: [MenuEntry] = []
+            for option in options {
+                if let header = headers[option.0] {
+                    entries.append(.separator)
+                    entries.append(.header(header))
+                }
+                entries.append(MenuEntry(title: option.1, isOn: option.0 == selection) { selection = option.0 })
             }
             popUpMenu(entries, below: anchor)
         } label: {
@@ -307,7 +314,7 @@ struct FilterMenu: View {
     @State private var anchor: NSView?
 
     var body: some View {
-        IconButton(symbol: "line.3.horizontal.decrease", help: "Filter", isOn: model.accountFilter != nil || model.categoryFilter != nil) {
+        IconButton(symbol: "line.3.horizontal.decrease", help: "Filter", isOn: model.accountFilter != nil || model.hasCategoryFilter) {
             guard let anchor else { return }
             var entries: [MenuEntry] = [.header("Account")]
             entries.append(MenuEntry(title: "All accounts", isOn: model.accountFilter == nil) { model.accountFilter = nil })
@@ -316,17 +323,26 @@ struct FilterMenu: View {
             }
             entries.append(.separator)
             entries.append(.header("Category"))
-            entries.append(MenuEntry(title: "All categories", isOn: model.categoryFilter == nil) { model.categoryFilter = nil })
-            let categories = data.getAllCategories(income: false) + data.getAllCategories(income: true)
-            for category in categories {
-                let name = category.wrappedName
-                entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(name)", isOn: model.categoryFilter == name) { model.categoryFilter = name })
+            entries.append(MenuEntry(title: "All categories", isOn: !model.hasCategoryFilter) { model.clearCategoryFilter() })
+            // Categories in no group, then each group: the whole group first, then its categories.
+            for income in [false, true] {
+                for section in model.categorySections(income: income) {
+                    if let group = section.group {
+                        entries.append(.separator)
+                        entries.append(.header(group.wrappedName))
+                        entries.append(MenuEntry(title: "All of \(group.wrappedName)", isOn: model.groupFilter == group.objectID) { model.groupFilter = group.objectID })
+                    }
+                    for category in section.categories {
+                        let name = category.wrappedName
+                        entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(name)", isOn: model.categoryFilter == name) { model.categoryFilter = name })
+                    }
+                }
             }
-            if model.accountFilter != nil || model.categoryFilter != nil {
+            if model.accountFilter != nil || model.hasCategoryFilter {
                 entries.append(.separator)
                 entries.append(MenuEntry(title: "Clear Filters") {
                     model.accountFilter = nil
-                    model.categoryFilter = nil
+                    model.clearCategoryFilter()
                 })
             }
             popUpMenu(entries, below: anchor)

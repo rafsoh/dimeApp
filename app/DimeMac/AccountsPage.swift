@@ -216,7 +216,7 @@ struct AccountsPage: View {
                     // The account filter, not a search for its name, which would also match transactions that
                     // merely mention it and miss transfers into it.
                     model.accountFilter = choice.key
-                    model.categoryFilter = nil
+                    model.clearCategoryFilter()
                     model.search = ""
                     model.span = .month
                     model.offset = 0

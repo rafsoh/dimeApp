@@ -18,9 +18,8 @@ struct LogPage: View {
     var body: some View {
         let _ = model.revision
         let interval = model.interval()
-        let all = model.filteredTransactions(in: interval).filter {
-            model.categoryFilter == nil || $0.wrappedCategoryName == model.categoryFilter
-        }
+        let group = model.filteredGroup
+        let all = model.filteredTransactions(in: interval).filter { model.passesCategoryFilter($0, group: group) }
         let count = all.oneLegPerTransfer().count
         let shown = filtered(all)
         let net = model.earned(all) - model.spent(all)
@@ -54,10 +53,10 @@ struct LogPage: View {
             }
 
             HStack(spacing: 0) {
-                if all.isEmpty && (model.accountFilter != nil || model.categoryFilter != nil) {
+                if all.isEmpty && (model.accountFilter != nil || model.hasCategoryFilter) {
                     EmptyState(symbol: "line.3.horizontal.decrease", title: "Nothing matches these filters",
                                message: "Nothing in \(model.periodName.lowercased()) matches the account or category you picked.") {
-                        Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(PrimaryButtonStyle())
+                        Button("Clear Filters") { model.accountFilter = nil; model.clearCategoryFilter() }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else if all.isEmpty && model.search.isEmpty {
                     EmptyState(symbol: "list.bullet.rectangle.portrait", title: "No transactions yet",
@@ -106,7 +105,7 @@ struct LogPage: View {
     private func subtitle(count: Int, net: Double, withNet: Bool) -> String {
         var parts = [model.periodName]
         if model.accountFilter != nil { parts.append(model.accountFilterName) }
-        if let category = model.categoryFilter { parts.append(category) }
+        if let category = model.categoryFilterName { parts.append(category) }
         guard count > 0 else { return (parts + ["No transactions"]).joined(separator: " · ") }
         parts.append("\(count) transaction\(count == 1 ? "" : "s")")
         if withNet {
@@ -467,6 +466,18 @@ struct TransactionMenu: View {
     private var undo: UndoManager? { inMenuBar ? NSApp.keyWindow?.undoManager : undoManager }
     private var single: Transaction? { transactions.count == 1 ? transactions.first : nil }
 
+
+    /// One line per category, with the system checkmark beside the category they all share already.
+    @ViewBuilder private func categoryToggles(_ categories: [Category]) -> some View {
+        ForEach(categories, id: \.objectID) { category in
+            Toggle(isOn: Binding(
+                get: { transactions.allSatisfy { $0.category?.objectID == category.objectID } },
+                set: { _ in model.setCategory(category, of: transactions, undoManager: undo) })) {
+                Text("\(category.wrappedEmoji)  \(category.wrappedName)")
+            }
+        }
+    }
+
     var body: some View {
         let categories = model.sharedCategories(for: transactions)
         Button { if let single { model.editor = EditorRequest(editing: single.objectID) } } label: {
@@ -480,12 +491,14 @@ struct TransactionMenu: View {
         .disabled(single == nil || single?.isTransfer == true)
         Divider()
         Menu {
-            ForEach(categories, id: \.objectID) { category in
-                // The system checkmark beside the category they all share already.
-                Toggle(isOn: Binding(
-                    get: { transactions.allSatisfy { $0.category?.objectID == category.objectID } },
-                    set: { _ in model.setCategory(category, of: transactions, undoManager: undo) })) {
-                    Text("\(category.wrappedEmoji)  \(category.wrappedName)")
+            // Categories in no group, then each group's under its name, as the iPhone's picker lists them.
+            ForEach(Array(model.categorySections(income: transactions.first?.income ?? false).enumerated()), id: \.offset) { _, section in
+                if !categories.isEmpty {
+                    if let group = section.group {
+                        Section(group.wrappedName) { categoryToggles(section.categories) }
+                    } else {
+                        categoryToggles(section.categories)
+                    }
                 }
             }
         } label: {
@@ -541,12 +554,11 @@ struct SelectionSummary: View {
             HStack(spacing: 8) {
                 Button("Category…") {
                     guard let anchor else { return }
-                    popUpMenu(categories.map { category in
-                        MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)",
-                                  isOn: transactions.allSatisfy { $0.category?.objectID == category.objectID }) {
-                            model.setCategory(category, of: transactions, undoManager: undoManager)
-                        }
-                    }, below: anchor)
+                    popUpMenu(model.categoryMenuEntries(income: transactions.first?.income ?? false, isOn: { category in
+                        transactions.allSatisfy { $0.category?.objectID == category.objectID }
+                    }, pick: { category in
+                        model.setCategory(category, of: transactions, undoManager: undoManager)
+                    }), below: anchor)
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 .background(MenuAnchor(view: $anchor))

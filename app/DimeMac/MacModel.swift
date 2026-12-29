@@ -86,6 +86,9 @@ struct CategoryTotal: Identifiable {
     let colour: String
     let name: String
     let total: Double
+    /// A group's categories, largest first. Empty for a category.
+    var members: [CategoryTotal] = []
+    var isGroup: Bool { !members.isEmpty }
 }
 
 @MainActor
@@ -96,7 +99,13 @@ final class MacModel: ObservableObject {
     /// The Log and Insights account filter: nil is all accounts, otherwise an AccountChoice key.
     @Published var accountFilter: String?
     /// The Log's category filter, by category name; nil is every category.
-    @Published var categoryFilter: String?
+    @Published var categoryFilter: String? {
+        didSet { if categoryFilter != nil { groupFilter = nil } }
+    }
+    /// The Log's filter to every category in a group. Only one of this and `categoryFilter` is set.
+    @Published var groupFilter: NSManagedObjectID? {
+        didSet { if groupFilter != nil { categoryFilter = nil } }
+    }
     @Published var span: Span = .week
     @Published var offset = 0
     @Published var search = ""
@@ -316,6 +325,86 @@ final class MacModel: ObservableObject {
         transactions.filter { counts($0) && $0.income }.reduce(0) { $0 + value($1) }
     }
 
+    // MARK: Groups
+
+    /// A type's categories as the iPhone's picker lists them: those in no group first, then each group's.
+    func categorySections(income: Bool) -> [(group: CategoryGroup?, categories: [Category])] {
+        let resolved = CategoryGroups.resolve(in: context, income: income)
+        var ungrouped: [Category] = []
+        var groups: [(group: CategoryGroup?, categories: [Category])] = []
+        for row in resolved.rows {
+            switch row {
+            case let .category(category): ungrouped.append(category)
+            case let .group(group, members): groups.append((group, members))
+            }
+        }
+        return (ungrouped.isEmpty ? [] : [(nil, ungrouped)]) + groups
+    }
+
+    /// Menu lines for the categories of a type: those in no group, then each group under its name.
+    func categoryMenuEntries(income: Bool, isOn: (Category) -> Bool, pick: @escaping (Category) -> Void) -> [MenuEntry] {
+        var entries: [MenuEntry] = []
+        for section in categorySections(income: income) {
+            if let group = section.group {
+                if !entries.isEmpty { entries.append(.separator) }
+                entries.append(.header(group.wrappedName))
+            }
+            for category in section.categories {
+                entries.append(MenuEntry(title: "\(category.wrappedEmoji)  \(category.wrappedName)", isOn: isOn(category)) { pick(category) })
+            }
+        }
+        return entries
+    }
+
+    /// The group the Log is filtered to, while it can still be seen.
+    var filteredGroup: (group: CategoryGroup, members: [Category])? {
+        guard let id = groupFilter, let group = try? context.existingObject(with: id) as? CategoryGroup, !group.isGone else { return nil }
+        let resolved = CategoryGroups.resolve(in: context, income: group.income)
+        guard resolved.isVisible(group) else { return nil }
+        return (group, resolved.members(of: group))
+    }
+
+    var hasCategoryFilter: Bool { categoryFilter != nil || groupFilter != nil }
+
+    /// The category or group filter's name, for the Log's subtitle.
+    var categoryFilterName: String? { categoryFilter ?? filteredGroup?.group.wrappedName }
+
+    func clearCategoryFilter() {
+        categoryFilter = nil
+        groupFilter = nil
+    }
+
+    /// Whether a transaction passes the Log's category or group filter.
+    func passesCategoryFilter(_ transaction: Transaction, group: (group: CategoryGroup, members: [Category])?) -> Bool {
+        if let group {
+            guard let category = transaction.category else { return false }
+            return group.members.contains(category)
+        }
+        if groupFilter != nil { return false }
+        return categoryFilter == nil || transaction.wrappedCategoryName == categoryFilter
+    }
+
+    /// Totals by category, with each group's categories added up under the group, largest first.
+    func groupedCategoryTotals(_ transactions: [Transaction], income: Bool = false) -> [CategoryTotal] {
+        let totals = categoryTotals(transactions, income: income)
+        let resolved = CategoryGroups.resolve(in: context, income: income)
+        guard resolved.hasGroups else { return totals }
+        var byID: [NSManagedObjectID: CategoryTotal] = [:]
+        for total in totals { if let id = total.id { byID[id] = total } }
+        var grouped: [CategoryTotal] = totals.filter { total in
+            guard let id = total.id, let category = try? context.existingObject(with: id) as? Category else { return true }
+            return resolved.group(of: category) == nil
+        }
+        for row in resolved.rows {
+            guard case let .group(group, members) = row else { continue }
+            let parts = members.compactMap { byID[$0.objectID] }.sorted { $0.total > $1.total }
+            guard !parts.isEmpty else { continue }
+            grouped.append(CategoryTotal(id: group.objectID, emoji: "", colour: group.wrappedColour(members: members),
+                                         name: group.wrappedName, total: parts.reduce(0) { $0 + $1.total }, members: parts))
+        }
+        return grouped.sorted { $0.total > $1.total }
+    }
+
     func categoryTotals(_ transactions: [Transaction], income: Bool = false) -> [CategoryTotal] {
         var totals: [NSManagedObjectID?: Double] = [:]
         var samples: [NSManagedObjectID?: Transaction] = [:]
@@ -347,6 +436,19 @@ final class MacModel: ObservableObject {
         let total = budget.amount + carry
         // The leftover already counts the carry.
         return BudgetFigures(total: total, spent: total - data.budgetLeftover(budget: budget).value)
+    }
+
+    /// A group budget this period, and what each of its categories spent, largest first.
+    func figures(for budget: GroupBudget, members: [Category]) -> (figures: BudgetFigures, split: [(category: Category, spent: Double)]) {
+        let carry = data.rolloverCarryIn(for: budget, scope: .members(members), at: budget.startDate ?? .now) ?? 0
+        let total = budget.amount + carry
+        let transactions = data.results(for: data.fetchRequestForGroupBudgetTransactions(budget: budget, members: members))
+        var spentBy: [NSManagedObjectID: Double] = [:]
+        for transaction in transactions {
+            if let category = transaction.category { spentBy[category.objectID, default: 0] += value(transaction) }
+        }
+        let split = members.compactMap { member in spentBy[member.objectID].map { (member, $0) } }.sorted { $0.1 > $1.1 }
+        return (BudgetFigures(total: total, spent: total - data.groupBudgetLeftover(budget, members: members).value), split)
     }
 
     func figures(for budget: MainBudget) -> BudgetFigures {

@@ -12,6 +12,8 @@ import SwiftUI
 struct InsightsPage: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
+    /// Groups unfolded in By category. On the Mac a group opens in place; on iPhone and iPad it's tapped into.
+    @State private var unfolded: Set<NSManagedObjectID> = []
 
     var body: some View {
         let _ = model.revision
@@ -164,7 +166,7 @@ struct InsightsPage: View {
     // MARK: Lists
 
     private func categoryPanel(_ transactions: [Transaction], spent: Double) -> some View {
-        let totals = model.categoryTotals(transactions)
+        let totals = model.groupedCategoryTotals(transactions)
         return Panel {
             PanelTitle(title: "By category", trailing: "\(totals.count) categor\(totals.count == 1 ? "y" : "ies")")
             if totals.isEmpty {
@@ -182,19 +184,56 @@ struct InsightsPage: View {
                 .frame(height: 8)
                 .padding(.bottom, 8)
                 ForEach(totals.prefix(6)) { total in
-                    HStack(spacing: 10) {
-                        EmojiTile(emoji: total.emoji, colour: total.colour)
-                        Text(total.name).lineLimit(1).layoutPriority(1)
-                        Spacer(minLength: 8)
-                        Text("\(Int((total.total / max(spent, 0.01) * 100).rounded()))%").font(.system(size: 12)).monospacedDigit()
-                            .foregroundStyle(DM.secondary).fixedSize()
-                        MoneyText(amount: total.total, currencyCode: model.mainCurrency).fixedSize()
+                    if total.isGroup, let id = total.id {
+                        let open = unfolded.contains(id)
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                if open { unfolded.remove(id) } else { unfolded.insert(id) }
+                            }
+                        } label: {
+                            categoryRow(total, spent: spent, chevron: open ? "chevron.down" : "chevron.right")
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(total.name), group")
+                        .accessibilityValue(open ? "Expanded" : "Collapsed")
+                        if open {
+                            ForEach(total.members) { member in
+                                categoryRow(member, spent: spent, chevron: nil)
+                                    .padding(.leading, 30)
+                                    .transition(.opacity)
+                            }
+                        }
+                    } else {
+                        categoryRow(total, spent: spent, chevron: nil)
                     }
-                    .font(.system(size: 13))
-                    .frame(height: 32)
                 }
             }
         }
+    }
+
+    /// A category's or group's line: its tile, name, share of spending and amount. A group shows a folder.
+    private func categoryRow(_ total: CategoryTotal, spent: Double, chevron: String?) -> some View {
+        HStack(spacing: 10) {
+            if total.isGroup {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color(dimeColour: total.colour).opacity(0.2))
+                    .frame(width: 20, height: 20)
+                    .overlay(Image(systemName: "folder.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color(dimeColour: total.colour)))
+            } else {
+                EmojiTile(emoji: total.emoji, colour: total.colour)
+            }
+            Text(total.name).lineLimit(1).layoutPriority(1)
+            if let chevron {
+                Image(systemName: chevron).font(.system(size: 10, weight: .semibold)).foregroundStyle(DM.secondary)
+            }
+            Spacer(minLength: 8)
+            Text("\(Int((total.total / max(spent, 0.01) * 100).rounded()))%").font(.system(size: 12)).monospacedDigit()
+                .foregroundStyle(DM.secondary).fixedSize()
+            MoneyText(amount: total.total, currencyCode: model.mainCurrency).fixedSize()
+        }
+        .font(.system(size: 13))
+        .frame(height: 32)
     }
 
     private func largestPanel(_ transactions: [Transaction]) -> some View {

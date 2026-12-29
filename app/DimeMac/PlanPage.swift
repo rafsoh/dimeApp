@@ -14,15 +14,18 @@ struct PlanPage: View {
     @EnvironmentObject private var data: DataController
     @State private var showsNewBudget = false
     @State private var showsNewGoal = false
+    /// Group budgets unfolded to show what each of their categories spent.
+    @State private var unfolded: Set<NSManagedObjectID> = []
 
     var body: some View {
         let _ = model.revision
         let budgets = data.getAllBudgets().filter { $0.category != nil }
+        let groupBudgets = data.visibleGroupBudgets()
         let goals = data.accounts(of: .goal)
         let debts = data.accounts(of: .debt)
 
         VStack(spacing: 0) {
-            PageHeader(title: "Plan", subtitle: subtitle(budgets: budgets.count, goals: goals.count, debts: debts.count)) {
+            PageHeader(title: "Plan", subtitle: subtitle(budgets: budgets.count + groupBudgets.count, goals: goals.count, debts: debts.count)) {
                 Segmented(options: [(0, "Budgets"), (1, "Goals & debts")], selection: $model.planTab)
                 if model.planTab == 0 {
                     Button {
@@ -50,7 +53,7 @@ struct PlanPage: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 if model.planTab == 0 {
-                    if budgets.isEmpty && mainBudget == nil && goals.isEmpty && debts.isEmpty {
+                    if budgets.isEmpty && groupBudgets.isEmpty && mainBudget == nil && goals.isEmpty && debts.isEmpty {
                         EmptyState(symbol: "clock", title: "No budgets yet",
                                    message: "Set a limit for a category, or for all your spending, and Dime shows how much is left each day.") {
                             Button("New Budget") { showsNewBudget = true }.buttonStyle(PrimaryButtonStyle())
@@ -58,7 +61,7 @@ struct PlanPage: View {
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
                             overview(budgets)
-                            budgetTable(budgets)
+                            budgetTable(budgets, groupBudgets: groupBudgets)
                             if !goals.isEmpty || !debts.isEmpty {
                                 goalsSection(goals: goals, debts: debts)
                             }
@@ -127,7 +130,7 @@ struct PlanPage: View {
         }
     }
 
-    private func budgetTable(_ budgets: [Budget]) -> some View {
+    private func budgetTable(_ budgets: [Budget], groupBudgets: [(budget: GroupBudget, group: CategoryGroup, members: [Category])]) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 Text("Budget").frame(width: 220, alignment: .leading)
@@ -173,6 +176,72 @@ struct PlanPage: View {
                 .font(.system(size: 13))
                 .padding(.horizontal, 8)
                 .frame(height: 36)
+            }
+
+            // A group's budget unfolds to what each of its categories spent. Only on the Mac: the iPhone taps in.
+            ForEach(groupBudgets, id: \.budget.objectID) { entry in
+                let result = model.figures(for: entry.budget, members: entry.members)
+                let figures = result.figures
+                let open = unfolded.contains(entry.budget.objectID)
+                let colour = entry.group.wrappedColour(members: entry.members)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        if open { unfolded.remove(entry.budget.objectID) } else { unfolded.insert(entry.budget.objectID) }
+                    }
+                } label: {
+                    HStack(spacing: 0) {
+                        HStack(spacing: 10) {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(Color(dimeColour: colour).opacity(0.2))
+                                .frame(width: 20, height: 20)
+                                .overlay(Image(systemName: "folder.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color(dimeColour: colour)))
+                            Text(entry.group.wrappedName).lineLimit(1)
+                            Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(DM.secondary)
+                        }
+                        .frame(width: 220, alignment: .leading)
+                        Text(resets(entry.budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
+                        ProgressBar(share: figures.total > 0 ? figures.spent / figures.total : 0, colour: figures.isOver ? DM.over : DM.ink)
+                            .frame(maxWidth: 240)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 4) {
+                            MoneyText(amount: figures.spent, currencyCode: model.mainCurrency)
+                            Text("of").foregroundStyle(DM.secondary)
+                            MoneyText(amount: figures.total, currencyCode: model.mainCurrency, allowsCents: false)
+                        }
+                        .fixedSize()
+                        .frame(width: 220, alignment: .trailing)
+                        Text(figures.isOver ? "\(MoneyText.string(-figures.left, currencyCode: model.mainCurrency)) over" : "\(MoneyText.string(figures.left, currencyCode: model.mainCurrency)) left")
+                            .monospacedDigit()
+                            .foregroundStyle(figures.isOver ? DM.over : DM.secondary)
+                            .frame(width: 120, alignment: .trailing)
+                    }
+                    .font(.system(size: 13))
+                    .padding(.horizontal, 8)
+                    .frame(height: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(entry.group.wrappedName), group budget")
+                .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+                if open {
+                    ForEach(result.split, id: \.category.objectID) { part in
+                        HStack(spacing: 10) {
+                            EmojiTile(emoji: part.category.wrappedEmoji, colour: part.category.wrappedColour)
+                            Text(part.category.wrappedName).lineLimit(1)
+                            Spacer(minLength: 8)
+                            MoneyText(amount: part.spent, currencyCode: model.mainCurrency).fixedSize()
+                        }
+                        .font(.system(size: 13))
+                        .padding(.leading, 38)
+                        .padding(.trailing, 8)
+                        .frame(height: 30)
+                    }
+                    if result.split.isEmpty {
+                        Text("Nothing spent yet.").font(.system(size: 12)).foregroundStyle(DM.secondary)
+                            .padding(.leading, 38).frame(height: 30)
+                    }
+                }
             }
         }
     }

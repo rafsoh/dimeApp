@@ -47,7 +47,9 @@ struct TransactionEditor: View {
         return model.currency(of: choice)
     }
 
-    private var categories: [Category] { data.getAllCategories(income: kind == .income) }
+    /// Categories in no group first, then each group's, as the iPhone's picker lists them.
+    private var sections: [(group: CategoryGroup?, categories: [Category])] { model.categorySections(income: kind == .income) }
+    private var categories: [Category] { sections.flatMap(\.categories) }
 
     private var canSave: Bool {
         guard amount != nil else { return false }
@@ -86,9 +88,13 @@ struct TransactionEditor: View {
                 } else {
                     row("Name") { BoxedTextField(placeholder: kind == .income ? "Salary" : "Lunch with Sam", text: $name, onSubmit: save) }
                     row("Category") {
+                        let sections = sections
                         MenuField(options: [(NSManagedObjectID?.none, "None")]
-                                      + categories.map { (Optional($0.objectID), "\($0.wrappedEmoji)  \($0.wrappedName)") },
-                                  selection: $categoryID)
+                                      + sections.flatMap(\.categories).map { (Optional($0.objectID), "\($0.wrappedEmoji)  \($0.wrappedName)") },
+                                  selection: $categoryID,
+                                  headers: Dictionary(sections.compactMap { section in
+                                      section.group.flatMap { group in section.categories.first.map { (Optional($0.objectID), group.wrappedName) } }
+                                  }, uniquingKeysWith: { first, _ in first }))
                     }
                     row("Account") { accountPicker($accountKey) }
                 }
