@@ -309,8 +309,14 @@ struct BudgetSheet: View {
             guard hasCarry || !startedThisPeriod else { return nil }
             let typeChanged = budget.type != draft.type
             let isGroup = budget is GroupBudget
-            let categoryChanged = isGroup ? draft.target != (budget as? GroupBudget)?.group.map { .group($0.objectID) }
-                : (budget as? Budget).map { draft.target != $0.category.map { .category($0.objectID) } } ?? false
+            let categoryChanged: Bool
+            if let budget = budget as? GroupBudget {
+                categoryChanged = draft.target != budget.group.map { BudgetDraft.Target.group($0.objectID) }
+            } else if let budget = budget as? Budget {
+                categoryChanged = draft.target != budget.category.map { BudgetDraft.Target.category($0.objectID) }
+            } else {
+                categoryChanged = false
+            }
             let message: String
             switch (hasCarry, typeChanged, categoryChanged) {
             case (true, true, _): message = String(localized: "Changing how often this budget repeats clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")

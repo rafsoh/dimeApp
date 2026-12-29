@@ -624,11 +624,13 @@ private struct BudgetTableRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
             .accessibilityHint(isOpen ? "Closes it" : "Shows its history and settings")
+            // The pace tooltip hangs over the categories below too.
+            .zIndex(1)
 
             if isOpen {
                 if !budget.parts.isEmpty {
                     VStack(spacing: 0) {
-                        ForEach(budget.parts) { part in BudgetPartLine(part: part, total: budget.total, columns: columns) }
+                        ForEach(budget.parts) { part in BudgetPartLine(part: part, total: budget.total, budgetType: (budget.object as? GroupBudget)?.type ?? 3, columns: columns) }
                     }
                     .transition(.opacity)
                 }
@@ -691,13 +693,14 @@ private struct BudgetPartLine: View {
     let part: PlanBudget.Part
     /// The group's budget: the bar is this category's share of it.
     let total: Double
+    let budgetType: Int16
     let columns: PlanColumns
     @EnvironmentObject private var model: MacModel
     @State private var isHovered = false
     @DMMetric private var height: CGFloat = 32
 
     var body: some View {
-        Button { model.showInLog(.category(part.id)) } label: {
+        Button { model.showInLog(.category(part.id), budgetType: budgetType) } label: {
             columns.row(name: nameCell, meter: Meter(share: total > 0 ? part.spent / total : 0, colour: Color(dimeColour: part.hex)),
                         amount: MoneyText(amount: part.spent, currencyCode: model.mainCurrency, style: .body),
                         limit: Color.clear.frame(height: 1), rest: Color.clear.frame(height: 1), perDay: Color.clear.frame(height: 1))

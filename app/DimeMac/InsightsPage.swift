@@ -195,7 +195,7 @@ struct InsightsPage: View {
                 VStack(spacing: 0) {
                     header(columns, content)
                     ForEach(rows) { row in
-                        CategoryTableRow(row: row, content: content, columns: columns, largest: largest,
+                        CategoryTableRow(row: row, content: content, columns: columns, largest: largest, sort: sort,
                                          isOpen: opened == row.id, isCurrent: tableFocused && cursor == row.id && opened != row.id) {
                             tableFocused = true
                             cursor = row.id
@@ -334,8 +334,8 @@ struct InsightsContent {
         figures = InsightsFigures(entries: entries, periods: periods, unit: model.span == .year ? .month : .day,
                                   columnStarts: model.span == .year ? model.yearColumnStarts(model.interval(now: now).start) : nil,
                                   firstEntry: first, now: now, calendar: model.calendar)
-        spending = InsightsFigures.grouped(figures.spending, by: groups)
-        earning = InsightsFigures.grouped(figures.earning, by: groups)
+        spending = InsightsFigures.grouped(figures.spending, by: groups, averages: figures.spendingAverages)
+        earning = InsightsFigures.grouped(figures.earning, by: groups, averages: figures.earningAverages)
     }
 
     func look(_ id: String) -> Look {
@@ -425,6 +425,18 @@ extension MacModel {
         categoryFilter = filter
         select(nil)
         page = .log
+    }
+
+    /// Opens the Log on what one category spent of a budget: the current period, in every account.
+    func showInLog(_ filter: CategoryFilter, budgetType: Int16) {
+        switch budgetType {
+        case 1, 2: span = .week
+        case 4: span = .year
+        default: span = .month
+        }
+        offset = 0
+        accountFilter = nil
+        showInLog(filter)
     }
 
     /// Opens the Log with this transaction selected, clearing filters that would hide it.
@@ -586,6 +598,8 @@ private struct CategoryTableRow: View {
     let content: InsightsContent
     let columns: InsightsColumns
     let largest: Double
+    /// The table's, for a group's categories too.
+    let sort: CategorySort
     let isOpen: Bool
     /// Where the keyboard is.
     let isCurrent: Bool
@@ -645,7 +659,7 @@ private struct CategoryTableRow: View {
                             EntryLine(transaction: content.transactions[index], columns: columns)
                         }
                     } else {
-                        ForEach(row.members) { member in
+                        ForEach(sort.apply(to: row.members, name: { content.look($0).name })) { member in
                             MemberLine(row: member, look: content.look(member.id), columns: columns, largest: largest)
                         }
                     }

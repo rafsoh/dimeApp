@@ -593,6 +593,37 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertEqual(try context.count(for: NSFetchRequest<GroupBudget>(entityName: "GroupBudget")), 0)
     }
 
+    func testDeletingAGroupedCategoryKeepsWhatEarlierPeriodsLeft() throws {
+        let c = standardCategories()
+        let calendar = Calendar.current
+        let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: start)).start
+        let lastMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: thisMonth))
+        let (group, _) = try editor.makeGroup(name: "Eating", colour: nil, categories: [c.food, c.coffee])
+        transaction(c.coffee, 50).date = lastMonth.addingTimeInterval(86_400)
+        let budget = editor.makeBudget(for: group, amount: 100, type: 3, startDate: thisMonth, accountScope: nil)
+        budget.rolloverEnabled = true
+        budget.rolloverAnchor = lastMonth
+        try context.save()
+
+        _ = editor.categoryWillBeDeleted(c.coffee)
+        XCTAssertEqual(budget.rolloverBalance, 50, accuracy: 0.001)
+        XCTAssertEqual(budget.rolloverAnchor, thisMonth)
+        XCTAssertEqual(resolved().members(of: group), [c.food])
+    }
+
+    func testACategoryTwoDevicesGroupedLeavesBothWhenTakenOut() throws {
+        let c = standardCategories()
+        let (first, _) = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
+        let (second, _) = try editor.makeGroup(name: "Two", colour: nil, categories: [c.shopping])
+        second.dateCreated = first.dateCreated?.addingTimeInterval(60)
+        second.memberIDs = CategoryGroups.format([c.shopping, c.coffee].compactMap(\.id))
+        XCTAssertEqual(resolved().group(of: c.coffee), first)
+
+        try editor.remove(c.coffee, from: first)
+        XCTAssertNil(resolved().group(of: c.coffee))
+        XCTAssertEqual(resolved().members(of: second), [c.shopping])
+    }
+
     func testAnEmptyMemberListMatchesNothingNotEverything() throws {
         transaction(category("Food", order: 0), 10)
         let request = NSFetchRequest<Transaction>(entityName: "Transaction")

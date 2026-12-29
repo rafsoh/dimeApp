@@ -74,6 +74,7 @@ struct CategoryGroupEditor {
             lockRollover(of: group)
         }
         let outcome = takeFromOtherGroups(categories, joining: group, resolved: before)
+        letGo(of: removedIDs, except: group, resolved: before)
 
         var ids = CategoryGroups.parse(group.memberIDs).filter { !removedIDs.contains($0) }
         for id in tickedIDs where !ids.contains(id) {
@@ -132,7 +133,16 @@ struct CategoryGroupEditor {
         guard !group.isDeleted, group.managedObjectContext != nil else { return }
         let resolved = CategoryGroups.resolve(in: context, income: group.income)
         let leaving = Set(resolved.members(of: group).compactMap(\.id))
+        // They stay where the group was, even if an older version had put them in other places.
+        write(order: resolved.flattenedCategories)
+        letGo(of: leaving, except: group, resolved: resolved)
         context.delete(group)
+    }
+
+    /// Takes categories leaving `group` off every other list that names them: two devices can put one category in
+    /// two groups at once, and it would otherwise turn up in the other instead of in none. Their budgets don't
+    /// change, since the category never counted there.
+    private func letGo(of leaving: Set<UUID>, except group: CategoryGroup, resolved: CategoryGroups.Resolved) {
         guard !leaving.isEmpty else { return }
         for other in allGroups() where other != group && !other.isDeleted && other.income == group.income {
             let ids = CategoryGroups.parse(other.memberIDs)
@@ -168,7 +178,10 @@ struct CategoryGroupEditor {
         }
         for group in allGroups() where !group.isDeleted {
             let ids = CategoryGroups.parse(group.memberIDs)
-            if ids.contains(id) { setIDs(ids.filter { $0 != id }, of: group) }
+            guard ids.contains(id) else { continue }
+            // Its spending stops counting towards the group's budget, so what earlier periods left is settled first.
+            lockRollover(of: group)
+            setIDs(ids.filter { $0 != id }, of: group)
         }
         return outcome
     }

@@ -32,7 +32,9 @@ extension DataController {
         let budgets = (try? context.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget"))) ?? []
         guard !budgets.isEmpty else { return [] }
         let resolved = CategoryGroups.resolve(in: context, income: false)
-        return budgets.compactMap { budget in
+        // Oldest first, as category budgets are, so every device lists them alike.
+        let ordered = budgets.sorted { ($0.dateCreated ?? .distantPast, $0.id?.uuidString ?? "") < ($1.dateCreated ?? .distantPast, $1.id?.uuidString ?? "") }
+        return ordered.compactMap { budget in
             guard !budget.isGone, let group = budget.group, !group.isGone, resolved.isVisible(group) else { return nil }
             return (budget, group, resolved.members(of: group))
         }

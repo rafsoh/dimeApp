@@ -45,7 +45,8 @@ final class InsightsFiguresTests: XCTestCase {
     func testAGroupAddsUpItsCategoriesAndTheTotalStays() throws {
         let entries = [entry(11, 2, 30, "coffee"), entry(12, 2, 40), entry(12, 3, 10, "coffee"), entry(12, 4, 45, "shopping"), entry(12, 5, 5, "")]
         let result = figures(entries, last: 12, now: date(12, 31))
-        let rows = InsightsFigures.grouped(result.spending, by: [.init(id: "eating", categories: ["food", "coffee", "bakery"]), .init(id: "empty", categories: ["gym"])])
+        let rows = InsightsFigures.grouped(result.spending, by: [.init(id: "eating", categories: ["food", "coffee", "bakery"]), .init(id: "empty", categories: ["gym"])],
+                                           averages: result.spendingAverages)
 
         XCTAssertEqual(rows.map(\.id), ["eating", "shopping", ""], "Largest first, and a group with nothing has no row")
         XCTAssertEqual(rows.reduce(0) { $0 + $1.total }, result.spent)
@@ -61,9 +62,17 @@ final class InsightsFiguresTests: XCTestCase {
         XCTAssertFalse(group.includes("eating"))
     }
 
+    func testAGroupsAverageCountsCategoriesWithNoRowYet() throws {
+        // Coffee was last bought later in November than today is in December, so it has no row.
+        let result = figures([entry(10, 5, 60, "coffee"), entry(11, 20, 60, "coffee"), entry(12, 2, 40)], last: 12, count: 3, now: date(12, 3))
+        XCTAssertNil(result.spending.first { $0.id == "coffee" })
+        let rows = InsightsFigures.grouped(result.spending, by: [.init(id: "eating", categories: ["food", "coffee"])], averages: result.spendingAverages)
+        XCTAssertEqual(try XCTUnwrap(rows.first?.average), 60, accuracy: 0.0001)
+    }
+
     func testNoGroupsLeavesTheRowsAlone() {
         let result = figures([entry(12, 2, 40), entry(12, 3, 10, "coffee")], last: 12, now: date(12, 31))
-        XCTAssertEqual(InsightsFigures.grouped(result.spending, by: []).map(\.id), result.spending.map(\.id))
+        XCTAssertEqual(InsightsFigures.grouped(result.spending, by: [], averages: result.spendingAverages).map(\.id), result.spending.map(\.id))
     }
 
     func testColumnsAddUpToTheTotals() {

@@ -27,6 +27,12 @@ struct GroupDraft {
         original = (name, colour, self.members)
     }
 
+    /// The groups with a budget that saving would remove, because their last category is ticked here.
+    func emptied(joining group: CategoryGroup?, editor: CategoryGroupEditor) -> [CategoryGroup] {
+        let ticked = members.subtracting(original.members).compactMap { try? editor.context.existingObject(with: $0) as? Category }
+        return editor.groupsEmptied(byMoving: ticked, into: group).filter { $0.budget != nil }
+    }
+
     /// Saves what changed. False when it can't be, with `problem` saying why.
     mutating func save(to group: CategoryGroup, editor: CategoryGroupEditor, data: DataController) -> Bool {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -60,6 +66,20 @@ struct GroupDraft {
     }
 }
 
+/// What to ask before other groups go, with their budgets.
+struct GroupRemovalWarning {
+    let title: String
+    let message: String
+
+    init?(_ groups: [CategoryGroup]) {
+        guard let first = groups.first else { return nil }
+        title = groups.count == 1 ? String(localized: "Remove the ‘\(first.wrappedName)’ group and its budget?")
+            : String(localized: "Remove \(ListFormatter.localizedString(byJoining: groups.map(\.wrappedName))) and their budgets?")
+        message = groups.count == 1 ? String(localized: "It would have no categories left. Your categories and transactions stay as they are.")
+            : String(localized: "They would have no categories left. Your categories and transactions stay as they are.")
+    }
+}
+
 struct GroupSheet: View {
     let income: Bool
     /// Ticked to begin with.
@@ -69,6 +89,7 @@ struct GroupSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft = GroupDraft()
     @FocusState private var nameFocused: Bool
+    @State private var warning: GroupRemovalWarning?
 
     private var canSave: Bool {
         !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !draft.members.isEmpty
@@ -77,7 +98,7 @@ struct GroupSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("New Group").dmText(.body, .semibold)
-            GroupTile(colour: draft.colour, size: 64)
+            GroupTile(colour: income || draft.colour.isEmpty ? nil : draft.colour, size: 64)
             VStack(spacing: 10) {
                 FieldBox(isFocused: nameFocused) {
                     TextField("Name", text: $draft.name)
@@ -92,7 +113,7 @@ struct GroupSheet: View {
             HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Add", action: save)
+                Button("Add") { save() }
                     .buttonStyle(PrimaryButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canSave)
@@ -100,6 +121,12 @@ struct GroupSheet: View {
             }
         }
         .dmSheet(width: 400)
+        .confirmationDialog(warning?.title ?? "", isPresented: Binding(get: { warning != nil }, set: { if !$0 { warning = nil } }), presenting: warning) { _ in
+            Button("Move and Remove", role: .destructive) { save(removingGroups: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: { warning in
+            Text(warning.message)
+        }
         .onAppear {
             draft.members = Set(starting.map(\.objectID))
             draft.colour = starting.first?.wrappedColour
@@ -109,9 +136,13 @@ struct GroupSheet: View {
         }
     }
 
-    private func save() {
+    private func save(removingGroups: Bool = false) {
         guard canSave else { return }
         let context = data.container.viewContext
+        if !removingGroups, let warning = GroupRemovalWarning(draft.emptied(joining: nil, editor: CategoryGroupEditor(context: context))) {
+            self.warning = warning
+            return
+        }
         let categories = CategoryGroups.resolve(in: context, income: income).flattenedCategories.filter { draft.members.contains($0.objectID) }
         // Fails only if every ticked category was deleted meanwhile, and then nothing is ticked any more.
         guard (try? CategoryGroupEditor(context: context).makeGroup(name: draft.name, colour: income ? nil : draft.colour, categories: categories)) != nil else {
@@ -188,23 +219,56 @@ private struct GroupCategoriesList: View {
     /// The panel keeps the view it opened with, so what's ticked while it's open is tracked here too.
     @State private var picked: Set<NSManagedObjectID>?
     private var current: Set<NSManagedObjectID> { picked ?? members }
+    /// Where the pointer or the arrow keys are.
+    @State private var highlighted: NSManagedObjectID?
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(spacing: 0) {
-                ForEach(categories, id: \.objectID) { category in
-                    let isOn = current.contains(category.objectID)
-                    GroupCategoryRow(category: category, isOn: isOn, otherGroup: groupNames[category.objectID]) { toggle(category.objectID) }
-                        // An existing group keeps its last one. A new one can start again.
-                        .disabled(group != nil && isOn && current.count == 1)
-                        .help(group != nil && isOn && current.count == 1 ? String(localized: "A group needs at least one category") : "")
+        ScrollViewReader { scroller in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    ForEach(categories, id: \.objectID) { category in
+                        let id = category.objectID
+                        GroupCategoryRow(category: category, isOn: current.contains(id), otherGroup: groupNames[id], isHighlighted: highlighted == id) { toggle(id) }
+                            .onHover { inside in
+                                if inside { highlighted = id } else if highlighted == id { highlighted = nil }
+                            }
+                            .disabled(isLast(id))
+                            .help(isLast(id) ? String(localized: "A group needs at least one category") : "")
+                            .id(id)
+                    }
                 }
+                .padding(DMFloating.inset)
             }
-            .padding(DMFloating.inset)
+            .focusable()
+            .focusEffectDisabled()
+            .focused($isFocused)
+            .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                // Changed after the key handler: SwiftUI calls it during a view update.
+                DispatchQueue.main.async {
+                    guard !categories.isEmpty else { return }
+                    let index = categories.firstIndex { $0.objectID == highlighted }
+                    let next = index.map { min(max($0 + (press.key == .upArrow ? -1 : 1), 0), categories.count - 1) } ?? 0
+                    highlighted = categories[next].objectID
+                    scroller.scrollTo(categories[next].objectID)
+                }
+                return .handled
+            }
+            .onKeyPress(keys: [.space, .return]) { _ in
+                guard let highlighted else { return .ignored }
+                DispatchQueue.main.async { if !isLast(highlighted) { toggle(highlighted) } }
+                return .handled
+            }
+            .onAppear { DispatchQueue.main.async { isFocused = true } }
         }
         .frame(width: 280)
         .frame(maxHeight: DMFloating.maximumHeight)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// An existing group keeps its last one. A new one can start again.
+    private func isLast(_ id: NSManagedObjectID) -> Bool {
+        group != nil && current == [id]
     }
 
     private func toggle(_ id: NSManagedObjectID) {
@@ -220,8 +284,8 @@ private struct GroupCategoryRow: View {
     let isOn: Bool
     /// The group it would leave.
     let otherGroup: String?
+    let isHighlighted: Bool
     let action: () -> Void
-    @State private var isHovered = false
     @DMMetric private var height = DMFloating.rowHeight
 
     var body: some View {
@@ -239,11 +303,11 @@ private struct GroupCategoryRow: View {
             .foregroundStyle(DM.ink)
             .padding(.horizontal, 6)
             .frame(height: height)
-            .background(isHovered ? DMFloating.highlight : .clear, in: RoundedRectangle(cornerRadius: DMFloating.rowRadius, style: .continuous))
+            .background(isHighlighted ? DMFloating.highlight : .clear, in: RoundedRectangle(cornerRadius: DMFloating.rowRadius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .focusable(false)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("tick-\(category.wrappedName)")
     }

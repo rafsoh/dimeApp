@@ -111,23 +111,27 @@ struct CategoriesSettings: View {
             // A List, for its own drag to reorder.
             List {
                 ForEach(rows) { row in
-                    switch row {
-                    case let .category(category, group):
-                        if editing == category {
-                            openRow(category, in: categories)
-                                .padding(.leading, group == nil ? 0 : GroupIndent.width)
-                        } else {
-                            CategoryListRow(category: category, group: group) { if close() { open(category) } }
-                                .contextMenu { menu(category, in: group, rows: rows, groups: resolved.groups) }
-                        }
-                    case let .group(group, members):
-                        if editingGroup == group {
-                            openGroupRow(group)
-                        } else {
-                            GroupListRow(group: group, members: members) { if close() { open(group, members: members) } }
-                                .contextMenu { menu(group, members: members, rows: rows) }
+                    Group {
+                        switch row {
+                        case let .category(category, group):
+                            if editing == category {
+                                openRow(category, in: categories)
+                                    .padding(.leading, group == nil ? 0 : GroupIndent.width)
+                            } else {
+                                CategoryListRow(category: category, group: group) { if close() { open(category) } }
+                                    .contextMenu { menu(category, in: group, rows: rows, groups: resolved.groups) }
+                            }
+                        case let .group(group, members):
+                            if editingGroup == group {
+                                openGroupRow(group)
+                            } else {
+                                GroupListRow(group: group, members: members) { if close() { open(group) } }
+                                    .contextMenu { menu(group, rows: rows) }
+                            }
                         }
                     }
+                    // Not while one is open: a drag could change the categories it shows as ticked.
+                    .moveDisabled(editing != nil || editingGroup != nil)
                 }
                 .onMove { source, destination in
                     guard let source = source.first else { return }
@@ -240,15 +244,24 @@ struct CategoriesSettings: View {
         DispatchQueue.main.async { nameFocused = true }
     }
 
-    private func open(_ group: CategoryGroup, members: [Category]) {
+    private func open(_ group: CategoryGroup) {
+        // Read now: saving what was open before can have changed them, or removed the group.
+        let members = group.isGone ? [] : group.members(in: data.container.viewContext)
+        guard !members.isEmpty else { return }
         groupDraft = GroupDraft(group, members: members)
         withAnimation(DMMotion.open) { editingGroup = group }
         DispatchQueue.main.async { nameFocused = true }
     }
 
     /// Saves the open category or group and closes it. False when it can't be saved, and it stays open to say why.
-    private func close() -> Bool {
+    private func close(removingGroups: Bool = false) -> Bool {
         if let group = editingGroup {
+            if !group.isGone, !removingGroups, let warning = GroupRemovalWarning(groupDraft.emptied(joining: group, editor: editor)) {
+                question = Question(title: warning.title, message: warning.message, action: String(localized: "Move and Remove")) {
+                    _ = close(removingGroups: true)
+                }
+                return false
+            }
             if !group.isGone, !groupDraft.save(to: group, editor: editor, data: data) { return false }
             withAnimation(DMMotion.open) { editingGroup = nil }
             return true
@@ -299,7 +312,7 @@ struct CategoriesSettings: View {
     private func openGroupRow(_ group: CategoryGroup) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                GroupTile(colour: groupDraft.colour)
+                GroupTile(colour: group.income ? nil : groupDraft.colour)
                 TextField("Name", text: $groupDraft.name)
                     .textFieldStyle(.plain)
                     .dmText(.heading)
@@ -324,6 +337,7 @@ struct CategoriesSettings: View {
         .padding(.vertical, 8)
         .onExitCommand { withAnimation(DMMotion.open) { editingGroup = nil } }
         .onChange(of: groupDraft.name) { groupDraft.problem = nil }
+        .onChange(of: groupDraft.members) { groupDraft.problem = nil }
     }
 
     @ViewBuilder private func menu(_ category: Category, in group: CategoryGroup?, rows: [Row], groups: [CategoryGroup]) -> some View {
@@ -358,8 +372,8 @@ struct CategoriesSettings: View {
         Button("Delete…", role: .destructive) { deleting = category }
     }
 
-    @ViewBuilder private func menu(_ group: CategoryGroup, members: [Category], rows: [Row]) -> some View {
-        Button("Edit") { if close() { open(group, members: members) } }
+    @ViewBuilder private func menu(_ group: CategoryGroup, rows: [Row]) -> some View {
+        Button("Edit") { if close() { open(group) } }
         Divider()
         stepButtons(group.objectID, rows: rows)
         Divider()

@@ -76,7 +76,8 @@ struct InsightsFigures {
 
     /// The rows with each group's categories added up into one row, largest first. The totals stay the same: every
     /// category is in at most one group. A group with nothing in this period or the one before has no row.
-    static func grouped(_ rows: [CategoryRow], by groups: [Group]) -> [CategoryRow] {
+    /// `averages` is this side's: a category with no row yet this period still counts towards its group's average.
+    static func grouped(_ rows: [CategoryRow], by groups: [Group], averages: [String: Double]?) -> [CategoryRow] {
         guard !groups.isEmpty else { return rows }
         func sum(_ values: [Double?]) -> Double? {
             let known = values.compactMap { $0 }
@@ -90,7 +91,7 @@ struct InsightsFigures {
             rest.removeAll { group.categories.contains($0.id) }
             result.append(CategoryRow(
                 id: group.id, isIncome: first.isIncome, total: members.reduce(0) { $0 + $1.total }, share: members.reduce(0) { $0 + $1.share },
-                previous: sum(members.map(\.previous)), average: sum(members.map(\.average)),
+                previous: sum(members.map(\.previous)), average: averages.map { known in group.categories.reduce(0) { $0 + (known[$1] ?? 0) } },
                 entries: members.flatMap(\.entries).sorted { $0.amount > $1.amount },
                 columns: first.columns.indices.map { column in members.reduce(0) { $0 + $1.columns[column] } },
                 members: members
@@ -122,6 +123,9 @@ struct InsightsFigures {
     let elapsedColumns: Int
     let spending: [CategoryRow]
     let earning: [CategoryRow]
+    /// Every category's average over the periods before, with a row or not. Nil without a period to average.
+    let spendingAverages: [String: Double]?
+    let earningAverages: [String: Double]?
     /// Newest first, this period included, back to the first with anything in it.
     let history: [PeriodTotal]
 
@@ -203,6 +207,11 @@ struct InsightsFigures {
         }
 
         let averaged = used.flatMap { within($0) }
+        func averages(income: Bool) -> [String: Double]? {
+            used.isEmpty ? nil : averaged.reduce(into: [:]) { if $1.isIncome == income { $0[$1.category, default: 0] += $1.amount / Double(used.count) } }
+        }
+        spendingAverages = averages(income: false)
+        earningAverages = averages(income: true)
         func rows(income: Bool, of whole: Double) -> [CategoryRow] {
             func totals(_ entries: [InsightsEntry]) -> [String: Double] {
                 entries.reduce(into: [:]) { if $1.isIncome == income { $0[$1.category, default: 0] += $1.amount } }
