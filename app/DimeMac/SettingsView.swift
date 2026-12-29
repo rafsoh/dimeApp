@@ -70,7 +70,7 @@ struct SettingsView: View {
 
             Group {
                 switch tab {
-                case 0: GeneralSettings()
+                case 0: ScrollView { GeneralSettings() }
                 case Self.categoriesTab: CategoriesSettings()
                 case 2: AppearanceSettings()
                 case 3: ICloudSettings()
@@ -200,6 +200,7 @@ struct GeneralSettings: View {
                     .labelsHidden()
                 }
             }
+            AppLockRows()
         }
         .confirmationDialog(Text("Change your primary currency?"),
                             isPresented: Binding(get: { proposedCurrency != nil }, set: { if !$0 { proposedCurrency = nil } }),

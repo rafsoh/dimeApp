@@ -11,6 +11,7 @@
 		C4B1D2E3F4A5061728394A09 /* BudgetClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */; };
 		C4B1D2E3F4A5061728394B11 /* CategoryClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B10 /* CategoryClickUITests.swift */; };
 		C4B1D2E3F4A5061728394B15 /* SavingsClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B14 /* SavingsClickUITests.swift */; };
+		C4B1D2E3F4A5061728394D05 /* AppLockUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394D04 /* AppLockUITests.swift */; };
 		A1B2C3D4E5F60718293A4F01 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D63B20462D8728C300CAFB20 /* Localizable.strings */; };
 		A1B2C3D4E5F60718293A4F02 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = D63B20482D8728C300CAFB20 /* Localizable.stringsdict */; };
 		B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */; };
@@ -38,6 +39,8 @@
 		C4B1D2E3F4A5061728394A07 /* BudgetDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */; };
 		C4B1D2E3F4A5061728394B09 /* CategoryManagementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B08 /* CategoryManagementTests.swift */; };
 		C4B1D2E3F4A5061728394B17 /* BackupsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */; };
+		C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394D01 /* AppLock.swift */; };
+		C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2AF287C6AFB00F76ADF /* Authentication.swift */; };
 		C4B1D2E3F4A5061728394A07 /* BudgetDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */; };
 		C4B1D2E3F4A5061728394C02 /* BackupSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */; };
 		47E69EBDA458EA10E57086BF /* ReceiptScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */; };
@@ -480,6 +483,7 @@
 		C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetClickUITests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B10 /* CategoryClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryClickUITests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B14 /* SavingsClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsClickUITests.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728394D04 /* AppLockUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockUITests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5C03 /* DimeMacUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DimeMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPicker.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiData.swift; sourceTree = "<group>"; };
@@ -499,6 +503,7 @@
 		C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraftTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B08 /* CategoryManagementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryManagementTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupsSettings.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728394D01 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraftTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSafetyTests.swift; sourceTree = "<group>"; };
 		5DC547C962ACC6BC219AD3EE /* ReceiptScannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScannerTests.swift; sourceTree = "<group>"; };
@@ -1025,6 +1030,7 @@
 				C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */,
 				C4B1D2E3F4A5061728394B10 /* CategoryClickUITests.swift */,
 				C4B1D2E3F4A5061728394B14 /* SavingsClickUITests.swift */,
+				C4B1D2E3F4A5061728394D04 /* AppLockUITests.swift */,
 			);
 			path = DimeMacUITests;
 			sourceTree = "<group>";
@@ -1489,6 +1495,7 @@
 				C4B1D2E3F4A5061728394B04 /* CategorySheet.swift */,
 				C4B1D2E3F4A5061728394B12 /* SavingsSheets.swift */,
 				C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */,
+				C4B1D2E3F4A5061728394D01 /* AppLock.swift */,
 				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
 				B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */,
 				A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */,
@@ -2073,6 +2080,7 @@
 				C4B1D2E3F4A5061728394A09 /* BudgetClickUITests.swift in Sources */,
 				C4B1D2E3F4A5061728394B11 /* CategoryClickUITests.swift in Sources */,
 				C4B1D2E3F4A5061728394B15 /* SavingsClickUITests.swift in Sources */,
+				C4B1D2E3F4A5061728394D05 /* AppLockUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2383,6 +2391,8 @@
 				C4B1D2E3F4A5061728394B05 /* CategorySheet.swift in Sources */,
 				C4B1D2E3F4A5061728394B13 /* SavingsSheets.swift in Sources */,
 				C4B1D2E3F4A5061728394B17 /* BackupsSettings.swift in Sources */,
+				C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */,
+				C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */,
 				B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */,
 				B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */,
 				A1B2C3D4E5F60718293A4E02 /* MacSentry.swift in Sources */,

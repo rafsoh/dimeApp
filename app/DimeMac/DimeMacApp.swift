@@ -12,6 +12,7 @@ import SwiftUI
 /// for a Dock click.
 final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MacAppLock.shared.start()
         NSApp.activate(ignoringOtherApps: true)
         // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
         // behind other apps. Ordering the main window front regardless brings it into view either way.
@@ -33,6 +34,7 @@ struct DimeMacApp: App {
     @StateObject private var dataController: DataController
     @StateObject private var model: MacModel
     @StateObject private var onboarding: MacOnboarding
+    @ObservedObject private var appLock = MacAppLock.shared
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
     @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
 
@@ -96,17 +98,17 @@ struct DimeMacApp: App {
                 OpenSettingsButton()
             }
             CommandGroup(replacing: .newItem) {
-                NewItemCommands(isEnabled: !onboarding.isActive)
+                NewItemCommands(isEnabled: !onboarding.isActive && !appLock.isLocked)
                     .environmentObject(model)
             }
             CommandMenu("Transaction") {
-                TransactionMenu(transactions: onboarding.isActive ? [] : model.selectedTransactions, inMenuBar: true)
+                TransactionMenu(transactions: onboarding.isActive || appLock.isLocked ? [] : model.selectedTransactions, inMenuBar: true)
                     .environmentObject(model)
             }
             CommandGroup(after: .sidebar) {
                 ViewCommands()
                     .environmentObject(model)
-                    .disabled(onboarding.isActive)
+                    .disabled(onboarding.isActive || appLock.isLocked)
             }
         }
 

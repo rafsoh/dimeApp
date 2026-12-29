@@ -14,11 +14,12 @@ struct MenuBarLabel: View {
     static let icon = DimeIcon.nsImage("dm-bolt", size: 16)
 
     @EnvironmentObject private var model: MacModel
+    @ObservedObject private var appLock = MacAppLock.shared
     @AppStorage("macHidesMenuBarAmount") private var hidesAmount = false
 
     var body: some View {
         let _ = model.revision
-        if hidesAmount {
+        if hidesAmount || appLock.isLocked {
             Image(nsImage: MenuBarLabel.icon)
         } else {
             let today = model.transactions(in: Calendar.current.dateInterval(of: .day, for: .now) ?? DateInterval())
