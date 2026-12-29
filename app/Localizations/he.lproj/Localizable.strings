@@ -1257,3 +1257,6 @@
 "Ungroup" = "בטל קיבוץ";
 "Ungroup %@?" = "לבטל את הקיבוץ של %@?";
 "Whole Group" = "כל הקבוצה";
+"Skip Possible Duplicates" = "דילוג על כפילויות אפשריות";
+"Found in other accounts: %lld" = "נמצאו בחשבונות אחרים: %lld";
+"View Transactions" = "הצגת העסקאות";

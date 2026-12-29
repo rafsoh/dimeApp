@@ -1258,3 +1258,6 @@
 "Ungroup" = "فك التجميع";
 "Ungroup %@?" = "فك تجميع %@؟";
 "Whole Group" = "المجموعة كاملة";
+"Skip Possible Duplicates" = "تخطي التكرارات المحتملة";
+"Found in other accounts: %lld" = "موجودة في حسابات أخرى: %lld";
+"View Transactions" = "عرض العمليات";

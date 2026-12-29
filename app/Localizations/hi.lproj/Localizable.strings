@@ -1257,3 +1257,6 @@
 "Ungroup" = "समूह तोड़ें";
 "Ungroup %@?" = "%@ का समूह तोड़ें?";
 "Whole Group" = "पूरा समूह";
+"Skip Possible Duplicates" = "संभावित डुप्लिकेट छोड़ें";
+"Found in other accounts: %lld" = "अन्य खातों में मिले: %lld";
+"View Transactions" = "लेनदेन देखें";

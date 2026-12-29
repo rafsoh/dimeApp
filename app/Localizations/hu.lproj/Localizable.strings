@@ -1257,3 +1257,6 @@
 "Ungroup" = "Csoport felbontása";
 "Ungroup %@?" = "Felbontod a csoportot: %@?";
 "Whole Group" = "Teljes csoport";
+"Skip Possible Duplicates" = "Lehetséges ismétlődések kihagyása";
+"Found in other accounts: %lld" = "Más számlákon található: %lld";
+"View Transactions" = "Tranzakciók megtekintése";

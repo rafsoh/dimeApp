@@ -1258,3 +1258,6 @@
 "Ungroup" = "Κατάργηση ομάδας";
 "Ungroup %@?" = "Κατάργηση της ομάδας %@;";
 "Whole Group" = "Όλη η ομάδα";
+"Skip Possible Duplicates" = "Παράλειψη πιθανών διπλότυπων";
+"Found in other accounts: %lld" = "Βρέθηκαν σε άλλους λογαριασμούς: %lld";
+"View Transactions" = "Προβολή συναλλαγών";

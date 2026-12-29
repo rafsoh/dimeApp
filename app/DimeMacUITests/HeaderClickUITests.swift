@@ -64,7 +64,6 @@ class HeaderClickUITests: XCTestCase {
             happened = check()
         }
         XCTAssertTrue(happened, "Clicking \(name) did nothing", file: file, line: line)
-        print("CLICKED: \(name) — worked")
     }
 
     private var periodLabel: String {
@@ -76,7 +75,7 @@ class HeaderClickUITests: XCTestCase {
         let before = app.buttons["periodButton"].label
         click(app.buttons["previousPeriod"], "\(page): previous period") { app.buttons["periodButton"].label != before }
         click(app.buttons["nextPeriod"], "\(page): next period") { app.buttons["periodButton"].label == before }
-        click(app.buttons["periodButton"], "\(page): period panel") { app.popovers.firstMatch.exists }
+        click(app.buttons["periodButton"], "\(page): period panel") { app.descendants(matching: .any)["floatingPanel"].firstMatch.exists }
         dismissMenusAndPopovers()
     }
 
@@ -84,7 +83,7 @@ class HeaderClickUITests: XCTestCase {
         // Log
         go(to: 1)
         checkPeriodControls(page: "Log")
-        click(app.buttons["Filter"], "Log: filter") { app.menuItems["All accounts"].exists }
+        click(app.buttons["Filter"], "Log: filter") { app.buttons["menu-All accounts"].exists }
         dismissMenusAndPopovers()
         let details = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Details", "Hide Details"])).firstMatch
         let detailsBefore = details.label
@@ -101,23 +100,19 @@ class HeaderClickUITests: XCTestCase {
         // Insights
         go(to: 2)
         checkPeriodControls(page: "Insights")
-        click(app.buttons["accountScope"], "Insights: account") { app.menuItems["All accounts"].exists }
+        click(app.buttons["accountScope"], "Insights: account") { app.buttons["menu-All accounts"].exists }
         dismissMenusAndPopovers()
         click(app.buttons["Share as CSV"], "Insights: share") { app.menus.firstMatch.exists || app.popovers.firstMatch.exists }
         dismissMenusAndPopovers()
 
         // Plan
         go(to: 3)
-        click(app.buttons["newBudget"], "Plan: New Budget") { app.sheets.firstMatch.exists }
+        click(app.buttons["newPlan"], "Plan: New") { app.buttons["menu-Category Budget"].exists }
         dismissMenusAndPopovers()
-        click(app.buttons["Goals & debts"], "Plan: Goals & debts tab") { app.buttons["newGoalOrDebt"].exists }
-        click(app.buttons["Budgets"], "Plan: Budgets tab") { app.buttons["newBudget"].exists }
 
         // Accounts
         go(to: 4)
-        click(app.buttons["adjustBalance"], "Accounts: Adjust Balance") { app.sheets.firstMatch.exists }
-        dismissMenusAndPopovers()
-        click(app.buttons["newAccount"], "Accounts: New Account") { app.sheets.firstMatch.exists }
+        click(app.buttons["newAccount"], "Accounts: New") { app.buttons["menu-Account"].exists }
         dismissMenusAndPopovers()
     }
 
@@ -172,8 +167,8 @@ class HeaderClickUITests: XCTestCase {
         let month = frames()
         for span in ["Week", "Year", "Month"] {
             app.buttons["periodButton"].click()
-            XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 2))
-            app.popovers.firstMatch.buttons[span].click()
+            XCTAssertTrue(app.descendants(matching: .any)["floatingPanel"].firstMatch.waitForExistence(timeout: 2))
+            app.descendants(matching: .any)["floatingPanel"].firstMatch.buttons[span].click()
             dismissMenusAndPopovers()
             XCTAssertEqual(frames(), month, "The bar moved after switching to \(span)")
             for _ in 0..<3 {

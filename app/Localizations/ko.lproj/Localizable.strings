@@ -1256,3 +1256,6 @@
 "Ungroup" = "그룹 해제";
 "Ungroup %@?" = "'%@' 그룹을 해제하겠습니까?";
 "Whole Group" = "그룹 전체";
+"Skip Possible Duplicates" = "중복 가능 항목 건너뛰기";
+"Found in other accounts: %lld" = "다른 계좌에서 찾음: %lld";
+"View Transactions" = "거래 보기";

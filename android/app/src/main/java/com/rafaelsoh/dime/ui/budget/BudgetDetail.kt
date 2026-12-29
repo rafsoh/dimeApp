@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
@@ -141,7 +142,7 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
         },
     ) { close ->
         Column(Modifier.fillMaxSize()) {
-            DetailHeader(detail.card.title, detail.card.category != null, close, onEdit = { actions.edit(detail.card.budget) }, onDelete = onDelete)
+            DetailHeader(detail.card.title, close, onEdit = { actions.edit(detail.card.budget) }, onDelete = onDelete)
             Column(
                 verticalArrangement = Arrangement.spacedBy(32.dp),
                 modifier = Modifier
@@ -172,7 +173,7 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
 }
 
 @Composable
-private fun DetailHeader(title: String, isCategory: Boolean, onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun DetailHeader(title: String, onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(44.dp)) {
         Row(Modifier.fillMaxWidth()) {
@@ -192,8 +193,10 @@ private fun DetailHeader(title: String, isCategory: Boolean, onClose: () -> Unit
             title,
             style = appFont(20, FontWeight.SemiBold),
             color = Dime.colors.primaryText,
+            // Without the ellipsis, a name too long for the line wraps out of sight and leaves only its emoji.
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = if (isCategory) 108.dp else 56.dp).semantics { heading() },
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() },
         )
     }
 }

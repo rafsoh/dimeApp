@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.data.db.Transaction
 import com.rafaelsoh.dime.domain.AccountTotal
@@ -304,7 +305,7 @@ private fun TallyList(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val style = appFont(16, FontWeight.SemiBold)
-                Text(title.uppercase(), style = style, color = colors.subtitleText, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(title.uppercase(), style = style, color = colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(total.report.marking(sign + state.formatter.string(total.value)), style = style, color = colors.subtitleText, maxLines = 1)
             }
             // A 1.3-point rule at the top of the 10 points a SwiftUI shape takes up here.

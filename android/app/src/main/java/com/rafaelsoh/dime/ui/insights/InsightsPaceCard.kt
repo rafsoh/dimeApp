@@ -110,7 +110,7 @@ private fun Badge(pace: InsightsPace) {
 }
 
 @Composable
-private fun BadgeNote(text: String) = Text(text, style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText, maxLines = 1)
+private fun BadgeNote(text: String) = Text(text, style = appFont(15, FontWeight.Medium), color = Dime.colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 private fun month(date: TemporalAccessor): String = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()).format(date)
 

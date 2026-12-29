@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.domain.currency
 
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -55,6 +57,7 @@ class ExchangeRateStore(
     // Replaced whole, never changed, so lookups on any thread see a consistent cache.
     @Volatile private var state = load()
     private val refreshing = Mutex()
+    override val changes = MutableStateFlow(0)
 
     /** When the latest rates were last fetched. */
     val lastUpdated get() = state.lastUpdated
@@ -143,6 +146,7 @@ class ExchangeRateStore(
         if (request.latest) new = new.copy(latestSource = source, lastUpdated = now)
 
         state = new
+        changes.update { it + 1 }
         save(new)
         return added.size
     }

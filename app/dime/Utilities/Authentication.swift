@@ -114,9 +114,14 @@ final class AppLockViewModel: ObservableObject {
     }
 
     func appLockStateChange(appLockState: Bool) {
+        #if os(macOS)
+        // macOS puts these after "Dime is trying to".
+        let reason = appLockState ? String(localized: "turn on App Lock") : String(localized: "turn off App Lock")
+        #else
         let reason = appLockState
             ? String(localized: "Provide Touch ID/Face ID to enable App Lock")
             : String(localized: "Provide Touch ID/Face ID to disable App Lock")
+        #endif
         authenticate(reason: reason) { [weak self] in
             guard let self else { return }
             self.defaults.set(appLockState, forKey: Self.enabledKey)
@@ -133,7 +138,12 @@ final class AppLockViewModel: ObservableObject {
 
     func appLockValidation() {
         guard isAppLockEnabled, !isAppUnLocked else { return }
-        authenticate(reason: String(localized: "Unlock App")) { [weak self] in
+        #if os(macOS)
+        let reason = String(localized: "unlock your data")
+        #else
+        let reason = String(localized: "Unlock App")
+        #endif
+        authenticate(reason: reason) { [weak self] in
             self?.unlockAfterAuthentication()
         }
     }
@@ -143,15 +153,22 @@ final class AppLockViewModel: ObservableObject {
 
         let context = LAContext()
         var error: NSError?
+        #if os(macOS)
+        // Many Macs have no Touch ID: the Mac's password is enough.
+        let biometricsAvailable = context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+        #else
         let biometricsAvailable = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+        #endif
         enrollmentError = !biometricsAvailable
         guard biometricsAvailable else {
             if let error {
                 print(error.localizedDescription)
             }
+            #if os(iOS)
             if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
                 UIApplication.shared.open(settingsURL)
             }
+            #endif
             return
         }
 

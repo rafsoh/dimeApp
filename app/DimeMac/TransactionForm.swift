@@ -1,0 +1,257 @@
+//
+//  TransactionForm.swift
+//  DimeMac
+//
+//  Everything about entering or editing a transaction except how it looks: loading, the typed amount, its currency,
+//  what can be saved, and saving with Undo. New Transaction and a row edited in place both save through this, so they
+//  can't come to store different things.
+//
+//      @StateObject private var form = TransactionForm()
+//      .onAppear { form.load(request, model: model, data: data) }
+//      TextField("Name", text: $form.draft.name)
+//      if form.save(undoManager: undoManager) { close() }
+//
+
+import CoreData
+import SwiftUI
+
+@MainActor
+final class TransactionForm: ObservableObject {
+    enum Kind: Hashable { case expense, income, transfer }
+
+    /// What's been typed and picked so far. Bind fields to these.
+    struct Draft: Equatable {
+        var kind: Kind = .expense
+        var amountText = ""
+        /// Set only when a currency is picked here; see `currency` for the one in use.
+        var chosenCurrency: String?
+        var name = ""
+        var categoryID: NSManagedObjectID?
+        var accountKey = AccountChoice.main.key
+        var toAccountKey = AccountChoice.main.key
+        var date = Date()
+        var repeatType = 0
+        /// 2 for every other day, week or month.
+        var repeatEvery = 1
+    }
+
+    @Published var draft = Draft() {
+        didSet {
+            // Income and expenses have different categories.
+            guard draft.kind != oldValue.kind, let id = draft.categoryID else { return }
+            if !categories.contains(where: { $0.objectID == id }) { draft.categoryID = nil }
+        }
+    }
+
+    /// The draft as loaded, to tell what changed.
+    private(set) var original = Draft()
+    private(set) var editingID: NSManagedObjectID?
+    private weak var model: MacModel?
+    private weak var data: DataController?
+
+    var isLoaded: Bool { model != nil }
+
+    /// Starts from a request, for a new transaction or an existing one. Only the first call counts, so a view that
+    /// appears again keeps what was typed; `discard()` starts over.
+    func load(_ request: EditorRequest, model: MacModel, data: DataController) {
+        guard !isLoaded else { return }
+        self.model = model
+        self.data = data
+        editingID = request.editing
+        var start = Draft()
+        if editingID == nil {
+            start.kind = request.transfer ? .transfer : (request.income ? .income : .expense)
+            start.toAccountKey = model.everydayChoices.dropFirst().first?.key ?? AccountChoice.main.key
+        } else if let editing {
+            start.kind = editing.income ? .income : .expense
+            start.amountText = AmountInput.sanitized(AmountInput.text(for: editing.wrappedAmount))
+            start.name = editing.wrappedNote
+            start.categoryID = editing.category?.objectID
+            start.accountKey = editing.accountChoice.key
+            start.date = editing.wrappedDate
+            start.repeatType = Int(editing.recurringType)
+            start.repeatEvery = max(1, Int(editing.recurringCoefficient))
+        }
+        original = start
+        draft = start
+    }
+
+    /// Drops every change, for Esc on a row edited in place.
+    func discard() { draft = original }
+
+    /// After adding one, an empty form for the next, with the same kind and accounts.
+    func startAnother() {
+        var next = original
+        next.kind = draft.kind
+        next.accountKey = draft.accountKey
+        next.toAccountKey = draft.toAccountKey
+        next.date = .now
+        original = next
+        draft = next
+    }
+
+    var hasChanges: Bool { draft != original }
+
+    // MARK: What's shown
+
+    var editing: Transaction? { model?.transaction(with: editingID) }
+
+    private var mainCurrency: String { model?.mainCurrency ?? CurrencyConverter.currentMainCurrency() }
+
+    /// The amount's currency: the one picked here, otherwise what the transaction was logged in, otherwise what the
+    /// iPhone would start with for this account. A transfer is in the currency of where it comes from.
+    var currency: String {
+        if let chosen = draft.chosenCurrency { return chosen }
+        if let editing {
+            let stored = editing.currencyCode ?? ""
+            return (stored.isEmpty ? mainCurrency : stored).uppercased()
+        }
+        guard let model, let data else { return mainCurrency.uppercased() }
+        return data.currencyForNewEntry(in: model.choice(forKey: draft.accountKey))
+    }
+
+    func pickCurrency(_ code: String) {
+        if code != currency { draft.chosenCurrency = code }
+    }
+
+    /// Listed first in the currency list.
+    var suggestedCurrencies: [String] {
+        guard let model else { return [mainCurrency] }
+        return [model.currency(of: model.choice(forKey: draft.accountKey)), mainCurrency]
+    }
+
+    /// The amount as it would be saved, or nil when there isn't one. Untouched, it's exactly what's stored.
+    var amount: Double? {
+        guard let typed = AmountInput.parse(draft.amountText) else { return nil }
+        let value = TransactionEditRules.amount(typed: typed, stored: editing?.wrappedAmount, isUnchanged: !changesAmount, currencyCode: currency)
+        return value > 0 ? value : nil
+    }
+
+    private var changesAmount: Bool {
+        draft.amountText != original.amountText
+            || !CurrencyPreferences.isSameCurrency(editing?.currencyCode, as: currency, mainCurrency: mainCurrency)
+    }
+
+    /// "≈ $21.60", or nil when the amount is already in the account's currency.
+    var conversionPreview: String? {
+        guard let model else { return nil }
+        let landing = model.choice(forKey: draft.kind == .transfer ? draft.toAccountKey : draft.accountKey)
+        return model.conversionPreview(amount, currencyCode: currency, landingIn: landing, on: draft.date)
+    }
+
+    var categories: [Category] { data?.getAllCategories(income: draft.kind == .income) ?? [] }
+
+    /// The accounts to pick from. A goal or debt payment keeps its own in the list, so saving never moves it.
+    var accounts: [AccountChoice] {
+        var choices = model?.everydayChoices ?? []
+        if let editing, !choices.contains(where: { $0.key == editing.accountChoice.key }) { choices.append(editing.accountChoice) }
+        return choices
+    }
+
+    var canSave: Bool {
+        guard amount != nil else { return false }
+        return draft.kind != .transfer || draft.accountKey != draft.toAccountKey
+    }
+
+    // MARK: Saving
+
+    /// Saves, as one step in the Edit menu. True when the form is finished with: saved, nothing to save, or the
+    /// transaction was deleted meanwhile. False when it can't be saved yet.
+    @discardableResult
+    func save(undoManager: UndoManager?) -> Bool {
+        guard let model, let data else { return false }
+        if editingID != nil {
+            // Deleted meanwhile, say on the iPhone: saving would bring it back as a new transaction.
+            guard let editing else { return true }
+            guard hasChanges else { return true }
+            guard canSave, let amount else { return false }
+            saveEdit(of: editing, amount: amount, model: model, data: data, undoManager: undoManager)
+        } else {
+            guard canSave, let amount else { return false }
+            saveNew(amount: amount, model: model, data: data, undoManager: undoManager)
+        }
+        MacCurrency.publishIfUnset(data)
+        return true
+    }
+
+    /// Writes only what was changed here, so a change that synced in from the iPhone while this was open survives.
+    private func saveEdit(of editing: Transaction, amount: Double, model: MacModel, data: DataController, undoManager: UndoManager?) {
+        let before = ObjectSnapshot(editing)
+        var inserted: [Transaction] = []
+        let category = category
+        if changesAmount { editing.amount = amount }
+        editing.currencyCode = TransactionEditRules.currency(stored: editing.currencyCode, chosen: draft.chosenCurrency, mainCurrency: mainCurrency)
+        if draft.name != original.name { editing.note = draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
+        if draft.kind != original.kind { editing.income = draft.kind == .income }
+        if draft.categoryID != original.categoryID { editing.category = category }
+        if draft.accountKey != original.accountKey { editing.account = model.choice(forKey: draft.accountKey).account }
+        if draft.date != original.date { data.setDate(draft.date, on: editing) }
+        // As on the iPhone: a repeat set here schedules the next ones, and Never stops it.
+        let changesRepeat = draft.repeatType != original.repeatType || draft.repeatEvery != original.repeatEvery
+        if changesRepeat || draft.date != original.date {
+            editing.recurringType = Int16(draft.repeatType)
+            if changesRepeat || editing.recurringCoefficient < 1 { editing.recurringCoefficient = Int16(draft.repeatEvery) }
+            if draft.repeatType > 0 {
+                editing.onceRecurring = true
+                _ = data.updateRecurringTransaction(transaction: editing) { inserted.append($0) }
+            } else if draft.repeatType != original.repeatType {
+                editing.onceRecurring = false
+            }
+        }
+        data.save()
+        model.edited(editing, before: before, inserted: inserted, undoManager: undoManager)
+        model.refreshRatesIfForeign(editing.currencyCode)
+    }
+
+    private func saveNew(amount: Double, model: MacModel, data: DataController, undoManager: UndoManager?) {
+        let currency = currency
+        let account = model.choice(forKey: draft.accountKey)
+        // Repeats already due, logged along with a backdated one. Undo takes them away too.
+        var repeats: [Transaction] = []
+        if draft.kind == .transfer {
+            let legs = data.saveTransfer(from: account, to: model.choice(forKey: draft.toAccountKey), amount: amount,
+                                         currencyCode: currency, date: draft.date, note: draft.name,
+                                         repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery) { repeats.append($0) }
+            data.save()
+            // Deleting one leg takes the other with it.
+            model.added([legs.outgoing] + repeats.filter { !$0.income }, undoManager: undoManager, actionName: "New Transfer")
+        } else {
+            let isIncome = draft.kind == .income
+            let transaction = data.newTransaction(note: draft.name, category: category, income: isIncome, amount: amount,
+                                                  currencyCode: currency, account: account.account, date: draft.date,
+                                                  repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, delay: false) { repeats.append($0) }
+            model.select(transaction.objectID)
+            model.added([transaction] + repeats, undoManager: undoManager, actionName: isIncome ? "New Income" : "New Expense")
+        }
+        model.didUseCurrency(currency, wasChosen: draft.chosenCurrency != nil, account: account)
+    }
+
+    private var category: Category? {
+        draft.categoryID.flatMap { try? data?.container.viewContext.existingObject(with: $0) as? Category }
+    }
+}
+
+extension View {
+    /// What every amount field bound to a form needs: only an amount, in the currency's decimals, with rates ready.
+    func amountField(of form: TransactionForm) -> some View {
+        modifier(FormAmountField(form: form))
+    }
+}
+
+private struct FormAmountField: ViewModifier {
+    @ObservedObject var form: TransactionForm
+
+    func body(content: Content) -> some View {
+        content
+            .sanitizingAmount($form.draft.amountText, currencyCode: form.currency, stored: form.original.amountText)
+            // Opening a saved one isn't a change of currency.
+            .fittingAmount($form.draft.amountText, to: form.currency) { form.editingID != nil && form.draft.chosenCurrency == nil }
+            .onChange(of: form.currency) { _, code in form.currencyChanged(to: code) }
+    }
+}
+
+extension TransactionForm {
+    fileprivate func currencyChanged(to code: String) {
+        if code != mainCurrency.uppercased() { data?.ensureLatestExchangeRates() }
+    }
+}

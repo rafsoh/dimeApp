@@ -1255,3 +1255,6 @@
 "Ungroup" = "ಗುಂಪು ಬಿಡಿಸಿ";
 "Ungroup %@?" = "%@ ಗುಂಪನ್ನು ಬಿಡಿಸಬೇಕೇ?";
 "Whole Group" = "ಸಂಪೂರ್ಣ ಗುಂಪು";
+"Skip Possible Duplicates" = "ಸಂಭಾವ್ಯ ನಕಲುಗಳನ್ನು ಬಿಡಿ";
+"Found in other accounts: %lld" = "ಇತರ ಖಾತೆಗಳಲ್ಲಿ ಕಂಡುಬಂದಿವೆ: %lld";
+"View Transactions" = "ವಹಿವಾಟುಗಳನ್ನು ವೀಕ್ಷಿಸಿ";

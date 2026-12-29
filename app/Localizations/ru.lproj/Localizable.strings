@@ -1260,3 +1260,6 @@
 "Ungroup" = "Разгруппировать";
 "Ungroup %@?" = "Разгруппировать «%@»?";
 "Whole Group" = "Вся группа";
+"Skip Possible Duplicates" = "Пропускать возможные дубликаты";
+"Found in other accounts: %lld" = "Найдено на других счетах: %lld";
+"View Transactions" = "Показать транзакции";

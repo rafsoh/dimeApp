@@ -1258,3 +1258,6 @@
 "Ungroup" = "เลิกจัดกลุ่ม";
 "Ungroup %@?" = "เลิกจัดกลุ่ม %@ หรือไม่";
 "Whole Group" = "ทั้งกลุ่ม";
+"Skip Possible Duplicates" = "ข้ามรายการที่อาจซ้ำ";
+"Found in other accounts: %lld" = "พบในบัญชีอื่น: %lld";
+"View Transactions" = "ดูรายการ";

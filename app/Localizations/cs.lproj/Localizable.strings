@@ -1257,3 +1257,6 @@
 "Ungroup" = "Zrušit seskupení";
 "Ungroup %@?" = "Zrušit seskupení %@?";
 "Whole Group" = "Celá skupina";
+"Skip Possible Duplicates" = "Přeskočit možné duplicity";
+"Found in other accounts: %lld" = "Nalezeno v jiných účtech: %lld";
+"View Transactions" = "Zobrazit transakce";

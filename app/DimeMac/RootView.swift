@@ -10,16 +10,18 @@ import CoreData
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
     @Environment(\.undoManager) private var undoManager
+    @State private var switchBackupFailed = false
 
     var body: some View {
         HStack(spacing: 0) {
             if model.sidebarVisible {
                 Sidebar()
                     .frame(width: DM.sidebarWidth)
-                Rectangle().fill(DM.line).frame(width: 1)
+                    .transition(.move(edge: .leading))
             }
             Group {
                 // Until the store is open, an empty page would look like everything was lost.
@@ -49,8 +51,13 @@ struct RootView: View {
         })
         .background(WindowConfigurator())
         #if DEBUG
-        .onAppear { ClickProbe.startIfRequested(model: model) }
+        .onAppear {
+            ClickProbe.startIfRequested(model: model)
+            // `-macSettings YES -macSettingsTab 2` opens Settings on a tab, for screenshots.
+            if MacDemo.isRequested, ProcessInfo.processInfo.arguments.contains("-macSettings") { openWindow(id: SettingsView.windowID) }
+        }
         #endif
+        .background { switchFailedAlert }
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in
             TransactionEditor(request: request, undoManager: undoManager)
@@ -68,18 +75,29 @@ struct RootView: View {
             case .accountChanged:
                 return Alert(
                     title: Text("A different iCloud account is signed in"),
-                    message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this Mac as it was. To sync with this account, Dime backs up this Mac first and starts syncing the next time you open it."),
+                    message: Text("To keep your entries safe, Dime has paused iCloud Sync and left everything on this Mac as it was. To sync with this account, Dime backs up this Mac first and starts syncing the next time you open it. If entries are missing after that, add them back in Settings › Data."),
                     primaryButton: .default(Text("Sync With This Account")) {
                         BackupManager.shared.backUpNow { succeeded in
                             // Without a fresh backup, switching could lose what only this Mac has.
                             if succeeded {
                                 data.useCurrentICloudAccount()
+                            } else {
+                                switchBackupFailed = true
                             }
                         }
                     },
                     secondaryButton: .cancel(Text("Not Now"))
                 )
             }
+        }
+    }
+
+    /// On its own view, so it can follow the alert that started the backup.
+    private var switchFailedAlert: some View {
+        Color.clear.alert("Dime couldn’t back up this Mac", isPresented: $switchBackupFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Nothing has changed, and iCloud Sync is still paused. Make sure this Mac has free space, then reopen Dime to try again.")
         }
     }
 
@@ -103,9 +121,9 @@ private struct StoreStateView<Actions: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if isWorking { ProgressView().controlSize(.small).padding(.bottom, 14) }
-            Text(title).font(.system(size: 15, weight: .semibold))
+            Text(title).dmText(.heading)
             if !message.isEmpty {
-                Text(message).font(.system(size: 13)).foregroundStyle(DM.secondary)
+                Text(message).dmText(.body).foregroundStyle(DM.secondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 320).padding(.top, 4)
             }
             actions.padding(.top, 16)
@@ -124,85 +142,121 @@ struct Sidebar: View {
             HStack {
                 Spacer()
                 IconButton(symbol: "sidebar.left", help: "Hide Sidebar") {
-                    withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
+                    withAnimation(DMMotion.open) { model.toggleSidebar() }
                 }
                 .clickProbe("hideSidebar")
             }
-            .frame(height: 52)
-            .padding(.trailing, 10)
-
-            VStack(spacing: 2) {
-                ForEach(MacPage.allCases) { page in
-                    SidebarRow(page: page, isOn: model.page == page) { model.page = page }
-                }
-            }
-            .padding(.horizontal, 10)
-
-            Text("Accounts")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(DM.secondary)
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 6)
+            .frame(height: DM.topBar)
+            .padding(.trailing, 12)
 
             VStack(spacing: 0) {
-                ForEach(model.everydayChoices) { choice in
-                    Button {
-                        model.selectedAccountKey = choice.key
-                        model.page = .accounts
-                    } label: {
-                        HStack(spacing: 10) {
-                            Circle().fill(DM.tertiary).frame(width: 6, height: 6).frame(width: 16)
-                            Text(choice.name).font(.system(size: 13)).lineLimit(1)
-                            Spacer(minLength: 8)
-                            MoneyText(amount: summary.balances[choice.key]?.value ?? 0, currencyCode: model.currency(of: choice),
-                                      sign: (summary.balances[choice.key]?.value ?? 0) < 0 ? .expense : .none, size: 12, colour: DM.secondary)
-                                .fixedSize()
-                                .layoutPriority(1)
-                        }
-                        .padding(.horizontal, 10)
-                        .frame(height: 28)
-                        .rowBackground(selected: model.page == .accounts && model.selectedAccountKey == choice.key)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                // Accounts is the heading below.
+                ForEach(MacPage.allCases.filter { $0 != .accounts }) { page in
+                    SidebarRow(title: page.title, isOn: model.page == page, action: { model.page = page }) {
+                        DimeIcon(page.symbol, size: 16)
+                    } trailing: { EmptyView() }
+                    // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
+                    .help("\(page.title) (⌘\(String(page.shortcut.character)))")
                 }
             }
-            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.horizontal, 12)
 
-            Spacer()
+            AccountsHeading(isOn: model.page == .accounts && model.selectedAccountKey.isEmpty) {
+                model.selectedAccountKey = ""
+                model.page = .accounts
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 16)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    ForEach(model.everydayChoices) { choice in
+                        let balance = summary.balances[choice.key]?.value ?? 0
+                        SidebarRow(title: choice.name, isVerbatim: true, isOn: model.page == .accounts && model.selectedAccountKey == choice.key) {
+                            model.selectedAccountKey = choice.key
+                            model.page = .accounts
+                        } icon: {
+                            AccountSymbol(symbol: choice.symbol)
+                        } trailing: {
+                            MoneyText(amount: balance, currencyCode: model.currency(of: choice), sign: balance < 0 ? .expense : .none,
+                                      colour: DM.secondary, style: .detail)
+                                .minimumScaleFactor(0.8)
+                                .layoutPriority(1)
+                        }
+                        .help(choice.name)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+            }
         }
-        .background(DM.background)
+        .background(DM.sidebar)
     }
 }
 
-private struct SidebarRow: View {
-    let page: MacPage
+/// "Accounts" above the accounts: a heading that opens the page with all of them.
+private struct AccountsHeading: View {
     let isOn: Bool
     let action: () -> Void
-
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                DimeIcon(page.symbol, size: 16)
-                    .foregroundStyle(isOn ? DM.ink : DM.secondary)
-                Text(page.title)
-                    .font(.system(size: 13, weight: isOn ? .semibold : .regular))
-                    .foregroundStyle(DM.ink)
-                Spacer()
+            HStack(spacing: 4) {
+                Text("Accounts").dmText(.detail, .medium)
+                DimeIcon("chevron.right", size: 10).opacity(isHovered || isOn ? 1 : 0)
+                Spacer(minLength: 0)
             }
+            .foregroundStyle(isHovered || isOn ? DM.ink : DM.secondary)
             .padding(.horizontal, 10)
-            .frame(height: 28)
-            .background(isOn ? DM.selection : (isHovered ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(height: DM.sidebarRow)
+            .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
-        .help("\(page.title) (⌘\(String(page.shortcut.character)))")
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .help("Accounts (⌘4)")
+        .accessibilityAddTraits(isOn ? [.isHeader, .isSelected] : .isHeader)
+    }
+}
+
+private struct SidebarRow<Icon: View, Trailing: View>: View {
+    let title: String
+    /// True for an account's name, which is the person's own words.
+    var isVerbatim = false
+    let isOn: Bool
+    let action: () -> Void
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let trailing: Trailing
+
+    @State private var isHovered = false
+    @DMMetric private var height = DM.sidebarRow
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                icon.foregroundStyle(isOn ? DM.ink : DM.secondary)
+                (isVerbatim ? Text(verbatim: title) : Text(LocalizedStringKey(title)))
+                    .dmText(.body, .medium)
+                    .foregroundStyle(DM.ink)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                trailing
+            }
+            .padding(.horizontal, 10)
+            .frame(height: height)
+            // On the sidebar's grey, a hover is half a selection.
+            .background(DM.selection.opacity(isOn ? 1 : (isHovered ? 0.5 : 0)), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
     }
 }
 
@@ -213,7 +267,7 @@ struct ShowSidebarButton: View {
     var body: some View {
         if !model.sidebarVisible {
             IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
-                withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
+                withAnimation(DMMotion.open) { model.toggleSidebar() }
             }
             .clickProbe("showSidebar")
         }
@@ -226,9 +280,32 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 
     private final class ConfiguratorView: NSView {
+        private var observers: [NSObjectProtocol] = []
+
+        deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+
+        override func layout() {
+            super.layout()
+            placeTrafficLights()
+        }
+
+        /// Level with the tabs, as in the main window.
+        private func placeTrafficLights() {
+            if let window { WindowConfigurator.ConfiguratorView.placeTrafficLights(in: window) }
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
             guard let window else { return }
+            for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                         NSWindow.didChangeScreenNotification] {
+                observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    self?.placeTrafficLights()
+                })
+            }
+            DispatchQueue.main.async { [weak self] in self?.placeTrafficLights() }
             // One plain background from the top edge down: the title is hidden (it's still set, for VoiceOver and
             // the Window menu) and the tabs sit where a title bar would be. The empty areas still drag the window.
             window.styleMask.insert(.fullSizeContentView)
@@ -257,9 +334,10 @@ struct NewTransactionButton: View {
             }
         }
         .buttonStyle(PrimaryButtonStyle())
+        .fixedSize()
         .help("New Transaction (⌘N)")
         .accessibilityIdentifier("newTransaction")
-        .clickProbe("newTransaction")
+        .clickProbe(title == "New" ? "newTransaction" : "newTransactionEmpty")
     }
 }
 
@@ -353,7 +431,11 @@ struct WindowConfigurator: NSViewRepresentable {
         /// focus changes, so this runs after each of those. In full screen they live in the menu bar's reveal, so
         /// they're left alone.
         private func placeTrafficLights() {
-            guard let window, !window.styleMask.contains(.fullScreen),
+            if let window { Self.placeTrafficLights(in: window) }
+        }
+
+        static func placeTrafficLights(in window: NSWindow) {
+            guard !window.styleMask.contains(.fullScreen),
                   let close = window.standardWindowButton(.closeButton),
                   let miniaturize = window.standardWindowButton(.miniaturizeButton),
                   let zoom = window.standardWindowButton(.zoomButton),

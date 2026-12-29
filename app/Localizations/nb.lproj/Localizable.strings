@@ -1258,3 +1258,6 @@
 "Ungroup" = "Opphev gruppe";
 "Ungroup %@?" = "Oppheve gruppen %@?";
 "Whole Group" = "Hele gruppen";
+"Skip Possible Duplicates" = "Hopp over mulige duplikater";
+"Found in other accounts: %lld" = "Funnet på andre kontoer: %lld";
+"View Transactions" = "Vis transaksjoner";

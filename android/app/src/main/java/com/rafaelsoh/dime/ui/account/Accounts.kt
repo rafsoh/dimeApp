@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.account
 
+import androidx.annotation.DrawableRes
+import com.rafaelsoh.dime.ui.rememberTick
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -101,6 +103,7 @@ import com.rafaelsoh.dime.ui.components.CapsuleButton
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.CurrencyPickerSheet
 import com.rafaelsoh.dime.ui.components.pageColumn
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import com.rafaelsoh.dime.ui.welcome.OnboardingBar
 import com.rafaelsoh.dime.ui.welcome.OnboardingButton
 import com.rafaelsoh.dime.ui.components.DimePageSheet
@@ -159,10 +162,12 @@ private val IconDrawables = mapOf(
     "chart.bar" to R.drawable.ic_account_chart_line_uptrend_xyaxis,
 )
 
+@DrawableRes internal fun accountIconDrawable(symbol: String) = IconDrawables[symbol] ?: R.drawable.ic_account_wallet_bifold
+
 /** iOS `AccountIconView`: a plain symbol in the colour of the text around it, never a coloured tile. */
 @Composable
 fun AccountIcon(symbol: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) =
-    Icon(painterResource(IconDrawables[symbol] ?: R.drawable.ic_account_wallet_bifold), null, tint = tint, modifier = modifier.size(size))
+    Icon(painterResource(accountIconDrawable(symbol)), null, tint = tint, modifier = modifier.size(size))
 
 /**
  * iOS `AccountIconGrid`: every account icon, six to a row, the picked one on a dark circle. The account editor
@@ -209,7 +214,7 @@ fun AccountToken(name: String, symbol: String?, onClick: () -> Unit, modifier: M
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = labelHighlight(), role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "$description, $name" }
             .padding(vertical = 11.dp, horizontal = 4.dp),
     ) {
@@ -319,7 +324,8 @@ internal fun rememberAccountBalances(accounts: List<Account>?): AccountBalances 
     val main = settings?.get(Keys.currency) ?: return AccountBalances()
     val showCents = settings?.get(Keys.showCents) ?: true
     val converter = remember(main) { CurrencyConverter(main, app.exchangeRates) }
-    val values by produceState(emptyMap<String, BigDecimal>(), rows, accounts, main) {
+    val tick = rememberTick(app.exchangeRates)
+    val values by produceState(emptyMap<String, BigDecimal>(), rows, accounts, main, tick) {
         val transactions = rows ?: return@produceState
         value = withContext(Dispatchers.Default) {
             val now = Instant.now()
@@ -330,12 +336,21 @@ internal fun rememberAccountBalances(accounts: List<Account>?): AccountBalances 
     return AccountBalances(main, values, showCents) { amount, from, to -> converter.converting(to).convert(amount, from, Instant.now()) }
 }
 
+/** Every account, kept current; null until they're read. */
 @Composable
-internal fun Accounts(mode: AccountsMode, onClose: () -> Unit, onContinue: () -> Unit = {}) {
+internal fun rememberAccounts(): List<Account>? {
+    val dao = dimeApp().dao
+    return remember(dao) { dao.accounts() }.collectAsStateWithLifecycle(initialValue = null).value
+}
+
+@Composable
+internal fun Accounts(
+    mode: AccountsMode, onClose: () -> Unit, allAccounts: List<Account>? = rememberAccounts(),
+    balances: AccountBalances = rememberAccountBalances(allAccounts), onContinue: () -> Unit = {},
+) {
     val app = dimeApp()
     val dao = app.dao
     val scope = rememberCoroutineScope()
-    val allAccounts by remember(dao) { dao.accounts() }.collectAsStateWithLifecycle(initialValue = null)
     val accounts = allAccounts?.filter { it.kind == AccountKind.Everyday }
     val actions = remember(dao, allAccounts) {
         object : AccountActions {
@@ -349,7 +364,6 @@ internal fun Accounts(mode: AccountsMode, onClose: () -> Unit, onContinue: () ->
             override fun setMainCurrency(code: String) { scope.saving { app.settings.set(Keys.currency, code) } }
         }
     }
-    val balances = rememberAccountBalances(allAccounts)
     accounts?.let { AccountsContent(it, actions, mode, onClose, allAccounts.orEmpty(), balances, onContinue) }
 }
 
@@ -461,7 +475,7 @@ fun AccountsContent(
                                 .padding(horizontal = 14.dp),
                         ) {
                             Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) { AccountIcon(AccountIcons.guess(name), colors.subtitleText) }
-                            Text(name, style = appFont(17), color = colors.primaryText, maxLines = 1, modifier = Modifier.weight(1f))
+                            Text(name, style = appFont(17), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Icon(painterResource(R.drawable.ic_sf_plus), null, tint = colors.subtitleText, modifier = Modifier.size(15.dp))
                         }
                     }

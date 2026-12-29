@@ -1257,3 +1257,6 @@
 "Ungroup" = "গ্রুপ ভেঙে দিন";
 "Ungroup %@?" = "%@ গ্রুপ ভেঙে দেবেন?";
 "Whole Group" = "পুরো গ্রুপ";
+"Skip Possible Duplicates" = "সম্ভাব্য ডুপ্লিকেট বাদ দিন";
+"Found in other accounts: %lld" = "অন্য অ্যাকাউন্টে পাওয়া গেছে: %lld";
+"View Transactions" = "লেনদেন দেখুন";

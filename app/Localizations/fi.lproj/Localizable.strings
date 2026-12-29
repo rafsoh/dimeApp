@@ -1256,3 +1256,6 @@
 "Ungroup" = "Pura ryhmä";
 "Ungroup %@?" = "Puretaanko %@?";
 "Whole Group" = "Koko ryhmä";
+"Skip Possible Duplicates" = "Ohita mahdolliset kaksoiskappaleet";
+"Found in other accounts: %lld" = "Löytyi muilta tileiltä: %lld";
+"View Transactions" = "Näytä tapahtumat";

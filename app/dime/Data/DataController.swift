@@ -2010,17 +2010,24 @@ class DataController: ObservableObject {
         }
     }
 
+    /// Changes a failed save left in the context, say before storage was freed up, get another try.
+    func retryFailedSave() {
+        guard storeActivity == .ready, isStoreLoaded else {
+            return
+        }
+
+        isSaveFailureAcknowledged = false
+        if container.viewContext.hasChanges {
+            save()
+        }
+    }
+
     func applicationWillEnterForeground() {
         guard storeActivity == .ready, isStoreLoaded else {
             return
         }
 
-        // Changes a failed save left in the context, say before storage was freed up, get another try.
-        isSaveFailureAcknowledged = false
-        if container.viewContext.hasChanges {
-            save()
-        }
-
+        retryFailedSave()
         mergeExtensionWrites()
         // A day can pass with the app in the background; a stall is only noticed when something checks.
         syncStatus.evaluateUploadBacklog()
@@ -2222,6 +2229,26 @@ class DataController: ObservableObject {
     func acknowledgeSaveFailure() {
         isSaveFailureAcknowledged = true
         saveFailure = nil
+    }
+
+    /// Takes back objects that were inserted and couldn't be saved, so a later save doesn't add them after all. The
+    /// alert about the failure goes too when nothing else is waiting: the caller says what happened.
+    func discardUnsaved(_ objects: [NSManagedObject]) {
+        let context = container.viewContext
+        for object in objects where !object.isGone {
+            context.delete(object)
+        }
+        context.processPendingChanges()
+
+        // An account or category the objects were linked to can stay marked as updated with nothing changed.
+        if context.insertedObjects.isEmpty, context.deletedObjects.isEmpty,
+           context.updatedObjects.allSatisfy({ !$0.hasPersistentChangedValues }) {
+            // hasChanges can stay set with nothing left to write; an empty save clears it.
+            if context.hasChanges {
+                try? context.save()
+            }
+            saveFailure = nil
+        }
     }
 
     /// Deletes a category. Its transactions and Quick Add templates either move first (to another
@@ -2504,8 +2531,8 @@ class DataController: ObservableObject {
         save()
     }
 
-    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, delay _: Bool) -> Transaction {
-        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
+    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, delay _: Bool, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
+        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient, inserted: inserted)
 
         save()
 
@@ -2564,12 +2591,13 @@ class DataController: ObservableObject {
     }
 
     /// Inserts a transaction without saving, so imports can save many at once. No account means Main.
-    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1) -> Transaction {
+    /// `inserted` gets each repeat already due that was logged along with it, for a backdated one.
+    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
         let transaction = Transaction(context: container.viewContext)
         Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: currencyCode ?? currencyForNewTransaction(in: AccountChoice(account)), account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
 
         if repeatType > 0 {
-            updateRecurringTransaction(transaction: transaction)
+            updateRecurringTransaction(transaction: transaction, inserted: inserted)
         }
 
         return transaction

@@ -1258,3 +1258,6 @@
 "Ungroup" = "Bỏ nhóm";
 "Ungroup %@?" = "Bỏ nhóm %@?";
 "Whole Group" = "Cả nhóm";
+"Skip Possible Duplicates" = "Bỏ qua mục có thể trùng lặp";
+"Found in other accounts: %lld" = "Tìm thấy trong tài khoản khác: %lld";
+"View Transactions" = "Xem giao dịch";

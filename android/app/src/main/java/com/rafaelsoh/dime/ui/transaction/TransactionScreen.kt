@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.InputTransformation
 import com.rafaelsoh.dime.t
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -382,7 +383,7 @@ private fun KindMenu(kind: EntryKind, kinds: List<EntryKind>, onKindChange: (Ent
                 .semantics { contentDescription = t("Type") + ", " + title }
                 .padding(horizontal = 16.dp),
         ) {
-            Text(title, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
+            Text(title, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(painterResource(R.drawable.ic_sf_chevron_up_chevron_down), null, tint = colors.subtitleText)
         }
         if (open) {
@@ -411,7 +412,7 @@ internal fun GlassToast(title: String, icon: Int, color: Color) {
             .padding(horizontal = 14.dp),
     ) {
         Icon(painterResource(icon), null, tint = color, modifier = Modifier.size(16.dp))
-        Text(title, style = appFont(17, FontWeight.SemiBold), color = color, maxLines = 1)
+        Text(title, style = appFont(17, FontWeight.SemiBold), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -470,7 +471,7 @@ internal fun DateButton(moment: Instant, now: ZonedDateTime, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = labelHighlight(), role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "Date, $text" }
             .padding(vertical = 11.dp, horizontal = 4.dp),
     ) {

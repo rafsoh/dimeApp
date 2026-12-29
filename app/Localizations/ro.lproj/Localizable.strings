@@ -1258,3 +1258,6 @@
 "Ungroup" = "Anulează gruparea";
 "Ungroup %@?" = "Anulezi gruparea %@?";
 "Whole Group" = "Tot grupul";
+"Skip Possible Duplicates" = "Sari peste posibilele duplicate";
+"Found in other accounts: %lld" = "Găsite în alte conturi: %lld";
+"View Transactions" = "Vezi tranzacțiile";

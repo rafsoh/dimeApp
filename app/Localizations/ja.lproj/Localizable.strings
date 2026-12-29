@@ -1256,3 +1256,6 @@
 "Ungroup" = "グループ解除";
 "Ungroup %@?" = "「%@」のグループを解除しますか？";
 "Whole Group" = "グループ全体";
+"Skip Possible Duplicates" = "重複の可能性がある項目をスキップ";
+"Found in other accounts: %lld" = "ほかの口座で見つかった件数：%lld";
+"View Transactions" = "取引を表示";

@@ -254,7 +254,7 @@ struct BackupStore {
 
     // Call on the context's queue.
     @discardableResult
-    func write(from context: NSManagedObjectContext, at date: Date = .now, mainCurrency: String? = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: "currency")) throws -> BackupSummary {
+    func write(from context: NSManagedObjectContext, at date: Date = .now, mainCurrency: String? = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: "currency"), keeping: URL? = nil) throws -> BackupSummary {
         let categories: [Category] = try context.fetch(NSFetchRequest<Category>(entityName: "Category"))
         let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         transactionRequest.relationshipKeyPathsForPrefetching = ["category"]
@@ -306,16 +306,17 @@ struct BackupStore {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("backup-\(Int(date.timeIntervalSince1970))-\(transactions.count).json")
         try JSONEncoder().encode(file).write(to: url, options: .atomic)
-        prune()
+        prune(keeping: keeping)
 
         return BackupSummary(url: url, createdAt: Date(timeIntervalSince1970: TimeInterval(Int(date.timeIntervalSince1970))), transactionCount: transactions.count)
     }
 
-    private func prune() {
+    /// `keeping` is a backup about to be restored, which the fresh one made first mustn't push out.
+    private func prune(keeping: URL? = nil) {
         let backups = list()
         let kept = Self.retained(backups)
 
-        for backup in backups where !kept.contains(backup.url) {
+        for backup in backups where !kept.contains(backup.url) && backup.url.lastPathComponent != keeping?.lastPathComponent {
             try? FileManager.default.removeItem(at: backup.url)
         }
     }
@@ -823,6 +824,8 @@ final class BackupManager: ObservableObject {
     enum RestoreError: Error {
         case waitingForICloud
         case currencyChangeInProgress
+        /// The fresh backup made before restoring couldn't be written, so nothing was restored.
+        case backupFailed
     }
 
     static let shared = BackupManager(dataController: .shared)
@@ -831,9 +834,13 @@ final class BackupManager: ObservableObject {
     @Published private(set) var isWorking = false
     private(set) var isRestoring = false
     @Published var suggestedRestore: SuggestedRestore?
-    /// On for the Mac: a restore also waits until sync has brought everything in, see `RestoreReadiness`. The iPhone
-    /// still goes by the shared gate alone.
+    /// Off on the Mac: deletions are only counted on the device that made them, so entries deleted on an iPhone can
+    /// look missing here, and an accepted offer would bring them back on every device.
+    var offersRestores = true
+    /// On for the Mac: a restore also waits until sync has brought everything in, see `RestoreReadiness`.
     var requiresFinishedSync = false
+    /// The last automatic backup was skipped because the store holds far less than the newest backup.
+    @Published private(set) var isAutomaticBackupPaused = false
     /// Transactions went missing and no backup on this device has them. The person is asked to contact support
     /// rather than delete the app.
     @Published var unrecoverableLoss: DataController.DetectedLoss?
@@ -945,6 +952,10 @@ final class BackupManager: ObservableObject {
     // Only called once the store is current with iCloud, so anything missing now is missing from iCloud too, or
     // when the store itself saw transactions go.
     func checkForMissingData() {
+        guard offersRestores else {
+            return
+        }
+
         guard suggestedRestore == nil, !isWorking else {
             return
         }
@@ -1256,6 +1267,32 @@ final class BackupManager: ObservableObject {
         backUp(automatic: false, completion: completion)
     }
 
+    /// Restores `backup` after writing a fresh backup of what's here now. Restores nothing if that can't be written.
+    func backUpThenRestore(_ backup: BackupSummary, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
+        // `restore` checks this too; first here, so a restore that can't happen doesn't push out a recent backup.
+        if let blocker = restoreBlocker {
+            completion(.failure(blocker))
+            return
+        }
+
+        // Read before anything is written, so nothing that prunes meanwhile can take it away.
+        let contents: Data
+        do {
+            contents = try Data(contentsOf: backup.url)
+        } catch {
+            completion(.failure(error))
+            return
+        }
+
+        backUp(automatic: false, keeping: backup.url) { succeeded in
+            guard succeeded else {
+                completion(.failure(RestoreError.backupFailed))
+                return
+            }
+            self.restore(backup, contents: contents, completion: completion)
+        }
+    }
+
     /// Why a restore can't start now. Main thread.
     private var restoreBlocker: RestoreError? {
         // Restoring before iCloud has caught up would re-add items that are about to be downloaded again.
@@ -1285,7 +1322,29 @@ final class BackupManager: ObservableObject {
         restoreReadiness.answer == .mayDuplicate
     }
 
-    private func backUp(automatic: Bool, isRetry: Bool = false, completion: ((Bool) -> Void)? = nil) {
+    /// What restoring `backup` would add, without adding it. Main thread.
+    func previewRestore(_ backup: BackupSummary, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
+        if let blocker = restoreBlocker {
+            completion(.failure(blocker))
+            return
+        }
+
+        isWorking = true
+        // Never saved, so nothing it inserts reaches the store.
+        let context = dataController.container.newBackgroundContext()
+
+        context.perform { [store] in
+            let result = Result { try store.restore(backup, into: context) }
+            context.rollback()
+
+            DispatchQueue.main.async {
+                self.isWorking = false
+                completion(result)
+            }
+        }
+    }
+
+    private func backUp(automatic: Bool, isRetry: Bool = false, keeping: URL? = nil, completion: ((Bool) -> Void)? = nil) {
         guard !isUsingTemporaryStore, !isWorking else {
             completion?(false)
             return
@@ -1303,6 +1362,7 @@ final class BackupManager: ObservableObject {
             var failed = false
             var outOfSpace = false
             var retryLater = false
+            var paused = false
 
             do {
                 let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -1315,7 +1375,7 @@ final class BackupManager: ObservableObject {
                 } ?? false
 
                 if !automatic || (!isEmpty && !looksLost) {
-                    let summary = try store.write(from: context)
+                    let summary = try store.write(from: context, keeping: keeping)
                     succeeded = true
                     DataIntegrityLog.breadcrumb(
                         "backup written",
@@ -1323,6 +1383,7 @@ final class BackupManager: ObservableObject {
                         flags: ["automatic": automatic]
                     )
                 } else {
+                    paused = looksLost
                     DataIntegrityLog.breadcrumb(
                         "backup skipped",
                         numbers: ["transactions": transactionCount],
@@ -1360,6 +1421,10 @@ final class BackupManager: ObservableObject {
 
                 if failed {
                     self.changedSinceBackup = true
+                }
+
+                if !failed {
+                    self.isAutomaticBackupPaused = paused
                 }
 
                 self.isWorking = false

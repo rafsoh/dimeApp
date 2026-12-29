@@ -1257,3 +1257,6 @@
 "Ungroup" = "గ్రూప్ విడదీయి";
 "Ungroup %@?" = "%@ గ్రూప్‌ను విడదీయాలా?";
 "Whole Group" = "మొత్తం గ్రూప్";
+"Skip Possible Duplicates" = "సంభావ్య నకిలీలను దాటవేయండి";
+"Found in other accounts: %lld" = "ఇతర ఖాతాల్లో కనుగొన్నవి: %lld";
+"View Transactions" = "లావాదేవీలను చూడండి";

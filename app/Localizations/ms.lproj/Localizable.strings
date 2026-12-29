@@ -1258,3 +1258,6 @@
 "Ungroup" = "Leraikan Kumpulan";
 "Ungroup %@?" = "Leraikan %@?";
 "Whole Group" = "Seluruh Kumpulan";
+"Skip Possible Duplicates" = "Langkau Kemungkinan Pendua";
+"Found in other accounts: %lld" = "Ditemui dalam akaun lain: %lld";
+"View Transactions" = "Lihat Transaksi";

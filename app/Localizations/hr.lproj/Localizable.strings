@@ -1258,3 +1258,6 @@
 "Ungroup" = "Razgrupiraj";
 "Ungroup %@?" = "Razgrupirati %@?";
 "Whole Group" = "Cijela grupa";
+"Skip Possible Duplicates" = "Preskoči moguće duplikate";
+"Found in other accounts: %lld" = "Pronađeno na drugim računima: %lld";
+"View Transactions" = "Prikaži transakcije";

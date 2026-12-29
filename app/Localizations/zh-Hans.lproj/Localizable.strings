@@ -1256,3 +1256,6 @@
 "Ungroup" = "取消编组";
 "Ungroup %@?" = "要取消编组“%@”吗？";
 "Whole Group" = "整个分组";
+"Skip Possible Duplicates" = "跳过可能的重复项";
+"Found in other accounts: %lld" = "在其他账户中找到：%lld";
+"View Transactions" = "查看交易";

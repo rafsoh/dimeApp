@@ -337,9 +337,6 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: SavingsIntro.showGoals)) { _ in
             showPlan(.goals)
         }
-        .onReceive(NotificationCenter.default.publisher(for: Onboarding.logFirstTransaction)) { _ in
-            startNewTransaction()
-        }
         .onOpenURL { url in
             if appLockVM.isAppLockEnabled && !appLockVM.isAppUnLocked {
                 pendingURL = url

@@ -1255,3 +1255,6 @@
 "Ungroup" = "ଗୋଷ୍ଠୀ ଭାଙ୍ଗନ୍ତୁ";
 "Ungroup %@?" = "%@ ଗୋଷ୍ଠୀ ଭାଙ୍ଗିବେ କି?";
 "Whole Group" = "ସମ୍ପୂର୍ଣ୍ଣ ଗୋଷ୍ଠୀ";
+"Skip Possible Duplicates" = "ସମ୍ଭାବ୍ୟ ନକଲଗୁଡ଼ିକୁ ଛାଡ଼ନ୍ତୁ";
+"Found in other accounts: %lld" = "ଅନ୍ୟ ଖାତାରେ ମିଳିଛି: %lld";
+"View Transactions" = "କାରବାର ଦେଖନ୍ତୁ";

@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.insights
 
+import com.rafaelsoh.dime.ui.ticks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelsoh.dime.data.db.Account
@@ -123,7 +124,6 @@ class InsightsViewModel(
     private val offset = MutableStateFlow(0)
     /** Not saved: Insights opens on the time frame picked before it. */
     private val custom = MutableStateFlow<CustomRange?>(null)
-    private val now = MutableStateFlow(now())
 
     private class Rows(val transactions: List<Transaction>, val categories: List<Category>, val accounts: List<Account>)
 
@@ -133,9 +133,9 @@ class InsightsViewModel(
             settings.insightsOptions(),
             combine(settings.flow(Keys.insightsAccount), settings.flow(Keys.insightsSide), ::Pair),
             combine(offset, custom, ::Pair),
-            now,
-        ) { rows, options, (account, side), (offset, custom), now ->
-            insightsState(rows.transactions, rows.categories, options, offset, rates, now, zone, rows.accounts, account, InsightsSide.fromRaw(side), custom)
+            rates.ticks(),
+        ) { rows, options, (account, side), (offset, custom), _ ->
+            insightsState(rows.transactions, rows.categories, options, offset, rates, now(), zone, rows.accounts, account, InsightsSide.fromRaw(side), custom)
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InsightsState())
@@ -169,11 +169,6 @@ class InsightsViewModel(
     /** Scopes the dashboard to an account, or every account with null. */
     fun setAccount(id: String?) {
         viewModelScope.launch { settings.set(Keys.insightsAccount, id.orEmpty()) }
-    }
-
-    /** Catches up with the time, so the current period moves on and new exchange rates are used. */
-    fun refresh() {
-        now.value = now()
     }
 }
 

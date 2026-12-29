@@ -1256,3 +1256,6 @@
 "Ungroup" = "Gruppierung aufheben";
 "Ungroup %@?" = "Gruppierung von %@ aufheben?";
 "Whole Group" = "Ganze Gruppe";
+"Skip Possible Duplicates" = "Mögliche Duplikate überspringen";
+"Found in other accounts: %lld" = "In anderen Konten gefunden: %lld";
+"View Transactions" = "Buchungen anzeigen";

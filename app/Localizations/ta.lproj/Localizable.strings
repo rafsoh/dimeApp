@@ -1257,3 +1257,6 @@
 "Ungroup" = "குழுவைப் பிரி";
 "Ungroup %@?" = "%@ குழுவைப் பிரிக்கவா?";
 "Whole Group" = "முழுக் குழு";
+"Skip Possible Duplicates" = "சாத்தியமான நகல்களைத் தவிர்";
+"Found in other accounts: %lld" = "பிற கணக்குகளில் கண்டறியப்பட்டவை: %lld";
+"View Transactions" = "பரிவர்த்தனைகளைக் காட்டு";

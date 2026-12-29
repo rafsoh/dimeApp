@@ -1256,3 +1256,6 @@
 "Ungroup" = "Grubu çöz";
 "Ungroup %@?" = "%@ grubu çözülsün mü?";
 "Whole Group" = "Tüm grup";
+"Skip Possible Duplicates" = "Olası Yinelenenleri Atla";
+"Found in other accounts: %lld" = "Diğer hesaplarda bulunan: %lld";
+"View Transactions" = "İşlemleri Göster";

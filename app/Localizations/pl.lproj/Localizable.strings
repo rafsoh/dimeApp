@@ -1257,3 +1257,6 @@
 "Ungroup" = "Rozgrupuj";
 "Ungroup %@?" = "Rozgrupować %@?";
 "Whole Group" = "Cała grupa";
+"Skip Possible Duplicates" = "Pomiń możliwe duplikaty";
+"Found in other accounts: %lld" = "Znaleziono na innych kontach: %lld";
+"View Transactions" = "Pokaż transakcje";

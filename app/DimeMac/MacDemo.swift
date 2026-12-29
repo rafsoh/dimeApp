@@ -30,12 +30,22 @@ enum MacDemo {
         isRequested && ProcessInfo.processInfo.arguments.contains("-storeShots")
     }
 
+    /// `-macDemoSet none` leaves the store empty, as for someone new. `-macDemoSet edge` adds what breaks layouts: long
+    /// names, very large and foreign amounts, right-to-left text and wide emoji.
+    private static var set: String {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-macDemoSet"), index + 1 < arguments.count else { return "" }
+        return arguments[index + 1]
+    }
+
     /// Settings the demo depends on, set before anything reads them.
     static func prepareDefaults() {
         guard isRequested else { return }
         dimeDefaults?.set("USD", forKey: "currency")
+        dimeDefaults?.removeObject(forKey: CurrencyPreferences.recentCurrenciesKey)
         dimeDefaults?.set(1, forKey: "firstWeekday")
         dimeDefaults?.set(true, forKey: "showCents")
+        dimeDefaults?.set(true, forKey: IncomeTracking.key)
         if isStoreShots {
             // The week starts tomorrow's weekday, so it runs from six days ago to today.
             // Shots can be taken at any hour, so the app's clock is moved to a time zone where it's about 9 PM:
@@ -58,6 +68,7 @@ enum MacDemo {
 
     @MainActor
     static func seed(_ data: DataController) {
+        if set == "none" { return }
         let context = data.container.viewContext
         let calendar = Calendar.current
         let now = Date()
@@ -187,6 +198,10 @@ enum MacDemo {
         }
         // The store shots show budgets mostly on track, not three in the red.
         let roomy = isStoreShots
+        let overall = MainBudget(context: context)
+        overall.amount = 2500
+        overall.type = 3
+        overall.startDate = calendar.dateInterval(of: .month, for: now)?.start ?? now
         budget(food, roomy ? 800 : 400, type: 3)
         budget(groceries, roomy ? 550 : 500, type: 3)
         budget(coffee, roomy ? 25 : 15, type: 2)
@@ -206,13 +221,25 @@ enum MacDemo {
         _ = data.saveTransfer(from: .main, to: .account(studyLoan), amount: 14_200, currencyCode: "USD", date: older, note: "Study loan")
         _ = data.insertTransaction(note: "Opening balance", category: salary, income: true, amount: 21_800, currencyCode: "USD", date: older)
 
-        // `-demoGroups` puts Food, Groceries and Coffee in a group with its own budget, as on the iPhone.
-        if ProcessInfo.processInfo.arguments.contains("-demoGroups") {
-            let editor = CategoryGroupEditor(context: context)
-            if let made = try? editor.makeGroup(name: "Eating & drinking", colour: nil, categories: [food, groceries, coffee]) {
-                _ = editor.makeBudget(for: made.group, amount: 1400, type: 3,
-                                      startDate: calendar.dateInterval(of: .month, for: now)?.start ?? now, accountScope: nil)
-            }
+        if set == "edge" {
+            let family = category("Family holidays, birthdays and school trips", "👨‍👩‍👧‍👦", "#279AF4")
+            let arabic = category("مطاعم ومقاهي", "🇸🇦", "#E34D63")
+            let savings = data.addAccount(named: "Joint savings account for the new house", symbol: "house")
+            savings.startingBalance = 1_234_567_890.12
+            let won = data.addAccount(named: "Seoul", symbol: "airplane")
+            won.currencyCode = "KRW"
+            won.startingBalance = 987_654_321
+            add("Deposit for the house, first of three payments to the solicitor before completion", family, 12_345_678.90, savings, daysAgo: 0, hour: 7)
+            add("عشاء مع العائلة في مطعم البحر", arabic, 245.50, daysAgo: 0, hour: 7, minute: 30)
+            _ = data.insertTransaction(note: "Hanok stay", category: family, income: false, amount: 1_850_000, currencyCode: "KRW",
+                                       account: won, date: date(daysAgo: 0, hour: 6, minute: 45))
+            _ = data.insertTransaction(note: "Bakery", category: food, income: false, amount: 12.40, currencyCode: "EUR",
+                                       date: date(daysAgo: 0, hour: 6, minute: 30))
+            add("", food, 0.01, daysAgo: 0, hour: 6, minute: 15)
+            budget(family, 9_999_999, type: 3)
+            budget(arabic, 1000, type: 4)
+            _ = data.addGoal(named: "Round-the-world trip with the whole family", symbol: "airplane", target: 2_500_000, repeatsMonthly: false,
+                             deadline: deadline, alreadySaved: 1_234_567.89)
         }
 
         data.save()

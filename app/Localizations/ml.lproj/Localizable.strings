@@ -1255,3 +1255,6 @@
 "Ungroup" = "ഗ്രൂപ്പ് പിരിക്കുക";
 "Ungroup %@?" = "%@ ഗ്രൂപ്പ് പിരിക്കണോ?";
 "Whole Group" = "മുഴുവൻ ഗ്രൂപ്പ്";
+"Skip Possible Duplicates" = "സാധ്യതയുള്ള ഡ്യൂപ്ലിക്കേറ്റുകൾ ഒഴിവാക്കുക";
+"Found in other accounts: %lld" = "മറ്റ് അക്കൗണ്ടുകളിൽ കണ്ടെത്തിയവ: %lld";
+"View Transactions" = "ഇടപാടുകൾ കാണുക";

@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.backup.BackupSummary
@@ -64,6 +65,7 @@ import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.glassTint
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.YearMonth
@@ -137,7 +139,7 @@ private fun BackupRow(backup: BackupSummary, zone: ZoneId, enabled: Boolean, onR
             t("Restore"),
             style = appFont(17, FontWeight.Medium),
             color = colors.incomeGreen,
-            modifier = Modifier.alpha(if (enabled) 1f else 0.4f).clickable(enabled = enabled, role = Role.Button, onClick = onRestore),
+            modifier = Modifier.alpha(if (enabled) 1f else 0.4f).clickable(interactionSource = null, indication = labelHighlight(), enabled = enabled, role = Role.Button, onClick = onRestore),
         )
     }
 }
@@ -301,7 +303,7 @@ private fun Chip(title: String, selected: Boolean, onClick: () -> Unit) {
             .semantics { this.selected = selected }
             .padding(horizontal = 16.dp),
     ) {
-        Text(title, style = appFont(17, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = if (selected) colors.lightIcon else colors.primaryText, maxLines = 1)
+        Text(title, style = appFont(17, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = if (selected) colors.lightIcon else colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

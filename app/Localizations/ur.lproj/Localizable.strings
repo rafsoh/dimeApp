@@ -1255,3 +1255,6 @@
 "Ungroup" = "گروپ توڑیں";
 "Ungroup %@?" = "%@ گروپ توڑیں؟";
 "Whole Group" = "پورا گروپ";
+"Skip Possible Duplicates" = "ممکنہ ڈپلیکیٹس چھوڑیں";
+"Found in other accounts: %lld" = "دیگر اکاؤنٹس میں ملے: %lld";
+"View Transactions" = "لین دین دیکھیں";

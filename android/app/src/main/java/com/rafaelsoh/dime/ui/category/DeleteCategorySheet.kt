@@ -49,6 +49,7 @@ import com.rafaelsoh.dime.ui.components.GlassPopoverRow
 import com.rafaelsoh.dime.ui.components.UNCATEGORISED_COLOUR
 import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.TapHighlight
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.theme.hexColor
 
@@ -105,7 +106,7 @@ private fun FateRow(title: String, selected: Boolean, destructive: Boolean, modi
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .clickable(interactionSource = null, indication = TapHighlight(Dime.colors.primaryText, outset = 10.dp), role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected },
     ) {
         // checkmark.circle.fill, or circle.
@@ -118,7 +119,7 @@ private fun FateRow(title: String, selected: Boolean, destructive: Boolean, modi
                 Box(Modifier.size(21.dp).border(1.5.dp, colors.subtitleText.copy(alpha = 0.5f), CircleShape))
             }
         }
-        Text(title, style = appFont(17, FontWeight.Medium), color = colors.primaryText, maxLines = 1)
+        Text(title, style = appFont(17, FontWeight.Medium), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

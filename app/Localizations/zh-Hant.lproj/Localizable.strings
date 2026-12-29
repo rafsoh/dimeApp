@@ -1256,3 +1256,6 @@
 "Ungroup" = "解散群組";
 "Ungroup %@?" = "要解散「%@」嗎？";
 "Whole Group" = "整個群組";
+"Skip Possible Duplicates" = "略過可能的重複項目";
+"Found in other accounts: %lld" = "在其他帳戶中找到：%lld";
+"View Transactions" = "檢視交易";

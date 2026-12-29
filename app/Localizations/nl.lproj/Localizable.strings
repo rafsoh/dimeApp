@@ -1255,3 +1255,6 @@
 "Ungroup" = "Hef groep op";
 "Ungroup %@?" = "Groep %@ opheffen?";
 "Whole Group" = "Hele groep";
+"Skip Possible Duplicates" = "Mogelijke duplicaten overslaan";
+"Found in other accounts: %lld" = "Gevonden in andere rekeningen: %lld";
+"View Transactions" = "Bekijk transacties";

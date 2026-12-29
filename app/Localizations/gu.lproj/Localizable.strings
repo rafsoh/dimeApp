@@ -1255,3 +1255,6 @@
 "Ungroup" = "ગ્રુપ તોડો";
 "Ungroup %@?" = "%@ ગ્રુપ તોડીએ?";
 "Whole Group" = "આખું ગ્રુપ";
+"Skip Possible Duplicates" = "સંભવિત ડુપ્લિકેટ છોડો";
+"Found in other accounts: %lld" = "અન્ય ખાતાઓમાં મળ્યા: %lld";
+"View Transactions" = "વ્યવહારો જુઓ";
