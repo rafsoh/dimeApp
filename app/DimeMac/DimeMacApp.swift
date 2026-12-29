@@ -191,12 +191,12 @@ private struct ViewCommands: View {
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
-            withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
+            withAnimation(DMMotion.open) { model.toggleSidebar() }
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
         Button(model.inspectorVisible ? "Hide Details" : "Show Details") { model.toggleInspector() }
             .keyboardShortcut("i", modifiers: [.command, .option])
-            .disabled(model.page != .log)
+            .disabled(model.page != .accounts)
         Divider()
         // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
         let hasPeriod = model.page == .log || model.page == .insights

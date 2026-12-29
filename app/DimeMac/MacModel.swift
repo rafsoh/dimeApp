@@ -158,6 +158,8 @@ final class MacModel: ObservableObject {
         if width >= Self.inspectorFits { inspectorPinned = false }
     }
     @Published var editor: EditorRequest?
+    /// A transaction for the Log to open in place, from the menu bar or a right-click; the Log clears it.
+    @Published var openRequest: NSManagedObjectID?
     /// How many main windows are open, so File > New can open one first when there's none.
     var openMainWindows = 0
     /// Bumped whenever the store changes, so pages read fresh numbers.
@@ -193,8 +195,10 @@ final class MacModel: ObservableObject {
                     let ids = picked.map { rows[$0].objectID }
                     select(ids.first)
                     logSelection.selected = Set(ids)
-                } else {
-                    selectFirstTransaction()
+                } else if let index = arguments.firstIndex(of: "-macOpen"), index + 1 < arguments.count, let row = Int(arguments[index + 1]) {
+                    // `-macOpen 1` opens the second row in place.
+                    let rows = transactions(in: interval()).oneLegPerTransfer()
+                    if rows.indices.contains(row) { openRequest = rows[row].objectID }
                 }
             }
         }
@@ -450,11 +454,6 @@ final class MacModel: ObservableObject {
             return title
         }
         return transaction.displayTitle
-    }
-
-    /// Selects the newest transaction of the period, so the details panel has something to show.
-    func selectFirstTransaction() {
-        select(transactions(in: interval()).first?.objectID)
     }
 
     /// Selects just this one (or nothing), and moves the keyboard cursor and the Shift anchor to it.

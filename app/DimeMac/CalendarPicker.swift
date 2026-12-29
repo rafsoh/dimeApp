@@ -29,7 +29,10 @@ struct DateField: View {
         }
     }
 
-    private var label: String {
+    private var label: String { Self.text(for: date) }
+
+    /// "Today, 7:40 PM", for the field and for a chip that opens the same calendar.
+    static func text(for date: Date) -> String {
         let calendar = Calendar.current
         let time = date.formatted(date: .omitted, time: .shortened)
         if calendar.isDateInToday(date) { return "Today, \(time)" }

@@ -245,7 +245,7 @@ struct ShowSidebarButton: View {
     var body: some View {
         if !model.sidebarVisible {
             IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
-                withAnimation(.easeOut(duration: 0.15)) { model.toggleSidebar() }
+                withAnimation(DMMotion.open) { model.toggleSidebar() }
             }
         }
     }
