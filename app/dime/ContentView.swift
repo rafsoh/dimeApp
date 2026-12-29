@@ -31,6 +31,9 @@ struct ContentView: View {
 
     @State var showIntro: Bool = false
     @State private var preparedStartup = false
+    /// Until the welcome flow has fully closed, or startup found there's none to show. An alert that gets in first
+    /// makes iOS drop the welcome flow, and it isn't offered again.
+    @State private var holdsSyncNotice = true
     @State private var checkedStartupIntros = false
     @State private var startupIntro: StartupIntro?
 
@@ -132,7 +135,7 @@ struct ContentView: View {
                 .environment(\.windowSafeAreaBottom, proxy.frame(in: .global).maxY)
                 .ignoresSafeArea(.all, edges: .bottom)
                 .preferredColorScheme(colourScheme == 1 ? .light : colourScheme == 2 ? .dark : nil)
-                .fullScreenCover(isPresented: $showIntro) {
+                .fullScreenCover(isPresented: $showIntro, onDismiss: { holdsSyncNotice = false }) {
                     WelcomeSheetView()
                 }
                 .sheet(item: $startupIntro) { intro in
@@ -178,7 +181,7 @@ struct ContentView: View {
             )
         }
         .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
-        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager))
+        .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager, holdsSyncNotice: holdsSyncNotice))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
@@ -295,6 +298,7 @@ struct ContentView: View {
             #endif
 
             preparedStartup = true
+            holdsSyncNotice = showIntro
 
             center.getNotificationSettings { settings in
                 if settings.authorizationStatus == .authorized {
@@ -407,12 +411,14 @@ struct ContentView: View {
 private struct DataSafetyAlerts: ViewModifier {
     @ObservedObject var dataController: DataController
     @ObservedObject var backupManager: BackupManager
+    /// The sync notice waits for the welcome flow, so a new user isn't met by an alert.
+    let holdsSyncNotice: Bool
     @Environment(\.openURL) private var openURL
 
     func body(content: Content) -> some View {
         content
             .background(
-                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
+                Color.clear.alert(item: Binding(get: { backupManager.suggestedRestore == nil && !holdsSyncNotice ? dataController.syncPausedNotice : nil }, set: { if $0 == nil { dataController.syncPausedNotice = nil } })) { notice in
                     switch notice.reason {
                     case .noAccount:
                         return Alert(
