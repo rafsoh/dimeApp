@@ -5086,7 +5086,7 @@ extension Transaction {
 }
 
 extension NSManagedObjectContext {
-    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account"]
+    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account", "CategoryGroup", "GroupBudget"]
 
     /// A save in any context that changed Dime's records, delivered on the main queue.
     ///

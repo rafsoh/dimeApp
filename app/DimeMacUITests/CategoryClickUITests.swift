@@ -110,6 +110,65 @@ final class CategoryClickUITests: XCTestCase {
         XCTAssertTrue(row("Eating Out").waitForNonExistence(timeout: 2))
     }
 
+    private func group(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "group-\(name)").firstMatch
+    }
+
+    func testGroupsInSettings() {
+        app.typeKey(",", modifierFlags: .command)
+        app.buttons["Categories"].firstMatch.click()
+        XCTAssertTrue(row("Food").waitForExistence(timeout: 2))
+
+        // Make one: it needs a name and a category.
+        app.buttons["newGroup"].click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 2))
+        app.typeText("Eating")
+        XCTAssertFalse(sheet.buttons["Add"].isEnabled)
+        sheet.buttons["groupCategories"].click()
+        app.buttons["tick-Food"].click()
+        app.buttons["tick-Coffee"].click()
+        screenshot("group-new-ticking")
+        app.typeKey(.escape, modifierFlags: [])
+        screenshot("group-new")
+        sheet.buttons["Add"].click()
+        XCTAssertTrue(group("Eating").waitForExistence(timeout: 2))
+        XCTAssertGreaterThan(row("Food").frame.minY, group("Eating").frame.minY)
+        screenshot("groups")
+
+        // Drag a category in, just under the group's name.
+        row("Transport").press(forDuration: 0.3, thenDragTo: row("Food"))
+        sleep(1)
+        screenshot("groups-dragged-in")
+
+        // Open it in place, and rename it.
+        group("Eating").click()
+        let field = app.textFields["groupName"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        screenshot("group-edit")
+        field.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("Food & drink")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(group("Food & drink").waitForExistence(timeout: 2))
+
+        // Take a category out, then ungroup: every category stays.
+        row("Coffee").rightClick()
+        app.menuItems["Remove from ‘Food & drink’"].click()
+        XCTAssertTrue(row("Coffee").waitForExistence(timeout: 2))
+        group("Food & drink").rightClick()
+        screenshot("group-menu")
+        app.menuItems["Ungroup…"].click()
+        let confirm = app.sheets.buttons["Ungroup"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 2))
+        screenshot("group-ungroup")
+        confirm.click()
+        XCTAssertTrue(group("Food & drink").waitForNonExistence(timeout: 2))
+        XCTAssertTrue(row("Food").exists)
+        XCTAssertTrue(row("Coffee").exists)
+        XCTAssertTrue(row("Transport").exists)
+    }
+
     func testAddingACategoryAndAnAccountFromTheEditorKeepsWhatWasTyped() {
         app.typeKey("n", modifierFlags: .command)
         let editor = app.sheets.firstMatch

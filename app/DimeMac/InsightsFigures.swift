@@ -57,8 +57,46 @@ struct InsightsFigures {
         let entries: [InsightsEntry]
         /// The category's amount in each column of the chart.
         let columns: [Double]
+        /// For a group, its categories' own rows, largest first. Empty for a category.
+        var members: [CategoryRow] = []
 
         var change: Double? { previous.map { total - $0 } }
+
+        /// Whether an entry with this category is part of the row.
+        func includes(_ category: String) -> Bool {
+            members.isEmpty ? id == category : members.contains { $0.id == category }
+        }
+    }
+
+    /// A category group: which rows to add up into one.
+    struct Group {
+        let id: String
+        let categories: Set<String>
+    }
+
+    /// The rows with each group's categories added up into one row, largest first. The totals stay the same: every
+    /// category is in at most one group. A group with nothing in this period or the one before has no row.
+    static func grouped(_ rows: [CategoryRow], by groups: [Group]) -> [CategoryRow] {
+        guard !groups.isEmpty else { return rows }
+        func sum(_ values: [Double?]) -> Double? {
+            let known = values.compactMap { $0 }
+            return known.isEmpty ? nil : known.reduce(0, +)
+        }
+        var rest = rows
+        var result: [CategoryRow] = []
+        for group in groups {
+            let members = rest.filter { group.categories.contains($0.id) }
+            guard let first = members.first else { continue }
+            rest.removeAll { group.categories.contains($0.id) }
+            result.append(CategoryRow(
+                id: group.id, isIncome: first.isIncome, total: members.reduce(0) { $0 + $1.total }, share: members.reduce(0) { $0 + $1.share },
+                previous: sum(members.map(\.previous)), average: sum(members.map(\.average)),
+                entries: members.flatMap(\.entries).sorted { $0.amount > $1.amount },
+                columns: first.columns.indices.map { column in members.reduce(0) { $0 + $1.columns[column] } },
+                members: members
+            ))
+        }
+        return (rest + result).sorted { $0.total == $1.total ? $0.id < $1.id : $0.total > $1.total }
     }
 
     struct PeriodTotal: Identifiable {

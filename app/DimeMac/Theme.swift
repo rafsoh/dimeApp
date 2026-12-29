@@ -408,6 +408,20 @@ struct EmojiTile: View {
     }
 }
 
+/// A category group's tile: a folder in its colour, where a category has its emoji.
+struct GroupTile: View {
+    let colour: String
+    var size: CGFloat = DM.tile
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size / 3, style: .continuous)
+            .fill(Color(dimeColour: colour).opacity(0.2))
+            .frame(width: size, height: size)
+            .overlay(DimeIcon("folder.fill", size: size * 0.62).foregroundStyle(Color(dimeColour: colour)))
+            .accessibilityHidden(true)
+    }
+}
+
 /// A plain tile for rows without a category, such as transfers and accounts.
 struct SymbolTile: View {
     let symbol: String

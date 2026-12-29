@@ -42,6 +42,30 @@ final class InsightsFiguresTests: XCTestCase {
         XCTAssertEqual(result.columns.last?.interval.end, year.end)
     }
 
+    func testAGroupAddsUpItsCategoriesAndTheTotalStays() throws {
+        let entries = [entry(11, 2, 30, "coffee"), entry(12, 2, 40), entry(12, 3, 10, "coffee"), entry(12, 4, 45, "shopping"), entry(12, 5, 5, "")]
+        let result = figures(entries, last: 12, now: date(12, 31))
+        let rows = InsightsFigures.grouped(result.spending, by: [.init(id: "eating", categories: ["food", "coffee", "bakery"]), .init(id: "empty", categories: ["gym"])])
+
+        XCTAssertEqual(rows.map(\.id), ["eating", "shopping", ""], "Largest first, and a group with nothing has no row")
+        XCTAssertEqual(rows.reduce(0) { $0 + $1.total }, result.spent)
+        XCTAssertEqual(rows.reduce(0) { $0 + $1.share }, 1, accuracy: 0.0001)
+        let group = try XCTUnwrap(rows.first)
+        XCTAssertEqual(group.members.map(\.id), ["food", "coffee"])
+        XCTAssertEqual(group.total, 50)
+        XCTAssertEqual(group.entries.map(\.amount), [40, 10])
+        XCTAssertEqual(group.columns.reduce(0, +), 50)
+        XCTAssertEqual(group.previous, result.spending.filter { ["food", "coffee"].contains($0.id) }.compactMap(\.previous).reduce(0, +))
+        XCTAssertTrue(group.includes("coffee"))
+        XCTAssertFalse(group.includes("shopping"))
+        XCTAssertFalse(group.includes("eating"))
+    }
+
+    func testNoGroupsLeavesTheRowsAlone() {
+        let result = figures([entry(12, 2, 40), entry(12, 3, 10, "coffee")], last: 12, now: date(12, 31))
+        XCTAssertEqual(InsightsFigures.grouped(result.spending, by: []).map(\.id), result.spending.map(\.id))
+    }
+
     func testColumnsAddUpToTheTotals() {
         let result = figures([entry(12, 1, 10), entry(12, 1, 5, hour: 0), entry(12, 29, 7), entry(12, 1, 100, "pay", income: true)],
                              last: 12, now: date(12, 29, 18))

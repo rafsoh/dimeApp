@@ -121,6 +121,84 @@ enum CategoryGroups {
         return Layout(rows: rows, groupOf: groupOf, hidden: hidden)
     }
 
+    // MARK: - Moving in an unfolded list (pure)
+
+    /// A line of a list that shows each group with its categories under it.
+    enum ListRow<ID: Hashable>: Equatable {
+        case category(ID)
+        case group(ID)
+        case member(ID, of: ID)
+
+        /// The group a category line is under.
+        var parent: ID? {
+            if case let .member(_, group) = self { return group }
+            return nil
+        }
+
+        var category: ID? {
+            switch self {
+            case let .category(id), let .member(id, _): return id
+            case .group: return nil
+            }
+        }
+    }
+
+    /// The list after a line is dropped at `destination` (counted as `onMove` does, before the line is taken out).
+    /// A group brings its categories and never lands inside another. A category dropped between a group's lines
+    /// joins it; dropped after a group's last line it stays out, unless it was already in that group.
+    static func moving<ID: Hashable>(_ rows: [ListRow<ID>], from source: Int, to destination: Int) -> [ListRow<ID>] {
+        guard rows.indices.contains(source), (0 ... rows.count).contains(destination) else { return rows }
+        var rest = rows
+
+        if case let .group(id) = rows[source] {
+            let count = 1 + rows[(source + 1)...].prefix { $0.parent == id }.count
+            guard destination < source || destination > source + count else { return rows }
+            let block = rows[source ..< source + count]
+            rest.removeSubrange(source ..< source + count)
+            var index = destination > source ? destination - count : destination
+            while index < rest.count, rest[index].parent != nil { index += 1 }
+            rest.insert(contentsOf: block, at: index)
+            return rest
+        }
+
+        guard destination != source, destination != source + 1, let id = rows[source].category else { return rows }
+        rest.remove(at: source)
+        let index = destination > source ? destination - 1 : destination
+        var group: ID?
+        if index < rest.count, let below = rest[index].parent {
+            group = below
+        } else if index > 0 {
+            switch rest[index - 1] {
+            case let .member(_, above) where above == rows[source].parent: group = above
+            case let .group(above): group = above
+            default: break
+            }
+        }
+        rest.insert(group.map { .member(id, of: $0) } ?? .category(id), at: index)
+        return rest
+    }
+
+    /// The list with a line moved one place up (-1) or down (1), for menus and VoiceOver: a category in a group
+    /// moves inside it, and anything else steps over whole groups. Nil when it's already at the end.
+    static func stepping<ID: Hashable>(_ rows: [ListRow<ID>], at index: Int, by step: Int) -> [ListRow<ID>]? {
+        guard rows.indices.contains(index) else { return nil }
+        if let parent = rows[index].parent {
+            guard rows.indices.contains(index + step), rows[index + step].parent == parent else { return nil }
+            var result = rows
+            result.swapAt(index, index + step)
+            return result
+        }
+        var blocks: [[ListRow<ID>]] = []
+        var current = 0
+        for (position, row) in rows.enumerated() {
+            if row.parent == nil || blocks.isEmpty { blocks.append([row]) } else { blocks[blocks.count - 1].append(row) }
+            if position == index { current = blocks.count - 1 }
+        }
+        guard blocks.indices.contains(current + step) else { return nil }
+        blocks.swapAt(current, current + step)
+        return blocks.flatMap { $0 }
+    }
+
     // MARK: - Resolving managed objects
 
     static func key(_ category: Category) -> CategoryKey {

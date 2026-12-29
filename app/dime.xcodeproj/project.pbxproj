@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D8E0BB4CFC40EF0EAE5A52F8 /* GroupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E0EE70557C94245F9EE49E /* GroupSheet.swift */; };
 		18768A0750AFC3956ACBC142 /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
 		BF2EC11ABE21BE29DE55013D /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
 		BF66D102005B06A46632DA3F /* GroupBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */; };
@@ -542,6 +543,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D7E0EE70557C94245F9EE49E /* GroupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupSheet.swift; sourceTree = "<group>"; };
 		5AADE453E81FE70D142FAFE3 /* GroupBudgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupBudgets.swift; sourceTree = "<group>"; };
 		CB4DCD7ABCD88EE4E1849EEB /* CategoryGroupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupViews.swift; sourceTree = "<group>"; };
 		786C0D17B1C85F9F6F0071A9 /* CategoryGroupsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryGroupsTests.swift; sourceTree = "<group>"; };
@@ -1613,6 +1615,7 @@
 				C4B1D2E3F4A5061728394A04 /* BudgetSheet.swift */,
 				C4B1D2E3F4A5061728394B06 /* CategoriesSettings.swift */,
 				C4B1D2E3F4A5061728394B04 /* CategorySheet.swift */,
+				D7E0EE70557C94245F9EE49E /* GroupSheet.swift */,
 				C4B1D2E3F4A5061728394B12 /* SavingsSheets.swift */,
 				C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */,
 				C4B1D2E3F4A5061728394D01 /* AppLock.swift */,
@@ -2565,6 +2568,7 @@
 				C4B1D2E3F4A5061728394A05 /* BudgetSheet.swift in Sources */,
 				C4B1D2E3F4A5061728394B07 /* CategoriesSettings.swift in Sources */,
 				C4B1D2E3F4A5061728394B05 /* CategorySheet.swift in Sources */,
+				D8E0BB4CFC40EF0EAE5A52F8 /* GroupSheet.swift in Sources */,
 				C4B1D2E3F4A5061728394B13 /* SavingsSheets.swift in Sources */,
 				C4B1D2E3F4A5061728394B17 /* BackupsSettings.swift in Sources */,
 				C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */,

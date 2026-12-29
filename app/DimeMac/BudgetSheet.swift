@@ -2,7 +2,7 @@
 //  BudgetSheet.swift
 //  DimeMac
 //
-//  New Budget and Edit Budget: the overall budget or a category's, how much, how often it resets and on which day,
+//  New Budget and Edit Budget: the overall budget, a category's or a group's, how much, how often it resets and on which day,
 //  and whether what's left carries over. Saved with the iPhone's rules through `BudgetDraft`.
 //
 
@@ -147,24 +147,43 @@ struct BudgetSheet: View {
         }
     }
 
-    /// The overall budget, and expense categories without a budget of their own. Editing the overall budget keeps it overall.
+    /// The overall budget, groups, and expense categories without a budget of their own. Editing the overall budget keeps it overall.
     @ViewBuilder private var targetField: some View {
         if editing is MainBudget {
             FieldBox { Text("All spending").foregroundStyle(DM.ink); Spacer() }
         } else {
-            MenuField(options: targetOptions, selection: $draft.target, emojis: targetEmojis)
+            MenuField(options: targetOptions, selection: $draft.target, headers: targetHeaders, emojis: targetEmojis,
+                      symbols: Dictionary(uniqueKeysWithValues: targetGroups.map { (Optional(BudgetDraft.Target.group($0.objectID)), "folder.fill") }))
         }
     }
 
     private var targetOptions: [(BudgetDraft.Target?, String)] {
-        let editedCategory = (editing as? Budget)?.category
         var options: [(BudgetDraft.Target?, String)] = []
         if draft.target == nil { options.append((nil, String(localized: "Choose…"))) }
         if request.editing == nil, data.overallBudget == nil { options.append((.overall, String(localized: "All spending"))) }
-        for category in data.getAllCategories(income: false) where category.budget == nil || category == editedCategory {
-            options.append((.category(category.objectID), category.wrappedName))
-        }
+        options += targetGroups.map { (Optional(BudgetDraft.Target.group($0.objectID)), $0.wrappedName) }
+        options += targetCategories.map { (Optional(BudgetDraft.Target.category($0.objectID)), $0.wrappedName) }
         return options
+    }
+
+    /// Without a budget of their own, or the one being edited. A group's budget stays a group's.
+    private var targetGroups: [CategoryGroup] {
+        guard editing == nil || editing is GroupBudget else { return [] }
+        let edited = (editing as? GroupBudget)?.group
+        return CategoryGroups.resolve(in: data.container.viewContext, income: false).groups.filter { $0.budget == nil || $0 == edited }
+    }
+
+    private var targetCategories: [Category] {
+        guard editing == nil || editing is Budget else { return [] }
+        let edited = (editing as? Budget)?.category
+        return data.getAllCategories(income: false).filter { $0.budget == nil || $0 == edited }
+    }
+
+    private var targetHeaders: [BudgetDraft.Target?: String] {
+        guard let group = targetGroups.first else { return [:] }
+        var headers: [BudgetDraft.Target?: String] = [.group(group.objectID): String(localized: "Groups")]
+        if let category = targetCategories.first { headers[.category(category.objectID)] = String(localized: "Categories") }
+        return headers
     }
 
     private var targetEmojis: [BudgetDraft.Target?: String] {
@@ -207,6 +226,7 @@ struct BudgetSheet: View {
 
     private var deleteTitle: String {
         if let budget = editing as? Budget { return String(localized: "Delete the ‘\(budget.wrappedName)’ budget?") }
+        if let budget = editing as? GroupBudget { return String(localized: "Delete the ‘\(budget.group?.wrappedName ?? "")’ budget?") }
         return String(localized: "Delete your overall budget?")
     }
 
@@ -251,6 +271,7 @@ struct BudgetSheet: View {
             case .missingTarget: problem = String(localized: "Choose what this budget is for.")
             case .overallExists: problem = String(localized: "You already have an overall budget. Edit that one instead.")
             case .categoryUnavailable: problem = String(localized: "That category already has a budget, or was deleted.")
+            case .groupUnavailable: problem = String(localized: "That group already has a budget, or is gone.")
             case .deletedMeanwhile: problem = String(localized: "This budget was deleted on another device.")
             }
         }
@@ -287,13 +308,17 @@ struct BudgetSheet: View {
         case .reset:
             guard hasCarry || !startedThisPeriod else { return nil }
             let typeChanged = budget.type != draft.type
-            let categoryChanged = (budget as? Budget).map { draft.target != $0.category.map { .category($0.objectID) } } ?? false
+            let isGroup = budget is GroupBudget
+            let categoryChanged = isGroup ? draft.target != (budget as? GroupBudget)?.group.map { .group($0.objectID) }
+                : (budget as? Budget).map { draft.target != $0.category.map { .category($0.objectID) } } ?? false
             let message: String
             switch (hasCarry, typeChanged, categoryChanged) {
             case (true, true, _): message = String(localized: "Changing how often this budget repeats clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
+            case (true, false, true) where isGroup: message = String(localized: "Changing the group clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
             case (true, false, true): message = String(localized: "Changing the category clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
             case (true, false, false): message = String(localized: "Changing which accounts count clears the \(carryPhrase) from earlier periods. Rollover starts again from this period.")
             case (false, true, _): message = String(localized: "Changing how often this budget repeats restarts rollover from this period.")
+            case (false, false, true) where isGroup: message = String(localized: "Changing the group restarts rollover from this period.")
             case (false, false, true): message = String(localized: "Changing the category restarts rollover from this period.")
             case (false, false, false): message = String(localized: "Changing which accounts count restarts rollover from this period.")
             }

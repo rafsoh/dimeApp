@@ -185,6 +185,20 @@ A build whose schema isn't deployed fails to export groups, and only groups.
 | Android | Backup compatibility first; UI after the iOS release. |
 | Onboarding | Unchanged. No groups are made for anyone. |
 
+## The Mac
+
+- **Settings > Categories**: one list, each group with its categories indented under it. Dragging uses
+  `CategoryGroups.moving`: dropped between a group's lines a category joins it, dropped after the last line it stays
+  out, and a group brings its categories and never lands inside another. Taking the last category out asks first,
+  since the group goes. A group opens in place like a category, and New Group needs a name and one ticked category.
+- **Insights**: `InsightsFigures.grouped` adds each group's rows into one after the figures are made, so totals can't
+  change. An open group shows its categories in the table's own columns.
+- **Plan**: group budgets are rows like category budgets, first in the list. An open one shows what each category
+  spent. Earlier periods count the categories in the group now, since past membership isn't kept.
+- **Log**: the filter holds an id, not a name, so a group and a category with one name don't mix. Search also finds a
+  group's name.
+- **Menus** that pick a category list ungrouped ones first, then each group under its name.
+
 ## Delivery
 
 Built on `claude/project-thread-li9x19` in one commit per topic, as a draft PR off `main`, not merged before 3.2.5 has

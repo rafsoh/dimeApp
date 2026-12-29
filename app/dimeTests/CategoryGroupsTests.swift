@@ -314,6 +314,87 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertFalse(budget.isDeleted)
     }
 
+    // MARK: - Dragging in an unfolded list
+
+    /// "a", "G" for a group, and ".x" for a category in the group above.
+    private func lines(_ text: String) -> [CategoryGroups.ListRow<String>] {
+        var group = ""
+        return text.split(separator: " ").map { part in
+            if part.hasPrefix(".") { return .member(String(part.dropFirst()), of: group) }
+            guard part.uppercased() == part else { return .category(String(part)) }
+            group = String(part)
+            return .group(group)
+        }
+    }
+
+    private func text(_ rows: [CategoryGroups.ListRow<String>]) -> String {
+        rows.map { row in
+            switch row {
+            case let .category(id), let .group(id): return id
+            case let .member(id, _): return "." + id
+            }
+        }.joined(separator: " ")
+    }
+
+    private func moved(_ list: String, _ source: Int, _ destination: Int) -> String {
+        text(CategoryGroups.moving(lines(list), from: source, to: destination))
+    }
+
+    func testDraggingACategoryInAnUnfoldedList() {
+        //          0 1 2  3  4 5 6
+        let list = "a G .b .c d H .e"
+        XCTAssertEqual(moved(list, 0, 2), "G .a .b .c d H .e", "Under a group's name is inside it")
+        XCTAssertEqual(moved(list, 0, 3), "G .b .a .c d H .e", "Between a group's categories is inside it")
+        XCTAssertEqual(moved(list, 0, 4), "G .b .c a d H .e", "After a group's last category stays outside")
+        XCTAssertEqual(moved(list, 2, 4), "a G .c .b d H .e", "A group's own category can be its last")
+        XCTAssertEqual(moved(list, 3, 1), "a c G .b d H .e", "Above the group's name is outside")
+        XCTAssertEqual(moved(list, 2, 5), "a G .c d b H .e")
+        XCTAssertEqual(moved(list, 2, 6), "a G .c d H .b .e", "Straight into another group")
+        XCTAssertEqual(moved(list, 6, 1), "a e G .b .c d H", "The last one out leaves the name for the caller to ask about")
+        XCTAssertEqual(moved(list, 4, 4), list)
+        XCTAssertEqual(moved(list, 4, 5), list)
+        XCTAssertEqual(moved(list, 9, 0), list)
+    }
+
+    func testDraggingAGroupBringsItsCategoriesAndNeverNests() {
+        let list = "a G .b .c d H .e"
+        XCTAssertEqual(moved(list, 1, 0), "G .b .c a d H .e")
+        XCTAssertEqual(moved(list, 1, 5), "a d G .b .c H .e")
+        XCTAssertEqual(moved(list, 1, 6), "a d H .e G .b .c", "Dropped inside another group, it lands after it")
+        XCTAssertEqual(moved(list, 1, 7), "a d H .e G .b .c")
+        XCTAssertEqual(moved(list, 5, 2), "a G .b .c H .e d")
+        for destination in 1 ... 4 { XCTAssertEqual(moved(list, 1, destination), list, "Dropped on itself") }
+    }
+
+    func testEveryDragKeepsEveryCategoryOnceAndGroupsTogether() {
+        let list = lines("a G .b .c d H .e I .f .g")
+        for source in list.indices {
+            for destination in 0 ... list.count {
+                let result = CategoryGroups.moving(list, from: source, to: destination)
+                XCTAssertEqual(result.compactMap(\.category).sorted(), ["a", "b", "c", "d", "e", "f", "g"])
+                var current: String?
+                for row in result {
+                    switch row {
+                    case let .group(id): current = id
+                    case .category: current = nil
+                    case let .member(_, group): XCTAssertEqual(group, current, "\(source) to \(destination)")
+                    }
+                }
+            }
+        }
+    }
+
+    func testMoveUpAndDownStepOverWholeGroups() {
+        let list = lines("a G .b .c d")
+        XCTAssertEqual(CategoryGroups.stepping(list, at: 0, by: 1).map(text), "G .b .c a d")
+        XCTAssertEqual(CategoryGroups.stepping(list, at: 1, by: 1).map(text), "a d G .b .c")
+        XCTAssertEqual(CategoryGroups.stepping(list, at: 2, by: 1).map(text), "a G .c .b d")
+        XCTAssertNil(CategoryGroups.stepping(list, at: 2, by: -1), "A group's first category doesn't leave it")
+        XCTAssertNil(CategoryGroups.stepping(list, at: 3, by: 1))
+        XCTAssertNil(CategoryGroups.stepping(list, at: 0, by: -1))
+        XCTAssertNil(CategoryGroups.stepping(list, at: 4, by: 1))
+    }
+
     func testReadingNeverWrites() throws {
         let c = standardCategories()
         _ = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.coffee])
