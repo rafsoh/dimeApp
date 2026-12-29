@@ -102,6 +102,7 @@ import com.rafaelsoh.dime.ui.components.CapsuleButton
 import com.rafaelsoh.dime.ui.components.ConfirmationSheet
 import com.rafaelsoh.dime.ui.components.CurrencyPickerSheet
 import com.rafaelsoh.dime.ui.components.pageColumn
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import com.rafaelsoh.dime.ui.welcome.OnboardingBar
 import com.rafaelsoh.dime.ui.welcome.OnboardingButton
 import com.rafaelsoh.dime.ui.components.DimePageSheet
@@ -210,7 +211,7 @@ fun AccountToken(name: String, symbol: String?, onClick: () -> Unit, modifier: M
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = labelHighlight(), role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "$description, $name" }
             .padding(vertical = 11.dp, horizontal = 4.dp),
     ) {

@@ -61,6 +61,7 @@ import com.rafaelsoh.dime.ui.components.SheetHeader
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.theme.hexColor
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 
 /** iOS `Category.tokenColour`: income categories are always green. */
 @Composable
@@ -76,7 +77,7 @@ internal fun CategoryToken(category: Category?, onClick: () -> Unit, modifier: M
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = labelHighlight(), role = Role.Button, onClick = onClick)
             .semantics { contentDescription = category?.let { "Category, ${it.name}" } ?: "Choose category" }
             .padding(vertical = 11.dp, horizontal = 4.dp),
     )

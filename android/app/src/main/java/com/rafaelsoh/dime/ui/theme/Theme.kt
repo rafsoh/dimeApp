@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -50,7 +51,10 @@ fun DimeTheme(
     }
 
     CompositionLocalProvider(LocalDimeColors provides colors) {
-        MaterialTheme(colorScheme = material) { GlassWindow(content) }
+        MaterialTheme(colorScheme = material) {
+            // Inside MaterialTheme, which sets its own.
+            CompositionLocalProvider(LocalIndication provides TapHighlight(colors.primaryText)) { GlassWindow(content) }
+        }
     }
 }
 
