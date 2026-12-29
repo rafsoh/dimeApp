@@ -11,6 +11,7 @@ import SwiftUI
 
 struct LogPage: View {
     @EnvironmentObject private var model: MacModel
+    @Environment(\.undoManager) private var undoManager
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -19,7 +20,7 @@ struct LogPage: View {
         let all = model.filteredTransactions(in: interval).filter {
             model.categoryFilter == nil || $0.wrappedCategoryName == model.categoryFilter
         }
-        let count = all.filter { !($0.isTransfer && $0.income) }.count
+        let count = all.oneLegPerTransfer().count
         let shown = filtered(all)
         let net = model.earned(all) - model.spent(all)
 
@@ -77,7 +78,7 @@ struct LogPage: View {
             }
         }
         .onDeleteCommand {
-            if let transaction = model.transaction(with: model.selection) { model.delete(transaction) }
+            if let transaction = model.transaction(with: model.selection) { model.delete(transaction, undoManager: undoManager) }
         }
     }
 
@@ -94,8 +95,9 @@ struct LogPage: View {
     }
 
     private func filtered(_ transactions: [Transaction]) -> [Transaction] {
-        // A transfer has two legs, money out of one account and into another: the log shows it once.
-        let transactions = transactions.filter { !($0.isTransfer && $0.income && $0.transferCounterpart != nil) }
+        // A transfer has two legs, money out of one account and into another: the log shows it once, by
+        // whichever leg is here (only the incoming one when filtered to the account it went into).
+        let transactions = transactions.oneLegPerTransfer()
         let query = model.search.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return transactions }
         return transactions.filter {
@@ -210,6 +212,7 @@ private struct LogRow: View {
     let columns: LogColumns
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         HStack(spacing: 0) {
@@ -260,25 +263,31 @@ private struct LogRow: View {
 
     @ViewBuilder private var menu: some View {
         if !transaction.isTransfer {
-            Button("Edit") { model.editor = EditorRequest(editing: transaction.objectID) }
-            Button("Duplicate") { model.duplicate(transaction) }
+            Button { model.editor = EditorRequest(editing: transaction.objectID) } label: { Label("Edit…", systemImage: "pencil") }
+            Button { model.duplicate(transaction) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+                .keyboardShortcut("d", modifiers: .command)
             Divider()
-            Menu("Category") {
-                ForEach(data.getAllCategories(income: transaction.income), id: \.objectID) { category in
-                    Button {
-                        model.setCategory(category, of: transaction)
-                    } label: {
-                        if category == transaction.category {
-                            Text("✓ \(category.wrappedEmoji) \(category.wrappedName)")
-                        } else {
-                            Text("\(category.wrappedEmoji) \(category.wrappedName)")
-                        }
+            Menu {
+                // An inline picker draws the system checkmark beside the current category.
+                Picker("Category", selection: Binding(
+                    get: { transaction.category?.objectID },
+                    set: { id in
+                        guard let id, let category = try? data.container.viewContext.existingObject(with: id) as? Category else { return }
+                        model.setCategory(category, of: transaction, undoManager: undoManager)
+                    })) {
+                    ForEach(data.getAllCategories(income: transaction.income), id: \.objectID) { category in
+                        Text("\(category.wrappedEmoji)  \(category.wrappedName)").tag(Optional(category.objectID))
                     }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Label("Category", systemImage: "tag")
             }
             Divider()
         }
-        Button("Delete", role: .destructive) { model.delete(transaction) }
+        Button(role: .destructive) { model.delete(transaction, undoManager: undoManager) } label: { Label("Delete", systemImage: "trash") }
+            .keyboardShortcut(.delete, modifiers: .command)
     }
 }
 
@@ -286,6 +295,7 @@ private struct LogRow: View {
 struct TransactionDetails: View {
     let transaction: Transaction?
     @EnvironmentObject private var model: MacModel
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         if let transaction {
@@ -328,7 +338,7 @@ struct TransactionDetails: View {
                         Button("Duplicate") { model.duplicate(transaction) }
                             .buttonStyle(SecondaryButtonStyle())
                     }
-                    Button("Delete") { model.delete(transaction) }
+                    Button("Delete") { model.delete(transaction, undoManager: undoManager) }
                         .buttonStyle(SecondaryButtonStyle(destructive: true))
                 }
                 .padding(.top, 16)

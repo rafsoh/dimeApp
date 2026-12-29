@@ -17,6 +17,7 @@ struct DimeMacApp: App {
     @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
 
     init() {
+        MacSentry.start()
         // A Mac has no "protected data" lock like an iPhone's: files are readable whenever the user is signed in.
         DataController.isProtectedDataAvailable = { true }
         MacDemo.prepareDefaults()

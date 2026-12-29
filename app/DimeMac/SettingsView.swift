@@ -126,12 +126,31 @@ struct GeneralSettings: View {
     @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
+    private var setOnAnotherDevice: Bool { MacCurrency.isSetOnAnotherDevice }
+
+    private var currencies: [(String, String)] {
+        Set(Locale.commonISOCurrencyCodes).union([currency])
+            .map { ($0, "\(Locale.current.localizedString(forCurrencyCode: $0) ?? $0) (\($0))") }
+            .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
+    }
+
     var body: some View {
         SettingsPage {
             SettingsGroup(title: "Money") {
-                SettingsRow(title: "Primary currency", detail: "Totals and Insights use this. Change it on your iPhone, and it changes here too.") {
-                    Text("\(Locale.current.localizedString(forCurrencyCode: currency) ?? currency) (\(currency))")
-                        .font(.system(size: 13)).foregroundStyle(DM.secondary)
+                if setOnAnotherDevice {
+                    SettingsRow(title: "Primary currency", detail: "Totals and Insights use this. It’s set on your iPhone, and changes here when you change it there.") {
+                        Text("\(Locale.current.localizedString(forCurrencyCode: currency) ?? currency) (\(currency))")
+                            .font(.system(size: 13))
+                    }
+                } else {
+                    // No other device has set one: someone using Dime only on this Mac picks it here.
+                    SettingsRow(title: "Primary currency", detail: "Totals and Insights use this.") {
+                        MenuField(options: currencies, selection: Binding(get: { currency }, set: { code in
+                            MacCurrency.change(to: code, data: DataController.shared)
+                            currency = code
+                        }))
+                        .frame(width: 220)
+                    }
                 }
                 SettingsRow(title: "Show cents") { Toggle("Show cents", isOn: $showCents).labelsHidden() }
                 SettingsRow(title: "Week starts on") {

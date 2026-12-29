@@ -181,9 +181,16 @@ struct TransactionEditor: View {
             if accountChanged { editing.account = choice.account }
             editing.currencyCode = TransactionEditRules.currency(stored: editing.currencyCode, accountChanged: accountChanged,
                                                                  newAccountCurrency: model.currency(of: choice))
+            data.setDate(date, on: editing)
+            // As on the iPhone: a repeat set here schedules the next ones, and Never stops it.
             editing.recurringType = Int16(repeatType)
             if editing.recurringCoefficient < 1 { editing.recurringCoefficient = 1 }
-            data.setDate(date, on: editing)
+            if repeatType > 0 {
+                editing.onceRecurring = true
+                _ = data.updateRecurringTransaction(transaction: editing)
+            } else {
+                editing.onceRecurring = false
+            }
             data.save()
         } else if kind == .transfer {
             _ = data.saveTransfer(from: choice, to: model.choice(forKey: toAccountKey), amount: amount,

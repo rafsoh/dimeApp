@@ -93,10 +93,11 @@ struct PlanPage: View {
     // MARK: Budgets
 
     @ViewBuilder private func overview(_ budgets: [Budget]) -> some View {
-        let total: Double = mainBudget?.amount ?? budgets.filter { $0.type == 3 }.reduce(0) { $0 + $1.amount }
-        let left: Double = mainBudget.map { data.budgetLeftover(overallBudget: $0).value }
-            ?? budgets.filter { $0.type == 3 }.reduce(0) { $0 + data.budgetLeftover(budget: $1).value }
-        let spent = total - left
+        let monthly = budgets.filter { $0.type == 3 }.map(model.figures(for:))
+        let overall = mainBudget.map(model.figures(for:))
+        let total: Double = overall?.total ?? monthly.reduce(0) { $0 + $1.total }
+        let spent: Double = overall?.spent ?? monthly.reduce(0) { $0 + $1.spent }
+        let left = total - spent
         let calendar = model.calendar
         let end = mainBudget?.endDate ?? (calendar.dateInterval(of: .month, for: .now)?.end ?? .now)
         let daysLeft = max(1, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: end).day ?? 1)
@@ -143,9 +144,10 @@ struct PlanPage: View {
             Color.clear.frame(height: 8)
 
             ForEach(budgets, id: \.objectID) { budget in
-                let left = data.budgetLeftover(budget: budget).value
-                let spent = budget.amount - left
-                let over = left < 0
+                let figures = model.figures(for: budget)
+                let left = figures.left
+                let spent = figures.spent
+                let over = figures.isOver
                 HStack(spacing: 0) {
                     HStack(spacing: 10) {
                         EmojiTile(emoji: budget.wrappedEmoji, colour: budget.wrappedColour)
@@ -153,13 +155,13 @@ struct PlanPage: View {
                     }
                     .frame(width: 220, alignment: .leading)
                     Text(resets(budget.type)).foregroundStyle(DM.secondary).frame(width: 100, alignment: .leading)
-                    ProgressBar(share: budget.amount > 0 ? spent / budget.amount : 0, colour: over ? DM.over : DM.ink)
+                    ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                         .frame(maxWidth: 240)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 4) {
                         MoneyText(amount: spent, currencyCode: model.mainCurrency)
                         Text("of").foregroundStyle(DM.secondary)
-                        MoneyText(amount: budget.amount, currencyCode: model.mainCurrency, allowsCents: false)
+                        MoneyText(amount: figures.total, currencyCode: model.mainCurrency, allowsCents: false)
                     }
                     .fixedSize()
                     .frame(width: 220, alignment: .trailing)

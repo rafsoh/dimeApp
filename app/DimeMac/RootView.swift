@@ -20,8 +20,22 @@ struct RootView: View {
                     .frame(width: DM.sidebarWidth)
                 Rectangle().fill(DM.line).frame(width: 1)
             }
-            page
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                // Until the store is open, an empty page would look like everything was lost.
+                if data.storeLoadFailure != nil {
+                    StoreStateView(title: "Dime couldn’t open your data",
+                                   message: "Nothing has been deleted. Try again, or restart your Mac if it keeps happening.") {
+                        Button("Try Again") { data.retryLoadingStore() }.buttonStyle(PrimaryButtonStyle())
+                    }
+                } else if data.storeActivity == .updating {
+                    StoreStateView(title: "Updating your data", message: "This takes a moment after an update.", isWorking: true) { EmptyView() }
+                } else if data.storeActivity == .opening {
+                    StoreStateView(title: "Opening Dime", message: "", isWorking: true) { EmptyView() }
+                } else {
+                    page
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(DM.background)
         .background(WindowConfigurator())
@@ -64,6 +78,27 @@ struct RootView: View {
         case .plan: PlanPage()
         case .accounts: AccountsPage()
         }
+    }
+}
+
+/// What the window shows while the store opens or updates, or when it couldn't be opened.
+private struct StoreStateView<Actions: View>: View {
+    let title: String
+    let message: String
+    var isWorking = false
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if isWorking { ProgressView().controlSize(.small).padding(.bottom, 14) }
+            Text(title).font(.system(size: 15, weight: .semibold))
+            if !message.isEmpty {
+                Text(message).font(.system(size: 13)).foregroundStyle(DM.secondary)
+                    .multilineTextAlignment(.center).frame(maxWidth: 320).padding(.top, 4)
+            }
+            actions.padding(.top, 16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

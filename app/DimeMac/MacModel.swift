@@ -289,6 +289,29 @@ final class MacModel: ObservableObject {
         .sorted { $0.total > $1.total }
     }
 
+    // MARK: Budgets
+
+    /// A budget this period: what can be spent (its amount plus anything rolled over), what was spent, and what's left.
+    struct BudgetFigures {
+        let total: Double
+        let spent: Double
+        var left: Double { total - spent }
+        var isOver: Bool { spent > total }
+    }
+
+    func figures(for budget: Budget) -> BudgetFigures {
+        let carry = data.rolloverCarryIn(for: budget, category: budget.category, at: budget.startDate ?? .now) ?? 0
+        let total = budget.amount + carry
+        // The leftover already counts the carry.
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(budget: budget).value)
+    }
+
+    func figures(for budget: MainBudget) -> BudgetFigures {
+        let carry = data.rolloverCarryIn(for: budget, category: nil, at: budget.startDate ?? .now) ?? 0
+        let total = budget.amount + carry
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(overallBudget: budget).value)
+    }
+
     // MARK: Accounts
 
     var balances: AccountBalancesSummary {
@@ -337,15 +360,75 @@ final class MacModel: ObservableObject {
                                 date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
     }
 
-    func delete(_ transaction: Transaction) {
+    /// Deletes it (and a transfer's other leg and interest), with Undo in the Edit menu to bring them back.
+    func delete(_ transaction: Transaction, undoManager: UndoManager?) {
+        guard !transaction.isGone else { return }
+        var objects = [transaction]
+        if let counterpart = transaction.transferCounterpart, !counterpart.isGone { objects.append(counterpart) }
+        if transaction.isTransfer, let transferID = transaction.transferID {
+            objects += data.interestCharges(forTransfer: transferID).filter { !$0.isGone }
+        }
+        let snapshots = objects.map(ObjectSnapshot.init)
+        let name = title(transaction)
+
         if selection == transaction.objectID { selection = nil }
         data.deleteTransaction(transaction)
         data.save()
+
+        undoManager?.registerUndo(withTarget: self) { model in
+            let restored = snapshots.map { $0.restore(in: model.context) }
+            model.data.save()
+            model.selection = restored.first?.objectID
+            // Redo deletes them again.
+            if let first = restored.first as? Transaction {
+                undoManager?.registerUndo(withTarget: model) { $0.delete(first, undoManager: undoManager) }
+            }
+        }
+        undoManager?.setActionName("Delete “\(name)”")
     }
 
-    func setCategory(_ category: Category, of transaction: Transaction) {
+    func setCategory(_ category: Category, of transaction: Transaction, undoManager: UndoManager? = nil) {
+        let previous = transaction.category
         transaction.category = category
         data.save()
+        undoManager?.registerUndo(withTarget: self) { model in
+            guard !transaction.isGone else { return }
+            transaction.category = previous.flatMap { $0.isGone ? nil : $0 }
+            model.data.save()
+        }
+        undoManager?.setActionName("Change Category")
+    }
+}
+
+/// A deleted object's attributes and to-one relationships, to put it back on Undo with the same id, so other
+/// devices see the same transaction return.
+struct ObjectSnapshot {
+    let entity: NSEntityDescription
+    let values: [String: Any]
+    let relations: [String: NSManagedObjectID]
+
+    init(_ object: NSManagedObject) {
+        entity = object.entity
+        var values: [String: Any] = [:]
+        for name in object.entity.attributesByName.keys {
+            if let value = object.value(forKey: name) { values[name] = value }
+        }
+        self.values = values
+        var relations: [String: NSManagedObjectID] = [:]
+        for (name, relationship) in object.entity.relationshipsByName where !relationship.isToMany {
+            if let target = object.value(forKey: name) as? NSManagedObject { relations[name] = target.objectID }
+        }
+        self.relations = relations
+    }
+
+    func restore(in context: NSManagedObjectContext) -> NSManagedObject {
+        let object = NSEntityDescription.insertNewObject(forEntityName: entity.name ?? "Transaction", into: context)
+        for (name, value) in values { object.setValue(value, forKey: name) }
+        for (name, id) in relations {
+            // A category or account deleted meanwhile, say on another device, is left out.
+            if let target = try? context.existingObject(with: id), !target.isDeleted { object.setValue(target, forKey: name) }
+        }
+        return object
     }
 }
 
@@ -363,13 +446,16 @@ enum DimeCSV {
         var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
         let formatter = ISO8601DateFormatter()
         for transaction in transactions {
+            let currency = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
+            // As many decimals as the currency has: 3 for KWD, none for JPY.
+            let digits = CurrencyDigits.fractionDigits(for: currency)
             let fields = [
                 formatter.string(from: transaction.wrappedDate),
                 transaction.wrappedNote,
                 transaction.wrappedCategoryName,
                 transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : "Expense"),
-                String(format: "%.2f", transaction.wrappedAmount),
-                transaction.currencyCode ?? CurrencyConverter.currentMainCurrency(),
+                String(format: "%.\(digits)f", transaction.wrappedAmount),
+                currency,
                 transaction.accountName,
             ]
             lines.append(fields.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ","))
@@ -444,6 +530,28 @@ enum MacCurrency {
         guard code.count == 3 else { return }
         kvs.set(code, forKey: "currency")
         kvs.synchronize()
+        dimeDefaults?.set(code, forKey: publishedKey)
+    }
+
+    /// The currency this Mac put in iCloud, while no other device has changed it since.
+    static let publishedKey = "macPublishedCurrency"
+
+    static var isSetOnAnotherDevice: Bool {
+        guard let code = NSUbiquitousKeyValueStore.default.string(forKey: "currency") else { return false }
+        return code != dimeDefaults?.string(forKey: publishedKey)
+    }
+
+    /// Settings on a Mac-first setup: the person changes the currency this Mac published.
+    static func change(to code: String, data: DataController) {
+        dimeDefaults?.set(code, forKey: "currency")
+        let kvs = NSUbiquitousKeyValueStore.default
+        if kvs.string(forKey: "currency") != nil, !isSetOnAnotherDevice {
+            kvs.set(code, forKey: "currency")
+            kvs.synchronize()
+            dimeDefaults?.set(code, forKey: publishedKey)
+        } else {
+            publishIfUnset(data)
+        }
     }
 
     /// Gives a new account, goal or debt the main currency it was made in, so its amounts keep their meaning

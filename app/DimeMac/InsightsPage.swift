@@ -27,7 +27,7 @@ struct InsightsPage: View {
                 PeriodStepper(label: model.periodLabel(interval), back: { model.offset -= 1 }, forward: { model.offset += 1 },
                               canGoForward: model.offset < 0)
                 ShareCSVButton(fileName: "Dime \(model.periodLabel(interval))") {
-                    model.filteredTransactions(in: interval).filter { !($0.isTransfer && $0.income && $0.transferCounterpart != nil) }
+                    model.filteredTransactions(in: interval).oneLegPerTransfer()
                 }
             }
             .overlay(alignment: .leading) { ShowSidebarButton() }
@@ -238,18 +238,18 @@ struct InsightsPage: View {
                 Text("No budgets yet. Add one in Plan.").font(.system(size: 13)).foregroundStyle(DM.secondary)
             }
             ForEach(Array(budgets), id: \.objectID) { budget in
-                let left = data.budgetLeftover(budget: budget).value
-                let spent = budget.amount - left
-                let over = left < 0
+                let figures = model.figures(for: budget)
+                let spent = figures.spent
+                let over = figures.isOver
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(budget.wrappedName).font(.system(size: 13)).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text("\(MoneyText.string(spent, currencyCode: model.mainCurrency)) of \(MoneyText.string(budget.amount, currencyCode: model.mainCurrency, showCents: false))")
+                        Text("\(MoneyText.string(spent, currencyCode: model.mainCurrency)) of \(MoneyText.string(figures.total, currencyCode: model.mainCurrency, showCents: false))")
                             .font(.system(size: 12)).monospacedDigit()
                             .foregroundStyle(over ? DM.over : DM.secondary)
                     }
-                    ProgressBar(share: budget.amount > 0 ? spent / budget.amount : 0, colour: over ? DM.over : DM.ink)
+                    ProgressBar(share: figures.total > 0 ? spent / figures.total : 0, colour: over ? DM.over : DM.ink)
                 }
                 .padding(.bottom, 12)
             }
