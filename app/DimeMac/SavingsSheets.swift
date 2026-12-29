@@ -518,14 +518,18 @@ struct SavingsActions: ViewModifier {
     @ObservedObject var account: Account
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
+    @State private var isHovering = false
     @State private var showsEdit = false
     @State private var showsDelete = false
     @State private var action: SavingsAction?
 
     func body(content: Content) -> some View {
-        content
-            .contentShape(Rectangle())
-            .onTapGesture { showsEdit = true }
+        Button { showsEdit = true } label: { content.contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(isHovering ? DM.controlBorder : .clear, lineWidth: 1)
+                .allowsHitTesting(false))
+            .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
+            .accessibilityIdentifier(account.isGone ? "" : "savings-\(account.wrappedName)")
             .contextMenu {
                 if !account.isGone {
                     ForEach(account.isGoal ? [SavingsAction.addMoney, .takeOut] : [.pay, .charge]) { item in
@@ -536,8 +540,6 @@ struct SavingsActions: ViewModifier {
                     Button("Delete…", role: .destructive) { showsDelete = true }
                 }
             }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { showsEdit = true }
             .sheet(isPresented: $showsEdit) {
                 SavingsSheet(editing: account).environmentObject(data).environmentObject(model)
             }

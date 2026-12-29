@@ -10,6 +10,7 @@
 		B7C1D2E3F4A50617283A5C02 /* HeaderClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */; };
 		C4B1D2E3F4A5061728394A09 /* BudgetClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */; };
 		C4B1D2E3F4A5061728394B11 /* CategoryClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B10 /* CategoryClickUITests.swift */; };
+		C4B1D2E3F4A5061728394B15 /* SavingsClickUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B14 /* SavingsClickUITests.swift */; };
 		A1B2C3D4E5F60718293A4F01 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D63B20462D8728C300CAFB20 /* Localizable.strings */; };
 		A1B2C3D4E5F60718293A4F02 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = D63B20482D8728C300CAFB20 /* Localizable.stringsdict */; };
 		B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */; };
@@ -475,6 +476,7 @@
 		B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeaderClickUITests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetClickUITests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B10 /* CategoryClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryClickUITests.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728394B14 /* SavingsClickUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsClickUITests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5C03 /* DimeMacUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DimeMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPicker.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiData.swift; sourceTree = "<group>"; };
@@ -1016,6 +1018,7 @@
 				B7C1D2E3F4A50617283A5C01 /* HeaderClickUITests.swift */,
 				C4B1D2E3F4A5061728394A08 /* BudgetClickUITests.swift */,
 				C4B1D2E3F4A5061728394B10 /* CategoryClickUITests.swift */,
+				C4B1D2E3F4A5061728394B14 /* SavingsClickUITests.swift */,
 			);
 			path = DimeMacUITests;
 			sourceTree = "<group>";
@@ -2061,6 +2064,7 @@
 				B7C1D2E3F4A50617283A5C02 /* HeaderClickUITests.swift in Sources */,
 				C4B1D2E3F4A5061728394A09 /* BudgetClickUITests.swift in Sources */,
 				C4B1D2E3F4A5061728394B11 /* CategoryClickUITests.swift in Sources */,
+				C4B1D2E3F4A5061728394B15 /* SavingsClickUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
