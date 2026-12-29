@@ -427,13 +427,14 @@ final class AccountsTests: XCTestCase {
         transfer(100, from: .account(from), to: .account(goal))
         try context.save()
         func balance(_ account: Account) -> Double { account.balance(using: dataController.currencyConverter).value }
-        let mainBefore = dataController.balance(of: .main).value
+        let inMain = NSPredicate(format: "account == nil")
+        let mainBefore = try count(inMain)
         XCTAssertEqual(balance(from) + balance(goal), 1_400, accuracy: 0.001)
 
         dataController.deleteAccount(goal)
 
         XCTAssertEqual(balance(from), 900, accuracy: 0.001)
-        XCTAssertEqual(dataController.balance(of: .main).value, mainBefore, accuracy: 0.001)
+        XCTAssertEqual(try count(inMain), mainBefore)
     }
 
     func testDeletingAnAccountNeverCountsAsABulkDeletion() throws {
