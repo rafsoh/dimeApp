@@ -61,9 +61,7 @@ final class CategoryScreensUITests: XCTestCase {
     }
 
     func testSettingsCategories() {
-        launch(["-screenshotTab", "Settings"])
-        still("settings")
-        guard tap("Categories") else { return }
+        launch(["-screenshotTab", "Settings", "-settingsPage", "categories"])
         still("categories")
         if tap("Reorder") {
             still("categories-reorder")
@@ -107,8 +105,8 @@ final class CategoryScreensUITests: XCTestCase {
         still("insights-categories")
         app.swipeUp()
         still("insights-categories-more")
-        if tap("Food") {
-            still("insights-food")
+        if tap("Groceries") {
+            still("insights-groceries")
         }
     }
 
