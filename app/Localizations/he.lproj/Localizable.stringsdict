@@ -438,6 +438,26 @@
 			<string>ל-%lld העברות אין צד תואם, והן ייובאו כהוצאות או כהכנסות.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>קטגוריה אחת</string>
+			<key>two</key>
+			<string>שתי קטגוריות</string>
+			<key>many</key>
+			<string>%lld קטגוריות</string>
+			<key>other</key>
+			<string>%lld קטגוריות</string>
+		</dict>
+	</dict>
     <!-- The Mac app -->
     <key>%lld are already in Dime.</key>
     <dict>

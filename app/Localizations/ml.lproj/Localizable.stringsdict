@@ -354,6 +354,22 @@
 			<string>%lld ട്രാൻസ്ഫറുകൾക്ക് പൊരുത്തപ്പെടുന്ന മറുഭാഗമില്ല, അവ ചെലവുകളോ വരുമാനമോ ആയി ഇമ്പോർട്ട് ചെയ്യും.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 വിഭാഗം</string>
+			<key>other</key>
+			<string>%lld വിഭാഗങ്ങൾ</string>
+		</dict>
+	</dict>
     <!-- The Mac app -->
     <key>%lld are already in Dime.</key>
     <dict>

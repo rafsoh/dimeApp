@@ -397,6 +397,24 @@
 			<string>%lld de transferuri nu au partea corespunzătoare și vor fi importate ca cheltuieli sau venituri.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 categorie</string>
+			<key>few</key>
+			<string>%lld categorii</string>
+			<key>other</key>
+			<string>%lld de categorii</string>
+		</dict>
+	</dict>
     <!-- The Mac app -->
     <key>%lld are already in Dime.</key>
     <dict>

@@ -250,6 +250,25 @@ protocol RolloverBudget: NSManagedObject {
 
 extension Budget: RolloverBudget {}
 extension MainBudget: RolloverBudget {}
+extension GroupBudget: RolloverBudget {}
+
+/// Which spending a budget counts.
+enum BudgetScope {
+    /// Every expense: the overall budget.
+    case overall
+    case category(Category)
+    /// A group's categories. Empty matches nothing, never everything.
+    case members([Category])
+
+    /// Nil for the overall budget, which adds no category condition.
+    var predicate: NSPredicate? {
+        switch self {
+        case .overall: return nil
+        case let .category(category): return NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category)
+        case let .members(members): return CategoryGroups.transactionPredicate(members: members)
+        }
+    }
+}
 
 /// Carries what's left (or overspent) in each period into the next.
 ///
@@ -321,6 +340,12 @@ struct BudgetRollover: Equatable {
     /// Expenses from the anchor up to `start`; matches nothing when the period starts before the anchor.
     /// Transfers are never spending. `accounts` limits it to the budget's accounts.
     static func spendingPredicate(_ rollover: BudgetRollover?, before start: Date, category: Category?, accounts: NSPredicate? = nil) -> NSPredicate {
+        spendingPredicate(rollover, before: start, scope: category.map(BudgetScope.category) ?? .overall, accounts: accounts)
+    }
+
+    /// The same, for any kind of budget. A group's scope never widens to all spending: with no categories it
+    /// matches nothing.
+    static func spendingPredicate(_ rollover: BudgetRollover?, before start: Date, scope: BudgetScope, accounts: NSPredicate? = nil) -> NSPredicate {
         guard let rollover, start > rollover.anchor else { return NSPredicate(value: false) }
         var predicates = [
             NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), rollover.anchor as CVarArg),
@@ -329,8 +354,8 @@ struct BudgetRollover: Equatable {
             NSPredicate(format: "income = %d", false),
             TransferPredicate.excluded
         ]
-        if let category {
-            predicates.append(NSPredicate(format: "%K == %@", #keyPath(Transaction.category), category))
+        if let scoped = scope.predicate {
+            predicates.append(scoped)
         }
         if let accounts {
             predicates.append(accounts)

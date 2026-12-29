@@ -439,6 +439,26 @@
 			<string>У %lld переводов нет парной операции, они будут импортированы как расходы или доходы.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld категория</string>
+			<key>few</key>
+			<string>%lld категории</string>
+			<key>many</key>
+			<string>%lld категорий</string>
+			<key>other</key>
+			<string>%lld категории</string>
+		</dict>
+	</dict>
     <!-- The Mac app -->
     <key>%lld are already in Dime.</key>
     <dict>

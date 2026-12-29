@@ -312,6 +312,20 @@
 			<string>%lld 筆轉帳沒有對應的另一筆，將作為支出或收入匯入。</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld 個類別</string>
+		</dict>
+	</dict>
     <!-- The Mac app -->
     <key>%lld are already in Dime.</key>
     <dict>

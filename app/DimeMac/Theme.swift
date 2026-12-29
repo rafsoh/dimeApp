@@ -424,6 +424,23 @@ struct EmojiTile: View {
     }
 }
 
+/// A category group's tile: a folder in its colour, where a category has its emoji.
+struct GroupTile: View {
+    /// Nil while editing a group of income categories, which have no colour to pick.
+    let colour: String?
+    var size: CGFloat = DM.tile
+    @Environment(\.dmOnCard) private var onCard
+
+    var body: some View {
+        let tint = colour.map { Color(dimeColour: $0) }
+        RoundedRectangle(cornerRadius: size / 3, style: .continuous)
+            .fill(tint?.opacity(0.2) ?? (onCard ? DM.trackOnCard : DM.track))
+            .frame(width: size, height: size)
+            .overlay(DimeIcon("folder.fill", size: size * 0.62).foregroundStyle(tint ?? DM.secondary))
+            .accessibilityHidden(true)
+    }
+}
+
 /// A plain tile for rows without a category, such as transfers and accounts.
 struct SymbolTile: View {
     let symbol: String
@@ -560,6 +577,7 @@ struct DimeIcon: View {
         "icloud": "cloud", "bell": "bell", "externaldrive": "db", "building.columns": "bank", "banknote": "cash",
         "wallet.bifold": "wallet", "pencil": "edit", "doc.on.doc": "dup", "trash": "trash", "ellipsis": "more",
         "square.and.arrow.up": "share", "line.3.horizontal.decrease": "filter", "tag": "tag",
+        "folder": "folder", "folder.fill": "folderfill",
         "updown": "updown", "chevron.up.chevron.down": "updown", "chevron.down": "down", "arrow.up.arrow.down": "sort",
     ]
 

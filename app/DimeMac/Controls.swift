@@ -467,10 +467,20 @@ struct FilterMenu: View {
             entries.append(.separator)
             entries.append(.header(String(localized: "Category")))
             entries.append(MenuEntry(title: String(localized: "All categories"), isOn: model.categoryFilter == nil) { model.categoryFilter = nil })
-            let categories = data.getAllCategories(income: false) + data.getAllCategories(income: true)
-            for category in categories {
-                let name = category.wrappedName
-                entries.append(MenuEntry(title: name, emoji: category.wrappedEmoji, isOn: model.categoryFilter == name) { model.categoryFilter = name })
+            // Categories in no group, then each group: all of it first, then its categories.
+            let sections = model.categorySections(income: false) + model.categorySections(income: true)
+            for section in sections.filter({ $0.group == nil }) + sections.filter({ $0.group != nil }) {
+                if let group = section.group {
+                    let filter = CategoryFilter.group(group.objectID)
+                    entries.append(.header(group.wrappedName))
+                    entries.append(MenuEntry(title: String(localized: "All of \(group.wrappedName)"), symbol: "folder.fill", isOn: model.categoryFilter == filter) {
+                        model.categoryFilter = filter
+                    })
+                }
+                for category in section.categories {
+                    let filter = CategoryFilter.category(category.objectID)
+                    entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: model.categoryFilter == filter) { model.categoryFilter = filter })
+                }
             }
             if model.accountFilter != nil || model.categoryFilter != nil {
                 entries.append(.separator)

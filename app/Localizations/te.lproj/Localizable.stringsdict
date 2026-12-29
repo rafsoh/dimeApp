@@ -354,6 +354,22 @@
 			<string>%lld బదిలీలకు సరిపోలే మరో భాగం లేదు, కాబట్టి వాటిని ఖర్చులు లేదా ఆదాయంగా దిగుమతి చేస్తాము.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 వర్గం</string>
+			<key>other</key>
+			<string>%lld వర్గాలు</string>
+		</dict>
+	</dict>
     <!-- The Mac app -->
     <key>%lld are already in Dime.</key>
     <dict>

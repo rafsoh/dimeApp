@@ -75,16 +75,15 @@ struct CategoryChip: View {
     @ObservedObject var form: TransactionForm
     /// Adds New Category… to the menu.
     var onCreate: (() -> Void)?
+    @EnvironmentObject private var model: MacModel
 
     var body: some View {
         let categories = form.categories
         let picked = categories.first { $0.objectID == form.draft.categoryID }
         MenuChip(label: String(localized: "Category"), title: picked?.wrappedName ?? String(localized: "Category"), isSet: picked != nil, keepsFill: true) {
             var entries = [MenuEntry(title: String(localized: "None"), isOn: picked == nil) { form.draft.categoryID = nil }]
-            for category in categories {
-                entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: category.objectID == form.draft.categoryID) {
-                    form.draft.categoryID = category.objectID
-                })
+            entries += model.categoryMenuEntries(income: form.draft.kind == .income, isOn: { $0.objectID == form.draft.categoryID }) {
+                form.draft.categoryID = $0.objectID
             }
             if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Category…"), action: onCreate)] }
             return entries

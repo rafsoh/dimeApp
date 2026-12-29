@@ -16,6 +16,8 @@ struct BudgetDraft: Equatable {
         /// The overall budget, counting every category.
         case overall
         case category(NSManagedObjectID)
+        /// A category group, counting all its categories.
+        case group(NSManagedObjectID)
     }
 
     var target: Target?
@@ -50,6 +52,8 @@ struct BudgetDraft: Equatable {
         self = .new(firstWeekday: firstWeekday, monthStartDay: monthStartDay)
         if let budget = budget as? Budget {
             target = budget.category.map { Target.category($0.objectID) }
+        } else if let budget = budget as? GroupBudget {
+            target = budget.group.map { Target.group($0.objectID) }
         } else {
             target = .overall
         }
@@ -131,6 +135,8 @@ enum BudgetSaveProblem: Error, Equatable {
     case overallExists
     /// The category already has a budget, or was deleted meanwhile.
     case categoryUnavailable
+    /// The group already has a budget, or is gone.
+    case groupUnavailable
     /// The budget being edited was deleted meanwhile, say on the iPhone.
     case deletedMeanwhile
 }
@@ -164,7 +170,11 @@ extension DataController {
 
     /// What has rolled into `budget`'s current period so far, under its saved settings.
     func currentCarry(of budget: RolloverBudget) -> Double {
-        rolloverCarryIn(for: budget, category: (budget as? Budget)?.category, at: currentStart(of: budget)) ?? 0
+        if let budget = budget as? GroupBudget {
+            let members = budget.group?.members(in: container.viewContext) ?? []
+            return rolloverCarryIn(for: budget, scope: .members(members), at: currentStart(of: budget)) ?? 0
+        }
+        return rolloverCarryIn(for: budget, category: (budget as? Budget)?.category, at: currentStart(of: budget)) ?? 0
     }
 
     /// What saving `draft` over `budget` (or as a new one, when nil) does to rollover.
@@ -173,6 +183,8 @@ extension DataController {
         let categoryChanged: Bool
         if let budget = budget as? Budget {
             categoryChanged = draft.target != budget.category.map { BudgetDraft.Target.category($0.objectID) }
+        } else if let budget = budget as? GroupBudget {
+            categoryChanged = draft.target != budget.group.map { BudgetDraft.Target.group($0.objectID) }
         } else {
             categoryChanged = false
         }
@@ -227,6 +239,25 @@ extension DataController {
                 guard category.budget == nil else { return .failure(.categoryUnavailable) }
                 let created = Budget(context: context)
                 created.category = category
+                created.dateCreated = Date.now
+                created.id = UUID()
+                saved = created
+            } else {
+                return .failure(.missingTarget)
+            }
+        case let .group(id):
+            guard let group = try? context.existingObject(with: id) as? CategoryGroup, !group.isDeleted, !group.income,
+                  CategoryGroups.resolve(in: context, income: false).isVisible(group) else {
+                return .failure(.groupUnavailable)
+            }
+            if let budget = budget as? GroupBudget {
+                guard group.budget == nil || group.budget == budget else { return .failure(.groupUnavailable) }
+                budget.group = group
+                saved = budget
+            } else if budget == nil {
+                guard group.budget == nil else { return .failure(.groupUnavailable) }
+                let created = GroupBudget(context: context)
+                created.group = group
                 created.dateCreated = Date.now
                 created.id = UUID()
                 saved = created
