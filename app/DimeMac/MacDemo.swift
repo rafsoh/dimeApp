@@ -107,7 +107,7 @@ enum MacDemo {
 
         // This week, as in the designs.
         add("Thai with Mia", food, 33.35, daysAgo: 0, hour: 19, minute: 40)
-        add("Uber", transport, 14.45, daysAgo: 0, hour: 9, minute: 5)
+        add("Taxi home", transport, 14.45, daysAgo: 0, hour: 9, minute: 5)
         add("Oat latte", coffee, 4.80, cash, daysAgo: 0, hour: 8, minute: 20)
         _ = data.saveTransfer(from: .main, to: .account(cash), amount: 100, currencyCode: "USD",
                               date: date(daysAgo: 0, hour: 8, minute: 5), note: "ATM")
@@ -118,7 +118,7 @@ enum MacDemo {
         add("Pizza night", food, 61.75, daysAgo: 3, hour: 19, minute: 40)
         add("Metro card", transport, 8.65, daysAgo: 4, hour: 8, minute: 40)
         add("Flat white", coffee, 4.60, cash, daysAgo: 4, hour: 8, minute: 10)
-        add("Costco", groceries, 39.75, daysAgo: 5, hour: 17, minute: 15)
+        add("Bulk groceries", groceries, 39.75, daysAgo: 5, hour: 17, minute: 15)
         add("Headphones", shopping, 126.50, card, daysAgo: 8, hour: 14)
         add("Groceries", groceries, 82.30, card, daysAgo: 9, hour: 18)
         add("Dinner out", food, 72.60, card, daysAgo: 10, hour: 20)
@@ -126,10 +126,10 @@ enum MacDemo {
         if isStoreShots {
             // A fuller week for the store, every day with something on it.
             add("Bagel & coffee", coffee, 7.25, cash, daysAgo: 1, hour: 8, minute: 15)
-            add("Trader Joe's", groceries, 54.18, card, daysAgo: 1, hour: 18, minute: 25)
+            add("Grocery run", groceries, 54.18, card, daysAgo: 1, hour: 18, minute: 25)
             add("Bubble tea", coffee, 6.50, cash, daysAgo: 2, hour: 15, minute: 10)
             add("Freelance design", salary, 650, daysAgo: 3, hour: 10, minute: 30, income: true)
-            add("Spotify", fun, 11.99, card, daysAgo: 3, hour: 7)
+            add("Music subscription", fun, 11.99, card, daysAgo: 3, hour: 7)
             add("Sushi lunch", food, 22.40, card, daysAgo: 3, hour: 12, minute: 45)
             add("Bookstore", shopping, 34.90, card, daysAgo: 4, hour: 17, minute: 30)
             add("Farmers market", groceries, 27.60, cash, daysAgo: 5, hour: 10, minute: 20)
@@ -179,7 +179,9 @@ enum MacDemo {
             budget.category = category
             budget.amount = amount
             budget.type = type
-            budget.dateCreated = now
+            // Distinct creation times keep the budgets in the same order on every page and every launch.
+            budget.dateCreated = now.addingTimeInterval(Double(order))
+            order += 1
             let component: Calendar.Component = type == 2 ? .weekOfYear : .month
             budget.startDate = calendar.dateInterval(of: component, for: now)?.start ?? now
         }

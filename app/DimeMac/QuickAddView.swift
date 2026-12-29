@@ -71,6 +71,13 @@ struct QuickAddView: View {
                     .onSubmit(add)
             }
             FlowChips(categories: categories, selection: $categoryID)
+                .onAppear {
+                    // The App Store screenshot shows an expense being filled in.
+                    guard MacDemo.isStoreShots, amountText.isEmpty else { return }
+                    amountText = "14.50"
+                    note = "Poke bowl"
+                    categoryID = categories.first?.objectID
+                }
             HStack(spacing: 8) {
                 MenuField(options: model.everydayChoices.map { ($0.key, $0.name) }, selection: $accountKey)
                     .frame(width: 110)

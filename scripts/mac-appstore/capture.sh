@@ -33,8 +33,8 @@ L="-demoColourScheme 1"; D="-demoColourScheme 2"
 shot 01-log-light        -macPage log $L
 shot 02-insights-light   -macPage insights $L
 shot 03-plan-light       -macPage plan $L
-shot 04-goals-light      -macPage goals $L
 shot 05-accounts-light   -macPage accounts $L
+shot 06-editor-light     -macPage editor $L
 shot 07-log-dark         -macPage log $D
 shot 08-insights-dark    -macPage insights $D
 shot 09-plan-dark        -macPage plan $D
