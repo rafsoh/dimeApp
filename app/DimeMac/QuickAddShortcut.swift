@@ -216,7 +216,8 @@ final class QuickAddPanel: NSPanel {
             setFrameOrigin(NSPoint(x: area.midX - frame.width / 2, y: max(area.minY, top - frame.height)))
         }
         makeKeyAndOrderFront(nil)
-        QuickAddPanelForm.shown.send()
+        // Once the form is on screen: the first time, it isn't listening yet.
+        DispatchQueue.main.async { QuickAddPanelForm.shown.send() }
     }
 
     func hide() {

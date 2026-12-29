@@ -196,7 +196,11 @@ struct QuickAddView: View {
             if !tracks, income { income = false; categoryID = nil }
         }
         .onAppear { amountFocused = true }
-        .onReceive(opened) { amountFocused = true }
+        // Asking while the window is still opening is ignored but remembered, so it has to be let go of before asking again.
+        .onReceive(opened) {
+            amountFocused = false
+            DispatchQueue.main.async { amountFocused = true }
+        }
         .onChange(of: currency) { _, code in
             if code != model.mainCurrency.uppercased() { data.ensureLatestExchangeRates() }
         }
