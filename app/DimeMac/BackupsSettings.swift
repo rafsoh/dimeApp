@@ -228,6 +228,8 @@ private extension MacBackups {
             : String(localized: "Dime will try again when you next switch to it. Don’t quit Dime before then, or they’ll be lost.")
         alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()
+        // Saved after all while this was open: the next failure is a new one, and should be said.
+        guard data.saveFailure == failure else { return }
         data.acknowledgeSaveFailure()
     }
 }
