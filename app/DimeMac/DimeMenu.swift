@@ -82,11 +82,13 @@ struct MenuField<Value: Hashable>: View {
 }
 
 /// Opens Dime's menu just below `view`, its left edge on the view's, at least as wide as the view.
+@MainActor
 func popUpMenu(_ entries: [MenuEntry], below view: NSView) {
     MenuController(entries).open(from: view)
 }
 
 /// What the menu shows and which item is highlighted.
+@MainActor
 private final class MenuState: ObservableObject {
     let entries: [MenuEntry]
     let isSearchable: Bool
@@ -134,6 +136,7 @@ private final class MenuState: ObservableObject {
     }
 }
 
+@MainActor
 private final class MenuController {
     private let state: MenuState
     private var panel: FloatingPanel?

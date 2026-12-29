@@ -62,6 +62,7 @@ private struct FloatingSurface<Content: View>: View {
 }
 
 /// Shows one drop-down at a time beside an anchor view.
+@MainActor
 final class FloatingPanel {
     private static var current: FloatingPanel?
 
@@ -167,7 +168,9 @@ final class FloatingPanel {
         }
 
         func close(on name: Notification.Name, of object: Any?) {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in self?.close() })
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.close() }
+            })
         }
         close(on: NSWindow.willMoveNotification, of: parent)
         close(on: NSWindow.willStartLiveResizeNotification, of: parent)
@@ -193,8 +196,10 @@ final class FloatingPanel {
             context.duration = DMFloating.fadeOut
             window.animator().alphaValue = 0
         }, completionHandler: { [window, weak parent] in
-            parent?.removeChildWindow(window)
-            window.orderOut(nil)
+            MainActor.assumeIsolated {
+                parent?.removeChildWindow(window)
+                window.orderOut(nil)
+            }
         })
     }
 }
