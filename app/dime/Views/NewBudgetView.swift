@@ -1436,11 +1436,6 @@ private struct BudgetCategoryGrid: View {
         CategoryGroups.resolve(groups: Array(groups), categories: Array(allCategories), income: false)
     }
 
-    private var budgetableGroups: [CategoryGroup] {
-        guard offersGroups else { return [] }
-        return resolved.groups.filter { $0.budget == nil || $0.budget == editingGroupBudget }
-    }
-
     private var pickedGroup: Binding<CategoryGroup?> {
         Binding {
             group
@@ -1478,7 +1473,8 @@ private struct BudgetCategoryGrid: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
             } else {
-                let groupTiles = budgetableGroups
+                let resolved = resolved
+                let groupTiles = offersGroups ? resolved.groups.filter { $0.budget == nil || $0.budget == editingGroupBudget } : []
                 let shownCategories = offersCategories ? Array(categories) : []
                 let rows = PickerTiles.scrollingRows(selectableCount: shownCategories.count + groupTiles.count + (overall == nil ? 0 : 1))
 
