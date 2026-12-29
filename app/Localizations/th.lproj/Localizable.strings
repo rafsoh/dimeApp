@@ -364,21 +364,29 @@
 "Backups" = "ข้อมูลสำรอง";
 "Back Up Now" = "สำรองข้อมูลเดี๋ยวนี้";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime สำรองข้อมูลของคุณบนอุปกรณ์นี้วันละครั้งและเก็บข้อมูลสำรอง 14 ชุดล่าสุด การกู้คืนจะเพิ่มสิ่งที่หายไปกลับมา โดยไม่ลบหรือเปลี่ยนข้อมูลที่คุณมีอยู่ ข้อมูลสำรองจะถูกลบหากคุณลบ Dime";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime สำรองข้อมูลของคุณบนอุปกรณ์นี้วันละครั้งและเก็บข้อมูลสำรอง 14 ชุดล่าสุด การกู้คืนจะเพิ่มสิ่งที่หายไปกลับมา และเลิกทำไม่ได้ ข้อมูลสำรองจะถูกลบหากคุณลบ Dime";
 "No backups yet" = "ยังไม่มีข้อมูลสำรอง";
 "Restore" = "กู้คืน";
 "Restore this backup?" = "กู้คืนข้อมูลสำรองนี้หรือไม่";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "สิ่งที่หายไปจาก Dime จะถูกเพิ่มกลับจากข้อมูลสำรองที่สร้างเมื่อ %@ ข้อมูลที่คุณมีอยู่ตอนนี้จะไม่ถูกลบหรือเปลี่ยนแปลง";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "สิ่งที่หายไปจาก Dime จะถูกเพิ่มกลับจากข้อมูลสำรองที่สร้างเมื่อ %@ รวมถึงรายการที่คุณลบไปหลังจากนั้นด้วย รายการใน %@ จะกลับไปอยู่ในบัญชีที่เคยอยู่ตอนนั้น การดำเนินการนี้มีผลในทุกอุปกรณ์และเลิกทำไม่ได้";
 "Nothing was missing" = "ไม่มีอะไรหายไป";
 "Restore complete" = "กู้คืนเสร็จแล้ว";
 "Everything in this backup is already in Dime." = "ทุกอย่างในข้อมูลสำรองนี้มีอยู่ใน Dime แล้ว";
 "Items added back: %lld." = "รายการที่เพิ่มกลับ: %lld";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "อุปกรณ์นี้ยังซิงค์ไม่เสร็จตอนที่ปิดการซิงค์ iCloud ถ้าเปิดอีกครั้ง รายการเหล่านี้อาจแสดงซ้ำสองครั้ง";
+"The %@ that was already in it is no longer counted." = "ยอด %@ ที่มีอยู่ในนั้นแต่แรกจะไม่ถูกนับอีกต่อไป";
+"The %@ already owed on it is no longer counted." = "ยอด %@ ที่ค้างอยู่แต่แรกจะไม่ถูกนับอีกต่อไป";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "รายการที่เกิดซ้ำซึ่งถึงกำหนดแล้วกลับมาโดยไม่เกิดซ้ำ เพื่อไม่ให้บันทึกเกิน เปิดการเกิดซ้ำอีกครั้งสำหรับรายการที่คุณยังต้องการ";
 "Waiting for iCloud" = "กำลังรอ iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "คุณกู้คืนได้เมื่อ iCloud ซิงค์เสร็จ เพื่อไม่ให้มีอะไรถูกเพิ่มซ้ำ";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud ยังซิงค์ไม่เสร็จ รายการที่กำลังจะมาถึงอาจแสดงซ้ำสองครั้ง";
 "Something went wrong" = "เกิดข้อผิดพลาด";
 "Dime couldn't finish. Please try again." = "Dime ทำไม่สำเร็จ โปรดลองอีกครั้ง";
 "OK" = "ตกลง";
 "Some of your data may be missing" = "ข้อมูลบางส่วนของคุณอาจหายไป";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "ข้อมูลสำรองจาก %@: %lld รายการ ตอนนี้บนอุปกรณ์นี้: %lld กู้คืนสิ่งที่หายไปหรือไม่ ข้อมูลที่คุณมีอยู่ตอนนี้จะไม่ถูกลบหรือเปลี่ยนแปลง";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "ข้อมูลสำรองจาก %@: %lld รายการ ตอนนี้บนอุปกรณ์นี้: %lld กู้คืนสิ่งที่หายไปหรือไม่ รวมถึงรายการที่คุณลบไปหลังจากนั้นด้วย รายการใน %@ จะกลับไปอยู่ในบัญชีที่เคยอยู่ตอนนั้น การดำเนินการนี้มีผลในทุกอุปกรณ์และเลิกทำไม่ได้";
 "Not Now" = "ไว้ภายหลัง";
 
 /* Multiple currencies */
@@ -1036,6 +1044,7 @@
 "Make an Account a Debt" = "ทำให้บัญชีเป็นหนี้";
 "Make an Account a Goal" = "ทำให้บัญชีเป็นเป้าหมาย";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "เงินที่ใส่ไว้จะกลับไปที่เดิม และรายจ่ายจากเป้าหมายจะย้ายไปที่ %@";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "เงินที่ใส่ไว้จะกลับไปที่เดิม และรายจ่ายจากเป้าหมายจะย้ายไปที่ %@ ยอด %@ ที่มีอยู่ในนั้นแต่แรกจะไม่ถูกนับอีกต่อไป";
 "Monthly payment" = "ยอดชำระรายเดือน";
 "New Debt" = "หนี้ใหม่";
 "New Goal" = "เป้าหมายใหม่";
@@ -1167,6 +1176,7 @@
 "%@ saved" = "ออมแล้ว %@";
 "%@ borrowed" = "กู้ยืม %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "รายการทั้งสองฝั่งของการโอนทั้งหมดและดอกเบี้ยที่เชื่อมโยงจะถูกลบ ค่าใช้จ่ายอื่นจะย้ายไปยัง %@";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "รายการทั้งสองฝั่งของการโอนทั้งหมดและดอกเบี้ยที่เชื่อมโยงจะถูกลบ ค่าใช้จ่ายอื่นจะย้ายไปยัง %@ ยอด %@ ที่ค้างอยู่แต่แรกจะไม่ถูกนับอีกต่อไป";
 "Goals & Debts" = "เป้าหมาย & หนี้";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "ออมเงินเพื่อบางสิ่งหรือผ่อนชำระหนี้ได้ในแท็บแผนเลย เงินจะเข้าไปด้วยการโอน จึงไม่ถูกนับเป็นรายจ่าย";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "เป้าหมายจะเต็มขึ้นจนกว่าจะถึง และหนี้จะลดลงจนกว่าจะชำระหมด";

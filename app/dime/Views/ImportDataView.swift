@@ -676,6 +676,15 @@ struct ImportDataView: View {
             VStack(alignment: .leading, spacing: 24) {
                 StepTitle(title: "Review Import", subtitle: "Here's what will be added to Dime.")
 
+                // Rows still on their way from iCloud aren't here to be found as duplicates. Said rather than blocking,
+                // so an import still works offline. The same check a restore makes (see RestoreReadiness).
+                if dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud).answer == .waiting {
+                    Text("iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice.")
+                        .font(.app(.footnote))
+                        .foregroundColor(Color.SubtitleText)
+                        .padding(.horizontal, .settingsRowInset)
+                }
+
                 VStack(spacing: 0) {
                     SummaryRow(title: "Transactions", value: "\(rows.count)", color: Color.PrimaryText)
 

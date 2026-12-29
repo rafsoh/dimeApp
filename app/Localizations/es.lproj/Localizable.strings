@@ -363,21 +363,29 @@
 "Backups" = "Copias de seguridad";
 "Back Up Now" = "Hacer copia ahora";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime hace una copia de seguridad de tus datos en este dispositivo una vez al día y guarda las 14 últimas. Al restaurar se recupera lo que falte, sin borrar ni cambiar lo que tienes ahora. Las copias se eliminan si eliminas Dime.";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime hace una copia de seguridad de tus datos en este dispositivo una vez al día y guarda las 14 últimas. Al restaurar se recupera lo que falte, y no se puede deshacer. Las copias se eliminan si eliminas Dime.";
 "No backups yet" = "Aún no hay copias";
 "Restore" = "Restaurar";
 "Restore this backup?" = "¿Restaurar esta copia?";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "Lo que falte en Dime se recuperará de la copia hecha el %@. No se borrará ni cambiará nada de lo que tienes ahora.";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Lo que falte en Dime se recuperará de la copia hecha el %@. Eso incluye los movimientos que hayas borrado desde entonces. Los movimientos de %@ vuelven a la cuenta en la que estaban entonces. Esto pasa en todos los dispositivos y no se puede deshacer.";
 "Nothing was missing" = "No faltaba nada";
 "Restore complete" = "Restauración completada";
 "Everything in this backup is already in Dime." = "Todo lo de esta copia ya está en Dime.";
 "Items added back: %lld." = "Elementos recuperados: %lld.";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "Este dispositivo no había terminado de sincronizar cuando se desactivó la sincronización con iCloud, así que si la vuelves a activar, estos movimientos podrían aparecer dos veces.";
+"The %@ that was already in it is no longer counted." = "Los %@ que ya tenía dejan de contarse.";
+"The %@ already owed on it is no longer counted." = "Los %@ que ya se debían en ella dejan de contarse.";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "Los movimientos periódicos que ya habían vencido vuelven sin repetirse, para que no se registre nada de más. Vuelve a activar la repetición en los que aún quieras.";
 "Waiting for iCloud" = "Esperando a iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "Podrás restaurar cuando iCloud termine de sincronizar, para que nada se añada dos veces.";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud aún no ha terminado de sincronizar, así que los movimientos que todavía están en camino podrían aparecer dos veces.";
 "Something went wrong" = "Algo ha salido mal";
 "Dime couldn't finish. Please try again." = "Dime no ha podido terminar. Inténtalo de nuevo.";
 "OK" = "OK";
 "Some of your data may be missing" = "Puede que falten algunos de tus datos";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "Copia del %@: %lld transacciones. En este dispositivo ahora: %lld. ¿Restaurar lo que falta? No se borrará ni cambiará nada de lo que tienes ahora.";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "Copia del %@: %lld transacciones. En este dispositivo ahora: %lld. ¿Restaurar lo que falta? Eso incluye los movimientos que hayas borrado desde entonces. Los movimientos de %@ vuelven a la cuenta en la que estaban entonces. Esto pasa en todos los dispositivos y no se puede deshacer.";
 "Not Now" = "Ahora no";
 
 /* Multiple currencies */
@@ -1034,6 +1042,7 @@
 "Make an Account a Debt" = "Convertir una cuenta en deuda";
 "Make an Account a Goal" = "Convertir una cuenta en objetivo";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "El dinero que pusiste vuelve de donde vino, y lo gastado desde él pasa a %@.";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "El dinero que pusiste vuelve de donde vino, y lo gastado desde él pasa a %@. Los %@ que ya tenía dejan de contarse.";
 "Monthly payment" = "Pago mensual";
 "New Debt" = "Nueva deuda";
 "New Goal" = "Nuevo objetivo";
@@ -1165,6 +1174,7 @@
 "%@ saved" = "%@ ahorrado";
 "%@ borrowed" = "%@ prestado";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "Se eliminarán los dos movimientos de cada transferencia y sus intereses asociados. Los demás cargos pasarán a %@.";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "Se eliminarán los dos movimientos de cada transferencia y sus intereses asociados. Los demás cargos pasarán a %@. Los %@ que ya se debían en ella dejan de contarse.";
 "Goals & Debts" = "Objetivos & Deudas";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "Ahorra para algo o paga una deuda, directamente en la pestaña Plan. El dinero entra con una transferencia, así que nunca cuenta como gasto.";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "Un objetivo se llena hasta que lo alcanzas, y una deuda baja hasta que la pagas.";

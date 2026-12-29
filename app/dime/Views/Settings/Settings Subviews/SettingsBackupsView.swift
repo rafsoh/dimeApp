@@ -11,7 +11,7 @@ struct SettingsBackupsView: View {
 
   private enum BackupAlert: Identifiable {
     case confirmRestore(BackupSummary)
-    case restored(Int)
+    case restored(Int, stoppedRepeating: Int)
     case waitingForICloud
     case currencyChangeInProgress
     case failed
@@ -20,7 +20,7 @@ struct SettingsBackupsView: View {
       switch self {
       case let .confirmRestore(backup):
         return backup.url.lastPathComponent
-      case let .restored(count):
+      case let .restored(count, _):
         return "restored-\(count)"
       case .waitingForICloud:
         return "waiting"
@@ -59,7 +59,7 @@ struct SettingsBackupsView: View {
       .disabled(backupManager.isWorking)
       .settingsSectionRows()
 
-      SettingsSectionFooter("Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime.")
+      SettingsSectionFooter("Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime.")
 
       if backupManager.lastStorageFailure != nil {
         SettingsSectionFooter("The last backup failed because this device is out of storage. Free up space, then tap Back Up Now.")
@@ -110,16 +110,17 @@ struct SettingsBackupsView: View {
       case let .confirmRestore(backup):
         return Alert(
           title: Text("Restore this backup?"),
-          message: Text("Anything missing from Dime will be added back from the backup made \(backup.createdAt.formatted(date: .abbreviated, time: .shortened)). Nothing you have now will be removed or changed."),
+          message: Text("Anything missing from Dime will be added back from the backup made \(backup.createdAt.formatted(date: .abbreviated, time: .shortened)). That includes entries you deleted since. Entries in \(MainAccount.name) go back to the account they were in then. This happens on every device and can't be undone.")
+            + (backupManager.restoreMayDuplicate ? Text(verbatim: " ") + Text("This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice.") : Text(verbatim: "")),
           primaryButton: .default(Text("Restore")) {
             restore(backup)
           },
           secondaryButton: .cancel()
         )
-      case let .restored(count):
+      case let .restored(count, stoppedRepeating):
         return Alert(
           title: count == 0 ? Text("Nothing was missing") : Text("Restore complete"),
-          message: count == 0 ? Text("Everything in this backup is already in Dime.") : Text("Items added back: \(count)."),
+          message: count == 0 ? Text("Everything in this backup is already in Dime.") : Text("Items added back: \(count).") + (stoppedRepeating == 0 ? Text(verbatim: "") : Text(verbatim: " ") + Text("Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want.")),
           dismissButton: .default(Text("OK"))
         )
       case .waitingForICloud:
@@ -148,7 +149,7 @@ struct SettingsBackupsView: View {
     backupManager.restore(backup) { result in
       switch result {
       case let .success(restored):
-        alert = .restored(restored.total)
+        alert = .restored(restored.total, stoppedRepeating: restored.stoppedRepeating)
       case .failure(BackupManager.RestoreError.waitingForICloud):
         alert = .waitingForICloud
       case .failure(BackupManager.RestoreError.currencyChangeInProgress):

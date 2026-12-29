@@ -363,21 +363,29 @@
 "Backups" = "备份";
 "Back Up Now" = "立即备份";
 "Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime." = "Dime 每天在此设备上备份一次数据，并保留最近 14 份备份。恢复时只会补回缺失的内容，绝不会删除或修改你现有的数据。删除 Dime 时备份也会被删除。";
+"Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime." = "Dime 每天在此设备上备份一次数据，并保留最近 14 份备份。恢复会补回缺失的内容，且无法撤销。删除 Dime 时备份也会被删除。";
 "No backups yet" = "还没有备份";
 "Restore" = "恢复";
 "Restore this backup?" = "恢复此备份？";
 "Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed." = "将从 %@ 创建的备份中补回 Dime 缺失的内容。你现有的数据不会被删除或修改。";
+"Anything missing from Dime will be added back from the backup made %@. That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "将从 %@ 创建的备份中补回 Dime 缺失的内容。其中包括你之后删除的条目。%@中的条目会回到当时所在的账户。此操作会应用到所有设备，且无法撤销。";
 "Nothing was missing" = "没有缺失的内容";
 "Restore complete" = "恢复完成";
 "Everything in this backup is already in Dime." = "此备份中的所有内容都已在 Dime 中。";
 "Items added back: %lld." = "已补回 %lld 项。";
+"This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice." = "关闭 iCloud 同步时，此设备尚未完成同步，因此如果你重新开启，这些条目可能会出现两次。";
+"The %@ that was already in it is no longer counted." = "原本就在其中的%@将不再计入。";
+"The %@ already owed on it is no longer counted." = "原本就欠下的%@将不再计入。";
+"Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want." = "已到期的重复条目恢复后不再重复，因此不会多记任何内容。对仍需要的条目，请重新开启重复。";
 "Waiting for iCloud" = "正在等待 iCloud";
 "You can restore once iCloud finishes syncing, so nothing gets added twice." = "为避免重复添加，请在 iCloud 同步完成后再恢复。";
+"iCloud hasn't finished syncing yet, so entries that are still on their way may appear twice." = "iCloud 尚未完成同步，仍在传输中的条目可能会出现两次。";
 "Something went wrong" = "出了点问题";
 "Dime couldn't finish. Please try again." = "Dime 未能完成操作，请重试。";
 "OK" = "好";
 "Some of your data may be missing" = "你的部分数据可能已丢失";
 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed." = "%@ 的备份：%lld 笔交易。此设备当前：%lld 笔。要恢复缺失的内容吗？你现有的数据不会被删除或修改。";
+"Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? That includes entries you deleted since. Entries in %@ go back to the account they were in then. This happens on every device and can't be undone." = "%@ 的备份：%lld 笔交易。此设备当前：%lld 笔。要恢复缺失的内容吗？其中包括你之后删除的条目。%@中的条目会回到当时所在的账户。此操作会应用到所有设备，且无法撤销。";
 "Not Now" = "以后再说";
 
 /* Multiple currencies */
@@ -1034,6 +1042,7 @@
 "Make an Account a Debt" = "将账户设为债务";
 "Make an Account a Goal" = "将账户设为目标";
 "Money you put in goes back to where it came from, and spending from it moves to %@." = "存入的钱会退回原处，从中支出的款项会移至 %@。";
+"Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted." = "存入的钱会退回原处，从中支出的款项会移至 %@。原本就在其中的%@将不再计入。";
 "Monthly payment" = "每月还款";
 "New Debt" = "新债务";
 "New Goal" = "新目标";
@@ -1165,6 +1174,7 @@
 "%@ saved" = "已存 %@";
 "%@ borrowed" = "借入 %@";
 "Both sides of all transfers and their linked interest are deleted. Other charges move to %@." = "所有转账的转出和转入记录及关联利息都将被删除。其他支出将移至%@。";
+"Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted." = "所有转账的转出和转入记录及关联利息都将被删除。其他支出将移至%@。原本就欠下的%@将不再计入。";
 "Goals & Debts" = "目标 & 债务";
 "Save up for something or pay something off, right on the Plan tab. Money goes in with a transfer, so it never counts as spending." = "直接在“计划”标签页为某样东西存钱或还清欠款。钱通过转账转入，所以永远不会算作支出。";
 "A goal fills up until it's reached, and a debt goes down until it's paid off." = "目标会一直填满直到达成，债务会一直减少直到还清。";

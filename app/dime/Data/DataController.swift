@@ -141,6 +141,60 @@ struct UploadBacklog: Codable, Equatable {
     }
 }
 
+/// Whether what's here can be trusted to be everything iCloud has, so a restore can't add a row that's still on its
+/// way. A restore matches by id against this store alone, and nothing removes duplicates afterwards.
+struct RestoreReadiness: Equatable {
+    /// What this store has had from iCloud. Kept between launches, and while sync is off.
+    enum ImportState: String {
+        /// It never synced, so nothing in iCloud came from it or belongs in it.
+        case never
+        /// It started syncing, or its account went away and CloudKit may have emptied it, with no import since.
+        case incomplete
+        /// An import from this account has finished.
+        case imported
+    }
+
+    enum Answer: Equatable {
+        case ready
+        /// Entries may still be on their way.
+        case waiting
+        /// Sync is off, and was turned off before the store was full. A restore is safe for as long as it stays off;
+        /// turned on again, iCloud can bring the same entries a second time.
+        case mayDuplicate
+    }
+
+    var isSyncEnabled: Bool
+    var isMirroring: Bool
+    var importState: ImportState
+    /// With the account, setup or the last import. A failed upload doesn't count: a full iCloud still delivers.
+    var hasIncomingProblem = false
+    /// Setting up or importing right now.
+    var isReceiving = false
+    var hasImportedThisLaunch = false
+    var hasSetUpThisLaunch = false
+    /// Sync has had its minute to start an import, see `RecurringGenerationGate`.
+    var isGateOpen = false
+
+    var answer: Answer {
+        guard isMirroring else {
+            switch importState {
+            case .never: return .ready
+            case .imported: return isSyncEnabled ? .waiting : .ready
+            case .incomplete: return isSyncEnabled ? .waiting : .mayDuplicate
+            }
+        }
+
+        guard !hasIncomingProblem, !isReceiving else {
+            return .waiting
+        }
+
+        // CloudKit often runs no import at all when nothing changed in iCloud, so waiting for one this launch would
+        // leave healthy devices unable to restore. A store this account already filled is enough then.
+        let isSettled = hasImportedThisLaunch || (hasSetUpThisLaunch && importState == .imported && isGateOpen)
+        return isSettled ? .ready : .waiting
+    }
+}
+
 final class CloudSyncStatus: ObservableObject {
     /// Shown once per stall, then again every `UploadBacklog.reminderInterval` while it lasts.
     struct UploadAlert: Identifiable, Equatable {
@@ -175,6 +229,16 @@ final class CloudSyncStatus: ObservableObject {
     /// Whether the last import that finished failed, so the window's status doesn't say "Up to date" after it.
     private(set) var lastImportFailed = false
 
+    private var hasSetUpThisLaunch = false
+    private var hasImportedThisLaunch = false
+    /// Goes up whenever setup or an import starts or ends, or the account changes, so a restore can tell that the
+    /// store may have changed under it. Main thread.
+    private(set) var incomingGeneration = 0
+    private var importState: RestoreReadiness.ImportState
+    /// An import that began before this was for the account that's gone. Main thread.
+    private var importsForgottenAt = Date.distantPast
+    private static let importStateKey = DataController.ownKeyPrefix + "integrity.importState"
+
     /// Whether CloudKit is importing changes from iCloud right now: what the window's "Syncing" status shows.
     var isImporting: AnyPublisher<Bool, Never> {
         $eventsInProgress
@@ -202,7 +266,10 @@ final class CloudSyncStatus: ObservableObject {
         self.isMirroring = isMirroring
         self.containerIdentifier = containerIdentifier
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
-        lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
+        let lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
+        self.lastSynced = lastSynced
+        // Synced before this was kept: whether everything arrived isn't known until the next import.
+        importState = defaults?.string(forKey: Self.importStateKey).flatMap(RestoreReadiness.ImportState.init(rawValue:)) ?? (lastSynced == nil ? .never : .incomplete)
         uploadBacklog = defaults?.data(forKey: Self.uploadBacklogKey).flatMap { try? JSONDecoder().decode(UploadBacklog.self, from: $0) } ?? UploadBacklog()
 
         guard isEnabled else {
@@ -224,6 +291,7 @@ final class CloudSyncStatus: ObservableObject {
 
         observers.append(NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
             DataIntegrityLog.breadcrumb("iCloud account changed")
+            self?.forgetImports()
             self?.refreshAccountStatus()
         })
 
@@ -270,6 +338,48 @@ final class CloudSyncStatus: ObservableObject {
         }
 
         return .upToDate
+    }
+
+    /// What stops iCloud from bringing entries in, when something does.
+    var incomingProblem: Problem? {
+        accountProblem ?? pauseProblem ?? problems[.setup] ?? problems[.import]
+    }
+
+    func restoreReadiness(isGateOpen: Bool) -> RestoreReadiness {
+        RestoreReadiness(
+            isSyncEnabled: isEnabled,
+            isMirroring: isMirroring,
+            importState: importState,
+            hasIncomingProblem: incomingProblem != nil,
+            isReceiving: eventsInProgress.values.contains { $0 != .export },
+            hasImportedThisLaunch: hasImportedThisLaunch,
+            hasSetUpThisLaunch: hasSetUpThisLaunch,
+            isGateOpen: isGateOpen
+        )
+    }
+
+    /// The account went away or changed. CloudKit may empty the store and fill it again, so only an import from now
+    /// on says that everything is here. Main thread.
+    func forgetImports() {
+        hasImportedThisLaunch = false
+        hasSetUpThisLaunch = false
+        incomingGeneration += 1
+        importsForgottenAt = .now
+
+        if importState == .imported {
+            setImportState(.incomplete)
+        }
+    }
+
+    private func setImportState(_ state: RestoreReadiness.ImportState) {
+        guard state != importState else {
+            return
+        }
+
+        importState = state
+        Self.defaultsQueue.async {
+            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(state.rawValue, forKey: Self.importStateKey)
+        }
     }
 
     private var uploadProblem: Problem? {
@@ -395,6 +505,10 @@ final class CloudSyncStatus: ObservableObject {
     }
 
     private func handle(_ event: NSPersistentCloudKitContainer.Event) {
+        if event.type != .export {
+            incomingGeneration += 1
+        }
+
         guard let endDate = event.endDate else {
             eventsInProgress[event.identifier] = event.type
             return
@@ -409,6 +523,19 @@ final class CloudSyncStatus: ObservableObject {
 
         if event.succeeded {
             problems[event.type] = nil
+
+            if event.type == .setup {
+                hasSetUpThisLaunch = true
+
+                // From here on iCloud may hold entries this store doesn't. Not when setup fails, as it does for
+                // someone who has never signed in.
+                if importState == .never {
+                    setImportState(.incomplete)
+                }
+            } else if event.type == .import, event.startDate > importsForgottenAt {
+                hasImportedThisLaunch = true
+                setImportState(.imported)
+            }
 
             if event.type != .setup {
                 lastSynced = endDate
@@ -456,6 +583,11 @@ final class CloudSyncStatus: ObservableObject {
 
             DispatchQueue.main.async {
                 self?.accountStatus = status
+
+                // An error, such as being offline, says nothing about the account.
+                if error == nil, status == .noAccount || status == .restricted {
+                    self?.forgetImports()
+                }
             }
         }
     }
@@ -586,7 +718,14 @@ class DataController: ObservableObject {
     static let shared = DataController()
 
     static let iCloudSyncEnabledKey = "iCloudSyncEnabled"
-    static let lastBulkDeletionKey = "lastBulkDeletion"
+    /// Before the names of what this app alone keeps track of. The Mac app and the iPad version share the app group's
+    /// preferences but not their backups, so each needs its own.
+    #if os(macOS)
+    static let ownKeyPrefix = "mac."
+    #else
+    static let ownKeyPrefix = ""
+    #endif
+    static let lastBulkDeletionKey = ownKeyPrefix + "lastBulkDeletion"
     static let didEraseAllDataKey = "didEraseAllData"
     static let dataIsCurrentNotification = Notification.Name("DimeDataIsCurrentWithICloud")
     /// Records written by a widget or intent were merged into the app. Saves in this process post NSManagedObjectContextDidSave.
@@ -595,11 +734,11 @@ class DataController: ObservableObject {
     static let transactionsDroppedNotification = Notification.Name("DimeTransactionsDropped")
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
-    static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
+    static let deletedSinceBackupKey = ownKeyPrefix + "integrity.transactionsDeletedSinceBackup"
     /// Transactions the person deleted on this device since the newest pre-migration copy was made. Reset when a
     /// copy is made, not when it's read into a backup: reading can wait for a later launch (the iPhone was locked,
     /// or the read failed), and deletes made in between were zeroed and read as missing (DIME-IOS-6A on 3.2.2).
-    static let deletedSinceCopyKey = "integrity.transactionsDeletedSinceCopy"
+    static let deletedSinceCopyKey = ownKeyPrefix + "integrity.transactionsDeletedSinceCopy"
     private static let transactionsAtLastLoadKey = "integrity.transactionsAtLastLoad"
     private static let deletedSinceLastLoadKey = "integrity.transactionsDeletedSinceLastLoad"
     /// Erase All was used since the store was last loaded. `didEraseAllDataKey` stays set for good, so it can't say when.
@@ -1228,6 +1367,7 @@ class DataController: ObservableObject {
 
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(identity, forKey: Self.iCloudIdentityKey)
         pendingICloudIdentity = nil
+        syncStatus.forgetImports()
         DataIntegrityLog.breadcrumb("new iCloud account accepted", persist: true)
     }
 
