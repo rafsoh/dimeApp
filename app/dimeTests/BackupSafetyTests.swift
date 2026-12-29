@@ -54,6 +54,18 @@ final class BackupSafetyTests: XCTestCase {
         XCTAssertNil(manager.unrecoverableLoss)
     }
 
+    // Restoring waits on this gate, so a first sync that's still running can't have its entries added twice.
+    func testRestoringWaitsForAFirstSync() {
+        var gate = RecurringGenerationGate(isSyncEnabled: true)
+        XCTAssertFalse(gate.isOpen)
+        gate.syncEventFinished(isImport: false, succeeded: true, isNetworkError: false)
+        XCTAssertFalse(gate.isOpen, "Finishing setup isn't having the data")
+        gate.syncEventFinished(isImport: true, succeeded: false, isNetworkError: true)
+        XCTAssertFalse(gate.isOpen, "A download that failed on the network isn't having the data")
+        gate.syncEventFinished(isImport: true, succeeded: true, isNetworkError: false)
+        XCTAssertTrue(gate.isOpen)
+    }
+
     func testTheBackupBeingRestoredIsNotPruned() throws {
         let store = BackupStore(directory: directory)
         let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)

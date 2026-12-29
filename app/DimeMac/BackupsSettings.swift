@@ -11,6 +11,7 @@ import SwiftUI
 
 struct BackupRows: View {
     @ObservedObject private var manager = BackupManager.shared
+    @ObservedObject private var status = DataController.shared.syncStatus
     @State private var confirming: BackupSummary?
     @State private var result: Message?
     @State private var showsAll = false
@@ -83,7 +84,25 @@ Text("Anything that’s in the backup from \(backup.createdAt.formatted(date: .a
         Message(title: String(localized: "Something went wrong"), text: String(localized: "Dime couldn't finish. Please try again."))
     }
 
+    /// Sync is part way through bringing entries in or sending them. The shared check opens after the first download,
+    /// or a timeout, which can be before the last one.
+    private var isSyncing: Bool {
+        switch status.summary {
+        case .waiting, .syncing: return true
+        default: return false
+        }
+    }
+
+    private static var waiting: Message {
+        Message(title: String(localized: "Waiting for iCloud"),
+                text: String(localized: "You can restore once iCloud finishes syncing, so nothing gets added twice."))
+    }
+
     private func restore(_ backup: BackupSummary) {
+        guard !isSyncing else {
+            result = Self.waiting
+            return
+        }
         manager.backUpThenRestore(backup) { outcome in
             switch outcome {
             case let .success(restored):
@@ -91,8 +110,7 @@ Text("Anything that’s in the backup from \(backup.createdAt.formatted(date: .a
                     ? Message(title: String(localized: "Nothing was missing"), text: String(localized: "Everything in this backup is already in Dime."))
                     : Message(title: String(localized: "Restore complete"), text: String(localized: "Items added back: \(restored.total)."))
             case .failure(BackupManager.RestoreError.waitingForICloud):
-                result = Message(title: String(localized: "Waiting for iCloud"),
-                                 text: String(localized: "You can restore once iCloud finishes syncing, so nothing gets added twice."))
+                result = Self.waiting
             case .failure(BackupManager.RestoreError.currencyChangeInProgress):
                 result = Message(title: String(localized: "Can't restore yet"),
                                  text: String(localized: "Dime is still finishing your last currency change. Try again in a moment."))
