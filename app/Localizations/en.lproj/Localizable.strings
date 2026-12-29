@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Balance adjustment";
 "Adjust Balance" = "Adjust Balance";
-"Edit Adjustment" = "Edit Adjustment";
 "Current balance: %@" = "Current balance: %@";
 "Adjustment: %@" = "Adjustment: %@";
-"Only updates the balance, never spending, income or budgets" = "Only updates the balance, never spending, income or budgets";
 "No change, balance already matches" = "No change, balance already matches";
 "Type the balance you see in your bank or wallet" = "Type the balance you see in your bank or wallet";
 "Delete Adjustment?" = "Delete Adjustment?";

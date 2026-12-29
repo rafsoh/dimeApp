@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Προσαρμογή υπολοίπου";
 "Adjust Balance" = "Προσαρμογή υπολοίπου";
-"Edit Adjustment" = "Επεξεργασία προσαρμογής";
 "Current balance: %@" = "Τρέχον υπόλοιπο: %@";
 "Adjustment: %@" = "Προσαρμογή: %@";
-"Only updates the balance, never spending, income or budgets" = "Ενημερώνει μόνο το υπόλοιπο, ποτέ τα έξοδα, τα έσοδα ή τους προϋπολογισμούς";
 "No change, balance already matches" = "Καμία αλλαγή, το υπόλοιπο ήδη ταιριάζει";
 "Type the balance you see in your bank or wallet" = "Πληκτρολόγησε το υπόλοιπο που βλέπεις στην τράπεζα ή στο πορτοφόλι σου";
 "Delete Adjustment?" = "Διαγραφή προσαρμογής;";

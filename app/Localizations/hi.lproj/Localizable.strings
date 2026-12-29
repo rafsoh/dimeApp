@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "बैलेंस समायोजन";
 "Adjust Balance" = "बैलेंस समायोजित करें";
-"Edit Adjustment" = "समायोजन संपादित करें";
 "Current balance: %@" = "मौजूदा बैलेंस: %@";
 "Adjustment: %@" = "समायोजन: %@";
-"Only updates the balance, never spending, income or budgets" = "सिर्फ़ बैलेंस अपडेट करता है, खर्च, आय या बजट में कभी नहीं गिना जाता";
 "No change, balance already matches" = "कोई बदलाव नहीं, बैलेंस पहले से मेल खाता है";
 "Type the balance you see in your bank or wallet" = "अपने बैंक या वॉलेट में दिख रहा बैलेंस लिखें";
 "Delete Adjustment?" = "समायोजन हटाएँ?";

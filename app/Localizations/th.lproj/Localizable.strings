@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "การปรับยอดคงเหลือ";
 "Adjust Balance" = "ปรับยอดคงเหลือ";
-"Edit Adjustment" = "แก้ไขการปรับยอด";
 "Current balance: %@" = "ยอดคงเหลือปัจจุบัน: %@";
 "Adjustment: %@" = "การปรับยอด: %@";
-"Only updates the balance, never spending, income or budgets" = "อัปเดตเฉพาะยอดคงเหลือ ไม่นับเป็นรายจ่าย รายรับ หรืองบประมาณ";
 "No change, balance already matches" = "ไม่มีการเปลี่ยนแปลง ยอดคงเหลือตรงกันแล้ว";
 "Type the balance you see in your bank or wallet" = "พิมพ์ยอดคงเหลือที่คุณเห็นในธนาคารหรือกระเป๋าเงิน";
 "Delete Adjustment?" = "ลบการปรับยอดหรือไม่";

@@ -1186,10 +1186,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Корректировка баланса";
 "Adjust Balance" = "Скорректировать баланс";
-"Edit Adjustment" = "Изменить корректировку";
 "Current balance: %@" = "Текущий баланс: %@";
 "Adjustment: %@" = "Корректировка: %@";
-"Only updates the balance, never spending, income or budgets" = "Меняет только баланс, не учитывается в расходах, доходах и бюджетах";
 "No change, balance already matches" = "Без изменений, баланс уже совпадает";
 "Type the balance you see in your bank or wallet" = "Введите баланс, который видите в банке или кошельке";
 "Delete Adjustment?" = "Удалить корректировку?";

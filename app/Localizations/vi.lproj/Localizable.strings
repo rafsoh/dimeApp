@@ -1184,10 +1184,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Điều chỉnh số dư";
 "Adjust Balance" = "Điều chỉnh số dư";
-"Edit Adjustment" = "Sửa điều chỉnh";
 "Current balance: %@" = "Số dư hiện tại: %@";
 "Adjustment: %@" = "Điều chỉnh: %@";
-"Only updates the balance, never spending, income or budgets" = "Chỉ cập nhật số dư, không bao giờ tính vào chi tiêu, thu nhập hay ngân sách";
 "No change, balance already matches" = "Không thay đổi, số dư đã khớp";
 "Type the balance you see in your bank or wallet" = "Nhập số dư bạn thấy trong ngân hàng hoặc ví";
 "Delete Adjustment?" = "Xóa điều chỉnh?";

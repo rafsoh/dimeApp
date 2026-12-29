@@ -1183,10 +1183,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "இருப்புச் சரிசெய்தல்";
 "Adjust Balance" = "இருப்பைச் சரிசெய்";
-"Edit Adjustment" = "சரிசெய்தலைத் திருத்து";
 "Current balance: %@" = "தற்போதைய இருப்பு: %@";
 "Adjustment: %@" = "சரிசெய்தல்: %@";
-"Only updates the balance, never spending, income or budgets" = "இருப்பை மட்டுமே புதுப்பிக்கும், செலவு, வருமானம் அல்லது பட்ஜெட்டில் ஒருபோதும் கணக்கிடப்படாது";
 "No change, balance already matches" = "மாற்றம் இல்லை, இருப்பு ஏற்கனவே பொருந்துகிறது";
 "Type the balance you see in your bank or wallet" = "உங்கள் வங்கி அல்லது பணப்பையில் தெரியும் இருப்பைத் தட்டச்சு செய்யவும்";
 "Delete Adjustment?" = "சரிசெய்தலை நீக்கவா?";

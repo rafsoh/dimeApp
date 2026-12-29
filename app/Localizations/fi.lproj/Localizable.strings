@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Saldon korjaus";
 "Adjust Balance" = "Korjaa saldo";
-"Edit Adjustment" = "Muokkaa korjausta";
 "Current balance: %@" = "Nykyinen saldo: %@";
 "Adjustment: %@" = "Korjaus: %@";
-"Only updates the balance, never spending, income or budgets" = "Päivittää vain saldon, ei koskaan kuluja, tuloja tai budjetteja";
 "No change, balance already matches" = "Ei muutosta, saldo täsmää jo";
 "Type the balance you see in your bank or wallet" = "Kirjoita saldo, jonka näet pankissasi tai lompakossasi";
 "Delete Adjustment?" = "Poistetaanko korjaus?";

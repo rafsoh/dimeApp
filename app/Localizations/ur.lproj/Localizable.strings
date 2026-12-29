@@ -1181,10 +1181,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "بیلنس ایڈجسٹمنٹ";
 "Adjust Balance" = "بیلنس ایڈجسٹ کریں";
-"Edit Adjustment" = "ایڈجسٹمنٹ میں ترمیم کریں";
 "Current balance: %@" = "موجودہ بیلنس: %@";
 "Adjustment: %@" = "ایڈجسٹمنٹ: %@";
-"Only updates the balance, never spending, income or budgets" = "صرف بیلنس اپ ڈیٹ کرتا ہے، کبھی خرچ، آمدنی یا بجٹ میں شمار نہیں ہوتا";
 "No change, balance already matches" = "کوئی تبدیلی نہیں، بیلنس پہلے ہی میل کھاتا ہے";
 "Type the balance you see in your bank or wallet" = "اپنے بینک یا بٹوے میں نظر آنے والا بیلنس لکھیں";
 "Delete Adjustment?" = "ایڈجسٹمنٹ حذف کریں؟";

@@ -1182,10 +1182,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Bakiye düzeltmesi";
 "Adjust Balance" = "Bakiyeyi Düzelt";
-"Edit Adjustment" = "Düzeltmeyi Düzenle";
 "Current balance: %@" = "Güncel bakiye: %@";
 "Adjustment: %@" = "Düzeltme: %@";
-"Only updates the balance, never spending, income or budgets" = "Yalnızca bakiyeyi günceller, asla harcama, gelir veya bütçelere sayılmaz";
 "No change, balance already matches" = "Değişiklik yok, bakiye zaten eşleşiyor";
 "Type the balance you see in your bank or wallet" = "Bankanızda veya cüzdanınızda gördüğünüz bakiyeyi yazın";
 "Delete Adjustment?" = "Düzeltme Silinsin mi?";

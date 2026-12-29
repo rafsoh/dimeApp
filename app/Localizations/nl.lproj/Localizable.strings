@@ -1181,10 +1181,8 @@
 /* Balance adjustments */
 "Balance adjustment" = "Saldocorrectie";
 "Adjust Balance" = "Saldo corrigeren";
-"Edit Adjustment" = "Correctie bewerken";
 "Current balance: %@" = "Huidig saldo: %@";
 "Adjustment: %@" = "Correctie: %@";
-"Only updates the balance, never spending, income or budgets" = "Werkt alleen het saldo bij, nooit uitgaven, inkomsten of budgetten";
 "No change, balance already matches" = "Geen wijziging, het saldo klopt al";
 "Type the balance you see in your bank or wallet" = "Typ het saldo dat je bij je bank of in je portemonnee ziet";
 "Delete Adjustment?" = "Correctie verwijderen?";
