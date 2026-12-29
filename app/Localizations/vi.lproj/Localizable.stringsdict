@@ -312,5 +312,90 @@
 			<string>%lld khoản chuyển không có vế đối ứng nên sẽ được nhập dưới dạng chi tiêu hoặc thu nhập.</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>other</key>
+            <string>%lld mục đã có trong Dime.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>other</key>
+            <string>%lld mục giống các mục trong tài khoản khác.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>other</key>
+            <string>%lld khoản chuyển không có nửa còn lại khớp nên được thêm như chi tiêu hoặc thu nhập thông thường.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>other</key>
+            <string>%lld giao dịch tính đến lúc này</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>other</key>
+            <string>Vượt ngân sách, còn %lld ngày</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>other</key>
+            <string>Đã xuất %lld giao dịch.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

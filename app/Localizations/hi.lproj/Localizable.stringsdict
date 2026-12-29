@@ -354,5 +354,102 @@
 			<string>%lld ट्रांसफ़र का मेल खाता दूसरा हिस्सा नहीं है, इसलिए इन्हें ख़र्च या आय के रूप में इंपोर्ट किया जाएगा।</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld पहले से Dime में हैं।</string>
+            <key>other</key>
+            <string>%lld पहले से Dime में हैं।</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld किसी और खाते की एंट्री जैसे लगते हैं।</string>
+            <key>other</key>
+            <string>%lld किसी और खाते की एंट्री जैसे लगते हैं।</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ट्रांसफ़र का दूसरा हिस्सा नहीं मिला, इसलिए वे सामान्य ख़र्च या आय के रूप में जुड़ेंगे।</string>
+            <key>other</key>
+            <string>%lld ट्रांसफ़र का दूसरा हिस्सा नहीं मिला, इसलिए वे सामान्य ख़र्च या आय के रूप में जुड़ेंगे।</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>अब तक %lld लेनदेन</string>
+            <key>other</key>
+            <string>अब तक %lld लेनदेन</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>बजट से ज़्यादा, %lld दिन बाकी</string>
+            <key>other</key>
+            <string>बजट से ज़्यादा, %lld दिन बाकी</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld लेनदेन निर्यात किए गए।</string>
+            <key>other</key>
+            <string>%lld लेनदेन निर्यात किए गए।</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

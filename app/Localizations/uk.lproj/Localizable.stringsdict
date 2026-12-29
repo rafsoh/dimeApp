@@ -439,5 +439,126 @@
 			<string>У %lld переказів немає парної операції, їх буде імпортовано як витрати або доходи.</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Уже є в Dime: %lld.</string>
+            <key>few</key>
+            <string>Уже є в Dime: %lld.</string>
+            <key>many</key>
+            <string>Уже є в Dime: %lld.</string>
+            <key>other</key>
+            <string>Уже є в Dime: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Схожі на записи іншого рахунку: %lld.</string>
+            <key>few</key>
+            <string>Схожі на записи іншого рахунку: %lld.</string>
+            <key>many</key>
+            <string>Схожі на записи іншого рахунку: %lld.</string>
+            <key>other</key>
+            <string>Схожі на записи іншого рахунку: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld переказ не має другої половини, тому його буде додано як звичайну витрату або дохід.</string>
+            <key>few</key>
+            <string>%lld перекази не мають другої половини, тому їх буде додано як звичайні витрати або доходи.</string>
+            <key>many</key>
+            <string>%lld переказів не мають другої половини, тому їх буде додано як звичайні витрати або доходи.</string>
+            <key>other</key>
+            <string>%lld переказів не мають другої половини, тому їх буде додано як звичайні витрати або доходи.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Поки що %lld транзакція</string>
+            <key>few</key>
+            <string>Поки що %lld транзакції</string>
+            <key>many</key>
+            <string>Поки що %lld транзакцій</string>
+            <key>other</key>
+            <string>Поки що %lld транзакцій</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Бюджет перевищено, залишився %lld день</string>
+            <key>few</key>
+            <string>Бюджет перевищено, залишилося %lld дні</string>
+            <key>many</key>
+            <string>Бюджет перевищено, залишилося %lld днів</string>
+            <key>other</key>
+            <string>Бюджет перевищено, залишилося %lld днів</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Експортовано %lld транзакцію.</string>
+            <key>few</key>
+            <string>Експортовано %lld транзакції.</string>
+            <key>many</key>
+            <string>Експортовано %lld транзакцій.</string>
+            <key>other</key>
+            <string>Експортовано %lld транзакцій.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

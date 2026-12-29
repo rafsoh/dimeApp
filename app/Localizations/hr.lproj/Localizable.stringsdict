@@ -396,5 +396,114 @@
 			<string>%lld prijenosa nema odgovarajući drugi dio i uvest će se kao troškovi ili prihodi.</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Već u aplikaciji Dime: %lld.</string>
+            <key>few</key>
+            <string>Već u aplikaciji Dime: %lld.</string>
+            <key>other</key>
+            <string>Već u aplikaciji Dime: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Izgledaju kao unosi na drugom računu: %lld.</string>
+            <key>few</key>
+            <string>Izgledaju kao unosi na drugom računu: %lld.</string>
+            <key>other</key>
+            <string>Izgledaju kao unosi na drugom računu: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld prijenos nema drugu polovicu pa se dodaje kao običan trošak ili prihod.</string>
+            <key>few</key>
+            <string>%lld prijenosa nemaju drugu polovicu pa se dodaju kao obični troškovi ili prihodi.</string>
+            <key>other</key>
+            <string>%lld prijenosa nema drugu polovicu pa se dodaju kao obični troškovi ili prihodi.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld transakcija dosad</string>
+            <key>few</key>
+            <string>%lld transakcije dosad</string>
+            <key>other</key>
+            <string>%lld transakcija dosad</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Preko budžeta, preostao je %lld dan</string>
+            <key>few</key>
+            <string>Preko budžeta, preostala su %lld dana</string>
+            <key>other</key>
+            <string>Preko budžeta, preostalo je %lld dana</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Izvezena je %lld transakcija.</string>
+            <key>few</key>
+            <string>Izvezene su %lld transakcije.</string>
+            <key>other</key>
+            <string>Izvezeno je %lld transakcija.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

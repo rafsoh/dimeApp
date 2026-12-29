@@ -354,5 +354,102 @@
 			<string>%lld பரிமாற்றங்களுக்குப் பொருந்தும் மறுபகுதி இல்லை, அவை செலவுகள் அல்லது வருமானமாக இறக்குமதி செய்யப்படும்.</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ஏற்கெனவே Dime-இல் உள்ளன.</string>
+            <key>other</key>
+            <string>%lld ஏற்கெனவே Dime-இல் உள்ளன.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld வேறு கணக்கின் பதிவுகள் போல் உள்ளன.</string>
+            <key>other</key>
+            <string>%lld வேறு கணக்கின் பதிவுகள் போல் உள்ளன.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld பரிமாற்றங்களுக்கு மறுபாதி இல்லை, அதனால் அவை சாதாரண செலவு அல்லது வருமானமாகச் சேர்க்கப்படும்.</string>
+            <key>other</key>
+            <string>%lld பரிமாற்றங்களுக்கு மறுபாதி இல்லை, அதனால் அவை சாதாரண செலவு அல்லது வருமானமாகச் சேர்க்கப்படும்.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>இதுவரை %lld பரிவர்த்தனைகள்</string>
+            <key>other</key>
+            <string>இதுவரை %lld பரிவர்த்தனைகள்</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>பட்ஜெட்டைத் தாண்டியது, இன்னும் %lld நாட்கள்</string>
+            <key>other</key>
+            <string>பட்ஜெட்டைத் தாண்டியது, இன்னும் %lld நாட்கள்</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld பரிவர்த்தனைகள் ஏற்றுமதி செய்யப்பட்டன.</string>
+            <key>other</key>
+            <string>%lld பரிவர்த்தனைகள் ஏற்றுமதி செய்யப்பட்டன.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

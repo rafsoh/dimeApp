@@ -438,5 +438,126 @@
 			<string>ל-%lld העברות אין צד תואם, והן ייובאו כהוצאות או כהכנסות.</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>כבר ב‑Dime: %lld.</string>
+            <key>two</key>
+            <string>כבר ב‑Dime: %lld.</string>
+            <key>many</key>
+            <string>כבר ב‑Dime: %lld.</string>
+            <key>other</key>
+            <string>כבר ב‑Dime: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>דומים לרשומות בחשבון אחר: %lld.</string>
+            <key>two</key>
+            <string>דומים לרשומות בחשבון אחר: %lld.</string>
+            <key>many</key>
+            <string>דומים לרשומות בחשבון אחר: %lld.</string>
+            <key>other</key>
+            <string>דומים לרשומות בחשבון אחר: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>העברות ללא חצי תואם: %lld. הן יתווספו כהוצאות או כהכנסות רגילות.</string>
+            <key>two</key>
+            <string>העברות ללא חצי תואם: %lld. הן יתווספו כהוצאות או כהכנסות רגילות.</string>
+            <key>many</key>
+            <string>העברות ללא חצי תואם: %lld. הן יתווספו כהוצאות או כהכנסות רגילות.</string>
+            <key>other</key>
+            <string>העברות ללא חצי תואם: %lld. הן יתווספו כהוצאות או כהכנסות רגילות.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>עסקאות עד עכשיו: %lld</string>
+            <key>two</key>
+            <string>עסקאות עד עכשיו: %lld</string>
+            <key>many</key>
+            <string>עסקאות עד עכשיו: %lld</string>
+            <key>other</key>
+            <string>עסקאות עד עכשיו: %lld</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>חריגה מהתקציב, ימים שנותרו: %lld</string>
+            <key>two</key>
+            <string>חריגה מהתקציב, ימים שנותרו: %lld</string>
+            <key>many</key>
+            <string>חריגה מהתקציב, ימים שנותרו: %lld</string>
+            <key>other</key>
+            <string>חריגה מהתקציב, ימים שנותרו: %lld</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>עסקאות שיוצאו: %lld.</string>
+            <key>two</key>
+            <string>עסקאות שיוצאו: %lld.</string>
+            <key>many</key>
+            <string>עסקאות שיוצאו: %lld.</string>
+            <key>other</key>
+            <string>עסקאות שיוצאו: %lld.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

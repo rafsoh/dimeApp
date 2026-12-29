@@ -438,5 +438,126 @@
 			<string>%lld prenosov nima ustreznega drugega dela in bodo uvoženi kot stroški ali prihodki.</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Že v aplikaciji Dime: %lld.</string>
+            <key>two</key>
+            <string>Že v aplikaciji Dime: %lld.</string>
+            <key>few</key>
+            <string>Že v aplikaciji Dime: %lld.</string>
+            <key>other</key>
+            <string>Že v aplikaciji Dime: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Podobno vnosom na drugem računu: %lld.</string>
+            <key>two</key>
+            <string>Podobno vnosom na drugem računu: %lld.</string>
+            <key>few</key>
+            <string>Podobno vnosom na drugem računu: %lld.</string>
+            <key>other</key>
+            <string>Podobno vnosom na drugem računu: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld prenos nima druge polovice, zato bo dodan kot običajen odhodek ali prihodek.</string>
+            <key>two</key>
+            <string>%lld prenosa nimata druge polovice, zato bosta dodana kot običajna odhodka ali prihodka.</string>
+            <key>few</key>
+            <string>%lld prenosi nimajo druge polovice, zato bodo dodani kot običajni odhodki ali prihodki.</string>
+            <key>other</key>
+            <string>%lld prenosov nima druge polovice, zato bodo dodani kot običajni odhodki ali prihodki.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Doslej %lld transakcija</string>
+            <key>two</key>
+            <string>Doslej %lld transakciji</string>
+            <key>few</key>
+            <string>Doslej %lld transakcije</string>
+            <key>other</key>
+            <string>Doslej %lld transakcij</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Čez proračun, še %lld dan</string>
+            <key>two</key>
+            <string>Čez proračun, še %lld dneva</string>
+            <key>few</key>
+            <string>Čez proračun, še %lld dnevi</string>
+            <key>other</key>
+            <string>Čez proračun, še %lld dni</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Izvožena je bila %lld transakcija.</string>
+            <key>two</key>
+            <string>Izvoženi sta bili %lld transakciji.</string>
+            <key>few</key>
+            <string>Izvožene so bile %lld transakcije.</string>
+            <key>other</key>
+            <string>Izvoženih je bilo %lld transakcij.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

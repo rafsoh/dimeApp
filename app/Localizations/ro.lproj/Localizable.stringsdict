@@ -397,5 +397,114 @@
 			<string>%lld de transferuri nu au partea corespunzătoare și vor fi importate ca cheltuieli sau venituri.</string>
 		</dict>
 	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld este deja în Dime.</string>
+            <key>few</key>
+            <string>%lld sunt deja în Dime.</string>
+            <key>other</key>
+            <string>%lld sunt deja în Dime.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld pare o înregistrare din alt cont.</string>
+            <key>few</key>
+            <string>%lld par înregistrări din alt cont.</string>
+            <key>other</key>
+            <string>%lld par înregistrări din alt cont.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld transfer nu are perechea sa, așa că este adăugat drept cheltuială sau venit obișnuit.</string>
+            <key>few</key>
+            <string>%lld transferuri nu au perechea lor, așa că sunt adăugate drept cheltuieli sau venituri obișnuite.</string>
+            <key>other</key>
+            <string>%lld de transferuri nu au perechea lor, așa că sunt adăugate drept cheltuieli sau venituri obișnuite.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld tranzacție până acum</string>
+            <key>few</key>
+            <string>%lld tranzacții până acum</string>
+            <key>other</key>
+            <string>%lld de tranzacții până acum</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>Buget depășit, mai este %lld zi</string>
+            <key>few</key>
+            <string>Buget depășit, mai sunt %lld zile</string>
+            <key>other</key>
+            <string>Buget depășit, mai sunt %lld de zile</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld tranzacție exportată.</string>
+            <key>few</key>
+            <string>%lld tranzacții exportate.</string>
+            <key>other</key>
+            <string>%lld de tranzacții exportate.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>
