@@ -58,6 +58,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -243,11 +244,12 @@ private fun OverallCard(card: BudgetCard, money: BudgetMoney) {
             if (snapshot.isOver) OverIcon()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-            BudgetAmountText(snapshot.difference, money, 34, Modifier.alignByBaseline())
+            // The words beside the amount keep their room, and the amount shrinks.
+            BudgetAmountText(snapshot.difference, money, 34, Modifier.weight(1f, fill = false).alignByBaseline())
             AutoText(snapshot.overallAmountWord(money), 17, Modifier.alignByBaseline())
         }
         BudgetMeter(card.segments, snapshot.span.elapsed.takeIf { snapshot.showsTick }, Modifier.padding(top = 14.dp))
-        LineText(snapshot.overallLine(money), Modifier.padding(top = 12.dp))
+        LineText(snapshot.overallLine(money), Modifier.padding(top = 12.dp), maxLines = 2)
         ConversionNote(card.figures.spending.report, Modifier.padding(top = 4.dp))
     }
 }
@@ -261,12 +263,11 @@ private fun CategoryTile(card: BudgetCard, money: BudgetMoney) {
     Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(category.emoji, style = appFont(17))
-            Text(category.name, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-            if (card.budget.rolloverEnabled) RolloverIcon()
-            if (snapshot.isOver) {
-                Spacer(Modifier.weight(1f).widthIn(min = 4.dp))
-                OverIcon()
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(category.name, style = appFont(17, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (card.budget.rolloverEnabled) RolloverIcon()
             }
+            if (snapshot.isOver) OverIcon()
         }
         BudgetAmountText(snapshot.difference, money, 28, Modifier.padding(top = 10.dp))
         ConversionNote(card.figures.spending.report)
@@ -314,13 +315,14 @@ private fun AutoText(text: String, size: Int, modifier: Modifier = Modifier) = B
     text,
     style = appFont(size, FontWeight.Medium).copy(color = Dime.colors.subtitleText),
     maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
     autoSize = TextAutoSize.StepBased(minFontSize = (size * 0.8f).sp, maxFontSize = size.sp, stepSize = 0.5.sp),
     modifier = modifier,
 )
 
 /** A [BudgetLine] at subheadline size: its strong part semibold in the primary colour. */
 @Composable
-internal fun LineText(line: BudgetLine, modifier: Modifier = Modifier) {
+internal fun LineText(line: BudgetLine, modifier: Modifier = Modifier, maxLines: Int = 1) {
     val colors = Dime.colors
     BasicText(
         buildAnnotatedString {
@@ -328,7 +330,8 @@ internal fun LineText(line: BudgetLine, modifier: Modifier = Modifier) {
             append(line.text)
         },
         style = appFont(15, FontWeight.Medium).copy(color = colors.subtitleText),
-        maxLines = 1,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
         autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
         modifier = modifier,
     )

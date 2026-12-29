@@ -42,7 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
 
-/** Log, Budgets, Goals and Debts on a 10-inch tablet. */
+/** Log, Budgets and Goals on a 10-inch tablet, and on the smallest phones and with large text. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = TABLET)
@@ -104,5 +104,24 @@ class TabletScreenshotTest {
         compose.setContent { DimeTheme(ColourScheme.Light) { Budgets(Editing(BudgetDraft.new("USD", decimalPoint = true, Samples.TODAY, PeriodSettings()))) } }
         compose.waitForIdle()
         captureScreenRoboImage("build/screenshots/tablet-budget-new-light.png")
+    }
+
+    @Composable
+    private fun TightBudgets() = Page(Tab.Budget) {
+        val budgets = Samples.budgets.map { if (it.id == "B-TRANSPORT") it.copy(amount = BigDecimal(4), rolloverEnabled = true) else it.copy(amount = BigDecimal(40)) }
+        BudgetContent(
+            budgetState(budgets, Samples.transactions, Samples.categories, Samples.accounts, BudgetOptions(), null, Samples.NOW, Samples.ZONE, null, null),
+            object : BudgetActions {},
+        )
+    }
+
+    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi") fun budgetsOnASmallPhone() = screenshot("small-budgets") { TightBudgets() }
+    @Test @Config(qualifiers = PHONE, fontScale = 1.6f) fun budgetsWithLargeText() = screenshot("large-text-budgets") { TightBudgets() }
+    @Test @Config(qualifiers = PHONE, fontScale = 1.6f) fun balancesWithLargeText() = screenshot("large-text-log-balances") { Log(LogOptions(total = LogTotal.Balances)) }
+    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi") fun largeAmountsOnASmallPhone() = screenshot("small-log") {
+        LogContent(
+            logState(Samples.transactions.map { if (it.id == "T1") it.copy(amount = BigDecimal("1234567890.12")) else it }, Samples.categories, Samples.accounts, LogOptions(), null, Samples.NOW, Samples.ZONE),
+            onEdit = {}, onDelete = {}, onStopRepeating = {}, onTimeFrame = {}, onTotal = {},
+        )
     }
 }
