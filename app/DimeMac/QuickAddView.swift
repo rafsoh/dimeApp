@@ -127,7 +127,7 @@ struct QuickAddView: View {
                     Text(preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
                 }
             }
-            BoxedTextField(placeholder: "Name", text: $note, onSubmit: add)
+            BoxedTextField(placeholder: String(localized: "Name"), text: $note, onSubmit: add)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach([0, 3], id: \.self) { start in
                     HStack(spacing: 6) {
@@ -216,7 +216,7 @@ struct QuickAddView: View {
         model.didUseCurrency(currency, wasChosen: chosenCurrency != nil, account: choice)
         // The next one starts in the last used currency, or its account's own.
         chosenCurrency = nil
-        added = "Added \(MoneyText.string(amount, currencyCode: currency))"
+        added = String(localized: "Added \(MoneyText.string(amount, currencyCode: currency))")
         amountText = ""
         note = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { added = nil }

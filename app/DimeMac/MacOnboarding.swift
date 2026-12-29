@@ -451,12 +451,12 @@ private struct WelcomeStep: View {
                 Text("Dime").dmText(.display, .bold).padding(.top, 14)
                 Text("The simple, private expense tracker").dmText(.body).foregroundStyle(DM.secondary).padding(.top, 4)
                 HStack(alignment: .top, spacing: 40) {
-                    feature(icon: "list.bullet.rectangle.portrait", colour: "#EC7A58", title: "Log in seconds",
-                            detail: "Press ⌘N, or add from the menu bar without opening Dime.")
-                    feature(icon: "chart.bar.xaxis", colour: "#279AF4", title: "See where it goes",
-                            detail: "Spending by day, category and account, over any period.")
-                    feature(icon: "target", colour: "#1DB173", title: "Plan ahead",
-                            detail: "Budgets, savings goals and debts, in any currency.")
+                    feature(icon: "list.bullet.rectangle.portrait", colour: "#EC7A58", title: String(localized: "Log in seconds"),
+                            detail: String(localized: "Press ⌘N, or add from the menu bar without opening Dime."))
+                    feature(icon: "chart.bar.xaxis", colour: "#279AF4", title: String(localized: "See where it goes"),
+                            detail: String(localized: "Spending by day, category and account, over any period."))
+                    feature(icon: "target", colour: "#1DB173", title: String(localized: "Plan ahead"),
+                            detail: String(localized: "Budgets, savings goals and debts, in any currency."))
                 }
                 .fixedSize()
                 .padding(.top, 40)
@@ -523,7 +523,7 @@ private struct ImportingStep: View {
                         .multilineTextAlignment(.center).frame(maxWidth: 340).padding(.top, 5)
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("\(onboarding.transactionCount.formatted()) transaction\(onboarding.transactionCount == 1 ? "" : "s") so far")
+                        Text("\(onboarding.transactionCount) transactions so far")
                             .monospacedDigit()
                     }
                     .dmText(.detail).foregroundStyle(DM.secondary)
@@ -565,7 +565,7 @@ private struct AccountsStep: View {
     }
 
     var body: some View {
-        StepFrame(title: "Accounts") {
+        StepFrame(title: String(localized: "Accounts")) {
             #if DEBUG
             let _ = fillForScreenshots()
             #endif
@@ -576,7 +576,7 @@ private struct AccountsStep: View {
                             tile(text: MoneyText.symbol(for: currency), colour: "#1DB173")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Primary currency").dmText(.body)
-                                Text("Used for Main and for totals across your accounts.").dmText(.detail).foregroundStyle(DM.secondary)
+                                Text("Used for \(MainAccount.name) and for totals across your accounts.").dmText(.detail).foregroundStyle(DM.secondary)
                             }
                             Spacer(minLength: 12)
                             MenuField(options: currencies, selection: $currency).frame(width: OnboardingCard.fieldWidth + 60)
@@ -585,7 +585,7 @@ private struct AccountsStep: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        header("Accounts")
+                        header(String(localized: "Accounts"))
                         group {
                             OnboardingAccountRow(symbol: "wallet.bifold", name: .constant(MainAccount.name), balance: $mainBalance,
                                                  currency: currency, focusedName: $focusedName)
@@ -598,13 +598,13 @@ private struct AccountsStep: View {
                                 .transition(.opacity)
                             }
                         }
-                        Text("Anything not in another account is in Main. You can rename Main, but not delete it.")
+                        Text("Anything not in another account is in \(MainAccount.name). You can rename it, but not delete it.")
                             .dmText(.detail).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
                     }
 
                     if !suggestions.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            header("Suggested")
+                            header(String(localized: "Suggested"))
                             group {
                                 ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
                                     if index > 0 { Rectangle().fill(DM.line).frame(height: 1) }
@@ -628,7 +628,7 @@ private struct AccountsStep: View {
         } leading: {
             Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
         } center: {
-            LinkButton(title: "New Account", icon: "plus") {
+            LinkButton(title: String(localized: "New Account"), icon: "plus") {
                 let account = MacOnboardingAccount(name: "", symbol: "wallet.bifold")
                 added.append(account)
                 DispatchQueue.main.async { focusedName = account.id }
@@ -737,7 +737,7 @@ private struct OnboardingAccountRow: View {
             Spacer(minLength: 12)
             AmountField(text: $balance, currencyCode: currency, allowsNegative: true)
                 .frame(width: OnboardingCard.fieldWidth)
-                .accessibilityLabel(name.isEmpty ? "Balance" : "\(name) balance")
+                .accessibilityLabel(name.isEmpty ? String(localized: "Balance") : String(localized: "\(name) balance"))
         }
         .padding(.vertical, OnboardingCard.inset)
         .contentShape(Rectangle())
@@ -790,11 +790,11 @@ private struct CategoriesStep: View {
     }
 
     var body: some View {
-        StepFrame(title: "Categories") {
+        StepFrame(title: String(localized: "Categories")) {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 28) {
-                    section("Expenses", income: false)
-                    section("Income", income: true)
+                    section(String(localized: "Expenses"), income: false)
+                    section(String(localized: "Income"), income: true)
                 }
                 .frame(width: 560, alignment: .leading)
                 .padding(.top, 12)
@@ -804,7 +804,7 @@ private struct CategoriesStep: View {
         } leading: {
             Button("Back") { onboarding.back() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
         } center: {
-            LinkButton(title: "New Category", icon: "plus") { showsNew = true }
+            LinkButton(title: String(localized: "New Category"), icon: "plus") { showsNew = true }
         } trailing: {
             Button("Continue") { onboarding.step = .reminders }
                 .buttonStyle(PrimaryButtonStyle(wide: true))
@@ -948,7 +948,7 @@ private struct RemindersStep: View {
     }
 
     var body: some View {
-        StepFrame(title: "Reminders") {
+        StepFrame(title: String(localized: "Reminders")) {
             VStack(alignment: .leading, spacing: 24) {
                 // The check-in as it will arrive.
                 HStack(spacing: 12) {

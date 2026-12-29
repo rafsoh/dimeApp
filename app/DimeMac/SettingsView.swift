@@ -380,7 +380,7 @@ struct ICloudSettings: View {
                     }
                 }
                 SettingsRow(title: "Last synced") {
-                    Text(syncStatus.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Not yet")
+                    Text(syncStatus.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? String(localized: "Not yet"))
                         .dmText(.body).foregroundStyle(DM.secondary)
                 }
             }
@@ -395,10 +395,10 @@ struct ICloudSettings: View {
     private var statusText: String {
         switch syncStatus.summary {
         // Just turned on: it starts with the next launch.
-        case .off: return syncsWithICloud ? "Starts when you reopen Dime" : "Off"
-        case .waiting: return "Waiting"
-        case .syncing: return "Syncing"
-        case .upToDate: return "Up to date"
+        case .off: return syncsWithICloud ? String(localized: "Starts when you reopen Dime") : String(localized: "Off")
+        case .waiting: return String(localized: "Waiting")
+        case .syncing: return String(localized: "Syncing")
+        case .upToDate: return String(localized: "Up to date")
         case let .problem(problem): return problem.message
         }
     }
@@ -448,8 +448,8 @@ struct ReminderSettings: View {
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Log today’s spending"
-            content.body = "Take a moment to add what you spent today."
+            content.title = String(localized: "Log today’s spending")
+            content.body = String(localized: "Take a moment to add what you spent today.")
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)
             center.add(UNNotificationRequest(identifier: "mac-daily-reminder", content: content, trigger: trigger))
         }
@@ -492,9 +492,9 @@ struct DataSettings: View {
         do {
             let transactions = try data.container.viewContext.fetch(data.fetchRequestForExport())
             try DimeCSV.text(for: transactions).write(to: url, atomically: true, encoding: .utf8)
-            exportMessage = "Exported \(transactions.count) transactions."
+            exportMessage = String(localized: "Exported \(transactions.count) transactions.")
         } catch {
-            exportMessage = "Couldn’t export: \(error.localizedDescription)"
+            exportMessage = String(localized: "Couldn’t export: \(error.localizedDescription)")
         }
     }
 }

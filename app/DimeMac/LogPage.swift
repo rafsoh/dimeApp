@@ -51,16 +51,16 @@ struct LogPage: View {
 
             if all.isEmpty && upcoming.isEmpty && !isSearching {
                 if model.accountFilter != nil || model.categoryFilter != nil {
-                    EmptyState(symbol: "line.3.horizontal.decrease", title: "Nothing matches these filters",
-                               message: "Nothing in \(model.periodLabel(interval)) matches the account or category you picked.") {
+                    EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "Nothing matches these filters"),
+                               message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the account or category you picked.")) {
                         Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else {
-                    EmptyState(symbol: "list.bullet.rectangle.portrait", title: "No transactions yet",
+                    EmptyState(symbol: "list.bullet.rectangle.portrait", title: String(localized: "No transactions yet"),
                                message: model.offset == 0
-                                   ? "Add a transaction with ⌘N. Everything you log on your iPhone shows up here too."
-                                   : "Nothing was logged in \(model.periodLabel(interval)).") {
-                        NewTransactionButton(title: "New Transaction")
+                                   ? String(localized: "Add a transaction with ⌘N. Everything you log on your iPhone shows up here too.")
+                                   : String(localized: "Nothing was logged in \(model.periodLabel(interval)).")) {
+                        NewTransactionButton(title: String(localized: "New Transaction"))
                     }
                 }
             } else {
@@ -69,8 +69,8 @@ struct LogPage: View {
                     VStack(spacing: 0) {
                         LogTotals(transactions: shown).padding(.horizontal, margin)
                         if shown.isEmpty && isSearching {
-                            EmptyState(symbol: "magnifyingglass", title: "No results for “\(model.search)”",
-                                       message: "Nothing in \(model.periodLabel(interval)) matches.") {
+                            EmptyState(symbol: "magnifyingglass", title: String(localized: "No results for “\(model.search)”"),
+                                       message: String(localized: "Nothing in \(model.periodLabel(interval)) matches.")) {
                                 if model.span != .year {
                                     Button("Search This Year") { model.span = .year; model.offset = 0 }.buttonStyle(PrimaryButtonStyle())
                                 }
@@ -723,7 +723,7 @@ private struct LogRow: View {
     private var accessibilityText: String {
         let amount = MoneyText.string(transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency,
                                       sign: transaction.income || transaction.isTransfer ? .none : .expense)
-        let kind = transaction.isTransfer ? "Transfer" : (transaction.income ? "Income" : transaction.wrappedCategoryName)
+        let kind = transaction.isTransfer ? String(localized: "Transfer") : (transaction.income ? String(localized: "Income") : transaction.wrappedCategoryName)
         let time = transaction.wrappedDate.formatted(date: .omitted, time: .shortened)
         return [model.title(transaction), amount, kind, model.accountLabel(transaction), time].joined(separator: ", ")
     }

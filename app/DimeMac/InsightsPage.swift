@@ -46,9 +46,9 @@ struct InsightsPage: View {
             }
 
             if content.isFirstRun {
-                EmptyState(symbol: "chart.bar.xaxis", title: "Nothing to show yet",
-                           message: "Log an expense and see where your money goes, day by day and category by category.") {
-                    NewTransactionButton(title: "New Transaction")
+                EmptyState(symbol: "chart.bar.xaxis", title: String(localized: "Nothing to show yet"),
+                           message: String(localized: "Log an expense and see where your money goes, day by day and category by category.")) {
+                    NewTransactionButton(title: String(localized: "New Transaction"))
                 }
             } else {
                 GeometryReader { proxy in

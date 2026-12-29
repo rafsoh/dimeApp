@@ -26,14 +26,14 @@ struct RootView: View {
             Group {
                 // Until the store is open, an empty page would look like everything was lost.
                 if data.storeLoadFailure != nil {
-                    StoreStateView(title: "Dime couldn’t open your data",
-                                   message: "Nothing has been deleted. Try again, or restart your Mac if it keeps happening.") {
+                    StoreStateView(title: String(localized: "Dime couldn’t open your data"),
+                                   message: String(localized: "Nothing has been deleted. Try again, or restart your Mac if it keeps happening.")) {
                         Button("Try Again") { data.retryLoadingStore() }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else if data.storeActivity == .updating {
-                    StoreStateView(title: "Updating your data", message: "This takes a moment after an update.", isWorking: true) { EmptyView() }
+                    StoreStateView(title: String(localized: "Updating your data"), message: String(localized: "This takes a moment after an update."), isWorking: true) { EmptyView() }
                 } else if data.storeActivity == .opening {
-                    StoreStateView(title: "Opening Dime", message: "", isWorking: true) { EmptyView() }
+                    StoreStateView(title: String(localized: "Opening Dime"), message: "", isWorking: true) { EmptyView() }
                 } else {
                     page
                 }
@@ -141,7 +141,7 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Spacer()
-                IconButton(symbol: "sidebar.left", help: "Hide Sidebar") {
+                IconButton(symbol: "sidebar.left", help: String(localized: "Hide Sidebar")) {
                     withAnimation(DMMotion.open) { model.toggleSidebar() }
                 }
                 .clickProbe("hideSidebar")
@@ -266,7 +266,7 @@ struct ShowSidebarButton: View {
 
     var body: some View {
         if !model.sidebarVisible {
-            IconButton(symbol: "sidebar.left", help: "Show Sidebar") {
+            IconButton(symbol: "sidebar.left", help: String(localized: "Show Sidebar")) {
                 withAnimation(DMMotion.open) { model.toggleSidebar() }
             }
             .clickProbe("showSidebar")
@@ -322,7 +322,7 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
 /// The black New button that every page shares, with ⌘N.
 struct NewTransactionButton: View {
     @EnvironmentObject private var model: MacModel
-    var title = "New"
+    var title = String(localized: "New")
 
     var body: some View {
         Button {
@@ -337,7 +337,7 @@ struct NewTransactionButton: View {
         .fixedSize()
         .help("New Transaction (⌘N)")
         .accessibilityIdentifier("newTransaction")
-        .clickProbe(title == "New" ? "newTransaction" : "newTransactionEmpty")
+        .clickProbe(title == String(localized: "New") ? "newTransaction" : "newTransactionEmpty")
     }
 }
 

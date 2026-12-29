@@ -214,14 +214,14 @@ final class TransactionForm: ObservableObject {
                                          repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery) { repeats.append($0) }
             data.save()
             // Deleting one leg takes the other with it.
-            model.added([legs.outgoing] + repeats.filter { !$0.income }, undoManager: undoManager, actionName: "New Transfer")
+            model.added([legs.outgoing] + repeats.filter { !$0.income }, undoManager: undoManager, actionName: String(localized: "New Transfer"))
         } else {
             let isIncome = draft.kind == .income
             let transaction = data.newTransaction(note: draft.name, category: category, income: isIncome, amount: amount,
                                                   currencyCode: currency, account: account.account, date: draft.date,
                                                   repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, delay: false) { repeats.append($0) }
             model.select(transaction.objectID)
-            model.added([transaction] + repeats, undoManager: undoManager, actionName: isIncome ? "New Income" : "New Expense")
+            model.added([transaction] + repeats, undoManager: undoManager, actionName: isIncome ? String(localized: "New Income") : String(localized: "New Expense"))
         }
         model.didUseCurrency(currency, wasChosen: draft.chosenCurrency != nil, account: account)
     }

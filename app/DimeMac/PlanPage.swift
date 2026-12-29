@@ -51,8 +51,8 @@ struct PlanPage: View {
             }
 
             if content.isEmpty {
-                EmptyState(symbol: "clock", title: "Plan what you’ll spend",
-                           message: "Set a limit for all your spending, or for one category, and Dime shows how much is left each day.") {
+                EmptyState(symbol: "clock", title: String(localized: "Plan what you’ll spend"),
+                           message: String(localized: "Set a limit for all your spending, or for one category, and Dime shows how much is left each day.")) {
                     Button("Set Overall Budget") { budgetSheet = .new(.overall) }.buttonStyle(PrimaryButtonStyle())
                     Button("Set Category Budget") { budgetSheet = .new() }.buttonStyle(SecondaryButtonStyle())
                 }

@@ -429,16 +429,16 @@ struct FilterMenu: View {
     @State private var anchor: NSView?
 
     var body: some View {
-        IconButton(symbol: "line.3.horizontal.decrease", help: "Filter", isOn: model.accountFilter != nil || model.categoryFilter != nil) {
+        IconButton(symbol: "line.3.horizontal.decrease", help: String(localized: "Filter"), isOn: model.accountFilter != nil || model.categoryFilter != nil) {
             guard let anchor else { return }
-            var entries: [MenuEntry] = [.header("Account")]
-            entries.append(MenuEntry(title: "All accounts", isOn: model.accountFilter == nil) { model.accountFilter = nil })
+            var entries: [MenuEntry] = [.header(String(localized: "Account"))]
+            entries.append(MenuEntry(title: String(localized: "All accounts"), isOn: model.accountFilter == nil) { model.accountFilter = nil })
             for choice in model.everydayChoices {
                 entries.append(MenuEntry(title: choice.name, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
             }
             entries.append(.separator)
-            entries.append(.header("Category"))
-            entries.append(MenuEntry(title: "All categories", isOn: model.categoryFilter == nil) { model.categoryFilter = nil })
+            entries.append(.header(String(localized: "Category")))
+            entries.append(MenuEntry(title: String(localized: "All categories"), isOn: model.categoryFilter == nil) { model.categoryFilter = nil })
             let categories = data.getAllCategories(income: false) + data.getAllCategories(income: true)
             for category in categories {
                 let name = category.wrappedName
@@ -446,7 +446,7 @@ struct FilterMenu: View {
             }
             if model.accountFilter != nil || model.categoryFilter != nil {
                 entries.append(.separator)
-                entries.append(MenuEntry(title: "Clear Filters") {
+                entries.append(MenuEntry(title: String(localized: "Clear Filters")) {
                     model.accountFilter = nil
                     model.categoryFilter = nil
                 })
@@ -467,7 +467,7 @@ struct AccountScopeMenu: View {
     var body: some View {
         Button {
             guard let anchor else { return }
-            var entries = [MenuEntry(title: "All accounts", isOn: model.accountFilter == nil) { model.accountFilter = nil }, .separator]
+            var entries = [MenuEntry(title: String(localized: "All accounts"), isOn: model.accountFilter == nil) { model.accountFilter = nil }, .separator]
             for choice in model.everydayChoices {
                 entries.append(MenuEntry(title: choice.name, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
             }
