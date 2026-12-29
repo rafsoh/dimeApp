@@ -277,6 +277,15 @@ struct QuickAddShortcutRow: View {
     var body: some View {
         SettingsRow(title: String(localized: "Quick Add shortcut"), detail: detail) {
             HStack(spacing: 4) {
+                // Keeps its place when there's nothing to remove, so the button never moves, and comes first so the button lines up with
+                // the other rows' controls.
+                IconButton(symbol: "xmark", help: String(localized: "Remove Shortcut")) {
+                    stop()
+                    shortcuts.set(nil)
+                }
+                .opacity(shortcuts.shortcut == nil ? 0 : 1)
+                .disabled(shortcuts.shortcut == nil)
+                .accessibilityHidden(shortcuts.shortcut == nil)
                 Button { isRecording ? stop() : record() } label: {
                     Text(isRecording ? String(localized: "Type shortcut…") : shortcuts.shortcut?.label ?? String(localized: "Set Shortcut…"))
                         .frame(width: 116)
@@ -285,14 +294,6 @@ struct QuickAddShortcutRow: View {
                 .accessibilityLabel("Quick Add shortcut")
                 .accessibilityValue(isRecording ? String(localized: "Type shortcut…") : shortcuts.shortcut?.label ?? String(localized: "None"))
                 .accessibilityIdentifier("quickAddShortcut")
-                // Keeps its place when there's nothing to remove, so the button never moves.
-                IconButton(symbol: "xmark", help: String(localized: "Remove Shortcut")) {
-                    stop()
-                    shortcuts.set(nil)
-                }
-                .opacity(shortcuts.shortcut == nil ? 0 : 1)
-                .disabled(shortcuts.shortcut == nil)
-                .accessibilityHidden(shortcuts.shortcut == nil)
             }
         }
         .onDisappear(perform: stop)
