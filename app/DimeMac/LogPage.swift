@@ -412,6 +412,10 @@ private struct LogRow: View {
             topLeadingRadius: isSelected && joinsAbove ? 0 : 6, bottomLeadingRadius: isSelected && joinsBelow ? 0 : 6,
             bottomTrailingRadius: isSelected && joinsBelow ? 0 : 6, topTrailingRadius: isSelected && joinsAbove ? 0 : 6,
             style: .continuous))
+        // A quick crossfade as rows join or leave a run, so the block grows and shrinks smoothly.
+        .animation(.easeOut(duration: 0.12), value: isSelected)
+        .animation(.easeOut(duration: 0.12), value: joinsAbove)
+        .animation(.easeOut(duration: 0.12), value: joinsBelow)
         .contentShape(Rectangle())
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
         .onTapGesture(count: 2) {
