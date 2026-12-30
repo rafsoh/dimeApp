@@ -237,6 +237,15 @@ enum ClickProbe {
             await expect("Task, duplicate takes what was just typed") { all().filter { $0.wrappedNote.contains("Probe typed") }.count == 2 }
             say("TASKS: named so: \(all().filter { $0.wrappedNote.contains("Probe") }.map(\.wrappedNote))")
         }
+        await reset()
+        if let row = model.logOrder.first(where: { model.transaction(with: $0)?.isTransfer == false }) {
+            model.openRequest = row
+            await wait(1)
+            enter("Probe return ", in: window)
+            await wait(0.3)
+            enter("\r", in: window, code: 36)
+            await expect("Task, Return saves and closes") { model.closeOpenRow == nil && all().contains { $0.wrappedNote.contains("Probe return") } }
+        }
         if let day = model.calendar.date(byAdding: .day, value: 3, to: .now) {
             await reset()
             let future = data.newTransaction(note: "Probe upcoming", category: food, income: false, amount: 5, currencyCode: "USD", account: nil,
