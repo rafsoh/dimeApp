@@ -750,6 +750,11 @@ enum ClickProbe {
                 if page == .log { model.logFilters.categories = [.uncategorised] }
                 await shot("narrow-\(page.rawValue)-\(isHidden ? "hidden" : "shown")")
                 model.logFilters = Filters()
+                if page == .log {
+                    model.search = "gro"
+                    await shot("narrow-search-\(isHidden ? "hidden" : "shown")")
+                    model.search = ""
+                }
             }
             // A goal has the most buttons.
             await go(to: .accounts, model)

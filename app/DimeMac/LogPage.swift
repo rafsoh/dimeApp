@@ -73,7 +73,7 @@ struct LogPage: View {
                 GeometryReader { proxy in
                     let margin = DM.pageMargin
                     VStack(spacing: 0) {
-                        LogTotals(transactions: shown) {
+                        LogTotals(transactions: shown, showsTrailing: isSearching) {
                             if isSearching {
                                 Segmented(options: [(false, String(localized: "All time")), (true, model.stepperLabel(interval))], selection: $model.searchesPeriod)
                                     .fixedSize()
@@ -178,6 +178,7 @@ extension MacModel {
 /// What came in and went out in the rows shown.
 private struct LogTotals<Trailing: View>: View {
     let transactions: [Transaction]
+    let showsTrailing: Bool
     @ViewBuilder let trailing: Trailing
     @TracksIncome private var tracksIncome
     @EnvironmentObject private var model: MacModel
@@ -185,7 +186,35 @@ private struct LogTotals<Trailing: View>: View {
     var body: some View {
         let spent = model.spent(transactions)
         let earned = model.earned(transactions)
-        HStack(spacing: 12) {
+        Group {
+            if showsTrailing {
+                // On a line of its own where there isn't room beside the totals.
+                ViewThatFits(in: .horizontal) {
+                    beside(totals(spent, earned, spacing: 24).fixedSize())
+                    beside(totals(spent, earned, spacing: 12).fixedSize())
+                    VStack(alignment: .leading, spacing: 4) {
+                        fitted(spent, earned)
+                        trailing.frame(height: 28)
+                    }
+                }
+            } else {
+                fitted(spent, earned)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+
+    private func beside(_ totals: some View) -> some View {
+        HStack(spacing: 0) {
+            totals
+            Spacer(minLength: 16)
+            trailing
+        }
+        .frame(height: 28)
+    }
+
+    private func fitted(_ spent: Double, _ earned: Double) -> some View {
+        HStack(spacing: 0) {
             // All three at one size: closer together before any of them shrinks.
             ViewThatFits(in: .horizontal) {
                 totals(spent, earned, spacing: 24).fixedSize()
@@ -194,10 +223,8 @@ private struct LogTotals<Trailing: View>: View {
             }
             .layoutPriority(1)
             Spacer(minLength: 0)
-            trailing
         }
         .frame(height: 28)
-        .padding(.bottom, 4)
     }
 
     private func totals(_ spent: Double, _ earned: Double, spacing: CGFloat) -> some View {
