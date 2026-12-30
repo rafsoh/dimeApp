@@ -1723,10 +1723,16 @@
 "vs usual" = "u odnosu na uobičajeno";
 "Usual" = "Uobičajeno";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Uobičajeno je sredina vaših nedavnih razdoblja: polovica je bila viša, a polovica niža.";
-<<<<<<< HEAD
 "Agents" = "Agenti";
 "Connected agents" = "Povezani agenti";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenti na ovom Macu mogu čitati vaše transakcije, račune i budžete, ali ih ne mogu mijenjati. Ono što pročitaju šalje se tvrtki koja stoji iza agenta.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenti čitaju vaše transakcije, račune i budžete. Oni kojima dopustite mogu i dodavati i uređivati transakcije, ali ih nikad ne mogu izbrisati. Ono što pročitaju šalje se tvrtki koja stoji iza agenta.";
+"Can read" = "Može čitati";
+"Can read and edit" = "Može čitati i uređivati";
+"Changes by agents" = "Promjene agenata";
+"Edited" = "Uređeno";
+"Undo" = "Poništi";
+"Undone" = "Poništeno";
+"Changed since" = "Promijenjeno nakon toga";
 "No agents yet" = "Još nema agenata";
 "Connect an agent" = "Poveži agenta";
 "Move Dime to your Applications folder first, so agents can find it." = "Najprije premjestite Dime u mapu Aplikacije kako bi ga agenti mogli pronaći.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Kopiraj postavke";
 "Not used yet" = "Još nije korišteno";
 "Last used %@" = "Zadnje korištenje: %@";
-=======
 "Views" = "Prikazi";
 "New View" = "Novi prikaz";
 "Save View" = "Spremi prikaz";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Ovaj je prikaz izgubio svoje filtre";
 "The accounts or categories it showed were deleted." = "Računi ili kategorije koje je prikazivao izbrisani su.";
 "Keep the Log or Insights with the filters and dates you use often" = "Sačuvajte dnevnik ili uvide s filtrima i datumima koje često koristite";
->>>>>>> origin/main

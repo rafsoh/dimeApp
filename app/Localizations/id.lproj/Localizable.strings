@@ -1723,10 +1723,16 @@
 "vs usual" = "vs biasanya";
 "Usual" = "Biasanya";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Biasanya adalah nilai tengah dari periode terakhir Anda: separuhnya lebih tinggi dan separuhnya lebih rendah.";
-<<<<<<< HEAD
 "Agents" = "Agen";
 "Connected agents" = "Agen terhubung";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agen di Mac ini dapat membaca transaksi, akun, dan anggaran Anda, tetapi tidak dapat mengubahnya. Yang dibaca akan dikirim ke perusahaan di balik agen tersebut.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agen membaca transaksi, akun, dan anggaran Anda. Agen yang Anda izinkan juga dapat menambah dan mengedit transaksi, tetapi tidak pernah dapat menghapusnya. Yang dibaca akan dikirim ke perusahaan di balik agen tersebut.";
+"Can read" = "Dapat membaca";
+"Can read and edit" = "Dapat membaca dan mengedit";
+"Changes by agents" = "Perubahan oleh agen";
+"Edited" = "Diedit";
+"Undo" = "Urungkan";
+"Undone" = "Diurungkan";
+"Changed since" = "Berubah setelahnya";
 "No agents yet" = "Belum ada agen";
 "Connect an agent" = "Hubungkan agen";
 "Move Dime to your Applications folder first, so agents can find it." = "Pindahkan Dime ke folder Aplikasi terlebih dahulu agar agen dapat menemukannya.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Salin Pengaturan";
 "Not used yet" = "Belum digunakan";
 "Last used %@" = "Terakhir digunakan: %@";
-=======
 "Views" = "Tampilan";
 "New View" = "Tampilan Baru";
 "Save View" = "Simpan Tampilan";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Tampilan ini kehilangan filternya";
 "The accounts or categories it showed were deleted." = "Akun atau kategori yang ditampilkannya telah dihapus.";
 "Keep the Log or Insights with the filters and dates you use often" = "Simpan Catatan atau Analisis dengan filter dan tanggal yang sering Anda gunakan";
->>>>>>> origin/main

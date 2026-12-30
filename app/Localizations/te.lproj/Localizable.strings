@@ -1722,10 +1722,16 @@
 "vs usual" = "సాధారణంతో పోలిస్తే";
 "Usual" = "సాధారణం";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "సాధారణం అంటే మీ ఇటీవలి వ్యవధుల మధ్యస్థం: సగం ఎక్కువగా, సగం తక్కువగా ఉన్నాయి.";
-<<<<<<< HEAD
 "Agents" = "ఏజెంట్లు";
 "Connected agents" = "కనెక్ట్ అయిన ఏజెంట్లు";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "ఈ Macలోని ఏజెంట్లు మీ లావాదేవీలు, ఖాతాలు, బడ్జెట్‌లను చదవగలవు, కానీ మార్చలేవు. అవి చదివినది ఏజెంట్ వెనుక ఉన్న కంపెనీకి వెళ్తుంది.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "ఏజెంట్లు మీ లావాదేవీలు, ఖాతాలు, బడ్జెట్‌లను చదువుతాయి. మీరు అనుమతించినవి లావాదేవీలను జోడించగలవు, సవరించగలవు, కానీ ఎప్పుడూ తొలగించలేవు. అవి చదివినది ఏజెంట్ వెనుక ఉన్న కంపెనీకి వెళ్తుంది.";
+"Can read" = "చదవగలదు";
+"Can read and edit" = "చదవగలదు, సవరించగలదు";
+"Changes by agents" = "ఏజెంట్లు చేసిన మార్పులు";
+"Edited" = "సవరించబడింది";
+"Undo" = "చర్యరద్దు";
+"Undone" = "చర్యరద్దు చేయబడింది";
+"Changed since" = "తర్వాత మారింది";
 "No agents yet" = "ఇంకా ఏజెంట్లు లేవు";
 "Connect an agent" = "ఏజెంట్‌ను కనెక్ట్ చేయండి";
 "Move Dime to your Applications folder first, so agents can find it." = "ఏజెంట్లు కనుగొనేలా ముందుగా Dimeను Applications ఫోల్డర్‌కు తరలించండి.";
@@ -1738,7 +1744,6 @@
 "Copy Settings" = "సెట్టింగ్‌లను కాపీ చేయండి";
 "Not used yet" = "ఇంకా ఉపయోగించలేదు";
 "Last used %@" = "చివరి వినియోగం: %@";
-=======
 "Views" = "వీక్షణలు";
 "New View" = "కొత్త వీక్షణ";
 "Save View" = "వీక్షణను సేవ్ చేయి";
@@ -1757,4 +1762,3 @@
 "This view has lost its filters" = "ఈ వీక్షణ ఫిల్టర్‌లు ఇప్పుడు లేవు";
 "The accounts or categories it showed were deleted." = "ఇది చూపించిన ఖాతాలు లేదా వర్గాలు తొలగించబడ్డాయి.";
 "Keep the Log or Insights with the filters and dates you use often" = "మీరు తరచుగా వాడే ఫిల్టర్‌లు, తేదీలతో లాగ్ లేదా విశ్లేషణను ఉంచుకోండి";
->>>>>>> origin/main

@@ -1723,10 +1723,16 @@
 "vs usual" = "față de obicei";
 "Usual" = "De obicei";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Valoarea obișnuită este mijlocul perioadelor tale recente: jumătate au fost mai mari și jumătate mai mici.";
-<<<<<<< HEAD
 "Agents" = "Agenți";
 "Connected agents" = "Agenți conectați";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenții de pe acest Mac îți pot citi tranzacțiile, conturile și bugetele, dar nu le pot modifica. Ce citesc ajunge la compania din spatele agentului.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenții citesc tranzacțiile, conturile și bugetele tale. Cei cărora le permiți pot și să adauge și să editeze tranzacții, dar niciodată să le șteargă. Ce citesc ajunge la compania din spatele agentului.";
+"Can read" = "Poate citi";
+"Can read and edit" = "Poate citi și edita";
+"Changes by agents" = "Modificări făcute de agenți";
+"Edited" = "Editat";
+"Undo" = "Anulează";
+"Undone" = "Anulat";
+"Changed since" = "Modificat între timp";
 "No agents yet" = "Niciun agent încă";
 "Connect an agent" = "Conectează un agent";
 "Move Dime to your Applications folder first, so agents can find it." = "Mută mai întâi Dime în dosarul Aplicații, ca agenții să îl poată găsi.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Copiază configurările";
 "Not used yet" = "Nefolosit încă";
 "Last used %@" = "Ultima utilizare: %@";
-=======
 "Views" = "Vizualizări";
 "New View" = "Vizualizare nouă";
 "Save View" = "Salvează vizualizarea";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Această vizualizare și-a pierdut filtrele";
 "The accounts or categories it showed were deleted." = "Conturile sau categoriile pe care le afișa au fost șterse.";
 "Keep the Log or Insights with the filters and dates you use often" = "Păstrează jurnalul sau analiza cu filtrele și datele pe care le folosești des";
->>>>>>> origin/main

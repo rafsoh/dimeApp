@@ -1720,10 +1720,16 @@
 "vs usual" = "ਆਮ ਦੇ ਮੁਕਾਬਲੇ";
 "Usual" = "ਆਮ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "ਆਮ ਤੁਹਾਡੀਆਂ ਹਾਲੀਆ ਮਿਆਦਾਂ ਦਾ ਵਿਚਕਾਰਲਾ ਹੈ: ਅੱਧੀਆਂ ਵੱਧ ਸਨ ਅਤੇ ਅੱਧੀਆਂ ਘੱਟ।";
-<<<<<<< HEAD
 "Agents" = "ਏਜੰਟ";
 "Connected agents" = "ਜੁੜੇ ਹੋਏ ਏਜੰਟ";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "ਇਸ Mac ਦੇ ਏਜੰਟ ਤੁਹਾਡੇ ਲੈਣ-ਦੇਣ, ਖਾਤੇ ਅਤੇ ਬਜਟ ਪੜ੍ਹ ਸਕਦੇ ਹਨ, ਪਰ ਬਦਲ ਨਹੀਂ ਸਕਦੇ। ਉਹ ਜੋ ਪੜ੍ਹਦੇ ਹਨ, ਉਹ ਏਜੰਟ ਦੀ ਕੰਪਨੀ ਕੋਲ ਜਾਂਦਾ ਹੈ।";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "ਏਜੰਟ ਤੁਹਾਡੇ ਲੈਣ-ਦੇਣ, ਖਾਤੇ ਅਤੇ ਬਜਟ ਪੜ੍ਹਦੇ ਹਨ। ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਇਜਾਜ਼ਤ ਦਿੰਦੇ ਹੋ, ਉਹ ਲੈਣ-ਦੇਣ ਜੋੜ ਅਤੇ ਸੋਧ ਵੀ ਸਕਦੇ ਹਨ, ਪਰ ਕਦੇ ਮਿਟਾ ਨਹੀਂ ਸਕਦੇ। ਉਹ ਜੋ ਪੜ੍ਹਦੇ ਹਨ, ਉਹ ਏਜੰਟ ਦੀ ਕੰਪਨੀ ਕੋਲ ਜਾਂਦਾ ਹੈ।";
+"Can read" = "ਪੜ੍ਹ ਸਕਦਾ ਹੈ";
+"Can read and edit" = "ਪੜ੍ਹ ਅਤੇ ਸੋਧ ਸਕਦਾ ਹੈ";
+"Changes by agents" = "ਏਜੰਟਾਂ ਦੀਆਂ ਤਬਦੀਲੀਆਂ";
+"Edited" = "ਸੋਧਿਆ ਗਿਆ";
+"Undo" = "ਵਾਪਸ ਕਰੋ";
+"Undone" = "ਵਾਪਸ ਕੀਤਾ ਗਿਆ";
+"Changed since" = "ਬਾਅਦ ਵਿੱਚ ਬਦਲਿਆ";
 "No agents yet" = "ਹਾਲੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ";
 "Connect an agent" = "ਏਜੰਟ ਜੋੜੋ";
 "Move Dime to your Applications folder first, so agents can find it." = "ਪਹਿਲਾਂ Dime ਨੂੰ Applications ਫੋਲਡਰ ਵਿੱਚ ਲਿਜਾਓ, ਤਾਂ ਜੋ ਏਜੰਟ ਇਸਨੂੰ ਲੱਭ ਸਕਣ।";
@@ -1736,7 +1742,6 @@
 "Copy Settings" = "ਸੈਟਿੰਗਾਂ ਕਾਪੀ ਕਰੋ";
 "Not used yet" = "ਹਾਲੇ ਵਰਤਿਆ ਨਹੀਂ ਗਿਆ";
 "Last used %@" = "ਆਖਰੀ ਵਰਤੋਂ: %@";
-=======
 "Views" = "ਵਿਊ";
 "New View" = "ਨਵਾਂ ਵਿਊ";
 "Save View" = "ਵਿਊ ਸੰਭਾਲੋ";
@@ -1755,4 +1760,3 @@
 "This view has lost its filters" = "ਇਸ ਵਿਊ ਦੇ ਫਿਲਟਰ ਹੁਣ ਨਹੀਂ ਰਹੇ";
 "The accounts or categories it showed were deleted." = "ਇਸ ਵਿੱਚ ਦਿਖਾਏ ਜਾਂਦੇ ਖਾਤੇ ਜਾਂ ਸ਼੍ਰੇਣੀਆਂ ਮਿਟਾ ਦਿੱਤੀਆਂ ਗਈਆਂ ਹਨ।";
 "Keep the Log or Insights with the filters and dates you use often" = "ਲੌਗ ਜਾਂ ਵਿਸ਼ਲੇਸ਼ਣ ਨੂੰ ਉਹਨਾਂ ਫਿਲਟਰਾਂ ਅਤੇ ਤਾਰੀਖਾਂ ਨਾਲ ਰੱਖੋ ਜੋ ਤੁਸੀਂ ਅਕਸਰ ਵਰਤਦੇ ਹੋ";
->>>>>>> origin/main

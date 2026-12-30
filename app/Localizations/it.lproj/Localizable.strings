@@ -1721,10 +1721,16 @@
 "vs usual" = "vs solito";
 "Usual" = "Solito";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Il solito è il valore centrale dei tuoi periodi recenti: metà erano più alti e metà più bassi.";
-<<<<<<< HEAD
 "Agents" = "Agenti";
 "Connected agents" = "Agenti collegati";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Gli agenti su questo Mac possono leggere transazioni, conti e budget, ma non modificarli. Ciò che leggono viene inviato all’azienda che fornisce l’agente.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Gli agenti leggono le tue transazioni, i tuoi conti e i tuoi budget. Quelli che autorizzi possono anche aggiungere e modificare transazioni, ma mai eliminarle. Ciò che leggono viene inviato all’azienda che fornisce l’agente.";
+"Can read" = "Può leggere";
+"Can read and edit" = "Può leggere e modificare";
+"Changes by agents" = "Modifiche degli agenti";
+"Edited" = "Modificato";
+"Undo" = "Annulla";
+"Undone" = "Annullato";
+"Changed since" = "Cambiato in seguito";
 "No agents yet" = "Ancora nessun agente";
 "Connect an agent" = "Collega un agente";
 "Move Dime to your Applications folder first, so agents can find it." = "Sposta prima Dime nella cartella Applicazioni, così gli agenti possono trovarlo.";
@@ -1737,7 +1743,6 @@
 "Copy Settings" = "Copia impostazioni";
 "Not used yet" = "Non ancora usato";
 "Last used %@" = "Ultimo utilizzo: %@";
-=======
 "Views" = "Viste";
 "New View" = "Nuova vista";
 "Save View" = "Salva vista";
@@ -1756,4 +1761,3 @@
 "This view has lost its filters" = "Questa vista ha perso i suoi filtri";
 "The accounts or categories it showed were deleted." = "I conti o le categorie che mostrava sono stati eliminati.";
 "Keep the Log or Insights with the filters and dates you use often" = "Conserva il registro o l’analisi con i filtri e le date che usi spesso";
->>>>>>> origin/main

@@ -1722,10 +1722,16 @@
 "vs usual" = "wobec typowych";
 "Usual" = "Zwykle";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Typowa wartość to środek ostatnich okresów: połowa była wyższa, a połowa niższa.";
-<<<<<<< HEAD
 "Agents" = "Agenci";
 "Connected agents" = "Połączeni agenci";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenci na tym Macu mogą odczytywać Twoje transakcje, konta i budżety, ale nie mogą ich zmieniać. To, co odczytają, trafia do firmy stojącej za agentem.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenci odczytują Twoje transakcje, konta i budżety. Ci, którym pozwolisz, mogą też dodawać i edytować transakcje, ale nigdy ich nie usuną. To, co odczytają, trafia do firmy stojącej za agentem.";
+"Can read" = "Może odczytywać";
+"Can read and edit" = "Może odczytywać i edytować";
+"Changes by agents" = "Zmiany wprowadzone przez agentów";
+"Edited" = "Edytowano";
+"Undo" = "Cofnij";
+"Undone" = "Cofnięto";
+"Changed since" = "Zmieniono później";
 "No agents yet" = "Nie ma jeszcze agentów";
 "Connect an agent" = "Połącz agenta";
 "Move Dime to your Applications folder first, so agents can find it." = "Najpierw przenieś Dime do folderu Aplikacje, aby agenci mogli je znaleźć.";
@@ -1738,7 +1744,6 @@
 "Copy Settings" = "Kopiuj ustawienia";
 "Not used yet" = "Jeszcze nieużywany";
 "Last used %@" = "Ostatnie użycie: %@";
-=======
 "Views" = "Widoki";
 "New View" = "Nowy widok";
 "Save View" = "Zachowaj widok";
@@ -1757,4 +1762,3 @@
 "This view has lost its filters" = "Ten widok stracił swoje filtry";
 "The accounts or categories it showed were deleted." = "Konta lub kategorie, które pokazywał, zostały usunięte.";
 "Keep the Log or Insights with the filters and dates you use often" = "Zachowaj dziennik lub analizy z filtrami i datami, których często używasz";
->>>>>>> origin/main

@@ -1723,10 +1723,16 @@
 "vs usual" = "berbanding biasa";
 "Usual" = "Biasa";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Biasa ialah nilai tengah tempoh terkini anda: separuh lebih tinggi dan separuh lebih rendah.";
-<<<<<<< HEAD
 "Agents" = "Ejen";
 "Connected agents" = "Ejen disambungkan";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Ejen pada Mac ini boleh membaca transaksi, akaun dan bajet anda, tetapi tidak boleh mengubahnya. Apa yang dibaca dihantar kepada syarikat di sebalik ejen itu.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Ejen membaca transaksi, akaun dan bajet anda. Ejen yang anda benarkan juga boleh menambah dan mengedit transaksi, tetapi tidak sekali-kali memadamkannya. Apa yang dibaca dihantar kepada syarikat di sebalik ejen itu.";
+"Can read" = "Boleh membaca";
+"Can read and edit" = "Boleh membaca dan mengedit";
+"Changes by agents" = "Perubahan oleh ejen";
+"Edited" = "Diedit";
+"Undo" = "Buat asal";
+"Undone" = "Dibuat asal";
+"Changed since" = "Berubah selepas itu";
 "No agents yet" = "Belum ada ejen";
 "Connect an agent" = "Sambungkan ejen";
 "Move Dime to your Applications folder first, so agents can find it." = "Alihkan Dime ke folder Aplikasi dahulu supaya ejen dapat menemuinya.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Salin Tetapan";
 "Not used yet" = "Belum digunakan";
 "Last used %@" = "Kali terakhir digunakan: %@";
-=======
 "Views" = "Paparan";
 "New View" = "Paparan Baharu";
 "Save View" = "Simpan Paparan";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Paparan ini telah kehilangan penapisnya";
 "The accounts or categories it showed were deleted." = "Akaun atau kategori yang dipaparkannya telah dipadamkan.";
 "Keep the Log or Insights with the filters and dates you use often" = "Simpan Log atau Analisis dengan penapis dan tarikh yang kerap anda gunakan";
->>>>>>> origin/main

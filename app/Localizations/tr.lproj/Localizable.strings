@@ -1721,10 +1721,16 @@
 "vs usual" = "olağana göre";
 "Usual" = "Olağan";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Olağan, son dönemlerinizin ortasıdır: yarısı daha yüksek, yarısı daha düşüktü.";
-<<<<<<< HEAD
 "Agents" = "Ajanlar";
 "Connected agents" = "Bağlı ajanlar";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Bu Mac’teki ajanlar işlemlerinizi, hesaplarınızı ve bütçelerinizi okuyabilir ama değiştiremez. Okudukları, ajanın arkasındaki şirkete gider.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Ajanlar işlemlerini, hesaplarını ve bütçelerini okur. İzin verdiklerin işlem de ekleyip düzenleyebilir ama asla silemez. Okudukları, ajanın arkasındaki şirkete gider.";
+"Can read" = "Okuyabilir";
+"Can read and edit" = "Okuyabilir ve düzenleyebilir";
+"Changes by agents" = "Ajanların değişiklikleri";
+"Edited" = "Düzenlendi";
+"Undo" = "Geri Al";
+"Undone" = "Geri alındı";
+"Changed since" = "Sonradan değişti";
 "No agents yet" = "Henüz ajan yok";
 "Connect an agent" = "Ajan bağla";
 "Move Dime to your Applications folder first, so agents can find it." = "Ajanların bulabilmesi için önce Dime’ı Uygulamalar klasörüne taşıyın.";
@@ -1737,7 +1743,6 @@
 "Copy Settings" = "Ayarları Kopyala";
 "Not used yet" = "Henüz kullanılmadı";
 "Last used %@" = "Son kullanım: %@";
-=======
 "Views" = "Görünümler";
 "New View" = "Yeni Görünüm";
 "Save View" = "Görünümü Kaydet";
@@ -1756,4 +1761,3 @@
 "This view has lost its filters" = "Bu görünüm filtrelerini kaybetti";
 "The accounts or categories it showed were deleted." = "Gösterdiği hesaplar veya kategoriler silindi.";
 "Keep the Log or Insights with the filters and dates you use often" = "Kaydı veya analizi sık kullandığınız filtreler ve tarihlerle saklayın";
->>>>>>> origin/main

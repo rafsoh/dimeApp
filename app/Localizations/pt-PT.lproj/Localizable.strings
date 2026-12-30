@@ -1723,10 +1723,16 @@
 "vs usual" = "vs. o habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "O habitual é o meio dos seus períodos recentes: metade foi mais alta e metade mais baixa.";
-<<<<<<< HEAD
 "Agents" = "Agentes";
 "Connected agents" = "Agentes ligados";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Os agentes neste Mac podem ler as suas transações, contas e orçamentos, mas não alterá-los. O que leem é enviado à empresa responsável pelo agente.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Os agentes leem as suas transações, contas e orçamentos. Os que autorizar também podem adicionar e editar transações, mas nunca apagá-las. O que leem é enviado à empresa responsável pelo agente.";
+"Can read" = "Pode ler";
+"Can read and edit" = "Pode ler e editar";
+"Changes by agents" = "Alterações dos agentes";
+"Edited" = "Editado";
+"Undo" = "Desfazer";
+"Undone" = "Desfeito";
+"Changed since" = "Mudou depois";
 "No agents yet" = "Ainda sem agentes";
 "Connect an agent" = "Ligar um agente";
 "Move Dime to your Applications folder first, so agents can find it." = "Mova primeiro o Dime para a pasta Aplicações, para que os agentes o encontrem.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Copiar definições";
 "Not used yet" = "Ainda não utilizado";
 "Last used %@" = "Última utilização: %@";
-=======
 "Views" = "Vistas";
 "New View" = "Nova vista";
 "Save View" = "Guardar vista";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Esta vista perdeu os seus filtros";
 "The accounts or categories it showed were deleted." = "As contas ou categorias que mostrava foram eliminadas.";
 "Keep the Log or Insights with the filters and dates you use often" = "Guarde o registo ou as análises com os filtros e as datas que usa com frequência";
->>>>>>> origin/main

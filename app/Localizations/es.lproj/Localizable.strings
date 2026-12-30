@@ -1721,10 +1721,16 @@
 "vs usual" = "vs. lo habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Lo habitual es el punto medio de tus periodos recientes: la mitad fueron más altos y la mitad más bajos.";
-<<<<<<< HEAD
 "Agents" = "Agentes";
 "Connected agents" = "Agentes conectados";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Los agentes de este Mac pueden leer tus transacciones, cuentas y presupuestos, pero no cambiarlos. Lo que leen se envía a la empresa del agente.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Los agentes leen tus transacciones, cuentas y presupuestos. Los que autorices también pueden añadir y editar transacciones, pero nunca eliminarlas. Lo que leen se envía a la empresa del agente.";
+"Can read" = "Puede leer";
+"Can read and edit" = "Puede leer y editar";
+"Changes by agents" = "Cambios de los agentes";
+"Edited" = "Editado";
+"Undo" = "Deshacer";
+"Undone" = "Deshecho";
+"Changed since" = "Ha cambiado después";
 "No agents yet" = "Aún no hay agentes";
 "Connect an agent" = "Conectar un agente";
 "Move Dime to your Applications folder first, so agents can find it." = "Mueve Dime primero a la carpeta Aplicaciones para que los agentes lo encuentren.";
@@ -1737,7 +1743,6 @@
 "Copy Settings" = "Copiar ajustes";
 "Not used yet" = "Sin usar todavía";
 "Last used %@" = "Último uso: %@";
-=======
 "Views" = "Vistas";
 "New View" = "Nueva vista";
 "Save View" = "Guardar vista";
@@ -1756,4 +1761,3 @@
 "This view has lost its filters" = "Esta vista ha perdido sus filtros";
 "The accounts or categories it showed were deleted." = "Se eliminaron las cuentas o categorías que mostraba.";
 "Keep the Log or Insights with the filters and dates you use often" = "Guarda el registro o el análisis con los filtros y las fechas que usas a menudo";
->>>>>>> origin/main

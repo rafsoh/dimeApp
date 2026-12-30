@@ -1720,10 +1720,16 @@
 "vs usual" = "ସାଧାରଣ ତୁଳନାରେ";
 "Usual" = "ସାଧାରଣ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "ସାଧାରଣ ହେଉଛି ଆପଣଙ୍କ ସାମ୍ପ୍ରତିକ ଅବଧିଗୁଡ଼ିକର ମଧ୍ୟଭାଗ: ଅଧା ଅଧିକ ଥିଲା ଏବଂ ଅଧା କମ୍।";
-<<<<<<< HEAD
 "Agents" = "ଏଜେଣ୍ଟ";
 "Connected agents" = "ସଂଯୁକ୍ତ ଏଜେଣ୍ଟ";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "ଏହି Mac ରେ ଥିବା ଏଜେଣ୍ଟମାନେ ଆପଣଙ୍କ କାରବାର, ଖାତା ଓ ବଜେଟ ପଢ଼ିପାରିବେ, କିନ୍ତୁ ବଦଳାଇପାରିବେ ନାହିଁ। ସେମାନେ ଯାହା ପଢ଼ନ୍ତି ତାହା ଏଜେଣ୍ଟର କମ୍ପାନୀକୁ ଯାଏ।";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "ଏଜେଣ୍ଟମାନେ ଆପଣଙ୍କ କାରବାର, ଖାତା ଓ ବଜେଟ୍ ପଢ଼ନ୍ତି। ଆପଣ ଅନୁମତି ଦେଇଥିବା ଏଜେଣ୍ଟମାନେ କାରବାର ଯୋଡ଼ିପାରିବେ ଓ ସମ୍ପାଦନା ମଧ୍ୟ କରିପାରିବେ, କିନ୍ତୁ କେବେ ବିଲୋପ କରିପାରିବେ ନାହିଁ। ସେମାନେ ଯାହା ପଢ଼ନ୍ତି ତାହା ଏଜେଣ୍ଟର କମ୍ପାନୀକୁ ଯାଏ।";
+"Can read" = "ପଢ଼ିପାରିବ";
+"Can read and edit" = "ପଢ଼ିପାରିବ ଓ ସମ୍ପାଦନା କରିପାରିବ";
+"Changes by agents" = "ଏଜେଣ୍ଟଙ୍କ ପରିବର୍ତ୍ତନ";
+"Edited" = "ସମ୍ପାଦିତ";
+"Undo" = "ପୂର୍ବବତ୍ କରନ୍ତୁ";
+"Undone" = "ପୂର୍ବବତ୍ କରାଗଲା";
+"Changed since" = "ତା’ପରେ ବଦଳିଛି";
 "No agents yet" = "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଏଜେଣ୍ଟ ନାହିଁ";
 "Connect an agent" = "ଏଜେଣ୍ଟ ସଂଯୋଗ କରନ୍ତୁ";
 "Move Dime to your Applications folder first, so agents can find it." = "ଏଜେଣ୍ଟମାନେ ଖୋଜି ପାଇବା ପାଇଁ ପ୍ରଥମେ Dime କୁ Applications ଫୋଲ୍ଡରକୁ ନିଅନ୍ତୁ।";
@@ -1736,7 +1742,6 @@
 "Copy Settings" = "ସେଟିଂସ କପି କରନ୍ତୁ";
 "Not used yet" = "ଏପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହୃତ ହୋଇନାହିଁ";
 "Last used %@" = "ଶେଷ ବ୍ୟବହାର: %@";
-=======
 "Views" = "ଭ୍ୟୁ";
 "New View" = "ନୂଆ ଭ୍ୟୁ";
 "Save View" = "ଭ୍ୟୁ ସେଭ୍ କରନ୍ତୁ";
@@ -1755,4 +1760,3 @@
 "This view has lost its filters" = "ଏହି ଭ୍ୟୁର ଫିଲ୍ଟର୍ ଆଉ ନାହିଁ";
 "The accounts or categories it showed were deleted." = "ଏଥିରେ ଦେଖାଯାଉଥିବା ଖାତା କିମ୍ବା ବର୍ଗଗୁଡ଼ିକ ଡିଲିଟ୍ ହୋଇଛି।";
 "Keep the Log or Insights with the filters and dates you use often" = "ଆପଣ ବାରମ୍ବାର ବ୍ୟବହାର କରୁଥିବା ଫିଲ୍ଟର୍ ଓ ତାରିଖ ସହ ଲଗ୍ କିମ୍ବା ବିଶ୍ଳେଷଣ ରଖନ୍ତୁ";
->>>>>>> origin/main

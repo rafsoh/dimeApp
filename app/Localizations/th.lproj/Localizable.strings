@@ -1723,10 +1723,16 @@
 "vs usual" = "เทียบกับปกติ";
 "Usual" = "ปกติ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "ค่าปกติคือค่ากลางของช่วงเวลาล่าสุดของคุณ ครึ่งหนึ่งสูงกว่าและอีกครึ่งหนึ่งต่ำกว่า";
-<<<<<<< HEAD
 "Agents" = "เอเจนต์";
 "Connected agents" = "เอเจนต์ที่เชื่อมต่อ";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "เอเจนต์บน Mac เครื่องนี้อ่านธุรกรรม บัญชี และงบประมาณของคุณได้ แต่เปลี่ยนแปลงไม่ได้ สิ่งที่อ่านจะถูกส่งไปยังบริษัทเจ้าของเอเจนต์";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "เอเจนต์อ่านรายการ บัญชี และงบประมาณของคุณ เอเจนต์ที่คุณอนุญาตยังเพิ่มและแก้ไขรายการได้ด้วย แต่จะลบไม่ได้เลย สิ่งที่อ่านจะถูกส่งไปยังบริษัทเจ้าของเอเจนต์";
+"Can read" = "อ่านได้";
+"Can read and edit" = "อ่านและแก้ไขได้";
+"Changes by agents" = "การเปลี่ยนแปลงโดยเอเจนต์";
+"Edited" = "แก้ไขแล้ว";
+"Undo" = "เลิกทำ";
+"Undone" = "เลิกทำแล้ว";
+"Changed since" = "มีการเปลี่ยนแปลงภายหลัง";
 "No agents yet" = "ยังไม่มีเอเจนต์";
 "Connect an agent" = "เชื่อมต่อเอเจนต์";
 "Move Dime to your Applications folder first, so agents can find it." = "ย้าย Dime ไปยังโฟลเดอร์แอปพลิเคชันก่อน เพื่อให้เอเจนต์หาเจอ";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "คัดลอกการตั้งค่า";
 "Not used yet" = "ยังไม่ได้ใช้";
 "Last used %@" = "ใช้ล่าสุด: %@";
-=======
 "Views" = "มุมมอง";
 "New View" = "มุมมองใหม่";
 "Save View" = "บันทึกมุมมอง";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "มุมมองนี้ไม่มีตัวกรองแล้ว";
 "The accounts or categories it showed were deleted." = "บัญชีหรือหมวดหมู่ที่มุมมองนี้แสดงถูกลบไปแล้ว";
 "Keep the Log or Insights with the filters and dates you use often" = "เก็บบันทึกหรือข้อมูลเชิงลึกไว้พร้อมตัวกรองและวันที่ที่คุณใช้บ่อย";
->>>>>>> origin/main

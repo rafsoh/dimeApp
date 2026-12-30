@@ -1723,10 +1723,16 @@
 "vs usual" = "ift. normalt";
 "Usual" = "Normalt";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Normalt er midten af dine seneste perioder: halvdelen var højere, og halvdelen var lavere.";
-<<<<<<< HEAD
 "Agents" = "Agenter";
 "Connected agents" = "Tilsluttede agenter";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenter på denne Mac kan læse dine transaktioner, konti og budgetter, men ikke ændre dem. Det, de læser, sendes til firmaet bag agenten.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenter læser dine transaktioner, konti og budgetter. Dem, du giver lov, kan også tilføje og redigere transaktioner, men aldrig slette dem. Det, de læser, sendes til firmaet bag agenten.";
+"Can read" = "Kan læse";
+"Can read and edit" = "Kan læse og redigere";
+"Changes by agents" = "Ændringer fra agenter";
+"Edited" = "Redigeret";
+"Undo" = "Fortryd";
+"Undone" = "Fortrudt";
+"Changed since" = "Ændret siden";
 "No agents yet" = "Ingen agenter endnu";
 "Connect an agent" = "Tilslut en agent";
 "Move Dime to your Applications folder first, so agents can find it." = "Flyt først Dime til mappen Programmer, så agenter kan finde den.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Kopiér indstillinger";
 "Not used yet" = "Ikke brugt endnu";
 "Last used %@" = "Sidst brugt: %@";
-=======
 "Views" = "Visninger";
 "New View" = "Ny visning";
 "Save View" = "Gem visning";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Denne visning har mistet sine filtre";
 "The accounts or categories it showed were deleted." = "De konti eller kategorier, den viste, er blevet slettet.";
 "Keep the Log or Insights with the filters and dates you use often" = "Behold loggen eller indsigten med de filtre og datoer, du ofte bruger";
->>>>>>> origin/main

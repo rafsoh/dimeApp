@@ -1723,10 +1723,16 @@
 "vs usual" = "mot vanligt";
 "Usual" = "Vanligt";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Vanligt är mitten av dina senaste perioder: hälften var högre och hälften lägre.";
-<<<<<<< HEAD
 "Agents" = "Agenter";
 "Connected agents" = "Anslutna agenter";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenter på den här Macen kan läsa dina transaktioner, konton och budgetar, men inte ändra dem. Det de läser skickas till företaget bakom agenten.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenter läser dina transaktioner, konton och budgetar. De du tillåter kan också lägga till och redigera transaktioner, men aldrig radera dem. Det de läser skickas till företaget bakom agenten.";
+"Can read" = "Kan läsa";
+"Can read and edit" = "Kan läsa och redigera";
+"Changes by agents" = "Ändringar av agenter";
+"Edited" = "Redigerad";
+"Undo" = "Ångra";
+"Undone" = "Ångrad";
+"Changed since" = "Ändrad sedan dess";
 "No agents yet" = "Inga agenter än";
 "Connect an agent" = "Anslut en agent";
 "Move Dime to your Applications folder first, so agents can find it." = "Flytta Dime till mappen Program först, så att agenter hittar den.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Kopiera inställningar";
 "Not used yet" = "Inte använd än";
 "Last used %@" = "Senast använd: %@";
-=======
 "Views" = "Vyer";
 "New View" = "Ny vy";
 "Save View" = "Spara vy";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Den här vyn har förlorat sina filter";
 "The accounts or categories it showed were deleted." = "Kontona eller kategorierna som den visade har raderats.";
 "Keep the Log or Insights with the filters and dates you use often" = "Behåll loggen eller insikterna med de filter och datum du ofta använder";
->>>>>>> origin/main

@@ -1723,10 +1723,16 @@
 "vs usual" = "проти звичайного";
 "Usual" = "Зазвичай";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Звичайне значення — це середина ваших останніх періодів: половина була вищою, половина нижчою.";
-<<<<<<< HEAD
 "Agents" = "Агенти";
 "Connected agents" = "Підключені агенти";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Агенти на цьому Mac можуть читати ваші операції, рахунки та бюджети, але не можуть їх змінювати. Прочитане надсилається компанії, що стоїть за агентом.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Агенти читають ваші транзакції, рахунки та бюджети. Ті, кому ви дозволите, можуть також додавати й редагувати транзакції, але ніколи не видаляти їх. Прочитане надсилається компанії, що стоїть за агентом.";
+"Can read" = "Може читати";
+"Can read and edit" = "Може читати й редагувати";
+"Changes by agents" = "Зміни від агентів";
+"Edited" = "Відредаговано";
+"Undo" = "Скасувати";
+"Undone" = "Скасовано";
+"Changed since" = "Змінено пізніше";
 "No agents yet" = "Агентів поки немає";
 "Connect an agent" = "Підключити агента";
 "Move Dime to your Applications folder first, so agents can find it." = "Спершу перемістіть Dime у папку «Програми», щоб агенти могли його знайти.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Копіювати налаштування";
 "Not used yet" = "Ще не використовувався";
 "Last used %@" = "Останнє використання: %@";
-=======
 "Views" = "Подання";
 "New View" = "Нове подання";
 "Save View" = "Зберегти подання";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Це подання втратило свої фільтри";
 "The accounts or categories it showed were deleted." = "Рахунки або категорії, які воно показувало, видалено.";
 "Keep the Log or Insights with the filters and dates you use often" = "Збережіть журнал або аналітику з фільтрами й датами, якими часто користуєтеся";
->>>>>>> origin/main

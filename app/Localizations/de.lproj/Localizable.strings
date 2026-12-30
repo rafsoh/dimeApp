@@ -1721,10 +1721,16 @@
 "vs usual" = "ggü. üblich";
 "Usual" = "Üblich";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Üblich ist die Mitte deiner letzten Zeiträume: Die Hälfte lag darüber, die Hälfte darunter.";
-<<<<<<< HEAD
 "Agents" = "Agenten";
 "Connected agents" = "Verbundene Agenten";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenten auf diesem Mac können deine Buchungen, Konten und Budgets lesen, aber nicht ändern. Was sie lesen, geht an das Unternehmen hinter dem Agenten.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenten lesen deine Buchungen, Konten und Budgets. Agenten, denen du es erlaubst, können Buchungen auch hinzufügen und bearbeiten, aber nie löschen. Was sie lesen, geht an das Unternehmen hinter dem Agenten.";
+"Can read" = "Darf lesen";
+"Can read and edit" = "Darf lesen und bearbeiten";
+"Changes by agents" = "Änderungen durch Agenten";
+"Edited" = "Bearbeitet";
+"Undo" = "Rückgängig";
+"Undone" = "Rückgängig gemacht";
+"Changed since" = "Seitdem geändert";
 "No agents yet" = "Noch keine Agenten";
 "Connect an agent" = "Agent verbinden";
 "Move Dime to your Applications folder first, so agents can find it." = "Bewege Dime zuerst in den Ordner „Programme“, damit Agenten es finden.";
@@ -1737,7 +1743,6 @@
 "Copy Settings" = "Einstellungen kopieren";
 "Not used yet" = "Noch nicht verwendet";
 "Last used %@" = "Zuletzt verwendet: %@";
-=======
 "Views" = "Ansichten";
 "New View" = "Neue Ansicht";
 "Save View" = "Ansicht sichern";
@@ -1756,4 +1761,3 @@
 "This view has lost its filters" = "Diese Ansicht hat ihre Filter verloren";
 "The accounts or categories it showed were deleted." = "Die Konten oder Kategorien, die sie zeigte, wurden gelöscht.";
 "Keep the Log or Insights with the filters and dates you use often" = "Behalte Verlauf oder Auswertung mit den Filtern und Daten, die du oft nutzt";
->>>>>>> origin/main

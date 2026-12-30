@@ -1720,10 +1720,16 @@
 "vs usual" = "vs. o habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "O habitual é o meio dos seus períodos recentes: metade foi mais alta e metade mais baixa.";
-<<<<<<< HEAD
 "Agents" = "Agentes";
 "Connected agents" = "Agentes conectados";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Os agentes neste Mac podem ler suas transações, contas e orçamentos, mas não alterá-los. O que eles leem é enviado à empresa responsável pelo agente.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Os agentes leem suas transações, contas e orçamentos. Os que você permitir também podem adicionar e editar transações, mas nunca apagá-las. O que eles leem é enviado à empresa responsável pelo agente.";
+"Can read" = "Pode ler";
+"Can read and edit" = "Pode ler e editar";
+"Changes by agents" = "Alterações dos agentes";
+"Edited" = "Editado";
+"Undo" = "Desfazer";
+"Undone" = "Desfeito";
+"Changed since" = "Mudou depois";
 "No agents yet" = "Nenhum agente ainda";
 "Connect an agent" = "Conectar um agente";
 "Move Dime to your Applications folder first, so agents can find it." = "Mova o Dime para a pasta Aplicativos primeiro, para que os agentes o encontrem.";
@@ -1736,7 +1742,6 @@
 "Copy Settings" = "Copiar ajustes";
 "Not used yet" = "Ainda não usado";
 "Last used %@" = "Último uso: %@";
-=======
 "Views" = "Visualizações";
 "New View" = "Nova visualização";
 "Save View" = "Salvar visualização";
@@ -1755,4 +1760,3 @@
 "This view has lost its filters" = "Esta visualização perdeu seus filtros";
 "The accounts or categories it showed were deleted." = "As contas ou categorias que ela mostrava foram apagadas.";
 "Keep the Log or Insights with the filters and dates you use often" = "Guarde o histórico ou as análises com os filtros e as datas que você usa com frequência";
->>>>>>> origin/main

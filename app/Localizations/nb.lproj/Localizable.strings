@@ -1723,10 +1723,16 @@
 "vs usual" = "mot vanlig";
 "Usual" = "Vanlig";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Vanlig er midten av de siste periodene dine: halvparten var høyere og halvparten lavere.";
-<<<<<<< HEAD
 "Agents" = "Agenter";
 "Connected agents" = "Tilkoblede agenter";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenter på denne Macen kan lese transaksjonene, kontoene og budsjettene dine, men ikke endre dem. Det de leser, sendes til selskapet bak agenten.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenter leser transaksjonene, kontoene og budsjettene dine. De du gir tillatelse, kan også legge til og redigere transaksjoner, men aldri slette dem. Det de leser, sendes til selskapet bak agenten.";
+"Can read" = "Kan lese";
+"Can read and edit" = "Kan lese og redigere";
+"Changes by agents" = "Endringer fra agenter";
+"Edited" = "Redigert";
+"Undo" = "Angre";
+"Undone" = "Angret";
+"Changed since" = "Endret siden";
 "No agents yet" = "Ingen agenter ennå";
 "Connect an agent" = "Koble til en agent";
 "Move Dime to your Applications folder first, so agents can find it." = "Flytt Dime til Programmer-mappen først, så agenter finner den.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Kopier innstillinger";
 "Not used yet" = "Ikke brukt ennå";
 "Last used %@" = "Sist brukt: %@";
-=======
 "Views" = "Visninger";
 "New View" = "Ny visning";
 "Save View" = "Arkiver visning";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Denne visningen har mistet filtrene sine";
 "The accounts or categories it showed were deleted." = "Kontoene eller kategoriene den viste, er slettet.";
 "Keep the Log or Insights with the filters and dates you use often" = "Behold loggen eller innsikten med filtrene og datoene du bruker ofte";
->>>>>>> origin/main

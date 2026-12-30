@@ -1723,10 +1723,16 @@
 "vs usual" = "مقارنة بالمعتاد";
 "Usual" = "المعتاد";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "المعتاد هو منتصف فتراتك الأخيرة: نصفها أعلى ونصفها أقل.";
-<<<<<<< HEAD
 "Agents" = "الوكلاء";
 "Connected agents" = "الوكلاء المتصلون";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "يمكن للوكلاء على هذا الـ Mac قراءة عملياتك وحساباتك وميزانياتك، لكن لا يمكنهم تغييرها. ما يقرؤونه يُرسل إلى الشركة المالكة للوكيل.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "يقرأ الوكلاء عملياتك وحساباتك وميزانياتك. ومن تسمح لهم يمكنهم أيضًا إضافة العمليات وتعديلها، لكن لا يمكنهم حذفها أبدًا. ما يقرؤونه يُرسل إلى الشركة المالكة للوكيل.";
+"Can read" = "يمكنه القراءة";
+"Can read and edit" = "يمكنه القراءة والتعديل";
+"Changes by agents" = "تغييرات الوكلاء";
+"Edited" = "تم التعديل";
+"Undo" = "تراجع";
+"Undone" = "تم التراجع";
+"Changed since" = "تغيّر بعد ذلك";
 "No agents yet" = "لا يوجد وكلاء بعد";
 "Connect an agent" = "توصيل وكيل";
 "Move Dime to your Applications folder first, so agents can find it." = "انقل Dime إلى مجلد التطبيقات أولاً ليتمكن الوكلاء من العثور عليه.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "نسخ الإعدادات";
 "Not used yet" = "لم يُستخدم بعد";
 "Last used %@" = "آخر استخدام: %@";
-=======
 "Views" = "طرق العرض";
 "New View" = "طريقة عرض جديدة";
 "Save View" = "حفظ طريقة العرض";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "فقدت طريقة العرض هذه مُرشِّحاتها";
 "The accounts or categories it showed were deleted." = "تم حذف الحسابات أو الفئات التي كانت تعرضها.";
 "Keep the Log or Insights with the filters and dates you use often" = "احتفظ بالسجل أو التحليلات مع المُرشِّحات والتواريخ التي تستخدمها كثيرًا";
->>>>>>> origin/main

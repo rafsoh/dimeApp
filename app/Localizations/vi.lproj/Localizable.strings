@@ -1723,10 +1723,16 @@
 "vs usual" = "so với thường lệ";
 "Usual" = "Thường lệ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Thường lệ là mức giữa của các kỳ gần đây: một nửa cao hơn và một nửa thấp hơn.";
-<<<<<<< HEAD
 "Agents" = "Tác nhân";
 "Connected agents" = "Tác nhân đã kết nối";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Các tác nhân trên máy Mac này có thể đọc giao dịch, tài khoản và ngân sách của bạn, nhưng không thể thay đổi. Những gì chúng đọc sẽ được gửi đến công ty đứng sau tác nhân.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Tác nhân đọc giao dịch, tài khoản và ngân sách của bạn. Những tác nhân bạn cho phép cũng có thể thêm và sửa giao dịch, nhưng không bao giờ xóa được. Những gì chúng đọc sẽ được gửi đến công ty đứng sau tác nhân.";
+"Can read" = "Có thể đọc";
+"Can read and edit" = "Có thể đọc và sửa";
+"Changes by agents" = "Thay đổi của tác nhân";
+"Edited" = "Đã sửa";
+"Undo" = "Hoàn tác";
+"Undone" = "Đã hoàn tác";
+"Changed since" = "Đã thay đổi sau đó";
 "No agents yet" = "Chưa có tác nhân nào";
 "Connect an agent" = "Kết nối tác nhân";
 "Move Dime to your Applications folder first, so agents can find it." = "Trước tiên hãy chuyển Dime vào thư mục Ứng dụng để các tác nhân tìm thấy.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Sao chép cài đặt";
 "Not used yet" = "Chưa sử dụng";
 "Last used %@" = "Dùng lần cuối: %@";
-=======
 "Views" = "Chế độ xem";
 "New View" = "Chế độ xem mới";
 "Save View" = "Lưu chế độ xem";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Chế độ xem này đã mất bộ lọc";
 "The accounts or categories it showed were deleted." = "Các tài khoản hoặc danh mục mà nó hiển thị đã bị xóa.";
 "Keep the Log or Insights with the filters and dates you use often" = "Giữ lại Nhật ký hoặc Phân tích với các bộ lọc và ngày bạn thường dùng";
->>>>>>> origin/main

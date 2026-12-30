@@ -1725,10 +1725,16 @@
 "vs usual" = "к обычному";
 "Usual" = "Обычно";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Обычное значение — середина ваших последних периодов: половина была выше, половина ниже.";
-<<<<<<< HEAD
 "Agents" = "Агенты";
 "Connected agents" = "Подключённые агенты";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Агенты на этом Mac могут читать ваши операции, счета и бюджеты, но не могут их изменять. Прочитанное отправляется компании, которая стоит за агентом.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Агенты читают ваши транзакции, счета и бюджеты. Те, кому вы разрешите, могут также добавлять и изменять транзакции, но никогда не удалять их. Прочитанное отправляется компании, которая стоит за агентом.";
+"Can read" = "Может читать";
+"Can read and edit" = "Может читать и изменять";
+"Changes by agents" = "Изменения от агентов";
+"Edited" = "Изменено";
+"Undo" = "Отменить";
+"Undone" = "Отменено";
+"Changed since" = "Изменено позже";
 "No agents yet" = "Агентов пока нет";
 "Connect an agent" = "Подключить агента";
 "Move Dime to your Applications folder first, so agents can find it." = "Сначала переместите Dime в папку «Программы», чтобы агенты могли его найти.";
@@ -1741,7 +1747,6 @@
 "Copy Settings" = "Копировать настройки";
 "Not used yet" = "Ещё не использовался";
 "Last used %@" = "Последнее использование: %@";
-=======
 "Views" = "Виды";
 "New View" = "Новый вид";
 "Save View" = "Сохранить вид";
@@ -1760,4 +1765,3 @@
 "This view has lost its filters" = "У этого вида больше нет фильтров";
 "The accounts or categories it showed were deleted." = "Счета или категории, которые он показывал, удалены.";
 "Keep the Log or Insights with the filters and dates you use often" = "Сохраните журнал или отчет с фильтрами и датами, которые часто используете";
->>>>>>> origin/main

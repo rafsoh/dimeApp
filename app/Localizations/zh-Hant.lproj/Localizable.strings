@@ -1721,10 +1721,16 @@
 "vs usual" = "與平時相比";
 "Usual" = "平時";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "「平時」是您最近各時段的中間值：一半較高，一半較低。";
-<<<<<<< HEAD
 "Agents" = "代理程式";
 "Connected agents" = "已連接的代理程式";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "這部 Mac 上的代理程式可以讀取你的交易、帳戶和預算，但不能更改。它們讀取的內容會傳送給提供該代理程式的公司。";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "代理程式會讀取你的交易、帳戶和預算。獲得你允許的代理程式還可以新增和編輯交易，但絕不能刪除。它們讀取的內容會傳送給提供該代理程式的公司。";
+"Can read" = "可讀取";
+"Can read and edit" = "可讀取和編輯";
+"Changes by agents" = "代理程式所做的更改";
+"Edited" = "已編輯";
+"Undo" = "還原";
+"Undone" = "已還原";
+"Changed since" = "之後有更改";
 "No agents yet" = "還沒有代理程式";
 "Connect an agent" = "連接代理程式";
 "Move Dime to your Applications folder first, so agents can find it." = "請先將 Dime 移到「應用程式」檔案夾，讓代理程式找得到它。";
@@ -1737,7 +1743,6 @@
 "Copy Settings" = "拷貝設定";
 "Not used yet" = "尚未使用";
 "Last used %@" = "上次使用：%@";
-=======
 "Views" = "檢視";
 "New View" = "新增檢視";
 "Save View" = "儲存檢視";
@@ -1756,4 +1761,3 @@
 "This view has lost its filters" = "此檢視的篩選條件已不存在";
 "The accounts or categories it showed were deleted." = "它顯示的帳戶或類別已被刪除。";
 "Keep the Log or Insights with the filters and dates you use often" = "以你常用的篩選和日期保留記帳或分析";
->>>>>>> origin/main

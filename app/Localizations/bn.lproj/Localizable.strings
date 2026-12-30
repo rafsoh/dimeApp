@@ -1722,10 +1722,16 @@
 "vs usual" = "সাধারণের তুলনায়";
 "Usual" = "সাধারণ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "সাধারণ হলো আপনার সাম্প্রতিক সময়কালগুলোর মাঝামাঝি: অর্ধেক বেশি ছিল, অর্ধেক কম।";
-<<<<<<< HEAD
 "Agents" = "এজেন্ট";
 "Connected agents" = "সংযুক্ত এজেন্ট";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "এই Mac-এর এজেন্টরা আপনার লেনদেন, অ্যাকাউন্ট ও বাজেট পড়তে পারে, কিন্তু বদলাতে পারে না। তারা যা পড়ে তা এজেন্টের কোম্পানির কাছে যায়।";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "এজেন্টরা আপনার লেনদেন, অ্যাকাউন্ট ও বাজেট পড়ে। আপনি যাদের অনুমতি দেন তারা লেনদেন যোগ ও সম্পাদনাও করতে পারে, কিন্তু কখনও মুছতে পারে না। তারা যা পড়ে তা এজেন্টের কোম্পানির কাছে যায়।";
+"Can read" = "পড়তে পারে";
+"Can read and edit" = "পড়তে ও সম্পাদনা করতে পারে";
+"Changes by agents" = "এজেন্টদের করা পরিবর্তন";
+"Edited" = "সম্পাদিত";
+"Undo" = "পূর্বাবস্থায় ফেরান";
+"Undone" = "ফিরিয়ে নেওয়া হয়েছে";
+"Changed since" = "পরে বদলেছে";
 "No agents yet" = "এখনও কোনো এজেন্ট নেই";
 "Connect an agent" = "এজেন্ট সংযুক্ত করুন";
 "Move Dime to your Applications folder first, so agents can find it." = "আগে Dime-কে Applications ফোল্ডারে সরান, যাতে এজেন্টরা এটি খুঁজে পায়।";
@@ -1738,7 +1744,6 @@
 "Copy Settings" = "সেটিংস কপি করুন";
 "Not used yet" = "এখনও ব্যবহৃত হয়নি";
 "Last used %@" = "সর্বশেষ ব্যবহার: %@";
-=======
 "Views" = "ভিউ";
 "New View" = "নতুন ভিউ";
 "Save View" = "ভিউ সংরক্ষণ করুন";
@@ -1757,4 +1762,3 @@
 "This view has lost its filters" = "এই ভিউয়ের ফিল্টার আর নেই";
 "The accounts or categories it showed were deleted." = "এতে দেখানো অ্যাকাউন্ট বা বিভাগগুলি মুছে ফেলা হয়েছে।";
 "Keep the Log or Insights with the filters and dates you use often" = "আপনি প্রায়ই যে ফিল্টার ও তারিখ ব্যবহার করেন, সেগুলি সহ লগ বা বিশ্লেষণ রেখে দিন";
->>>>>>> origin/main

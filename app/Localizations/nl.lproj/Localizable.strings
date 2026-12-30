@@ -1720,10 +1720,16 @@
 "vs usual" = "vs. gebruikelijk";
 "Usual" = "Gebruikelijk";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Gebruikelijk is het midden van je recente periodes: de helft was hoger en de helft lager.";
-<<<<<<< HEAD
 "Agents" = "Agents";
 "Connected agents" = "Verbonden agents";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agents op deze Mac kunnen je transacties, rekeningen en budgetten lezen, maar niet wijzigen. Wat ze lezen gaat naar het bedrijf achter de agent.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agents lezen je transacties, rekeningen en budgetten. Agents die je toestemming geeft, kunnen ook transacties toevoegen en bewerken, maar nooit verwijderen. Wat ze lezen gaat naar het bedrijf achter de agent.";
+"Can read" = "Mag lezen";
+"Can read and edit" = "Mag lezen en bewerken";
+"Changes by agents" = "Wijzigingen door agents";
+"Edited" = "Bewerkt";
+"Undo" = "Herstel";
+"Undone" = "Hersteld";
+"Changed since" = "Sindsdien gewijzigd";
 "No agents yet" = "Nog geen agents";
 "Connect an agent" = "Agent verbinden";
 "Move Dime to your Applications folder first, so agents can find it." = "Verplaats Dime eerst naar de map Apps, zodat agents het kunnen vinden.";
@@ -1736,7 +1742,6 @@
 "Copy Settings" = "Kopieer instellingen";
 "Not used yet" = "Nog niet gebruikt";
 "Last used %@" = "Laatst gebruikt: %@";
-=======
 "Views" = "Weergaven";
 "New View" = "Nieuwe weergave";
 "Save View" = "Bewaar weergave";
@@ -1755,4 +1760,3 @@
 "This view has lost its filters" = "Deze weergave is haar filters kwijt";
 "The accounts or categories it showed were deleted." = "De rekeningen of categorieën die erin stonden, zijn verwijderd.";
 "Keep the Log or Insights with the filters and dates you use often" = "Bewaar het overzicht of de inzichten met de filters en datums die je vaak gebruikt";
->>>>>>> origin/main

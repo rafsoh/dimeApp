@@ -1723,10 +1723,16 @@
 "vs usual" = "oproti zvyčajnému";
 "Usual" = "Zvyčajne";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Zvyčajná hodnota je stred vašich posledných období: polovica bola vyššia a polovica nižšia.";
-<<<<<<< HEAD
 "Agents" = "Agenti";
 "Connected agents" = "Pripojení agenti";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenti na tomto Macu môžu čítať vaše transakcie, účty a rozpočty, ale nemôžu ich meniť. Čo si prečítajú, odosiela sa spoločnosti, ktorá za agentom stojí.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenti čítajú vaše transakcie, účty a rozpočty. Tí, ktorým to povolíte, môžu transakcie aj pridávať a upravovať, ale nikdy nie vymazať. Čo si prečítajú, odosiela sa spoločnosti, ktorá za agentom stojí.";
+"Can read" = "Môže čítať";
+"Can read and edit" = "Môže čítať a upravovať";
+"Changes by agents" = "Zmeny od agentov";
+"Edited" = "Upravené";
+"Undo" = "Vrátiť späť";
+"Undone" = "Vrátené späť";
+"Changed since" = "Medzitým zmenené";
 "No agents yet" = "Zatiaľ žiadni agenti";
 "Connect an agent" = "Pripojiť agenta";
 "Move Dime to your Applications folder first, so agents can find it." = "Najprv presuňte Dime do priečinka Aplikácie, aby ho agenti našli.";
@@ -1739,7 +1745,6 @@
 "Copy Settings" = "Kopírovať nastavenia";
 "Not used yet" = "Zatiaľ nepoužité";
 "Last used %@" = "Naposledy použité: %@";
-=======
 "Views" = "Zobrazenia";
 "New View" = "Nové zobrazenie";
 "Save View" = "Uložiť zobrazenie";
@@ -1758,4 +1763,3 @@
 "This view has lost its filters" = "Toto zobrazenie prišlo o svoje filtre";
 "The accounts or categories it showed were deleted." = "Účty alebo kategórie, ktoré zobrazovalo, boli vymazané.";
 "Keep the Log or Insights with the filters and dates you use often" = "Uchovajte si záznam alebo prehľad s filtrami a dátumami, ktoré často používate";
->>>>>>> origin/main

@@ -1721,10 +1721,16 @@
 "vs usual" = "vs. tavallinen";
 "Usual" = "Tavallinen";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Tavallinen on viimeaikaisten jaksojesi keskikohta: puolet oli suurempia ja puolet pienempiä.";
-<<<<<<< HEAD
 "Agents" = "Agentit";
 "Connected agents" = "Yhdistetyt agentit";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Tämän Macin agentit voivat lukea tapahtumiasi, tilejäsi ja budjettejasi, mutta eivät muuttaa niitä. Niiden lukemat tiedot lähetetään agentin yritykselle.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agentit lukevat tapahtumiasi, tilejäsi ja budjettejasi. Sallimasi agentit voivat myös lisätä ja muokata tapahtumia, mutta eivät koskaan poistaa niitä. Niiden lukemat tiedot lähetetään agentin yritykselle.";
+"Can read" = "Voi lukea";
+"Can read and edit" = "Voi lukea ja muokata";
+"Changes by agents" = "Agenttien muutokset";
+"Edited" = "Muokattu";
+"Undo" = "Kumoa";
+"Undone" = "Kumottu";
+"Changed since" = "Muuttunut sen jälkeen";
 "No agents yet" = "Ei vielä agentteja";
 "Connect an agent" = "Yhdistä agentti";
 "Move Dime to your Applications folder first, so agents can find it." = "Siirrä Dime ensin Ohjelmat-kansioon, jotta agentit löytävät sen.";
@@ -1737,7 +1743,6 @@
 "Copy Settings" = "Kopioi asetukset";
 "Not used yet" = "Ei vielä käytetty";
 "Last used %@" = "Viimeksi käytetty: %@";
-=======
 "Views" = "Näkymät";
 "New View" = "Uusi näkymä";
 "Save View" = "Tallenna näkymä";
@@ -1756,4 +1761,3 @@
 "This view has lost its filters" = "Tämä näkymä on menettänyt suodattimensa";
 "The accounts or categories it showed were deleted." = "Sen näyttämät tilit tai kategoriat on poistettu.";
 "Keep the Log or Insights with the filters and dates you use often" = "Säilytä kirjaukset tai katsaukset usein käyttämilläsi suodattimilla ja päivämäärillä";
->>>>>>> origin/main

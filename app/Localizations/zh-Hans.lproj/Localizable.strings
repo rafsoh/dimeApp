@@ -1721,10 +1721,16 @@
 "vs usual" = "与平时相比";
 "Usual" = "平时";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "“平时”是您最近各时段的中间值：一半更高，一半更低。";
-<<<<<<< HEAD
 "Agents" = "智能体";
 "Connected agents" = "已连接的智能体";
-"Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "这台 Mac 上的智能体可以读取你的交易、账户和预算，但不能更改。它们读取的内容会发送给提供该智能体的公司。";
+"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "智能体会读取你的交易、账户和预算。获得你允许的智能体还可以添加和编辑交易，但绝不能删除。它们读取的内容会发送给提供该智能体的公司。";
+"Can read" = "可读取";
+"Can read and edit" = "可读取和编辑";
+"Changes by agents" = "智能体所做的更改";
+"Edited" = "已编辑";
+"Undo" = "撤销";
+"Undone" = "已撤销";
+"Changed since" = "之后有更改";
 "No agents yet" = "还没有智能体";
 "Connect an agent" = "连接智能体";
 "Move Dime to your Applications folder first, so agents can find it." = "请先将 Dime 移到“应用程序”文件夹，以便智能体找到它。";
@@ -1737,7 +1743,6 @@
 "Copy Settings" = "拷贝设置";
 "Not used yet" = "尚未使用";
 "Last used %@" = "上次使用：%@";
-=======
 "Views" = "视图";
 "New View" = "新建视图";
 "Save View" = "存储视图";
@@ -1756,4 +1761,3 @@
 "This view has lost its filters" = "此视图的筛选条件已不存在";
 "The accounts or categories it showed were deleted." = "它显示的账户或类别已被删除。";
 "Keep the Log or Insights with the filters and dates you use often" = "用你常用的筛选和日期保留记账或分析";
->>>>>>> origin/main

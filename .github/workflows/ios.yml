@@ -12,36 +12,27 @@ on:
         description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
         type: boolean
         default: false
-<<<<<<< HEAD
       mac_agents:
         description: "Also check the Mac app's connector for AI agents, signed with the sandbox. Skips the iPhone tests."
-=======
+        type: boolean
+        default: false
       skip_tests:
         description: "Only build the iPhone app and take the screenshots listed above. Skips the tests and the Mac app."
         type: boolean
         default: false
       app_size:
         description: "Only measure how big the iPhone app is, part by part (see the job's summary). Skips the tests and the Mac app."
->>>>>>> origin/main
         type: boolean
         default: false
 
 concurrency:
-<<<<<<< HEAD
-  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.mac_agents }}
-=======
-  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
->>>>>>> origin/main
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.mac_agents }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build, test & screenshot
-<<<<<<< HEAD
-    if: ${{ !inputs.mac_tour && !inputs.mac_agents }}
-=======
-    if: ${{ !inputs.mac_tour && !inputs.app_size }}
->>>>>>> origin/main
+    if: ${{ !inputs.mac_tour && !inputs.mac_agents && !inputs.app_size }}
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
