@@ -68,7 +68,7 @@ final class RepeatPromptsUITests: XCTestCase {
 
     /// The sheet's own button: on iPad there's another beside the log, under the sheet.
     private func tapDelete(file: StaticString = #filePath, line: UInt = #line) {
-        guard let button = app.buttons.matching(identifier: "delete transaction").allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+        guard let button = app.buttons.matching(NSPredicate(format: "label == %@", "delete transaction")).allElementsBoundByIndex.first(where: { $0.isHittable }) else {
             return XCTFail("There's no delete button", file: file, line: line)
         }
         button.tap()
