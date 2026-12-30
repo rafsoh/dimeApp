@@ -13,21 +13,8 @@ struct ReceiptScanRow: View {
 
     @ObservedObject private var scanner = ReceiptScanner.shared
 
-    static func title(for phase: ReceiptScanner.Phase) -> String {
-        switch phase {
-        case .reading:
-            return String(localized: "Reading your receipt…")
-        case .extracting:
-            return String(localized: "Jotting it down…")
-        case .failed(.noReceipt):
-            return String(localized: "No receipt found")
-        case .failed(.couldNotRead):
-            return String(localized: "Couldn't read that receipt")
-        }
-    }
-
     private var title: String {
-        Self.title(for: job.phase)
+        job.phase.title
     }
 
     var tile: some View {

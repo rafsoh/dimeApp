@@ -62,7 +62,6 @@ struct InsightsPanels: View {
                     PlaceLine(place: place, look: content.look(place.category))
                 }
             }
-            .padding(.horizontal, -DM.rowInset)
         }
     }
 }
@@ -73,8 +72,9 @@ private struct InsightsPanel<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
+        // Rows have space of their own above their text. A caption and the chart under it have none, so they get more.
+        VStack(alignment: .leading, spacing: caption == nil ? 8 : 20) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(title).dmText(.heading).foregroundStyle(DM.ink).accessibilityAddTraits(.isHeader)
                 if let caption { Text(verbatim: caption).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).truncationMode(.tail).help(caption) }
             }
@@ -106,7 +106,8 @@ private struct Fact: View {
     }
 }
 
-/// A name and what it came to. Clicking searches the Log for it.
+/// A name and what it came to. Clicking searches the Log for it. An arrow says so under the pointer: a fill would stick
+/// out past the heading and the other panels.
 private struct PlaceLine: View {
     let place: InsightsPatterns.Place
     let look: InsightsContent.Look
@@ -123,12 +124,11 @@ private struct PlaceLine: View {
                     if place.count > 1 { Text(verbatim: "×\(place.count.formatted())").dmText(.body).foregroundStyle(DM.secondary).layoutPriority(1) }
                 }
                 .lineLimit(1)
+                DimeIcon("chevron.right", size: 12).foregroundStyle(DM.secondary).opacity(isHovered ? 1 : 0).padding(.leading, -6)
                 Spacer(minLength: 0)
                 MoneyText(amount: place.total, currencyCode: model.mainCurrency, weight: .medium, style: .body).layoutPriority(1)
             }
-            .padding(.horizontal, DM.rowInset)
             .frame(height: height)
-            .background(isHovered ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -464,14 +464,13 @@ struct InsightsTickBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            IconButton(symbol: "xmark", help: String(localized: "Deselect (Esc)"), action: onClear)
             Text("\(count) selected").dmText(.body, .medium).fixedSize()
             MoneyText(amount: total, currencyCode: model.mainCurrency, weight: .medium, style: .body)
             Text(verbatim: note).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).padding(.trailing, 8)
             Button("Show in Log", action: onShowInLog).buttonStyle(SecondaryButtonStyle()).fixedSize().clickProbe("insightsTickedLog")
-            IconButton(symbol: "xmark", help: String(localized: "Deselect (Esc)"), action: onClear)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
+        .padding(.horizontal, 8)
         .frame(height: 44)
         .dmCard(floats: true)
         .accessibilityElement(children: .contain)
@@ -509,6 +508,7 @@ extension MacModel {
 
     private func openLog(_ filters: Filters) {
         search = ""
+        leaveViewForLog()
         logFilters = filters
         select(nil)
         page = .log

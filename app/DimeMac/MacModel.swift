@@ -62,7 +62,10 @@ struct Bucket: Identifiable {
 
 @MainActor
 final class MacModel: ObservableObject {
-    @Published var page: MacPage = .log
+    @Published var page: MacPage = .log {
+        // Going anywhere but between a view's own list and charts leaves the view.
+        didSet { if page != oldValue, openViewID != nil, !keepsView { putBackDesk() } }
+    }
     /// Each page keeps its own, so looking at one category in the Log doesn't leave Insights showing only that.
     @Published var logFilters = Filters()
     @Published var insightsFilters = Filters()
@@ -107,6 +110,32 @@ final class MacModel: ObservableObject {
     }
     @Published var insights = InsightsView()
 
+    // MARK: Saved views
+
+    let savedViews: SavedViewStore
+    /// The saved view on screen, in the Log or Insights. Its filters are the page's own while it's open.
+    @Published var openViewID: UUID?
+    /// How the Log and Insights were before a view was opened, to put back when it's left.
+    struct Desk: Equatable {
+        var logFilters = Filters()
+        var insightsFilters = Filters()
+        var span = Span.month
+        var offset = 0
+        var pickedDays: DayRange?
+        var search = ""
+        var searchesPeriod = false
+        var insights = InsightsView()
+    }
+    @Published var desk: Desk?
+    /// Set while the page changes and the view stays: between its list and its charts, and in going back or forward.
+    var keepsView = false
+    /// The open view, while everything it was narrowed to is missing.
+    var brokenViewID: UUID?
+    /// Asks the page on screen to open its filter panel. The page clears it.
+    @Published var asksForFilters = false
+    /// What each view adds up to, until something changes.
+    var viewAmounts: (revision: Int, views: [SavedView], amounts: [UUID: ViewAmount])?
+
     // MARK: Back and forward
 
     /// A page and everything that decides what it shows.
@@ -121,6 +150,8 @@ final class MacModel: ObservableObject {
         var searchesPeriod = false
         var insights = InsightsView()
         var accountKey = ""
+        var openViewID: UUID?
+        var desk: Desk?
     }
 
     @Published private var past: [Place] = []
@@ -134,7 +165,7 @@ final class MacModel: ObservableObject {
 
     private var place: Place {
         Place(page: page, logFilters: logFilters, insightsFilters: insightsFilters, span: span, offset: offset, pickedDays: pickedDays, search: search,
-              searchesPeriod: searchesPeriod, insights: insights, accountKey: selectedAccountKey)
+              searchesPeriod: searchesPeriod, insights: insights, accountKey: selectedAccountKey, openViewID: openViewID, desk: desk)
     }
 
     func goBack() {
@@ -162,7 +193,11 @@ final class MacModel: ObservableObject {
         if searchesPeriod != place.searchesPeriod { searchesPeriod = place.searchesPeriod }
         if insights != place.insights { insights = place.insights }
         if selectedAccountKey != place.accountKey { selectedAccountKey = place.accountKey }
+        keepsView = true
         page = place.page
+        keepsView = false
+        if openViewID != place.openViewID { openViewID = place.openViewID }
+        if desk != place.desk { desk = place.desk }
         dropMissing()
         here = self.place
     }
@@ -175,13 +210,14 @@ final class MacModel: ObservableObject {
         if log != logFilters { logFilters = log }
         if insights != insightsFilters { insightsFilters = insights }
         if !selectedAccountKey.isEmpty, choice(forKey: selectedAccountKey).key != selectedAccountKey { selectedAccountKey = "" }
+        checkOpenView()
     }
 
-    /// Called after every change, on the next turn of the run loop. A change of page is a step to go back from.
+    /// Called after every change, on the next turn of the run loop. A change of page or view is a step to go back from.
     private func remember() {
         let now = place
         guard now != here else { return }
-        if now.page != here.page {
+        if now.page != here.page || now.openViewID != here.openViewID {
             past.append(here)
             if past.count > 50 { past.removeFirst() }
             if !future.isEmpty { future = [] }
@@ -212,6 +248,9 @@ final class MacModel: ObservableObject {
     var isPageNarrow: Bool { pageWidth < 820 }
     /// Narrower still, as when the sidebar is opened by hand in the smallest window.
     var isPageTiny: Bool { pageWidth < 600 }
+
+    /// At once on Insights, where it changes whether the panels fit beside the chart.
+    var sidebarMotion: Animation? { page == .insights ? nil : DMMotion.open }
 
     func toggleSidebar() {
         if sidebarVisible {
@@ -250,6 +289,7 @@ final class MacModel: ObservableObject {
 
     init(data: DataController) {
         self.data = data
+        savedViews = SavedViewStore(defaults: MacDemo.isRequested ? nil : dimeDefaults)
         // `-macPage insights` (or log, plan, accounts, editor) opens on that page, for screenshots.
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-macPage"), index + 1 < arguments.count {
@@ -282,6 +322,15 @@ final class MacModel: ObservableObject {
             }
         }
         here = place
+        savedViews.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        // A view deleted on another Mac can be the one on screen.
+        savedViews.$all
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.checkOpenView() }
+            .store(in: &cancellables)
         objectWillChange
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.remember() }
@@ -315,6 +364,7 @@ final class MacModel: ObservableObject {
         if !MacDemo.isRequested {
             MacCurrency.follow(data: data, cancellables: &cancellables)
             PeriodStarts.start()
+            savedViews.start()
         }
         if MacDemo.isRequested {
             data.whenStoreOpened {
@@ -438,18 +488,20 @@ final class MacModel: ObservableObject {
     }
 
     /// How many periods from the current one, or from the dates picked, `date` is in.
-    func offset(containing date: Date, now: Date = .now) -> Int {
-        let current = interval(offset: 0, now: now).start
+    func offset(containing date: Date, span: Span? = nil, now: Date = .now) -> Int {
+        let span = span ?? self.span
+        let current = interval(span, offset: 0, now: now).start
         var offset = calendar.dateComponents([span.component], from: current, to: date).value(for: span.component) ?? 0
         if span == .quarter { offset /= 3 }
         if span == .custom { offset /= (pickedDays ?? .initial(now: now, calendar: calendar)).length(calendar) }
         // Months that start late, and part of a period, can put it one or two out.
-        for _ in 0 ..< 3 where interval(offset: offset, now: now).start > date { offset -= 1 }
-        for _ in 0 ..< 3 where interval(offset: offset, now: now).end <= date { offset += 1 }
+        for _ in 0 ..< 3 where interval(span, offset: offset, now: now).start > date { offset -= 1 }
+        for _ in 0 ..< 3 where interval(span, offset: offset, now: now).end <= date { offset += 1 }
         return offset
     }
 
-    func periodLabel(_ interval: DateInterval) -> String {
+    func periodLabel(_ interval: DateInterval, span: Span? = nil) -> String {
+        let span = span ?? self.span
         let end = interval.end.addingTimeInterval(-1)
         switch span {
         case .week:
@@ -1127,26 +1179,36 @@ struct EditorRequest: Identifiable {
     var transfer = false
 }
 
-/// Insights' share button: the period's transactions as a CSV file, through the system share menu.
+/// Transactions as a CSV file, through the system share menu: an icon, or a chip with its name.
 struct ShareCSVButton: View {
     let fileName: String
+    var isChip = false
     let transactions: () -> [Transaction]
     @State private var anchor: NSView?
 
     var body: some View {
-        IconButton(symbol: "square.and.arrow.up", help: String(localized: "Share as CSV")) {
-            guard let anchor else { return }
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
-            do {
-                try ExportCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
-            } catch {
-                NSSound.beep()
-                return
+        Group {
+            if isChip {
+                ActionChip(title: String(localized: "Export"), symbol: "square.and.arrow.up", action: share)
+                    .help("Share as CSV")
+            } else {
+                IconButton(symbol: "square.and.arrow.up", help: String(localized: "Share as CSV"), action: share)
             }
-            NSSharingServicePicker(items: [url]).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         }
         .background(MenuAnchor(view: $anchor))
         .clickProbe("share")
+    }
+
+    private func share() {
+        guard let anchor else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
+        do {
+            try ExportCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            NSSound.beep()
+            return
+        }
+        NSSharingServicePicker(items: [url]).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
     }
 }
 

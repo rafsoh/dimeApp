@@ -47,8 +47,10 @@ enum MacDemo {
         dimeDefaults?.set(true, forKey: "showCents")
         dimeDefaults?.set(true, forKey: IncomeTracking.key)
         dimeDefaults?.set(false, forKey: AutoCategoryQueue.enabledKey)
+        dimeDefaults?.set(false, forKey: ReceiptScanner.enabledKey)
         #if DEBUG
         AutoCategorizer.demoChooser = DemoCategoryChooser()
+        ReceiptScanner.demoReader = DemoReceiptReader()
         #endif
         if isStoreShots {
             // The week starts tomorrow's weekday, so it runs from six days ago to today.
@@ -266,6 +268,15 @@ private struct DemoCategoryChooser: AutoCategoryChooser {
     func chooseCategory(for note: String, income: Bool, from options: [AutoCategoryOption]) async throws -> String? {
         try await Task.sleep(for: .seconds(2))
         return note.localizedCaseInsensitiveContains("ticket") ? options.first { $0.name == "Transport" }?.name : nil
+    }
+}
+
+/// Reads the walkthrough's receipt. Finding its text is Vision's work, as in the real thing.
+private struct DemoReceiptReader: ReceiptReader {
+    func read(_ text: String, options: [AutoCategoryOption]) async throws -> [ReceiptReading] {
+        try await Task.sleep(for: .seconds(2))
+        guard text.localizedCaseInsensitiveContains("corner cafe") else { return [] }
+        return [ReceiptReading(merchant: "Corner Cafe", total: 12.5, currency: "unknown", date: "unknown", category: "Coffee")]
     }
 }
 #endif

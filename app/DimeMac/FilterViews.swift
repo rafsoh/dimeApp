@@ -20,48 +20,91 @@ struct FilterMenu: View {
         IconButton(symbol: "line.3.horizontal.decrease", help: String(localized: "Filter"), isOn: showsPanel || !filters.isEmpty) { showsPanel.toggle() }
             .accessibilityValue(filters.isEmpty ? "" : model.summaries(of: filters).map(\.text).joined(separator: ", "))
             .clickProbe("filter")
+            // New View and Edit Filters start here. Once the page is up, so the panel has something to open under.
+            .onChange(of: model.asksForFilters, initial: true) { _, asks in
+                guard asks else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    guard model.asksForFilters else { return }
+                    model.asksForFilters = false
+                    showsPanel = true
+                }
+            }
             .floatingPanel(isPresented: $showsPanel) {
                 FilterPanel(filters: $filters).environmentObject(model).environmentObject(data)
             }
     }
 }
 
-/// What's on, under the page's bar and lined up with the rows below. Takes no room while there's nothing on.
+/// What's on, under the page's bar: the filters from the page's margin, and what changes them at its other edge, where
+/// they stay put as filters come and go. Takes no room while there's nothing on.
 struct FilterRow: View {
     @Binding var filters: Filters
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
+    /// Opened from a filter, under the filters; or from the Filter button, under that.
     @State private var showsPanel = false
+    @State private var addsFilter = false
     @DMMetric private var height = DM.controlHeight
 
     var body: some View {
+        let isChanged = model.isViewChanged
+        // Clear Filters and Save View belong to a page, and Reset and Update View to a view.
+        let isPlain = model.openViewID == nil
+        // The smallest window has no room for it beside the filters. New View in the sidebar does the same.
+        let savesView = isPlain && !filters.isEmpty && !model.isPageTiny
         VStack(spacing: 0) {
             // Stays while its own panel is open, which would close if the row under it went.
-            if !filters.isEmpty || showsPanel {
-                HStack(spacing: 8) {
+            if !filters.isEmpty || isChanged || showsPanel || addsFilter {
+                HStack(spacing: 0) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(model.summaries(of: filters)) { summary in
                                 FilterChip(summary: summary, onOpen: { showsPanel = true }) { filters.clear(summary.kind) }
                             }
-                            Button { showsPanel = true } label: {
-                                ChipFace(title: String(localized: "Filter"), isSet: false) { DimeIcon("plus", size: 16) }
-                            }
-                            .buttonStyle(.plain)
-                            .focusable(false)
-                            .clickProbe("addFilter")
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                    if !filters.isEmpty {
-                        Button { filters = Filters() } label: {
-                            ChipFace(title: String(localized: "Clear Filters"), isSet: false) { EmptyView() }
+                    // The space before + Filter. What doesn't fit fades out in it instead of being cut off.
+                    .contentMargins(.trailing, 16, for: .scrollContent)
+                    .mask {
+                        HStack(spacing: 0) {
+                            Rectangle()
+                            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 16)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .floatingPanel(isPresented: $showsPanel) { panel }
+                    HStack(spacing: 8) {
+                        // No fill until they're pointed at, so their own insets are the space between them.
+                        HStack(spacing: 0) {
+                            Button { addsFilter = true } label: {
+                                ChipFace(title: String(localized: "Filter"), isSet: false, isActive: addsFilter) { DimeIcon("plus", size: 16) }
+                            }
+                            .clickProbe("addFilter")
+                            .floatingPanel(isPresented: $addsFilter) { panel }
+                            if isPlain, !filters.isEmpty {
+                                Button { filters = Filters() } label: {
+                                    ChipFace(title: String(localized: "Clear Filters"), isSet: false) { EmptyView() }
+                                }
+                                .accessibilityIdentifier("clearFilters")
+                                .clickProbe("clearFilters")
+                            }
+                            if isChanged {
+                                Button { model.resetView() } label: {
+                                    ChipFace(title: String(localized: "Reset"), isSet: false) { EmptyView() }
+                                }
+                                .accessibilityIdentifier("resetView")
+                                .clickProbe("resetView")
+                            }
                         }
                         .buttonStyle(.plain)
                         .focusable(false)
-                        .accessibilityIdentifier("clearFilters")
-                        .clickProbe("clearFilters")
+                        if savesView { SaveViewButton() }
+                        if isChanged { UpdateViewButton() }
                     }
+                    .fixedSize()
+                    // The last one's words, not its hover fill, end where the amounts do. A filled button's edge does.
+                    .padding(.trailing, savesView || isChanged ? 0 : -ChipFace<EmptyView>.inset)
                 }
                 .frame(height: height)
                 .padding(.bottom, 12)
@@ -69,11 +112,11 @@ struct FilterRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .floatingPanel(isPresented: $showsPanel) {
-            FilterPanel(filters: $filters).environmentObject(model).environmentObject(data)
-        }
-        // The chips' fill starts where a row's does, so their contents are inset as a row's are.
-        .padding(.horizontal, DM.pageMargin - DM.rowInset)
+        .padding(.horizontal, DM.pageMargin)
+    }
+
+    private var panel: some View {
+        FilterPanel(filters: $filters).environmentObject(model).environmentObject(data)
     }
 }
 

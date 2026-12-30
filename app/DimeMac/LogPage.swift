@@ -13,6 +13,7 @@ struct LogPage: View {
     @EnvironmentObject private var model: MacModel
     @FocusState private var searchFocused: Bool
     @FocusState private var listFocused: Bool
+    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
     @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
 
@@ -26,9 +27,11 @@ struct LogPage: View {
 
     var body: some View {
         let interval = model.interval()
+        // Nothing, rather than everything, while what a view was narrowed to is missing.
+        let isBroken = model.isOpenViewBroken
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
-        let isEverywhere = model.searchesEverything
-        let all = isEverywhere ? [] : model.transactions(in: interval, matching: model.logFilters)
+        let isEverywhere = model.searchesEverything && !isBroken
+        let all = isEverywhere || isBroken ? [] : model.transactions(in: interval, matching: model.logFilters)
         let shown = isEverywhere
             ? found(Search(text: model.search, filters: model.logFilters, revision: model.revision)) { model.found(matching: model.logFilters) }.filter { !$0.isGone }
             : searched(all)
@@ -36,7 +39,7 @@ struct LogPage: View {
 
         VStack(spacing: 0) {
             PageBar {
-                PageTitle(title: "Log")
+                ViewTitle(page: .log)
             } trailing: {
                 PeriodControls()
                 FilterMenu(filters: $model.logFilters)
@@ -52,10 +55,12 @@ struct LogPage: View {
                     }
                 NewTransactionButton()
             }
-
             FilterRow(filters: $model.logFilters)
+            ReceiptScanRows()
 
-            if all.isEmpty && upcoming.isEmpty && !isSearching {
+            if isBroken {
+                BrokenViewState()
+            } else if all.isEmpty && upcoming.isEmpty && !isSearching {
                 if !model.logFilters.isEmpty {
                     EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "Nothing matches these filters"),
                                message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the filters you picked.")) {
@@ -98,6 +103,8 @@ struct LogPage: View {
                 }
             }
         }
+        .contentShape(Rectangle())
+        .onDrop(of: scansReceipts ? [.image, .fileURL] : [], isTargeted: nil, perform: ReceiptScans.drop)
         // Rows that left the period, or were filtered or searched away, aren't acted on unseen.
         // Also on coming back to the page: the period or filters may have changed on another one.
         .onChange(of: shown.map(\.objectID), initial: true) { _, visible in
@@ -323,6 +330,8 @@ private struct LogTable: View {
 
     /// The row that's open. Its edits live here rather than in the row, which goes away when scrolled out of sight.
     @State private var open: OpenRow?
+    /// The day whose heading the pointer is on: its rows show the ticks a click would fill.
+    @State private var pointedDay: Date?
 
     private struct OpenRow {
         let id: NSManagedObjectID
@@ -457,6 +466,8 @@ private struct LogTable: View {
                 close(refocuses: false)
                 focused.wrappedValue = true
                 model.logSelection.toggle(all: day.transactions.map(\.objectID))
+            } onHover: { isOver in
+                if isOver { pointedDay = day.day } else if pointedDay == day.day { pointedDay = nil }
             }
         case .row(let transaction):
             let id = transaction.objectID
@@ -466,6 +477,7 @@ private struct LogTable: View {
             } row: {
                 LogRow(transaction: transaction, isSelected: model.selection.contains(id), isOpen: row != nil,
                        joinsAbove: joins[id]?.above ?? false, joinsBelow: joins[id]?.below ?? false,
+                       showsTick: pointedDay.map { model.calendar.isDate(transaction.wrappedDate, inSameDayAs: $0) } ?? false,
                        columns: columns, actOn: rowsToActOn(transaction)) { isOnPicture in
                     if isOnPicture { tick(id) } else { click(transaction, scroller: scroller) }
                 } onOpen: {
@@ -733,14 +745,15 @@ private final class RowSweep {
     }
 }
 
-/// A day and what it came to. Clicking it selects the day's transactions, or deselects them.
+/// A day and what it came to. Clicking it selects the day's transactions, or deselects them; under the pointer, their
+/// pictures turn into the ticks it fills.
 private struct DayHeading: View {
     let day: LogDay
     let title: String
     let isSelected: Bool
     let action: () -> Void
+    let onHover: (Bool) -> Void
     @EnvironmentObject private var model: MacModel
-    @State private var isHovered = false
 
     var body: some View {
         let net = model.earned(day.transactions) - model.spent(day.transactions)
@@ -748,9 +761,6 @@ private struct DayHeading: View {
             VStack(spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(verbatim: title).dmText(.heading)
-                    Text(isSelected ? "Deselect All" : "Select All").dmText(.detail, .medium).foregroundStyle(DM.secondary)
-                        .opacity(isHovered ? 1 : 0)
-                        .accessibilityHidden(true)
                     Spacer(minLength: 0)
                     MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : (net > 0 ? .income : .none),
                               colour: DM.secondary, style: .body)
@@ -765,8 +775,8 @@ private struct DayHeading: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .onHover { isHovered = $0 }
-        .animation(DMMotion.hover, value: isHovered)
+        .onHover(perform: onHover)
+        .help(isSelected ? "Deselect All" : "Select All")
         .contextMenu {
             Button { DayPicture.save(day, model: model) } label: { Label("Save as Photo", systemImage: "photo") }
         }
@@ -895,11 +905,13 @@ struct LogTile: View {
     @ObservedObject var transaction: Transaction
     /// Turns a ring of colour around it while Auto-Categorise picks its category, as on the iPhone.
     @ObservedObject private var categorizer = AutoCategorizer.shared
+    /// Just logged from a receipt, it takes over the ring from the receipt's row for a moment.
+    @ObservedObject private var scanner = ReceiptScanner.shared
 
     var body: some View {
         tile
             .overlay {
-                if categorizer.pending.contains(transaction.objectID) {
+                if categorizer.pending.contains(transaction.objectID) || scanner.revealing.contains(transaction.objectID) {
                     AutoCategoryTileRing(cornerRadius: DM.tile / 3 + 2).padding(-2).transition(.opacity)
                 }
             }
@@ -942,6 +954,8 @@ private struct LogRow: View {
     /// Whether the selected row above or below is selected too: the corners between them are square.
     var joinsAbove = false
     var joinsBelow = false
+    /// The pointer is on its day's heading, which selects the whole day.
+    var showsTick = false
     let columns: LogColumns
     /// What the context menu acts on, read when it opens.
     let actOn: () -> [Transaction]
@@ -1011,7 +1025,7 @@ private struct LogRow: View {
 
     /// Ticks show on every selected row once there are several, and under the pointer.
     private var tick: Bool? {
-        if isOnPicture { return isSelected }
+        if isOnPicture || showsTick { return isSelected }
         return isSelected && model.selection.count > 1 ? true : nil
     }
 
@@ -1289,6 +1303,7 @@ private struct SelectionBar: View {
         let net = model.earned(transactions) - model.spent(transactions)
         let canMove = model.canMove(transactions)
         return HStack(spacing: isCompact ? 4 : 8) {
+            IconButton(symbol: "xmark", help: String(localized: "Deselect (Esc)")) { model.select(nil) }
             Text("\(transactions.count) selected").dmText(.body, .medium).fixedSize()
             MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : (net > 0 ? .income : .none),
                       colour: DM.secondary, style: .body)
@@ -1298,16 +1313,14 @@ private struct SelectionBar: View {
             categoryMenu(isCompact)
             accountMenu(isCompact, canMove)
             dateButton(isCompact, model.canMoveDay(transactions))
-            ShareCSVButton(fileName: model.searchesEverything ? "Dime" : "Dime \(model.periodLabel(model.interval()))") { transactions }
+            ShareCSVButton(fileName: model.searchesEverything ? "Dime" : "Dime \(model.periodLabel(model.interval()))", isChip: !isCompact) { transactions }
             if isCompact {
                 IconButton(symbol: "trash", help: String(localized: "Delete"), action: delete)
             } else {
-                Button("Delete", action: delete).buttonStyle(SecondaryButtonStyle(destructive: true)).clickProbe("bulkDelete")
+                ActionChip(title: String(localized: "Delete"), symbol: "trash", colour: DM.over, action: delete).clickProbe("bulkDelete")
             }
-            IconButton(symbol: "xmark", help: String(localized: "Deselect (Esc)")) { model.select(nil) }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
+        .padding(.horizontal, 8)
         .frame(height: 44)
         .dmCard(floats: true)
     }
@@ -1348,11 +1361,7 @@ private struct SelectionBar: View {
             if isCompact {
                 IconButton(symbol: "calendar", help: String(localized: "Date"), isOn: showsCalendar) { showsCalendar.toggle() }
             } else {
-                Button { showsCalendar.toggle() } label: {
-                    ChipFace(title: String(localized: "Date"), isActive: showsCalendar) { DimeIcon("calendar", size: 16) }
-                }
-                .buttonStyle(.plain)
-                .focusable(false)
+                ActionChip(title: String(localized: "Date"), symbol: "calendar", isActive: showsCalendar) { showsCalendar.toggle() }
             }
         }
         .clickProbe("bulkDate")
