@@ -222,6 +222,20 @@ def add_expense(note, amount):
     store.close()
 
 
+def print_crash():
+    """Where the app stopped, from the report macOS wrote a moment ago."""
+    reports = os.path.join(HOME, "Library", "Logs", "DiagnosticReports")
+    found = [os.path.join(reports, name) for name in (os.listdir(reports) if os.path.isdir(reports) else []) if name.startswith("Dime-") and name.endswith(".ips")]
+    found = [path for path in found if time.time() - os.path.getmtime(path) < 300]
+    if not found:
+        return print("AGENTS no crash report", flush=True)
+    with open(max(found, key=os.path.getmtime)) as file:
+        report = json.loads(file.read().split("\n", 1)[1])
+    print("AGENTS crash:", report.get("termination"), report.get("asi"), flush=True)
+    for frame in report["threads"][report.get("faultingThread", 0)]["frames"][:25]:
+        print("AGENTS  ", report["usedImages"][frame["imageIndex"]].get("name"), frame.get("symbol"), flush=True)
+
+
 def real_store():
     key = "dime_check"
     save_agents([{"id": "6B1F0D1C-0000-4000-8000-000000000001", "name": "Check", "keyHash": hashlib.sha256(key.encode()).hexdigest(), "canWrite": True}])
@@ -232,10 +246,12 @@ def real_store():
         check("says to open Dime first", "open Dime once" in str(agent.tool("get_overview")))
         agent.stop()
 
-    subprocess.run(["defaults", "write", os.path.join(os.path.dirname(STORE), "Library", "Preferences", GROUP), "macOnboardingDone", "-bool", "YES"], check=True)
-    # Asking for the iCloud account without the iCloud entitlement stops the app, so this one doesn't sync.
+    subprocess.run(["defaults", "write", PREFERENCES[1], "macOnboardingDone", "-bool", "YES"], check=True)
+    # Asking for the iCloud account without the iCloud entitlement stops the app, so this one doesn't sync. Saved, not
+    # given as an argument: an argument is text, and the app only takes a Boolean.
+    subprocess.run(["defaults", "write", PREFERENCES[1], "iCloudSyncEnabled", "-bool", "NO"], check=True)
     log = tempfile.TemporaryFile()
-    dime = subprocess.Popen([BINARY, "-iCloudSyncEnabled", "NO"], stdout=log, stderr=log)
+    dime = subprocess.Popen([BINARY], stdout=log, stderr=log)
     try:
         for _ in range(90):
             if os.path.exists(STORE):
@@ -245,6 +261,7 @@ def real_store():
         if not check("Dime made its store", os.path.exists(STORE) and dime.poll() is None, dime.poll()):
             log.seek(0)
             print(log.read().decode(errors="replace")[-4000:], flush=True)
+            print_crash()
             return
         agent = Agent(key=key)
         agent.start()
@@ -253,7 +270,7 @@ def real_store():
         add_expense("Written by the check", 12.34)
         after = agent.tool("search_transactions", text="Written by the check")
         check("sees what was added since it started", isinstance(after, dict) and after["total_spent"] == 12.34, after)
-        dimes = lambda: subprocess.run(["pgrep", "-f", BINARY + "( -iCloud|$)"], capture_output=True, text=True).stdout.split()
+        dimes = lambda: subprocess.run(["pgrep", "-f", "^" + re.escape(BINARY) + "$"], capture_output=True, text=True).stdout.split()
         running = dimes()
         added = agent.tool("add_transactions", transactions=[{"name": "Through the app", "amount": 3.21}])
         check("the open app adds it", isinstance(added, dict), added)
@@ -270,8 +287,7 @@ def real_store():
         dime.wait(timeout=30)
     check("reads the store with Dime closed", agent.tool("search_transactions", text="Written by the check")["total_count"] == 1)
 
-    # This opens Dime by itself, which has to be told not to sync here: it isn't signed for iCloud.
-    subprocess.run(["defaults", "write", os.path.join(os.path.dirname(STORE), "Library", "Preferences", GROUP), "iCloudSyncEnabled", "-bool", "NO"], check=True)
+    # This opens Dime by itself.
     added = agent.tool("add_transactions", transactions=[{"name": "With Dime closed", "amount": 4.56}])
     check("adds with Dime closed", isinstance(added, dict), added)
     opened = dimes()
