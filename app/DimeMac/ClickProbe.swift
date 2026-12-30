@@ -141,12 +141,12 @@ enum ClickProbe {
             await expect("\(task): form opens") { window.attachedSheet != nil }
             guard let sheet = window.attachedSheet else { return }
             await wait(0.4)
-            type("12", in: sheet)
-            type("\t", in: sheet, code: 48)
+            enter("12", in: sheet)
+            enter("\t", in: sheet, code: 48)
             await wait(0.2)
-            type(name, in: sheet)
+            enter(name, in: sheet)
             await wait(0.2)
-            type("\r", in: sheet, code: 36)
+            enter("\r", in: sheet, code: 36)
             await expect("\(task): added and in sight") { window.attachedSheet == nil && named(name) != nil && check() }
         }
         say("TASKS: main window \(model.mainWindow === window), key \(window.isKeyWindow)")
@@ -185,12 +185,12 @@ enum ClickProbe {
         await wait(0.4)
         let request = model.editor?.id
         if let sheet = window.attachedSheet {
-            type("7", in: sheet)
+            enter("7", in: sheet)
             command("n", sheet)
             command("3", sheet)
             await wait(0.6)
             await expect("Task, New again keeps the first") { model.editor?.id == request && request != nil && model.page == .log }
-            type("\u{1b}", in: sheet, code: 53)
+            enter("\u{1b}", in: sheet, code: 53)
             await expect("Task, Esc closes it") { window.attachedSheet == nil && model.editor == nil }
         }
 
@@ -218,7 +218,7 @@ enum ClickProbe {
             model.openRequest = row
             await wait(1)
             window.makeFirstResponder(window.firstResponder)
-            type("Probe typed ", in: window)
+            enter("Probe typed ", in: window)
             await wait(0.3)
             command("d", window)
             await expect("Task, duplicate takes what was just typed") { all().filter { $0.wrappedNote.contains("Probe typed") }.count == 2 }
@@ -248,8 +248,8 @@ enum ClickProbe {
         if let sheet = window.attachedSheet {
             let before = all().count
             await wait(0.4)
-            type("25", in: sheet)
-            type("\r", in: sheet, code: 36)
+            enter("25", in: sheet)
+            enter("\r", in: sheet, code: 36)
             await expect("Task, money added to a goal") { window.attachedSheet == nil && all().count == before + 2 }
             command("z", window)
             await expect("Task, undo takes it out again") { all().count == before }
@@ -285,7 +285,7 @@ enum ClickProbe {
         press(key, in: window, code: code, flags: .command)
     }
 
-    private static func type(_ text: String, in window: NSWindow, code: UInt16 = 0) {
+    private static func enter(_ text: String, in window: NSWindow, code: UInt16 = 0) {
         for character in text { press(String(character), in: window, code: code, flags: []) }
     }
 
