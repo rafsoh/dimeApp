@@ -1739,3 +1739,13 @@
 "Transactions that repeat will stop." = "Powtarzające się transakcje zostaną zatrzymane.";
 "Transactions that repeat will keep going." = "Powtarzające się transakcje będą kontynuowane.";
 "Some of these repeat. Past payments stay as they are." = "Niektóre z nich się powtarzają. Wcześniejsze płatności pozostaną bez zmian.";
+"left this quarter" = "pozostało w tym kwartale";
+"paid" = "zapłacono";
+"due" = "do zapłaty";
+"Nothing due" = "Nic do zapłaty";
+"See what's due and when" = "Zobacz, co i kiedy zapłacić";
+"Next Up" = "Następne";
+"Nothing Recurring" = "Nic cyklicznego";
+"Rent, bills and subscriptions show here once they repeat." = "Czynsz, rachunki i subskrypcje pojawią się tutaj, gdy będą się powtarzać.";
+"New Recurring Expense" = "Nowy cykliczny wydatek";
+"Recurring Calendar" = "Kalendarz cykliczny";

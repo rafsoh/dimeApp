@@ -1739,3 +1739,13 @@
 "Transactions that repeat will stop." = "পুনরাবৃত্ত লেনদেনগুলো বন্ধ হয়ে যাবে।";
 "Transactions that repeat will keep going." = "পুনরাবৃত্ত লেনদেনগুলো চলতে থাকবে।";
 "Some of these repeat. Past payments stay as they are." = "এগুলোর কয়েকটি পুনরাবৃত্ত হয়। আগের পেমেন্টগুলো যেমন আছে তেমনই থাকবে।";
+"left this quarter" = "এই ত্রৈমাসিকে বাকি";
+"paid" = "পরিশোধিত";
+"due" = "বকেয়া";
+"Nothing due" = "কিছু বকেয়া নেই";
+"See what's due and when" = "কী কবে দিতে হবে দেখুন";
+"Next Up" = "এরপর";
+"Nothing Recurring" = "পুনরাবৃত্ত কিছু নেই";
+"Rent, bills and subscriptions show here once they repeat." = "ভাড়া, বিল ও সাবস্ক্রিপশন পুনরাবৃত্ত হলে এখানে দেখা যাবে।";
+"New Recurring Expense" = "নতুন পুনরাবৃত্ত খরচ";
+"Recurring Calendar" = "পুনরাবৃত্ত ক্যালেন্ডার";

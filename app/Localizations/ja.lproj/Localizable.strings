@@ -1738,3 +1738,13 @@
 "Transactions that repeat will stop." = "定期の取引は停止します。";
 "Transactions that repeat will keep going." = "定期の取引は続きます。";
 "Some of these repeat. Past payments stay as they are." = "この中に定期の取引があります。過去の支払いはそのまま残ります。";
+"left this quarter" = "今四半期の残り";
+"paid" = "支払済み";
+"due" = "支払予定";
+"Nothing due" = "支払予定なし";
+"See what's due and when" = "何をいつ支払うかを確認";
+"Next Up" = "次の予定";
+"Nothing Recurring" = "定期的な支払いなし";
+"Rent, bills and subscriptions show here once they repeat." = "家賃や請求書、サブスクは繰り返しにするとここに表示されます。";
+"New Recurring Expense" = "新しい定期支出";
+"Recurring Calendar" = "定期カレンダー";

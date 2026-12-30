@@ -1,0 +1,293 @@
+//
+//  RecurringWidget.swift
+//  ExpenditureWidgetExtension
+//
+//  What repeats this month: how much of it is left, the days it falls on, and what's next.
+//
+
+import SwiftUI
+import WidgetKit
+
+struct RecurringWidget: Widget {
+    let kind = "RecurringWidget"
+
+    private var supportedFamilies: [WidgetFamily] {
+        if #available(iOSApplicationExtension 16, *) {
+            return [.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline]
+        }
+        return [.systemSmall, .systemMedium, .systemLarge]
+    }
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: RecurringProvider()) { entry in
+            RecurringWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Recurring Calendar")
+        .description("See what's due and when")
+        .supportedFamilies(supportedFamilies)
+    }
+}
+
+struct RecurringWidgetEntry: TimelineEntry {
+    let date: Date
+    let calendar: RecurringCalendar
+}
+
+struct RecurringProvider: TimelineProvider {
+    func placeholder(in _: Context) -> RecurringWidgetEntry {
+        entry()
+    }
+
+    func getSnapshot(in _: Context, completion: @escaping (RecurringWidgetEntry) -> Void) {
+        completion(entry())
+    }
+
+    func getTimeline(in _: Context, completion: @escaping (Timeline<RecurringWidgetEntry>) -> Void) {
+        DataController.shared.refreshRecordsForWidget()
+        completion(Timeline(entries: [entry()], policy: .after(DataController.nextWidgetRefresh())))
+    }
+
+    private func entry(now: Date = .now) -> RecurringWidgetEntry {
+        RecurringWidgetEntry(date: now, calendar: .month(.shared, containing: now, now: now))
+    }
+}
+
+struct RecurringWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: RecurringWidgetEntry
+    private let formatter = InsightsFormatter.current
+
+    private var calendar: RecurringCalendar { entry.calendar }
+    /// Soonest first: what's left of this month, then next month's.
+    private var next: [RecurringPayment] { calendar.upcoming }
+
+    var body: some View {
+        if #available(iOSApplicationExtension 16, *), family == .accessoryInline {
+            inline
+        } else if #available(iOSApplicationExtension 16, *), family == .accessoryRectangular {
+            rectangular
+                .accessoryWidgetBackground()
+                .widgetURL(URL(string: "dimeapp://insights"))
+        } else {
+            home
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .budgetWidgetBackground()
+                .widgetURL(URL(string: calendar.isEmpty ? "dimeapp://newExpense" : "dimeapp://insights"))
+        }
+    }
+
+    @ViewBuilder
+    private var home: some View {
+        if calendar.isEmpty {
+            empty
+        } else {
+            switch family {
+            case .systemMedium: medium
+            case .systemLarge: large
+            default: small
+            }
+        }
+    }
+
+    // MARK: Home Screen
+
+    private var section: RecurringCalendar.Section { calendar.sections[0] }
+
+    private var amount: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            InsightsCardTitle("Recurring")
+
+            if calendar.payments.isEmpty {
+                Text("Nothing due")
+                    .font(.app(.title3, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            } else {
+                InsightsAmountText(amount: calendar.heading.amount, sign: calendar.report.approximatePrefix, formatter: formatter, font: .app(.title2, weight: .semibold))
+                    .widgetAmount()
+
+                Text(verbatim: calendar.heading.caption)
+                    .font(.app(.footnote, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            amount
+
+            Spacer(minLength: 6)
+
+            // Seven across and up to six down, in what's left of the height.
+            RecurringMiniMonth(section: section, spacing: 2.5, fadesPaid: true)
+                .aspectRatio(7 / CGFloat(max(section.weeks.count, 1)), contentMode: .fit)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var medium: some View {
+        HStack(alignment: .top, spacing: 18) {
+            small
+
+            VStack(alignment: .leading, spacing: 0) {
+                InsightsCardTitle("Next Up")
+                    .padding(.bottom, 6)
+
+                ForEach(next.prefix(3)) { payment in
+                    row(payment)
+                        .frame(maxHeight: .infinity)
+                }
+
+                // Fewer than three keep to the top.
+                ForEach(Array(min(next.count, 3) ..< 3), id: \.self) { _ in
+                    Color.clear.frame(maxHeight: .infinity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func row(_ payment: RecurringPayment) -> some View {
+        HStack(spacing: 8) {
+            WidgetEmojiTile(emoji: payment.emoji ?? "", colour: payment.colour, size: 28, symbol: payment.emoji == nil ? Uncategorised.symbol(income: false) : nil)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: payment.name)
+                    .font(.app(.footnote, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
+
+                Text(verbatim: payment.due)
+                    .font(.app(.caption2, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+            }
+            .lineLimit(1)
+            .widgetPrivate()
+
+            Spacer(minLength: 2)
+
+            if let amount = payment.amount {
+                Text(verbatim: formatter.compact(amount))
+                    .font(.app(.footnote, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    .widgetAmount()
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var large: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                amount
+
+                Spacer(minLength: 0)
+
+                if let first = next.first {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        InsightsCardTitle("Next Up")
+
+                        Text(verbatim: first.name)
+                            .font(.app(.subheadline, weight: .semibold))
+                            .foregroundColor(Color.PrimaryText)
+
+                        Text(verbatim: first.due)
+                            .font(.app(.footnote, weight: .medium))
+                            .foregroundColor(Color.SubtitleText)
+                    }
+                    .lineLimit(1)
+                    .widgetPrivate()
+                    .accessibilityElement(children: .combine)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            WidgetTintReader { tinted in
+                VStack(spacing: 5) {
+                    RecurringWeekdays(spacing: 5, size: 11)
+
+                    RecurringGrid(section: section, spacing: 5) { day in
+                        RecurringDayTile(day: day, label: RecurringCalendar.label(day, in: section), fadesPaid: true, isTinted: tinted, surface: Color.PrimaryBackground)
+                    }
+                    // A month across six weeks gets smaller squares rather than running out of the widget.
+                    .aspectRatio(7 / CGFloat(max(section.weeks.count, 1)), contentMode: .fit)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var empty: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            InsightsCardTitle("Recurring")
+
+            Spacer(minLength: 6)
+
+            Text("Rent, bills and subscriptions show here once they repeat.")
+                .font(.app(.footnote, weight: .medium))
+                .foregroundColor(Color.SubtitleText)
+                .minimumScaleFactor(0.8)
+
+            Spacer(minLength: 6)
+
+            if family == .systemSmall {
+                // A small widget opens from anywhere, so this only says what it does.
+                Label("widget-log-button", systemImage: "plus")
+                    .font(.app(.subheadline, weight: .semibold))
+                    .foregroundColor(Color.PrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else {
+                WidgetNewExpenseButton()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    // MARK: Lock Screen
+
+    /// "$455.97 left this month".
+    private var summary: String {
+        guard !calendar.payments.isEmpty else { return String(localized: "Nothing due") }
+        return "\(formatter.rounded(calendar.heading.amount)) \(calendar.heading.caption)"
+    }
+
+    private var inline: some View {
+        Group {
+            if let first = next.first {
+                Text(verbatim: "\(first.name), \(first.due)")
+            } else {
+                Text("Nothing due")
+            }
+        }
+        .widgetPrivate()
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: summary)
+                .font(.app(.headline, weight: .semibold))
+                .widgetAmount()
+
+            ForEach(next.prefix(2)) { payment in
+                Text(verbatim: "\(payment.name), \(payment.due)")
+                    .font(.app(.subheadline, weight: .medium))
+                    .foregroundColor(.secondary)
+                    .widgetPrivate()
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

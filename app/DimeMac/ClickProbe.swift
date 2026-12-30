@@ -574,6 +574,34 @@ enum ClickProbe {
             window.setFrame(size, display: true)
         }
 
+        // What repeats, for every kind of period.
+        model.insights.showsRecurring = true
+        await go(to: .insights, model)
+        await shot("recurring-empty")
+        model.data.seedDemoRecurring()
+        try? model.context.save()
+        await wait(1)
+        await shot("recurring-month")
+        await click("recurringDay", "tour, a day's charges", window) { !shown("recurringLine").isEmpty }
+        if let day = shown("recurringLine").compactMap({ $0.window }).first(where: { $0 !== window }) { await shot("recurring-day", of: day) }
+        FloatingPanel.closeCurrent()
+        await click("recurringNext", "tour, next month's charges", window) { true }
+        await shot("recurring-next-month")
+        for (span, name) in [(Span.week, "week"), (.quarter, "quarter"), (.year, "year"), (.day, "today")] {
+            model.span = span
+            await wait(0.4)
+            await shot("recurring-\(name)")
+        }
+        let today = Calendar.current.startOfDay(for: .now)
+        for (days, name) in [(20, "custom-days"), (100, "custom-months"), (800, "custom-years")] {
+            model.show(DayRange(Calendar.current.date(byAdding: .day, value: -days, to: today) ?? today, today, calendar: model.calendar))
+            await wait(0.4)
+            await shot("recurring-\(name)")
+        }
+        model.span = .month
+        model.offset = 0
+        model.insights.showsRecurring = false
+
         await go(to: .plan, model)
         await point(at: "planRow", 0, window)
         await shot("plan-hover")

@@ -176,7 +176,7 @@ struct InsightsView: View {
                         let arguments = ProcessInfo.processInfo.arguments
                         if let index = arguments.firstIndex(of: "-insightsScroll") {
                             let name = index + 1 < arguments.count ? arguments[index + 1] : ""
-                            let targets = ["setAside": InsightsDashboard.setAsideCardID, "largest": InsightsDashboard.largestCardID]
+                            let targets = ["setAside": InsightsDashboard.setAsideCardID, "largest": InsightsDashboard.largestCardID, "recurring": InsightsDashboard.recurringCardID]
                             let target = targets[name] ?? InsightsDashboard.accountsCardID
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 scroller.scrollTo(target, anchor: .center)
@@ -395,6 +395,12 @@ struct InsightsPeriod: Equatable {
     var isQuarter: Bool { type == Self.quarterType }
 
     var isCustom: Bool { customEnd != nil }
+
+    var recurringKind: RecurringCalendar.Kind {
+        if isCustom { return .custom }
+        if isQuarter { return .quarter }
+        return type == 0 ? .day : (type == 1 ? .week : (type == 2 ? .month : .year))
+    }
 
     /// Quarters and custom ranges, whose bars are worked out here rather than in `getInsights`.
     var hasFlexibleBars: Bool { isQuarter || isCustom }
@@ -1471,7 +1477,7 @@ struct InsightsDashboard: View {
     let net: Double
     let categories: [InsightsCategoryTotal]
     let largest: [Transaction]
-    let recurring: [InsightsRecurringCharge]
+    let recurring: RecurringCalendar
     let accountTotals: [InsightsAccountTotal]
     let setAside: InsightsSetAside?
     let overview: InsightsOverview
@@ -1480,6 +1486,9 @@ struct InsightsDashboard: View {
     static let accountsCardID = "accountsCard"
     static let setAsideCardID = "setAsideCard"
     static let largestCardID = "largestCard"
+    static let recurringCardID = "recurringCard"
+
+    @AppStorage(RecurringEmptyCard.hiddenKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var hidesRecurring = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.largeScreen) private var largeScreen
@@ -1559,8 +1568,7 @@ struct InsightsDashboard: View {
         case .transfers:
             EmptyView()
         case .spent, .income:
-            // Without the accounts card the other column is short, so recurring charges go there instead.
-            if !showsIncome, !recurring.isEmpty, accountTotals.count > 1 {
+            if !showsIncome {
                 recurringCard
             }
 
@@ -1593,10 +1601,6 @@ struct InsightsDashboard: View {
                 largestCard
                     .id(Self.largestCardID)
             }
-
-            if !showsIncome, !recurring.isEmpty, accountTotals.count <= 1 {
-                recurringCard
-            }
         }
     }
 
@@ -1608,6 +1612,11 @@ struct InsightsDashboard: View {
                 transfersCard
             }
         case .spent, .income:
+            // Right under the chart: what's still to come beside what's been spent.
+            if !showsIncome {
+                recurringCard
+            }
+
             // Without the top row, goals and debts sit under spending as they always have.
             if !hasTiles, let setAside {
                 setAsideCard(setAside)
@@ -1627,10 +1636,6 @@ struct InsightsDashboard: View {
             if !largest.isEmpty {
                 largestCard
                     .id(Self.largestCardID)
-            }
-
-            if !showsIncome, !recurring.isEmpty {
-                recurringCard
             }
 
             // What moved into goals and debts is spending's neighbour: money that left everyday accounts.
@@ -2166,47 +2171,22 @@ struct InsightsDashboard: View {
         }
     }
 
+    /// What repeats, by day. Nothing in a period gone by that had none, and a single row to start with that can be
+    /// put away for good.
+    @ViewBuilder
     var recurringCard: some View {
-        let monthly = recurring.reduce(0) { $0 + $1.monthly }
-
-        return InsightsTappableCard {
-            onSelect(.recurring)
-        } content: {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        InsightsCardTitle("Recurring")
-
-                        Spacer(minLength: 8)
-
-                        Text("\(formatter.rounded(monthly * 12))/year")
-                            .font(.app(.subheadline, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
+        if recurring.isEmpty {
+            if period.isCurrent, !hidesRecurring {
+                RecurringEmptyCard {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        hidesRecurring = true
                     }
-
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        InsightsAmountText(amount: monthly, formatter: formatter, font: .app(.title2, weight: .semibold))
-
-                        Text("/month")
-                            .font(.app(.body, weight: .medium))
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
-
-                    ConversionNote(report: InsightsRecurringCharge.report(for: recurring))
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 10)
-
-                ForEach(recurring.prefix(3)) { charge in
-                    InsightsLogRow(transaction: charge.transaction, subtitle: charge.due)
-                }
-                .padding(.horizontal, 6)
+                .id(Self.recurringCardID)
             }
-            .padding(.bottom, 10)
+        } else if period.isCurrent || !recurring.payments.isEmpty {
+            RecurringCalendarCard(calendar: recurring, formatter: formatter, onSelect: onSelect)
+                .id(Self.recurringCardID)
         }
     }
 
@@ -2232,7 +2212,7 @@ struct InsightsDashboard: View {
         // the totals catch up rather than drawn from a deleted object.
         categories = shown.categories.filter { $0.slice.category?.isGone != true && $0.slice.group?.isGone != true }
         largest = shown.largest.filter { !$0.isGone }
-        recurring = data.spentSide.recurring.filter { !$0.transaction.isGone }
+        recurring = data.recurring
         accountTotals = shown.accountTotals.filter { total in
             if case let .account(account) = total.account { return !account.isGone }
             return true
@@ -2260,7 +2240,6 @@ struct InsightsDashboardData {
         let projection: InsightsProjection?
         let categories: [InsightsCategoryTotal]
         let largest: [Transaction]
-        let recurring: [InsightsRecurringCharge]
         let accountTotals: [InsightsAccountTotal]
     }
 
@@ -2272,6 +2251,8 @@ struct InsightsDashboardData {
     let spent: Double
     let income: Double
     let net: Double
+    /// What repeats, by day: what was logged, and what's still to come.
+    let recurring: RecurringCalendar
     let setAside: InsightsSetAside?
     /// The account Insights shows, or nil for every account.
     let selection: AccountChoice?
@@ -2297,7 +2278,9 @@ struct InsightsDashboardData {
         let spentInsights = InsightsSeries.make(dataController, period: period, income: false, accounts: accounts)
         let lastSpent = compares ? InsightsSeries.make(dataController, period: last, income: false, accounts: accounts) : nil
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-        let recurring = period.isCurrent ? InsightsRecurringCharge.make(dataController) : []
+        let charges = InsightsRecurringCharge.make(dataController)
+        let recurring = period.isCurrent ? charges : []
+        self.recurring = RecurringCalendar.make(dataController, kind: period.recurringKind, interval: DateInterval(start: period.start, end: max(period.start, period.end)), charges: charges)
         let projection = InsightsProjection.make(dataController, period: period, expenses: expenses, previous: lastSpent?.amount ?? 0, firstDay: firstDay, recurring: recurring)
         // A forecast is of the whole period, so it compares with the whole of the last one.
         let spentBase = projection != nil ? lastSpent?.amount ?? 0 : baseSpent
@@ -2312,7 +2295,6 @@ struct InsightsDashboardData {
             projection: projection,
             categories: InsightsCategoryTotal.make(from: expenses, groupedIn: dataController.container.viewContext, income: false),
             largest: insightsLargestFirst(expenses, limit: 3),
-            recurring: recurring,
             accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : []
         )
 
@@ -2320,7 +2302,6 @@ struct InsightsDashboardData {
             let incomeInsights = InsightsSeries.make(dataController, period: period, income: true, accounts: accounts)
             let base = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: converter).value : 0
             let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true)
-            // Recurring charges are about spending, so the income side leaves them out.
             incomeSide = Side(
                 buckets: period.buckets(dates: incomeInsights.dates, values: incomeInsights.values),
                 amount: incomeInsights.amount,
@@ -2331,7 +2312,6 @@ struct InsightsDashboardData {
                 projection: nil,
                 categories: InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: true),
                 largest: insightsLargestFirst(items, limit: 3),
-                recurring: [],
                 accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : []
             )
         } else {
@@ -4335,6 +4315,8 @@ enum InsightsRoute: Identifiable, Hashable {
     case largest(income: Bool)
     case cashFlow
     case recurring
+    case recurringMonth(Date)
+    case recurringYear(Date)
 
     var id: String {
         switch self {
@@ -4356,6 +4338,10 @@ enum InsightsRoute: Identifiable, Hashable {
             return "cashFlow"
         case .recurring:
             return "recurring"
+        case let .recurringMonth(date):
+            return "recurringMonth-\(date.timeIntervalSince1970)"
+        case let .recurringYear(date):
+            return "recurringYear-\(date.timeIntervalSince1970)"
         }
     }
 }
@@ -4366,6 +4352,8 @@ struct InsightsDetailSheet: View {
     let formatter: InsightsFormatter
 
     @State private var path: [InsightsRoute]
+    /// The month the recurring calendar was stepped to. Kept here, since a save draws the content again.
+    @State private var recurringMonth: Date?
     @State private var refreshID = UUID()
     @StateObject private var sheetManager = OverallTransactionManager()
 
@@ -4456,8 +4444,10 @@ struct InsightsDetailSheet: View {
             return Text(income ? "Largest Income" : "Largest Expenses")
         case .cashFlow:
             return Text("Cash flow")
-        case .recurring:
+        case .recurring, .recurringMonth:
             return Text("Recurring")
+        case let .recurringYear(date):
+            return Text(verbatim: CachedFormatter.date(template: "yyyy").string(from: date))
         }
     }
 
@@ -4481,7 +4471,11 @@ struct InsightsDetailSheet: View {
         case .cashFlow:
             InsightsCashFlowDetail(cashFlow: InsightsCashFlow.make(dataController, period: period, count: 12, firstDay: firstDay), formatter: formatter)
         case .recurring:
-            recurringContent
+            recurringContent(getStartOfMonth(startDay: monthStartDaySetting()))
+        case let .recurringMonth(date):
+            recurringContent(date)
+        case let .recurringYear(date):
+            RecurringYearDetail(year: date, formatter: formatter) { openRecurring($0) }
         }
     }
 
@@ -4689,27 +4683,16 @@ struct InsightsDetailSheet: View {
         }
     }
 
-    @ViewBuilder
-    var recurringContent: some View {
-        let charges = InsightsRecurringCharge.make(dataController)
-        let monthly = charges.reduce(0) { $0 + $1.monthly }
+    func recurringContent(_ start: Date) -> some View {
+        RecurringMonthDetail(month: Binding {
+            recurringMonth ?? start
+        } set: { recurringMonth = $0 }, firstDay: firstDay, formatter: formatter) { openRecurring($0) }
+    }
 
-        if charges.isEmpty {
-            EmptyStateView(systemImage: "repeat", title: "No recurring transactions")
-                .fillsScrollViewport()
-        } else {
-            VStack(spacing: 20) {
-                InsightsSheetSummary(amount: monthly, formatter: formatter, caption: Text("/month"))
-
-                ConversionNote(report: InsightsRecurringCharge.report(for: charges))
-
-                VStack(spacing: 0) {
-                    ForEach(charges) { charge in
-                        InsightsLogRow(transaction: charge.transaction, subtitle: charge.subtitle)
-                    }
-                }
-                .padding(.horizontal, 10)
-            }
+    private func openRecurring(_ route: InsightsRoute) {
+        recurringMonth = nil
+        withAnimation(.easeInOut(duration: 0.2)) {
+            path.append(route)
         }
     }
 

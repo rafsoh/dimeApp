@@ -1738,3 +1738,13 @@
 "Transactions that repeat will stop." = "Toistuvat tapahtumat loppuvat.";
 "Transactions that repeat will keep going." = "Toistuvat tapahtumat jatkuvat.";
 "Some of these repeat. Past payments stay as they are." = "Osa näistä toistuu. Aiemmat maksut säilyvät ennallaan.";
+"left this quarter" = "jäljellä tällä neljänneksellä";
+"paid" = "maksettu";
+"due" = "erääntyy";
+"Nothing due" = "Ei erääntyviä";
+"See what's due and when" = "Katso, mitä erääntyy ja milloin";
+"Next Up" = "Seuraavaksi";
+"Nothing Recurring" = "Ei toistuvia";
+"Rent, bills and subscriptions show here once they repeat." = "Vuokra, laskut ja tilaukset näkyvät täällä, kun ne toistuvat.";
+"New Recurring Expense" = "Uusi toistuva kulu";
+"Recurring Calendar" = "Toistuvien kalenteri";

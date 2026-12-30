@@ -1742,3 +1742,13 @@
 "Transactions that repeat will stop." = "Повторяющиеся транзакции остановятся.";
 "Transactions that repeat will keep going." = "Повторяющиеся транзакции продолжатся.";
 "Some of these repeat. Past payments stay as they are." = "Некоторые из них повторяются. Прошлые платежи останутся без изменений.";
+"left this quarter" = "осталось в этом квартале";
+"paid" = "оплачено";
+"due" = "к оплате";
+"Nothing due" = "Нечего оплачивать";
+"See what's due and when" = "Смотрите, что и когда оплачивать";
+"Next Up" = "Далее";
+"Nothing Recurring" = "Ничего регулярного";
+"Rent, bills and subscriptions show here once they repeat." = "Аренда, счета и подписки появятся здесь, когда начнут повторяться.";
+"New Recurring Expense" = "Новый регулярный расход";
+"Recurring Calendar" = "Календарь регулярных платежей";
