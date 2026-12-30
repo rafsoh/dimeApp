@@ -6,6 +6,7 @@
 //  and print whether anything happened, then quit. It covers the same ground as HeaderClickUITests for Macs that
 //  can't sign a UI test runner. The clicks are ordinary mouse events put in the app's own queue, so they go through
 //  the window's hit testing, where a title bar can swallow them. Add `-legacyToolbar` to try the old window.
+//  It also does whole tasks, such as adding with filters on, and checks that what was added can be seen.
 //
 
 import AppKit
@@ -105,6 +106,7 @@ enum ClickProbe {
         window.setContentSize(NSSize(width: 1100, height: 640))
         await wait(1)
         await checkFramesStayPut(model: model)
+        await checkTasks(model: model, window: window)
 
         window.toggleFullScreen(nil)
         for _ in 0..<30 where !window.styleMask.contains(.fullScreen) { await wait(0.5) }
@@ -114,6 +116,186 @@ enum ClickProbe {
         } else {
             failed += 1
             say("PROBE: couldn't enter full screen")
+        }
+    }
+
+    // MARK: Whole tasks
+
+    /// Does things from start to finish with real clicks and keys, and checks that what was asked for is what happened
+    /// and can be seen.
+    private static func checkTasks(model: MacModel, window: NSWindow) async {
+        let data = model.data
+        func all() -> [Transaction] { model.transactions(in: DateInterval(start: .distantPast, end: .distantFuture), now: .distantFuture) }
+        func named(_ name: String) -> Transaction? { all().first { $0.wrappedNote == name } }
+        func isSeen(_ transaction: Transaction?) -> Bool {
+            transaction.map { model.page == .log && model.logOrder.contains($0.objectID) && model.selectedID == $0.objectID } ?? false
+        }
+        func reset(_ page: MacPage = .log) async {
+            model.closeOpenRow?()
+            (model.accountFilter, model.categoryFilter, model.search, model.span, model.offset) = (nil, nil, "", .month, 0)
+            model.select(nil)
+            await go(to: page, model)
+        }
+        /// Fills in New Transaction once it's open, and adds it with Return.
+        func add(_ name: String, _ task: String, expecting check: @escaping () -> Bool) async {
+            await expect("\(task): form opens") { window.attachedSheet != nil }
+            guard let sheet = window.attachedSheet else { return }
+            await wait(0.4)
+            type("12", in: sheet)
+            type("\t", in: sheet, code: 48)
+            await wait(0.2)
+            type(name, in: sheet)
+            await wait(0.2)
+            type("\r", in: sheet, code: 36)
+            await expect("\(task): added and in sight") { window.attachedSheet == nil && named(name) != nil && check() }
+        }
+        say("TASKS: main window \(model.mainWindow === window), key \(window.isKeyWindow)")
+        guard let card = data.accounts(of: .everyday).first(where: { $0.wrappedName == "Card" }),
+              let food = data.getAllCategories(income: false).first(where: { $0.wrappedName == "Food" }) else {
+            failed += 1
+            return say("MISSING: demo account or category")
+        }
+
+        // Adding.
+        await reset()
+        model.offset = -60
+        await wait(0.6)
+        await click("newTransactionEmpty", "Task, New in an empty month", window) { window.attachedSheet != nil }
+        await add("Probe empty month", "Task, add in an empty month") { model.offset == -60 && isSeen(named("Probe empty month")) }
+
+        await reset()
+        model.accountFilter = card.key
+        model.categoryFilter = .category(food.objectID)
+        await wait(0.5)
+        command("n", window)
+        await add("Probe filtered", "Task, add with filters on") {
+            isSeen(named("Probe filtered")) && model.accountFilter == card.key && named("Probe filtered")?.category == food && named("Probe filtered")?.account == card
+        }
+
+        await reset()
+        model.search = "Groceries"
+        await wait(0.5)
+        command("n", window)
+        await add("Probe searched", "Task, add while searching") { isSeen(named("Probe searched")) && model.search.isEmpty }
+
+        // A second New can't throw away what's being typed.
+        await reset()
+        command("n", window)
+        await expect("Task, New opens") { window.attachedSheet != nil }
+        await wait(0.4)
+        let request = model.editor?.id
+        if let sheet = window.attachedSheet {
+            type("7", in: sheet)
+            command("n", sheet)
+            command("3", sheet)
+            await wait(0.6)
+            await expect("Task, New again keeps the first") { model.editor?.id == request && request != nil && model.page == .log }
+            type("\u{1b}", in: sheet, code: 53)
+            await expect("Task, Esc closes it") { window.attachedSheet == nil && model.editor == nil }
+        }
+
+        // Deleting.
+        await reset()
+        await click("logRow", "Task, select a row", window) { model.selectedID != nil }
+        let rows = model.logOrder
+        window.makeFirstResponder(window.contentView)
+        command("\u{7f}", window, code: 51)
+        await expect("Task, delete selects the next") { rows.count > 1 && model.logOrder == Array(rows.dropFirst()) && model.selectedID == rows[1] }
+        await go(to: .accounts, model)
+        let count = all().count
+        command("\u{7f}", window, code: 51)
+        await wait(0.6)
+        await expect("Task, delete on another page leaves the Log alone") { all().count == count }
+        await go(to: .log, model)
+        model.offset = -1
+        await wait(0.5)
+        command("z", window)
+        await expect("Task, undo shows what came back") { all().count == count + 1 && model.offset == 0 && model.selectedID.map(model.logOrder.contains) ?? false }
+
+        // Editing.
+        await reset()
+        if let row = model.logOrder.first(where: { model.transaction(with: $0)?.isTransfer == false }) {
+            model.openRequest = row
+            await wait(1)
+            window.makeFirstResponder(window.firstResponder)
+            type("Probe typed ", in: window)
+            await wait(0.3)
+            command("d", window)
+            await expect("Task, duplicate takes what was just typed") { all().filter { $0.wrappedNote.contains("Probe typed") }.count == 2 }
+        }
+        if let day = model.calendar.date(byAdding: .day, value: 3, to: .now) {
+            await reset()
+            let future = data.newTransaction(note: "Probe upcoming", category: food, income: false, amount: 5, currencyCode: "USD", account: nil,
+                                             date: day, repeatType: 0, repeatCoefficient: 1, delay: false)
+            await wait(0.6)
+            model.edit(future)
+            await expect("Task, edit an upcoming one") { window.attachedSheet != nil }
+            model.editor = nil
+            await wait(0.8)
+        }
+
+        // Going from one page to another.
+        if let old = model.transactions(in: model.interval(.month, offset: -3)).first(where: { !$0.isTransfer }) {
+            await reset(.insights)
+            model.showInLog(old)
+            await expect("Task, Show in Log finds an older one") { model.offset == -3 && isSeen(old) }
+        }
+        await reset(.accounts)
+        // Goals come after the everyday accounts.
+        model.selectedAccountKey = data.accounts(of: .goal).first?.key ?? ""
+        await wait(0.8)
+        await click("moveMoney", "Task, Add Money", window) { window.attachedSheet != nil }
+        if let sheet = window.attachedSheet {
+            let before = all().count
+            await wait(0.4)
+            type("25", in: sheet)
+            type("\r", in: sheet, code: 36)
+            await expect("Task, money added to a goal") { window.attachedSheet == nil && all().count == before + 2 }
+            command("z", window)
+            await expect("Task, undo takes it out again") { all().count == before }
+        }
+
+        // An account that's gone doesn't leave the Log filtered to nothing.
+        await reset()
+        let temporary = data.addAccount(named: "Probe account")
+        data.save()
+        model.accountFilter = temporary.key
+        await wait(0.4)
+        await go(to: .plan, model)
+        model.accountFilter = nil
+        data.deleteAccount(temporary, fate: .delete)
+        await wait(0.4)
+        model.goBack()
+        await expect("Task, back without a deleted account's filter") { model.page == .log && model.accountFilter == nil && !model.logOrder.isEmpty }
+        await reset()
+    }
+
+    /// Waits up to two seconds for something to be so.
+    private static func expect(_ name: String, _ check: () -> Bool) async {
+        var isSo = check()
+        for _ in 0 ..< 20 where !isSo {
+            await wait(0.1)
+            isSo = check()
+        }
+        if isSo { worked += 1 } else { failed += 1 }
+        say("\(isSo ? "CLICKED" : "DEAD"): \(name)")
+    }
+
+    private static func command(_ key: String, _ window: NSWindow, code: UInt16 = 0) {
+        press(key, in: window, code: code, flags: .command)
+    }
+
+    private static func type(_ text: String, in window: NSWindow, code: UInt16 = 0) {
+        for character in text { press(String(character), in: window, code: code, flags: []) }
+    }
+
+    private static func press(_ key: String, in window: NSWindow, code: UInt16, flags: NSEvent.ModifierFlags) {
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
+                                            isARepeat: false, keyCode: code) {
+                NSApp.postEvent(event, atStart: false)
+            }
         }
     }
 
