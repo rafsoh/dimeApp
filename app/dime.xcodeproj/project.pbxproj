@@ -466,6 +466,7 @@
 		C4B1D2E3F4A5061728395D02 /* ExportCSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */; };
 		C4B1D2E3F4A5061728395D03 /* ExportCSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */; };
 		C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */; };
+		C4B1D2E3F4A5061728395D27 /* DayPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D28 /* DayPicture.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1086,6 +1087,7 @@
 		C4B1D2E3F4A5061728395C21 /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportCSV.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D28 /* DayPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPicture.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1699,6 +1701,7 @@
 				C4B1D2E3F4A5061728395A05 /* QuickAddShortcut.swift */,
 				C4B1D2E3F4A5061728395C21 /* Reminders.swift */,
 				C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */,
+				C4B1D2E3F4A5061728395D28 /* DayPicture.swift */,
 				C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */,
 				C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */,
 				C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */,
@@ -2652,6 +2655,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */,
+				C4B1D2E3F4A5061728395D27 /* DayPicture.swift in Sources */,
 				C4B1D2E3F4A5061728395D03 /* ExportCSV.swift in Sources */,
 				C4B1D2E3F4A5061728395C22 /* Reminders.swift in Sources */,
 				C4B1D2E3F4A5061728395C13 /* NotificationScheduler.swift in Sources */,
