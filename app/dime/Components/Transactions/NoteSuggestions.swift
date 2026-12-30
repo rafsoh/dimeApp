@@ -72,8 +72,9 @@ private struct NoteSuggestionChip: View {
             Text(shortNote)
                 .foregroundColor(Color.PrimaryText)
 
+            // SubtitleText is too faint on the glass in light mode.
             Text(verbatim: amount)
-                .foregroundColor(Color.SubtitleText)
+                .foregroundColor(Color.PrimaryText.opacity(0.6))
                 .padding(.leading, 3)
         }
         .font(.app(.body, weight: .semibold))
