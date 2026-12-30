@@ -166,7 +166,9 @@ enum EditorWalk {
     }
 
     /// The Log without a minus in front of what was spent, closed and with some income open.
-    static func signs(model: MacModel, folder: String) async {
+    static func signs(model: MacModel, window: NSWindow, folder: String) async {
+        // Narrow enough for the amounts to be on the build Mac's screen.
+        window.setContentSize(NSSize(width: 700, height: 640))
         let key = "showExpenseOrIncomeSign"
         dimeDefaults?.set(false, forKey: key)
         await ClickProbe.go(to: .log, model)
@@ -181,6 +183,8 @@ enum EditorWalk {
         dimeDefaults?.removeObject(forKey: key)
         await wait(0.4)
         savePicture(of: model, name: "day-picture", folder)
+        window.setContentSize(NSSize(width: 1280, height: 800))
+        await wait(0.6)
     }
 
     /// What Save as Photo makes of the day in the Log with the most in it.
