@@ -51,6 +51,13 @@ final class TransactionForm: ObservableObject {
 
     var isLoaded: Bool { model != nil }
 
+    /// Whether this can be changed here. A correction of a balance can't, or a transfer whose other side hasn't synced yet.
+    static func canEdit(_ transaction: Transaction) -> Bool {
+        guard transaction.isTransfer else { return true }
+        guard let accounts = transaction.transferAccounts else { return false }
+        return accounts.from != nil && accounts.to != nil
+    }
+
     /// Starts from a request, for a new transaction or an existing one. Only the first call counts, so a view that
     /// appears again keeps what was typed; `discard()` starts over.
     func load(_ request: EditorRequest, model: MacModel, data: DataController) {
@@ -64,6 +71,8 @@ final class TransactionForm: ObservableObject {
             start.kind = request.transfer ? .transfer : (request.income ? .income : .expense)
             // In what the page is narrowed to, so it's there once it's saved.
             let choices = model.everydayChoices
+            // The account last used, as on the iPhone.
+            start.accountKey = AccountPreferences.lastUsed(among: data.accounts(of: .everyday)).key
             let filters = model.page == .log ? model.logFilters : (model.page == .insights ? model.insightsFilters : Filters())
             if filters.accounts.count == 1, let key = filters.accounts.first, choices.contains(where: { $0.key == key }) { start.accountKey = key }
             if filters.categories.count == 1, !request.transfer, case let .category(id)? = filters.categories.first,
@@ -74,12 +83,18 @@ final class TransactionForm: ObservableObject {
             // Somewhere other than where it comes from.
             start.toAccountKey = choices.first { $0 != .main && $0.key != start.accountKey }?.key ?? AccountChoice.main.key
         } else if let editing {
-            start.kind = editing.income ? .income : .expense
+            if let accounts = editing.transferAccounts {
+                start.kind = .transfer
+                start.accountKey = (accounts.from ?? .main).key
+                start.toAccountKey = (accounts.to ?? .main).key
+            } else {
+                start.kind = editing.income ? .income : .expense
+                start.accountKey = editing.accountChoice.key
+            }
             start.amountText = AmountInput.sanitized(AmountInput.text(for: editing.wrappedAmount,
                                                                      currencyCode: editing.currencyCode ?? model.mainCurrency))
             start.name = editing.wrappedNote
             start.categoryID = editing.category?.objectID
-            start.accountKey = editing.accountChoice.key
             start.date = editing.wrappedDate
             start.repeatType = Int(editing.recurringType)
             start.repeatEvery = max(1, Int(editing.recurringCoefficient))
@@ -165,7 +180,9 @@ final class TransactionForm: ObservableObject {
     /// The accounts to pick from. A goal or debt payment keeps its own in the list, so saving never moves it.
     var accounts: [AccountChoice] {
         var choices = model?.everydayChoices ?? []
-        if let editing, !choices.contains(where: { $0.key == editing.accountChoice.key }) { choices.append(editing.accountChoice) }
+        guard let editing else { return choices }
+        let own = editing.transferAccounts.map { [$0.from, $0.to].compactMap { $0 } } ?? [editing.accountChoice]
+        for choice in own where !choices.contains(where: { $0.key == choice.key }) { choices.append(choice) }
         return choices
     }
 
@@ -186,12 +203,45 @@ final class TransactionForm: ObservableObject {
             guard let editing else { return true }
             guard hasChanges else { return true }
             guard canSave, let amount else { return false }
+            if draft.kind == .transfer {
+                guard saveTransfer(of: editing, amount: amount, model: model, data: data, undoManager: undoManager) else { return false }
+                MacCurrency.publishIfUnset(data)
+                return true
+            }
             saveEdit(of: editing, amount: amount, model: model, data: data, undoManager: undoManager)
         } else {
             guard canSave, let amount else { return false }
             saveNew(amount: amount, model: model, data: data, undoManager: undoManager)
         }
         MacCurrency.publishIfUnset(data)
+        return true
+    }
+
+    /// Saves what can be when it's closed by a click elsewhere: an amount, account or date that can't be goes back to what it was.
+    func saveWhatCanBe(undoManager: UndoManager?) {
+        if save(undoManager: undoManager) { return }
+        draft.amountText = original.amountText
+        if save(undoManager: undoManager) { return }
+        (draft.chosenCurrency, draft.accountKey, draft.toAccountKey, draft.date) = (nil, original.accountKey, original.toAccountKey, original.date)
+        save(undoManager: undoManager)
+    }
+
+    /// Changes both sides of a transfer, by the iPhone's own rules. False while there's no exchange rate to work a
+    /// debt's interest out with.
+    private func saveTransfer(of editing: Transaction, amount: Double, model: MacModel, data: DataController, undoManager: UndoManager?) -> Bool {
+        let currency = currency
+        let to = model.choice(forKey: draft.toAccountKey)
+        let changesPayment = changesAmount || draft.toAccountKey != original.toAccountKey || draft.date != original.date
+        if let debt = to.account, debt.isDebt, debt.interestRate > 0, changesPayment, !data.canPricePayment(to: debt, currency: currency, on: draft.date) {
+            data.refreshExchangeRates(force: true, including: [draft.date])
+            return false
+        }
+        let before = TransferState(editing, data: data)
+        var inserted: [Transaction] = []
+        data.saveTransfer(editing: editing, from: model.choice(forKey: draft.accountKey), to: to, amount: amount, currencyCode: currency,
+                          date: draft.date, note: draft.name, repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery) { inserted.append($0) }
+        model.editedTransfer(editing, before: before, inserted: inserted, undoManager: undoManager)
+        model.refreshRatesIfForeign(currency)
         return true
     }
 
@@ -248,6 +298,7 @@ final class TransactionForm: ObservableObject {
             let transaction = data.newTransaction(note: draft.name, category: category, income: isIncome, amount: amount,
                                                   currencyCode: currency, account: account.account, date: draft.date,
                                                   repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, delay: false) { repeats.append($0) }
+            AccountPreferences.record(account)
             model.show(transaction)
             model.added([transaction] + repeats, undoManager: undoManager, actionName: isIncome ? String(localized: "New Income") : String(localized: "New Expense"))
         }
