@@ -208,7 +208,7 @@ struct InsightsPage: View {
             let rows = sort.apply(to: self.rows(content), name: { content.look($0).name })
             let largest = rows.map(\.total).max() ?? 0
             let columns = InsightsColumns(width: width)
-            if content.byAccount != nil {
+            if content.byAccount != nil, !rows.isEmpty {
                 Segmented(options: [(false, "Categories"), (true, "Accounts")], selection: $goesByAccount)
                     .fixedSize()
                     .padding(.bottom, 8)
@@ -364,7 +364,7 @@ struct InsightsContent {
     /// The categories, with each group's added up into one row that opens to them.
     let spending: [InsightsFigures.CategoryRow]
     let earning: [InsightsFigures.CategoryRow]
-    /// The same figures with accounts in place of categories, when what's shown is spread over more than one.
+    /// The same figures with accounts in place of categories, when there's more than one and all of them are shown.
     let byAccount: InsightsFigures?
     /// Charges that repeat, soonest first. Only for the period in progress.
     let recurring: [InsightsRecurringCharge]
@@ -423,18 +423,18 @@ struct InsightsContent {
         let figures = work(entries)
         self.figures = figures
 
-        var split: InsightsFigures?
-        if model.accountFilter == nil {
+        // Whatever this period has in it, so the switch doesn't come and go between months.
+        if model.accountFilter == nil, model.everydayChoices.count > 1 {
             let choices = transactions.map(\.accountChoice)
             for choice in Set(choices) {
                 looks[choice.key] = Look(name: choice.name, emoji: nil, hex: Uncategorised.colour, isIncome: false, symbol: choice.symbol, account: choice.key)
             }
-            let result = work(entries.map { entry in
+            byAccount = work(entries.map { entry in
                 InsightsEntry(date: entry.date, amount: entry.amount, isIncome: entry.isIncome, category: choices[entry.index].key, index: entry.index)
             })
-            if [result.spending, result.earning].contains(where: { rows in rows.filter { $0.total > 0 }.count > 1 }) { split = result }
+        } else {
+            byAccount = nil
         }
-        byAccount = split
 
         let charges = figures.isInProgress
             ? InsightsRecurringCharge.make(model.data).filter { !$0.transaction.isGone && (model.accountFilter == nil || $0.transaction.accountChoice.key == model.accountFilter) }
@@ -611,7 +611,7 @@ private struct InsightsTotal: View {
                 // The forecast joins it where both fit whole, and is in the tooltip either way.
                 ViewThatFits(in: .horizontal) {
                     if notes.count > 1 { Text(verbatim: notes.joined(separator: " · ")) }
-                    Text(verbatim: notes.first ?? " ")
+                    Text(verbatim: notes.first ?? " ").minimumScaleFactor(0.8)
                 }
                 .dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).help(notes.joined(separator: "\n"))
             }
