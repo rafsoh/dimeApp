@@ -54,12 +54,24 @@ final class RepeatPromptsUITests: XCTestCase {
         let row = listed[payment.rawValue]
         for _ in 0 ..< 4 where !row.isHittable || row.frame.maxY > app.frame.maxY - 160 { app.swipeUp(velocity: .slow) }
         row.tap()
+        // On iPad and the unfolded Duo, a tap shows the payment beside the log, and Edit there opens the sheet.
+        if !app.buttons["1"].firstMatch.waitForExistence(timeout: 5), app.buttons["Edit"].firstMatch.exists {
+            app.buttons["Edit"].firstMatch.tap()
+        }
         XCTAssertTrue(app.buttons["1"].firstMatch.waitForExistence(timeout: 10), "The sheet didn't open", file: file, line: line)
     }
 
     private func check(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let element = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
         XCTAssertTrue(element.waitForExistence(timeout: 5), "\(label) isn't shown", file: file, line: line)
+    }
+
+    /// The sheet's own button: on iPad there's another beside the log, under the sheet.
+    private func tapDelete(file: StaticString = #filePath, line: UInt = #line) {
+        guard let button = app.buttons.matching(NSPredicate(format: "label == %@", "delete transaction")).allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+            return XCTFail("There's no delete button", file: file, line: line)
+        }
+        button.tap()
     }
 
     private func changeAmountAndSave() {
@@ -83,7 +95,7 @@ final class RepeatPromptsUITests: XCTestCase {
         open(.past)
         check("Only this payment changes. It still repeats")
         still("edit-past")
-        app.buttons["delete transaction"].firstMatch.tap()
+        tapDelete()
         check("Only this payment is deleted. It still repeats")
         still("delete-past")
     }
@@ -91,7 +103,7 @@ final class RepeatPromptsUITests: XCTestCase {
     func testDeletingTheLastPaymentAsksAboutLaterOnes() {
         launch()
         open(.last)
-        app.buttons["delete transaction"].firstMatch.tap()
+        tapDelete()
         check("It repeats. Past payments stay")
         check("Delete and Stop Recurring")
         still("delete")
@@ -102,7 +114,7 @@ final class RepeatPromptsUITests: XCTestCase {
     func testDeletingTheNextPaymentAsksAboutLaterOnes() {
         launch()
         open(.next)
-        app.buttons["delete transaction"].firstMatch.tap()
+        tapDelete()
         check("Delete and Keep Recurring")
         check("Stop Recurring")
         still("delete-next")

@@ -430,6 +430,19 @@ struct TransactionView: View {
 
     @State private var usesVerticalBar = VerticalBar.isActiveInKeyWindow
 
+    private var deleteButton: some View {
+        GlassIconButton(
+            systemName: "trash.fill",
+            accessibilityLabel: "delete transaction",
+            foreground: Color.AlertRed,
+            tint: Color.AlertRed.opacity(0.2),
+            fallback: Color.AlertRed.opacity(0.23)
+        ) {
+            toDelete = toEdit
+            deleteMode = true
+        }
+    }
+
     var body: some View {
         EntrySheetLayout(
             usesVerticalBar: $usesVerticalBar,
@@ -451,6 +464,11 @@ struct TransactionView: View {
 
                     Spacer()
 
+                    // A floating sheet is shorter, so under the header it would cover the amount's delete key.
+                    if isEditing && KeyboardHeightCache.sheetsFloat {
+                        deleteButton
+                    }
+
                     if !isTemplate {
                         RecurringMenu(
                             repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, repeatEnd: $repeatEnd,
@@ -471,18 +489,9 @@ struct TransactionView: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if isEditing && !usesVerticalBar {
-                    GlassIconButton(
-                        systemName: "trash.fill",
-                        accessibilityLabel: "delete transaction",
-                        foreground: Color.AlertRed,
-                        tint: Color.AlertRed.opacity(0.2),
-                        fallback: Color.AlertRed.opacity(0.23)
-                    ) {
-                        toDelete = toEdit
-                        deleteMode = true
-                    }
-                    .offset(y: 44 + 10)
+                if isEditing && !usesVerticalBar && !KeyboardHeightCache.sheetsFloat {
+                    deleteButton
+                        .offset(y: 44 + 10)
                 }
             }
         } display: {
@@ -2239,14 +2248,13 @@ struct CustomRecurringView: View {
                     increment: { holdingType += 1 }
                 ) {
                     Group {
-                        // The catalog entry is the unit word ("day" / "days"). The count is shown beside it,
-                        // as in the repeat menu. A stringsdict match would otherwise replace this whole label.
+                        // The catalog entry is the unit word ("day" / "days"): the stepper beside it has the count.
                         if holdingType == 1 {
-                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) days"))
+                            Text(verbatim: String(localized: "\(holdingCoefficient) days"))
                         } else if holdingType == 2 {
-                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) weeks"))
+                            Text(verbatim: String(localized: "\(holdingCoefficient) weeks"))
                         } else if holdingType == 3 {
-                            Text("\(holdingCoefficient) " + String(localized: "\(holdingCoefficient) months"))
+                            Text(verbatim: String(localized: "\(holdingCoefficient) months"))
                         }
                     }
                     .font(.app(.title3, weight: .semibold))
