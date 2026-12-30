@@ -255,7 +255,7 @@ enum EditorWalk {
         let receipt = drawn(["CORNER CAFE", "Flat white  4.50", "Croissant  8.00", "TOTAL  12.50"])
         // What Vision makes of it by itself, to tell its failures from Dime's.
         _ = receipt?.loadDataRepresentation(for: .image) { data, error in
-            guard let data, let photo = ReceiptPhoto(data: data), let image = photo.cgImage else {
+            guard let data, let photo = ReceiptPicture(data: data), let image = photo.cgImage else {
                 return print("TOUR: receipt picture didn't load, \(String(describing: error))")
             }
             Task {
