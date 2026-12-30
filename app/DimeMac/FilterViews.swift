@@ -381,7 +381,8 @@ extension MacModel {
 
     /// The filters that are on, in the order the row shows them.
     func summaries(of filters: Filters) -> [FilterSummary] {
-        Filters.Kind.allCases.filter { filters.isSet($0) }.map { kind in
+        let currency = mainCurrency
+        return Filters.Kind.allCases.filter { filters.isSet($0) }.map { kind in
             switch kind {
             case .accounts:
                 let picked = everydayChoices.filter { filters.accounts.contains($0.key) }
@@ -395,7 +396,7 @@ extension MacModel {
                                      symbol: picked.count == 1 ? picked[0].symbol : nil, emojis: Array(picked.compactMap(\.emoji).prefix(3)))
             case .amount:
                 func money(_ amount: Double) -> String {
-                    MoneyText.string(amount, currencyCode: mainCurrency, showCents: amount != amount.rounded())
+                    MoneyText.string(amount, currencyCode: currency, showCents: amount != amount.rounded())
                 }
                 let text: String
                 switch filters.amounts {
