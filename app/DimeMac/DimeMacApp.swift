@@ -117,6 +117,9 @@ struct DimeMacApp: App {
                 TransactionMenu(transactions: onboarding.isActive || appLock.isLocked ? [] : model.selectedTransactions, inMenuBar: true)
                     .environmentObject(model)
             }
+            CommandGroup(replacing: .help) {
+                HelpCommands()
+            }
             CommandGroup(after: .sidebar) {
                 ViewCommands()
                     .environmentObject(model)
