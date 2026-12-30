@@ -237,6 +237,8 @@ struct SavingsSheet: View {
             MacCurrency.stamp(account, with: model.mainCurrency)
             data.save()
             setReminder(for: account)
+            // As a new account does.
+            if model.page == .accounts { model.selectedAccountKey = account.key }
         }
         dismiss()
     }
@@ -284,11 +286,12 @@ enum SavingsAction: String, Identifiable {
 struct SavingsMoneySheet: View {
     @ObservedObject var account: Account
     let action: SavingsAction
+    /// The main window's, so it can be undone there once the sheet is gone.
+    let undoManager: UndoManager?
 
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.undoManager) private var undoManager
 
     @State private var amountText = ""
     @State private var otherKey = AccountChoice.main.key

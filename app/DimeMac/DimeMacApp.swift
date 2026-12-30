@@ -114,7 +114,7 @@ struct DimeMacApp: App {
                     .environmentObject(model)
             }
             CommandMenu("Transaction") {
-                TransactionMenu(transactions: onboarding.isActive || appLock.isLocked ? [] : model.selectedTransactions, inMenuBar: true)
+                TransactionCommands(isEnabled: !onboarding.isActive && !appLock.isLocked)
                     .environmentObject(model)
             }
             CommandGroup(replacing: .help) {
@@ -186,7 +186,9 @@ private struct NewItemCommands: View {
 
     private func open(_ request: EditorRequest) {
         guard model.openMainWindows == 0 else {
-            model.editor = request
+            // It opens in the main window, which may be behind Settings or in the Dock.
+            model.mainWindow?.makeKeyAndOrderFront(nil)
+            model.startNew(request)
             return
         }
         openWindow(id: "main")
@@ -195,14 +197,30 @@ private struct NewItemCommands: View {
     }
 }
 
+/// The Transaction menu. It watches the selection itself: worked out in the scene's body instead, the menu kept what
+/// was selected when it was first built, which was nothing, and every item stayed dimmed.
+private struct TransactionCommands: View {
+    let isEnabled: Bool
+    @EnvironmentObject private var model: MacModel
+
+    var body: some View {
+        TransactionMenu(transactions: isEnabled ? model.menuTransactions : [], inMenuBar: true)
+    }
+}
+
 /// The View menu: the four pages, the sidebar, and the period, so every one has a shortcut that works
 /// with the sidebar hidden too.
 private struct ViewCommands: View {
     @EnvironmentObject private var model: MacModel
 
+    /// A sheet belongs to the page under it: changing the page would close it and lose what's typed.
+    private func change(_ change: () -> Void) {
+        if model.isShowingSheet { NSSound.beep() } else { change() }
+    }
+
     var body: some View {
         ForEach(MacPage.allCases) { page in
-            Button(page.title) { model.page = page }.keyboardShortcut(page.shortcut, modifiers: .command)
+            Button(page.title) { change { model.page = page } }.keyboardShortcut(page.shortcut, modifiers: .command)
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
@@ -210,22 +228,22 @@ private struct ViewCommands: View {
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
         Divider()
-        Button("Back") { model.goBack() }
+        Button("Back") { change { model.goBack() } }
             .keyboardShortcut("[", modifiers: .command)
             .disabled(!model.canGoBack)
-        Button("Forward") { model.goForward() }
+        Button("Forward") { change { model.goForward() } }
             .keyboardShortcut("]", modifiers: .command)
             .disabled(!model.canGoForward)
         Divider()
         // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
         let hasPeriod = model.page == .log || model.page == .insights
-        Button("Previous Period") { model.offset -= 1 }
+        Button("Previous Period") { change { model.offset -= 1 } }
             .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .disabled(!hasPeriod)
-        Button("Next Period") { model.offset += 1 }
+        Button("Next Period") { change { model.offset += 1 } }
             .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
             .disabled(!hasPeriod || model.offset >= 0)
-        Button("Current Period") { model.offset = 0 }
+        Button("Current Period") { change { model.offset = 0 } }
             .keyboardShortcut("0", modifiers: .command)
             .disabled(!hasPeriod || model.offset == 0)
     }
