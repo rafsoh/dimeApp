@@ -175,10 +175,9 @@ struct PeriodChart: View {
         let zero = y(0, scale)
         return ZStack(alignment: .top) {
             shape.fill(item.isFuture ? DM.trackFuture : DM.track)
-            if item.value != 0 {
-                bar(item.value, zero: zero, scale: scale,
-                    colour: item.highlight != nil || !item.stack.isEmpty ? DM.tertiary.opacity(0.45) : (isHovered || (item.isCurrent && !isDimmed) ? colour : pastColour))
-            }
+            // There even at nothing, so it grows and shrinks with the scale instead of fading in and out.
+            bar(item.value, zero: zero, scale: scale,
+                colour: item.highlight != nil || !item.stack.isEmpty ? DM.tertiary.opacity(0.45) : (isHovered || (item.isCurrent && !isDimmed) ? colour : pastColour))
             if let highlight = item.highlight, highlight > 0 {
                 bar(highlight, zero: zero, scale: scale, colour: highlightColour.opacity(isDimmed ? 0.6 : 1))
             }
@@ -194,7 +193,7 @@ struct PeriodChart: View {
 
     private func bar(_ value: Double, zero: CGFloat, scale: (top: Double, bottom: Double, ticks: [Double]), colour: Color) -> some View {
         // Never so short that the corners swallow it.
-        let length = max(abs(y(value, scale) - zero), min(DM.barRadius * 2, height))
+        let length = value == 0 ? 0 : max(abs(y(value, scale) - zero), min(DM.barRadius * 2, height))
         return RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous)
             .fill(colour)
             .frame(height: length)
@@ -278,17 +277,25 @@ struct PeriodChart: View {
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let point):
-                    let x = direction == .rightToLeft ? width - point.x : point.x
-                    let pitch = (width - bar) / CGFloat(max(items.count - 1, 1))
-                    let index = Int(((x - bar / 2) / max(pitch, 1)).rounded())
-                    let next = !isEmpty && items.indices.contains(index) && !items[index].isFuture ? index : nil
+                    let next = index(at: point, width: width, bar: bar)
                     if next != hovered { hovered = next }
                 case .ended:
                     hovered = nil
                 }
             }
-            .onTapGesture { if let hovered { onSelect(hovered) } }
+            // From where the click is: the pointer may not have moved since the chart appeared under it.
+            .onTapGesture { point in
+                if let index = index(at: point, width: width, bar: bar) { onSelect(index) }
+            }
             .accessibilityHidden(true)
+    }
+
+    /// The column at a point, if it can be picked.
+    private func index(at point: CGPoint, width: CGFloat, bar: CGFloat) -> Int? {
+        let x = direction == .rightToLeft ? width - point.x : point.x
+        let pitch = (width - bar) / CGFloat(max(items.count - 1, 1))
+        let index = Int(((x - bar / 2) / max(pitch, 1)).rounded())
+        return !isEmpty && items.indices.contains(index) && !items[index].isFuture ? index : nil
     }
 
     @ViewBuilder private func tooltip(width: CGFloat, bar: CGFloat) -> some View {

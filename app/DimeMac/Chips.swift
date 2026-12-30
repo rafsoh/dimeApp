@@ -12,12 +12,17 @@ import SwiftUI
 /// How every chip looks: an icon or emoji in a fixed slot, then its text, on a fill. A property that isn't set is a
 /// quiet label with no fill until the pointer is over it.
 struct ChipFace<Icon: View>: View {
+    /// From its edge to its contents.
+    static var inset: CGFloat { 10 }
+
     let title: String
     var isSet = true
     /// Keeps its fill while not set: for the first chip in a row, which would look indented without one.
     var keepsFill = false
     var isActive = false
     var maxWidth: CGFloat = 220
+    /// Red for one that deletes.
+    var colour = DM.ink
     @ViewBuilder let icon: Icon
     @State private var isHovered = false
     @Environment(\.dmOnCard) private var onCard
@@ -28,8 +33,8 @@ struct ChipFace<Icon: View>: View {
             icon
             Text(verbatim: title).dmText(.body, .medium).lineLimit(1).truncationMode(.tail)
         }
-        .foregroundStyle(isSet || isHovered || isActive ? DM.ink : DM.secondary)
-        .padding(.horizontal, 10)
+        .foregroundStyle(isSet || isHovered || isActive ? colour : DM.secondary)
+        .padding(.horizontal, Self.inset)
         .frame(height: height)
         .frame(maxWidth: maxWidth, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
@@ -42,6 +47,23 @@ struct ChipFace<Icon: View>: View {
     private var fill: Color {
         if isHovered || isActive { return onCard ? DM.fillHoverOnCard : DM.fillHover }
         return isSet || keepsFill ? (onCard ? DM.fillOnCard : DM.fill) : .clear
+    }
+}
+
+/// A chip that does something at once, beside ones that open a menu.
+struct ActionChip: View {
+    let title: String
+    let symbol: String
+    var isActive = false
+    var colour = DM.ink
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ChipFace(title: title, isActive: isActive, colour: colour) { DimeIcon(symbol, size: 16) }
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
     }
 }
 
