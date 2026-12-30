@@ -26,6 +26,14 @@ app=$!
 for _ in $(seq 240); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
 kill "$app" 2> /dev/null
 grep -E "PROBE|DEAD|MISSING|CLIPPED|FRAMES" "$OUT/probe.txt"
+# Settings > Agents in languages with long words, and one that reads right to left.
+for language in de ru ar; do
+  "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macSettings YES -macSettingsTab 5 -AppleLanguages "($language)" > /dev/null 2>&1 &
+  app=$!
+  sleep 12
+  screencapture -x "$OUT/agents-$language.png"
+  kill "$app" 2> /dev/null
+done
 ls -lR "$OUT"
 
 work=$(mktemp -d)

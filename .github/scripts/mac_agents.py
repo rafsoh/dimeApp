@@ -143,7 +143,8 @@ def demo():
           and all(abs(b["amount"] - b["spent"] - b["left"]) < 0.02 for b in budgets["budgets"]), budgets)
     goals = agent.tool("get_goals_and_debts")
     print(json.dumps(goals, indent=1, ensure_ascii=False))
-    check("goals and debts", len(goals["goals"]) == 2 and {d["name"]: d["owed"] for d in goals["debts"]} == {"Car loan": 12400, "Study loan": 5800}, goals)
+    # The car loan's payment logged a month's interest as well: 20,000 at 3.2% a year.
+    check("goals and debts", len(goals["goals"]) == 2 and {d["name"]: d["owed"] for d in goals["debts"]} == {"Car loan": 12453.33, "Study loan": 5800}, goals)
     check("recurring", "recurring" in agent.tool("get_recurring"))
 
     for name, arguments, words in [("search_transactions", {"categories": ["Nope"]}, "no category"), ("search_transactions", {"accounts": ["Nope"]}, "no account"),
@@ -190,7 +191,9 @@ def real_store():
         check("says to open Dime first", "open Dime once" in str(agent.tool("get_overview")))
         agent.stop()
 
-    dime = subprocess.Popen([BINARY], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Asking for the iCloud account without the iCloud entitlement stops the app, so this one doesn't sync.
+    log = tempfile.TemporaryFile()
+    dime = subprocess.Popen([BINARY, "-iCloudSyncEnabled", "NO"], stdout=log, stderr=log)
     try:
         for _ in range(90):
             if os.path.exists(STORE):
@@ -198,6 +201,8 @@ def real_store():
             time.sleep(1)
         time.sleep(8)
         if not check("Dime made its store", os.path.exists(STORE) and dime.poll() is None, dime.poll()):
+            log.seek(0)
+            print(log.read().decode(errors="replace")[-4000:], flush=True)
             return
         agent = Agent(key=key)
         agent.start()
@@ -227,7 +232,16 @@ def clients():
     server = [BINARY, "--mcp", *DEMO]
     if shutil.which("claude"):
         subprocess.run(["claude", "mcp", "add", "--env", "DIME_KEY=demo", "--scope", "user", "dime", "--", *server], check=False)
-        listed = subprocess.run(["claude", "mcp", "list"], capture_output=True, text=True, timeout=120)
+        # Claude Code only starts connectors from a folder the person has trusted.
+        folder = os.path.realpath(tempfile.mkdtemp())
+        settings = os.path.join(HOME, ".claude.json")
+        if "GITHUB_ACTIONS" in os.environ:
+            with open(settings) as file:
+                saved = json.load(file)
+            saved.setdefault("projects", {})[folder] = {"hasTrustDialogAccepted": True}
+            with open(settings, "w") as file:
+                json.dump(saved, file)
+        listed = subprocess.run(["claude", "mcp", "list"], capture_output=True, text=True, timeout=120, cwd=folder)
         check("Claude Code connects", "Connected" in listed.stdout, listed.stdout + listed.stderr)
     if shutil.which("codex"):
         added = subprocess.run(["codex", "mcp", "add", "dime", "--env", "DIME_KEY=demo", "--", *server], capture_output=True, text=True)
