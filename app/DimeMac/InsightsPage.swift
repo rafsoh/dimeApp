@@ -56,31 +56,14 @@ struct InsightsPage: View {
                     NewTransactionButton(title: String(localized: "New Transaction"))
                 }
             } else {
-                GeometryReader { proxy in
-                    let margin = DM.pageMargin
-                    ScrollViewReader { scroller in
-                        ScrollView(.vertical, showsIndicators: false) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                totals(content)
-                                chart(content).padding(.top, 16)
-                                VStack(alignment: .leading, spacing: 0) { table(content, width: proxy.size.width - margin * 2, scroller) }
-                                    .padding(.top, 20)
-                                lists(content, columns: InsightsColumns(width: proxy.size.width - margin * 2), scroller)
-                            }
-                            .padding(.top, 4)
-                            .padding(.horizontal, margin)
-                            .padding(.bottom, 32)
-                            // Empty space closes an open transaction, as in the Log.
-                            .background(Color.clear.contentShape(Rectangle()).onTapGesture { lines.close(undoManager) })
-                        }
-                    }
-                }
+                GeometryReader { page(content, width: $0.size.width - DM.pageMargin * 2) }
             }
         }
         .environmentObject(lines)
         .onChange(of: model.span) { opened = nil }
         .onChange(of: goesByAccount) {
             opened = nil
+            model.insights.ticked = []
             cursor = nil
         }
         // What an open transaction is in goes with these. Its changes are kept, as when clicking away from it.
@@ -89,6 +72,74 @@ struct InsightsPage: View {
         .onChange(of: side) { lines.close(undoManager) }
         .onDisappear { lines.close(undoManager) }
         .onAppear { DispatchQueue.main.async { tableFocused = true } }
+    }
+
+    private func page(_ content: InsightsContent, width whole: CGFloat) -> some View {
+        // Beside the table once both have room. A year's months need the whole width.
+        let hasPanels = content.figures.spent > 0
+        let isBeside = hasPanels && content.span != .year && whole >= 580 + InsightsPanels.gap + InsightsPanels.width
+        let width = isBeside ? whole - InsightsPanels.gap - InsightsPanels.width : whole
+        return ScrollViewReader { scroller in
+            ScrollView(.vertical, showsIndicators: false) {
+                HStack(alignment: .top, spacing: InsightsPanels.gap) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        totals(content)
+                        chart(content).padding(.top, 16)
+                        if content.span == .year, hasPanels { YearHeatMap(patterns: content.patterns).padding(.top, 24) }
+                        VStack(alignment: .leading, spacing: 0) { table(content, width: width, scroller) }
+                            .padding(.top, 20)
+                        lists(content, columns: InsightsColumns(width: width), scroller)
+                        if hasPanels, !isBeside { InsightsPanels(content: content, isColumn: false).padding(.top, 32) }
+                    }
+                    .frame(width: width)
+                    if isBeside {
+                        // Its first heading is level with the totals' names.
+                        InsightsPanels(content: content, isColumn: true).frame(width: InsightsPanels.width).padding(.top, DM.rowInset)
+                    }
+                }
+                .padding(.top, 4)
+                .padding(.horizontal, DM.pageMargin)
+                .padding(.bottom, ticked(content).isEmpty ? 32 : 76)
+                // Empty space closes an open transaction, as in the Log.
+                .background(Color.clear.contentShape(Rectangle()).onTapGesture { lines.close(undoManager) })
+            }
+        }
+        .overlay(alignment: .bottom) { tickBar(content) }
+        .animation(DMMotion.popover, value: ticked(content).isEmpty)
+    }
+
+    // MARK: Several categories
+
+    /// The ticked categories that have a row here, largest first.
+    private func ticked(_ content: InsightsContent) -> [InsightsFigures.CategoryRow] {
+        guard !model.insights.ticked.isEmpty, !isByAccount(content) else { return [] }
+        return rows(content).filter { model.insights.ticked.contains($0.id) }
+    }
+
+    @ViewBuilder private func tickBar(_ content: InsightsContent) -> some View {
+        let ticked = self.ticked(content)
+        if !ticked.isEmpty {
+            let total = ticked.reduce(0) { $0 + $1.total }
+            let whole = side == .income ? content.figures.income : content.figures.spent
+            let share = (whole > 0 ? total / whole : 0).formatted(Self.percent)
+            let daily = MoneyText.string(total / Double(content.figures.elapsedColumns), currencyCode: model.mainCurrency)
+            let notes = [side == .income ? String(localized: "\(share) of income") : String(localized: "\(share) of spending"),
+                         content.unit == .day ? String(localized: "\(daily) a day") : nil].compactMap { $0 }
+            InsightsTickBar(count: ticked.count, total: total, note: notes.joined(separator: " · ")) {
+                model.showInLog(categories: Set(ticked.map { row in
+                    let filter = content.look(row.id).filter
+                    return filter == .uncategorised ? .uncategorisedOnly(income: row.isIncome) : filter
+                }))
+            } onClear: {
+                model.insights.ticked = []
+            }
+            .padding(.bottom, 16)
+            .transition(.opacity.combined(with: .offset(y: 8)))
+        }
+    }
+
+    private func tick(_ id: String) {
+        if model.insights.ticked.remove(id) == nil { model.insights.ticked.insert(id) }
     }
 
     // MARK: Totals
@@ -113,6 +164,7 @@ struct InsightsPage: View {
                       sign: value == .net ? .signed : .none, note: note, shortNote: shortNote, forecast: forecast, isOn: side == value) {
             withAnimation(DMMotion.chart) {
                 model.insights.side = value
+                model.insights.ticked = []
                 opened = nil
             }
         }
@@ -153,21 +205,26 @@ struct InsightsPage: View {
 
     private func chart(_ content: InsightsContent) -> some View {
         let figures = isByAccount(content) ? content.byAccount ?? content.figures : content.figures
-        let row = rows(content).first { $0.id == opened }
-        let average: Double? = row.map { $0.total / Double(figures.elapsedColumns) }
+        // The largest at the bottom of each column.
+        let ticked = self.ticked(content)
+        let row = ticked.isEmpty ? rows(content).first { $0.id == opened } : nil
+        let average: Double? = ticked.isEmpty ? nil : ticked.reduce(0) { $0 + $1.total } / Double(figures.elapsedColumns)
+        let usual: Double? = average ?? row.map { $0.total / Double(figures.elapsedColumns) }
             ?? (side == .spent || content.unit == .month ? figures.average(side) : nil)
         let items = figures.columns.map { column in
             PeriodChart.Item(value: column.value(side), highlight: row.map { $0.columns[column.id] },
+                             stack: ticked.map { $0.columns[column.id] },
                              isFuture: column.isFuture, isCurrent: column.isCurrent,
                              label: content.axisLabel(column), spokenLabel: content.columnName(column))
         }
-        return PeriodChart(items: items, average: average,
+        return PeriodChart(items: items, average: usual,
                            colour: side == .income ? DM.income : DM.ink, pastColour: side == .income ? DM.incomePast : DM.barPast,
                            highlightColour: row.map { content.look($0.id).colour } ?? DM.ink,
+                           stackColours: ticked.map { content.look($0.id).colour },
                            currencyCode: model.mainCurrency, emptyText: emptyText) { index in
             select(figures.columns[index], content)
         } detail: { index in
-            detail(figures.columns[index], row: row, content)
+            detail(figures.columns[index], row: row, ticked: ticked, content)
         }
         .animation(DMMotion.chart, value: opened)
     }
@@ -181,12 +238,17 @@ struct InsightsPage: View {
         }
     }
 
-    private func detail(_ column: InsightsFigures.Column, row: InsightsFigures.CategoryRow?, _ content: InsightsContent) -> ChartDetail {
+    private func detail(_ column: InsightsFigures.Column, row: InsightsFigures.CategoryRow?, ticked: [InsightsFigures.CategoryRow], _ content: InsightsContent) -> ChartDetail {
         let title = content.columnName(column)
         func money(_ amount: Double, _ sign: MoneySign = .none) -> String { MoneyText.string(amount, currencyCode: model.mainCurrency, sign: sign) }
         guard side != .net else {
             return ChartDetail(title: title, value: money(column.value(.net), .signed),
                                lines: [(String(localized: "Income"), money(column.income)), (String(localized: "Spent"), money(column.spent))])
+        }
+        if !ticked.isEmpty {
+            let parts = ticked.filter { $0.columns[column.id] > 0 }
+            return ChartDetail(title: title, value: money(parts.reduce(0) { $0 + $1.columns[column.id] }),
+                               lines: parts.map { (name: content.look($0.id).name, value: money($0.columns[column.id])) })
         }
         let entries = column.entries.filter { $0.isIncome == (side == .income) && (row?.includes($0.category) ?? true) }
         let sum = entries.reduce(0) { $0 + $1.amount }
@@ -236,7 +298,7 @@ struct InsightsPage: View {
         } else {
             let rows = sort.apply(to: self.rows(content), name: { content.look($0).name })
             let largest = rows.map(\.total).max() ?? 0
-            let columns = InsightsColumns(width: width)
+            let columns = InsightsColumns(width: width, months: content.span == .year)
             if content.byAccount != nil, !rows.isEmpty {
                 Segmented(options: [(false, "Categories"), (true, "Accounts")], selection: $model.insights.goesByAccount)
                     .fixedSize()
@@ -255,14 +317,17 @@ struct InsightsPage: View {
                     header(columns, content)
                     ForEach(rows) { row in
                         CategoryTableRow(row: row, content: content, columns: columns, largest: largest, sort: sort,
+                                         isTicked: !isByAccount(content) && model.insights.ticked.contains(row.id), canTick: !isByAccount(content),
                                          isOpen: opened == row.id, isCurrent: tableFocused && cursor == row.id && opened != row.id,
-                                         scroll: { scroller.scrollTo(row.id, anchor: $0) }) {
+                                         scroll: { scroller.scrollTo(row.id, anchor: $0) }, onTick: { tick(row.id) }) {
                             tableFocused = true
                             cursor = row.id
-                            toggle(row.id)
+                            // ⌘-click adds to what's ticked, as in the Log.
+                            if NSEvent.modifierFlags.contains(.command), !isByAccount(content) { tick(row.id) } else { toggle(row.id) }
                         }
                         .id(row.id)
                     }
+                    if columns.showsMonths { everything(columns, rows) }
                 }
                 .padding(.horizontal, -DM.rowInset)
                 .focusable()
@@ -276,12 +341,32 @@ struct InsightsPage: View {
                     return .handled
                 }
                 .onKeyPress(.escape) {
-                    guard opened != nil, lines.open == nil else { return .ignored }
+                    guard lines.open == nil else { return .ignored }
+                    if !model.insights.ticked.isEmpty {
+                        model.insights.ticked = []
+                        return .handled
+                    }
+                    guard opened != nil else { return .ignored }
                     opened = nil
                     return .handled
                 }
             }
         }
+    }
+
+    /// The months' totals, under a year's table.
+    private func everything(_ columns: InsightsColumns, _ rows: [InsightsFigures.CategoryRow]) -> some View {
+        let months = (rows.first?.columns.indices ?? 0 ..< 0).map { month in rows.reduce(0) { $0 + $1.columns[month] } }
+        return columns.row {
+            Text("Total").dmText(.body, .medium).foregroundStyle(DM.ink)
+        } meter: {
+            MonthCells(values: months, colour: .clear, currencyCode: model.mainCurrency)
+        } amount: {
+            MoneyText(amount: rows.reduce(0) { $0 + $1.total }, currencyCode: model.mainCurrency, weight: .medium, style: .body).minimumScaleFactor(0.6)
+        } share: { EmptyCell() } change: { EmptyCell() } average: { EmptyCell() } count: { EmptyCell() }
+        .padding(.horizontal, DM.rowInset)
+        .frame(height: DM.row)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Lists
@@ -346,7 +431,16 @@ struct InsightsPage: View {
         columns.row {
             SortHeader(isByAccount(content) ? "Account" : "Category", key: .name, sort: $sort, alignment: .leading)
         } meter: {
-            Color.clear.frame(height: 1)
+            if columns.showsMonths {
+                HStack(spacing: 4) {
+                    ForEach(content.figures.columns) { column in
+                        Text(verbatim: content.axisLabel(column) ?? "").dmText(.detail, .medium).foregroundStyle(column.isCurrent ? DM.ink : DM.secondary)
+                            .lineLimit(1).padding(.horizontal, 6).frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+            } else {
+                Color.clear.frame(height: 1)
+            }
         } amount: {
             SortHeader(side == .income ? "Income" : "Spent", key: .total, sort: $sort)
         } share: {
@@ -354,7 +448,7 @@ struct InsightsPage: View {
         } change: {
             SortHeader(verbatim: content.changeTitle, key: .change, sort: $sort)
         } average: {
-            SortHeader(verbatim: content.averageTitle, key: .average, sort: $sort)
+            SortHeader("Trend", key: .average, sort: $sort).help(content.averageTitle)
         } count: {
             SortHeader("Count", key: .count, sort: $sort)
         }
@@ -405,6 +499,14 @@ struct InsightsContent {
     let unit: ColumnUnit
     /// Nothing has ever been logged.
     let isFirstRun: Bool
+    let patterns: InsightsPatterns
+    /// What was spent on things that repeat.
+    let repeating: Double
+    /// "December 2026", and the same for the period before.
+    let periodName: String
+    let previousPeriodName: String
+    private let trends: [String: [Double]]
+    private let earningTrends: [String: [Double]]
     private let looks: [String: Look]
     private let titles: (Transaction) -> String
 
@@ -497,6 +599,19 @@ struct InsightsContent {
 
         self.looks = looks
         titles = { model.title($0) }
+        patterns = InsightsPatterns(entries: entries, period: periods[6], previous: periods[5], firstEntry: first, now: now, calendar: model.calendar) {
+            model.title(transactions[$0.index])
+        }
+        repeating = figures.columns.flatMap(\.entries).filter { !$0.isIncome && transactions[$0.index].onceRecurring }.reduce(0) { $0 + $1.amount }
+        periodName = model.periodLabel(periods[6])
+        previousPeriodName = model.periodLabel(periods[5])
+        // An account's key is never a category's id, so both go in one table.
+        let recent = Array(periods.suffix(6))
+        let byKey = byAccount == nil ? [] : entries.map { entry in
+            InsightsEntry(date: entry.date, amount: entry.amount, isIncome: entry.isIncome, category: transactions[entry.index].accountChoice.key, index: entry.index)
+        }
+        trends = InsightsPatterns.trends(entries + byKey, income: false, periods: recent)
+        earningTrends = InsightsPatterns.trends(entries + byKey, income: true, periods: recent)
         isFirstRun = first == nil
         spending = InsightsFigures.grouped(figures.spending, by: groups, averages: figures.spendingAverages)
         earning = InsightsFigures.grouped(figures.earning, by: groups, averages: figures.earningAverages)
@@ -504,6 +619,15 @@ struct InsightsContent {
 
     func look(_ id: String) -> Look {
         looks[id] ?? Look(name: Uncategorised.name, emoji: nil, hex: Uncategorised.colour, isIncome: false)
+    }
+
+    /// The last six periods' totals for a row, oldest first. Empty without an earlier one to show.
+    func trend(_ row: InsightsFigures.CategoryRow) -> [Double] {
+        guard figures.history.count > 1 else { return [] }
+        let known = row.isIncome ? earningTrends : trends
+        let parts = (row.members.isEmpty ? [row.id] : row.members.map(\.id)).compactMap { known[$0] }
+        guard let first = parts.first else { return [] }
+        return first.indices.map { index in parts.reduce(0) { $0 + $1[index] } }
     }
 
     /// The period's five largest, for one side.
@@ -719,15 +843,18 @@ private struct InsightsTotal: View {
 /// The table's columns. As the page narrows the least important go first, never squeezing names or amounts.
 struct InsightsColumns {
     let showsMeter: Bool
+    /// A year's months in place of the bar and everything after the amount.
+    let showsMonths: Bool
     let showsChange: Bool
     let showsAverage: Bool
     let showsCount: Bool
 
-    init(width: CGFloat) {
-        showsCount = width >= 780
-        showsAverage = width >= 710
+    init(width: CGFloat, months: Bool = false) {
+        showsMonths = months && width >= 900
+        showsCount = width >= 780 && !showsMonths
+        showsAverage = width >= 710 && !showsMonths
         showsMeter = width >= 580
-        showsChange = width >= 440
+        showsChange = width >= 440 && !showsMonths
     }
 
     static let gap: CGFloat = 16
@@ -744,7 +871,7 @@ struct InsightsColumns {
                 name().frame(maxWidth: .infinity, alignment: .leading)
             }
             amount().frame(width: 112, alignment: .trailing)
-            share().frame(width: 48, alignment: .trailing)
+            if !showsMonths { share().frame(width: 48, alignment: .trailing) }
             if showsChange { change().frame(width: 96, alignment: .trailing) }
             if showsAverage { average().frame(width: 88, alignment: .trailing) }
             if showsCount { count().frame(width: 52, alignment: .trailing) }
@@ -830,14 +957,18 @@ private struct CategoryTableRow: View {
     let largest: Double
     /// The table's, for a group's categories too.
     let sort: CategorySort
+    let isTicked: Bool
+    let canTick: Bool
     let isOpen: Bool
     /// Where the keyboard is.
     let isCurrent: Bool
     let scroll: (UnitPoint?) -> Void
+    let onTick: () -> Void
     let onToggle: () -> Void
 
     @EnvironmentObject private var model: MacModel
     @State private var isHovered = false
+    @State private var isTileHovered = false
     @DMMetric private var height = DM.row
 
     var body: some View {
@@ -859,7 +990,11 @@ private struct CategoryTableRow: View {
                             .accessibilityLabel(look.isGroup ? Text("\(look.name), group") : Text(verbatim: look.name))
                     }
                 } meter: {
-                    Meter(share: largest > 0 ? row.total / largest : 0, colour: look.colour)
+                    if columns.showsMonths {
+                        MonthCells(values: row.columns, colour: look.colour, currencyCode: model.mainCurrency)
+                    } else {
+                        Meter(share: largest > 0 ? row.total / largest : 0, colour: look.colour)
+                    }
                 } amount: {
                     MoneyText(amount: row.total, currencyCode: model.mainCurrency, weight: .medium, style: .body).minimumScaleFactor(0.6)
                 } share: {
@@ -867,18 +1002,42 @@ private struct CategoryTableRow: View {
                 } change: {
                     secondary(change)
                 } average: {
-                    secondary(row.average.map { MoneyText.string($0, currencyCode: model.mainCurrency, showCents: false) } ?? "—")
+                    let trend = content.trend(row)
+                    if trend.isEmpty {
+                        secondary("—")
+                    } else {
+                        TrendBars(values: trend, colour: look.colour)
+                            .help(content.averageTitle + ": " + MoneyText.string(row.average ?? 0, currencyCode: model.mainCurrency, showCents: false))
+                    }
                 } count: {
                     secondary(row.entries.count.formatted())
                 }
                 .padding(.horizontal, DM.rowInset)
                 .frame(height: height)
-                .background(isCurrent ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
+                .background(isCurrent || isTicked ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
                             in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .animation(DMMotion.hover, value: isCurrent)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // Over the picture, a tick to pick several with, as in the Log.
+            .overlay(alignment: .leading) {
+                if canTick, !isOpen {
+                    Button(action: onTick) {
+                        SelectionTick(isOn: isTicked).opacity(isTicked || isTileHovered ? 1 : 0)
+                            .padding(.horizontal, DM.rowInset)
+                            .frame(height: height)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+                    .onHover { isTileHovered = $0 }
+                    .animation(DMMotion.hover, value: isTileHovered)
+                    .accessibilityLabel("Select \(look.name)")
+                    .accessibilityAddTraits(isTicked ? .isSelected : [])
+                    .clickProbe("insightsTick")
+                }
+            }
             .clickProbe("insightsRow")
             .focusable(false)
             .onHover { isHovered = $0 }
@@ -956,7 +1115,11 @@ private struct MemberLine: View {
                 // Under the group's name.
                 .padding(.leading, DM.tile + 12)
             } meter: {
-                Meter(share: largest > 0 ? row.total / largest : 0, colour: look.colour)
+                if columns.showsMonths {
+                    MonthCells(values: row.columns, colour: look.colour, currencyCode: model.mainCurrency)
+                } else {
+                    Meter(share: largest > 0 ? row.total / largest : 0, colour: look.colour)
+                }
             } amount: {
                 MoneyText(amount: row.total, currencyCode: model.mainCurrency, style: .body).minimumScaleFactor(0.6)
             } share: {

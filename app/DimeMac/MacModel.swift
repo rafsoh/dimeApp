@@ -98,6 +98,8 @@ final class MacModel: ObservableObject {
         var goesByAccount = false
         /// The open category or account.
         var opened: String?
+        /// The categories picked to look at together.
+        var ticked: Set<String> = []
     }
     @Published var insights = InsightsView()
 

@@ -305,6 +305,22 @@ enum ClickProbe {
         FloatingPanel.closeCurrent()
         await wait(0.4)
 
+        // Looking at several categories together.
+        await reset(.insights)
+        tap("insightsTick", 0, window, at: 0.5)
+        await expect("Task, a category's picture ticks it") { model.insights.ticked.count == 1 && model.insights.opened == nil }
+        tap("insightsTick", 2, window, at: 0.5)
+        await expect("Task, a second one joins it") { model.insights.ticked.count == 2 }
+        await wait(0.4)
+        await click("insightsTickedLog", "Task, both show in the Log", window) { model.page == .log && model.logFilters.categories.count == 2 && !model.logOrder.isEmpty }
+        await reset(.insights)
+        model.insights.ticked = []
+        await wait(0.4)
+        if !shown("insightsPlace").isEmpty {
+            tap("insightsPlace", 0, window)
+            await expect("Task, a name finds its transactions") { model.page == .log && !model.search.isEmpty && !model.logOrder.isEmpty }
+        }
+
         // Going from one page to another.
         if let old = model.transactions(in: model.interval(.month, offset: -3)).first(where: { !$0.isTransfer }) {
             await reset(.insights)
@@ -477,6 +493,21 @@ enum ClickProbe {
             await shot("insights-stacked")
             model.logFilters = Filters()
             model.insightsFilters = Filters()
+            await wait(0.3)
+            for row in [0, 1, 3] { tap("insightsTick", row, window, at: 0.5) }
+            await shot("insights-several")
+            model.insights.ticked = []
+            let size = window.frame
+            window.setContentSize(NSSize(width: 1440, height: 1000))
+            await shot("insights-wide")
+            for row in [0, 1, 3] { tap("insightsTick", row, window, at: 0.5) }
+            await shot("insights-wide-several")
+            model.insights.ticked = []
+            model.span = .year
+            await wait(0.4)
+            await shot("insights-year")
+            model.span = .month
+            window.setFrame(size, display: true)
         }
 
         await go(to: .plan, model)
