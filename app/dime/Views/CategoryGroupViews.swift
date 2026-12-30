@@ -305,8 +305,10 @@ struct GroupEditorSheet: View {
     let categories: [Category]
     let income: Bool
     let bottomSpacers: Bool
-    /// Goes back to ticking categories, with what's been typed. The colour is nil until one is picked here.
+    /// Goes to ticking categories, with what's been typed. The colour is nil until one is picked here.
     let chooseCategories: (_ name: String, _ colour: String?) -> Void
+    /// Called however the sheet closes, so a new group's name isn't lost by swiping it away to change the ticks.
+    let keepDraft: (_ name: String, _ colour: String?) -> Void
     let save: (_ name: String, _ colour: String?) -> Void
     /// The close button: a new group is dropped, an existing one is left as it was.
     let close: () -> Void
@@ -319,12 +321,13 @@ struct GroupEditorSheet: View {
     @State private var focusedField = CategoryEditorField.name
 
     init(group: CategoryGroup?, categories: [Category], income: Bool, name: String, colour: String? = nil, bottomSpacers: Bool,
-         chooseCategories: @escaping (String, String?) -> Void, save: @escaping (String, String?) -> Void, close: @escaping () -> Void = {}) {
+         chooseCategories: @escaping (String, String?) -> Void = { _, _ in }, keepDraft: @escaping (String, String?) -> Void = { _, _ in }, save: @escaping (String, String?) -> Void, close: @escaping () -> Void = {}) {
         self.group = group
         self.categories = categories
         self.income = income
         self.bottomSpacers = bottomSpacers
         self.chooseCategories = chooseCategories
+        self.keepDraft = keepDraft
         self.save = save
         self.close = close
         _name = State(initialValue: name)
@@ -393,6 +396,7 @@ struct GroupEditorSheet: View {
         .frame(maxHeight: bottomSpacers ? 350 : .infinity, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .sheetBackground()
+        .onDisappear { keepDraft(name, pickedColour) }
         .sideBarSheet {
             SideBarCloseItem(action: closeSheet)
             ToolbarItem(placement: .topBarTrailing) {

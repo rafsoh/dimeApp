@@ -165,7 +165,7 @@ struct CategoryView: View {
     }
 
     private func newGroupSheet(_ naming: NamingGroup, bottomSpacers: Bool) -> some View {
-        GroupEditorSheet(group: nil, categories: naming.categories, income: income, name: draftName, colour: draftColour, bottomSpacers: bottomSpacers, chooseCategories: { name, colour in
+        GroupEditorSheet(group: nil, categories: naming.categories, income: income, name: draftName, colour: draftColour, bottomSpacers: bottomSpacers, keepDraft: { name, colour in
             draftName = name
             draftColour = colour
         }, save: makeGroup, close: endPicking)
@@ -506,7 +506,7 @@ struct CategoryListView: View {
             categoryLabel(category)
         }
         .onTapGesture {
-            toEdit = category
+            if !isEditing { toEdit = category }
         }
         .contextMenu { categoryMenu(category, in: group, resolved: resolved) }
         .swipeActions(edge: .trailing) {
@@ -536,7 +536,7 @@ struct CategoryListView: View {
             groupLabel(group, members: members, chevron: !isEditing)
         }
         .onTapGesture {
-            toEditGroup = group
+            if !isEditing { toEditGroup = group }
         }
         .contextMenu {
             Button {
@@ -734,6 +734,8 @@ struct CategoryListView: View {
     }
 
     private func applyMove(_ category: Category, to group: CategoryGroup, then: () -> Void) {
+        // Either can go on another device while the question is up.
+        guard !category.isGone, !group.isGone else { return }
         do {
             let outcome = try editor.move(category, to: group)
             then()
