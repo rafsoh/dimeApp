@@ -507,6 +507,7 @@ extension MacModel {
 
     private func openLog(_ filters: Filters) {
         search = ""
+        leaveViewForLog()
         logFilters = filters
         select(nil)
         page = .log

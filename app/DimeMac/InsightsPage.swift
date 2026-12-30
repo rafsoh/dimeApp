@@ -39,7 +39,7 @@ struct InsightsPage: View {
         }
         VStack(spacing: 0) {
             PageBar(endsInIcon: true) {
-                PageTitle(title: "Insights")
+                ViewTitle(page: .insights)
             } trailing: {
                 PeriodControls()
                 FilterMenu(filters: $model.insightsFilters)
@@ -50,7 +50,9 @@ struct InsightsPage: View {
 
             if !content.isFirstRun { FilterRow(filters: $model.insightsFilters) }
 
-            if content.isFirstRun {
+            if model.isOpenViewBroken {
+                BrokenViewState()
+            } else if content.isFirstRun {
                 EmptyState(symbol: "chart.bar.xaxis", title: String(localized: "Nothing to show yet"),
                            message: String(localized: "Log an expense and see where your money goes, day by day and category by category.")) {
                     NewTransactionButton(title: String(localized: "New Transaction"))
@@ -765,6 +767,8 @@ extension MacModel {
     /// Opens the Log on one category's or group's transactions in this period.
     func showInLog(_ filter: CategoryFilter) {
         search = ""
+        let insightsFilters = insightsFilters
+        leaveViewForLog()
         if page == .insights {
             var members: [NSManagedObjectID] = []
             if case let .group(id) = filter, let group = try? context.existingObject(with: id) as? CategoryGroup { members = group.members(in: context).map(\.objectID) }
@@ -779,6 +783,8 @@ extension MacModel {
     /// Opens the Log on one account's transactions in this period.
     func showInLog(accountInPeriod key: String) {
         search = ""
+        let insightsFilters = insightsFilters
+        leaveViewForLog()
         logFilters = insightsFilters
         logFilters.accounts = [key]
         select(nil)
@@ -799,6 +805,8 @@ extension MacModel {
     /// Opens the Log with this transaction selected, clearing filters that would hide it.
     func showInLog(_ transaction: Transaction) {
         search = ""
+        let insightsFilters = insightsFilters
+        leaveViewForLog()
         logFilters = Filters(accounts: insightsFilters.accounts)
         // What repeats is listed by its last time, which can be in an earlier period.
         reveal(transaction)
