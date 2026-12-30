@@ -564,8 +564,13 @@ private struct LogTable: View {
         .padding(.horizontal, DM.rowInset)
         .padding(.top, 20)
         .padding(.bottom, 4)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button { DayPicture.save(day, model: model) } label: { Label("Save as Photo", systemImage: "photo") }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityAction(named: "Save as Photo") { DayPicture.save(day, model: model) }
     }
 
     private func dayTitle(_ day: Date) -> String {
@@ -629,7 +634,7 @@ private struct UpcomingRow: View {
                 category: Text(verbatim: transaction.isTransfer ? String(localized: "Transfer") : transaction.wrappedCategoryName),
                 account: Text(verbatim: model.accountLabel(transaction)),
                 time: Text(verbatim: item.date.formatted(.dateTime.month(.abbreviated).day())),
-                amount: LogAmount(transaction: transaction))
+                amount: LogAmount(transaction: transaction, isUpcoming: true))
         }
         .dmText(.body)
         .lineLimit(1)
@@ -670,7 +675,7 @@ private struct LogName: View {
     }
 }
 
-private struct LogTile: View {
+struct LogTile: View {
     @ObservedObject var transaction: Transaction
 
     var body: some View {
@@ -683,15 +688,21 @@ private struct LogTile: View {
     }
 }
 
-private struct LogAmount: View {
+struct LogAmount: View {
     @ObservedObject var transaction: Transaction
     var weight: Font.Weight = .medium
+    /// Upcoming ones are grey, whichever way the money goes.
+    var isUpcoming = false
     @EnvironmentObject private var model: MacModel
+    @ShowsAmountSign private var showsSign
 
     var body: some View {
+        let isSpent = !transaction.income && !transaction.isTransfer
+        let isEarned = transaction.income && !transaction.isTransfer
         // An amount is never cut off: a long one shrinks a little instead.
         MoneyText(amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency,
-                  sign: transaction.income || transaction.isTransfer ? .none : .expense, weight: weight, style: .body)
+                  sign: isSpent && showsSign ? .expense : .none, weight: weight,
+                  colour: isEarned && !showsSign && !isUpcoming ? DM.incomeText : DM.ink, style: .body)
             .minimumScaleFactor(0.6)
     }
 }
@@ -809,6 +820,7 @@ private struct OpenTransactionRow: View {
 
     private enum Field { case name, amount }
     @FocusState private var focus: Field?
+    @ShowsAmountSign private var showsSign
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -896,7 +908,7 @@ private struct OpenTransactionRow: View {
     private var amount: some View {
         let leads = CurrencyLayout.of(form.currency).symbolLeads
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if form.draft.kind == .expense { Text(verbatim: "−").dmText(.body, weight) }
+            if form.draft.kind == .expense, showsSign { Text(verbatim: "−").dmText(.body, weight) }
             if leads { currency }
             // As wide as the text itself: a field sized to fit leaves a gap after the symbol.
             Text(verbatim: form.draft.amountText.isEmpty ? "0" : form.draft.amountText)
@@ -923,13 +935,16 @@ private struct OpenTransactionRow: View {
                 currency
             }
         }
-        .foregroundStyle(DM.ink)
+        .foregroundStyle(amountColour)
         .layoutPriority(1)
     }
 
+    /// The same as when it's closed.
+    private var amountColour: Color { form.draft.kind == .income && !showsSign ? DM.incomeText : DM.ink }
+
     private var currency: some View {
         CurrencySymbolButton(code: Binding(get: { form.currency }, set: { form.pickCurrency($0) }), suggested: form.suggestedCurrencies,
-                             size: DMText.body.size, weight: weight)
+                             size: DMText.body.size, weight: weight, colour: amountColour)
     }
 
     @ViewBuilder private var propertyChips: some View {
