@@ -200,7 +200,7 @@ enum ClickProbe {
         // The menu bar follows the selection a moment later.
         await wait(0.5)
         describeMenu("before delete", model, window)
-        command("\u{7f}", window, code: 51)
+        realCommand(51)
         await expect("Task, delete selects the next") { rows.count > 1 && model.logOrder == Array(rows.dropFirst()) && model.selectedID == rows[1] }
         if model.logOrder == rows {
             // Whether it's the shortcut or the item itself.
@@ -212,7 +212,7 @@ enum ClickProbe {
         say("TASKS: \(rows.count) rows, now \(model.logOrder.count), selected row \(model.selectedID.flatMap(model.logOrder.firstIndex(of:)).map(String.init) ?? "none")")
         await go(to: .accounts, model)
         let count = all().count
-        command("\u{7f}", window, code: 51)
+        realCommand(51)
         await wait(0.6)
         await expect("Task, delete on another page leaves the Log alone") { all().count == count }
         await go(to: .log, model)
@@ -339,6 +339,12 @@ enum ClickProbe {
         }
 
         // Going from one page to another.
+        await reset()
+        await go(to: .plan, model)
+        realCommand(33)
+        await expect("Task, ⌘[ goes back") { model.page == .log }
+        realCommand(30)
+        await expect("Task, ⌘] goes forward") { model.page == .plan }
         if let old = model.transactions(in: model.interval(.month, offset: -3)).first(where: { !$0.isTransfer }) {
             await reset(.insights)
             model.showInLog(old)
@@ -407,6 +413,18 @@ enum ClickProbe {
 
     private static func command(_ key: String, _ window: NSWindow, code: UInt16 = 0) {
         press(key, in: window, code: code, flags: .command)
+    }
+
+    /// ⌘ with a key by its place on the keyboard, made the way the keyboard does. A made-up ⌘⌫ carries the wrong
+    /// character for the menu to match, so it would look broken when a real one isn't.
+    private static func realCommand(_ code: CGKeyCode) {
+        for isDown in [true, false] {
+            guard let key = CGEvent(keyboardEventSource: CGEventSource(stateID: .hidSystemState), virtualKey: code, keyDown: isDown) else { continue }
+            key.flags = .maskCommand
+            guard let event = NSEvent(cgEvent: key) else { continue }
+            say("TASKS: real key \(code), characters \(event.charactersIgnoringModifiers?.unicodeScalars.map { String($0.value, radix: 16) } ?? [])")
+            NSApp.postEvent(event, atStart: false)
+        }
     }
 
     private static func enter(_ text: String, in window: NSWindow, code: UInt16 = 0) {
