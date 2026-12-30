@@ -82,6 +82,8 @@ struct PeriodChart: View {
         let value: Double
         /// The part of `value` in the category that's open below, drawn in its colour over the rest.
         var highlight: Double?
+        /// The parts of `value` in several picked categories, drawn on top of each other from the bottom.
+        var stack: [Double] = []
         var isFuture = false
         var isCurrent = false
         /// Under the column, when there's room for one there.
@@ -95,6 +97,7 @@ struct PeriodChart: View {
     var colour: Color = DM.ink
     var pastColour: Color = DM.barPast
     var highlightColour: Color = DM.ink
+    var stackColours: [Color] = []
     let currencyCode: String
     /// Said over the empty tracks when there's nothing in the whole period.
     var emptyText = ""
@@ -174,17 +177,18 @@ struct PeriodChart: View {
             shape.fill(item.isFuture ? DM.trackFuture : DM.track)
             if item.value != 0 {
                 bar(item.value, zero: zero, scale: scale,
-                    colour: item.highlight != nil ? DM.tertiary.opacity(0.45) : (isHovered || (item.isCurrent && !isDimmed) ? colour : pastColour))
+                    colour: item.highlight != nil || !item.stack.isEmpty ? DM.tertiary.opacity(0.45) : (isHovered || (item.isCurrent && !isDimmed) ? colour : pastColour))
             }
             if let highlight = item.highlight, highlight > 0 {
                 bar(highlight, zero: zero, scale: scale, colour: highlightColour.opacity(isDimmed ? 0.6 : 1))
             }
+            if item.stack.contains(where: { $0 > 0 }) { stack(item.stack, zero: zero, scale: scale).opacity(isDimmed ? 0.6 : 1) }
         }
         .frame(height: height, alignment: .top)
         .animation(DMMotion.hover, value: isHovered)
         .accessibilityElement()
         .accessibilityLabel(item.spokenLabel)
-        .accessibilityValue(MoneyText.string(item.highlight ?? item.value, currencyCode: currencyCode, sign: item.value < 0 ? .expense : .none))
+        .accessibilityValue(MoneyText.string(item.highlight ?? (item.stack.isEmpty ? item.value : item.stack.reduce(0, +)), currencyCode: currencyCode, sign: item.value < 0 ? .expense : .none))
         .accessibilityHidden(item.isFuture)
     }
 
@@ -195,6 +199,27 @@ struct PeriodChart: View {
             .fill(colour)
             .frame(height: length)
             .padding(.top, max(0, min(value > 0 ? zero - length : zero, height - length)))
+    }
+
+    /// The first part at the bottom, with a gap between parts.
+    private func stack(_ values: [Double], zero: CGFloat, scale: (top: Double, bottom: Double, ticks: [Double])) -> some View {
+        let sum = values.reduce(0, +)
+        let length = max(zero - y(sum, scale), min(DM.barRadius * 2, height))
+        let shown = values.indices.filter { values[$0] > 0 }
+        return VStack(spacing: 0) {
+            ForEach(shown.reversed(), id: \.self) { index in
+                let part = length * CGFloat(values[index] / sum)
+                let gap: CGFloat = index == shown.first ? 0 : min(2, part / 2)
+                Rectangle().fill(stackColours.indices.contains(index) ? stackColours[index] : DM.ink)
+                    .frame(height: max(part - gap, 0))
+                    .padding(.bottom, gap)
+            }
+        }
+        .frame(height: length)
+        // The gaps show the track, not the rest of the column behind.
+        .background(DM.track)
+        .clipShape(RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous))
+        .padding(.top, max(0, zero - length))
     }
 
     @ViewBuilder private func lines(_ scale: (top: Double, bottom: Double, ticks: [Double])) -> some View {

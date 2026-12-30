@@ -97,7 +97,7 @@ enum EditorWalk {
     /// Opens the period panel, looks at every kind of period in it, and picks dates on the calendar by clicking and by key.
     static func periods(model: MacModel, window: NSWindow, folder: String) async {
         let calendar = model.calendar
-        (model.accountFilter, model.categoryFilter, model.search, model.span, model.offset) = (nil, nil, "", .month, 0)
+        (model.logFilters, model.insightsFilters, model.search, model.span, model.offset) = (Filters(), Filters(), "", .month, 0)
         await ClickProbe.go(to: .insights, model)
         func open() async -> NSWindow? {
             await ClickProbe.click("periodButton", "Period, opens", window) { list != nil }

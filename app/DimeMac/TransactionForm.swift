@@ -64,9 +64,9 @@ final class TransactionForm: ObservableObject {
             start.kind = request.transfer ? .transfer : (request.income ? .income : .expense)
             // In what the page is narrowed to, so it's there once it's saved.
             let choices = model.everydayChoices
-            let filtersHere = model.page == .log || model.page == .insights
-            if filtersHere, let key = model.accountFilter, choices.contains(where: { $0.key == key }) { start.accountKey = key }
-            if model.page == .log, !request.transfer, case let .category(id) = model.categoryFilter,
+            let filters = model.page == .log ? model.logFilters : (model.page == .insights ? model.insightsFilters : Filters())
+            if filters.accounts.count == 1, let key = filters.accounts.first, choices.contains(where: { $0.key == key }) { start.accountKey = key }
+            if filters.categories.count == 1, !request.transfer, case let .category(id)? = filters.categories.first,
                let category = try? data.container.viewContext.existingObject(with: id) as? Category, category.income || !request.income {
                 start.categoryID = id
                 start.kind = category.income ? .income : .expense
