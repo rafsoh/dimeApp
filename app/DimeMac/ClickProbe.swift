@@ -560,8 +560,13 @@ enum ClickProbe {
             let size = window.frame
             window.setContentSize(NSSize(width: 1440, height: 1000))
             await shot("insights-wide")
-            await point(at: "insightsPlace", 0, window)
-            await shot("insights-place-hover")
+            if let scroll = markers.first(where: { $0.name == "insightsPlace" })?.view.view?.enclosingScrollView, let document = scroll.documentView {
+                document.scroll(NSPoint(x: 0, y: document.isFlipped ? 420 : document.bounds.height - 420))
+                await wait(0.4)
+                await point(at: "insightsPlace", 1, window)
+                await shot("insights-place-hover")
+                document.scroll(NSPoint(x: 0, y: document.isFlipped ? 0 : document.bounds.height))
+            }
             // Wide enough for the panels only without the sidebar: they come and go at once, with nothing half faded.
             window.setContentSize(NSSize(width: 1100, height: 1000))
             await wait(0.6)
@@ -705,6 +710,9 @@ enum ClickProbe {
         let place = window.convertPoint(toScreen: view.convert(NSPoint(x: view.bounds.width * part, y: view.bounds.midY), to: nil))
         CGWarpMouseCursorPosition(CGPoint(x: place.x, y: screen.frame.height - place.y))
         CGAssociateMouseAndMouseCursorPosition(1)
+        // A warp alone doesn't say the pointer moved, so nothing after the first would be hovered.
+        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: place.x, y: screen.frame.height - place.y), mouseButton: .left)?
+            .post(tap: .cghidEventTap)
         await wait(0.3)
     }
 
