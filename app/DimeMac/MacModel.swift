@@ -753,7 +753,7 @@ struct ShareCSVButton: View {
             guard let anchor else { return }
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
             do {
-                try DimeCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
+                try ExportCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
             } catch {
                 NSSound.beep()
                 return
