@@ -47,7 +47,15 @@ private final class WeakView {
 @MainActor
 enum ClickProbe {
     nonisolated static var isRequested: Bool {
-        ProcessInfo.processInfo.arguments.contains("-macClickProbe") && MacDemo.isRequested
+        (ProcessInfo.processInfo.arguments.contains("-macClickProbe") || tourFolder != nil) && MacDemo.isRequested
+    }
+
+    /// `-macTour <folder>` walks through every page instead: it saves pictures of the window there, and switches between
+    /// open rows quickly for a screen recording. "TOUR: …" lines say what's on screen when.
+    nonisolated static var tourFolder: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-macTour"), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
     }
 
     fileprivate static var markers: [(name: String, view: WeakView)] = []
@@ -67,6 +75,11 @@ enum ClickProbe {
             }
         }
         Task { @MainActor in
+            if let tourFolder {
+                await tour(model: model, folder: tourFolder)
+                say("TOUR DONE")
+                exit(0)
+            }
             await run(model: model)
             say("PROBE DONE: \(worked) worked, \(failed) did nothing")
             exit(failed == 0 ? 0 : 1)
@@ -102,6 +115,141 @@ enum ClickProbe {
             failed += 1
             say("PROBE: couldn't enter full screen")
         }
+    }
+
+    // MARK: Tour
+
+    private static func tour(model: MacModel, folder: String) async {
+        await wait(3)
+        guard let window = markers.compactMap({ $0.view.view?.window }).first else { return say("TOUR: no window") }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        await wait(0.5)
+        func shot(_ name: String, of shown: NSWindow? = nil) async {
+            await wait(0.6)
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            process.arguments = ["-x", "-o", "-l\((shown ?? window).windowNumber)", "\(folder)/\(name).png"]
+            try? process.run()
+            while process.isRunning { await wait(0.05) }
+        }
+
+        await go(to: .log, model)
+        await point(at: "logRow", 1, window)
+        await shot("log-hover")
+        tap("logRow", 1, window)
+        await shot("log-selected")
+        tap("logRow", 1, window, times: 2)
+        await shot("log-open")
+        await rapidly("logRow", "Log", [4, 2, 5, 1, 3], window)
+        await shot("log-after")
+        tap("logRow", 1, window)
+        window.makeFirstResponder(nil)
+
+        await go(to: .insights, model)
+        await point(at: "insightsRow", 1, window)
+        await shot("insights-hover")
+        await rapidly("insightsRow", "Insights", [0, 2, 1, 3, 0], window)
+        await shot("insights-open")
+        tap("insightsEntry", 0, window)
+        await shot("insights-entry-open")
+        await click("goBack", "back from Insights", window) { model.page == .log }
+        await click("goForward", "forward to Insights", window) { model.page == .insights && model.insights.opened != nil }
+        await shot("insights-returned")
+        model.showInLog(.uncategorised)
+        await shot("log-filtered")
+        await click("goBack", "back from Show in Log", window) { model.page == .insights && model.categoryFilter == nil }
+        model.insights.opened = nil
+        await wait(0.6)
+        if let line = shown("insightsLine").first, let scroll = line.enclosingScrollView, let document = scroll.documentView {
+            document.scroll(NSPoint(x: 0, y: document.isFlipped ? document.bounds.height : 0))
+            await wait(0.4)
+        }
+        tap("insightsLine", 0, window)
+        await shot("insights-largest-open")
+        await rapidly("insightsLine", "Insights largest", [2, 0, 3, 1], window)
+
+        await go(to: .plan, model)
+        await point(at: "planRow", 0, window)
+        await shot("plan-hover")
+        await rapidly("planRow", "Plan", [0, 2, 1, 3, 0], window)
+        await shot("plan-open")
+
+        await go(to: .accounts, model)
+        await point(at: "accountRow", 0, window)
+        await shot("accounts-hover")
+        await rapidly("accountRow", "Accounts", [0, 2, 1, 3, 0, 1], window)
+        await rapidly("accountRow", "Accounts, one row", [1, 1, 1, 1], window)
+        await shot("accounts-open")
+        tap("accountRow", 1, window)
+
+        for (width, isHidden) in [(700.0, true), (700, false)] {
+            window.setContentSize(NSSize(width: width, height: 640))
+            await wait(0.6)
+            if model.sidebarVisible == isHidden { model.toggleSidebar() }
+            for page in [MacPage.log, .insights] {
+                await go(to: page, model)
+                if page == .log { model.categoryFilter = .uncategorised }
+                await shot("narrow-\(page.rawValue)-\(isHidden ? "hidden" : "shown")")
+                model.categoryFilter = nil
+            }
+        }
+
+        // Opened by `-macSettings YES`.
+        if let settings = NSApp.windows.first(where: { $0.isVisible && $0 !== window && $0.styleMask.contains(.titled) }) {
+            settings.makeKeyAndOrderFront(nil)
+            for tab in 0 ... 5 {
+                UserDefaults.standard.set(tab, forKey: SettingsView.tabKey)
+                await shot("settings-\(tab)", of: settings)
+            }
+        }
+    }
+
+    /// Clicks these rows a quarter of a second apart, counted from the top of those on screen now.
+    private static func rapidly(_ id: String, _ name: String, _ rows: [Int], _ window: NSWindow) async {
+        say("TOUR: \(name) from \(Date().timeIntervalSince1970)")
+        // By the row, not the place: they move as others open.
+        let views = shown(id)
+        for row in rows where row < views.count {
+            tap(views[row], window)
+            await wait(0.25)
+        }
+        await wait(0.8)
+        say("TOUR: \(name) to \(Date().timeIntervalSince1970)")
+    }
+
+    private static func tap(_ id: String, _ row: Int, _ window: NSWindow, times: Int = 1) {
+        let views = shown(id)
+        if row < views.count { tap(views[row], window, times: times) } else { say("TOUR: no \(id) \(row)") }
+    }
+
+    private static func tap(_ view: NSView, _ window: NSWindow, times: Int = 1) {
+        let point = view.convert(NSPoint(x: view.bounds.width * 0.4, y: view.bounds.midY), to: nil)
+        for count in 1 ... times {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count,
+                                                  pressure: type == .leftMouseDown ? 1 : 0) {
+                    NSApp.postEvent(event, atStart: false)
+                }
+            }
+        }
+    }
+
+    private static func point(at id: String, _ row: Int, _ window: NSWindow) async {
+        let views = shown(id)
+        guard row < views.count, let screen = NSScreen.screens.first else { return say("TOUR: no \(id) \(row)") }
+        let view = views[row]
+        let place = window.convertPoint(toScreen: view.convert(NSPoint(x: view.bounds.width * 0.4, y: view.bounds.midY), to: nil))
+        CGWarpMouseCursorPosition(CGPoint(x: place.x, y: screen.frame.height - place.y))
+        CGAssociateMouseAndMouseCursorPosition(1)
+        await wait(0.3)
+    }
+
+    /// The controls with this name that are on screen, top to bottom.
+    private static func shown(_ name: String) -> [NSView] {
+        markers.filter { $0.name == name }.compactMap(\.view.view).filter { $0.window != nil && !$0.visibleRect.isEmpty }
+            .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
     }
 
     private static func checkEveryPage(_ size: String, model: MacModel, window: NSWindow, hidesSidebar: Bool) async {
