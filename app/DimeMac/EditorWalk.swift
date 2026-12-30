@@ -61,7 +61,7 @@ enum EditorWalk {
         press("\r", 36, in: sheet)
         await expect("the sum's total is saved with the picked name and its category") {
             window.attachedSheet == nil && added().count == 1 && added()[0].wrappedAmount == 28.8
-                && added()[0].wrappedNote.hasPrefix("Gro") && added()[0].category != nil
+                && added()[0].wrappedNote.lowercased().contains("groceries") && added()[0].category != nil
         }
         if let saved = added().first { print("TOUR: saved \(saved.wrappedNote), \(saved.wrappedAmount), \(saved.category?.wrappedName ?? "no category")") }
         await wait(0.6)
@@ -93,9 +93,25 @@ enum EditorWalk {
         await wait(0.6)
     }
 
+    /// Settings' last group, which the tour's pictures don't reach, and what's in the Help menu.
+    static func settings(_ window: NSWindow, folder: String) async {
+        UserDefaults.standard.set(SettingsView.dataTab, forKey: SettingsView.tabKey)
+        await wait(0.8)
+        func scrollViews(in view: NSView) -> [NSScrollView] {
+            (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
+        }
+        for scroll in window.contentView.map(scrollViews) ?? [] {
+            guard let document = scroll.documentView else { continue }
+            document.scroll(NSPoint(x: 0, y: document.isFlipped ? document.bounds.height : 0))
+        }
+        await picture("settings-data-end", folder)
+        print("TOUR: Help menu \(NSApp.mainMenu?.items.last?.submenu?.items.map(\.title) ?? [])")
+        fflush(stdout)
+    }
+
     /// The suggestions' window.
     private static var list: NSWindow? {
-        NSApp.windows.first { $0 is NSPanel && $0.isVisible && $0.level == .popUpMenu && $0.alphaValue == 1 }
+        NSApp.windows.first { $0.isVisible && String(describing: Swift.type(of: $0)).contains("FloatingWindow") }
     }
 
     private static func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }

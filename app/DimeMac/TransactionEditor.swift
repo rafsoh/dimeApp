@@ -140,6 +140,8 @@ struct TransactionEditor: View {
                 .dmText(.display)
                 // As wide as what's typed. A long sum scrolls inside the field instead of widening the sheet.
                 .fixedSize(horizontal: form.draft.amountText.count <= 12, vertical: true)
+                // What has scrolled off doesn't show through the symbol.
+                .clipShape(Rectangle().inset(by: form.draft.amountText.count <= 12 ? -20 : 0))
                 // Room for the caret beside the symbol.
                 .padding(.leading, leads ? 2 : 0)
                 .focused($focus, equals: .amount)

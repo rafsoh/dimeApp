@@ -226,6 +226,7 @@ enum ClickProbe {
                 await shot("settings-category-open", of: settings)
                 say("TOUR: name field \(editorPlace(settings))")
             }
+            await EditorWalk.settings(settings, folder: folder)
         }
     }
 
