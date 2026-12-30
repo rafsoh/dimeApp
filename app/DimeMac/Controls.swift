@@ -330,6 +330,8 @@ struct SearchButton: View {
 /// The bar at the top of every page, level with the traffic lights: a title on the left, controls on the right. It
 /// makes room for the traffic lights and the buttons beside them itself when the sidebar is hidden.
 struct PageBar<Leading: View, Trailing: View>: View {
+    /// The last control is an icon with no fill, so the icon is what lines up with the page's edge.
+    var endsInIcon = false
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
     @EnvironmentObject private var model: MacModel
@@ -340,9 +342,9 @@ struct PageBar<Leading: View, Trailing: View>: View {
             Spacer(minLength: 16)
             trailing
         }
-        // The title lines up with the page's text, and the buttons with its rows and cards.
+        // The title and the last button line up with the text and amounts under them.
         .padding(.leading, model.sidebarVisible ? DM.pageMargin : WindowButtons.start(model) + WindowButtons.width + 8)
-        .padding(.trailing, DM.pageMargin - DM.rowInset)
+        .padding(.trailing, DM.pageMargin - (endsInIcon ? (DM.controlHeight - 16) / 2 : 0))
         .frame(height: DM.topBar)
         .overlay(alignment: .leading) { if !model.sidebarVisible { WindowButtons().padding(.leading, WindowButtons.start(model)) } }
         .accessibilityElement(children: .contain)

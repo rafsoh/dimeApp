@@ -207,6 +207,9 @@ final class MacModel: ObservableObject {
     /// Narrower still, as when the sidebar is opened by hand in the smallest window.
     var isPageTiny: Bool { pageWidth < 600 }
 
+    /// At once on Insights, where it changes whether the panels fit beside the chart.
+    var sidebarMotion: Animation? { page == .insights ? nil : DMMotion.open }
+
     func toggleSidebar() {
         if sidebarVisible {
             if windowWidth < Self.sidebarFits { sidebarPinned = false } else { showsSidebar = false }
@@ -1042,26 +1045,36 @@ struct EditorRequest: Identifiable {
     var transfer = false
 }
 
-/// Insights' share button: the period's transactions as a CSV file, through the system share menu.
+/// Transactions as a CSV file, through the system share menu: an icon, or a chip with its name.
 struct ShareCSVButton: View {
     let fileName: String
+    var isChip = false
     let transactions: () -> [Transaction]
     @State private var anchor: NSView?
 
     var body: some View {
-        IconButton(symbol: "square.and.arrow.up", help: String(localized: "Share as CSV")) {
-            guard let anchor else { return }
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
-            do {
-                try ExportCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
-            } catch {
-                NSSound.beep()
-                return
+        Group {
+            if isChip {
+                ActionChip(title: String(localized: "Export"), symbol: "square.and.arrow.up", action: share)
+                    .help("Share as CSV")
+            } else {
+                IconButton(symbol: "square.and.arrow.up", help: String(localized: "Share as CSV"), action: share)
             }
-            NSSharingServicePicker(items: [url]).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         }
         .background(MenuAnchor(view: $anchor))
         .clickProbe("share")
+    }
+
+    private func share() {
+        guard let anchor else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
+        do {
+            try ExportCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            NSSound.beep()
+            return
+        }
+        NSSharingServicePicker(items: [url]).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
     }
 }
 

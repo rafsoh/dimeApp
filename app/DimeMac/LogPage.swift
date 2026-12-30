@@ -277,6 +277,8 @@ private struct LogTable: View {
 
     /// The row that's open. Its edits live here rather than in the row, which goes away when scrolled out of sight.
     @State private var open: OpenRow?
+    /// The day whose heading the pointer is on: its rows show the ticks a click would fill.
+    @State private var pointedDay: Date?
 
     private struct OpenRow {
         let id: NSManagedObjectID
@@ -411,6 +413,8 @@ private struct LogTable: View {
                 close(refocuses: false)
                 focused.wrappedValue = true
                 model.logSelection.toggle(all: day.transactions.map(\.objectID))
+            } onHover: { isOver in
+                if isOver { pointedDay = day.day } else if pointedDay == day.day { pointedDay = nil }
             }
         case .row(let transaction):
             let id = transaction.objectID
@@ -420,6 +424,7 @@ private struct LogTable: View {
             } row: {
                 LogRow(transaction: transaction, isSelected: model.selection.contains(id), isOpen: row != nil,
                        joinsAbove: joins[id]?.above ?? false, joinsBelow: joins[id]?.below ?? false,
+                       showsTick: pointedDay.map { model.calendar.isDate(transaction.wrappedDate, inSameDayAs: $0) } ?? false,
                        columns: columns, actOn: rowsToActOn(transaction)) { isOnPicture in
                     if isOnPicture { tick(id) } else { click(transaction, scroller: scroller) }
                 } onOpen: {
@@ -686,14 +691,15 @@ private final class RowSweep {
     }
 }
 
-/// A day and what it came to. Clicking it selects the day's transactions, or deselects them.
+/// A day and what it came to. Clicking it selects the day's transactions, or deselects them; under the pointer, their
+/// pictures turn into the ticks it fills.
 private struct DayHeading: View {
     let day: LogDay
     let title: String
     let isSelected: Bool
     let action: () -> Void
+    let onHover: (Bool) -> Void
     @EnvironmentObject private var model: MacModel
-    @State private var isHovered = false
 
     var body: some View {
         let net = model.earned(day.transactions) - model.spent(day.transactions)
@@ -701,9 +707,6 @@ private struct DayHeading: View {
             VStack(spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(verbatim: title).dmText(.heading)
-                    Text(isSelected ? "Deselect All" : "Select All").dmText(.detail, .medium).foregroundStyle(DM.secondary)
-                        .opacity(isHovered ? 1 : 0)
-                        .accessibilityHidden(true)
                     Spacer(minLength: 0)
                     MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : (net > 0 ? .income : .none),
                               colour: DM.secondary, style: .body)
@@ -718,8 +721,8 @@ private struct DayHeading: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .onHover { isHovered = $0 }
-        .animation(DMMotion.hover, value: isHovered)
+        .onHover(perform: onHover)
+        .help(isSelected ? "Deselect All" : "Select All")
         .contextMenu {
             Button { DayPicture.save(day, model: model) } label: { Label("Save as Photo", systemImage: "photo") }
         }
@@ -895,6 +898,8 @@ private struct LogRow: View {
     /// Whether the selected row above or below is selected too: the corners between them are square.
     var joinsAbove = false
     var joinsBelow = false
+    /// The pointer is on its day's heading, which selects the whole day.
+    var showsTick = false
     let columns: LogColumns
     /// What the context menu acts on, read when it opens.
     let actOn: () -> [Transaction]
@@ -964,7 +969,7 @@ private struct LogRow: View {
 
     /// Ticks show on every selected row once there are several, and under the pointer.
     private var tick: Bool? {
-        if isOnPicture { return isSelected }
+        if isOnPicture || showsTick { return isSelected }
         return isSelected && model.selection.count > 1 ? true : nil
     }
 
@@ -1227,6 +1232,7 @@ private struct SelectionBar: View {
         let net = model.earned(transactions) - model.spent(transactions)
         let canMove = model.canMove(transactions)
         return HStack(spacing: isCompact ? 4 : 8) {
+            IconButton(symbol: "xmark", help: String(localized: "Deselect (Esc)")) { model.select(nil) }
             Text("\(transactions.count) selected").dmText(.body, .medium).fixedSize()
             MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : (net > 0 ? .income : .none),
                       colour: DM.secondary, style: .body)
@@ -1236,16 +1242,14 @@ private struct SelectionBar: View {
             categoryMenu(isCompact)
             accountMenu(isCompact, canMove)
             dateButton(isCompact, model.canMoveDay(transactions))
-            ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") { transactions }
+            ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))", isChip: !isCompact) { transactions }
             if isCompact {
                 IconButton(symbol: "trash", help: String(localized: "Delete"), action: delete)
             } else {
-                Button("Delete", action: delete).buttonStyle(SecondaryButtonStyle(destructive: true)).clickProbe("bulkDelete")
+                ActionChip(title: String(localized: "Delete"), symbol: "trash", colour: DM.over, action: delete).clickProbe("bulkDelete")
             }
-            IconButton(symbol: "xmark", help: String(localized: "Deselect (Esc)")) { model.select(nil) }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
+        .padding(.horizontal, 8)
         .frame(height: 44)
         .dmCard(floats: true)
     }
@@ -1286,11 +1290,7 @@ private struct SelectionBar: View {
             if isCompact {
                 IconButton(symbol: "calendar", help: String(localized: "Date"), isOn: showsCalendar) { showsCalendar.toggle() }
             } else {
-                Button { showsCalendar.toggle() } label: {
-                    ChipFace(title: String(localized: "Date"), isActive: showsCalendar) { DimeIcon("calendar", size: 16) }
-                }
-                .buttonStyle(.plain)
-                .focusable(false)
+                ActionChip(title: String(localized: "Date"), symbol: "calendar", isActive: showsCalendar) { showsCalendar.toggle() }
             }
         }
         .clickProbe("bulkDate")

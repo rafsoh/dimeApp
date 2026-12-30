@@ -46,7 +46,7 @@ struct RootView: View {
                 .onAppear { model.windowResized(to: proxy.size.width) }
                 .onChange(of: proxy.size.width) { _, width in
                     // Not during the layout pass that measured it.
-                    DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.15)) { model.windowResized(to: width) } }
+                    DispatchQueue.main.async { withAnimation(model.page == .insights ? nil : .easeOut(duration: 0.15)) { model.windowResized(to: width) } }
                 }
         })
         .background(WindowConfigurator())
@@ -201,7 +201,7 @@ struct WindowButtons: View {
     var body: some View {
         HStack(spacing: 0) {
             IconButton(symbol: "sidebar.left", help: model.sidebarVisible ? String(localized: "Hide Sidebar") : String(localized: "Show Sidebar")) {
-                withAnimation(DMMotion.open) { model.toggleSidebar() }
+                withAnimation(model.sidebarMotion) { model.toggleSidebar() }
             }
             .clickProbe(model.sidebarVisible ? "hideSidebar" : "showSidebar")
             IconButton(symbol: "arrow.left", help: String(localized: "Back") + " (⌘[)") { model.goBack() }

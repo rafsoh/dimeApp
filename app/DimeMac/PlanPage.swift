@@ -161,8 +161,6 @@ struct PlanPage: View {
                 Spacer(minLength: 0)
                 Button("Set Overall Budget") { budgetSheet = .new(.overall) }.buttonStyle(SecondaryButtonStyle()).fixedSize()
             }
-            .padding(16)
-            .background(DM.panel, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
         }
     }
 
@@ -506,7 +504,7 @@ struct PlanColumns {
             } else {
                 name.frame(maxWidth: .infinity, alignment: .leading)
             }
-            amount.frame(width: 104, alignment: .trailing)
+            amount.frame(width: 88, alignment: .trailing)
             if showsLimit { limit.frame(width: 88, alignment: .trailing) }
             rest.frame(width: 104, alignment: .trailing)
             if showsPerDay { perDay.frame(width: 92, alignment: .trailing) }

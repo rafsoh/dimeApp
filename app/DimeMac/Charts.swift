@@ -175,10 +175,9 @@ struct PeriodChart: View {
         let zero = y(0, scale)
         return ZStack(alignment: .top) {
             shape.fill(item.isFuture ? DM.trackFuture : DM.track)
-            if item.value != 0 {
-                bar(item.value, zero: zero, scale: scale,
-                    colour: item.highlight != nil || !item.stack.isEmpty ? DM.tertiary.opacity(0.45) : (isHovered || (item.isCurrent && !isDimmed) ? colour : pastColour))
-            }
+            // There even at nothing, so it grows and shrinks with the scale instead of fading in and out.
+            bar(item.value, zero: zero, scale: scale,
+                colour: item.highlight != nil || !item.stack.isEmpty ? DM.tertiary.opacity(0.45) : (isHovered || (item.isCurrent && !isDimmed) ? colour : pastColour))
             if let highlight = item.highlight, highlight > 0 {
                 bar(highlight, zero: zero, scale: scale, colour: highlightColour.opacity(isDimmed ? 0.6 : 1))
             }
@@ -194,7 +193,7 @@ struct PeriodChart: View {
 
     private func bar(_ value: Double, zero: CGFloat, scale: (top: Double, bottom: Double, ticks: [Double]), colour: Color) -> some View {
         // Never so short that the corners swallow it.
-        let length = max(abs(y(value, scale) - zero), min(DM.barRadius * 2, height))
+        let length = value == 0 ? 0 : max(abs(y(value, scale) - zero), min(DM.barRadius * 2, height))
         return RoundedRectangle(cornerRadius: DM.barRadius, style: .continuous)
             .fill(colour)
             .frame(height: length)

@@ -140,6 +140,7 @@ enum ClickProbe {
         func add(_ name: String, _ task: String, expecting check: @escaping () -> Bool) async {
             await expect("\(task): form opens") { window.attachedSheet != nil }
             guard let sheet = window.attachedSheet else { return }
+            await expect("\(task): amount is ready to type in") { sheet.firstResponder is NSTextView }
             await wait(0.4)
             enter("12", in: sheet)
             enter("\t", in: sheet, code: 48)
@@ -460,8 +461,8 @@ enum ClickProbe {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         await wait(0.5)
-        func shot(_ name: String, of shown: NSWindow? = nil) async {
-            await wait(0.6)
+        func shot(_ name: String, of shown: NSWindow? = nil, after delay: Double = 0.6) async {
+            await wait(delay)
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
             process.arguments = ["-x", "-o", "-l\((shown ?? window).windowNumber)", "\(folder)/\(name).png"]
@@ -557,6 +558,17 @@ enum ClickProbe {
             let size = window.frame
             window.setContentSize(NSSize(width: 1440, height: 1000))
             await shot("insights-wide")
+            await point(at: "insightsPlace", 0, window)
+            await shot("insights-place-hover")
+            // Wide enough for the panels only without the sidebar: they come and go at once, with nothing half faded.
+            window.setContentSize(NSSize(width: 1100, height: 1000))
+            await wait(0.6)
+            for name in ["insights-panels-in", "insights-panels-out"] {
+                tap(model.sidebarVisible ? "hideSidebar" : "showSidebar", 0, window)
+                await shot(name, after: 0.05)
+            }
+            window.setContentSize(NSSize(width: 1440, height: 1000))
+            await wait(0.6)
             for row in [0, 1, 3] {
                 tap("insightsTick", row, window, at: 0.5)
                 await wait(0.3)

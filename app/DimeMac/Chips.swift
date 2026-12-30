@@ -18,6 +18,8 @@ struct ChipFace<Icon: View>: View {
     var keepsFill = false
     var isActive = false
     var maxWidth: CGFloat = 220
+    /// Red for one that deletes.
+    var colour = DM.ink
     @ViewBuilder let icon: Icon
     @State private var isHovered = false
     @Environment(\.dmOnCard) private var onCard
@@ -28,7 +30,7 @@ struct ChipFace<Icon: View>: View {
             icon
             Text(verbatim: title).dmText(.body, .medium).lineLimit(1).truncationMode(.tail)
         }
-        .foregroundStyle(isSet || isHovered || isActive ? DM.ink : DM.secondary)
+        .foregroundStyle(isSet || isHovered || isActive ? colour : DM.secondary)
         .padding(.horizontal, 10)
         .frame(height: height)
         .frame(maxWidth: maxWidth, alignment: .leading)
@@ -42,6 +44,23 @@ struct ChipFace<Icon: View>: View {
     private var fill: Color {
         if isHovered || isActive { return onCard ? DM.fillHoverOnCard : DM.fillHover }
         return isSet || keepsFill ? (onCard ? DM.fillOnCard : DM.fill) : .clear
+    }
+}
+
+/// A chip that does something at once, beside ones that open a menu.
+struct ActionChip: View {
+    let title: String
+    let symbol: String
+    var isActive = false
+    var colour = DM.ink
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ChipFace(title: title, isActive: isActive, colour: colour) { DimeIcon(symbol, size: 16) }
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
     }
 }
 

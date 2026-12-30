@@ -226,7 +226,7 @@ private struct ViewCommands: View {
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
-            withAnimation(DMMotion.open) { model.toggleSidebar() }
+            withAnimation(model.sidebarMotion) { model.toggleSidebar() }
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
         Divider()

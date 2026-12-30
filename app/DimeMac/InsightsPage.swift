@@ -38,7 +38,7 @@ struct InsightsPage: View {
             InsightsContent(model: model)
         }
         VStack(spacing: 0) {
-            PageBar {
+            PageBar(endsInIcon: true) {
                 PageTitle(title: "Insights")
             } trailing: {
                 PeriodControls()
@@ -104,6 +104,8 @@ struct InsightsPage: View {
                 .background(Color.clear.contentShape(Rectangle()).onTapGesture { lines.close(undoManager) })
             }
         }
+        // Room for the panels comes and goes at once, so the chart never slides while its bars fade.
+        .transaction(value: whole) { $0.animation = nil }
         .overlay(alignment: .bottom) { tickBar(content) }
         .animation(DMMotion.popover, value: ticked(content).isEmpty)
     }

@@ -113,7 +113,13 @@ struct TransactionEditor: View {
                 form.draft.name = "Dinner with Sam"
                 form.draft.categoryID = form.categories.first?.objectID
             }
-            focus = .amount
+        }
+        // The first sheet after launch can still be on its way in, and drops the focus it's given: ask until it takes.
+        .task {
+            for _ in 0 ..< 20 where focus == nil {
+                focus = .amount
+                try? await Task.sleep(for: .milliseconds(50))
+            }
         }
         .onChange(of: form.draft.amountText) { _, text in if !text.isEmpty { added = nil } }
         .sheet(item: $creating) { creation in
