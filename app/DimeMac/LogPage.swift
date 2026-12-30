@@ -19,14 +19,16 @@ struct LogPage: View {
     var body: some View {
         let _ = model.revision
         let interval = model.interval()
-        let all = model.transactions(in: interval, matching: model.logFilters)
+        // Nothing, rather than everything, while what a view was narrowed to is missing.
+        let isBroken = model.isOpenViewBroken
+        let all = isBroken ? [] : model.transactions(in: interval, matching: model.logFilters)
         let shown = searched(all)
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
         let upcoming = showsUpcoming && model.isCurrentPeriod && model.span != .custom && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil) : []
 
         VStack(spacing: 0) {
             PageBar {
-                PageTitle(title: "Log")
+                ViewTitle(page: .log)
             } trailing: {
                 PeriodControls()
                 FilterMenu(filters: $model.logFilters)
@@ -45,7 +47,9 @@ struct LogPage: View {
 
             FilterRow(filters: $model.logFilters)
 
-            if all.isEmpty && upcoming.isEmpty && !isSearching {
+            if isBroken {
+                BrokenViewState()
+            } else if all.isEmpty && upcoming.isEmpty && !isSearching {
                 if !model.logFilters.isEmpty {
                     EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "Nothing matches these filters"),
                                message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the filters you picked.")) {

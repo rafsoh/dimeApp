@@ -222,7 +222,16 @@ private struct ViewCommands: View {
 
     var body: some View {
         ForEach(MacPage.allCases) { page in
-            Button(page.title) { change { model.page = page } }.keyboardShortcut(page.shortcut, modifiers: .command)
+            Button(page.title) { change { model.open(page) } }.keyboardShortcut(page.shortcut, modifiers: .command)
+        }
+        // The first five views carry on from the pages: ⌘5 to ⌘9.
+        let views = Array(model.savedViews.views.prefix(5).enumerated())
+        if !views.isEmpty {
+            Divider()
+            ForEach(views, id: \.element.id) { index, view in
+                Button { change { model.open(view) } } label: { Text(verbatim: view.name) }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 5))), modifiers: .command)
+            }
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {

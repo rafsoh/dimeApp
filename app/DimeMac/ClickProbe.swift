@@ -328,6 +328,8 @@ enum ClickProbe {
         FloatingPanel.closeCurrent()
         await wait(0.4)
 
+        await checkViews(model: model, window: window, food: food)
+
         // From a month to its year and back, without the panel.
         await reset(.insights)
         await click("periodKinds", "Task, Year in the header", window, across: 0.92) { model.span == .year && model.offset == 0 }
@@ -670,6 +672,7 @@ enum ClickProbe {
         }
 
         window.setContentSize(NSSize(width: 1280, height: 800))
+        await tourViews(model: model, window: window, folder: folder)
         await EditorWalk.run(model: model, window: window, folder: folder)
         await EditorWalk.periods(model: model, window: window, folder: folder)
         await EditorWalk.signs(model: model, window: window, folder: folder)
@@ -851,6 +854,178 @@ enum ClickProbe {
         (model.span, model.offset) = (span, offset)
         if first.contains(.zero) || !moved.isEmpty { failed += 1 } else { worked += 1 }
         say("FRAMES: \(first.contains(.zero) ? "a control is missing" : moved.isEmpty ? "nothing moved" : moved.joined(separator: "; "))")
+    }
+
+    // MARK: Saved views
+
+    private static func checkViews(model: MacModel, window: NSWindow, food: Category) async {
+        func views() -> [SavedView] { model.savedViews.views }
+        func names() -> [String] { views().map(\.name) }
+        let only = Filters(categories: [.category(food.objectID)])
+        model.closeOpenRow?()
+        (model.logFilters, model.insightsFilters, model.search, model.span, model.offset) = (Filters(), Filters(), "", .month, 0)
+        await go(to: .log, model)
+        let everything = model.logOrder.count
+
+        // Nothing to save yet, so New View asks for filters.
+        await click("newView", "Views, New View opens the filters", window) { !shown("filterCategory").isEmpty }
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+
+        model.logFilters = only
+        await wait(0.5)
+        await click("saveView", "Views, Save View opens its panel", window) { !shown("saveViewDone").isEmpty }
+        await wait(0.4)
+        if let panel = shown("saveViewDone").first?.window {
+            await expect("Views, the name is ready to type in") { panel.firstResponder is NSTextView }
+            await click("viewEmoji", "Views, the emoji opens the picker", panel) { shown("saveViewDone").isEmpty }
+            FloatingPanel.closeCurrent()
+            await wait(0.4)
+        }
+        await click("saveView", "Views, and again", window) { !shown("saveViewDone").isEmpty }
+        await wait(0.4)
+        if let panel = shown("saveViewDone").first?.window {
+            await click("saveViewDone", "Views, Save adds it and opens it", panel) {
+                names() == [food.wrappedName] && model.openViewID == views().first?.id && model.logFilters == only
+            }
+        }
+        await wait(0.5)
+        await expect("Views, it adds up what was spent") { views().first.flatMap { model.amount(of: $0) }?.amount ?? 0 > 0 }
+        await click("viewAs-insights", "Views, its charts", window) { model.page == .insights && model.insightsFilters == only && model.openViewID != nil }
+        await click("viewAs-log", "Views, its list", window) { model.page == .log && model.logFilters == only && model.openViewID != nil }
+
+        // Changing its filters keeps the saved ones until Update View.
+        model.logFilters.minimum = 20
+        await wait(0.5)
+        await click("resetView", "Views, Reset", window) { model.logFilters == only && !model.isViewChanged }
+        model.logFilters.minimum = 20
+        await wait(0.5)
+        await click("updateView", "Views, Update View", window) { views().first?.minimum == 20 && !model.isViewChanged }
+        await wait(0.3)
+        command("z", window)
+        await expect("Views, undo puts its filters back") { views().first?.minimum == nil && model.logFilters == only }
+
+        await click("sidebar-log", "Views, Log leaves it", window) { model.openViewID == nil && model.logFilters.isEmpty && model.logOrder.count == everything }
+        await click("savedView", "Views, its row opens it", window, across: 0.3) { model.openViewID != nil && model.logFilters == only }
+        await click("goBack", "Views, Back leaves it", window) { model.openViewID == nil && model.logFilters.isEmpty }
+        await click("goForward", "Views, Forward returns to it", window) { model.openViewID != nil && model.logFilters == only }
+        await click("sidebar-plan", "Views, another page leaves it", window) { model.page == .plan && model.openViewID == nil }
+
+        // One that always shows last month.
+        await go(to: .log, model)
+        (model.logFilters, model.offset) = (Filters(weekdays: [1, 7]), -1)
+        await wait(0.4)
+        model.saveView(name: "Probe fixed", emoji: "🎄", fixed: true, undoManager: window.undoManager)
+        await wait(0.4)
+        model.open(MacPage.log)
+        await wait(0.4)
+        await expect("Views, the Log keeps its month") { model.logFilters.isEmpty && model.offset == -1 }
+        model.offset = 0
+        if let fixed = views().last { model.open(fixed) }
+        await expect("Views, a fixed one opens on its month") { model.offset == -1 && model.span == .month && !model.isViewChanged }
+
+        // Moving the first below the second, with the pointer.
+        let order = views().map(\.id)
+        if let row = shown("savedView").max(by: { $0.convert($0.bounds, to: nil).midY < $1.convert($1.bounds, to: nil).midY }) {
+            await drag(row, by: row.bounds.height * 1.1, window)
+            await expect("Views, a drag moves one down") { views().map(\.id) == Array(order.reversed()) }
+            await expect("Views, and doesn't open it") { model.openViewID == order.last }
+            command("z", window)
+            await expect("Views, undo moves it back") { views().map(\.id) == order }
+        }
+
+        // Deleting the one on screen, and undoing it.
+        if let last = views().last {
+            model.delete(last, undoManager: window.undoManager)
+            await expect("Views, deleting the open one leaves it") { views().count == 1 && model.openViewID == nil && model.page == .log }
+            await wait(0.3)
+            command("z", window)
+            await expect("Views, undo brings it back") { views().map(\.id) == order }
+        }
+        for view in views() { model.delete(view, undoManager: nil) }
+        await expect("Views, all gone") { views().isEmpty && model.openViewID == nil }
+        (model.logFilters, model.span, model.offset) = (Filters(), .month, 0)
+        await wait(0.3)
+    }
+
+    /// Presses on a view, moves the pointer down by `distance` in steps, and lets go.
+    private static func drag(_ view: NSView, by distance: CGFloat, _ window: NSWindow) async {
+        let start = view.convert(NSPoint(x: view.bounds.width * 0.4, y: view.bounds.midY), to: nil)
+        for step in 0 ... 13 {
+            let type: NSEvent.EventType = step == 0 ? .leftMouseDown : step == 13 ? .leftMouseUp : .leftMouseDragged
+            let point = NSPoint(x: start.x, y: start.y - distance * CGFloat(min(max(step - 1, 0), 11)) / 11)
+            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: step == 13 ? 0 : 1) {
+                NSApp.postEvent(event, atStart: false)
+            }
+            await wait(0.03)
+        }
+        await wait(0.4)
+    }
+
+    /// Pictures of views as someone would have them.
+    private static func tourViews(model: MacModel, window: NSWindow, folder: String) async {
+        func shot(_ name: String, of shown: NSWindow? = nil) async {
+            await wait(0.6)
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            process.arguments = ["-x", "-o", "-l\((shown ?? window).windowNumber)", "\(folder)/\(name).png"]
+            try? process.run()
+            while process.isRunning { await wait(0.05) }
+        }
+        let categories = model.data.getAllCategories(income: false)
+        func ids(_ names: [String]) -> Set<CategoryFilter> { Set(categories.filter { names.contains($0.wrappedName) }.map { .category($0.objectID) }) }
+        func save(_ name: String, _ emoji: String, _ filters: Filters, offset: Int = 0) {
+            model.open(MacPage.log)
+            (model.logFilters, model.span, model.offset) = (filters, .month, offset)
+            model.saveView(name: name, emoji: emoji, fixed: offset != 0, undoManager: nil)
+        }
+        window.setContentSize(NSSize(width: 1280, height: 800))
+        (model.logFilters, model.insightsFilters, model.span, model.offset) = (Filters(), Filters(), .month, 0)
+        await go(to: .log, model)
+        await shot("views-none")
+        save("Eating Out", "🍜", Filters(categories: ids(["Food", "Coffee"])))
+        save("On the Card", "💳", Filters(accounts: Set(model.everydayChoices.filter { $0.name == "Card" }.map(\.key))))
+        save("Weekends", "🎉", Filters(weekdays: [1, 7]))
+        save("Subscriptions and bills last month", "🧾", Filters(categories: ids(["Bills", "Entertainment"])), offset: -1)
+        guard let first = model.savedViews.views.first, let last = model.savedViews.views.last else { return }
+        model.open(first)
+        await shot("views-log")
+        await point(at: "savedView", 0, window)
+        await shot("views-row-hover")
+        model.show(viewOn: .insights)
+        await shot("views-insights")
+        model.show(viewOn: .log)
+        model.logFilters.minimum = 10
+        await shot("views-changed")
+        model.resetView()
+        model.open(last)
+        await shot("views-long-name")
+        model.open(MacPage.log)
+        model.logFilters = Filters(categories: ids(["Groceries"]))
+        await wait(0.5)
+        await click("saveView", "tour, save panel", window) { !shown("saveViewDone").isEmpty }
+        await wait(0.3)
+        await shot("views-save-row")
+        if let panel = shown("saveViewDone").first?.window { await shot("views-save-panel", of: panel) }
+        FloatingPanel.closeCurrent()
+        model.logFilters = Filters()
+        for (width, isHidden) in [(700.0, true), (700, false), (900, false)] {
+            window.setContentSize(NSSize(width: width, height: 640))
+            await wait(0.6)
+            if model.sidebarVisible == isHidden { model.toggleSidebar() }
+            model.open(first)
+            model.logFilters.minimum = 10
+            await shot("views-\(Int(width))-\(isHidden ? "hidden" : "shown")")
+            model.show(viewOn: .insights)
+            await shot("views-\(Int(width))-\(isHidden ? "hidden" : "shown")-insights")
+            model.open(MacPage.insights)
+        }
+        for view in model.savedViews.views { model.delete(view, undoManager: nil) }
+        window.setContentSize(NSSize(width: 1280, height: 800))
+        await wait(0.6)
+        if !model.sidebarVisible { model.toggleSidebar() }
+        await go(to: .log, model)
     }
 
     // MARK: Clicking
