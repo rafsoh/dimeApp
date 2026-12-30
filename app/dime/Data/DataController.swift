@@ -152,19 +152,28 @@ struct RestoreReadiness: Equatable {
         case incomplete
         /// An import from this account has finished.
         case imported
+
+        /// What this launch starts from. Versions before 3.2.5 kept only the date of the last sync. A device that
+        /// has one counts as filled: iCloud often runs no import when nothing changed, so waiting for one could
+        /// keep it from ever restoring.
+        static func atLaunch(stored: String?, lastSynced: Date?) -> ImportState {
+            stored.flatMap(ImportState.init(rawValue:)) ?? (lastSynced == nil ? .never : .imported)
+        }
     }
 
     enum Answer: Equatable {
         case ready
         /// Entries may still be on their way.
         case waiting
-        /// Sync is off, and was turned off before the store was full. A restore is safe for as long as it stays off;
-        /// turned on again, iCloud can bring the same entries a second time.
+        /// Sync is off and was turned off before the store was full, or nobody is signed in to iCloud. A restore is
+        /// safe for as long as it stays that way; after that, iCloud can bring the same entries a second time.
         case mayDuplicate
     }
 
     var isSyncEnabled: Bool
     var isMirroring: Bool
+    /// iCloud says that nobody is signed in, or that it's restricted. No import can come, so there's nothing to wait for.
+    var hasNoAccount = false
     var importState: ImportState
     /// With the account, setup or the last import. A failed upload doesn't count: a full iCloud still delivers.
     var hasIncomingProblem = false
@@ -179,8 +188,9 @@ struct RestoreReadiness: Equatable {
         guard isMirroring else {
             switch importState {
             case .never: return .ready
-            case .imported: return isSyncEnabled ? .waiting : .ready
-            case .incomplete: return isSyncEnabled ? .waiting : .mayDuplicate
+            case .imported where !isSyncEnabled: return .ready
+            case .incomplete where !isSyncEnabled: return .mayDuplicate
+            case .imported, .incomplete: return hasNoAccount ? .mayDuplicate : .waiting
             }
         }
 
@@ -268,8 +278,7 @@ final class CloudSyncStatus: ObservableObject {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
         self.lastSynced = lastSynced
-        // Synced before this was kept: whether everything arrived isn't known until the next import.
-        importState = defaults?.string(forKey: Self.importStateKey).flatMap(RestoreReadiness.ImportState.init(rawValue:)) ?? (lastSynced == nil ? .never : .incomplete)
+        importState = .atLaunch(stored: defaults?.string(forKey: Self.importStateKey), lastSynced: lastSynced)
         uploadBacklog = defaults?.data(forKey: Self.uploadBacklogKey).flatMap { try? JSONDecoder().decode(UploadBacklog.self, from: $0) } ?? UploadBacklog()
 
         guard isEnabled else {
@@ -349,6 +358,7 @@ final class CloudSyncStatus: ObservableObject {
         RestoreReadiness(
             isSyncEnabled: isEnabled,
             isMirroring: isMirroring,
+            hasNoAccount: accountStatus == .noAccount || accountStatus == .restricted,
             importState: importState,
             hasIncomingProblem: incomingProblem != nil,
             isReceiving: eventsInProgress.values.contains { $0 != .export },

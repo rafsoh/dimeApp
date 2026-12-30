@@ -67,6 +67,7 @@ final class OnboardingTests: XCTestCase {
     func testStartingCategoriesGiveWayToTheSameOnesFromICloud() throws {
         Onboarding.passedAccounts(dataController: dataController, defaults: defaults)
         let arrived = Onboarding.addCategory(name: "Eating out", emoji: "🍔", income: false, in: context)
+        arrived.dateCreated = .distantPast
         try context.save()
 
         Onboarding.removeRepeatedStartingCategories(dataController: dataController, defaults: defaults)
@@ -80,11 +81,58 @@ final class OnboardingTests: XCTestCase {
         Onboarding.passedAccounts(dataController: dataController, defaults: defaults)
         let food = try XCTUnwrap(try categories(income: false).first { $0.wrappedEmoji == "🍔" })
         makeTransaction { $0.category = food }
-        Onboarding.addCategory(name: "Eating out", emoji: "🍔", income: false, in: context)
+        Onboarding.addCategory(name: "Eating out", emoji: "🍔", income: false, in: context).dateCreated = .distantPast
         try context.save()
 
         Onboarding.removeRepeatedStartingCategories(dataController: dataController, defaults: defaults)
         XCTAssertEqual(try categories(income: false).filter { $0.wrappedEmoji == "🍔" }.count, 2)
+    }
+
+    // The budget would go with its category.
+    func testAStartingCategoryWithABudgetStays() throws {
+        Onboarding.passedAccounts(dataController: dataController, defaults: defaults)
+        let food = try XCTUnwrap(try categories(income: false).first { $0.wrappedEmoji == "🍔" })
+        let budget = Budget(context: context)
+        budget.id = UUID()
+        budget.amount = 100
+        budget.type = 1
+        budget.startDate = .now
+        budget.dateCreated = .now
+        budget.category = food
+        Onboarding.addCategory(name: "Eating out", emoji: "🍔", income: false, in: context).dateCreated = .distantPast
+        try context.save()
+
+        Onboarding.removeRepeatedStartingCategories(dataController: dataController, defaults: defaults)
+        XCTAssertNotNil(food.managedObjectContext)
+        XCTAssertEqual(food.budget, budget)
+        XCTAssertEqual(try categories(income: false).filter { $0.wrappedEmoji == "🍔" }.count, 2)
+    }
+
+    // Both devices run this once they've synced, so they have to agree on which copy goes.
+    func testTwoDevicesSetUpTogetherKeepOneOfEachStartingCategory() throws {
+        let otherSuite = suite + ".other"
+        let other = try XCTUnwrap(UserDefaults(suiteName: otherSuite))
+        other.removePersistentDomain(forName: otherSuite)
+        defer { other.removePersistentDomain(forName: otherSuite) }
+
+        Onboarding.passedAccounts(dataController: dataController, defaults: defaults)
+        let first = try categories(income: false) + categories(income: true)
+        let second = first.map { category -> dime.Category in
+            let copy = Onboarding.addCategory(name: category.wrappedName, emoji: category.wrappedEmoji, colour: category.wrappedColour, income: category.income, in: context)
+            // The same moment, so the id has to decide.
+            copy.dateCreated = category.dateCreated
+            return copy
+        }
+        other.set(second.compactMap { $0.id?.uuidString }, forKey: Onboarding.seededCategoriesKey)
+        other.set(Date.now, forKey: Onboarding.seededDateKey)
+        try context.save()
+
+        Onboarding.removeRepeatedStartingCategories(dataController: dataController, defaults: defaults)
+        Onboarding.removeRepeatedStartingCategories(dataController: dataController, defaults: other)
+
+        let left = try categories(income: false) + categories(income: true)
+        XCTAssertEqual(left.count, first.count)
+        XCTAssertEqual(Set(left.map(\.wrappedName)).count, first.count)
     }
 
     // MARK: Currency
