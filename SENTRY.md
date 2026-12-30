@@ -165,7 +165,7 @@ The tip jar uses StoreKit 2 (`Product.purchase()`), so every tap ends in a resul
 
 ## Uploading dSYMs
 
-Release and Archive builds upload each shipping target's dSYM. The run script phase "Upload Debug Symbols" is on `dime`, `ExpenditureWidgetExtension`, `BudgetIntent`, and `BudgetIntentUI`, and it runs `app/scripts/upload-dsyms.sh` last. Shortcuts are compiled into the app, so they are in the app dSYM. The test target does not upload.
+Release and Archive builds upload each shipping target's dSYM. The run script phase "Upload Debug Symbols" is on `dime`, `ExpenditureWidgetExtension`, and `BudgetIntent`, and it runs `app/scripts/upload-dsyms.sh` last. Shortcuts are compiled into the app, so they are in the app dSYM. The test target does not upload.
 
 The phase runs only when `CONFIGURATION` is `Release` or the build action is an archive (`ACTION=install`). Debug builds, including the GitHub Actions test job, skip it. Project Release already sets `DEBUG_INFORMATION_FORMAT` to `dwarf-with-dsym`, and each shipping target sets the same value on its Release configuration so an extension cannot ship without a dSYM. `ENABLE_USER_SCRIPT_SANDBOXING` is `NO` so the phase can read the dSYM directory and `~/.sentryclirc`.
 
@@ -214,7 +214,7 @@ The Mac build agent archives the `dime` scheme for every merge to `main` and upl
 
 ### Verifying an upload
 
-Archive the `dime` scheme (Product → Archive) with a token and sentry-cli installed. The build log should include `Sentry: dSYM upload finished for dime` and the same line for `ExpenditureWidgetExtension`, `BudgetIntent`, and `BudgetIntentUI`.
+Archive the `dime` scheme (Product → Archive) with a token and sentry-cli installed. The build log should include `Sentry: dSYM upload finished for dime` and the same line for `ExpenditureWidgetExtension`, and `BudgetIntent`.
 
 Then list what Sentry stored:
 

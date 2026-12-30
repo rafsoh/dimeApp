@@ -324,6 +324,12 @@ jobs:
           key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
 
+      - name: Check the pinned packages
+        # The TestFlight archive uses Package.resolved as it is, so Xcode must have nothing to change in it.
+        run: |
+          xcodebuild -resolvePackageDependencies -project app/dime.xcodeproj -clonedSourcePackagesDirPath .spm | tail -5
+          git diff -- app/dime.xcodeproj
+
       - name: Archive
         run: |
           status=0
@@ -335,6 +341,7 @@ jobs:
             -archivePath build/dime.xcarchive \
             -derivedDataPath build/derived \
             -clonedSourcePackagesDirPath .spm \
+            -disableAutomaticPackageResolution \
             LD_GENERATE_MAP_FILE=YES \
             CODE_SIGNING_ALLOWED=NO \
             > xcodebuild-size.log 2>&1 || status=$?

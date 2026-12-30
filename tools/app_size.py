@@ -82,6 +82,14 @@ def link_map(path):
         print(f"  {megabytes(size)}  {name}")
 
 
+def symbols(bundle):
+    """How much of a binary is symbol tables and other link data rather than code."""
+    binary = os.path.join(bundle, os.path.splitext(os.path.basename(bundle))[0])
+    segments = subprocess.run(["xcrun", "size", "-m", binary], check=True, capture_output=True, text=True).stdout
+    match = re.search(r"Segment __LINKEDIT: (\d+)", segments)
+    return int(match[1]) if match else 0
+
+
 def main():
     source = sys.argv[1].rstrip("/")
     with tempfile.TemporaryDirectory() as work:
@@ -106,7 +114,8 @@ def main():
         for bundle, parts in totals.items():
             print(f"\n{megabytes(sum(parts.values()))}  {os.path.relpath(bundle, work)}")
             for name, size in parts.most_common():
-                print(f"  {megabytes(size)}  {name}")
+                note = f" ({megabytes(symbols(bundle)).strip()} of it link data)" if name == "Code" else ""
+                print(f"  {megabytes(size)}  {name}{note}")
         for path in catalogs:
             print(f"\nHeaviest images in {os.path.relpath(path, work)}")
             renditions(path)
