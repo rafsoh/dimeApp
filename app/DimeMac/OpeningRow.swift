@@ -33,6 +33,8 @@ struct OpeningRow<Item, Row: View, Detail: View>: View {
 
     @State private var isShown: Bool
     @State private var isMounted: Bool
+    /// Open and no longer moving.
+    @State private var isSettled: Bool
     @State private var kept: Item?
     @State private var motion = Motion()
 
@@ -63,6 +65,7 @@ struct OpeningRow<Item, Row: View, Detail: View>: View {
         self.detail = detail
         _isShown = State(initialValue: isOpen)
         _isMounted = State(initialValue: isOpen)
+        _isSettled = State(initialValue: isOpen)
         _kept = State(initialValue: isOpen ? item : nil)
     }
 
@@ -75,7 +78,9 @@ struct OpeningRow<Item, Row: View, Detail: View>: View {
                 if isMounted, let shown = item ?? kept {
                     detail(shown)
                         .opacity(isShown ? 1 : 0)
-                        .allowsHitTesting(isOpen)
+                        // Content that appears where the next rows were takes no clicks until it has stopped: one made
+                        // just before was meant for one of those rows, not for whatever has slid under the pointer.
+                        .allowsHitTesting(isOpen && (covers || isSettled))
                         .accessibilityHidden(!isOpen)
                         .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 }
@@ -103,21 +108,27 @@ struct OpeningRow<Item, Row: View, Detail: View>: View {
         motion.turn += 1
         let turn = motion.turn
         motion.isGrowing = isOpen
+        isSettled = false
         if isOpen {
             kept = item
             isMounted = true
             motion.startedAbove = motion.isAbove
             if motion.startedAbove { withAnimation(DMMotion.open) { scroll(.top) } }
         }
-        withAnimation(DMMotion.open, completionCriteria: .removed) {
+        withAnimation(DMMotion.open, completionCriteria: .logicallyComplete) {
             isShown = isOpen
         } completion: {
             // It has turned round since: the later turn finishes it.
             guard motion.turn == turn else { return }
-            motion.isGrowing = false
-            guard !isOpen else { return }
-            isMounted = false
-            kept = nil
+            isSettled = isOpen
+            // The last fraction of a point of the way.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                guard motion.turn == turn else { return }
+                motion.isGrowing = false
+                guard !isOpen else { return }
+                isMounted = false
+                kept = nil
+            }
         }
     }
 
