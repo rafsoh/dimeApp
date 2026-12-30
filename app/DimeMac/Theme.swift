@@ -421,6 +421,8 @@ struct MoneyText: View {
     /// For a chart's side, where there's little room: "$300", "$12K", "1,2 M €".
     static func short(_ amount: Double, currencyCode: String) -> String {
         guard abs(amount) >= 10_000 else {
+            // To the cent: a balance that comes to nothing can be a hair off it, and read as $0.00 beside a $411.
+            let amount = (amount * 100).rounded() / 100
             return string(amount, currencyCode: currencyCode, sign: amount < 0 ? .expense : .none, showCents: abs(amount) < 10 && amount != amount.rounded())
         }
         let number = abs(amount).formatted(.number.notation(.compactName).precision(.fractionLength(0 ... 1)))
@@ -558,8 +560,10 @@ struct EmptyState<Actions: View>: View {
                 .overlay(DimeIcon(symbol, size: 24).foregroundStyle(DM.secondary))
                 .padding(.bottom, 12)
             Text(title).dmText(.heading)
-            Text(message).dmText(.body).foregroundStyle(DM.secondary).multilineTextAlignment(.center)
-                .frame(maxWidth: 340).padding(.top, 4)
+            if !message.isEmpty {
+                Text(message).dmText(.body).foregroundStyle(DM.secondary).multilineTextAlignment(.center)
+                    .frame(maxWidth: 340).padding(.top, 4)
+            }
             HStack(spacing: 8) { actions }.padding(.top, 16)
         }
         .frame(maxWidth: .infinity)
