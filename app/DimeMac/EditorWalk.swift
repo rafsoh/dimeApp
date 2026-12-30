@@ -208,9 +208,13 @@ enum EditorWalk {
             request.predicate = NSPredicate(format: "note == %@", note)
             return try? model.data.container.viewContext.fetch(request).first
         }
+        dimeDefaults?.set(true, forKey: Celebration.enabledKey)
+        let celebrated = model.celebrations
         guard let known = add("Train ticket") else { return print("DEAD: Editor, Auto-Categorise's first transaction") }
         await expect("Auto-Categorise starts on a new one") { AutoCategorizer.shared.pending.contains(known.objectID) }
+        await expect("a new one is celebrated") { model.celebrations == celebrated + 1 }
         await picture("log-categorising", folder)
+        dimeDefaults?.set(false, forKey: Celebration.enabledKey)
         guard let unknown = add("Qwzx") else { return print("DEAD: Editor, Auto-Categorise's second transaction") }
         await wait(3)
         await expect("it's filed under Transport") { known.category?.wrappedName == "Transport" }

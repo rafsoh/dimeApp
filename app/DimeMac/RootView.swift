@@ -57,6 +57,7 @@ struct RootView: View {
             if MacDemo.isRequested, ProcessInfo.processInfo.arguments.contains("-macSettings") { openWindow(id: SettingsView.windowID) }
         }
         #endif
+        .overlay { Confetti(count: model.celebrations) }
         .background { switchFailedAlert }
         .ignoresSafeArea(.container, edges: .top)
         .sheet(item: $model.editor) { request in

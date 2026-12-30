@@ -63,6 +63,8 @@ struct Bucket: Identifiable {
 @MainActor
 final class MacModel: ObservableObject {
     @Published var page: MacPage = .log
+    /// Goes up when something new is logged by hand, for Celebrate Expenses.
+    @Published private(set) var celebrations = 0
     /// Each page keeps its own, so looking at one category in the Log doesn't leave Insights showing only that.
     @Published var logFilters = Filters()
     @Published var insightsFilters = Filters()
@@ -515,6 +517,10 @@ final class MacModel: ObservableObject {
 
     /// Logged transactions in `interval`, newest first. Upcoming recurring ones aren't counted until their day.
     /// `transactions(in:)` narrowed to these filters, for the Log and Insights.
+    func celebrate() {
+        if Celebration.isOn { celebrations += 1 }
+    }
+
     func transactions(in interval: DateInterval, matching filters: Filters) -> [Transaction] {
         let matches = matcher(filters)
         return transactions(in: interval).filter { matches($0, $0.wrappedDate) }
