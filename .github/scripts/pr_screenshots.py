@@ -95,6 +95,23 @@ def snap(udid, path):
         os.replace(best, path)
 
 
+def report_crash(name, since):
+    """Prints why the app crashed, if it did, so a shot of the Home Screen explains itself."""
+    folder = os.path.expanduser("~/Library/Logs/DiagnosticReports")
+    for path in glob.glob(os.path.join(folder, "dime-*.ips")):
+        if os.path.getmtime(path) < since:
+            continue
+        try:
+            report = json.loads(open(path, encoding="utf-8").read().split("\n", 1)[1])
+            frames = report["threads"][report["faultingThread"]]["frames"][:14]
+        except (ValueError, LookupError, TypeError) as error:
+            print(f"{name}: the app crashed, but {path} can't be read: {error}", flush=True)
+            continue
+        print(f"{name}: THE APP CRASHED: {report.get('exception')} {report.get('asi')}", flush=True)
+        for frame in frames:
+            print(f"    {frame.get('symbol', '?')}", flush=True)
+
+
 def record(device, bundle, name, seconds, args, out):
     """`name: @record <seconds> <launch arguments>` records the screen from launch for that long, then saves each of
     the last bursts of change as a sheet of its frames, <name>-burst<n>.png (see video_frames.swift)."""
@@ -333,6 +350,7 @@ def main():
 
         for name, args in shots:
             simctl("terminate", device, bundle, check=False)
+            launched = time.time()
 
             if args[:1] == ["@uitest"] and len(args) > 1:
                 record_uitest(device, name + suffix, args[1], out)
@@ -352,6 +370,7 @@ def main():
             time.sleep(LAUNCH_WAIT)
             snap(device, os.path.join(out, f"{name}{suffix}.png"))
             print(f"Took {name}{suffix}", flush=True)
+            report_crash(f"{name}{suffix}", launched)
 
         if device != udid or index < len(devices) - 1:
             simctl("shutdown", device, check=False)
