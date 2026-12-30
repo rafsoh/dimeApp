@@ -171,11 +171,12 @@ private final class MenuController {
         panel?.handleEvent = { event in self.handle(event) }
     }
 
+    /// Fits the longest title, plus what `line` puts after it: a gap either side of the spacer, then the checkmark.
     private func width(atLeast minimum: CGFloat) -> CGFloat {
         let widest = state.entries.map {
             ($0.title as NSString).size(withAttributes: [.font: DMFloating.font]).width + ($0.emoji == nil && $0.symbol == nil ? 0 : 16 + 8)
         }.max() ?? 0
-        return max(minimum, min(DMFloating.maximumWidth, ceil(widest) + 2 * DMFloating.textInset + 8 + 12))
+        return max(minimum, min(DMFloating.maximumWidth, ceil(widest) + 2 * DMFloating.textInset + 8 + 8 + 12))
     }
 
     private func choose(_ index: Int) {

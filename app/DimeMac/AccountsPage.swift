@@ -398,23 +398,17 @@ private struct AccountTableRow: View {
 
             if isOpen {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 6) {
-                        ForEach(line.actions) { action in
-                            Button("\(action.title)…") { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+                    // In a narrow window the key goes under the buttons, so their titles stay whole.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 0) {
+                            buttons
+                            Spacer(minLength: 12)
+                            legend
                         }
-                        Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
-                        Button("Edit…", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
-                        if let onAdjust {
-                            Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
+                        VStack(alignment: .leading, spacing: 12) {
+                            buttons
+                            legend
                         }
-                        // Main has nothing more to offer.
-                        if line.choice.account != nil {
-                            IconButton(symbol: "ellipsis", help: String(localized: "More")) { if let moreAnchor { showMore(from: moreAnchor) } }
-                                .background(MenuAnchor(view: $moreAnchor))
-                                .accessibilityIdentifier("moreAccount")
-                        }
-                        Spacer(minLength: 12)
-                        Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
                     }
                     PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22,
                               emptyText: String(localized: "Nothing in or out yet")) {
@@ -432,6 +426,29 @@ private struct AccountTableRow: View {
         .geometryGroup()
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 6) {
+            ForEach(line.actions) { action in
+                Button("\(action.title)…") { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+            }
+            Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
+            Button("Edit…", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
+            if let onAdjust {
+                Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
+            }
+            // Main has nothing more to offer.
+            if line.choice.account != nil {
+                IconButton(symbol: "ellipsis", help: String(localized: "More")) { if let moreAnchor { showMore(from: moreAnchor) } }
+                    .background(MenuAnchor(view: $moreAnchor))
+                    .accessibilityIdentifier("moreAccount")
+            }
+        }
+    }
+
+    private var legend: some View {
+        Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
     }
 
     private func showMore(from anchor: NSView) {
