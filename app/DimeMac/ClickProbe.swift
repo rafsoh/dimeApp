@@ -934,8 +934,6 @@ enum ClickProbe {
             model.saveView(name: name, emoji: emoji, fixed: offset != 0, undoManager: nil)
         }
         window.setContentSize(NSSize(width: 1280, height: 800))
-        // All of it on the screen, or panels near its right edge are moved to fit.
-        if let area = window.screen?.visibleFrame { window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY)) }
         (model.logFilters, model.insightsFilters, model.span, model.offset) = (Filters(), Filters(), .month, 0)
         await go(to: .log, model)
         await shot("views-none")
@@ -959,7 +957,10 @@ enum ClickProbe {
         await shot("views-long-name")
         model.open(MacPage.log)
         model.logFilters = Filters(categories: ids(["Groceries"]))
-        await wait(0.5)
+        // All of it on the screen, which is 1024 wide on the build machine, or the panel is moved to fit.
+        window.setContentSize(NSSize(width: 1000, height: 640))
+        if let area = window.screen?.visibleFrame { window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY)) }
+        await wait(0.6)
         await click("saveView", "tour, save panel", window) { !shown("saveViewDone").isEmpty }
         await wait(0.3)
         await shot("views-save-row")

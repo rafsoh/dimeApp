@@ -338,7 +338,8 @@ struct PageBar<Leading: View, Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            leading.layoutPriority(1)
+            // Before the period's controls, which are at 1 and would get half of what there is.
+            leading.layoutPriority(2)
             // With the space on either side of it, never less than 16.
             Spacer(minLength: 0)
             trailing
