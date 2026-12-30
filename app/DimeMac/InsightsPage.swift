@@ -358,7 +358,7 @@ struct InsightsPage: View {
     private func everything(_ columns: InsightsColumns, _ rows: [InsightsFigures.CategoryRow]) -> some View {
         let months = (rows.first?.columns.indices ?? 0 ..< 0).map { month in rows.reduce(0) { $0 + $1.columns[month] } }
         return columns.row {
-            Text("Total").dmText(.body, .medium).foregroundStyle(DM.ink)
+            Text("Everything").dmText(.body, .medium).foregroundStyle(DM.ink)
         } meter: {
             MonthCells(values: months, colour: .clear, currencyCode: model.mainCurrency)
         } amount: {
