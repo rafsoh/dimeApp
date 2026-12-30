@@ -174,6 +174,7 @@ struct GeneralSettings: View {
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
 
     @AppStorage(NameSuggestions.key, store: dimeDefaults) private var suggestsNames = false
+    @ShowsAmountSign private var showsSign
 
     /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
     private var weekStartOptions: [(Int, String)] {
@@ -233,6 +234,9 @@ struct GeneralSettings: View {
                 }
                 SettingsRow(title: "Only the next 14 days") {
                     Toggle("Only the next 14 days", isOn: $limitsUpcoming).labelsHidden().disabled(!showsUpcoming)
+                }
+                SettingsRow(title: "Display +/- Symbol") {
+                    Toggle("Display +/- Symbol", isOn: $showsSign).labelsHidden()
                 }
             }
             SettingsGroup(title: "New Transaction") {
@@ -316,6 +320,7 @@ extension GeneralSettings {
 struct AppearanceSettings: View {
     @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
     @AppStorage(DMScale.key, store: dimeDefaults) private var textScale = 1.0
+    @AppStorage(DMMotion.animatedChartsKey, store: dimeDefaults) private var animatesCharts = true
 
     var body: some View {
         SettingsGroup(title: "Look") {
@@ -333,6 +338,9 @@ struct AppearanceSettings: View {
                 .fixedSize()
                 .environment(\.layoutDirection, .leftToRight)
                 .accessibilityElement(children: .combine)
+            }
+            SettingsRow(title: "Animated Charts") {
+                Toggle("Animated Charts", isOn: $animatesCharts).labelsHidden()
             }
         }
         FontRows()

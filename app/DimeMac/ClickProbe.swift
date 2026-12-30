@@ -458,6 +458,7 @@ enum ClickProbe {
         window.setContentSize(NSSize(width: 1280, height: 800))
         await EditorWalk.run(model: model, window: window, folder: folder)
         await EditorWalk.periods(model: model, window: window, folder: folder)
+        await EditorWalk.signs(model: model, folder: folder)
 
         // Opened by `-macSettings YES`.
         if let settings = NSApp.windows.first(where: { $0.isVisible && $0 !== window && $0.styleMask.contains(.titled) }) {

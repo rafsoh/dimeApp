@@ -224,7 +224,12 @@ enum DMMotion {
     static var popover: Animation { unlessReduced(.easeOut(duration: 0.18)) }
     /// A row opening in place, the sidebar.
     static var open: Animation { unlessReduced(.smooth(duration: 0.3)) }
-    static var chart: Animation { unlessReduced(.easeInOut(duration: 0.25)) }
+    /// Nil when Settings' Animated Charts is off: charts change at once.
+    static var chart: Animation? {
+        (dimeDefaults.object(forKey: animatedChartsKey) as? Bool ?? true) ? unlessReduced(.easeInOut(duration: 0.25)) : nil
+    }
+    /// The iPhone's key. Kept on each device, as there.
+    static let animatedChartsKey = "animated"
 }
 
 // MARK: - Surfaces
@@ -334,6 +339,15 @@ extension Color {
 
 enum MoneySign {
     case none, expense, income, signed
+}
+
+/// Whether the Log puts a minus in front of what was spent: `@ShowsAmountSign private var showsSign`. The iPhone's own
+/// setting. With it off, income is green in the Log, so the two can still be told apart.
+@propertyWrapper struct ShowsAmountSign: DynamicProperty {
+    @AppStorage("showExpenseOrIncomeSign", store: dimeDefaults) private var stored = true
+
+    var wrappedValue: Bool { stored }
+    var projectedValue: Binding<Bool> { $stored }
 }
 
 /// An amount in its currency, all in one colour.

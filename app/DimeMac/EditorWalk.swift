@@ -165,6 +165,22 @@ enum EditorWalk {
         await wait(0.6)
     }
 
+    /// The Log without a minus in front of what was spent, closed and with some income open.
+    static func signs(model: MacModel, folder: String) async {
+        let key = "showExpenseOrIncomeSign"
+        dimeDefaults.set(false, forKey: key)
+        await ClickProbe.go(to: .log, model)
+        await picture("log-no-signs", folder)
+        if let income = model.logOrder.first(where: { model.transaction(with: $0).map { $0.income && !$0.isTransfer } ?? false }) {
+            model.openRequest = income
+            await wait(0.8)
+            await picture("log-no-signs-open", folder)
+            model.closeOpenRow?()
+        }
+        dimeDefaults.removeObject(forKey: key)
+        await wait(0.4)
+    }
+
     /// Settings' last group, which the tour's pictures don't reach, and what's in the Help menu.
     static func settings(_ window: NSWindow, folder: String) async {
         UserDefaults.standard.set(SettingsView.dataTab, forKey: SettingsView.tabKey)
