@@ -385,6 +385,9 @@ struct LogView: View {
                     .font(.app(.body))
                     .foregroundColor(Color.PrimaryText)
                     .focused($searchFocused)
+                    .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { _ in
+                        SearchFocusTrace.log("began editing")
+                    }
                     .submitLabel(.search)
                     .disableAutocorrection(true)
                     .accessibilityLabel("Search")
@@ -478,6 +481,7 @@ struct LogView: View {
         }
 
         showFilter = false
+        SearchFocusTrace.start()
 
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             searchMode = true
@@ -489,6 +493,7 @@ struct LogView: View {
         // Bringing up the keyboard blocks the main thread (about 300ms on the first
         // launch), so wait for the expansion to settle rather than freeze it midway.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            SearchFocusTrace.log("0.4 s timer fired, scrolling \(pullToSearch.isScrolling)")
             focusSearchField(until: Date().addingTimeInterval(1.5))
         }
     }
@@ -507,12 +512,15 @@ struct LogView: View {
         }
 
         // Focus that still reads true from before, with no keyboard, would make setting it again do nothing.
+        SearchFocusTrace.log("attempt, scrolling \(pullToSearch.isScrolling), past deadline \(Date() >= deadline)")
         searchFocused = false
         DispatchQueue.main.async {
             guard searchMode else { return }
             searchFocused = true
+            SearchFocusTrace.log("focus set, reads \(searchFocused)")
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                SearchFocusTrace.log("check, reads \(searchFocused), past deadline \(Date() >= deadline)")
                 guard searchMode, !searchFocused, Date() < deadline else { return }
                 focusSearchField(until: deadline)
             }
@@ -2942,5 +2950,19 @@ private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
             let velocity = pan.velocity(in: pan.view)
             return velocity.x < 0 && abs(velocity.x) > abs(velocity.y) * 1.6
         }
+    }
+}
+
+/// Temporary, for finding why focus is dropped. Not to be merged.
+enum SearchFocusTrace {
+    private static var started = Date()
+
+    static func start() {
+        started = Date()
+        log("search opened")
+    }
+
+    static func log(_ message: String) {
+        NSLog("SEARCHFOCUS +%.3f %@", Date().timeIntervalSince(started), message)
     }
 }
