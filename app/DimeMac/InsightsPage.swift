@@ -123,8 +123,7 @@ struct InsightsPage: View {
             let whole = side == .income ? content.figures.income : content.figures.spent
             let share = (whole > 0 ? total / whole : 0).formatted(Self.percent)
             let daily = MoneyText.string(total / Double(content.figures.elapsedColumns), currencyCode: model.mainCurrency)
-            let notes = [side == .income ? String(localized: "\(share) of income") : String(localized: "\(share) of spending"),
-                         content.unit == .day ? String(localized: "\(daily) a day") : nil].compactMap { $0 }
+            let notes = [share, content.unit == .day ? String(localized: "\(daily) a day") : nil].compactMap { $0 }
             InsightsTickBar(count: ticked.count, total: total, note: notes.joined(separator: " · ")) {
                 model.showInLog(categories: Set(ticked.map { row in
                     let filter = content.look(row.id).filter

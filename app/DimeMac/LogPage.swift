@@ -723,7 +723,6 @@ private struct DayHeading: View {
         .clickProbe("logDay")
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isHeader, .isSelected] : .isHeader)
-        .accessibilityHint("Selects the day’s transactions")
     }
 }
 
@@ -1254,7 +1253,7 @@ private struct SelectionBar: View {
         .clickProbe("bulkAccount")
         .disabled(!canMove)
         .opacity(canMove ? 1 : 0.4)
-        .help(canMove ? "Change Account" : "Transfers already have two accounts. Deselect them to change the rest.")
+        .help(canMove ? "Change Account" : "Deselect transfers to change this.")
     }
 
     private func dateButton(_ isCompact: Bool, _ canMove: Bool) -> some View {
@@ -1278,7 +1277,7 @@ private struct SelectionBar: View {
         }
         .disabled(!canMove)
         .opacity(canMove ? 1 : 0.4)
-        .help(canMove ? "Change Date" : "Recurring transfers can’t change date together. Deselect them to change the rest.")
+        .help(canMove ? "Change Date" : "Deselect transfers to change this.")
     }
 }
 

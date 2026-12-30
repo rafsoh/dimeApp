@@ -46,7 +46,7 @@ struct InsightsPanels: View {
                     Fact(title: "Biggest day", note: biggest.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()), value: money(biggest.total))
                 }
                 if patterns.elapsedDays > 1 {
-                    Fact(title: "Days without spending", value: String(localized: "\(patterns.quietDays) of \(patterns.elapsedDays)"))
+                    Fact(title: "Days without spending", value: "\(patterns.quietDays.formatted()) / \(patterns.elapsedDays.formatted())")
                 }
                 if content.repeating > 0, content.figures.spent > 0 {
                     Fact(title: "Recurring", note: (content.repeating / content.figures.spent).formatted(.percent.precision(.fractionLength(0))), value: money(content.repeating))
@@ -202,10 +202,8 @@ private struct PacePanel: View {
 
     private var summary: String {
         let change = content.figures.spent - (content.figures.previousSpent ?? 0)
-        let name = content.comparisonName
-        guard abs(change) >= 0.5 else { return String(localized: "Same as \(name)") }
-        let money = MoneyText.string(abs(change), currencyCode: model.mainCurrency, showCents: false)
-        return change > 0 ? String(localized: "\(money) more than \(name)") : String(localized: "\(money) less than \(name)")
+        guard abs(change) >= 0.5 else { return String(localized: "Same as \(content.comparisonName)") }
+        return MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed, showCents: false) + " " + content.changeTitle
     }
 
     /// "Dec 12: $900 · $870".
@@ -284,7 +282,7 @@ private struct WeekdayPanel: View {
 
     private func caption(_ most: InsightsPatterns.Weekday?) -> String? {
         if let hovered, let day = weekdays.first(where: { $0.number == hovered }) {
-            return String(localized: "\(name(day)): \(money(day.average)) on average")
+            return name(day) + ": " + money(day.average)
         }
         return most.flatMap { $0.average > 0 ? String(localized: "\(name($0)) costs the most, \(money($0.average)) on average") : nil }
     }
@@ -309,7 +307,7 @@ struct YearHeatMap: View {
         let shades = patterns.shades
         let lead = leadingDays
         let weeks = max((patterns.days.count + lead + 6) / 7, 1)
-        InsightsPanel(title: "Every Day", caption: hovered.map { caption(at: $0) } ?? String(localized: "\(patterns.quietDays) of \(patterns.elapsedDays) days without spending")) {
+        InsightsPanel(title: "Every Day", caption: hovered.map { caption(at: $0) } ?? quiet) {
             GeometryReader { proxy in
                 let side = Self.side(proxy.size.width, weeks)
                 let pitch = side + Self.gap
@@ -351,9 +349,13 @@ struct YearHeatMap: View {
             .overlay(alignment: .leading) { weekdayNames }
             .accessibilityElement()
             .accessibilityLabel("Every Day")
-            .accessibilityValue(String(localized: "\(patterns.quietDays) of \(patterns.elapsedDays) days without spending"))
+            .accessibilityValue(quiet)
         }
         .clickProbe("insightsYear")
+    }
+
+    private var quiet: String {
+        String(localized: "Days without spending") + ": \(patterns.quietDays.formatted()) / \(patterns.elapsedDays.formatted())"
     }
 
     private static func side(_ width: CGFloat, _ weeks: Int) -> CGFloat { max(2, width / CGFloat(weeks) - gap) }

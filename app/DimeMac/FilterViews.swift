@@ -49,18 +49,16 @@ struct FilterRow: View {
                             }
                             .buttonStyle(.plain)
                             .focusable(false)
-                            .accessibilityLabel("Add Filter")
                             .clickProbe("addFilter")
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                     if !filters.isEmpty {
                         Button { filters = Filters() } label: {
-                            ChipFace(title: String(localized: "Clear"), isSet: false) { EmptyView() }
+                            ChipFace(title: String(localized: "Clear Filters"), isSet: false) { EmptyView() }
                         }
                         .buttonStyle(.plain)
                         .focusable(false)
-                        .accessibilityLabel("Clear Filters")
                         .accessibilityIdentifier("clearFilters")
                         .clickProbe("clearFilters")
                     }
