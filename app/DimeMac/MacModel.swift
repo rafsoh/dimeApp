@@ -922,22 +922,28 @@ final class MacModel: ObservableObject {
 }
 
 extension MacModel {
-    /// Whether these can all move to another account or day: a transfer is two transactions, and takes more than that.
+    /// Whether these can all move to another account. A transfer has two.
     func canMove(_ transactions: [Transaction]) -> Bool {
         !transactions.isEmpty && !transactions.contains(where: \.isTransfer)
     }
 
+    /// Whether these can all move to another day. A transfer that repeats is changed on its own.
+    func canMoveDay(_ transactions: [Transaction]) -> Bool {
+        !transactions.isEmpty && !transactions.contains { $0.isTransfer && $0.recurringType > 0 }
+    }
+
     /// Moves them all to this account, as one step.
     func setAccount(_ account: AccountChoice, of transactions: [Transaction], undoManager: UndoManager?) {
-        change(transactions.filter { $0.accountChoice.key != account.key }, actionName: String(localized: "Change Account"), undoManager: undoManager) { transaction, _ in
+        change(transactions.filter { !$0.isTransfer && $0.accountChoice.key != account.key }, actionName: String(localized: "Change Account"), undoManager: undoManager) { transaction, _ in
             transaction.account = account.account
         }
     }
 
-    /// Moves them all to this day, each at the time it had, as one step.
+    /// Moves them all to this day, each at the time it had, as one step. Both sides of a transfer move.
     func setDay(_ day: Date, of transactions: [Transaction], undoManager: UndoManager?) {
         let calendar = calendar
-        let moved = transactions.filter { !calendar.isDate($0.wrappedDate, inSameDayAs: day) }
+        let legs = transactions.filter(\.isTransfer).compactMap(\.transferCounterpart).filter { !transactions.contains($0) }
+        let moved = (transactions + legs).filter { !calendar.isDate($0.wrappedDate, inSameDayAs: day) }
         change(moved, actionName: String(localized: "Change Date"), undoManager: undoManager) { [data] transaction, inserted in
             data.setDate(MonthGrid.date(on: day, at: transaction.wrappedDate, calendar: calendar), on: transaction)
             // As when editing one: a repeating one moved back logs what's come due since.
@@ -950,7 +956,7 @@ extension MacModel {
     private func change(_ transactions: [Transaction], actionName: String, undoManager: UndoManager?,
                         _ apply: @escaping (Transaction, inout [Transaction]) -> Void) {
         closeOpenRow?()
-        let transactions = transactions.filter { !$0.isGone && !$0.isTransfer }
+        let transactions = transactions.filter { !$0.isGone }
         guard !transactions.isEmpty else { return }
         let before = transactions.map { ($0, ObjectSnapshot($0)) }
         var inserted: [Transaction] = []

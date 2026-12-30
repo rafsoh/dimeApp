@@ -315,9 +315,13 @@ struct InsightsPage: View {
             } else {
                 VStack(spacing: 0) {
                     header(columns, content)
+                    let picked = isByAccount(content) ? [] : rows.map { model.insights.ticked.contains($0.id) }
                     ForEach(rows) { row in
+                        let index = rows.firstIndex { $0.id == row.id } ?? 0
                         CategoryTableRow(row: row, content: content, columns: columns, largest: largest, sort: sort,
-                                         isTicked: !isByAccount(content) && model.insights.ticked.contains(row.id), canTick: !isByAccount(content),
+                                         isTicked: picked.indices.contains(index) && picked[index], canTick: !isByAccount(content),
+                                         joinsAbove: picked.indices.contains(index - 1) && picked[index - 1],
+                                         joinsBelow: picked.indices.contains(index + 1) && picked[index + 1],
                                          isOpen: opened == row.id, isCurrent: tableFocused && cursor == row.id && opened != row.id,
                                          scroll: { scroller.scrollTo(row.id, anchor: $0) }, onTick: { tick(row.id) }) {
                             tableFocused = true
@@ -856,7 +860,7 @@ struct InsightsColumns {
     init(width: CGFloat, months: Bool = false) {
         showsMonths = months && width >= 900
         showsCount = width >= 780 && !showsMonths
-        showsAverage = width >= 710 && !showsMonths
+        showsAverage = width >= 690 && !showsMonths
         showsMeter = width >= 580
         showsChange = width >= 440 && !showsMonths
     }
@@ -963,6 +967,9 @@ private struct CategoryTableRow: View {
     let sort: CategorySort
     let isTicked: Bool
     let canTick: Bool
+    /// The rows above and below are ticked too, so they make one shape, as in the Log.
+    let joinsAbove: Bool
+    let joinsBelow: Bool
     let isOpen: Bool
     /// Where the keyboard is.
     let isCurrent: Bool
@@ -977,6 +984,8 @@ private struct CategoryTableRow: View {
 
     var body: some View {
         let look = content.look(row.id)
+        let top = isTicked && joinsAbove ? 0 : DM.radius
+        let bottom = isTicked && joinsBelow ? 0 : DM.radius
         OpeningRow(isOpen: isOpen, item: row, scroll: scroll) {
             Button(action: onToggle) {
                 columns.row {
@@ -1019,8 +1028,8 @@ private struct CategoryTableRow: View {
                 .padding(.horizontal, DM.rowInset)
                 .frame(height: height)
                 .background(isCurrent || isTicked ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
-                            in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                .animation(DMMotion.hover, value: isCurrent)
+                            in: UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous))
+                .animation(DMMotion.hover, value: isCurrent || isTicked)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

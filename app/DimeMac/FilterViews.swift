@@ -146,7 +146,7 @@ struct FilterPanel: View {
     @TracksIncome private var tracksIncome
 
     private let columnWidth: CGFloat = 220
-    private let listHeight: CGFloat = 340
+    private let listHeight: CGFloat = 420
 
     var body: some View {
         let counts = FilterCounts(filters, model: model)
@@ -268,7 +268,7 @@ private struct FilterList<Content: View>: View {
     @State private var needed: CGFloat = 0
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: needed > height) {
+        ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(GeometryReader { proxy in

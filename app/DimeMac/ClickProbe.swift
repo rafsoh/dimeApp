@@ -476,7 +476,7 @@ enum ClickProbe {
         await point(at: "logDay", 1, window)
         await shot("log-day-hover")
         say("TOUR: dragging from \(Date().timeIntervalSince1970)")
-        drag("logRow", from: 1, to: 5, window)
+        drag("logRow", from: 4, to: 7, window)
         await shot("log-several")
         tap("bulkDate", 0, window)
         await wait(0.6)
@@ -537,18 +537,28 @@ enum ClickProbe {
             model.logFilters = Filters()
             model.insightsFilters = Filters()
             await wait(0.3)
-            for row in [0, 1, 3] { tap("insightsTick", row, window, at: 0.5) }
+            for row in [0, 1, 3] {
+                tap("insightsTick", row, window, at: 0.5)
+                await wait(0.3)
+            }
             await shot("insights-several")
             model.insights.ticked = []
             let size = window.frame
             window.setContentSize(NSSize(width: 1440, height: 1000))
             await shot("insights-wide")
-            for row in [0, 1, 3] { tap("insightsTick", row, window, at: 0.5) }
+            for row in [0, 1, 3] {
+                tap("insightsTick", row, window, at: 0.5)
+                await wait(0.3)
+            }
             await shot("insights-wide-several")
             model.insights.ticked = []
             model.span = .year
             await wait(0.4)
             await shot("insights-year")
+            if let scroll = shown("insightsYear").first?.enclosingScrollView, let document = scroll.documentView {
+                document.scroll(NSPoint(x: 0, y: document.isFlipped ? 420 : document.bounds.height - 420))
+                await shot("insights-year-months")
+            }
             model.span = .month
             window.setFrame(size, display: true)
         }

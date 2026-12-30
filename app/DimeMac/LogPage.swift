@@ -1211,7 +1211,7 @@ private struct SelectionBar: View {
             if isCompact { Spacer(minLength: 0) }
             categoryMenu(isCompact)
             accountMenu(isCompact, canMove)
-            dateButton(isCompact, canMove)
+            dateButton(isCompact, model.canMoveDay(transactions))
             ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") { transactions }
             if isCompact {
                 IconButton(symbol: "trash", help: String(localized: "Delete"), action: delete)
@@ -1254,7 +1254,7 @@ private struct SelectionBar: View {
         .clickProbe("bulkAccount")
         .disabled(!canMove)
         .opacity(canMove ? 1 : 0.4)
-        .help(canMove ? "Change Account" : "Transfers can’t be moved together with other transactions.")
+        .help(canMove ? "Change Account" : "Transfers already have two accounts. Deselect them to change the rest.")
     }
 
     private func dateButton(_ isCompact: Bool, _ canMove: Bool) -> some View {
@@ -1278,7 +1278,7 @@ private struct SelectionBar: View {
         }
         .disabled(!canMove)
         .opacity(canMove ? 1 : 0.4)
-        .help(canMove ? "Change Date" : "Transfers can’t be moved together with other transactions.")
+        .help(canMove ? "Change Date" : "Recurring transfers can’t change date together. Deselect them to change the rest.")
     }
 }
 

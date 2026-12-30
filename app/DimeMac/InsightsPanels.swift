@@ -76,7 +76,7 @@ private struct InsightsPanel<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).dmText(.heading).foregroundStyle(DM.ink).accessibilityAddTraits(.isHeader)
-                if let caption { Text(verbatim: caption).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).minimumScaleFactor(0.8) }
+                if let caption { Text(verbatim: caption).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).truncationMode(.tail).help(caption) }
             }
             content
         }
@@ -159,7 +159,7 @@ private struct PacePanel: View {
         let count = max(patterns.days.count, before.count)
         let top = max(now.last ?? 0, before.last ?? 0, 0.01)
         InsightsPanel(title: "Pace", caption: hovered.map { caption(at: $0) } ?? summary) {
-            VStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
                 GeometryReader { proxy in
                     let size = proxy.size
                     ZStack(alignment: .topLeading) {
