@@ -12,6 +12,9 @@ import SwiftUI
 /// How every chip looks: an icon or emoji in a fixed slot, then its text, on a fill. A property that isn't set is a
 /// quiet label with no fill until the pointer is over it.
 struct ChipFace<Icon: View>: View {
+    /// From its edge to its contents.
+    static var inset: CGFloat { 10 }
+
     let title: String
     var isSet = true
     /// Keeps its fill while not set: for the first chip in a row, which would look indented without one.
@@ -31,7 +34,7 @@ struct ChipFace<Icon: View>: View {
             Text(verbatim: title).dmText(.body, .medium).lineLimit(1).truncationMode(.tail)
         }
         .foregroundStyle(isSet || isHovered || isActive ? colour : DM.secondary)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Self.inset)
         .frame(height: height)
         .frame(maxWidth: maxWidth, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
