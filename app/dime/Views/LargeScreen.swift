@@ -354,6 +354,11 @@ struct TransactionDetailPage: View {
         transaction.wrappedDate > Date.now
     }
 
+    /// Picked in Upcoming, where a row is the next payment of one that's logged already.
+    private var isNextPayment: Bool {
+        transactionManager.selectedIsUpcoming && transaction.recurringType > 0 && !isFuture
+    }
+
     private var amountText: String {
         let amount: String
         if let code = transaction.currencyCode, code.uppercased() != currency.uppercased() {
@@ -393,7 +398,7 @@ struct TransactionDetailPage: View {
     }
 
     private var dateText: String {
-        CachedFormatter.date(template: "EEEdMMMyyyy").string(from: transaction.wrappedDate)
+        CachedFormatter.date(template: "EEEdMMMyyyy").string(from: isNextPayment ? transaction.nextTransactionDate : transaction.wrappedDate)
     }
 
     private var timeText: String {
@@ -505,6 +510,7 @@ struct TransactionDetailPage: View {
 
     private var editButton: some View {
         GlassIconButton(systemName: "pencil", accessibilityLabel: "Edit") {
+            transactionManager.editsUpcoming = isNextPayment
             transactionManager.toEdit = transaction
         }
         .keyboardShortcut("e", modifiers: .command)
@@ -519,7 +525,8 @@ struct TransactionDetailPage: View {
             fallback: Color.AlertRed.opacity(0.23)
         ) {
             transactionManager.toDelete = transaction
-            transactionManager.future = isFuture
+            transactionManager.future = isFuture || isNextPayment
+            transactionManager.stopsOnly = false
             transactionManager.showPopup = true
         }
     }

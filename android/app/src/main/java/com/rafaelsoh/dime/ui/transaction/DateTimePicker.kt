@@ -80,16 +80,21 @@ internal fun DateTimePickerSheet(
     haptic: (HapticFeedbackType) -> Unit,
     onDismiss: () -> Unit,
     days: ClosedRange<LocalDate>? = null,
+    title: String = "Date & Time",
+    showsTime: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     DimeSheet(onDismiss) { dismiss ->
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
-            SheetHeader("Date & Time", dismiss) { SheetConfirmButton(t("Done"), dismiss) }
+            SheetHeader(title, dismiss) { SheetConfirmButton(t("Done"), dismiss) }
             GlassDatePicker(
                 selection = date,
                 today = today,
                 firstWeekday = firstWeekday,
                 days = days,
+                // Every week of a range that runs further ahead than the calendar does by itself.
+                scrollBounds = days,
+                showsTime = showsTime,
                 onSelect = onDateChange,
                 onPick = {
                     haptic(HapticFeedbackType.SegmentTick)

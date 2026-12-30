@@ -176,7 +176,7 @@ struct TransactionEditor: View {
 
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
-        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery)
+        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery, end: $form.draft.repeatEnd, start: form.draft.date)
     }
 
     private var hint: String {
@@ -184,6 +184,7 @@ struct TransactionEditor: View {
             return form.accounts.count < 2 ? String(localized: "A transfer needs a second account.") : String(localized: "Pick two different accounts.")
         }
         if let added { return added }
+        if let note = form.repeatNote { return note }
         return isNew ? String(localized: "⌘↩ adds and starts another") : ""
     }
 

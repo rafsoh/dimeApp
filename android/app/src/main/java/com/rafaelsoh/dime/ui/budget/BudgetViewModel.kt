@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.budget
 
+import com.rafaelsoh.dime.domain.DeleteAction
 import com.rafaelsoh.dime.ui.ticks
 import com.rafaelsoh.dime.ui.saving
 import android.icu.text.ListFormatter
@@ -133,6 +134,8 @@ data class BudgetState(
     val money: BudgetMoney = BudgetMoney("USD", true),
     val now: Instant = Instant.EPOCH,
     val zone: ZoneId = ZoneId.systemDefault(),
+    /** Everything that repeats, to say whether the repeat a past payment came from goes on. */
+    val repeating: List<Transaction> = emptyList(),
 ) {
     val isEmpty get() = overall == null && budgets.isEmpty()
 }
@@ -215,6 +218,7 @@ fun budgetState(
         categories = byId,
         accountNames = accounts.associate { it.id to it.name },
         converter = converter,
+        repeating = transactions.filter { it.repeat != null },
         options = options,
         money = BudgetMoney(options.currency, options.showCents),
         now = now,
@@ -239,7 +243,7 @@ interface BudgetActions {
     /** Adds an account from the editor, which counts it unless it counts every account anyway. */
     fun addAccount(account: Account) {}
     fun editTransaction(id: String) {}
-    fun deleteTransaction(transaction: Transaction) {}
+    fun deleteTransaction(transaction: Transaction, action: DeleteAction = DeleteAction.Delete) {}
 }
 
 class BudgetViewModel(
@@ -315,8 +319,8 @@ class BudgetViewModel(
         }
     }
 
-    override fun deleteTransaction(transaction: Transaction) {
-        viewModelScope.saving { dao.delete(transaction) }
+    override fun deleteTransaction(transaction: Transaction, action: DeleteAction) {
+        viewModelScope.saving { dao.delete(transaction, action, upcoming = false, ZoneId.systemDefault()) }
     }
 
     private fun today() = now().atZone(zone).toLocalDate()

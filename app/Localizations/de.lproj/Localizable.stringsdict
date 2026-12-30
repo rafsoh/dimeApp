@@ -499,5 +499,37 @@
 			<string>Seine %lld Ausgaben werden zu Ausgaben aus dem Ziel: Sie zählen weiter in der Auswertung, aber nicht mehr für deine Budgets. Nichts wird gelöscht.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Zahlung</string>
+			<key>other</key>
+			<string>%lld Zahlungen</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>noch %lld</string>
+			<key>other</key>
+			<string>noch %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

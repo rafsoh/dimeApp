@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.log
 
+import com.rafaelsoh.dime.domain.isNextPayment
+import com.rafaelsoh.dime.domain.Recurrence
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +56,7 @@ import java.util.TimeZone
 
 /** iOS `TransactionDetailPane`: the picked transaction beside the log on a wide screen, or a prompt to pick one. */
 @Composable
-internal fun LogDetailPane(state: LogState, transaction: Transaction?, onEdit: (String) -> Unit, onDelete: (Deletion) -> Unit, modifier: Modifier = Modifier) {
+internal fun LogDetailPane(state: LogState, transaction: Transaction?, onEdit: (String) -> Unit, onDelete: (Deletion) -> Unit, modifier: Modifier = Modifier, upcoming: Boolean = false) {
     val colors = Dime.colors
     Box(modifier.fillMaxHeight().background(colors.primaryBackground)) {
         if (transaction == null) {
@@ -67,6 +69,8 @@ internal fun LogDetailPane(state: LogState, transaction: Transaction?, onEdit: (
         val category = transaction.categoryId?.let { state.categories[it] }
         val context = LocalContext.current
         val future = transaction.date > state.now
+        val next = upcoming && transaction.isNextPayment(state.now)
+        val shownDay = transaction.date.atZone(state.zone).toLocalDate().let { if (next) Recurrence.next(it, transaction.repeat!!) ?: it else it }
         val day = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMMyyyy"), Locale.getDefault())
         val time = DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone(state.zone) }
 
@@ -79,7 +83,7 @@ internal fun LogDetailPane(state: LogState, transaction: Transaction?, onEdit: (
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(title, style = appFont(22, FontWeight.SemiBold), color = colors.primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${day.format(transaction.date.atZone(state.zone))} · ${time.format(Date.from(transaction.date))}",
+                        "${day.format(shownDay)} · ${time.format(Date.from(transaction.date))}",
                         style = appFont(15, FontWeight.Medium), color = colors.subtitleText, maxLines = 2,
                     )
                 }
@@ -99,7 +103,7 @@ internal fun LogDetailPane(state: LogState, transaction: Transaction?, onEdit: (
                 GlassIconButton(R.drawable.ic_sf_pencil, t("Edit"), { onEdit(transaction.id) })
                 GlassIconButton(
                     R.drawable.ic_sf_trash_fill, t("delete transaction"),
-                    { onDelete(Deletion(transaction, title, stopsRepeating = false)) },
+                    { onDelete(Deletion(transaction, title, upcoming = next)) },
                     foreground = colors.alertRed, tint = colors.alertRed.copy(alpha = 0.2f),
                 )
             }
@@ -126,11 +130,11 @@ internal fun LogDetailPane(state: LogState, transaction: Transaction?, onEdit: (
 /** How often it repeats, as Insights' recurring card says it. */
 private val Repeat.cadence: String
     get() = when (unit) {
-        RepeatUnit.Day -> if (every == 1) t("Daily") else "Every $every days"
-        RepeatUnit.Week -> if (every == 1) t("Weekly") else "Every $every weeks"
+        RepeatUnit.Day -> if (every == 1) t("Daily") else t("Every %lld days", every)
+        RepeatUnit.Week -> if (every == 1) t("Weekly") else t("Every %lld weeks", every)
         RepeatUnit.Month -> when (every) {
             12 -> t("Yearly")
             1 -> t("Monthly")
-            else -> "Every $every months"
+            else -> t("Every %lld months", every)
         }
     }

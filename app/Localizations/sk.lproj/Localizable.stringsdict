@@ -620,5 +620,45 @@
 			<string>Jeho výdavky (%lld) sa stanú výdavkami z cieľa: naďalej sa počítajú v Prehľade, ale už nie do rozpočtov. Nič sa nevymaže.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld platba</string>
+			<key>few</key>
+			<string>%lld platby</string>
+			<key>many</key>
+			<string>%lld platby</string>
+			<key>other</key>
+			<string>%lld platieb</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>zostáva %lld</string>
+			<key>few</key>
+			<string>zostávajú %lld</string>
+			<key>many</key>
+			<string>zostáva %lld</string>
+			<key>other</key>
+			<string>zostáva %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

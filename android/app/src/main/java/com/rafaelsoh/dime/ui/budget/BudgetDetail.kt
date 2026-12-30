@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.budget
 
+import com.rafaelsoh.dime.ui.components.DeleteTransactionSheet
+import com.rafaelsoh.dime.domain.repeatRole
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -160,12 +162,13 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
     }
 
     deletion?.let { transaction ->
-        ConfirmationSheet(
+        DeleteTransactionSheet(
             title = t("Delete '%@'?", transaction.displayTitle(null)),
-            message = t("This action cannot be undone."),
-            onConfirm = {
+            role = transaction.repeatRole(state.repeating, state.now, state.zone),
+            transfer = false,
+            onAction = {
                 deletion = null
-                actions.deleteTransaction(transaction)
+                actions.deleteTransaction(transaction, it)
             },
             onDismiss = { deletion = null },
         )
@@ -308,7 +311,7 @@ private fun Transactions(detail: BudgetDetail, state: BudgetState, actions: Budg
                     repeating = transaction.repeat != null,
                     onClick = { actions.editTransaction(transaction.id) },
                     actions = listOf(RowAction(t("Edit")) { actions.editTransaction(transaction.id) }, RowAction(t("Delete")) { ask(transaction) }),
-                    onSwipeDelete = { confirmed -> if (confirmed) actions.deleteTransaction(transaction) else ask(transaction) },
+                    onSwipeDelete = { confirmed -> if (confirmed && transaction.repeat == null && !transaction.fromRepeat) actions.deleteTransaction(transaction) else ask(transaction) },
                 )
             }
             Spacer(Modifier.height(18.dp))

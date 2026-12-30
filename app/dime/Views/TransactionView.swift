@@ -101,6 +101,8 @@ struct TransactionView: View {
     @State private var date = Date.now
     @State private var repeatType = 0
     @State private var repeatCoefficient = 1
+    /// The last moment a repeat can log a payment, or nil when it goes on.
+    @State private var repeatEnd: Date?
     @State var income = false
 
     var transactionTypeString: String {
@@ -227,12 +229,52 @@ struct TransactionView: View {
         incomeTracking || toEdit?.income == true || editedTemplate?.income == true
     }
 
+    /// Opened from Upcoming, on the next payment of one that's logged already: saving leaves the logged one alone.
+    var editsUpcoming = false
+    /// The date the page opened with.
+    private var openedDate: Date?
+
+    enum EditScope {
+        case onlyThis, following
+    }
+
+    /// Which payments an edit of a repeating transaction is for, once it's been asked.
+    @State private var editScope: EditScope?
+    @State private var showScopeSheet = false
+
     // delete mode
 
     @State var toDelete: Transaction?
     @State var deleteMode = false
     /// Set when the delete is confirmed; the sheet closes, then deletes once it's gone.
     @State private var deleteConfirmed = false
+    /// Only this payment goes, and the ones after it are still logged.
+    @State private var deleteKeepsRepeat = false
+
+    /// Where what's edited stands in its repeat, read when the page opens: it looks for the rest of the repeat.
+    @State private var repeatRole = RepeatRole.none
+
+    /// More payments follow, so deleting it has two meanings. A transfer can't be told apart from the ones after it.
+    private var deletesFromRepeat: Bool {
+        repeatRole.hasLaterPayments && toEdit.map { dataController.canSplitRecurrence(of: $0) } == true
+    }
+
+    private var deleteMessage: LocalizedStringKey {
+        if isTemplate { return "Transactions you've logged with it stay as they are." }
+        return LocalizedStringKey(RepeatNote.deleting(repeatRole, isTransfer: toEdit?.isTransfer == true))
+    }
+
+    private var deleteTitle: LocalizedStringKey {
+        if editsUpcoming { return "Stop Recurring" }
+        return repeatRole.hasLaterPayments ? "Delete and Stop Recurring" : "Delete"
+    }
+
+    /// What saving does to the other payments of a repeat, under the note.
+    private var repeatNote: String? {
+        guard let toEdit, !toEdit.isGone else { return nil }
+        return RepeatNote.editing(repeatRole, repeats: repeatType > 0,
+                                  asksOnSave: !isTransfer && !toEdit.isTransfer && !repeatChanged(from: toEdit))
+    }
 
     let numberArray = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
 
@@ -411,7 +453,7 @@ struct TransactionView: View {
 
                     if !isTemplate {
                         RecurringMenu(
-                            repeatType: $repeatType, repeatCoefficient: $repeatCoefficient,
+                            repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, repeatEnd: $repeatEnd,
                             showPicker: $showPicker, accessibilityLabel: repeatButtonAccessibility)
                     }
                 }
@@ -526,6 +568,18 @@ struct TransactionView: View {
                     }
 
                     NoteView(note: $note, focused: $textFieldFocused)
+
+                    if let repeatNote {
+                        Text(verbatim: repeatNote)
+                            .font(.app(.footnote, weight: .medium))
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .foregroundColor(Color.SubtitleText)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(3)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 24)
+                            .accessibilityIdentifier("repeatNote")
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -599,7 +653,13 @@ struct TransactionView: View {
         .confirmationSheet(
             isPresented: $deleteMode,
             title: isTemplate ? "Delete Template?" : (toEdit?.isTransfer == true ? "Delete Transfer?" : (toEdit?.income == true ? "Delete Income?" : "Delete Expense?")),
-            message: isTemplate ? "Transactions you've logged with it stay as they are." : (toEdit?.isTransfer == true ? "Both of its accounts lose it. This action cannot be undone." : "This action cannot be undone."),
+            message: deleteMessage,
+            destructiveTitle: deleteTitle,
+            alternativeTitle: deletesFromRepeat ? "Delete and Keep Recurring" : nil,
+            onAlternative: {
+                deleteKeepsRepeat = true
+                deleteConfirmed = true
+            },
             onDismiss: {
                 // One sheet at a time: this sheet only closes once the confirmation is gone, and the
                 // delete waits for it to close (onDisappear). Closing both at once and deleting under them
@@ -613,6 +673,22 @@ struct TransactionView: View {
         ) {
             deleteConfirmed = true
         }
+        .sheet(isPresented: $showScopeSheet, onDismiss: {
+            // Saved once this sheet is gone, since saving closes the one under it.
+            if editScope != nil { submit() }
+        }) {
+            ConfirmationSheet(title: "Change Later Payments Too?", message: LocalizedStringKey(RepeatNote.asks)) {
+                ConfirmationCancelButton("Change Later Payments") {
+                    editScope = .following
+                    showScopeSheet = false
+                }
+
+                ConfirmationCancelButton("Keep Later Payments") {
+                    editScope = .onlyThis
+                    showScopeSheet = false
+                }
+            }
+        }
         .onDisappear {
             guard deleteConfirmed else { return }
             deleteConfirmed = false
@@ -620,12 +696,21 @@ struct TransactionView: View {
             withAnimation {
                 if let editedTemplate {
                     dataController.deleteQuickAddTemplate(editedTemplate)
-                } else if let itemToDelete = toDelete {
-                    // Deletes both legs of a transfer.
-                    dataController.deleteTransaction(itemToDelete)
+                } else if let itemToDelete = toDelete, !itemToDelete.isGone {
+                    if editsUpcoming, deleteKeepsRepeat {
+                        dataController.skipNextPayment(of: itemToDelete)
+                    } else if editsUpcoming {
+                        dataController.stopRecurring(itemToDelete)
+                    } else if deleteKeepsRepeat {
+                        dataController.deleteKeepingRecurrence(itemToDelete)
+                    } else {
+                        // Deletes both legs of a transfer.
+                        dataController.deleteTransaction(itemToDelete)
+                    }
                 }
             }
             toDelete = nil
+            deleteKeepsRepeat = false
         }
         .onChange(of: income) { newValue in
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -655,6 +740,8 @@ struct TransactionView: View {
                 if let transaction = toEdit {
                     repeatType = Int(transaction.recurringType)
                     repeatCoefficient = Int(transaction.recurringCoefficient)
+                    repeatEnd = transaction.recurrenceEnd
+                    repeatRole = transaction.repeatRole(upcoming: editsUpcoming)
                     price = transaction.wrappedAmount
 
                     if transaction.wrappedAmount.truncatingRemainder(dividingBy: 1) > 0 && numberEntryType == 2 && fractionDigits > 0 {
@@ -746,13 +833,13 @@ struct TransactionView: View {
         .diagnosedSheet("transactionPhoto", isPresented: $showPicker) {
             if #available(iOS 16.0, *) {
                 CustomRecurringView(
-                    repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, showPicker: $showPicker
+                    repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, repeatEnd: $repeatEnd, start: date, showPicker: $showPicker
                 )
-                .presentationDetents([.height(210)])
+                .presentationDetents([.height(356)])
                 .presentationDragIndicator(.hidden)
             } else {
                 CustomRecurringView(
-                    repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, showPicker: $showPicker)
+                    repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, repeatEnd: $repeatEnd, start: date, showPicker: $showPicker)
             }
         }
         .diagnosedSheet("transactionDate", isPresented: $showingDatePicker) {
@@ -842,6 +929,27 @@ struct TransactionView: View {
         return category != transaction.category || income != transaction.income || account != transaction.accountChoice
     }
 
+    func repeatChanged(from transaction: Transaction) -> Bool {
+        repeatType != Int(transaction.recurringType)
+            || repeatCoefficient != Int(transaction.recurringCoefficient)
+            || repeatEnd != transaction.recurrenceEnd
+    }
+
+    /// Whether to ask which payments an edit is for: others follow this one, and it changes something they would copy.
+    /// A new repeat is about those anyway, as the note under the amount says.
+    func asksForScope(of transaction: Transaction, currencyCode: String) -> Bool {
+        guard editScope == nil, repeatRole.hasLaterPayments, !isTransfer, dataController.canSplitRecurrence(of: transaction),
+              !repeatChanged(from: transaction) else {
+            return false
+        }
+
+        return price != transaction.wrappedAmount
+            || date != (openedDate ?? date)
+            || note.trimmingCharacters(in: .whitespacesAndNewlines) != transaction.wrappedNote
+            || filingChanged(from: transaction)
+            || !CurrencyPreferences.isSameCurrency(transaction.currencyCode, as: currencyCode, mainCurrency: currency)
+    }
+
     var hasUnsavedInput: Bool {
         // Once deleted, its fields read as empty, which would look like changes and lock the sheet while it closes.
         if toEdit?.isGone == true || editedTemplate?.isGone == true {
@@ -858,9 +966,8 @@ struct TransactionView: View {
         } else if let transaction = toEdit {
             return price != transaction.wrappedAmount
                 || note != transaction.wrappedNote
-                || date != (transaction.date ?? date)
-                || repeatType != Int(transaction.recurringType)
-                || repeatCoefficient != Int(transaction.recurringCoefficient)
+                || date != (openedDate ?? date)
+                || repeatChanged(from: transaction)
                 || filingChanged(from: transaction)
                 || !CurrencyPreferences.isSameCurrency(transaction.currencyCode, as: transactionCurrency, mainCurrency: currency)
         } else {
@@ -1275,6 +1382,7 @@ struct TransactionView: View {
             let transferNote = note
             let transferRepeatType = repeatType
             let transferRepeatCoefficient = repeatCoefficient
+            let transferRepeatEnd = repeatEnd
 
             // Edits wait for the sheet to start closing, like other edits, so the list animates the change.
             DispatchQueue.main.asyncAfter(deadline: .now() + (edited == nil ? 0 : 0.3)) {
@@ -1284,7 +1392,7 @@ struct TransactionView: View {
                 }
 
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient)
+                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient, repeatEnd: transferRepeatEnd)
                 }
             }
 
@@ -1298,6 +1406,12 @@ struct TransactionView: View {
             return
         }
 
+        if let toEdit, asksForScope(of: toEdit, currencyCode: chosenCurrency) {
+            hideKeyboard()
+            showScopeSheet = true
+            return
+        }
+
         generator.notificationOccurred(.success)
 
         if let template {
@@ -1306,77 +1420,42 @@ struct TransactionView: View {
             return
         }
 
-        if let editedTransaction = toEdit {
-            // A transfer edited into an expense or income keeps this leg and drops the other.
-            if editedTransaction.isTransfer {
-                dataController.endTransfer(keeping: editedTransaction)
-            }
+        if let opened = toEdit {
+            var editedTransaction = opened
+            var savedRepeatType = repeatType
 
-            editedTransaction.account = account.account
-
-            editedTransaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-
-            // Only a category changed on this page is saved, so one Apple Intelligence filed while the page
-            // was open stays. Assigned even when nil, so an edit can remove the category.
-            if category != openedCategory {
-                editedTransaction.category = category
-
-                // A category taken away on purpose stays away: Apple Intelligence never puts one back.
-                if category == nil {
-                    dataController.autoCategoryQueue.keepUncategorised(editedTransaction)
-                }
-            }
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                // Sync can still delete it during this delay.
-                guard !editedTransaction.isGone else {
+            if editsUpcoming {
+                guard hasUnsavedInput else {
+                    dismiss()
                     return
                 }
 
-                var occurrences: [Transaction] = []
-
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    editedTransaction.amount = price
-
-                    if !CurrencyPreferences.isSameCurrency(editedTransaction.currencyCode, as: chosenCurrency, mainCurrency: currency) {
-                        editedTransaction.currencyCode = chosenCurrency
-                    }
-
-                    editedTransaction.date = date
-                    editedTransaction.income = income
-
-                    let calendar = Calendar(identifier: .gregorian)
-
-                    editedTransaction.day =
-                    calendar.date(bySettingHour: 0, minute: 0, second: 0, of: date) ?? Date.now
-
-                    let dateComponents = calendar.dateComponents([.month, .year], from: date)
-
-                    editedTransaction.month = calendar.date(from: dateComponents) ?? Date.now
-
-                    if repeatType > 0 {
-                        editedTransaction.onceRecurring = true
-                        editedTransaction.recurringType = Int16(repeatType)
-                        editedTransaction.recurringCoefficient = Int16(repeatCoefficient)
-
-                        dataController.updateRecurringTransaction(transaction: editedTransaction) { occurrences.append($0) }
-                    } else {
-                        editedTransaction.onceRecurring = false
-                        editedTransaction.recurringType = Int16(repeatType)
-                        editedTransaction.recurringCoefficient = Int16(repeatCoefficient)
-                    }
-
-                    dataController.save()
-
-                    if !CurrencyPreferences.isSameCurrency(chosenCurrency, as: nil, mainCurrency: currency) {
-                        dataController.refreshExchangeRates()
-                    }
+                if repeatType == 0 {
+                    withAnimation(.easeInOut(duration: 0.5)) { dataController.stopRecurring(opened) }
+                    dismiss()
+                    return
                 }
 
-                // Feature Lab: still without a category, and not because the user took it away.
-                AutoCategorizer.shared.categoriseIfNeeded([editedTransaction] + occurrences)
+                // The payment that's already logged stays as it is; the next one takes the changes and the repeat.
+                guard let next = dataController.splitRecurrence(of: opened) else {
+                    dismiss()
+                    return
+                }
+                editedTransaction = next
+
+                if editScope == .onlyThis {
+                    // The one after it is added as it was, and carries on the repeat.
+                    dataController.splitRecurrence(of: next)
+                    savedRepeatType = 0
+                }
+            } else if editScope == .onlyThis {
+                // The next one is added as this one was, and carries on the repeat.
+                dataController.splitRecurrence(of: opened)
+                savedRepeatType = 0
             }
 
+            let saved = editedTransaction
+            save(edit: saved, repeatType: savedRepeatType, currencyCode: chosenCurrency)
             dismiss()
 
             return
@@ -1420,8 +1499,7 @@ struct TransactionView: View {
 
         if repeatType > 0 {
             transaction.onceRecurring = true
-            transaction.recurringType = Int16(repeatType)
-            transaction.recurringCoefficient = Int16(repeatCoefficient)
+            transaction.setRecurrence(type: repeatType, every: repeatCoefficient, end: repeatEnd)
             dataController.updateRecurringTransaction(transaction: transaction) { occurrences.append($0) }
         }
 
@@ -1437,6 +1515,78 @@ struct TransactionView: View {
         }
 
         dismiss()
+    }
+
+    /// Writes this page to a saved transaction, once the sheet has started closing so the list animates the change.
+    private func save(edit editedTransaction: Transaction, repeatType: Int, currencyCode chosenCurrency: String) {
+        // A transfer edited into an expense or income keeps this leg and drops the other.
+        if editedTransaction.isTransfer {
+            dataController.endTransfer(keeping: editedTransaction)
+        }
+
+        editedTransaction.account = account.account
+
+        editedTransaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Only a category changed on this page is saved, so one Apple Intelligence filed while the page
+        // was open stays. Assigned even when nil, so an edit can remove the category.
+        if category != openedCategory {
+            editedTransaction.category = category
+
+            // A category taken away on purpose stays away: Apple Intelligence never puts one back.
+            if category == nil {
+                dataController.autoCategoryQueue.keepUncategorised(editedTransaction)
+            }
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            // Sync can still delete it during this delay.
+            guard !editedTransaction.isGone else {
+                return
+            }
+
+            var occurrences: [Transaction] = []
+
+            withAnimation(.easeInOut(duration: 0.5)) {
+                editedTransaction.amount = price
+
+                if !CurrencyPreferences.isSameCurrency(editedTransaction.currencyCode, as: chosenCurrency, mainCurrency: currency) {
+                    editedTransaction.currencyCode = chosenCurrency
+                }
+
+                editedTransaction.date = date
+                editedTransaction.income = income
+
+                let calendar = Calendar(identifier: .gregorian)
+
+                editedTransaction.day =
+                calendar.date(bySettingHour: 0, minute: 0, second: 0, of: date) ?? Date.now
+
+                let dateComponents = calendar.dateComponents([.month, .year], from: date)
+
+                editedTransaction.month = calendar.date(from: dateComponents) ?? Date.now
+
+                if repeatType > 0 {
+                    editedTransaction.onceRecurring = true
+                    editedTransaction.setRecurrence(type: repeatType, every: repeatCoefficient, end: repeatEnd)
+
+                    dataController.updateRecurringTransaction(transaction: editedTransaction) { occurrences.append($0) }
+                } else if editedTransaction.recurringType > 0 {
+                    // Turned off here. One a repeat logged earlier stays marked as such.
+                    editedTransaction.onceRecurring = false
+                    editedTransaction.clearRecurrence()
+                }
+
+                dataController.save()
+
+                if !CurrencyPreferences.isSameCurrency(chosenCurrency, as: nil, mainCurrency: currency) {
+                    dataController.refreshExchangeRates()
+                }
+            }
+
+            // Feature Lab: still without a category, and not because the user took it away.
+            AutoCategorizer.shared.categoriseIfNeeded([editedTransaction] + occurrences)
+        }
     }
 
     /// Saves the page to a Quick Add template. The note is kept as typed: a blank one shows the category's name instead.
@@ -1472,7 +1622,7 @@ struct TransactionView: View {
         if case .new = target, !saved.isInserted { ReviewEngagement.record(.template) }
     }
 
-    init(toEdit: Transaction? = nil) {
+    init(toEdit: Transaction? = nil, editsUpcoming: Bool = false) {
         if let transaction = toEdit {
             _note = State(initialValue: transaction.wrappedNote)
 
@@ -1496,7 +1646,11 @@ struct TransactionView: View {
                 }
             }
 
-            _date = State(initialValue: transaction.date ?? Date.now)
+            let upcoming = editsUpcoming && DataController.shared.canSplitRecurrence(of: transaction) && transaction.wrappedDate <= Date.now
+            let opened = upcoming ? transaction.nextTransactionDate : transaction.date
+            self.editsUpcoming = upcoming
+            openedDate = opened
+            _date = State(initialValue: opened ?? Date.now)
         } else {
             _account = State(initialValue: AccountPreferences.lastUsed(among: DataController.shared.accounts()))
         }
@@ -1562,7 +1716,7 @@ struct TransactionView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if !isTemplate {
                 RecurringToolbarMenu(
-                    repeatType: $repeatType, repeatCoefficient: $repeatCoefficient,
+                    repeatType: $repeatType, repeatCoefficient: $repeatCoefficient, repeatEnd: $repeatEnd,
                     showPicker: $showPicker, accessibilityLabel: repeatButtonAccessibility)
             }
 
@@ -1724,6 +1878,7 @@ struct NoteView: View {
 private struct RecurringToolbarMenu: View {
     @Binding var repeatType: Int
     @Binding var repeatCoefficient: Int
+    @Binding var repeatEnd: Date?
     @Binding var showPicker: Bool
     let accessibilityLabel: String
 
@@ -1731,11 +1886,12 @@ private struct RecurringToolbarMenu: View {
 
     private var preset: Binding<Int?> {
         Binding {
-            repeatType == 0 || repeatCoefficient == 1 ? repeatType : nil
+            repeatType == 0 || (repeatCoefficient == 1 && repeatEnd == nil) ? repeatType : nil
         } set: { index in
             guard let index else { return }
             repeatType = index
             repeatCoefficient = 1
+            repeatEnd = nil
         }
     }
 
@@ -1816,6 +1972,7 @@ struct EntryKindMenu: View {
 struct RecurringMenu: View {
     @Binding var repeatType: Int
     @Binding var repeatCoefficient: Int
+    @Binding var repeatEnd: Date?
     @Binding var showPicker: Bool
     let accessibilityLabel: String
 
@@ -1823,27 +1980,39 @@ struct RecurringMenu: View {
 
     let presetKeys = ["none", "daily", "weekly", "monthly"]
 
+    /// Every how many, when that's more than one, then the end date.
     var customDetail: LocalizedStringKey? {
-        guard repeatCoefficient > 1 else { return nil }
+        guard isCustom else { return nil }
 
-        let unit: String
-        switch repeatType {
-        case 1:
-            unit = String(localized: "\(repeatCoefficient) days")
-        case 2:
-            unit = String(localized: "\(repeatCoefficient) weeks")
-        case 3:
-            unit = String(localized: "\(repeatCoefficient) months")
-        default:
-            unit = ""
+        var parts: [String] = []
+
+        if repeatCoefficient > 1 || repeatEnd != nil {
+            let unit: String
+            switch repeatType {
+            case 1:
+                unit = String(localized: "\(repeatCoefficient) days")
+            case 2:
+                unit = String(localized: "\(repeatCoefficient) weeks")
+            default:
+                unit = String(localized: "\(repeatCoefficient) months")
+            }
+            parts.append("\(repeatCoefficient) \(unit)")
         }
 
-        let detail = "\(repeatCoefficient) \(unit)"
+        if let repeatEnd {
+            parts.append(CachedFormatter.date(template: "dMMMyy").string(from: repeatEnd))
+        }
+
+        let detail = parts.joined(separator: " · ")
         return LocalizedStringKey(detail)
     }
 
+    var isCustom: Bool {
+        repeatType > 0 && (repeatCoefficient > 1 || repeatEnd != nil)
+    }
+
     func isPresetSelected(_ index: Int) -> Bool {
-        index == 0 ? repeatType == 0 : repeatType == index && repeatCoefficient == 1
+        index == 0 ? repeatType == 0 : repeatType == index && !isCustom
     }
 
     var body: some View {
@@ -1888,7 +2057,7 @@ struct RecurringMenu: View {
                 GlassPopoverRow(
                     LocalizedStringKey(NSLocalizedString("custom", comment: "").localizedCapitalized),
                     detail: customDetail,
-                    isSelected: repeatType > 0 && repeatCoefficient > 1
+                    isSelected: isCustom
                 ) {
                     showRecurring = false
 
@@ -1909,6 +2078,7 @@ struct RecurringMenu: View {
         withAnimation(.easeIn(duration: 0.15)) {
             repeatType = index
             repeatCoefficient = 1
+            repeatEnd = nil
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
@@ -1920,12 +2090,94 @@ struct RecurringMenu: View {
 struct CustomRecurringView: View {
     @Binding var repeatType: Int
     @Binding var repeatCoefficient: Int
+    @Binding var repeatEnd: Date?
+    /// The day of the transaction, which is the first payment.
+    let start: Date
     @Binding var showPicker: Bool
 
     @Environment(\.dismiss) var dismiss
 
     @State var holdingType = 0
     @State var holdingCoefficient = 0
+    @State private var holdingEnd: Date?
+    @State private var showEndPicker = false
+
+    private var firstDay: Date { Calendar.current.startOfDay(for: start) }
+
+    /// Far enough for a mortgage.
+    private var endRange: ClosedRange<Date> {
+        let latest = Calendar.current.date(byAdding: .year, value: 35, to: firstDay) ?? firstDay
+        return firstDay ... latest
+    }
+
+    /// Twelve payments, to start picking from.
+    private var suggestedEnd: Date {
+        var day = firstDay
+        for _ in 0 ..< 11 {
+            day = Recurrence.date(after: day, type: holdingType, every: holdingCoefficient, monthDay: Calendar.current.component(.day, from: firstDay)) ?? day
+        }
+        return min(day, endRange.upperBound)
+    }
+
+    private var endDay: Binding<Date> {
+        Binding {
+            max(holdingEnd ?? suggestedEnd, firstDay)
+        } set: { day in
+            holdingEnd = Recurrence.end(on: day)
+        }
+    }
+
+    private var endSummary: String {
+        guard let holdingEnd, holdingType > 0 else { return "" }
+        let payments = Recurrence.summary(from: firstDay, through: max(holdingEnd, firstDay), type: holdingType, every: holdingCoefficient)
+        return String(localized: "\(payments.count) payments") + " · " + String(localized: "Last payment") + " " + Self.day(payments.last)
+    }
+
+    private static func day(_ date: Date) -> String {
+        CachedFormatter.date(template: "dMMMyyyy").string(from: date)
+    }
+
+    private var endField: some View {
+        HStack(spacing: 0) {
+            Button {
+                if holdingEnd == nil { holdingEnd = Recurrence.end(on: suggestedEnd) }
+                showEndPicker = true
+            } label: {
+                Text(holdingEnd.map { Self.day($0) } ?? String(localized: "repeat-ends-never"))
+                    .font(.app(.title3, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundColor(Color.PrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, holdingEnd == nil ? 0 : 44)
+            .accessibilityLabel(Text("Ends"))
+            .accessibilityValue(Text(verbatim: holdingEnd.map { Self.day($0) } ?? String(localized: "repeat-ends-never")))
+            .accessibilityIdentifier("repeatEnd")
+
+            if holdingEnd != nil {
+                Button {
+                    holdingEnd = nil
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.app(.subheadline, weight: .semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .foregroundColor(Color.SubtitleText)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("repeat-ends-never"))
+            }
+        }
+        .padding(.horizontal, 3)
+        .frame(height: 50)
+        .glassField(in: Capsule(), isFocused: false)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1964,7 +2216,7 @@ struct CustomRecurringView: View {
                 CustomRecurringStepper(
                     decrementImage: "minus",
                     decrementLabel: "Decrease interval",
-                    canDecrement: holdingCoefficient > 2,
+                    canDecrement: holdingCoefficient > 1,
                     incrementImage: "plus",
                     incrementLabel: "Increase interval",
                     canIncrement: holdingCoefficient < 30,
@@ -2000,16 +2252,40 @@ struct CustomRecurringView: View {
                     .font(.app(.title3, weight: .semibold))
                 }
             }
+
+            Text("Ends")
+                .font(.app(.body, weight: .medium))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundColor(Color.SubtitleText)
+                .padding(.top, 20)
+                .padding(.bottom, 10)
+                .padding(.leading, 4)
+
+            endField
+
+            Text(verbatim: endSummary)
+                .font(.app(.subheadline, weight: .medium))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundColor(Color.SubtitleText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
         .padding(.bottom, 16)
         .frame(maxHeight: .infinity, alignment: .top)
         .sheetBackground()
+        .diagnosedSheet("repeatEnd", isPresented: $showEndPicker) {
+            DateTimePickerSheet(date: endDay, range: endRange, title: "Ends", showsTime: false)
+        }
         .onAppear {
-            if repeatCoefficient > 1 {
+            holdingEnd = repeatEnd
+
+            if repeatType > 0 {
                 holdingType = repeatType
-                holdingCoefficient = repeatCoefficient
+                holdingCoefficient = max(1, repeatCoefficient)
             } else {
                 holdingType = 2
                 holdingCoefficient = 2
@@ -2024,6 +2300,7 @@ struct CustomRecurringView: View {
     func save() {
         repeatType = holdingType
         repeatCoefficient = holdingCoefficient
+        repeatEnd = holdingEnd.map { max($0, Recurrence.end(on: firstDay)) }
 
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
 
@@ -2035,6 +2312,9 @@ struct DateTimePickerSheet: View {
     @Binding var date: Date
     /// The dates that can be picked, or nil for any.
     var range: ClosedRange<Date>? = nil
+    var title: LocalizedStringKey = "Date & Time"
+    /// Off for a day alone.
+    var showsTime = true
 
     @Environment(\.dismiss) var dismiss
     @State private var contentHeight: CGFloat = 0
@@ -2083,10 +2363,10 @@ struct DateTimePickerSheet: View {
             }
             .frame(height: 44)
             .overlay {
-                CategoryEditorTitle(title: "Date & Time")
+                CategoryEditorTitle(title: title)
             }
 
-            GlassDatePicker(selection: $date, in: range, showsTime: true) {
+            GlassDatePicker(selection: $date, in: range, showsTime: showsTime) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     dismiss()
                 }

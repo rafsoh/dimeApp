@@ -2,6 +2,7 @@ package com.rafaelsoh.dime.data.db
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelsoh.dime.domain.DeleteAction
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -181,6 +182,67 @@ class DimeDaoTest {
         assertEquals(LocalDate.parse("2025-03-01").atStartOfDay(zone).toInstant(), carrying.date)
         assertTrue(carrying.fromRepeat)
         assertEquals(0, dao.logDueRepeats(today = LocalDate.parse("2025-03-31"), zone = zone))
+    }
+
+    private fun loan(until: String? = null, date: String = "2025-01-05T02:00:00Z") = expense("100", date = Instant.parse(date))
+        .copy(note = "Loan", repeat = Repeat(RepeatUnit.Month, 1, until?.let(LocalDate::parse)))
+
+    private suspend fun days() = dao.transactions().first().map { it.date.atZone(zone).toLocalDate().toString() to it.repeat?.unit }.sortedBy { it.first }
+
+    @Test fun nothingIsLoggedPastTheEndDate() = runTest {
+        dao.save(loan(until = "2025-03-05"))
+        dao.logDueRepeats(today = LocalDate.parse("2025-08-01"), zone = zone)
+        // The last one doesn't repeat, so it never comes up again.
+        assertEquals(listOf("2025-01-05" to null, "2025-02-05" to null, "2025-03-05" to null), days())
+    }
+
+    @Test fun aRepeatWhoseEndHasPassedStops() = runTest {
+        dao.save(loan(until = "2025-01-20"))
+        dao.logDueRepeats(today = LocalDate.parse("2025-01-10"), zone = zone)
+        assertEquals(listOf("2025-01-05" to null), days())
+    }
+
+    @Test fun changingOnlyOnePaymentLeavesTheLaterOnesAsTheyWere() = runTest {
+        val loan = loan().also { dao.save(it) }
+        dao.saveToRepeat(loan, upcoming = false, onlyThis = true, zone) { it.copy(amount = BigDecimal("150")) }
+        assertEquals(listOf("2025-01-05" to null, "2025-02-05" to RepeatUnit.Month), days())
+        assertEquals(listOf("100", "150"), dao.transactions().first().map { it.amount.toPlainString() }.sorted())
+    }
+
+    @Test fun changingTheNextPaymentLeavesTheLoggedOne() = runTest {
+        val loan = loan().also { dao.save(it) }
+        val next = dao.saveToRepeat(loan, upcoming = true, onlyThis = false, zone) { it.copy(amount = BigDecimal("150")) }
+        assertEquals(listOf("2025-01-05" to null, "2025-02-05" to RepeatUnit.Month), days())
+        assertEquals(BigDecimal("100"), dao.transaction(loan.id)!!.amount)
+        assertEquals(BigDecimal("150"), dao.transaction(next.id)!!.amount)
+    }
+
+    @Test fun changingOnlyTheNextPaymentLeavesTheRest() = runTest {
+        val loan = loan().also { dao.save(it) }
+        dao.saveToRepeat(loan, upcoming = true, onlyThis = true, zone) { it.copy(amount = BigDecimal("150")) }
+        assertEquals(listOf("2025-01-05" to null, "2025-02-05" to null, "2025-03-05" to RepeatUnit.Month), days())
+        assertEquals(listOf("100", "100", "150"), dao.transactions().first().map { it.amount.toPlainString() }.sorted())
+    }
+
+    @Test fun deletingOnePaymentKeepsOrStopsTheRepeat() = runTest {
+        val loan = loan().also { dao.save(it) }
+        dao.delete(loan, DeleteAction.KeepRepeat, upcoming = false, zone)
+        assertEquals(listOf("2025-02-05" to RepeatUnit.Month), days())
+
+        dao.delete(dao.transactions().first().single(), DeleteAction.Delete, upcoming = false, zone)
+        assertEquals(0, dao.transactionCount())
+    }
+
+    @Test fun deletingTheNextPaymentLeavesTheLoggedOne() = runTest {
+        val loan = loan().also { dao.save(it) }
+        dao.delete(loan, DeleteAction.KeepRepeat, upcoming = true, zone)
+        assertEquals(listOf("2025-01-05" to null, "2025-03-05" to RepeatUnit.Month), days())
+    }
+
+    @Test fun stoppingFromUpcomingDeletesNothing() = runTest {
+        val loan = loan().also { dao.save(it) }
+        dao.delete(loan, DeleteAction.StopRepeat, upcoming = true, zone)
+        assertEquals(listOf("2025-01-05" to null), days())
     }
 
     @Test fun stoppingARepeatingTransferStopsBothLegs() = runTest {

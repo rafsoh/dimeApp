@@ -500,5 +500,37 @@
 			<string>Οι %lld δαπάνες του γίνονται έξοδα από τον στόχο: μετρούν ακόμα στα Στατιστικά, αλλά όχι πια στους προϋπολογισμούς. Τίποτα δεν διαγράφεται.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld πληρωμή</string>
+			<key>other</key>
+			<string>%lld πληρωμές</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>απομένει %lld</string>
+			<key>other</key>
+			<string>απομένουν %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

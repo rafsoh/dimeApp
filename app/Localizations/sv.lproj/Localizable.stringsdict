@@ -499,5 +499,37 @@
 			<string>Dess %lld utgifter blir utgifter från målet: de räknas fortfarande i Insikter, men inte längre mot dina budgetar. Inget raderas.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld betalning</string>
+			<key>other</key>
+			<string>%lld betalningar</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld kvar</string>
+			<key>other</key>
+			<string>%lld kvar</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

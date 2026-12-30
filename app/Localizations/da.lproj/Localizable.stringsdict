@@ -499,5 +499,37 @@
 			<string>Dens %lld udgifter bliver til forbrug fra målet: de tæller stadig i Indsigt, men ikke længere i dine budgetter. Intet slettes.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld betaling</string>
+			<key>other</key>
+			<string>%lld betalinger</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld tilbage</string>
+			<key>other</key>
+			<string>%lld tilbage</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

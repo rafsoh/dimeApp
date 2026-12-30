@@ -2069,8 +2069,10 @@ struct SingleTransactionView: View {
                 DispatchQueue.main.async {
                     // Beside the side page, a tap shows the transaction there; Edit on it opens the sheet.
                     if selectsLogRows {
+                        transactionManager.selectedIsUpcoming = isNextPayment
                         transactionManager.selected = transaction
                     } else {
+                        transactionManager.editsUpcoming = isNextPayment
                         transactionManager.toEdit = transaction
                     }
                 }
@@ -2081,31 +2083,33 @@ struct SingleTransactionView: View {
                 }
             }, perform: {})
             .contextMenu {
-                if transaction.recurringType > 0 {
+                // One that's still to come is deleted instead, which asks whether to stop: stopping alone would leave it.
+                // Either way it says what stays.
+                if transaction.recurringType > 0, transaction.wrappedDate <= Date.now {
                     Button {
-                        dataController.stopRecurring(transaction)
+                        transactionManager.toDelete = transaction
+                        transactionManager.future = future
+                        transactionManager.stopsOnly = true
+                        transactionManager.showPopup = true
                     } label: {
                         Label("Stop Recurring", systemImage: "xmark")
                     }
                 }
 
                 Button {
+                    transactionManager.editsUpcoming = isNextPayment
                     transactionManager.toEdit = transaction
                 } label: {
                     Label("Edit", systemImage: "pencil")
                 }
 
-                if !(future && transaction.wrappedDate < Date.now && transaction.recurringType > 0) {
-                    Button {
-                        transactionManager.toDelete = transaction
-                        transactionManager.future = future
-                        transactionManager.showPopup = true
-
-//                        toDelete = transaction
-//                        deleteMode = true
-                    } label: {
-                        Label("Delete", systemImage: "xmark.bin")
-                    }
+                Button {
+                    transactionManager.toDelete = transaction
+                    transactionManager.future = future
+                    transactionManager.stopsOnly = false
+                    transactionManager.showPopup = true
+                } label: {
+                    Label("Delete", systemImage: "xmark.bin")
                 }
             }
             .offset(x: offset)
@@ -2187,40 +2191,39 @@ struct SingleTransactionView: View {
             }
     }
 
+    /// In Upcoming, the next payment of one that's logged already. The transaction behind the row is the logged one.
+    var isNextPayment: Bool {
+        future && transaction.wrappedDate < Date.now && transaction.recurringType > 0
+    }
+
     func finishSwipe() {
-        if deleteConfirm {
+        // Deleting any payment of a repeat asks first, or says what happens to the others.
+        if deleteConfirm, transaction.recurringType == 0, !transaction.onceRecurring {
             deleted = true
             withAnimation(.easeInOut(duration: 0.3)) {
                 offset -= UIScreen.main.bounds.width
             }
 
-            if future, transaction.wrappedDate < Date.now, transaction.recurringType > 0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    withAnimation(.easeInOut(duration: 0.5)) {
-                        dataController.stopRecurring(transaction)
-                    }
-                }
-            } else {
-                collapsedHeight = rowHeight
+            collapsedHeight = rowHeight
 
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        collapsedHeight = 0
-                    }
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    withAnimation {
-                        dataController.deleteTransaction(transaction)
-                    }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    collapsedHeight = 0
                 }
             }
-        } else if deletePopup {
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                withAnimation {
+                    dataController.deleteTransaction(transaction)
+                }
+            }
+        } else if deletePopup || deleteConfirm {
             withAnimation(.easeInOut(duration: 0.3)) {
                 offset = 0
             }
 
             transactionManager.future = future
+            transactionManager.stopsOnly = false
             transactionManager.toDelete = transaction
             transactionManager.showPopup = true
         } else {
@@ -2253,7 +2256,13 @@ struct SingleTransactionView: View {
             base = CachedFormatter.date(template: "jmm").string(from: transaction.wrappedDate)
         }
 
-        return base + accountSuffix
+        return base + leftSuffix + accountSuffix
+    }
+
+    /// How many payments are left, for an upcoming one that ends.
+    var leftSuffix: String {
+        guard future, let left = transaction.paymentsLeft else { return "" }
+        return " · " + (left <= 1 ? String(localized: "Last payment") : String(localized: "\(left) left"))
     }
 
     /// Where the transaction is, when that isn't already clear from the list or the title.
@@ -2362,11 +2371,63 @@ struct DeleteTransactionAlert: View {
     @ObservedObject var dataController = DataController.shared
     @EnvironmentObject var transactionManager: OverallTransactionManager
 
-    var stopRecurring: Bool {
-        if let unwrapped = transactionManager.toDelete {
-            return transactionManager.future && unwrapped.wrappedDate < Date.now && unwrapped.recurringType > 0
+    /// A row of Upcoming: the next payment of one that's logged already, which is what `toDelete` is.
+    private func isNextPayment(_ transaction: Transaction) -> Bool {
+        transactionManager.future && transaction.wrappedDate < Date.now && transaction.recurringType > 0
+    }
+
+    private enum Action {
+        case delete, deleteKeepingRepeat, stop
+    }
+
+    private func perform(_ action: Action, on transaction: Transaction) {
+        let isNext = isNextPayment(transaction)
+        transactionManager.showPopup = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            withAnimation(.easeInOut(duration: 0.5)) {
+                switch action {
+                case .delete:
+                    dataController.deleteTransaction(transaction)
+                case .stop:
+                    dataController.stopRecurring(transaction)
+                case .deleteKeepingRepeat where isNext:
+                    dataController.skipNextPayment(of: transaction)
+                case .deleteKeepingRepeat:
+                    dataController.deleteKeepingRecurrence(transaction)
+                }
+            }
+            transactionManager.toDelete = nil
+        }
+    }
+
+    @ViewBuilder
+    private func sheet(for transaction: Transaction) -> some View {
+        let isNext = isNextPayment(transaction)
+        let role = transaction.repeatRole(upcoming: isNext)
+
+        if transactionManager.stopsOnly {
+            ConfirmationSheet(title: "Stop Recurring?", message: LocalizedStringKey(RepeatNote.laterPaymentsStop)) {
+                ConfirmationDestructiveButton("Stop Recurring") { perform(.stop, on: transaction) }
+                ConfirmationCancelButton { transactionManager.showPopup = false }
+            }
         } else {
-            return false
+            ConfirmationSheet(
+                title: "Delete '\(transaction.displayTitle)'?",
+                // The logged payment of a transfer stays, so nothing leaves its accounts.
+                message: LocalizedStringKey(isNext && transaction.isTransfer ? RepeatNote.laterPaymentsStop : RepeatNote.deleting(role, isTransfer: transaction.isTransfer))
+            ) {
+                if role.hasLaterPayments, dataController.canSplitRecurrence(of: transaction) {
+                    ConfirmationDestructiveButton("Delete and Keep Recurring") { perform(.deleteKeepingRepeat, on: transaction) }
+                }
+
+                if isNext {
+                    ConfirmationDestructiveButton("Stop Recurring") { perform(.stop, on: transaction) }
+                } else {
+                    ConfirmationDestructiveButton(role.hasLaterPayments ? "Delete and Stop Recurring" : "Delete") { perform(.delete, on: transaction) }
+                }
+
+                ConfirmationCancelButton { transactionManager.showPopup = false }
+            }
         }
     }
 
@@ -2375,32 +2436,8 @@ struct DeleteTransactionAlert: View {
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
             .diagnosedSheet("logTransactionActions", isPresented: $transactionManager.showPopup) {
-                if let unwrappedToDelete = transactionManager.toDelete, unwrappedToDelete.managedObjectContext != nil {
-                    ConfirmationSheet(
-                        title: stopRecurring ? "Stop Recurring?" : "Delete '\(unwrappedToDelete.displayTitle)'?",
-                        message: stopRecurring ? "The transaction will no longer be automatically logged." : "This action cannot be undone."
-                    ) {
-                        ConfirmationDestructiveButton(stopRecurring ? "Confirm" : "Delete") {
-                            transactionManager.showPopup = false
-
-                            if stopRecurring {
-                                withAnimation(.easeInOut(duration: 0.5)) {
-                                    dataController.stopRecurring(unwrappedToDelete)
-                                }
-                            } else {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                                    withAnimation(.easeInOut(duration: 0.5)) {
-                                        dataController.deleteTransaction(unwrappedToDelete)
-                                    }
-                                    transactionManager.toDelete = nil
-                                }
-                            }
-                        }
-
-                        ConfirmationCancelButton {
-                            transactionManager.showPopup = false
-                        }
-                    }
+                if let transaction = transactionManager.toDelete, !transaction.isGone {
+                    sheet(for: transaction)
                 }
             }
     }

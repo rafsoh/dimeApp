@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.log
 
+import com.rafaelsoh.dime.domain.DeleteAction
 import com.rafaelsoh.dime.ui.ticks
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
@@ -134,6 +135,8 @@ data class LogState(
     /** The category the category filter shows. */
     val categorySlice: CategorySlice? = null,
     val accounts: List<Account> = emptyList(),
+    /** Everything that repeats, to say whether the repeat a past payment came from goes on. */
+    val repeating: List<Transaction> = emptyList(),
 ) {
     /** Rows name their account once there's one besides Main. */
     val showsAccountNames get() = accountNames.size > 1
@@ -277,6 +280,7 @@ fun logState(
         transferRoutes = routes,
         converter = converter,
         options = options,
+        repeating = transactions.filter { it.repeat != null },
         now = now,
         zone = zone,
     )
@@ -286,7 +290,7 @@ class LogViewModel(
     private val dao: DimeDao,
     private val settings: SettingsStore,
     rates: ExchangeRates,
-    zone: ZoneId = ZoneId.systemDefault(),
+    private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow(LogFilter())
@@ -319,9 +323,9 @@ class LogViewModel(
 
     fun setTotal(total: LogTotal) = viewModelScope.launch { settings.set(Keys.logInsightsType, total.raw) }
 
-    fun delete(transaction: Transaction) = viewModelScope.saving { dao.delete(transaction) }
-
-    fun stopRepeating(transaction: Transaction) = viewModelScope.saving { dao.stopRepeating(transaction) }
+    fun delete(transaction: Transaction, action: DeleteAction, upcoming: Boolean) {
+        viewModelScope.saving { dao.delete(transaction, action, upcoming, zone) }
+    }
 
     fun save(account: Account) = viewModelScope.saving { dao.save(account) }
 }

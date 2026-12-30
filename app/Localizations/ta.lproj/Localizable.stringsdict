@@ -499,5 +499,37 @@
 			<string>அதன் %lld செலவுகள் இலக்கிலிருந்து செலவாகும்: பகுப்பாய்வில் இன்னும் கணக்கிடப்படும், ஆனால் பட்ஜெட்டில் அல்ல. எதுவும் நீக்கப்படாது.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld கட்டணம்</string>
+			<key>other</key>
+			<string>%lld கட்டணங்கள்</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld மீதம்</string>
+			<key>other</key>
+			<string>%lld மீதம்</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

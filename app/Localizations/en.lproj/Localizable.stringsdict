@@ -51,7 +51,7 @@
 			<key>zero</key>
 			<string>days</string>
 			<key>one</key>
-			<string>days</string>
+			<string>day</string>
 			<key>other</key>
 			<string>days</string>
 		</dict>
@@ -69,7 +69,7 @@
 			<key>zero</key>
 			<string>weeks</string>
 			<key>one</key>
-			<string>weeks</string>
+			<string>week</string>
 			<key>other</key>
 			<string>weeks</string>
 		</dict>
@@ -87,7 +87,7 @@
 			<key>zero</key>
 			<string>months</string>
 			<key>one</key>
-			<string>months</string>
+			<string>month</string>
 			<key>other</key>
 			<string>months</string>
 		</dict>
@@ -498,6 +498,38 @@
 			<string>Its %lld expense becomes spending from the goal: it still counts in Insights, but no longer against your budgets. Nothing is deleted.</string>
 			<key>other</key>
 			<string>Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</string>
+		</dict>
+	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld payment</string>
+			<key>other</key>
+			<string>%lld payments</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld left</string>
+			<key>other</key>
+			<string>%lld left</string>
 		</dict>
 	</dict>
 </dict>

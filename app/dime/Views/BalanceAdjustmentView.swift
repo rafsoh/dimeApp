@@ -12,12 +12,14 @@ import SwiftUI
 /// Opens the sheet a transaction is edited in: the balance adjustment sheet for an adjustment, the entry sheet otherwise.
 struct EntryEditor: View {
     let transaction: Transaction
+    /// Opened from Upcoming, for the next payment of one that repeats.
+    var editsUpcoming = false
 
     var body: some View {
         if transaction.isBalanceAdjustment {
             BalanceAdjustmentView(editing: transaction)
         } else {
-            TransactionView(toEdit: transaction)
+            TransactionView(toEdit: transaction, editsUpcoming: editsUpcoming)
         }
     }
 }

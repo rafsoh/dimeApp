@@ -200,6 +200,11 @@ struct DeleteCategorySheet: View {
                         deletesTransactions = true
                     }
                 }
+                if (category.transactions as? Set<Transaction> ?? []).contains(where: { !$0.isGone && $0.recurringType > 0 }) {
+                    Text(verbatim: deletesTransactions ? RepeatNote.repeatsStop : RepeatNote.repeatsContinue)
+                        .dmText(.detail).foregroundStyle(DM.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             HStack(spacing: 8) {
                 Spacer()

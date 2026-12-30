@@ -619,5 +619,45 @@
 			<string>Jeho výdaje (%lld) se stanou výdaji z cíle: dál se počítají ve Statistikách, ale už ne do rozpočtů. Nic se nesmaže.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld platba</string>
+			<key>few</key>
+			<string>%lld platby</string>
+			<key>many</key>
+			<string>%lld platby</string>
+			<key>other</key>
+			<string>%lld plateb</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>zbývá %lld</string>
+			<key>few</key>
+			<string>zbývají %lld</string>
+			<key>many</key>
+			<string>zbývá %lld</string>
+			<key>other</key>
+			<string>zbývá %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

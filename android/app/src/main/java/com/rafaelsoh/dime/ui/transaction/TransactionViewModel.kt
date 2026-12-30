@@ -1,5 +1,13 @@
 package com.rafaelsoh.dime.ui.transaction
 
+import com.rafaelsoh.dime.data.db.now
+import com.rafaelsoh.dime.domain.repeatRole
+import com.rafaelsoh.dime.domain.isNextPayment
+import com.rafaelsoh.dime.domain.canSplitRepeat
+import com.rafaelsoh.dime.domain.RepeatRole
+import com.rafaelsoh.dime.domain.RepeatNote
+import com.rafaelsoh.dime.domain.Recurrence
+import com.rafaelsoh.dime.domain.DeleteAction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelsoh.dime.data.db.Account
@@ -60,7 +68,20 @@ data class TransactionState(
     val pinnedCurrencies: List<String> = emptyList(),
     /** The amount in the currency of the account it lands in, or the main one, when that's another: "≈ $12.30". */
     val preview: String? = null,
+    /** Where the transaction being edited stands in its repeat. */
+    val role: RepeatRole = RepeatRole.None,
+    /** Opened from Upcoming, on the payment after one that's logged already: that one stays as it is. */
+    val editsNextPayment: Boolean = false,
+    /** Saving waits for which payments the change is for. */
+    val asksScope: Boolean = false,
 ) {
+    /** Others follow it that can be told apart from it, so changing or deleting it has two meanings. */
+    val splits get() = role == RepeatRole.Repeating && original?.canSplitRepeat == true
+    private val changesRepeat get() = draft.repeat != original?.repeat
+
+    /** What saving does to the other payments of a repeat, under the note. */
+    val repeatNote get() = if (original == null) null else RepeatNote.editing(role, repeats = draft.repeat != null, asksOnSave = splits && !draft.transfer && !changesRepeat)
+
     /** The draft's category, while it exists. */
     val category get() = categories.find { it.id == draft.categoryId }
     val isTransfer get() = draft.transfer
@@ -80,6 +101,8 @@ data class TransactionStart(
     val transferTo: String? = null,
     val template: Boolean = false,
     val templateId: String? = null,
+    /** Edit the payment after this one, which hasn't been logged yet. */
+    val nextPayment: Boolean = false,
 )
 
 class TransactionViewModel(
@@ -91,7 +114,13 @@ class TransactionViewModel(
 ) : ViewModel() {
     private var template: QuickAdd? = null
     private val saveError = MutableStateFlow<String?>(null)
+    /** What's edited as the page shows it: for the next payment, the logged one on the next one's day. */
     private var original: Transaction? = null
+    /** The saved row the page was opened with. */
+    private var saved: Transaction? = null
+    private var role: RepeatRole = RepeatRole.None
+    private var editsNextPayment = false
+    private val asksScope = MutableStateFlow(false)
     private var legs: List<Transaction> = emptyList()
     private val draft = MutableStateFlow<TransactionDraft?>(null)
     private val refusedSaves = MutableStateFlow(0 to false)
@@ -102,7 +131,14 @@ class TransactionViewModel(
         viewModelScope.launch {
             val decimalPoint = settings.flow(Keys.numberEntryType).first() == 2
             template = start.templateId?.let { dao.quickAdd(it) }
-            original = editingId?.let { dao.transaction(it) }
+            val zone = ZoneId.systemDefault()
+            saved = editingId?.let { dao.transaction(it) }
+            original = saved?.let { row ->
+                editsNextPayment = start.nextPayment && row.canSplitRepeat && row.isNextPayment(now())
+                role = row.repeatRole(dao.repeating(), now(), zone, editsNextPayment)
+                val next = if (editsNextPayment) Recurrence.next(row.date.atZone(zone).toLocalDate(), row.repeat!!) else null
+                if (next != null) row.copy(date = next.atStartOfDay(zone).toInstant()) else row
+            }
             legs = original?.transferId?.let { dao.transfer(it) }.orEmpty()
             draft.value = original?.let { TransactionDraft.of(it, decimalPoint, legs) }
                 ?: run {
@@ -135,8 +171,9 @@ class TransactionViewModel(
         settings.flow(Keys.haptics),
         settings.flow(Keys.firstWeekday),
     ) { draft, categories, incomeTracking, haptics, firstWeekday ->
-        TransactionState(draft, original, categories, incomeTracking, haptics, firstWeekday, templateMode = start.template, originalTransferTo = legs.firstOrNull { it.income }?.accountId)
+        TransactionState(draft, original, categories, incomeTracking, haptics, firstWeekday, templateMode = start.template, originalTransferTo = legs.firstOrNull { it.income }?.accountId, role = role, editsNextPayment = editsNextPayment)
     }
+        .combine(asksScope) { state, asks -> state.copy(asksScope = asks) }
         .combine(refusedSaves) { state, (refused, accounts) -> state.copy(refusedSaves = refused, refusedForAccounts = accounts) }
         .combine(dao.accounts()) { state, accounts -> state.copy(accounts = accounts) }
         .combine(combine(settings.flow(Keys.currency), settings.flow(Keys.recentCurrencies), ::Pair)) { state, (main, recent) ->
@@ -184,9 +221,25 @@ class TransactionViewModel(
 
     /**
      * Saves, then the page is done. False, with the reason shown, when there's no amount or a transfer doesn't
-     * have two accounts.
+     * have two accounts. A change to a payment that others follow first asks which it's for; see [saveFor].
      */
-    fun save(): Boolean {
+    fun save(): Boolean = save(onlyThis = null)
+
+    /** The answer: this payment alone, or the later ones too. */
+    fun saveFor(onlyThis: Boolean) {
+        asksScope.value = false
+        save(onlyThis)
+    }
+
+    fun cancelScope() { asksScope.value = false }
+
+    /** Whether it changes something the later payments would copy. A new repeat is about those anyway, as the note says. */
+    private fun asks(draft: TransactionDraft): Boolean {
+        val original = original ?: return false
+        return role == RepeatRole.Repeating && original.canSplitRepeat && !draft.transfer && draft.repeat == original.repeat && draft.hasChanges(original)
+    }
+
+    private fun save(onlyThis: Boolean?): Boolean {
         if (done.value || saveJob?.isActive == true) return true
         val draft = draft.value ?: return false
         if (draft.missingAmount || draft.missingAccounts) {
@@ -194,10 +247,15 @@ class TransactionViewModel(
             return false
         }
 
+        if (onlyThis == null && asks(draft)) {
+            asksScope.value = true
+            return true
+        }
+
         val original = original
         saveJob = viewModelScope.launch {
             try {
-                write(draft, original)
+                write(draft, original, onlyThis == true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -208,7 +266,7 @@ class TransactionViewModel(
         return true
     }
 
-    private suspend fun write(draft: TransactionDraft, original: Transaction?) {
+    private suspend fun write(draft: TransactionDraft, original: Transaction?, onlyThis: Boolean) {
         val converter = CurrencyConverter(settings.flow(Keys.currency).first(), rates)
         if (start.template) {
             val category = dao.categories().first().find { it.id == draft.categoryId }
@@ -220,7 +278,30 @@ class TransactionViewModel(
             ))) done.value = true else saveError.value = t("All four template slots are filled.")
             return
         }
-        val transaction = if (draft.transfer) {
+        val zone = ZoneId.systemDefault()
+        val row = saved
+        if (editsNextPayment && row != null) {
+            // Nothing was changed, or it stops: the logged payment stays as it is either way.
+            if (!draft.hasChanges(original)) {
+                done.value = true
+                return
+            }
+            if (draft.repeat == null) {
+                dao.stopRepeating(row)
+                done.value = true
+                return
+            }
+        }
+        val transaction = if (draft.transfer && editsNextPayment && row != null) {
+            // The next payment becomes a transfer of its own, and takes the repeat with it.
+            val next = dao.splitRepeat(row, zone) ?: return
+            val (expense, income) = draft.toTransfer(next, null)
+            if (!dao.saveTransfer(expense, income, converter, t("Interest"))) {
+                saveError.value = t("This transfer couldn’t be saved. Check the accounts and exchange rates.")
+                return
+            }
+            expense
+        } else if (draft.transfer) {
             val (expense, income) = draft.toTransfer(original, legs.firstOrNull { it.id != original?.id })
             if (!dao.saveTransfer(expense, income, converter, t("Interest"))) {
                 saveError.value = t("This transfer couldn’t be saved. Check the accounts and exchange rates.")
@@ -229,26 +310,29 @@ class TransactionViewModel(
             expense
         } else {
             val category = dao.categories().first().find { it.id == draft.categoryId }
-            draft.toTransaction(original, category).also {
+            val saved = if (row != null && row.canSplitRepeat && (editsNextPayment || onlyThis)) {
+                dao.saveToRepeat(row, editsNextPayment, onlyThis, zone) { draft.toTransaction(it, category) }
+            } else {
                 // A transfer made an expense or income keeps this leg and drops the other.
-                if (original?.transferId != null) dao.endTransfer(it) else dao.saveToAccount(it)
+                draft.toTransaction(original, category).also { if (original?.transferId != null) dao.endTransfer(it) else dao.saveToAccount(it) }
+            }
+            saved.also {
                 if (dao.account(it.accountId)?.kind != AccountKind.Goal) settings.set(Keys.lastUsedAccount, it.accountId)
             }
         }
         recordCurrency(draft)
         // A backdated repeat logs the occurrences already due, as iOS does on saving.
         if (transaction.repeat != null) {
-            val zone = ZoneId.systemDefault()
             dao.logDueRepeats(LocalDate.now(zone), zone, converter, t("Interest"))
         }
         done.value = true
     }
 
     /** Deletes the transaction being edited, both legs if it's a transfer, then the page is done. */
-    fun delete() {
-        val transaction = original ?: return
+    fun delete(action: DeleteAction) {
+        val transaction = saved ?: return
         viewModelScope.saving {
-            dao.delete(transaction)
+            dao.delete(transaction, action, editsNextPayment, ZoneId.systemDefault())
             done.value = true
         }
     }

@@ -499,5 +499,37 @@
 			<string>Ses %lld dépenses deviennent des dépenses de l’objectif : elles comptent toujours dans Perspectives, mais plus dans vos budgets. Rien n’est supprimé.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld paiement</string>
+			<key>other</key>
+			<string>%lld paiements</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld restant</string>
+			<key>other</key>
+			<string>%lld restants</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

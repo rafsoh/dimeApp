@@ -71,7 +71,7 @@ fun upcoming(transactions: List<Transaction>, now: Instant, zone: ZoneId, soon: 
         .map { transaction ->
             val day = transaction.date.atZone(zone).toLocalDate()
             val repeat = transaction.repeat
-            Upcoming(transaction, if (transaction.date > now || repeat == null) day else Recurrence.next(day, repeat))
+            Upcoming(transaction, if (transaction.date > now || repeat == null) day else Recurrence.next(day, repeat) ?: day)
         }
         .filter { !soon || it.day < cutoff }
         .sortedWith(compareByDescending<Upcoming> { it.day }.thenByDescending { it.transaction.date })
