@@ -487,15 +487,20 @@ private struct AccountTableRow: View {
             .accessibilityHint(isOpen ? "Closes it" : "Shows its last six months")
         } detail: { line in
             VStack(alignment: .leading, spacing: 16) {
-                // In a narrow window the key goes under the buttons, so their titles stay whole.
+                // In a narrow window the key goes under the buttons, and then some of them into the menu, so their
+                // titles stay whole.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 0) {
-                        buttons
+                        buttons()
                         Spacer(minLength: 12)
                         legend
                     }
                     VStack(alignment: .leading, spacing: 12) {
-                        buttons
+                        buttons()
+                        legend
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        buttons(isShort: true)
                         legend
                     }
                 }
@@ -513,19 +518,21 @@ private struct AccountTableRow: View {
         }
     }
 
-    private var buttons: some View {
+    private func buttons(isShort: Bool = false) -> some View {
         HStack(spacing: 6) {
             ForEach(line.actions) { action in
                 Button(action.title) { onMove(action) }.buttonStyle(SecondaryButtonStyle())
             }
-            Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
+            if !isShort {
+                Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
+            }
             Button("Edit", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
             if let onAdjust {
                 Button("Adjust Balance", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
             }
             // Main has nothing more to offer.
-            if line.choice.account != nil {
-                MoreButton(entries: moreEntries).accessibilityIdentifier("moreAccount")
+            if isShort || line.choice.account != nil {
+                MoreButton(entries: { moreEntries(withLog: isShort) }).accessibilityIdentifier("moreAccount")
             }
         }
     }
@@ -534,9 +541,12 @@ private struct AccountTableRow: View {
         Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
     }
 
-    private func moreEntries() -> [MenuEntry] {
-        line.conversions.map { kind in MenuEntry(title: AccountConversion.title(kind)) { onConvert(kind) } }
-            + [.separator, MenuEntry(title: String(localized: "Delete"), action: onDelete)]
+    private func moreEntries(withLog: Bool) -> [MenuEntry] {
+        var entries: [MenuEntry] = []
+        if withLog { entries.append(MenuEntry(title: String(localized: "Show in Log")) { model.showInLog(account: line.id) }) }
+        guard line.choice.account != nil else { return entries }
+        entries += line.conversions.map { kind in MenuEntry(title: AccountConversion.title(kind)) { onConvert(kind) } }
+        return entries + [.separator, MenuEntry(title: String(localized: "Delete"), action: onDelete)]
     }
 
     private var noteCell: some View {

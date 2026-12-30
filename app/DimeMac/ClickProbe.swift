@@ -195,6 +195,11 @@ enum ClickProbe {
                 await shot("narrow-\(page.rawValue)-\(isHidden ? "hidden" : "shown")")
                 model.categoryFilter = nil
             }
+            // A goal has the most buttons.
+            await go(to: .accounts, model)
+            tap("accountRow", 4, window)
+            await shot("narrow-goal-\(isHidden ? "hidden" : "shown")")
+            tap("accountRow", 4, window)
         }
 
         // Opened by `-macSettings YES`.
