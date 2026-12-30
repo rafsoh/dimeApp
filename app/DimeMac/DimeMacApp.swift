@@ -37,7 +37,7 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { true }
 }
 
-@main
+/// Started by `DimeMacLauncher` in AgentConnector.swift.
 struct DimeMacApp: App {
     @NSApplicationDelegateAdaptor(DimeMacAppDelegate.self) private var appDelegate
     @StateObject private var dataController: DataController

@@ -66,12 +66,12 @@ final class AgentTools {
     static let names = Set(definitions.compactMap { $0["name"] as? String })
 
     static let definitions: [[String: Any]] = {
-        let from = ["type": "string", "description": "First day, YYYY-MM-DD, in the user's time zone. Leave out for no limit."]
-        let to = ["type": "string", "description": "Last day, included, YYYY-MM-DD. Leave out for up to now."]
+        let from: [String: Any] = ["type": "string", "description": "First day, YYYY-MM-DD, in the user's time zone. Leave out for no limit."]
+        let to: [String: Any] = ["type": "string", "description": "Last day, included, YYYY-MM-DD. Leave out for up to now."]
         let categories: [String: Any] = ["type": "array", "items": ["type": "string"],
                                          "description": "Only these categories, by name. A group's name means all its categories. \"No Category\" means uncategorised."]
         let accounts: [String: Any] = ["type": "array", "items": ["type": "string"], "description": "Only these accounts, by name."]
-        func tool(_ name: String, _ title: String, _ description: String, _ properties: [String: Any] = [:]) -> [String: Any] {
+        func tool(_ name: String, _ title: String, _ description: String, _ properties: [String: [String: Any]] = [:]) -> [String: Any] {
             ["name": name, "title": title, "description": description,
              "inputSchema": ["type": "object", "properties": properties, "additionalProperties": false] as [String: Any],
              "annotations": ["title": title, "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false] as [String: Any]]
@@ -142,6 +142,7 @@ final class AgentTools {
     }
 
     /// The tool's arguments, checked as they're read.
+    @MainActor
     private struct Query {
         let arguments: [String: Any]
         init(_ arguments: [String: Any]) { self.arguments = arguments }
@@ -219,9 +220,12 @@ final class AgentTools {
         return number == .notANumber ? .zero : number
     }
 
-    private func percent(_ share: Double) -> NSDecimalNumber {
-        NSDecimalNumber(string: String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), share.isFinite ? share * 100 : 0), locale: Locale(identifier: "en_US_POSIX"))
+    private func percent(_ share: Double, digits: Int = 1) -> NSDecimalNumber {
+        let posix = Locale(identifier: "en_US_POSIX")
+        return NSDecimalNumber(string: String(format: "%.\(digits)f", locale: posix, share.isFinite ? share * 100 : 0), locale: posix)
     }
+
+    private func orNull(_ value: Any?) -> Any { value ?? NSNull() }
 
     private func fetch<Object: NSManagedObject>(_ entity: String, _ predicate: NSPredicate? = nil) throws -> [Object] {
         let request = NSFetchRequest<Object>(entityName: entity)
@@ -267,7 +271,7 @@ final class AgentTools {
             var includesNone = false
             for name in names {
                 let categories = resolved.flattenedCategories.filter { same($0.wrappedName, name) }
-                    + resolved.groups.filter { same($0.wrappedName, name) }.flatMap(resolved.members)
+                    + resolved.groups.filter { same($0.wrappedName, name) }.flatMap { resolved.members(of: $0) }
                 let isNone = same(name, Uncategorised.name) || same(name, "No Category")
                 guard !categories.isEmpty || isNone else {
                     throw AgentToolError("There is no category or group called \"\(name)\". There are: \((resolved.flattenedCategories.map(\.wrappedName) + resolved.groups.map(\.wrappedName)).joined(separator: ", ")).")
@@ -297,7 +301,7 @@ final class AgentTools {
         if let text = try query.text("text") {
             found = found.filter { transaction in
                 let accounts = transaction.transferTitle ?? transaction.accountName
-                let group = transaction.category.flatMap(resolved.group)?.wrappedName
+                let group = transaction.category.flatMap { resolved.group(of: $0) }?.wrappedName
                 return [transaction.displayTitle, transaction.category?.wrappedName, group, accounts].compactMap { $0 }
                     .contains { $0.localizedStandardContains(text) }
             }
@@ -402,7 +406,7 @@ final class AgentTools {
             found = found.filter { transaction in value(transaction).map { $0 >= least ?? 0 && $0 <= most ?? .infinity } ?? false }
         }
         if order == .largest {
-            found = found.map { (value($0) ?? 0, $0) }.sorted { $0.0 > $1.0 }.map(\.1)
+            found = found.map { (value($0) ?? 0, $0) }.sorted { $0.0 > $1.0 }.map { $0.1 }
         }
 
         let counted = found.filter { !$0.isTransfer && $0.wrappedDate <= now }
@@ -422,10 +426,10 @@ final class AgentTools {
                 let currency = (transaction.currencyCode ?? primary).uppercased()
                 var row: [String: Any] = ["date": Self.timeFormatter.string(from: transaction.wrappedDate), "name": transaction.displayTitle,
                                           "type": Kind(transaction).rawValue, "amount": money(transaction.wrappedAmount, currency), "currency": currency]
-                if currency != primary { row["amount_in_primary"] = value(transaction).map { money($0, primary) } ?? NSNull() }
+                if currency != primary { row["amount_in_primary"] = orNull(value(transaction).map { money($0, primary) }) }
                 if transaction.isTransferBetweenAccounts, let accounts = transaction.transferAccounts {
-                    row["from_account"] = accounts.from?.name ?? NSNull()
-                    row["to_account"] = accounts.to?.name ?? NSNull()
+                    row["from_account"] = orNull(accounts.from?.name)
+                    row["to_account"] = orNull(accounts.to?.name)
                 } else {
                     row["account"] = transaction.accountName
                     if transaction.isBalanceAdjustment { row["amount"] = money(transaction.signedAdjustment, currency) }
@@ -460,7 +464,7 @@ final class AgentTools {
             let date = transaction.wrappedDate
             switch grouping {
             case .category: return transaction.wrappedCategoryName
-            case .group: return transaction.category.flatMap(resolved.group)?.wrappedName ?? transaction.wrappedCategoryName
+            case .group: return transaction.category.flatMap { resolved.group(of: $0) }?.wrappedName ?? transaction.wrappedCategoryName
             case .account: return transaction.accountName
             case .name: return transaction.displayTitle
             case .day: return day(date)
@@ -562,7 +566,8 @@ final class AgentTools {
     private func goalsAndDebts() throws -> [String: Any] {
         let now = Date.now
         let converter = CurrencyConverter.current()
-        let accounts: [Account] = Account.sortedForDisplay(try fetch("Account"))
+        let saved: [Account] = try fetch("Account")
+        let accounts = Account.sortedForDisplay(saved)
 
         let goals = accounts.filter(\.isGoal).map { goal -> [String: Any] in
             let currency = goal.currency(mainCurrency: converter.mainCurrency)
@@ -584,7 +589,7 @@ final class AgentTools {
             let currency = debt.currency(mainCurrency: converter.mainCurrency)
             let status = debt.debtStatus(using: converter, now: now)
             var row: [String: Any] = ["name": debt.wrappedName, "currency": currency, "owed": money(max(status.owed, 0), currency),
-                                      "yearly_interest_percent": percent(status.yearlyRate / 100), "percent_paid": percent(status.paidShare)]
+                                      "yearly_interest_percent": percent(status.yearlyRate / 100, digits: 2), "percent_paid": percent(status.paidShare)]
             if status.payment > 0 { row["monthly_payment"] = money(status.payment, currency) }
             if status.isPaidOff {
                 row["paid_off"] = true
@@ -626,8 +631,8 @@ final class AgentTools {
                     report.recordExcluded(transaction.money)
                 }
                 if transaction.isTransferBetweenAccounts, let accounts = transaction.transferAccounts {
-                    row["from_account"] = accounts.from?.name ?? NSNull()
-                    row["to_account"] = accounts.to?.name ?? NSNull()
+                    row["from_account"] = orNull(accounts.from?.name)
+                    row["to_account"] = orNull(accounts.to?.name)
                 } else {
                     row["account"] = transaction.accountName
                 }
@@ -636,7 +641,7 @@ final class AgentTools {
             }
             .sorted { $0.next < $1.next }
 
-        var result: [String: Any] = ["primary_currency": primary, "recurring": rows.map(\.row),
+        var result: [String: Any] = ["primary_currency": primary, "recurring": rows.map { $0.row },
                                      "expenses_per_month": money(perMonth[.expense] ?? 0, primary), "income_per_month": money(perMonth[.income] ?? 0, primary)]
         addExcluded(report, to: &result)
         return result

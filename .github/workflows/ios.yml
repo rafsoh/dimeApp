@@ -12,15 +12,19 @@ on:
         description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
         type: boolean
         default: false
+      mac_agents:
+        description: "Also check the Mac app's connector for AI agents, signed with the sandbox. Skips the iPhone tests."
+        type: boolean
+        default: false
 
 concurrency:
-  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.mac_agents }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build, test & screenshot
-    if: ${{ !inputs.mac_tour }}
+    if: ${{ !inputs.mac_tour && !inputs.mac_agents }}
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
@@ -344,6 +348,13 @@ jobs:
           RUN: ${{ github.run_id }}
           REPO: ${{ github.repository }}
         run: .github/scripts/mac_tour.sh
+
+      - name: Check the connector for AI agents
+        if: inputs.mac_agents
+        timeout-minutes: 15
+        run: |
+          npm install -g @anthropic-ai/claude-code @openai/codex > /dev/null 2>&1 || echo "Without the agents' own programs"
+          python3 .github/scripts/mac_agents.py "$(find build/Build/Products -maxdepth 2 -name 'Dime.app' -path '*Debug/*' | head -1)"
 
       - name: Upload the build log
         if: failure()

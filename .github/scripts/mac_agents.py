@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Checks the Mac app's connector for AI agents (app/DimeMac/AgentConnector.swift) as an agent uses it.
+
+Signs the built app with the App Store sandbox, starts its executable from this unsandboxed process, and talks MCP to
+it: first over the demo's made-up data, then over a real store file, with Dime open at the same time. Signed without a
+team, so the iCloud entitlements are left out: those need a provisioning profile.
+
+It saves made-up agents and transactions in Dime's own container, so it only runs where Dime has never been used, such
+as a GitHub runner.
+
+Usage: mac_agents.py <Dime.app>
+"""
+import hashlib
+import json
+import os
+import plistlib
+import queue
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+BUNDLE_ID = "com.rafaelsoh.dime"
+GROUP = "group.com.rafaelsoh.dime"
+APP = os.path.abspath(sys.argv[1])
+BINARY = os.path.join(APP, "Contents", "MacOS", "Dime")
+HOME = os.path.expanduser("~")
+STORE = os.path.join(HOME, "Library", "Group Containers", GROUP, "Main.sqlite")
+DEMO = ["-demoData", "empty", "-macDemo", "YES", "-demoGroups"]
+failures = []
+
+
+def check(name, passed, detail=""):
+    print(f"AGENTS {'ok  ' if passed else 'FAIL'} {name}{'' if passed else ': ' + str(detail)[:1500]}", flush=True)
+    if not passed:
+        failures.append(name)
+    return passed
+
+
+class Agent:
+    """The connector, started as an agent starts it."""
+
+    def __init__(self, arguments=(), key=None):
+        environment = {k: v for k, v in os.environ.items() if k != "DIME_KEY"}
+        if key:
+            environment["DIME_KEY"] = key
+        self.errors = tempfile.TemporaryFile()
+        self.process = subprocess.Popen([BINARY, "--mcp", *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=self.errors, env=environment)
+        self.lines = queue.Queue()
+        threading.Thread(target=lambda: [self.lines.put(line) for line in self.process.stdout], daemon=True).start()
+        self.id = 0
+
+    def send(self, message):
+        self.process.stdin.write((message if isinstance(message, str) else json.dumps(message)).encode() + b"\n")
+        self.process.stdin.flush()
+
+    def receive(self, timeout=60):
+        try:
+            return json.loads(self.lines.get(timeout=timeout))
+        except queue.Empty:
+            self.errors.seek(0)
+            raise SystemExit(f"AGENTS FAIL no answer, exit code {self.process.poll()}: {self.errors.read().decode(errors='replace')[-3000:]}")
+
+    def request(self, method, params=None):
+        self.id += 1
+        self.send({"jsonrpc": "2.0", "id": self.id, "method": method, "params": params or {}})
+        answer = self.receive()
+        assert answer.get("id") == self.id, answer
+        return answer
+
+    def start(self):
+        answer = self.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "check", "version": "1"}})
+        self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        return answer
+
+    def tool(self, name, **arguments):
+        result = self.request("tools/call", {"name": name, "arguments": arguments})["result"]
+        text = result["content"][0]["text"]
+        return text if result["isError"] else json.loads(text)
+
+    def stop(self):
+        self.process.stdin.close()
+        return self.process.wait(timeout=20)
+
+
+def sign():
+    entitlements = {"com.apple.security.app-sandbox": True, "com.apple.security.application-groups": [GROUP],
+                    "com.apple.security.network.client": True, "com.apple.security.files.user-selected.read-write": True}
+    with tempfile.NamedTemporaryFile(suffix=".plist", delete=False) as file:
+        plistlib.dump(entitlements, file)
+    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", APP], check=True)
+    subprocess.run(["codesign", "--force", "--sign", "-", "--entitlements", file.name, APP], check=True)
+    shown = subprocess.run(["codesign", "-d", "--entitlements", "-", APP], capture_output=True, text=True)
+    check("the app is signed with the sandbox", "app-sandbox" in shown.stdout + shown.stderr, shown.stdout + shown.stderr)
+
+
+def demo():
+    agent = Agent(DEMO, key="demo")
+    started = agent.start()["result"]
+    check("starts from an unsandboxed process", started["serverInfo"]["name"] == "dime", started)
+    check("agrees on the client's version", started["protocolVersion"] == "2025-06-18", started)
+    check("is in the sandbox", os.path.isdir(os.path.join(HOME, "Library", "Containers", BUNDLE_ID)))
+    check("answers an unknown method", agent.request("server/discover").get("error", {}).get("code") == -32601)
+    agent.send("not json")
+    check("answers what isn't JSON", agent.receive()["error"]["code"] == -32700)
+    tools = agent.request("tools/list")["result"]["tools"]
+    check("lists its tools, all read only", len(tools) == 6 and all(t["annotations"]["readOnlyHint"] for t in tools), tools)
+
+    overview = agent.tool("get_overview")
+    print(json.dumps(overview, indent=1, ensure_ascii=False)[:3000])
+    check("overview", overview["primary_currency"] == "USD" and {"Card", "Cash", "Travel"} <= {a["name"] for a in overview["accounts"]}, overview)
+    travel = next(a for a in overview["accounts"] if a["name"] == "Travel")
+    check("an account keeps its own currency", (travel["currency"], travel["balance"]) == ("JPY", 150000), travel)
+
+    everything = agent.tool("search_transactions", limit=3)
+    print(json.dumps(everything, indent=1, ensure_ascii=False))
+    check("search pages", len(everything["transactions"]) == 3 and everything["next_offset"] == 3 and everything["total_count"] > 100, everything)
+    spending = agent.tool("summarize_transactions")
+    print(json.dumps(spending, indent=1, ensure_ascii=False)[:2000])
+    check("a summary adds up", abs(sum(g["total"] for g in spending["groups"]) - spending["total"]) < 0.05, spending)
+    check("search and summary agree", everything["total_spent"] == spending["total"], (everything["total_spent"], spending["total"]))
+    months = agent.tool("summarize_transactions", group_by="month")
+    check("months add up to the same", abs(sum(g["total"] for g in months["groups"]) - spending["total"]) < 0.05, months)
+    check("this month matches the overview", months["groups"][-1]["total"] == overview["this_month"]["spent"], (months["groups"][-1], overview["this_month"]))
+    food = agent.tool("search_transactions", categories=["food"], limit=200, sort="largest")
+    amounts = [t["amount"] for t in food["transactions"]]
+    check("a category, whatever its capitals", amounts and all(t["category"] == "Food" for t in food["transactions"]), food)
+    check("largest first", amounts == sorted(amounts, reverse=True), amounts)
+    grouped = agent.tool("summarize_transactions", categories=["Eating & drinking"])
+    check("a group means its categories", {g["name"] for g in grouped["groups"]} == {"Food", "Groceries", "Coffee"}, grouped)
+    transfers = agent.tool("search_transactions", type="transfer")
+    check("a transfer is one row with both accounts", transfers["total_spent"] == 0 and all(t["from_account"] and t["to_account"] for t in transfers["transactions"]), transfers)
+    found = agent.tool("search_transactions", text="thai")
+    check("search by words", [t["name"] for t in found["transactions"]] == ["Thai with Mia"], found)
+
+    budgets = agent.tool("get_budgets")
+    print(json.dumps(budgets, indent=1, ensure_ascii=False)[:1500])
+    check("budgets", {b["kind"] for b in budgets["budgets"]} == {"overall", "group", "category"}
+          and all(abs(b["amount"] - b["spent"] - b["left"]) < 0.02 for b in budgets["budgets"]), budgets)
+    goals = agent.tool("get_goals_and_debts")
+    print(json.dumps(goals, indent=1, ensure_ascii=False))
+    check("goals and debts", len(goals["goals"]) == 2 and {d["name"]: d["owed"] for d in goals["debts"]} == {"Car loan": 12400, "Study loan": 5800}, goals)
+    check("recurring", "recurring" in agent.tool("get_recurring"))
+
+    for name, arguments, words in [("search_transactions", {"categories": ["Nope"]}, "no category"), ("search_transactions", {"accounts": ["Nope"]}, "no account"),
+                                   ("search_transactions", {"from": "31/12/2026"}, "date"), ("search_transactions", {"from": "2026-02-31"}, "date"),
+                                   ("search_transactions", {"limit": "many"}, "number"), ("summarize_transactions", {"group_by": "mood"}, "one of")]:
+        answer = agent.tool(name, **arguments)
+        check(f"explains {arguments}", isinstance(answer, str) and words in answer, answer)
+    check("ends when the agent does", agent.stop() == 0)
+
+    for key in (None, "wrong"):
+        agent = Agent(DEMO, key=key)
+        agent.start()
+        check(f"refuses {'no key' if key is None else 'a wrong key'}", "doesn't have access" in str(agent.tool("get_overview")))
+        agent.stop()
+
+
+def save_agents(agents):
+    data = json.dumps(agents).encode().hex()
+    domain = os.path.join(HOME, "Library", "Containers", BUNDLE_ID, "Data", "Library", "Preferences", BUNDLE_ID)
+    subprocess.run(["defaults", "write", domain, "macAgents", "-data", data], check=True)
+
+
+def add_expense(note, amount):
+    """Straight into the file, as another process of Dime's would."""
+    store = sqlite3.connect(STORE, timeout=20)
+    with store:
+        entity, last = store.execute("SELECT Z_ENT, Z_MAX FROM Z_PRIMARYKEY WHERE Z_NAME = 'Transaction'").fetchone()
+        now = time.time() - 978307200 - 60
+        store.execute("INSERT INTO ZTRANSACTION (Z_PK, Z_ENT, Z_OPT, ZAMOUNT, ZCURRENCYCODE, ZDATE, ZDAY, ZINCOME, ZNOTE, ZRECURRINGTYPE) VALUES (?, ?, 1, ?, 'USD', ?, ?, 0, ?, 0)",
+                      (last + 1, entity, amount, now, now, note))
+        store.execute("UPDATE Z_PRIMARYKEY SET Z_MAX = ? WHERE Z_ENT = ?", (last + 1, entity))
+    store.close()
+
+
+def real_store():
+    if os.path.exists(STORE) and "GITHUB_ACTIONS" not in os.environ:
+        raise SystemExit("AGENTS Dime has been used on this Mac, so its own data isn't touched. Stopping here.")
+    key = "dime_check"
+    save_agents([{"id": "6B1F0D1C-0000-4000-8000-000000000001", "name": "Check", "keyHash": hashlib.sha256(key.encode()).hexdigest()}])
+
+    if not os.path.exists(STORE):
+        agent = Agent(key=key)
+        agent.start()
+        check("says to open Dime first", "open Dime once" in str(agent.tool("get_overview")))
+        agent.stop()
+
+    dime = subprocess.Popen([BINARY], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(90):
+            if os.path.exists(STORE):
+                break
+            time.sleep(1)
+        time.sleep(8)
+        if not check("Dime made its store", os.path.exists(STORE) and dime.poll() is None, dime.poll()):
+            return
+        agent = Agent(key=key)
+        agent.start()
+        before = agent.tool("search_transactions")
+        check("reads the store while Dime is open", isinstance(before, dict), before)
+        add_expense("Written by the check", 12.34)
+        after = agent.tool("search_transactions", text="Written by the check")
+        check("sees what was added since it started", isinstance(after, dict) and after["total_spent"] == 12.34, after)
+        check("Dime is still running", dime.poll() is None)
+    finally:
+        dime.terminate()
+        dime.wait(timeout=30)
+    check("reads the store with Dime closed", agent.tool("search_transactions", text="Written by the check")["total_count"] == 1)
+
+    save_agents([])
+    time.sleep(1)
+    check("a removed agent is refused straight away", "doesn't have access" in str(agent.tool("get_overview")))
+    agent.stop()
+    agent = Agent(["-macAgents", "<" + json.dumps([{"id": "6B1F0D1C-0000-4000-8000-000000000001", "name": "x", "keyHash": hashlib.sha256(b"x").hexdigest()}]).encode().hex() + ">"], key="x")
+    agent.start()
+    check("a launch argument can't let itself in", "doesn't have access" in str(agent.tool("get_overview")))
+    agent.stop()
+
+
+def clients():
+    """The agents' own programs, where they're installed: whether they connect, which needs no account."""
+    server = [BINARY, "--mcp", *DEMO]
+    if shutil.which("claude"):
+        subprocess.run(["claude", "mcp", "add", "--env", "DIME_KEY=demo", "--scope", "user", "dime", "--", *server], check=False)
+        listed = subprocess.run(["claude", "mcp", "list"], capture_output=True, text=True, timeout=120)
+        check("Claude Code connects", "Connected" in listed.stdout, listed.stdout + listed.stderr)
+    if shutil.which("codex"):
+        added = subprocess.run(["codex", "mcp", "add", "dime", "--env", "DIME_KEY=demo", "--", *server], capture_output=True, text=True)
+        listed = subprocess.run(["codex", "mcp", "get", "dime"], capture_output=True, text=True, timeout=120)
+        check("Codex saves it", BINARY in listed.stdout, added.stderr + listed.stdout + listed.stderr)
+
+
+sign()
+demo()
+clients()
+real_store()
+print(f"AGENTS DONE: {len(failures)} failed {failures}")
+sys.exit(1 if failures else 0)

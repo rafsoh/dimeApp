@@ -103,6 +103,10 @@
 		C4B1D2E3F4A5061728394A07 /* BudgetDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */; };
 		C4B1D2E3F4A5061728394B09 /* CategoryManagementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B08 /* CategoryManagementTests.swift */; };
 		C4B1D2E3F4A5061728394B17 /* BackupsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */; };
+		A6E1C0DE0000000000000020 /* AgentConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000010 /* AgentConnector.swift */; };
+		A6E1C0DE0000000000000021 /* AgentTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000011 /* AgentTools.swift */; };
+		A6E1C0DE0000000000000022 /* AgentAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000012 /* AgentAccess.swift */; };
+		A6E1C0DE0000000000000023 /* AgentSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000013 /* AgentSettings.swift */; };
 		C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394D01 /* AppLock.swift */; };
 		C4B1D2E3F4A5061728394E03 /* CSVImportSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394E01 /* CSVImportSession.swift */; };
 		C4B1D2E3F4A5061728394E04 /* CSVImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C5F0012B00000000000002 /* CSVImport.swift */; };
@@ -635,6 +639,10 @@
 		C4B1D2E3F4A5061728394A06 /* BudgetDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraftTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B08 /* CategoryManagementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryManagementTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupsSettings.swift; sourceTree = "<group>"; };
+		A6E1C0DE0000000000000010 /* AgentConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentConnector.swift; sourceTree = "<group>"; };
+		A6E1C0DE0000000000000011 /* AgentTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentTools.swift; sourceTree = "<group>"; };
+		A6E1C0DE0000000000000012 /* AgentAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentAccess.swift; sourceTree = "<group>"; };
+		A6E1C0DE0000000000000013 /* AgentSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSettings.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394D01 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394E06 /* ImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportSheet.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395A01 /* MonthStartRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthStartRow.swift; sourceTree = "<group>"; };
@@ -1695,6 +1703,10 @@
 				D7E0EE70557C94245F9EE49E /* GroupSheet.swift */,
 				C4B1D2E3F4A5061728394B12 /* SavingsSheets.swift */,
 				C4B1D2E3F4A5061728394B16 /* BackupsSettings.swift */,
+				A6E1C0DE0000000000000010 /* AgentConnector.swift */,
+				A6E1C0DE0000000000000011 /* AgentTools.swift */,
+				A6E1C0DE0000000000000012 /* AgentAccess.swift */,
+				A6E1C0DE0000000000000013 /* AgentSettings.swift */,
 				C4B1D2E3F4A5061728394D01 /* AppLock.swift */,
 				B7C1D2E3F4A50617283A5D01 /* ClickProbe.swift */,
 				C4B1D2E3F4A5061728394E06 /* ImportSheet.swift */,
@@ -2687,6 +2699,10 @@
 				D8E0BB4CFC40EF0EAE5A52F8 /* GroupSheet.swift in Sources */,
 				C4B1D2E3F4A5061728394B13 /* SavingsSheets.swift in Sources */,
 				C4B1D2E3F4A5061728394B17 /* BackupsSettings.swift in Sources */,
+				A6E1C0DE0000000000000020 /* AgentConnector.swift in Sources */,
+				A6E1C0DE0000000000000021 /* AgentTools.swift in Sources */,
+				A6E1C0DE0000000000000022 /* AgentAccess.swift in Sources */,
+				A6E1C0DE0000000000000023 /* AgentSettings.swift in Sources */,
 				C4B1D2E3F4A5061728394D02 /* AppLock.swift in Sources */,
 				C4B1D2E3F4A5061728394E03 /* CSVImportSession.swift in Sources */,
 				C4B1D2E3F4A5061728394E04 /* CSVImport.swift in Sources */,

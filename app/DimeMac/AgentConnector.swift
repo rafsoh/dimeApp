@@ -6,13 +6,12 @@
 //  executable with `--mcp`; that copy has no window, talks MCP over standard input and output, and ends with the agent.
 //
 //  It's the app's executable, not a helper tool, so it has the app's sandbox, app group and signature: it can read the
-//  store wherever Dime was installed from, and the person grants no permission for it. It only reads. It opens the
+//  store wherever Dime was installed from, and the person grants no Mac permission for it. Each agent has a key made in
+//  Settings (see AgentAccess.swift), checked on every request. It only reads. It opens the
 //  store read-only in a container of its own, never through DataController, which mirrors to iCloud, migrates and keeps
 //  records of its own. It makes no network requests.
 //
 
-import AppKit
-import CoreData
 import Foundation
 
 @main
@@ -21,29 +20,6 @@ enum DimeMacLauncher {
     static func main() {
         if AgentConnector.isRequested { AgentConnector.run() }
         DimeMacApp.main()
-    }
-}
-
-/// Whether agents may read Dime, and which one last did. Kept on this Mac only.
-enum AgentAccess {
-    static let enabledKey = "macAgentAccess"
-    static let lastClientKey = "macAgentLastClient"
-    static let lastUsedKey = "macAgentLastUsed"
-
-    /// What's saved, never a launch argument: UserDefaults puts those first, so whoever starts the connector could
-    /// otherwise turn it on with `-macAgentAccess YES`. Read again each time, so turning it off works at once.
-    static var isAllowed: Bool {
-        if MacDemo.isRequested { return UserDefaults.standard.bool(forKey: enabledKey) }
-        guard let bundleID = Bundle.main.bundleIdentifier else { return false }
-        CFPreferencesAppSynchronize(bundleID as CFString)
-        let value = CFPreferencesCopyValue(enabledKey as CFString, bundleID as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-        return value as? Bool ?? false
-    }
-
-    static func noteUse(by client: String) {
-        guard !MacDemo.isRequested else { return }
-        UserDefaults.standard.set(client, forKey: lastClientKey)
-        UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: lastUsedKey)
     }
 }
 
@@ -66,7 +42,7 @@ final class AgentConnector {
     """
 
     private let output: FileHandle
-    private var client = "MCP"
+    private let key = ProcessInfo.processInfo.environment[AgentAccess.keyVariable] ?? ""
     private var tools: AgentTools?
 
     private init(output: FileHandle) { self.output = output }
@@ -99,16 +75,17 @@ final class AgentConnector {
     private struct Failure: Error {
         let code: Int
         let message: String
+        var json: [String: Any] { ["code": code, "message": message] }
     }
 
     private func receive(_ line: String) {
         guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         guard let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) else {
-            return send(["id": NSNull(), "error": ["code": -32700, "message": "Parse error"]])
+            return send(["id": NSNull(), "error": Failure(code: -32700, message: "Parse error").json])
         }
         guard let message = json as? [String: Any], let method = message["method"] as? String else {
             // An answer to something never asked, or not a request.
-            if (json as? [String: Any])?["id"] == nil { send(["id": NSNull(), "error": ["code": -32600, "message": "Invalid request"]]) }
+            if (json as? [String: Any])?["id"] == nil { send(["id": NSNull(), "error": Failure(code: -32600, message: "Invalid request").json]) }
             return
         }
         // Without an id it's a notification, which gets no answer.
@@ -117,9 +94,9 @@ final class AgentConnector {
             let result = try autoreleasepool { try answer(method, message["params"] as? [String: Any] ?? [:]) }
             send(["id": id, "result": result])
         } catch let failure as Failure {
-            send(["id": id, "error": ["code": failure.code, "message": failure.message]])
+            send(["id": id, "error": failure.json])
         } catch {
-            send(["id": id, "error": ["code": -32603, "message": "Internal error"]])
+            send(["id": id, "error": Failure(code: -32603, message: "Internal error").json])
         }
     }
 
@@ -134,9 +111,6 @@ final class AgentConnector {
     private func answer(_ method: String, _ params: [String: Any]) throws -> [String: Any] {
         switch method {
         case "initialize":
-            if let info = params["clientInfo"] as? [String: Any], let name = (info["title"] ?? info["name"]) as? String, !name.isEmpty {
-                client = String(name.prefix(60))
-            }
             let asked = params["protocolVersion"] as? String ?? ""
             return [
                 "protocolVersion": Self.versions.contains(asked) ? asked : Self.versions[0],
@@ -162,13 +136,13 @@ final class AgentConnector {
     /// Runs a tool. What goes wrong is said in the result, where the agent can read it and tell the person.
     private func call(_ name: String, _ arguments: [String: Any]) -> [String: Any] {
         do {
-            guard AgentAccess.isAllowed else {
-                throw AgentToolError("AI agents can't read Dime yet. Ask the user to open Dime on this Mac, go to Settings, then Agents, and turn on access. It works straight away, with no restart.")
+            guard let agent = AgentAccess.agent(withKey: key) else {
+                throw AgentToolError("This agent doesn't have access to Dime. Ask the user to open Dime on this Mac, go to Settings, then Agents, and connect it there. They then need to start a new session.")
             }
             let tools = try self.tools ?? AgentTools()
             self.tools = tools
             let result = try tools.call(name, arguments)
-            AgentAccess.noteUse(by: client)
+            AgentAccess.noteUse(by: agent)
             let data = try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys, .withoutEscapingSlashes])
             return ["content": [["type": "text", "text": String(decoding: data, as: UTF8.self)]], "isError": false]
         } catch {

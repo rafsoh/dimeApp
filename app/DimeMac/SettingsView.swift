@@ -2,7 +2,7 @@
 //  SettingsView.swift
 //  DimeMac
 //
-//  The Settings window: General, Appearance, Categories, Reminders and Data, with iCloud in Data. Settings Dime shares between devices
+//  The Settings window: General, Appearance, Categories, Reminders, Data (with iCloud) and Agents. Settings Dime shares between devices
 //  live in the app group's defaults, as on the iPhone.
 //
 
@@ -31,10 +31,12 @@ struct SettingsView: View {
     static let tabKey = "macSettingsTab"
     static let categoriesTab = 2
     static let dataTab = 4
+    static let agentsTab = 5
     @AppStorage(SettingsView.tabKey) private var tab = 0
 
     private let tabs: [(name: String, icon: String)] = [
         ("General", "gearshape"), ("Appearance", "circle.lefthalf.filled"), ("Categories", "tag"), ("Reminders", "bell"), ("Data", "icloud"),
+        ("Agents", "bolt"),
     ]
 
     var body: some View {
@@ -57,6 +59,7 @@ struct SettingsView: View {
                 case Self.categoriesTab: CategoriesSettings()
                 case 3: SettingsPage { ReminderSettings() }
                 case Self.dataTab: SettingsPage { DataSettings() }
+                case Self.agentsTab: SettingsPage { AgentSettings() }
                 default: SettingsPage { GeneralSettings() }
                 }
             }
