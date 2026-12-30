@@ -26,14 +26,24 @@ app=$!
 for _ in $(seq 240); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
 kill "$app" 2> /dev/null
 grep -E "PROBE|DEAD|MISSING|CLIPPED|FRAMES" "$OUT/probe.txt"
-# Settings > Agents in languages with long words, and one that reads right to left.
-for language in de ru ar; do
+# Settings, which opens behind the main window, in the languages with the longest tab names and one read right to left.
+cat > "$OUT/window.swift" <<'SWIFT'
+import CoreGraphics
+let windows = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
+for window in windows where window[kCGWindowOwnerPID as String] as? Int32 == Int32(CommandLine.arguments[1]) {
+    let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
+    if bounds["Width"] == 700, let number = window[kCGWindowNumber as String] as? Int { print(number); break }
+}
+SWIFT
+swiftc -o "$OUT/window" "$OUT/window.swift"
+for language in de ru nl ml th ar; do
   "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macSettings YES -macSettingsTab 5 -AppleLanguages "($language)" > /dev/null 2>&1 &
   app=$!
   sleep 12
-  screencapture -x "$OUT/agents-$language.png"
+  screencapture -x -o "-l$("$OUT/window" "$app")" "$OUT/agents-$language.png"
   kill "$app" 2> /dev/null
 done
+rm -f "$OUT/window" "$OUT/window.swift"
 ls -lR "$OUT"
 
 work=$(mktemp -d)

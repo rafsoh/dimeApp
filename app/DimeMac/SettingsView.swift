@@ -47,6 +47,8 @@ struct SettingsView: View {
                 tabBar(showsIcons: true)
                 // Longer languages drop the icons.
                 tabBar(showsIcons: false)
+                // The longest get smaller names rather than cut off ones.
+                tabBar(showsIcons: false, shrinks: true)
             }
             .padding(.leading, 84)
             .padding(.trailing, 12)
@@ -67,7 +69,7 @@ struct SettingsView: View {
         }
         // Up into the title bar first, so the page still reaches the window's bottom edge.
         .ignoresSafeArea(.container, edges: .top)
-        .frame(width: 640, height: 620)
+        .frame(width: 700, height: 620)
         // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
         .background(DM.background.ignoresSafeArea())
         .navigationTitle(LocalizedStringKey(tabs[tabs.indices.contains(tab) ? tab : 0].name))
@@ -75,13 +77,14 @@ struct SettingsView: View {
         .focusEffectDisabled()
     }
 
-    private func tabBar(showsIcons: Bool) -> some View {
+    private func tabBar(showsIcons: Bool, shrinks: Bool = false) -> some View {
         HStack(spacing: 2) {
             ForEach(tabs.indices, id: \.self) { index in
                 SettingsTab(name: tabs[index].name, icon: showsIcons ? tabs[index].icon : nil, isOn: tab == index) { tab = index }
             }
         }
-        .fixedSize()
+        .minimumScaleFactor(shrinks ? 0.7 : 1)
+        .fixedSize(horizontal: !shrinks, vertical: true)
     }
 }
 
