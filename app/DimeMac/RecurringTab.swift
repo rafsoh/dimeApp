@@ -379,6 +379,8 @@ private struct RecurringDayPanel: View {
 // MARK: - Rows
 
 private struct RecurringHover: ViewModifier {
+    /// Reached with the keyboard: filled like a hovered row.
+    var isFocused = false
     @State private var isHovered = false
     @Environment(\.dmOnCard) private var onCard
     @DMMetric private var height = DM.row
@@ -387,7 +389,7 @@ private struct RecurringHover: ViewModifier {
         content
             .padding(.horizontal, DM.rowInset)
             .frame(height: height)
-            .background(isHovered ? (onCard ? DM.hoverOnCard : DM.hover) : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+            .background(isHovered || isFocused ? (onCard ? DM.hoverOnCard : DM.hover) : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
     }
@@ -398,6 +400,7 @@ struct RecurringLine: View {
     let payment: RecurringPayment
     let note: String
     @EnvironmentObject private var model: MacModel
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         Button {
@@ -422,9 +425,12 @@ struct RecurringLine: View {
                     Text(verbatim: "—").dmText(.body).foregroundStyle(DM.secondary)
                 }
             }
-            .modifier(RecurringHover())
+            .modifier(RecurringHover(isFocused: isFocused))
         }
         .buttonStyle(.plain)
+        // A day's panel opens with its first row focused, and the system's ring would box it in.
+        .focused($isFocused)
+        .focusEffectDisabled()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .clickProbe("recurringLine")
@@ -493,7 +499,8 @@ private struct RecurringMonthButton: View {
     private func fill(_ day: RecurringCalendar.Day?) -> Color {
         guard let day else { return .clear }
         if day.isToday { return DM.ink }
-        guard let first = day.payments.first else { return DM.trackFuture }
+        // A step darker under the pointer, where the hover is the same grey as an empty day.
+        guard let first = day.payments.first else { return isHovered ? DM.track : DM.trackFuture }
         // With a number on it, as soft as a calendar's days; without one, the colour itself.
         return Color(dimeColour: first.colour).opacity(showsNumbers ? 0.3 : 1)
     }
