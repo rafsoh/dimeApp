@@ -124,7 +124,7 @@ final class CSVImportSessionTests: XCTestCase {
         let added = try after.subtracting(before).compactMap { try context.existingObject(with: $0) as? Transaction }
         XCTAssertEqual(added.count, 6)
 
-        let again = try session(DimeCSV.text(for: added))
+        let again = try session(ExportCSV.text(for: added))
         XCTAssertEqual(again.parsed.rows.count, 6)
         XCTAssertEqual(again.rowsToImport.count, 0)
         XCTAssertFalse(again.parsed.categoryKeys.contains { $0.key.name == Uncategorised.name })
