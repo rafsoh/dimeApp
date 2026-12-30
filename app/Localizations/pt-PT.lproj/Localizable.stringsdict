@@ -467,5 +467,37 @@
             <string>%lld transações exportadas.</string>
         </dict>
     </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld transação não tem taxa guardada e deixará Primary Amount em branco.</string>
+			<key>other</key>
+			<string>%lld transações não têm taxa guardada e deixarão Primary Amount em branco.</string>
+		</dict>
+	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Começa com os %1$@ que tem agora. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>A sua %lld despesa passa a ser uma despesa do objetivo: continua a contar em Análises, mas deixa de contar nos seus orçamentos. Nada é apagado.</string>
+			<key>other</key>
+			<string>As suas %lld despesas passam a ser despesas do objetivo: continuam a contar em Análises, mas deixam de contar nos seus orçamentos. Nada é apagado.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

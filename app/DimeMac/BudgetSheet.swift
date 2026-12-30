@@ -61,7 +61,7 @@ struct BudgetSheet: View {
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 row(String(localized: "For")) { targetField }
-                row(String(localized: "Amount")) { AmountField(text: $amountText, currencyCode: model.mainCurrency, placeholder: "400").accessibilityIdentifier("budgetAmount") }
+                row(String(localized: "Amount")) { AmountField(text: $amountText, currencyCode: model.mainCurrency, placeholder: "400", startsFocused: true).accessibilityIdentifier("budgetAmount") }
                 row(String(localized: "Resets")) {
                     MenuField(options: [(Int16(1), String(localized: "Every day")), (Int16(2), String(localized: "Every week")),
                                         (Int16(3), String(localized: "Every month")), (Int16(4), String(localized: "Every year"))],

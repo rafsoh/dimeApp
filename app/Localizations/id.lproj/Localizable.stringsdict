@@ -411,5 +411,33 @@
             <string>%lld transaksi diekspor.</string>
         </dict>
     </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld transaksi tidak memiliki kurs tersimpan, jadi Primary Amount akan kosong.</string>
+		</dict>
+	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Akun dimulai dengan %1$@ yang ada sekarang. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld pengeluarannya menjadi pengeluaran dari target: tetap dihitung di Analisis, tapi tidak lagi dalam anggaran. Tidak ada yang dihapus.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

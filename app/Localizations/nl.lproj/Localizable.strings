@@ -1706,3 +1706,6 @@
 "Open System Settings…" = "Open Systeeminstellingen…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Alle herinneringen komen op deze tijd, ook die voor doelen en schulden.";
 "Monthly on the %@" = "Maandelijks op de %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Alles, een jaar of een maand als CSV-bestand, te openen in Numbers of Excel. Het is geen reservekopie: doelen, schulden, budgetten en herhalingen zitten er niet in.";
+"Whole year" = "Hele jaar";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Hij gaat terug naar je gewone rekeningen met alles erin, en toont geen doelbedrag of openstaand bedrag meer. Er wordt niets verwijderd.";

@@ -1710,3 +1710,6 @@
 "Open System Settings…" = "Obre Configuració del Sistema…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Tots els recordatoris arriben a aquesta hora, també els dels objectius i els deutes.";
 "Monthly on the %@" = "Cada mes, el dia %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Tot, un any o un mes en un fitxer CSV, per obrir al Numbers o a l’Excel. No és una còpia de seguretat: no inclou objectius, deutes, pressupostos ni repeticions.";
+"Whole year" = "Tot l’any";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Torna als comptes del dia a dia amb tot el que conté, i ja no mostra cap objectiu ni el que es deu. No s’elimina res.";

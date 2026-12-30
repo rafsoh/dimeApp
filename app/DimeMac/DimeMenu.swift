@@ -15,7 +15,7 @@ struct MenuEntry {
     var title: String
     /// Drawn before the title in a slot of its own, so names line up however wide the emoji is.
     var emoji: String?
-    /// An icon in the emoji's slot, for items without one: a group's folder.
+    /// An icon in the emoji's slot, for items without one: an account's, or a group's folder.
     var symbol: String?
     var isOn = false
     var kind: Kind = .item
@@ -127,6 +127,17 @@ private final class MenuState: ObservableObject {
         return entries.indices.filter { entries[$0].kind == .item && entries[$0].title.localizedStandardContains(query) }
     }
 
+    /// The whole list's height, however much of it fits.
+    var contentHeight: CGFloat {
+        entries.reduce(2 * DMFloating.inset) { height, entry in
+            switch entry.kind {
+            case .item: return height + DMFloating.rowHeight
+            case .header: return height + DMFloating.headerHeight
+            case .separator: return height + DMFloating.separatorHeight
+            }
+        }
+    }
+
     var items: [Int] { shown.filter { entries[$0].kind == .item } }
 
     func highlight(_ index: Int?) {
@@ -175,7 +186,11 @@ private final class MenuController {
         let widest = state.entries.map {
             ($0.title as NSString).size(withAttributes: [.font: DMFloating.font]).width + ($0.emoji == nil && $0.symbol == nil ? 0 : 16 + 8)
         }.max() ?? 0
-        return max(minimum, min(DMFloating.maximumWidth, ceil(widest) + 2 * DMFloating.textInset + 8 + 12))
+        // After the name: 8 pt either side of the row's spacer, then the checkmark. A scroll bar that's always shown
+        // takes its room from the rows.
+        let scrolls = state.contentHeight > DMFloating.maximumHeight && NSScroller.preferredScrollerStyle == .legacy
+        let scrollBar = scrolls ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+        return max(minimum, min(DMFloating.maximumWidth, ceil(widest) + 2 + 2 * DMFloating.textInset + 8 + 8 + 12 + scrollBar))
     }
 
     private func choose(_ index: Int) {
@@ -266,18 +281,8 @@ private struct MenuList: View {
     let onChoose: (Int) -> Void
     @FocusState private var searchFocused: Bool
 
-    private func height(of kind: MenuEntry.Kind) -> CGFloat {
-        switch kind {
-        case .item: return DMFloating.rowHeight
-        case .header: return DMFloating.headerHeight
-        case .separator: return DMFloating.separatorHeight
-        }
-    }
-
     /// For the whole list, so the menu doesn't shrink under the pointer while searching.
-    private var listHeight: CGFloat {
-        min(DMFloating.maximumHeight, state.entries.reduce(2 * DMFloating.inset) { $0 + height(of: $1.kind) })
-    }
+    private var listHeight: CGFloat { min(DMFloating.maximumHeight, state.contentHeight) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -334,7 +339,7 @@ private struct MenuList: View {
                 HStack(spacing: 8) {
                     // Starts where the field's own text does, and the checkmark has a slot of its own after it.
                     if let emoji = entry.emoji { EmojiGlyph(emoji: emoji) }
-                    if let symbol = entry.symbol { DimeIcon(symbol).foregroundStyle(DM.secondary) }
+                    if let symbol = entry.symbol { AccountSymbol(symbol: symbol).foregroundStyle(DM.secondary) }
                     Text(entry.title).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
                     Spacer(minLength: 0)
                     DimeIcon("checkmark", size: 12).foregroundStyle(DM.ink).opacity(entry.isOn ? 1 : 0).frame(width: 12)

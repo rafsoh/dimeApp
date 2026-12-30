@@ -38,13 +38,17 @@ struct Meter: View {
     var body: some View {
         GeometryReader { proxy in
             // Over the whole, the parts share the full width in proportion.
-            let total = max(segments.reduce(0) { $0 + $1.share }, 1)
+            let sum = segments.reduce(0) { $0 + $1.share }
+            let filled = proxy.size.width * CGFloat(min(sum, 1))
+            // Parts too small to see are left out, so they don't add up to a gap at the end.
+            let visible = segments.count > 1 ? segments.filter { filled * CGFloat($0.share / sum) >= 1 } : segments
+            let total = max(visible.reduce(0) { $0 + $1.share }, .leastNonzeroMagnitude)
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
-                    ForEach(segments.indices, id: \.self) { index in
-                        let width = proxy.size.width * CGFloat(segments[index].share / total)
-                        let gap: CGFloat = index < segments.count - 1 ? min(2, width / 2) : 0
-                        Rectangle().fill(segments[index].colour)
+                    ForEach(visible.indices, id: \.self) { index in
+                        let width = filled * CGFloat(visible[index].share / total)
+                        let gap: CGFloat = index < visible.count - 1 ? min(2, width / 2) : 0
+                        Rectangle().fill(visible[index].colour)
                             .frame(width: max(width - gap, 1))
                             .padding(.trailing, gap)
                     }

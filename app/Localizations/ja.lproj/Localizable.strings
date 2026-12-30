@@ -1707,3 +1707,6 @@
 "Open System Settings…" = "システム設定を開く…";
 "Every reminder arrives at this time, including those set on goals and debts." = "目標と借金のリマインダーも含めて、すべてこの時刻に届きます。";
 "Monthly on the %@" = "毎月%@日";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "すべて、1年分、または1か月分をCSVファイルにします。NumbersやExcelで開けます。バックアップではないため、目標、借金、予算、繰り返しは含まれません。";
+"Whole year" = "1年間すべて";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "中身はそのまま普段使いの口座に戻り、目標額や借金額は表示されなくなります。何も削除されません。";

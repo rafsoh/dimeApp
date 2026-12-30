@@ -1708,3 +1708,6 @@
 "Open System Settings…" = "Rendszerbeállítások megnyitása…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Minden emlékeztető ekkor érkezik, a céloké és a tartozásoké is.";
 "Monthly on the %@" = "Havonta, ezen a napon: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Minden, egy év vagy egy hónap CSV-fájlban, a Numbershez vagy az Excelhez. Ez nem biztonsági mentés: célok, tartozások, keretek és ismétlődések nincsenek benne.";
+"Whole year" = "Egész év";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Visszakerül a mindennapi számlák közé mindennel együtt, és többé nem mutat célt vagy tartozást. Semmi sem törlődik.";
