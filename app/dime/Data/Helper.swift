@@ -135,7 +135,8 @@ extension Transaction {
     /// Whether this is an earlier payment of what `later` is repeating, with `later` on `day`.
     func isBefore(_ day: Date, inSeriesOf later: Transaction, monthDay: Int = 0) -> Bool {
         guard let start = self.day, start < day, income == later.income, account == later.account,
-              recurringCoefficient == later.recurringCoefficient, isTransfer == later.isTransfer,
+              // One logged while catching up on several never carried the repeat, so it has no interval of its own.
+              recurringCoefficient == 0 || recurringCoefficient == later.recurringCoefficient, isTransfer == later.isTransfer,
               wrappedNote == later.wrappedNote, !wrappedNote.isEmpty || amount == later.amount else { return false }
         // Older versions step from each payment to the next, so days cut short by February stay short: `monthDay` 0.
         var date = start

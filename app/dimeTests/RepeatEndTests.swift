@@ -41,6 +41,7 @@ final class RepeatEndTests: XCTestCase {
     }
 
     /// Repeating is set by hand, so nothing is logged yet.
+    @discardableResult
     private func makeLoan(on date: Date, type: Int = 1, every: Int = 1, end: Date? = nil) throws -> Transaction {
         let loan = data.insertTransaction(note: note, category: nil, income: false, amount: 100, currencyCode: "USD", date: date)
         loan.onceRecurring = true
@@ -151,6 +152,17 @@ final class RepeatEndTests: XCTestCase {
 
         data.stopRecurring(carrier)
         XCTAssertEqual(first.repeatRole(), .past(next: nil))
+    }
+
+    /// The ones in between when several were due at once never carried the repeat.
+    func testAPaymentLoggedWhileCatchingUpSaysWhenTheRepeatGoesOn() throws {
+        try makeLoan(on: daysFromToday(-28), type: 2, every: 2)
+        data.updateRecurringTransactions()
+        let payments = try rows()
+        try assertDays([daysFromToday(-28), daysFromToday(-14), daysFromToday(0)], repeating: daysFromToday(0))
+        for payment in payments.dropLast() {
+            XCTAssertEqual(payment.repeatRole(), .past(next: try daysFromToday(14)))
+        }
     }
 
     func testTheLastPaymentHasNoneAfterIt() throws {
