@@ -489,37 +489,3 @@ extension CSVTable {
         String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? String(data: data, encoding: .isoLatin1)
     }
 }
-
-/// Transactions as CSV, for the Mac's export and its share button in Insights.
-enum DimeCSV {
-    /// The iPhone's words, so importing the file makes a transfer or an adjustment again, not an expense.
-    private static func type(of transaction: Transaction) -> String {
-        if transaction.isBalanceAdjustment {
-            return transaction.income ? CSVExport.adjustmentInType : CSVExport.adjustmentOutType
-        }
-        if transaction.isTransfer {
-            return transaction.income ? CSVExport.transferInType : CSVExport.transferOutType
-        }
-        return transaction.income ? "Income" : "Expense"
-    }
-
-    static func text(for transactions: [Transaction]) -> String {
-        var lines = ["Date,Name,Category,Type,Amount,Currency,Account"]
-        let formatter = ISO8601DateFormatter()
-        for transaction in transactions {
-            let currency = transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()
-            let fields = [
-                formatter.string(from: transaction.wrappedDate),
-                transaction.wrappedNote,
-                // Empty without one, so importing the file doesn't make a category called "No Category".
-                transaction.category?.wrappedName ?? "",
-                type(of: transaction),
-                CSVExport.amount(transaction.wrappedAmount, currencyCode: currency),
-                currency,
-                transaction.accountName,
-            ]
-            lines.append(fields.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ","))
-        }
-        return lines.joined(separator: "\n")
-    }
-}
