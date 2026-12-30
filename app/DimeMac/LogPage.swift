@@ -866,8 +866,19 @@ struct SelectionTick: View {
 
 struct LogTile: View {
     @ObservedObject var transaction: Transaction
+    /// Turns a ring of colour around it while Auto-Categorise picks its category, as on the iPhone.
+    @ObservedObject private var categorizer = AutoCategorizer.shared
 
     var body: some View {
+        tile
+            .overlay {
+                if categorizer.pending.contains(transaction.objectID) {
+                    AutoCategoryTileRing(cornerRadius: DM.tile / 3 + 2).padding(-2).transition(.opacity)
+                }
+            }
+    }
+
+    @ViewBuilder private var tile: some View {
         if let category = transaction.category, !transaction.isTransfer {
             EmojiTile(emoji: category.wrappedEmoji, colour: category.wrappedColour)
         } else {

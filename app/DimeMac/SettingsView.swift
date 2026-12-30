@@ -175,6 +175,8 @@ struct GeneralSettings: View {
 
     @AppStorage(NameSuggestions.key, store: dimeDefaults) private var suggestsNames = false
     @ShowsAmountSign private var showsSign
+    @AppStorage(AutoCategoryQueue.enabledKey, store: dimeDefaults) private var autoCategorises = false
+    @State private var autoCategoryAvailability = AutoCategorizer.availability
 
     /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
     private var weekStartOptions: [(Int, String)] {
@@ -243,6 +245,15 @@ struct GeneralSettings: View {
                 SettingsRow(title: "Show Note Suggestions") {
                     Toggle("Show Note Suggestions", isOn: $suggestsNames).labelsHidden()
                 }
+                // As on the iPhone, only where Apple Intelligence can run, though it may still be off or downloading.
+                if autoCategoryAvailability != .unsupported {
+                    let isAvailable = autoCategoryAvailability == .available
+                    SettingsRow(title: "Auto-Categorise", detail: isAvailable
+                        ? String(localized: "Dime can categorise a cappuccino as Coffee or a train ticket as Transport.")
+                        : String(localized: "Auto-Categorise requires Apple Intelligence.")) {
+                        Toggle("Auto-Categorise", isOn: isAvailable ? $autoCategorises : .constant(false)).labelsHidden().disabled(!isAvailable)
+                    }
+                }
             }
             SettingsGroup(title: "This Mac") {
                 SettingsRow(title: "Quick Add in the menu bar") {
@@ -265,6 +276,9 @@ struct GeneralSettings: View {
             }
             QuickAddTemplatesGroup()
             AppLockRows()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AutoCategorizer.availabilityDidChange)) { _ in
+            autoCategoryAvailability = AutoCategorizer.availability
         }
         .confirmationDialog(Text("Change your primary currency?"),
                             isPresented: Binding(get: { proposedCurrency != nil }, set: { if !$0 { proposedCurrency = nil } }),

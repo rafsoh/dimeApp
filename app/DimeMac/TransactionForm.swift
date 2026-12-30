@@ -254,7 +254,11 @@ final class TransactionForm: ObservableObject {
         editing.currencyCode = TransactionEditRules.currency(stored: editing.currencyCode, chosen: draft.chosenCurrency, mainCurrency: mainCurrency)
         if draft.name != original.name { editing.note = draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
         if draft.kind != original.kind { editing.income = draft.kind == .income }
-        if draft.categoryID != original.categoryID { editing.category = category }
+        if draft.categoryID != original.categoryID {
+            editing.category = category
+            // One taken away on purpose stays away: Auto-Categorise never puts one back.
+            if draft.categoryID == nil { data.autoCategoryQueue.keepUncategorised(editing) }
+        }
         if draft.accountKey != original.accountKey { editing.account = model.choice(forKey: draft.accountKey).account }
         if draft.date != original.date { data.setDate(draft.date, on: editing) }
         // As on the iPhone: a repeat set here schedules the next ones, and Never stops it.
@@ -270,6 +274,8 @@ final class TransactionForm: ObservableObject {
             }
         }
         data.save()
+        // Still without a category, and not because it was taken away.
+        data.autoCategoryQueue.add([editing] + inserted)
         model.edited(editing, before: before, inserted: inserted, undoManager: undoManager)
         model.refreshRatesIfForeign(editing.currencyCode)
     }
