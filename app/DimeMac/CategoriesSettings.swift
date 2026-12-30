@@ -266,7 +266,7 @@ struct CategoriesSettings: View {
                 drag?.isSettling = true
                 drag?.distance = CGFloat(place - source) * rowHeight
                 DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleTime) {
-                    var still = Transaction()
+                    var still = SwiftUI.Transaction()
                     still.disablesAnimations = true
                     withTransaction(still) {
                         apply(landing, over: lines, moved: lines[source].category)
