@@ -923,6 +923,54 @@ final class MacModel: ObservableObject {
     }
 }
 
+extension MacModel {
+    /// Whether these can all move to another account or day: a transfer is two transactions, and takes more than that.
+    func canMove(_ transactions: [Transaction]) -> Bool {
+        !transactions.isEmpty && !transactions.contains(where: \.isTransfer)
+    }
+
+    /// Moves them all to this account, as one step.
+    func setAccount(_ account: AccountChoice, of transactions: [Transaction], undoManager: UndoManager?) {
+        change(transactions.filter { $0.accountChoice.key != account.key }, actionName: String(localized: "Change Account"), undoManager: undoManager) { transaction, _ in
+            transaction.account = account.account
+        }
+    }
+
+    /// Moves them all to this day, each at the time it had, as one step.
+    func setDay(_ day: Date, of transactions: [Transaction], undoManager: UndoManager?) {
+        let calendar = calendar
+        let moved = transactions.filter { !calendar.isDate($0.wrappedDate, inSameDayAs: day) }
+        change(moved, actionName: String(localized: "Change Date"), undoManager: undoManager) { [data] transaction, inserted in
+            data.setDate(MonthGrid.date(on: day, at: transaction.wrappedDate, calendar: calendar), on: transaction)
+            // As when editing one: a repeating one moved back logs what's come due since.
+            if transaction.recurringType > 0 { data.updateRecurringTransaction(transaction: transaction) { inserted.append($0) } }
+        }
+    }
+
+    /// Changes several at once, as one step in the Edit menu. Undo puts each one's own values back and takes away the
+    /// repeats the change logged; Redo makes the change again.
+    private func change(_ transactions: [Transaction], actionName: String, undoManager: UndoManager?,
+                        _ apply: @escaping (Transaction, inout [Transaction]) -> Void) {
+        closeOpenRow?()
+        let transactions = transactions.filter { !$0.isGone && !$0.isTransfer }
+        guard !transactions.isEmpty else { return }
+        let before = transactions.map { ($0, ObjectSnapshot($0)) }
+        var inserted: [Transaction] = []
+        for transaction in transactions { apply(transaction, &inserted) }
+        data.save()
+        undoManager?.registerUndo(withTarget: self) { model in
+            for repeated in inserted where !repeated.isGone { model.data.deleteTransaction(repeated) }
+            for (transaction, snapshot) in before where !transaction.isGone { snapshot.apply(to: transaction, in: model.context) }
+            model.data.save()
+            undoManager?.registerUndo(withTarget: model) { model in
+                model.change(transactions, actionName: actionName, undoManager: undoManager, apply)
+            }
+            undoManager?.setActionName(actionName)
+        }
+        undoManager?.setActionName(actionName)
+    }
+}
+
 /// A deleted object's attributes and to-one relationships, to put it back on Undo with the same id, so other
 /// devices see the same transaction return.
 struct ObjectSnapshot {
