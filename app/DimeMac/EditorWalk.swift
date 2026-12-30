@@ -10,6 +10,8 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import Vision
+import UniformTypeIdentifiers
 
 @MainActor
 enum EditorWalk {
@@ -251,11 +253,37 @@ enum EditorWalk {
             request.predicate = NSPredicate(format: "note == %@", "Corner Cafe")
             return (try? model.data.container.viewContext.fetch(request)) ?? []
         }
-        let drops = [drawn(["CORNER CAFE", "Flat white  4.50", "Croissant  8.00", "TOTAL  12.50"]), drawn([])].compactMap { $0 }
+        let receipt = drawn(["CORNER CAFE", "Flat white  4.50", "Croissant  8.00", "TOTAL  12.50"])
+        // What Vision makes of it by itself, to tell its failures from Dime's.
+        _ = receipt?.loadDataRepresentation(for: .image) { data, error in
+            guard let data, let photo = ReceiptPhoto(data: data), let image = photo.cgImage else {
+                return print("TOUR: receipt picture didn't load, \(String(describing: error))")
+            }
+            Task {
+                do {
+                    let text = try await ReceiptTextRecognizer.text(in: photo)
+                    print("TOUR: receipt \(image.width)x\(image.height) reads \(text.debugDescription)")
+                } catch {
+                    print("TOUR: receipt \(image.width)x\(image.height) fails, \(error)")
+                }
+                let quick = VNRecognizeTextRequest()
+                quick.recognitionLevel = .fast
+                do {
+                    try VNImageRequestHandler(cgImage: image).perform([quick])
+                    print("TOUR: receipt, quickly, reads \((quick.results ?? []).compactMap { $0.topCandidates(1).first?.string })")
+                } catch {
+                    print("TOUR: receipt, quickly, fails, \(error)")
+                }
+                fflush(stdout)
+            }
+        }
+        await wait(6)
+        let drops = [receipt, drawn([])].compactMap { $0 }
         await expect("the Log takes dropped pictures") { ReceiptScans.drop(drops) }
         await expect("each has a row") { ReceiptScanner.shared.jobs.count == 2 }
         await picture("log-receipts", folder)
-        await wait(5)
+        for _ in 0 ..< 80 where ReceiptScanner.shared.jobs.contains(where: { !$0.isFailed }) { await wait(0.1) }
+        print("TOUR: receipts \(ReceiptScanner.shared.jobs.map(\.phase))")
         await expect("the receipt is logged once, with its total and category") {
             logged().count == 1 && logged()[0].wrappedAmount == 12.5 && logged()[0].category?.wrappedName == "Coffee"
         }
