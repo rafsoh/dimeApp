@@ -243,7 +243,7 @@ final class MacOnboarding: ObservableObject {
     }
 
     /// Someone can finish setup before their categories arrive from iCloud. When they do, a starting category
-    /// that repeats one of them goes, unless something was logged in it.
+    /// that repeats one of them goes, unless it's in use.
     static func removeRepeatedStartingCategories(data: DataController, now: Date = .now) {
         guard let seeded = dimeDefaults?.stringArray(forKey: seededCategoriesKey), !seeded.isEmpty else { return }
         guard let date = dimeDefaults?.object(forKey: seededDateKey) as? Date, now.timeIntervalSince(date) < 24 * 60 * 60 else {
@@ -251,24 +251,7 @@ final class MacOnboarding: ObservableObject {
             return
         }
 
-        let request: NSFetchRequest<Category> = Category.fetchRequest()
-        guard let all = try? data.container.viewContext.fetch(request) else { return }
-        let ids = Set(seeded)
-        let isSeeded: (Category) -> Bool = { $0.id.map { ids.contains($0.uuidString) } ?? false }
-        let others = all.filter { !isSeeded($0) }
-        // A starting category the person already put in a group is theirs now.
-        let grouped = CategoryGroups.listedCategoryIDs(in: data.container.viewContext)
-        var removed = false
-        for category in all where isSeeded(category) && category.transactionCount == 0 && !(category.id.map(grouped.contains) ?? false) {
-            let repeats = others.contains {
-                $0.income == category.income && ($0.wrappedName == category.wrappedName || $0.wrappedEmoji == category.wrappedEmoji)
-            }
-            if repeats {
-                data.deleteCategory(category, fate: .move(to: nil))
-                removed = true
-            }
-        }
-        if removed { data.save() }
+        if data.deleteRepeatedStartingCategories(Set(seeded)) { data.save() }
     }
 }
 
