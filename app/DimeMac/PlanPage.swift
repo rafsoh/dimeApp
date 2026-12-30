@@ -56,10 +56,11 @@ struct PlanPage: View {
                     ScrollViewReader { scroller in
                         ScrollView(.vertical, showsIndicators: false) {
                             VStack(alignment: .leading, spacing: 0) {
-                                hero(content).zIndex(2)
-                                if !content.budgets.isEmpty { budgetTable(content, columns, scroller).padding(.top, 20).zIndex(1) }
+                                hero(content)
+                                if !content.budgets.isEmpty { budgetTable(content, columns, scroller).padding(.top, 20) }
                                 if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
                             }
+                            .overlayPreferenceValue(PaceNote.Key.self) { PaceNoteLayer(note: $0) }
                             .padding(.top, 4)
                             .padding(.horizontal, margin)
                             .padding(.bottom, 32)
@@ -182,8 +183,6 @@ struct PlanPage: View {
                                onDelete: { askToDelete(budget.object) })
                     .id(budget.id)
                     .contextMenu { budgetMenu(budget.object) }
-                    // The pace tooltip hangs over the rows below.
-                    .zIndex(Double(content.budgets.count - (content.budgets.firstIndex { $0.id == budget.id } ?? 0)))
             }
         }
         .padding(.horizontal, -DM.rowInset)
@@ -526,6 +525,55 @@ struct PlanColumns {
     }
 }
 
+/// What the pace on a meter means, for the meter under the pointer. The page draws it, over everything: from inside a
+/// row, the bars of the rows below were drawn on top of it.
+private struct PaceNote {
+    let meter: Anchor<CGRect>
+    let pace: Double
+    let verdict: String
+    let detail: String
+
+    struct Key: PreferenceKey {
+        static var defaultValue: PaceNote? { nil }
+        static func reduce(value: inout PaceNote?, nextValue: () -> PaceNote?) { value = value ?? nextValue() }
+    }
+}
+
+private struct PaceNoteLayer: View {
+    let note: PaceNote?
+    @Environment(\.layoutDirection) private var direction
+
+    private static let width: CGFloat = 244
+
+    var body: some View {
+        GeometryReader { proxy in
+            if let note {
+                let meter = proxy[note.meter]
+                let start = direction == .rightToLeft ? proxy.size.width - meter.maxX : meter.minX
+                // Centred on today, and never past the ends of the meter.
+                let along = min(max(0, meter.width * CGFloat(note.pace) - Self.width / 2), max(0, meter.width - Self.width))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: note.verdict).dmText(.body, .semibold)
+                    Text(verbatim: note.detail).dmText(.detail).foregroundStyle(DM.secondary)
+                }
+                // Longer languages take a second line rather than being cut off.
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(width: Self.width, alignment: .leading)
+                .dmCard(floats: true)
+                .padding(.leading, start + along)
+                .offset(y: meter.maxY + 6)
+                .transition(.opacity)
+            }
+        }
+        .animation(DMMotion.hover, value: note?.verdict)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A budget's meter with today's pace on it, and what that means on hover.
 private struct PaceMeter: View {
     let budget: PlanBudget
@@ -551,32 +599,16 @@ private struct PaceMeter: View {
                                 .padding(.leading, min(max(0, x - 30), proxy.size.width - 60))
                                 .offset(y: -18)
                         }
-                        if isHovered {
-                            tooltip(pace)
-                                .padding(.leading, min(max(0, x - 110), max(0, proxy.size.width - 220)))
-                                .offset(y: Meter.paceHeight + 6)
-                                .transition(.opacity)
-                        }
                     }
                 }
                 .allowsHitTesting(false)
             }
-            .animation(DMMotion.hover, value: isHovered)
-            .zIndex(isHovered ? 1 : 0)
-    }
-
-    private func tooltip(_ pace: Double) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: Self.verdict(budget, currencyCode: currencyCode)).dmText(.body, .semibold)
-            Text("Even spending would be \(MoneyText.string(budget.total * pace, currencyCode: currencyCode)) by today").dmText(.detail).foregroundStyle(DM.secondary)
-        }
-        // Longer languages take a second line rather than being cut off.
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(width: 244, alignment: .leading)
-        .dmCard(floats: true)
+            .anchorPreference(key: PaceNote.Key.self, value: .bounds) { meter in
+                guard isHovered, let pace else { return nil }
+                let even = MoneyText.string(budget.total * pace, currencyCode: currencyCode)
+                return PaceNote(meter: meter, pace: pace, verdict: Self.verdict(budget, currencyCode: currencyCode),
+                                detail: String(localized: "Even spending would be \(even) by today"))
+            }
     }
 
     /// "$111.58 under pace", said on hover and by VoiceOver.
@@ -624,8 +656,6 @@ private struct BudgetTableRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
             .accessibilityHint(isOpen ? "Closes it" : "Shows its history and settings")
-            // The pace tooltip hangs over the categories below too.
-            .zIndex(1)
         } detail: { budget in
             VStack(spacing: 0) {
                 ForEach(budget.parts) { part in BudgetPartLine(part: part, total: budget.total, budgetType: (budget.object as? GroupBudget)?.type ?? 3, columns: columns) }
@@ -639,6 +669,7 @@ private struct BudgetTableRow: View {
         }
         .onHover { isHovered = $0 }
         .animation(DMMotion.hover, value: isHovered)
+        .zIndex(isOpen ? 1 : 0)
     }
 
     private var nameCell: some View {
