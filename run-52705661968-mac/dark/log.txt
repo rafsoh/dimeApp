@@ -1,0 +1,33 @@
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 949.0, 23.0), text (0.0, 0.0, 944.0, 17.0), field (-2.0, 0.0, 944.0, 17.0)
+TOUR: Log from 1798616917.991699
+TOUR: Log to 1798616920.873715
+TOUR: Insights from 1798616926.468305
+TOUR: Insights to 1798616928.7894258
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 943.0, 23.0), text (0.0, 0.0, 938.0, 17.0), field (-2.0, 0.0, 938.0, 17.0)
+CLICKED: back from Insights at 130,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: forward to Insights at 158,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: back from Show in Log at 130,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+TOUR: Insights largest from 1798616935.075521
+TOUR: Insights largest to 1798616936.9801989
+TOUR: Plan from 1798616938.7066622
+TOUR: Plan to 1798616941.0987458
+TOUR: Accounts from 1798616943.690116
+TOUR: Accounts to 1798616946.22896
+TOUR: Accounts, one row from 1798616946.229135
+TOUR: Accounts, one row to 1798616948.183239
+CLICKED: Editor, New Transaction opens
+CLICKED: Editor, a sum over zero isn't saved
+DEAD: Editor, names are suggested
+CLICKED: Editor, Esc closes only the suggestions
+DEAD: Editor, typing brings them back
+CLICKED: Editor, Return picks one and doesn't save yet
+DEAD: Editor, the sum's total is saved with the picked name and its category
+TOUR: saved Bulk groceries, 28.8, Groceries
+CLICKED: Editor, New Transaction opens again
+DEAD: Editor, names are suggested again
+CLICKED: Editor, a click picks one
+DEAD: Editor, its amount came with it
+TOUR: Categories from 1798616986.670577
+TOUR: Categories to 1798616989.0363622
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 493.0, 23.0), text (0.0, 0.0, 488.0, 17.0), field (-2.0, 0.0, 488.0, 17.0)
+TOUR DONE
