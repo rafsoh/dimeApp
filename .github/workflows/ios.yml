@@ -1,353 +1,83 @@
 name: iOS build & test
 
-# Manual only. The Mac build agent runs these checks on every merge (see README.md).
+# Temporary, on this branch only: repeats the flick test with and without the search focus fix.
 on:
   workflow_dispatch:
     inputs:
       screenshots:
-        description: "Screenshots to take, written as in a pull request's ci-screenshots block with ; between lines. They're saved to the ci-screenshots branch under run-<run id>."
         required: false
         default: ""
       mac_tour:
-        description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
         type: boolean
         default: false
 
-concurrency:
-  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}
-  cancel-in-progress: true
-
 jobs:
-  build-and-test:
-    name: Build, test & screenshot
-    if: ${{ !inputs.mac_tour }}
-    # macOS runners are free for public repositories.
-    # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
+  flick:
+    name: Flick ${{ matrix.code.name }} on ${{ matrix.device }}
     runs-on: xcode-27
-    timeout-minutes: 80
-    # Write access only so the screenshots can be pushed to the ci-screenshots branch and shown on the pull request.
+    timeout-minutes: 75
     permissions:
-      contents: write
-      pull-requests: write
-
-    env:
-      PROJECT: app/dime.xcodeproj
-      SCHEME: dime
-      DERIVED_DATA: build
-      BUNDLE_ID: com.rafaelsoh.dime
-
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [duo, pro]
+        code:
+          - {name: before, ref: 5d0656ff6cd35dd0f927981fd1866ab5d21627c0}
+          - {name: after, ref: 89d03ed99592123006a529aa37f0ed7d3d0b9b43}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check localizations
-        run: python3 tools/check_localizations.py
-
+        with:
+          ref: ${{ matrix.code.ref }}
       - name: Select newest Xcode
-        # Use the newest stable Xcode on the image.
         run: |
           XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
-          echo "Using $XCODE"
           sudo xcode-select -s "$XCODE/Contents/Developer"
-          xcodebuild -version
-
-      - name: Cache Swift packages
-        uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .spm
           key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
-
-      - name: Pick an iPhone simulator
+      - name: Pick a simulator
         run: |
-          # Newest available iOS runtime, first iPhone on it. Avoids hardcoding device names
-          # that change whenever GitHub updates the runner image.
-          UDID=$(xcrun simctl list devices available --json | python3 -c '
-          import json, re, sys
+          UDID=$(xcrun simctl list devices available --json | WANT=${{ matrix.device }} python3 -c '
+          import json, os, re, sys
           data = json.load(sys.stdin)["devices"]
-          def version(key):
-              # e.g. com.apple.CoreSimulator.SimRuntime.iOS-27-2 (some images add suffixes)
-              m = re.search(r"\.iOS-(\d+)-(\d+)", key)
-              return (int(m.group(1)), int(m.group(2))) if m else None
-          ios = sorted((k for k in data if version(k)), key=version)
-          for runtime in reversed(ios):
-              phones = [d for d in data[runtime] if d["name"].startswith("iPhone")]
-              if phones:
-                  print(phones[0]["udid"]); break
-          ')
-          if [ -z "$UDID" ]; then echo "No iPhone simulator found"; exit 1; fi
-          xcrun simctl list devices | grep "$UDID"
-          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
-          # A regular iPhone, for pull requests that ask for screenshots on both. The Duo comes on its own
-          # runtime (e.g. iOS-27-2-iPhone19-4), so take one from the newest runtime that has one.
-          OTHER=$(xcrun simctl list devices available --json | python3 -c '
-          import json, re, sys
-          data = json.load(sys.stdin)["devices"]
+          duo = os.environ["WANT"] == "duo"
           def version(key):
               m = re.search(r"\.iOS-(\d+)-(\d+)", key)
               return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
           for runtime in sorted(data, key=version, reverse=True):
-              phones = [d for d in data[runtime] if d["name"].startswith("iPhone") and "Duo" not in d["name"]]
+              phones = [d for d in data[runtime] if d["name"].startswith("iPhone") and ("Duo" in d["name"]) == duo]
               pro = [d for d in phones if "Pro" in d["name"] and "Max" not in d["name"]]
               if phones:
                   print((pro or phones)[0]["udid"]); break
           ')
-          if [ -n "$OTHER" ]; then
-            xcrun simctl list devices | grep "$OTHER"
-            echo "SIM_OTHER_UDID=$OTHER" >> "$GITHUB_ENV"
-          fi
-          # An iPad, for pull requests that ask for screenshots of the large-screen layouts too.
-          IPAD=$(xcrun simctl list devices available --json | python3 -c '
-          import json, re, sys
-          data = json.load(sys.stdin)["devices"]
-          def version(key):
-              m = re.search(r"\.iOS-(\d+)-(\d+)", key)
-              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
-          for runtime in sorted(data, key=version, reverse=True):
-              pads = [d for d in data[runtime] if d["name"].startswith("iPad")]
-              pro = [d for d in pads if "Pro" in d["name"] and "11" in d["name"]]
-              if pads:
-                  print((pro or pads)[0]["udid"]); break
-          ')
-          if [ -n "$IPAD" ]; then
-            xcrun simctl list devices | grep "$IPAD"
-            echo "SIM_IPAD_UDID=$IPAD" >> "$GITHUB_ENV"
-          fi
-          # Start it now, so it boots while the app builds instead of when the tests start.
+          [ -n "$UDID" ] || { echo "No simulator"; exit 1; }
+          xcrun simctl list devices | grep "$UDID"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
-
-      - name: Build and run tests
-        run: |
-          status=0
-          xcodebuild test \
-            -project "$PROJECT" \
-            -scheme "$SCHEME" \
-            -destination "id=$SIM_UDID" \
-            -derivedDataPath "$DERIVED_DATA" \
-            -clonedSourcePackagesDirPath .spm \
-            -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
-            > xcodebuild.log 2>&1 || status=$?
-          # Print a readable summary; the full log is uploaded if the job fails.
-          grep -E "error:|Test Suite|Test Case.*(passed|failed)|\*\* (BUILD|TEST)|UITEST " xcodebuild.log || true
-          if [ "$status" -ne 0 ]; then tail -80 xcodebuild.log; fi
-          exit "$status"
-
-      - name: Run the UI tests on a regular iPhone
-        # The tests above ran on the first iPhone, usually the iPhone Duo, whose sheets lay out differently
-        # (a toolbar in a navigation stack). The UI tests run again on a regular iPhone.
-        # Its own time limit, so a stuck simulator fails this step and keeps the job's logs, rather than
-        # running the job out of time (which keeps none).
-        # Also when the tests above failed, to see both devices; not when the job was cancelled.
-        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
-        timeout-minutes: 25
-        run: |
-          # The first iPhone is done with; two booted simulators on one runner made booting this one take
-          # minutes and its UI queries time out. The screenshots step boots the first one again if it needs it.
-          xcrun simctl shutdown "$SIM_UDID" || true
-          xcrun simctl boot "$SIM_OTHER_UDID" || true
-          xcrun simctl bootstatus "$SIM_OTHER_UDID" -b
-          {
-            xcodebuild test-without-building \
-              -project "$PROJECT" \
-              -scheme "$SCHEME" \
-              -destination "id=$SIM_OTHER_UDID" \
-              -derivedDataPath "$DERIVED_DATA" \
-              -clonedSourcePackagesDirPath .spm \
-              -only-testing:dimeUITests \
-              -resultBundlePath UITestResults-iPhone.xcresult \
-              CODE_SIGNING_ALLOWED=NO 2>&1
-            echo "xcodebuild exited with $?"
-          } | tee xcodebuild-iphone.log | grep --line-buffered -E "error:|Test Suite|Test Case|\*\* (BUILD|TEST)|xcodebuild exited|UITEST " || true
-          status=$(sed -n 's/^xcodebuild exited with //p' xcodebuild-iphone.log | tail -1)
-          status=${status:-1}
-          if [ "$status" -ne 0 ]; then tail -80 xcodebuild-iphone.log; fi
-          exit "$status"
-
-      - name: Take the pull request's screenshots
-        # Only the screenshots the pull request asks for, in a ```ci-screenshots block in its description
-        # (see .github/scripts/pr_screenshots.py). Nothing is committed for them, so they go away with the
-        # pull request. Editing the description doesn't rerun CI: push a commit or rerun the job.
-        # A manual run takes the ones its screenshots input lists instead.
-        if: (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '```ci-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.screenshots != '')
-        continue-on-error: true
-        # Leaves time for the steps after it to save whatever shots were taken.
-        timeout-minutes: 25
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          RUN_SHOTS: ${{ inputs.screenshots }}
-        run: |
-          if [ -n "$RUN_SHOTS" ]; then
-            PR_BODY=$(printf '```ci-screenshots\n%s\n```\n' "$(printf '%s' "$RUN_SHOTS" | tr ';' '\n')")
-            export PR_BODY
-          fi
-          APP=$(find "$DERIVED_DATA/Build/Products" -maxdepth 2 -name "*.app" -path "*iphonesimulator*" | head -1)
-          echo "App: $APP"
-          python3 .github/scripts/pr_screenshots.py "$APP" screenshots
-
-
-      - name: Show screenshots on the pull request
-        # Pushes the images to the ci-screenshots branch (one folder per pull request) and keeps one
-        # comment on the pull request up to date with them. Skipped for forks, whose token can't write.
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
-        run: |
-          ls screenshots/*.png > /dev/null 2>&1 || { echo "No screenshots"; exit 0; }
-          folder="pr-$PR"
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
-          work=$(mktemp -d)
-          if git ls-remote --exit-code "$remote" refs/heads/ci-screenshots > /dev/null; then
-            git clone -q --depth 1 --branch ci-screenshots "$remote" "$work"
-          else
-            git init -q -b ci-screenshots "$work"
-            git -C "$work" remote add origin "$remote"
-          fi
-          rm -rf "${work:?}/$folder"
-          mkdir -p "$work/$folder"
-          cp screenshots/*.png "$work/$folder/"
-          git -C "$work" add -A
-          git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Screenshots for #$PR at ${HEAD_SHA:0:7}" || true
-          # A big push can time out (HTTP 408), and another run may have pushed first: retry, catching up between tries.
-          for try in 1 2 3 4; do
-            git -C "$work" push -q origin ci-screenshots && break
-            [ "$try" = 4 ] && exit 1
-            sleep $((try * 15))
-            git -C "$work" pull -q --rebase origin ci-screenshots || true
-          done
-          commit=$(git -C "$work" rev-parse HEAD)
-
-          python3 - "$work/$folder" "$commit" > comment.md <<'PY'
-          import os, sys
-          folder, commit = sys.argv[1], sys.argv[2]
-          repo, pr, head = os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"]
-          def order(name):
-              digits = "".join(c for c in name.split("-")[0] if c.isdigit())
-              return (int(digits or 0), name)
-          names = sorted((n for n in os.listdir(folder) if n.endswith(".png")), key=order)
-          print("<!-- ci-screenshots -->")
-          print(f"### Screenshots at {head[:7]}\n")
-          print("<table>")
-          for i in range(0, len(names), 3):
-              print("<tr>")
-              for name in names[i:i + 3]:
-                  url = f"https://raw.githubusercontent.com/{repo}/{commit}/pr-{pr}/{name}"
-                  print(f'<td align="center" valign="top"><img src="{url}" width="240"><br><sub>{name[:-4]}</sub></td>')
-              print("</tr>")
-          print("</table>")
-          PY
-
-          existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- ci-screenshots -->")) | .id' | head -1)
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@comment.md > /dev/null
-          else
-            gh api "repos/$REPO/issues/$PR/comments" -F body=@comment.md > /dev/null
-          fi
-
-      - name: Save a manual run's screenshots
-        # A manual run has no pull request to show them on, so they go to the ci-screenshots branch
-        # under run-<run id>, to fetch from there.
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.screenshots != ''
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: |
-          ls screenshots/*.png > /dev/null 2>&1 || { echo "No screenshots"; exit 0; }
-          folder="run-$RUN"
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
-          work=$(mktemp -d)
-          if git ls-remote --exit-code "$remote" refs/heads/ci-screenshots > /dev/null; then
-            git clone -q --depth 1 --branch ci-screenshots "$remote" "$work"
-          else
-            git init -q -b ci-screenshots "$work"
-            git -C "$work" remote add origin "$remote"
-          fi
-          mkdir -p "$work/$folder"
-          cp screenshots/*.png "$work/$folder/"
-          git -C "$work" add -A
-          git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Screenshots for run $RUN at ${GITHUB_SHA:0:7}" || true
-          # A big push can time out (HTTP 408), and another run may have pushed first: retry, catching up between tries.
-          for try in 1 2 3 4; do
-            git -C "$work" push -q origin ci-screenshots && break
-            [ "$try" = 4 ] && exit 1
-            sleep $((try * 15))
-            git -C "$work" pull -q --rebase origin ci-screenshots || true
-          done
-          echo "Saved to ci-screenshots/$folder at $(git -C "$work" rev-parse HEAD)"
-
-      - name: Upload logs and test results
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: |
-            xcodebuild.log
-            TestResults.xcresult
-            xcodebuild-iphone.log
-            UITestResults-iPhone.xcresult
-          if-no-files-found: ignore
-
-  build-mac:
-    name: Build the Mac app
-    # The native Mac app (DimeMac target). Built unsigned, so this checks that it compiles, not its entitlements.
-    runs-on: xcode-27
-    timeout-minutes: 40
-    permissions:
-      # To save the tour's pictures.
-      contents: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Select newest Xcode
-        run: |
-          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
-          echo "Using $XCODE"
-          sudo xcode-select -s "$XCODE/Contents/Developer"
-          xcodebuild -version
-
-      - name: Cache Swift packages
-        uses: actions/cache@v4
-        with:
-          path: .spm
-          key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-${{ runner.os }}-
-
       - name: Build
         run: |
-          status=0
-          xcodebuild build \
-            -project app/dime.xcodeproj \
-            -scheme DimeMac \
-            -destination 'platform=macOS' \
-            -derivedDataPath build \
-            -clonedSourcePackagesDirPath .spm \
-            CODE_SIGNING_ALLOWED=NO \
-            > xcodebuild-mac.log 2>&1 || status=$?
-          grep -E "error:|warning: .*DimeMac|\*\* BUILD" xcodebuild-mac.log || true
-          if [ "$status" -ne 0 ]; then tail -60 xcodebuild-mac.log; fi
-          exit "$status"
-
-      - name: Walk through the app
-        if: inputs.mac_tour
-        timeout-minutes: 12
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: .github/scripts/mac_tour.sh
-
-      - name: Upload the build log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mac-build-log
-          path: xcodebuild-mac.log
-          if-no-files-found: ignore
+          xcodebuild build-for-testing -project app/dime.xcodeproj -scheme dime -destination "id=$SIM_UDID" \
+            -derivedDataPath build -clonedSourcePackagesDirPath .spm CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
+            || { grep "error:" build.log; tail -40 build.log; exit 1; }
+      - name: Flick 20 times, idle then under load
+        run: |
+          xcrun simctl bootstatus "$SIM_UDID" -b > /dev/null
+          for load in idle busy; do
+            pids=""
+            if [ "$load" = busy ]; then
+              for _ in $(seq "$(sysctl -n hw.ncpu)"); do yes > /dev/null & pids="$pids $!"; done
+            fi
+            xcrun simctl spawn "$SIM_UDID" log stream --style compact --predicate 'eventMessage CONTAINS "SEARCHFOCUS"' > focus.log 2>&1 &
+            stream=$!
+            xcodebuild test-without-building -project app/dime.xcodeproj -scheme dime -destination "id=$SIM_UDID" \
+              -derivedDataPath build -clonedSourcePackagesDirPath .spm \
+              -only-testing:dimeUITests/PullToSearchUITests/testFlickingTheLogFocusesSearch \
+              -test-iterations 20 -resultBundlePath "$load.xcresult" CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || true
+            kill $stream $pids || true
+            echo "RESULT $load: $(grep -c "Test Case.*passed" test.log) passed, $(grep -c "Test Case.*failed" test.log) failed"
+            grep -E "Test Case.*(passed|failed)|UITEST |error:" test.log | sed "s/^/$load /" || true
+            sed "s/^/$load /" focus.log
+          done
