@@ -8,14 +8,19 @@ on:
         description: "Screenshots to take, written as in a pull request's ci-screenshots block with ; between lines. They're saved to the ci-screenshots branch under run-<run id>."
         required: false
         default: ""
+      mac_tour:
+        description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
+        type: boolean
+        default: false
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build, test & screenshot
+    if: ${{ !inputs.mac_tour }}
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
@@ -295,7 +300,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 40
     permissions:
-      contents: read
+      # To save the tour's pictures.
+      contents: write
 
     steps:
       - uses: actions/checkout@v4
@@ -328,6 +334,15 @@ jobs:
           grep -E "error:|warning: .*DimeMac|\*\* BUILD" xcodebuild-mac.log || true
           if [ "$status" -ne 0 ]; then tail -60 xcodebuild-mac.log; fi
           exit "$status"
+
+      - name: Walk through the app
+        if: inputs.mac_tour
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: .github/scripts/mac_tour.sh
 
       - name: Upload the build log
         if: failure()

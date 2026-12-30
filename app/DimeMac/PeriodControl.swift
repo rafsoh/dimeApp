@@ -2,29 +2,45 @@
 //  PeriodControl.swift
 //  DimeMac
 //
-//  The Log's and Insights' period, as the page's title: "December 2026". Clicking it opens a panel to switch between
-//  weeks, months and years and to jump to any of them, in the same family as the emoji picker. It's the only period
-//  control in the bar; ⌘[, ⌘] and ⌘0 step through periods from the View menu.
+//  The Log's and Insights' period, beside the page's other controls: ‹ December 2026 ›. The arrows step to the period
+//  before or after; the period itself opens a panel to switch between weeks, months and years and to jump to any of
+//  them, in the same family as the emoji picker. ⌥⌘←, ⌥⌘→ and ⌘0 do the same from the View menu.
 //
 
 import SwiftUI
 
-/// The period as the page's title.
-struct PeriodTitle: View {
+struct PeriodStepper: View {
     @EnvironmentObject private var model: MacModel
     @State private var showsPanel = false
     @State private var isHovering = false
+    @DMMetric private var height = DM.controlHeight
 
     var body: some View {
-        let label = model.periodLabel(model.interval()).sentenceCased
-        Button { showsPanel.toggle() } label: {
-            HStack(spacing: 6) {
-                Text(label).dmText(.title).foregroundStyle(DM.ink).lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .fixedSize(horizontal: !model.isPageTiny, vertical: true)
-                DimeIcon("chevron.down", size: 12).foregroundStyle(isHovering || showsPanel ? DM.ink : DM.tertiary)
+        HStack(spacing: 0) {
+            IconButton(symbol: "chevron.left", help: String(localized: "Previous Period") + " (⌥⌘←)") { model.offset -= 1 }
+                .accessibilityIdentifier("previousPeriod")
+                .clickProbe("previousPeriod")
+            label
+            IconButton(symbol: "chevron.right", help: String(localized: "Next Period") + " (⌥⌘→)") { model.offset += 1 }
+                .disabled(model.offset >= 0)
+                .accessibilityIdentifier("nextPeriod")
+                .clickProbe("nextPeriod")
+        }
+        .fixedSize()
+    }
+
+    private var label: some View {
+        let label = model.stepperLabel(model.interval())
+        return Button { showsPanel.toggle() } label: {
+            ZStack {
+                ForEach(model.stepperSamples, id: \.self) { Text(verbatim: $0).hidden() }
+                Text(verbatim: label).foregroundStyle(DM.ink)
             }
-            .frame(height: DM.controlHeight)
+            .dmText(.body, .medium)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .frame(height: height)
+            .background(isHovering || showsPanel ? DM.fill : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -32,9 +48,8 @@ struct PeriodTitle: View {
         .onHover { isHovering = $0 }
         .animation(DMMotion.hover, value: isHovering)
         .help(String(localized: "Choose a week, month or year"))
-        .accessibilityLabel(Text(label))
+        .accessibilityLabel(Text(verbatim: label))
         .accessibilityHint(Text("Choose a week, month or year"))
-        .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("periodButton")
         .clickProbe("periodButton")
         .floatingPanel(isPresented: $showsPanel) {

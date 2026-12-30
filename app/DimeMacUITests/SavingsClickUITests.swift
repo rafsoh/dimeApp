@@ -49,9 +49,9 @@ final class SavingsClickUITests: XCTestCase {
 
     private func menu(_ item: String, on card: XCUIElement) {
         card.rightClick()
-        let item = app.menuItems[item].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 2))
-        item.click()
+        XCTAssertTrue(app.menuItems[item].firstMatch.waitForExistence(timeout: 2))
+        // The Edit menu has a Delete too, which isn't on screen.
+        app.menuItems.matching(identifier: item).allElementsBoundByIndex.first { $0.isHittable }?.click()
         XCTAssertTrue(sheet.waitForExistence(timeout: 2))
     }
 
@@ -89,14 +89,14 @@ final class SavingsClickUITests: XCTestCase {
 
         let goal = card("Test boat")
         XCTAssertTrue(goal.waitForExistence(timeout: 2))
-        menu("Add Money…", on: goal)
+        menu("Add Money", on: goal)
         XCTAssertFalse(sheet.buttons["Add Money"].isEnabled)
         type("250", into: "moneyAmount")
         screenshot("goal-add-money")
         press("Add Money")
         XCTAssertTrue(goal.label.contains("$250.00"), goal.label)
 
-        menu("Take Out…", on: goal)
+        menu("Take Out", on: goal)
         type("50", into: "moneyAmount")
         press("Take Out")
         XCTAssertTrue(goal.label.contains("$200.00"), goal.label)
@@ -108,7 +108,7 @@ final class SavingsClickUITests: XCTestCase {
         XCTAssertTrue(goal.label.contains("of $400"), goal.label)
         screenshot("goals")
 
-        menu("Delete…", on: goal)
+        menu("Delete", on: goal)
         screenshot("goal-delete")
         press("Delete Goal")
         XCTAssertTrue(goal.waitForNonExistence(timeout: 2))
@@ -123,12 +123,12 @@ final class SavingsClickUITests: XCTestCase {
 
         let debt = card("Test loan")
         XCTAssertTrue(debt.waitForExistence(timeout: 2))
-        menu("Record Payment…", on: debt)
+        menu("Record Payment", on: debt)
         type("400", into: "moneyAmount")
         press("Record Payment")
         XCTAssertTrue(debt.label.contains("$600.00"), debt.label)
 
-        menu("Add Charge…", on: debt)
+        menu("Add Charge", on: debt)
         type("100", into: "moneyAmount")
         press("Add Charge")
         XCTAssertTrue(debt.label.contains("$700.00"), debt.label)
@@ -141,7 +141,7 @@ final class SavingsClickUITests: XCTestCase {
         XCTAssertTrue(renamed.waitForExistence(timeout: 2))
         XCTAssertTrue(renamed.label.contains("$700.00"), renamed.label)
 
-        menu("Delete…", on: renamed)
+        menu("Delete", on: renamed)
         press("Delete Debt")
         XCTAssertTrue(renamed.waitForNonExistence(timeout: 2))
     }

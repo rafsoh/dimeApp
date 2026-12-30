@@ -5,7 +5,7 @@
 //  Where the money went. One chart, switched between spent, income and net by the three totals above it, then every
 //  category with its share, how it compares with the period before, and what's usual. A category opens in place to
 //  its largest transactions, and the chart shows its part of each day. The table can go by account instead, and the
-//  period's largest transactions and what repeats are listed under it.
+//  period's largest transactions and what repeats are listed under it. Any transaction opens in place to edit.
 //
 
 import CoreData
@@ -13,19 +13,25 @@ import SwiftUI
 
 struct InsightsPage: View {
     @EnvironmentObject private var model: MacModel
+    @EnvironmentObject private var data: DataController
+    @Environment(\.undoManager) private var undoManager
 
-    @State private var chosenSide: InsightsSide = .spent
     @TracksIncome private var tracksIncome
-    @State private var opened: String?
     @State private var cursor: String?
+    @StateObject private var lines = OpenLine()
     @State private var sort = CategorySort()
-    @State private var goesByAccount = false
     @State private var showsAllRecurring = false
     @State private var memo = Memo<InsightsContent.Key, InsightsContent>()
     @FocusState private var tableFocused: Bool
 
     /// Spending alone while income isn't tracked. The choice comes back with it.
-    private var side: InsightsSide { tracksIncome ? chosenSide : .spent }
+    private var side: InsightsSide { tracksIncome ? model.insights.side : .spent }
+    private var goesByAccount: Bool { model.insights.goesByAccount }
+    /// The open category or account.
+    private var opened: String? {
+        get { model.insights.opened }
+        nonmutating set { if model.insights.opened != newValue { model.insights.opened = newValue } }
+    }
 
     var body: some View {
         let content = memo(InsightsContent.Key(revision: model.revision, span: model.span, offset: model.offset, account: model.accountFilter)) {
@@ -33,8 +39,9 @@ struct InsightsPage: View {
         }
         VStack(spacing: 0) {
             PageBar {
-                PeriodTitle()
+                PageTitle(title: "Insights")
             } trailing: {
+                PeriodStepper()
                 AccountScopeMenu()
                 ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") {
                     model.filteredTransactions(in: model.interval()).oneLegPerTransfer()
@@ -54,27 +61,31 @@ struct InsightsPage: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 totals(content)
                                 chart(content).padding(.top, 16)
-                                VStack(alignment: .leading, spacing: 0) { table(content, width: proxy.size.width - margin * 2) }
+                                VStack(alignment: .leading, spacing: 0) { table(content, width: proxy.size.width - margin * 2, scroller) }
                                     .padding(.top, 20)
-                                lists(content, columns: InsightsColumns(width: proxy.size.width - margin * 2))
+                                lists(content, columns: InsightsColumns(width: proxy.size.width - margin * 2), scroller)
                             }
                             .padding(.top, 4)
                             .padding(.horizontal, margin)
                             .padding(.bottom, 32)
-                        }
-                        .onChange(of: opened) { _, id in
-                            guard let id else { return }
-                            DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
+                            // Empty space closes an open transaction, as in the Log.
+                            .background(Color.clear.contentShape(Rectangle()).onTapGesture { lines.close(undoManager) })
                         }
                     }
                 }
             }
         }
+        .environmentObject(lines)
         .onChange(of: model.span) { opened = nil }
         .onChange(of: goesByAccount) {
             opened = nil
             cursor = nil
         }
+        // What an open transaction is in goes with these. Its changes are kept, as when clicking away from it.
+        .onChange(of: opened) { if lines.open?.place == .category { lines.close(undoManager) } }
+        .onChange(of: InsightsContent.Key(revision: 0, span: model.span, offset: model.offset, account: model.accountFilter)) { lines.close(undoManager) }
+        .onChange(of: side) { lines.close(undoManager) }
+        .onDisappear { lines.close(undoManager) }
         .onAppear { DispatchQueue.main.async { tableFocused = true } }
     }
 
@@ -99,7 +110,7 @@ struct InsightsPage: View {
         InsightsTotal(title: title, amount: amount, currencyCode: model.mainCurrency,
                       sign: value == .net ? .signed : .none, note: note, shortNote: shortNote, forecast: forecast, isOn: side == value) {
             withAnimation(DMMotion.chart) {
-                chosenSide = value
+                model.insights.side = value
                 opened = nil
             }
         }
@@ -156,6 +167,7 @@ struct InsightsPage: View {
         } detail: { index in
             detail(figures.columns[index], row: row, content)
         }
+        .animation(DMMotion.chart, value: opened)
     }
 
     /// The iPhone's words for a chart with nothing in it.
@@ -211,7 +223,7 @@ struct InsightsPage: View {
 
     private func isByAccount(_ content: InsightsContent) -> Bool { goesByAccount && content.byAccount != nil }
 
-    @ViewBuilder private func table(_ content: InsightsContent, width: CGFloat) -> some View {
+    @ViewBuilder private func table(_ content: InsightsContent, width: CGFloat, _ scroller: ScrollViewProxy) -> some View {
         if side == .net {
             PeriodsTable(content: content, columns: InsightsColumns(width: width)) { offset in
                 withAnimation(DMMotion.chart) { model.offset += offset }
@@ -221,7 +233,7 @@ struct InsightsPage: View {
             let largest = rows.map(\.total).max() ?? 0
             let columns = InsightsColumns(width: width)
             if content.byAccount != nil, !rows.isEmpty {
-                Segmented(options: [(false, "Categories"), (true, "Accounts")], selection: $goesByAccount)
+                Segmented(options: [(false, "Categories"), (true, "Accounts")], selection: $model.insights.goesByAccount)
                     .fixedSize()
                     .padding(.bottom, 8)
                     .accessibilityIdentifier("insightsGrouping")
@@ -238,7 +250,8 @@ struct InsightsPage: View {
                     header(columns, content)
                     ForEach(rows) { row in
                         CategoryTableRow(row: row, content: content, columns: columns, largest: largest, sort: sort,
-                                         isOpen: opened == row.id, isCurrent: tableFocused && cursor == row.id && opened != row.id) {
+                                         isOpen: opened == row.id, isCurrent: tableFocused && cursor == row.id && opened != row.id,
+                                         scroll: { scroller.scrollTo(row.id, anchor: $0) }) {
                             tableFocused = true
                             cursor = row.id
                             toggle(row.id)
@@ -253,13 +266,13 @@ struct InsightsPage: View {
                 .onKeyPress(.downArrow) { move(1, in: rows) }
                 .onKeyPress(.upArrow) { move(-1, in: rows) }
                 .onKeyPress(keys: [.return, .space]) { _ in
-                    guard let cursor else { return .ignored }
+                    guard let cursor, lines.open == nil else { return .ignored }
                     toggle(cursor)
                     return .handled
                 }
                 .onKeyPress(.escape) {
-                    guard opened != nil else { return .ignored }
-                    withAnimation(DMMotion.open) { opened = nil }
+                    guard opened != nil, lines.open == nil else { return .ignored }
+                    opened = nil
                     return .handled
                 }
             }
@@ -269,14 +282,14 @@ struct InsightsPage: View {
     // MARK: Lists
 
     /// The period's largest, then what repeats: with spending, in the period in progress, as on the iPhone.
-    @ViewBuilder private func lists(_ content: InsightsContent, columns: InsightsColumns) -> some View {
+    @ViewBuilder private func lists(_ content: InsightsContent, columns: InsightsColumns, _ scroller: ScrollViewProxy) -> some View {
         let largest = content.largest(side)
         if side != .net, !largest.isEmpty {
             list(side == .income ? "Largest income" : "Largest expenses", columns: columns) {
                 ForEach(largest, id: \.objectID) { transaction in
-                    TransactionLine(transaction: transaction, note: transaction.wrappedDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()),
+                    TransactionLine(transaction: transaction, place: .largest, scroller: scroller, note: transaction.wrappedDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()),
                                     shortNote: transaction.wrappedDate.formatted(.dateTime.month(.abbreviated).day()),
-                                    amount: model.value(transaction), columns: columns, help: "Show in Log") { model.showInLog(transaction) }
+                                    amount: model.value(transaction), columns: columns)
                 }
             }
         }
@@ -284,8 +297,8 @@ struct InsightsPage: View {
             let monthly = MoneyText.string(content.recurring.reduce(0) { $0 + $1.monthly }, currencyCode: model.mainCurrency)
             list("Recurring", note: String(localized: "\(monthly) a month"), columns: columns) {
                 ForEach(showsAllRecurring ? content.recurring : Array(content.recurring.prefix(5))) { charge in
-                    TransactionLine(transaction: charge.transaction, note: charge.subtitle, shortNote: charge.due,
-                                    amount: charge.amount, columns: columns, help: "Edit") { model.edit(charge.transaction) }
+                    TransactionLine(transaction: charge.transaction, place: .recurring, scroller: scroller, note: charge.subtitle, shortNote: charge.due,
+                                    amount: charge.amount, columns: columns)
                 }
                 if content.recurring.count > 5, !showsAllRecurring {
                     MoreLine(count: content.recurring.count - 5) { withAnimation(DMMotion.open) { showsAllRecurring = true } }
@@ -314,11 +327,11 @@ struct InsightsPage: View {
     }
 
     private func toggle(_ id: String) {
-        withAnimation(DMMotion.open) { opened = opened == id ? nil : id }
+        opened = opened == id ? nil : id
     }
 
     private func move(_ step: Int, in rows: [InsightsFigures.CategoryRow]) -> KeyPress.Result {
-        guard !rows.isEmpty else { return .ignored }
+        guard !rows.isEmpty, lines.open == nil else { return .ignored }
         let index = rows.firstIndex { $0.id == cursor }.map { min(max($0 + step, 0), rows.count - 1) } ?? 0
         cursor = rows[index].id
         return .handled
@@ -631,8 +644,7 @@ private struct InsightsTotal: View {
                 }
                 .dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).help(notes.joined(separator: "\n"))
             }
-            .padding(.horizontal, DM.rowInset)
-            .padding(.vertical, 10)
+            .padding(DM.rowInset)
             .frame(maxWidth: 320, alignment: .leading)
             .background(isOn ? DM.panel : .clear, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
             .contentShape(Rectangle())
@@ -763,6 +775,7 @@ private struct CategoryTableRow: View {
     let isOpen: Bool
     /// Where the keyboard is.
     let isCurrent: Bool
+    let scroll: (UnitPoint?) -> Void
     let onToggle: () -> Void
 
     @EnvironmentObject private var model: MacModel
@@ -771,7 +784,7 @@ private struct CategoryTableRow: View {
 
     var body: some View {
         let look = content.look(row.id)
-        VStack(spacing: 0) {
+        OpeningRow(isOpen: isOpen, item: row, scroll: scroll) {
             Button(action: onToggle) {
                 columns.row {
                     HStack(spacing: 12) {
@@ -804,6 +817,7 @@ private struct CategoryTableRow: View {
                 .frame(height: height)
                 .background(isCurrent ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
                             in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .animation(DMMotion.hover, value: isCurrent)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -813,39 +827,30 @@ private struct CategoryTableRow: View {
             .animation(DMMotion.hover, value: isHovered)
             .accessibilityElement(children: .combine)
             .accessibilityHint(isOpen ? "Closes it" : (look.isGroup ? "Shows its categories" : "Shows its largest transactions"))
-
-            if isOpen {
-                VStack(spacing: 0) {
-                    if row.members.isEmpty {
-                        ForEach(row.entries.prefix(3).map(\.index), id: \.self) { index in
-                            EntryLine(transaction: content.transactions[index], columns: columns)
-                        }
-                    } else {
-                        ForEach(sort.apply(to: row.members, name: { content.look($0).name })) { member in
-                            MemberLine(row: member, look: content.look(member.id), columns: columns, largest: largest)
-                        }
+        } detail: { row in
+            VStack(spacing: 0) {
+                if row.members.isEmpty {
+                    ForEach(row.entries.prefix(3).map(\.index), id: \.self) { index in
+                        EntryLine(transaction: content.transactions[index], columns: columns, scroll: scroll)
                     }
-                    if row.entries.isEmpty {
-                        Text("Nothing was logged in \(model.periodLabel(model.interval())).").dmText(.body).foregroundStyle(DM.secondary)
-                            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                            .padding(.leading, DM.rowInset + DM.tile + 12)
-                    } else {
-                        ShowAllLine(count: row.entries.count) {
-                            if let account = look.account { model.showInLog(accountInPeriod: account) } else { model.showInLog(look.filter) }
-                        }
+                } else {
+                    ForEach(sort.apply(to: row.members, name: { content.look($0).name })) { member in
+                        MemberLine(row: member, look: content.look(member.id), columns: columns, largest: largest)
                     }
                 }
-                .padding(.bottom, 4)
-                .clickProbe("insightsOpen")
-                .transition(DMMotion.detail)
+                if row.entries.isEmpty {
+                    Text("Nothing was logged in \(model.periodLabel(model.interval())).").dmText(.body).foregroundStyle(DM.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .padding(.leading, DM.rowInset + DM.tile + 12)
+                } else {
+                    ShowAllLine(count: row.entries.count) {
+                        if let account = look.account { model.showInLog(accountInPeriod: account) } else { model.showInLog(look.filter) }
+                    }
+                }
             }
+            .padding(.bottom, 4)
+            .clickProbe("insightsOpen")
         }
-        .padding(.vertical, isOpen ? 4 : 0)
-        .geometryGroup()
-        .clipShape(RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
-        .dmCard(isOn: isOpen)
-        .padding(.vertical, isOpen ? 8 : 0)
-        .zIndex(isOpen ? 1 : 0)
     }
 
     private func secondary(_ text: String) -> some View {
@@ -900,10 +905,10 @@ private struct MemberLine: View {
             } count: {
                 secondary(row.entries.count.formatted())
             }
-            .padding(.horizontal, DM.rowInset - 4)
+            .padding(.horizontal, DM.rowInset - 2)
             .frame(height: height)
             .background(isHovered ? DM.hoverOnCard : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 2)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -919,17 +924,117 @@ private struct MemberLine: View {
     }
 }
 
-/// One transaction inside an open category, its amount under the category's. Clicking shows it in the Log.
+/// The one transaction that's open on the page. Its edits live here, and are saved when it closes.
+@MainActor
+private final class OpenLine: ObservableObject {
+    /// The same transaction can be listed twice: in its category, and among the largest.
+    enum Place { case category, largest, recurring }
+
+    struct Item {
+        let id: NSManagedObjectID
+        let place: Place
+        let form: TransactionForm?
+    }
+
+    @Published private(set) var open: Item?
+
+    func item(_ transaction: Transaction, in place: Place) -> Item? {
+        open.flatMap { $0.id == transaction.objectID && $0.place == place ? $0 : nil }
+    }
+
+    func show(_ transaction: Transaction, in place: Place, model: MacModel, data: DataController, _ undoManager: UndoManager?) {
+        guard item(transaction, in: place) == nil else { return }
+        close(undoManager)
+        var form: TransactionForm?
+        if !transaction.isTransfer {
+            let new = TransactionForm()
+            new.load(EditorRequest(editing: transaction.objectID), model: model, data: data)
+            form = new
+        }
+        open = Item(id: transaction.objectID, place: place, form: form)
+    }
+
+    /// Saves and closes. Someone who pressed Return on what can't be saved is told and stays; someone who clicked away
+    /// keeps everything but the amount.
+    func close(_ undoManager: UndoManager?, isAsked: Bool = false) {
+        guard let item = open else { return }
+        if let form = item.form, !form.save(undoManager: undoManager) {
+            if isAsked {
+                NSSound.beep()
+                return
+            }
+            form.draft.amountText = form.original.amountText
+            form.save(undoManager: undoManager)
+        }
+        open = nil
+    }
+
+    func cancel() {
+        open?.form?.discard()
+        open = nil
+    }
+
+    func forget() { open = nil }
+}
+
+/// A transaction on Insights: a line that opens in place, as in the Log.
+private struct OpeningLine<Line: View>: View {
+    @ObservedObject var transaction: Transaction
+    let place: OpenLine.Place
+    let scroll: (UnitPoint?) -> Void
+    @ViewBuilder let line: Line
+    @EnvironmentObject private var lines: OpenLine
+    @EnvironmentObject private var model: MacModel
+    @EnvironmentObject private var data: DataController
+    @Environment(\.undoManager) private var undoManager
+
+    var body: some View {
+        let item = lines.item(transaction, in: place)
+        OpeningRow(isOpen: item != nil, item: item, covers: true, surface: place == .category ? .fill : .card, scroll: scroll) {
+            Button { lines.show(transaction, in: place, model: model, data: data, undoManager) } label: { line }
+                .buttonStyle(.plain)
+                .focusable(false)
+                .opacity(item == nil ? 1 : 0)
+                .animation(DMMotion.hover, value: item == nil)
+                .allowsHitTesting(item == nil)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Edit")
+                .accessibilityHidden(item != nil)
+                .contextMenu {
+                    Button("Show in Log") { model.showInLog(transaction) }
+                    Divider()
+                    TransactionMenu(transactions: [transaction])
+                }
+        } detail: { item in
+            OpenTransaction(transaction: transaction, form: item.form, onShowInLog: showInLog, onSave: { lines.close(undoManager, isAsked: true) },
+                            onCancel: lines.cancel, onDuplicate: {
+                lines.close(undoManager)
+                model.duplicate(transaction, undoManager: undoManager)
+            }, onDelete: {
+                lines.forget()
+                model.delete([transaction], undoManager: undoManager)
+            }, lineHeight: place == .category ? 32 : DM.row, weight: place == .category ? .regular : .medium)
+        }
+    }
+
+    private func showInLog() {
+        lines.close(undoManager)
+        model.showInLog(transaction)
+    }
+}
+
+/// One transaction inside an open category, its amount under the category's.
 private struct EntryLine: View {
     @ObservedObject var transaction: Transaction
     let columns: InsightsColumns
+    let scroll: (UnitPoint?) -> Void
     @EnvironmentObject private var model: MacModel
     @State private var isHovered = false
     @DMMetric private var height: CGFloat = 32
 
     var body: some View {
         let day = transaction.wrappedDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-        Button { model.showInLog(transaction) } label: {
+        OpeningLine(transaction: transaction, place: .category, scroll: scroll) {
             columns.row {
                 Text(verbatim: model.title(transaction)).dmText(.body).lineLimit(1).padding(.leading, DM.tile + 12).help(model.title(transaction))
             } meter: {
@@ -938,36 +1043,35 @@ private struct EntryLine: View {
                 // In the main currency like the total above it, so the lines add up.
                 MoneyText(amount: model.value(transaction), currencyCode: model.mainCurrency, style: .body).minimumScaleFactor(0.6)
             } share: { EmptyCell() } change: { EmptyCell() } average: { EmptyCell() } count: { EmptyCell() }
-            .padding(.horizontal, DM.rowInset - 4)
+            .padding(.horizontal, DM.rowInset - 2)
             .frame(height: height)
             .background(isHovered ? DM.hoverOnCard : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 2)
             .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .clickProbe("insightsEntry")
         }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .onHover { isHovered = $0 }
-        .help("Show in Log")
     }
 }
 
 /// One transaction in a list under the table, in the table's columns so the amounts line up.
 private struct TransactionLine: View {
     @ObservedObject var transaction: Transaction
+    let place: OpenLine.Place
+    let scroller: ScrollViewProxy
     /// Where the table has its bars, and shorter after the name when there's no room for them.
     let note: String
     let shortNote: String
     /// Nil without an exchange rate.
     let amount: Double?
     let columns: InsightsColumns
-    let help: LocalizedStringKey
-    let action: () -> Void
     @EnvironmentObject private var model: MacModel
     @State private var isHovered = false
     @DMMetric private var height = DM.row
 
     var body: some View {
-        Button(action: action) {
+        let id = "\(place)-\(transaction.objectID.uriRepresentation())"
+        OpeningLine(transaction: transaction, place: place, scroll: { scroller.scrollTo(id, anchor: $0) }) {
             columns.row {
                 HStack(spacing: 12) {
                     if let category = transaction.category {
@@ -996,15 +1100,11 @@ private struct TransactionLine: View {
             .frame(height: height)
             .background(isHovered ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .animation(DMMotion.hover, value: isHovered)
+            .clickProbe("insightsLine")
         }
-        .buttonStyle(.plain)
-        .clickProbe("insightsLine")
-        .focusable(false)
-        .onHover { isHovered = $0 }
-        .animation(DMMotion.hover, value: isHovered)
-        .help(help)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(Text(help))
+        .id(id)
     }
 }
 

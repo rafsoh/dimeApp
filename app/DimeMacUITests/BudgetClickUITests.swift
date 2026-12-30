@@ -51,25 +51,28 @@ final class BudgetClickUITests: XCTestCase {
 
     /// Deletes the overall budget if the demo has one, so the test starts without.
     private func deleteOverallIfThere() {
-        let edit = app.buttons["Edit Overall Budget…"]
+        let edit = app.buttons["Edit Overall Budget"]
         guard edit.waitForExistence(timeout: 1) else { return }
         edit.click()
         deleteFromSheet()
     }
 
     private func deleteFromSheet() {
-        XCTAssertTrue(sheet.buttons["Delete Budget…"].waitForExistence(timeout: 2))
-        sheet.buttons["Delete Budget…"].click()
-        let confirm = app.buttons["Delete Budget"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 2))
-        confirm.click()
+        XCTAssertTrue(sheet.buttons["Delete Budget"].waitForExistence(timeout: 2))
+        sheet.buttons["Delete Budget"].click()
+        // The question's button has the same name as the one that asked it, and is over it.
+        let named = app.buttons.matching(NSPredicate(format: "label == %@ OR title == %@", "Delete Budget", "Delete Budget"))
+        let deadline = Date().addingTimeInterval(2)
+        while named.count < 2, Date() < deadline { usleep(100_000) }
+        XCTAssertGreaterThan(named.count, 1, "Deleting didn't ask first")
+        named.allElementsBoundByIndex.last { $0.isHittable }?.click()
         waitForSheetToClose()
     }
 
     func testOverallBudgetCanBeMadeEditedAndDeleted() {
         deleteOverallIfThere()
 
-        let set = app.buttons["Set Overall Budget…"]
+        let set = app.buttons["Set Overall Budget"]
         XCTAssertTrue(set.waitForExistence(timeout: 2))
         XCTAssertTrue(set.isHittable)
         set.click()
@@ -83,7 +86,7 @@ final class BudgetClickUITests: XCTestCase {
         sheet.buttons["Add Budget"].click()
         waitForSheetToClose()
 
-        let edit = app.buttons["Edit Overall Budget…"]
+        let edit = app.buttons["Edit Overall Budget"]
         XCTAssertTrue(edit.waitForExistence(timeout: 2))
         screenshot("plan-overall")
         edit.click()

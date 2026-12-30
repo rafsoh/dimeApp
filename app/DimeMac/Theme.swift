@@ -56,18 +56,21 @@ enum DM {
     static let incomePast = Color(light: 0x9ADFC2, dark: 0x2F7A58)
 
     // Spacing: 4, 8, 12, 16, 24, 32 and nothing between.
-    static let sidebarWidth: CGFloat = 240
+    static let sidebarWidth: CGFloat = 200
     static let edge: CGFloat = 16
     /// The space either side of a page's text. Rows, cards and the bar's buttons reach `rowInset` past it, to 12 pt
     /// from the edge, the same as the space above and below the buttons in the bar.
-    static let pageMargin: CGFloat = 24
+    static let pageMargin: CGFloat = 20
     static let topBar: CGFloat = 52
     static let sidebarRow: CGFloat = 32
     static let row: CGFloat = 40
     static let controlHeight: CGFloat = 28
     static let tile: CGFloat = 24
-    /// How far a row's hover and selection reach past its text on each side.
-    static let rowInset: CGFloat = 12
+    /// How far a row's hover, selection and card reach past what's in it on each side: as much as above and below its
+    /// tile, (row - tile) / 2, so the space around it is equal.
+    static let rowInset: CGFloat = 8
+    /// The same for a panel of settings: its controls are this far from its edges, sides and top alike.
+    static let panelInset: CGFloat = 12
 
     // Corners
     static let barRadius: CGFloat = 4
@@ -173,12 +176,21 @@ enum FieldEditor {
                 if isCurrent() { settleNow(movesCursor: movesCursor) }
             }
         }
+        // And once the row it's in has stopped moving.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            if isCurrent() { settleNow(movesCursor: false) }
+        }
     }
 
     private static func settleNow(movesCursor: Bool) {
         guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor else { return }
         editor.drawsBackground = false
         (editor.superview as? NSClipView)?.drawsBackground = false
+        // Its one line can end up scrolled a little inside the field, when the field got the keyboard while it moved.
+        // At rest AppKit has the clip view's bounds start where its frame does.
+        if let clip = editor.superview as? NSClipView, clip.bounds.origin.y != clip.frame.origin.y {
+            clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: clip.frame.origin.y))
+        }
         // Only while all of it is selected, so it never moves a cursor that someone has placed.
         let length = (editor.string as NSString).length
         if movesCursor, length > 0, editor.selectedRange() == NSRange(location: 0, length: length) {
@@ -212,11 +224,6 @@ enum DMMotion {
     static var popover: Animation { unlessReduced(.easeOut(duration: 0.18)) }
     /// A row opening in place, the sidebar.
     static var open: Animation { unlessReduced(.smooth(duration: 0.3)) }
-    /// What's inside a row that opens. It comes in from the first frame, so the row never looks empty, and it's gone
-    /// before the rows below have moved over it.
-    static var detail: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(unlessReduced(.easeOut(duration: 0.15))), removal: .opacity.animation(.easeOut(duration: 0.08)))
-    }
     static var chart: Animation { unlessReduced(.easeInOut(duration: 0.25)) }
 }
 
@@ -237,6 +244,8 @@ extension EnvironmentValues {
 private struct DMCard: ViewModifier {
     let floats: Bool
     let isOn: Bool
+    let tellsContent: Bool
+    @Environment(\.dmOnCard) private var onCard
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -244,7 +253,7 @@ private struct DMCard: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous)
         let outline: Color = contrast == .increased ? DM.secondary : (scheme == .dark ? .white.opacity(0.07) : .black.opacity(0.05))
         content
-            .environment(\.dmOnCard, isOn)
+            .environment(\.dmOnCard, tellsContent ? isOn : onCard)
             .background {
                 shape.fill(DM.card)
                     .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.07), radius: floats ? 14 : 6, y: floats ? 6 : 2)
@@ -273,8 +282,9 @@ private struct DMFocusRing: ViewModifier {
 extension View {
     /// Lifts the view off the page. `floats` is for tooltips and popovers, which sit higher than an open row.
     /// `isOn` lets a row turn into a card and back without becoming a different view.
-    func dmCard(floats: Bool = false, isOn: Bool = true) -> some View {
-        modifier(DMCard(floats: floats, isOn: isOn))
+    /// Without `tellsContent`, what's inside keeps the colours of the surface around it.
+    func dmCard(floats: Bool = false, isOn: Bool = true, tellsContent: Bool = true) -> some View {
+        modifier(DMCard(floats: floats, isOn: isOn, tellsContent: tellsContent))
     }
 
     /// Every sheet: one margin, on the card surface, with the controls inside drawn for it.

@@ -26,7 +26,7 @@ final class AppLockUITests: XCTestCase {
     func testLockedShowsNothing() {
         launch([])
         XCTAssertTrue(app.buttons["unlockDime"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Edit Overall Budget…"].exists)
+        XCTAssertFalse(app.buttons["Edit Overall Budget"].exists)
         XCTAssertFalse(app.buttons["Hide Sidebar"].exists)
         let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         attachment.name = "app-lock"

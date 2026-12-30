@@ -27,7 +27,7 @@ struct PlanPage: View {
         let content = memo(model.revision) { PlanContent(model: model) }
         VStack(spacing: 0) {
             PageBar {
-                Text(verbatim: content.title).dmText(.title).lineLimit(1).accessibilityAddTraits(.isHeader)
+                PageTitle(title: "Plan")
             } trailing: {
                 Button { if let newAnchor { showNewMenu(from: newAnchor) } } label: {
                     HStack(spacing: 5) {
@@ -57,16 +57,12 @@ struct PlanPage: View {
                         ScrollView(.vertical, showsIndicators: false) {
                             VStack(alignment: .leading, spacing: 0) {
                                 hero(content)
-                                if !content.budgets.isEmpty { budgetTable(content, columns).padding(.top, 20) }
+                                if !content.budgets.isEmpty { budgetTable(content, columns, scroller).padding(.top, 20) }
                                 if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
                             }
                             .padding(.top, 4)
                             .padding(.horizontal, margin)
                             .padding(.bottom, 32)
-                        }
-                        .onChange(of: opened) { _, id in
-                            guard let id else { return }
-                            DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
                         }
                     }
                 }
@@ -121,9 +117,9 @@ struct PlanPage: View {
 
     /// Edit and Delete, for a budget row's context menu and the overall budget's.
     @ViewBuilder private func budgetMenu(_ budget: NSManagedObject) -> some View {
-        Button("Edit Budget…") { budgetSheet = .edit(budget) }
+        Button("Edit Budget") { budgetSheet = .edit(budget) }
         Divider()
-        Button("Delete Budget…", role: .destructive) { askToDelete(budget) }
+        Button("Delete Budget", role: .destructive) { askToDelete(budget) }
     }
 
     // MARK: Left to spend
@@ -132,7 +128,7 @@ struct PlanPage: View {
         if let overall = content.overall {
             let left = overall.total - overall.spent
             VStack(alignment: .leading, spacing: 0) {
-                Text(overall.leftTitle).dmText(.body, .medium).foregroundStyle(DM.secondary)
+                Text(verbatim: "\(overall.leftTitle) · \(content.title)").dmText(.body, .medium).foregroundStyle(DM.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     MoneyText(amount: left, currencyCode: model.mainCurrency, sign: left < 0 ? .expense : .none, weight: .semibold,
                               colour: left < 0 ? DM.over : DM.ink, style: .display)
@@ -145,7 +141,7 @@ struct PlanPage: View {
                     Text("\(MoneyText.string(overall.spent, currencyCode: model.mainCurrency)) spent")
                     Spacer(minLength: 16)
                     LinkText(String(localized: "\(MoneyText.string(overall.total, currencyCode: model.mainCurrency, showCents: overall.total != overall.total.rounded())) overall budget"),
-                             label: String(localized: "Edit Overall Budget…")) {
+                             label: String(localized: "Edit Overall Budget")) {
                         budgetSheet = .edit(overall.object)
                     }
                 }
@@ -163,7 +159,7 @@ struct PlanPage: View {
                     Text("Set one limit for all your spending and see what’s left each day.").dmText(.body).foregroundStyle(DM.secondary)
                 }
                 Spacer(minLength: 0)
-                Button("Set Overall Budget…") { budgetSheet = .new(.overall) }.buttonStyle(SecondaryButtonStyle()).fixedSize()
+                Button("Set Overall Budget") { budgetSheet = .new(.overall) }.buttonStyle(SecondaryButtonStyle()).fixedSize()
             }
             .padding(16)
             .background(DM.panel, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
@@ -172,12 +168,13 @@ struct PlanPage: View {
 
     // MARK: Budgets
 
-    private func budgetTable(_ content: PlanContent, _ columns: PlanColumns) -> some View {
+    private func budgetTable(_ content: PlanContent, _ columns: PlanColumns, _ scroller: ScrollViewProxy) -> some View {
         VStack(spacing: 0) {
             columns.header("Budget", "Spent", "Budget", "Left", "Per day")
             ForEach(content.budgets) { budget in
                 BudgetTableRow(budget: budget, columns: columns, isOpen: opened == budget.id,
                                isCurrent: tableFocused && cursor == budget.id && opened != budget.id,
+                               scroll: { scroller.scrollTo(budget.id, anchor: $0) },
                                onToggle: {
                                    tableFocused = true
                                    cursor = budget.id
@@ -202,7 +199,7 @@ struct PlanPage: View {
         }
         .onKeyPress(.escape) {
             guard opened != nil else { return .ignored }
-            withAnimation(DMMotion.open) { opened = nil }
+            opened = nil
             return .handled
         }
         .onDeleteCommand {
@@ -211,7 +208,7 @@ struct PlanPage: View {
     }
 
     private func toggle(_ id: NSManagedObjectID) {
-        withAnimation(DMMotion.open) { opened = opened == id ? nil : id }
+        opened = opened == id ? nil : id
     }
 
     private func move(_ step: Int, in budgets: [PlanBudget]) -> KeyPress.Result {
@@ -596,6 +593,7 @@ private struct BudgetTableRow: View {
     let isOpen: Bool
     /// Where the keyboard is.
     let isCurrent: Bool
+    let scroll: (UnitPoint?) -> Void
     let onToggle: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
@@ -606,7 +604,7 @@ private struct BudgetTableRow: View {
 
     var body: some View {
         let currency = model.mainCurrency
-        VStack(spacing: 0) {
+        OpeningRow(isOpen: isOpen, item: budget, scroll: scroll) {
             Button(action: onToggle) {
                 columns.row(name: nameCell, meter: PaceMeter(budget: budget, currencyCode: currency),
                             amount: MoneyText(amount: budget.spent, currencyCode: currency, style: .body),
@@ -617,6 +615,7 @@ private struct BudgetTableRow: View {
                     .frame(height: height)
                     .background(isCurrent ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
                                 in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                    .animation(DMMotion.hover, value: isCurrent)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -627,27 +626,17 @@ private struct BudgetTableRow: View {
             .accessibilityHint(isOpen ? "Closes it" : "Shows its history and settings")
             // The pace tooltip hangs over the categories below too.
             .zIndex(1)
-
-            if isOpen {
-                if !budget.parts.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(budget.parts) { part in BudgetPartLine(part: part, total: budget.total, budgetType: (budget.object as? GroupBudget)?.type ?? 3, columns: columns) }
-                    }
-                    .transition(.opacity)
-                }
+        } detail: { budget in
+            VStack(spacing: 0) {
+                ForEach(budget.parts) { part in BudgetPartLine(part: part, total: budget.total, budgetType: (budget.object as? GroupBudget)?.type ?? 3, columns: columns) }
                 BudgetOpenDetail(budget: budget, isNarrow: !columns.showsMeter, onEdit: onEdit, onDelete: onDelete)
                     .clickProbe("planOpen")
                     .padding(.leading, DM.rowInset + DM.tile + 12)
                     .padding(.trailing, DM.rowInset)
                     .padding(.top, 8)
-                    .padding(.bottom, 12)
-                    .transition(DMMotion.detail)
+                    .padding(.bottom, DM.rowInset + 4)
             }
         }
-        .padding(.vertical, isOpen ? 4 : 0)
-        .geometryGroup()
-        .dmCard(isOn: isOpen)
-        .padding(.vertical, isOpen ? 8 : 0)
         .onHover { isHovered = $0 }
         .animation(DMMotion.hover, value: isHovered)
         // The pace tooltip hangs over the rows below.
@@ -707,10 +696,10 @@ private struct BudgetPartLine: View {
                         limit: Color.clear.frame(height: 1), rest: Color.clear.frame(height: 1), perDay: Color.clear.frame(height: 1))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .padding(.horizontal, DM.rowInset - 4)
+                .padding(.horizontal, DM.rowInset - 2)
                 .frame(height: height)
                 .background(isHovered ? DM.hoverOnCard : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 2)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -753,7 +742,7 @@ private struct BudgetOpenDetail: View {
                     let accounts = DataController.resolvedAccounts(of: budget.object)
                     if !accounts.isAll { chip(BudgetAccountsField.title(accounts, choices: model.data.budgetAccountChoices)) }
                     Spacer(minLength: 8)
-                    IconButton(symbol: "trash", help: String(localized: "Delete Budget…"), action: onDelete)
+                    IconButton(symbol: "trash", help: String(localized: "Delete Budget"), action: onDelete)
                 }
                 Text(verbatim: summary(history)).dmText(.body).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -765,7 +754,7 @@ private struct BudgetOpenDetail: View {
     private func chip(_ title: String, id: String = "") -> some View {
         Button(action: onEdit) { ChipFace(title: title) { EmptyView() } }
             .buttonStyle(.plain)
-            .help("Edit Budget…")
+            .help("Edit Budget")
             .accessibilityHint("Edits the budget")
             .accessibilityIdentifier(id)
     }
