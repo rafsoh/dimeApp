@@ -32,9 +32,9 @@ struct ContentView: View {
     /// Onboarding stands in for the home screen rather than covering it: iOS drops a cover asked for while an alert,
     /// such as the one about paused iCloud Sync, is on screen.
     @State private var showIntro = Onboarding.showsAtLaunch
+    /// What the restore from the "data may be missing" offer added back, shown once it finishes.
+    @State private var restoredFromOffer: RestoredFromOffer?
     @State private var preparedStartup = false
-    /// Onboarding is done, and the first log opens once the sync notice is closed.
-    @State private var logsFirstAfterSyncNotice = false
     @State private var checkedStartupIntros = false
     @State private var startupIntro: StartupIntro?
 
@@ -100,27 +100,55 @@ struct ContentView: View {
         #endif
     }
 
+    /// Set on a fresh install to the currency it started with, until iCloud's copy of the main currency arrives.
+    private static let awaitingICloudCurrencyKey = "currencyAwaitingICloud"
+
     /// Takes the main currency from iCloud key-value storage, or stores `fallback` there when it has none.
+    /// With no `fallback`, nothing is stored: a fresh install's copy of the store is often still empty, and
+    /// writing the region's currency there would replace the one the user's other devices already use.
     ///
     /// Reading it can wait on the system's sync daemon; at launch on the main thread, that ended in the
     /// watchdog killing the app (DIME-IOS-W). It's read on a background queue, and the currency changes on the
     /// main thread only if nobody picked one meanwhile, such as during onboarding.
-    private func adoptICloudCurrency(storingIfMissing fallback: String) {
+    private func adoptICloudCurrency(storingIfMissing fallback: String?) {
         let currencyBefore = currency
 
         DispatchQueue.global(qos: .userInitiated).async {
             let store = NSUbiquitousKeyValueStore.default
 
             guard let stored = store.string(forKey: "currency") else {
-                store.set(fallback, forKey: "currency")
+                if let fallback {
+                    store.set(fallback, forKey: "currency")
+                    UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: Self.awaitingICloudCurrencyKey)
+                }
                 return
             }
 
             DispatchQueue.main.async {
+                UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: Self.awaitingICloudCurrencyKey)
                 guard currency == currencyBefore, stored != currency else { return }
                 currency = stored
                 dataController.refreshExchangeRates()
             }
+        }
+    }
+
+    /// Adopts iCloud's main currency when it arrives after a fresh install's first launch, unless the user
+    /// picked one in the meantime. Called on the queue that posted the change, so the read stays off the main thread.
+    private func adoptArrivingICloudCurrency(_ notification: Notification) {
+        let changed = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] ?? []
+        guard changed.contains("currency"),
+              let startedWith = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: Self.awaitingICloudCurrencyKey),
+              let stored = NSUbiquitousKeyValueStore.default.string(forKey: "currency")
+        else {
+            return
+        }
+
+        DispatchQueue.main.async {
+            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: Self.awaitingICloudCurrencyKey)
+            guard currency == startedWith, stored != currency else { return }
+            currency = stored
+            dataController.refreshExchangeRates()
         }
     }
 
@@ -176,21 +204,68 @@ struct ContentView: View {
         .alert(item: $backupManager.suggestedRestore) { suggestion in
             Alert(
                 title: Text("Some of your data may be missing"),
-                message: Text("Backup from \(suggestion.backup.createdAt.formatted(date: .abbreviated, time: .shortened)): \(suggestion.backup.transactionCount) transactions. On this device now: \(suggestion.currentTransactionCount). Restore what's missing? Nothing you have now will be removed or changed."),
+                message: Text("Backup from \(suggestion.backup.createdAt.formatted(date: .abbreviated, time: .shortened)): \(suggestion.backup.transactionCount) transactions. On this device now: \(suggestion.currentTransactionCount). Restore what's missing? That includes entries you deleted since. Entries in \(MainAccount.name) go back to the account they were in then. This happens on every device and can't be undone.")
+                    + (backupManager.restoreMayDuplicate ? Text(verbatim: " ") + Text("This device hadn't finished syncing when iCloud Sync was turned off, so if you turn it on again, these entries may appear twice.") : Text(verbatim: "")),
                 primaryButton: .default(Text("Restore")) {
-                    backupManager.restore(suggestion.backup) { _ in }
+                    backupManager.restore(suggestion.backup) { result in
+                        // Said either way: repeating entries already due come back without repeating, and a restore
+                        // that waits for iCloud would otherwise look like it did nothing.
+                        switch result {
+                        case let .success(restored):
+                            restoredFromOffer = .restored(count: restored.total, stoppedRepeating: restored.stoppedRepeating)
+                        case .failure(BackupManager.RestoreError.waitingForICloud):
+                            restoredFromOffer = .waitingForICloud
+                        case .failure(BackupManager.RestoreError.currencyChangeInProgress):
+                            restoredFromOffer = .currencyChangeInProgress
+                        case .failure:
+                            restoredFromOffer = .failed
+                        }
+                    }
                 },
                 secondaryButton: .cancel(Text("Not Now")) {
                     backupManager.dismissSuggestion(suggestion)
                 }
             )
         }
+        .background(
+            Color.clear.alert(item: $restoredFromOffer) { outcome in
+                switch outcome {
+                case let .restored(count, stoppedRepeating):
+                    return Alert(
+                        title: count == 0 ? Text("Nothing was missing") : Text("Restore complete"),
+                        message: count == 0 ? Text("Everything in this backup is already in Dime.") : Text("Items added back: \(count).") + (stoppedRepeating == 0 ? Text(verbatim: "") : Text(verbatim: " ") + Text("Repeating entries that were already due came back without repeating, so nothing extra is logged. Turn repeating on again for any you still want.")),
+                        dismissButton: .default(Text("OK"))
+                    )
+                case .waitingForICloud:
+                    return Alert(
+                        title: Text("Waiting for iCloud"),
+                        message: Text("You can restore once iCloud finishes syncing, so nothing gets added twice."),
+                        dismissButton: .default(Text("OK"))
+                    )
+                case .currencyChangeInProgress:
+                    return Alert(
+                        title: Text("Can't restore yet"),
+                        message: Text("Dime is still finishing your last currency change. Try again in a moment."),
+                        dismissButton: .default(Text("OK"))
+                    )
+                case .failed:
+                    return Alert(
+                        title: Text("Something went wrong"),
+                        message: Text("Dime couldn't finish. Please try again."),
+                        dismissButton: .default(Text("OK"))
+                    )
+                }
+            }
+        )
         .modifier(UploadBacklogAlert(status: dataController.syncStatus, isBlocked: backupManager.suggestedRestore != nil))
         .modifier(DataSafetyAlerts(dataController: dataController, backupManager: backupManager, holdsSyncNotice: !preparedStartup || showIntro))
         .onAppear {
 //            UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.set(false, forKey: "newTransactionAdded")
 //            WidgetCenter.shared.reloadTimelines(ofKind: "TemplateTransactions")
 
+            // A restore also waits until iCloud has brought everything in, as on the Mac, so it can't add what's
+            // still on its way (see RestoreReadiness).
+            backupManager.requiresFinishedSync = true
             backupManager.start()
 
             if appLockVM.isAppLockEnabled {
@@ -240,7 +315,11 @@ struct ContentView: View {
                 if isUsingDemoData {
                     // Demo data sets its own currency, and must not reach iCloud's copy.
                 } else {
-                    adoptICloudCurrency(storingIfMissing: Locale.current.currencyCode ?? "USD")
+                    // Don't store the region's currency yet: iCloud's copy may not have arrived, and the user's
+                    // other devices would adopt it. It's adopted when it arrives, and the next launch stores
+                    // this device's currency if iCloud still has none.
+                    defaults.set(currency, forKey: Self.awaitingICloudCurrencyKey)
+                    adoptICloudCurrency(storingIfMissing: nil)
                 }
 
                 defaults.set(2, forKey: "numberEntryType")
@@ -260,6 +339,11 @@ struct ContentView: View {
                 defaults.set(day, forKey: "firstDayOfMonth")
             }
             #endif
+
+            // Demo data sets its own, and must not reach iCloud's copy.
+            if !isUsingDemoData {
+                PeriodStarts.start()
+            }
 
             dataController.refreshExchangeRates()
             MainCurrencyChangeManager.shared.resumeIfNeeded()
@@ -332,14 +416,13 @@ struct ContentView: View {
         .task(id: canPresentStartupIntro) {
             await presentStartupIntroIfReady()
         }
+        // Only the default store posts this, so it isn't named here: naming it would create it on the main thread.
+        .onReceive(NotificationCenter.default.publisher(for: NSUbiquitousKeyValueStore.didChangeExternallyNotification)) { notification in
+            adoptArrivingICloudCurrency(notification)
+        }
         .onReceive(NotificationCenter.default.publisher(for: DataController.dataIsCurrentNotification)) { _ in
             MainCurrencyChangeManager.shared.resumeIfNeeded()
             Onboarding.removeRepeatedStartingCategories()
-        }
-        .onChange(of: dataController.syncPausedNotice == nil) { isClosed in
-            guard isClosed, logsFirstAfterSyncNotice else { return }
-            logsFirstAfterSyncNotice = false
-            openFirstLog()
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .background {
@@ -375,28 +458,12 @@ struct ContentView: View {
         }
     }
 
-    /// Goes on to the first log, unless a link that arrived meanwhile has somewhere else to go.
+    /// Lands on the home screen with nothing open, unless a link that arrived meanwhile has somewhere to go.
     private func finishOnboarding() {
         FirstLogTip.shared.waitForFirstLog()
-        let hasLink = PendingLaunchURL.isHolding
 
         withAnimation(.easeInOut(duration: 0.3)) {
             showIntro = false
-        }
-
-        guard !hasLink else { return }
-        // The notice was held during onboarding and shows now. Only one of the two can be on screen.
-        if dataController.syncPausedNotice != nil {
-            logsFirstAfterSyncNotice = true
-        } else {
-            openFirstLog()
-        }
-    }
-
-    private func openFirstLog() {
-        // Once the home screen is in place: a sheet asked for as it appears can be dropped.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            NotificationCenter.default.post(name: Onboarding.logFirstTransaction, object: nil)
         }
     }
 
@@ -448,6 +515,23 @@ struct ContentView: View {
 
 /// Tells the person when iCloud sync was paused to protect what's on this device, and when entries went missing
 /// that no backup here can bring back. The restore offer, when there is one, goes first.
+/// How the restore from the "data may be missing" offer ended.
+private enum RestoredFromOffer: Identifiable {
+    case restored(count: Int, stoppedRepeating: Int)
+    case waitingForICloud
+    case currencyChangeInProgress
+    case failed
+
+    var id: String {
+        switch self {
+        case let .restored(count, stoppedRepeating): return "restored-\(count)-\(stoppedRepeating)"
+        case .waitingForICloud: return "waiting"
+        case .currencyChangeInProgress: return "currency"
+        case .failed: return "failed"
+        }
+    }
+}
+
 private struct DataSafetyAlerts: ViewModifier {
     @ObservedObject var dataController: DataController
     @ObservedObject var backupManager: BackupManager

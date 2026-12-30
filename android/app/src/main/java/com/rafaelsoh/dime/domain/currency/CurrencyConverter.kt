@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.domain.currency
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
 import java.math.BigDecimal
 import java.math.MathContext
 import java.time.Instant
@@ -7,6 +9,9 @@ import java.time.Instant
 fun interface ExchangeRates {
     /** Units of [currency] (upper case) one US dollar bought on the day of [on], or null when that isn't known. */
     fun unitsPerDollar(currency: String, on: Instant): Double?
+
+    /** Goes up each time new rates arrive. */
+    val changes: Flow<Int> get() = flowOf(0)
 }
 
 data class MoneyEntry(
@@ -44,6 +49,27 @@ data class MoneyTotal(val value: BigDecimal, val report: ConversionReport)
  */
 class CurrencyConverter(mainCurrency: String, private val rates: ExchangeRates?) {
     val mainCurrency = mainCurrency.uppercase()
+
+    /** The same rates, converting into [currency], such as an account's, instead. */
+    fun converting(currency: String) = if (isMainCurrency(currency)) this else CurrencyConverter(currency, rates)
+
+    /**
+     * What [entry] in an account kept in [accountCurrency] is worth now: in the account's currency at the rate on its own
+     * day, which is when the money moved, then in the main currency at the latest rate (iOS `heldAmount`).
+     */
+    fun heldAmount(entry: MoneyEntry, accountCurrency: String, now: Instant): BigDecimal? {
+        val inAccount = converting(accountCurrency).convert(entry.amount, entry.currency, entry.date) ?: return null
+        return convert(inAccount, accountCurrency, now)
+    }
+
+    /** A [balance] in [accountCurrency] at the latest rate. Without one it's left out and reported, never taken as 1:1. */
+    fun held(balance: MoneyTotal, accountCurrency: String, now: Instant): MoneyTotal {
+        if (isMainCurrency(accountCurrency)) return balance
+        val value = convert(balance.value, accountCurrency, now)
+        val report = if (value != null) ConversionReport(convertedCount = 1)
+            else ConversionReport(excludedCount = 1, excludedCurrencies = setOf(accountCurrency.uppercase()))
+        return MoneyTotal(value ?: BigDecimal.ZERO, balance.report + report)
+    }
 
     fun isMainCurrency(currency: String) = currency.equals(mainCurrency, ignoreCase = true)
 

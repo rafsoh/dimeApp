@@ -6,6 +6,7 @@
 //
 
 import Combine
+import CoreData
 import CoreHaptics
 import SwiftUI
 import UIKit
@@ -24,11 +25,33 @@ struct CategoryView: View {
 
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order)], predicate: NSPredicate(format: "income = %d", false)) private var expenseCategories: FetchedResults<Category>
 
+    @Environment(\.managedObjectContext) private var moc
+
+    /// Picking categories for a new group, or to change one. Nil the rest of the time.
+    @State private var picking: GroupPicking?
+    @State private var flights: [EmojiFlight] = []
+    @State private var anchors = FlightAnchors()
+    @State private var landedCount = 0
+    /// The categories a new group is being named for.
+    @State private var naming: NamingGroup?
+    /// What was typed for a new group, kept while going back to change its categories.
+    @State private var draftName = ""
+    @State private var draftColour: String?
+    @State private var removalWarning: GroupRemovalWarning?
+    /// A group with a budget that was left with nothing ticked, waiting for a yes.
+    @State private var deletingGroup: CategoryGroup?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct NamingGroup: Identifiable {
+        let id = UUID()
+        let categories: [Category]
+    }
+
     var body: some View {
         switch mode {
         case .settings:
             content
-                .modifier(SettingsPageHeader(title: "Categories"))
+                .modifier(SettingsPageHeader(title: picking == nil ? "Categories" : (picking?.target == nil ? "New Group" : "Update Group")))
         case .transaction:
             if #available(iOS 16.0, *) {
                 NavigationStack { content }
@@ -40,37 +63,29 @@ struct CategoryView: View {
     }
 
     private var content: some View {
-        CategoryListView(income: $income, mode: mode)
+        CategoryListView(income: $income, mode: mode, picking: $picking, anchors: anchors) { category in
+            guard !reduceMotion, let from = anchors.point(of: category.objectID), let to = anchors.point(of: FlightAnchors.folder) else { return }
+            flights.append(EmojiFlight(emoji: category.wrappedEmoji, from: from, to: to))
+        }
             .bottomBar {
-                HStack(spacing: 12) {
-                    if incomeTracking {
-                        GlassSegmentedPicker(selection: $income, options: [
-                            (value: false, title: "Expense"),
-                            (value: true, title: "Income")
-                        ])
-                    }
-
-                    Spacer(minLength: 0)
-
-                    Button {
-                        newCategory = true
-                    } label: {
-                        Label("New", systemImage: "plus")
-                            .font(.app(.body, weight: .semibold))
-                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                            .lineLimit(1)
-                            .foregroundColor(Color.PrimaryText)
-                            .padding(.horizontal, 18)
-                            .frame(height: 44)
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .glassBackground(in: Capsule(), tint: .glassTint)
+                if let picking {
+                    GroupPickingBar(isUnderAddButton: mode == .settings, count: picking.picked.count, isUpdating: picking.target != nil, anchors: anchors, bump: landedCount, cancel: endPicking, confirm: confirmPicking)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                } else {
+                    standardBar
                 }
-                .padding(.horizontal, .settingsPageInset)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
             }
+        .overlay {
+            EmojiFlightLayer(flights: $flights, anchors: anchors) {
+                landedCount += 1
+                GroupHaptics.land()
+            }
+        }
+        .onChange(of: income) { _ in picking = nil }
+        .onChange(of: picking == nil) { _ in
+            draftName = ""
+            draftColour = nil
+        }
         .diagnosedSheet("newCategory", isPresented: $newCategory) {
             if #available(iOS 16.0, *) {
                 NewCategoryAlert(income: $income, bottomSpacers: false)
@@ -80,15 +95,173 @@ struct CategoryView: View {
                 NewCategoryAlert(income: $income, bottomSpacers: true)
             }
         }
+        .groupRemovalWarning($removalWarning)
+        .confirmationDialog(deletingGroup.map { Text("Delete '\($0.wrappedName)'?") } ?? Text(verbatim: ""), isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }), titleVisibility: .visible, presenting: deletingGroup) { group in
+            Button("Delete", role: .destructive) { deleteGroup(group) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Its categories stay, with all their transactions and budgets. Only the group's own budget is removed.")
+        }
+        .diagnosedSheet("newGroup", item: $naming) { naming in
+            if #available(iOS 16.0, *) {
+                newGroupSheet(naming, bottomSpacers: false)
+                    .presentationDetents([.height(300)])
+                    .presentationDragIndicator(.hidden)
+            } else {
+                newGroupSheet(naming, bottomSpacers: true)
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea(.keyboard, edges: .all)
         .background(Color.PrimaryBackground)
+    }
+
+    private var standardBar: some View {
+        HStack(spacing: 12) {
+            if incomeTracking {
+                GlassSegmentedPicker(selection: $income, options: [
+                    (value: false, title: "Expense"),
+                    (value: true, title: "Income")
+                ])
+            }
+
+            Spacer(minLength: 0)
+
+            Menu {
+                Button {
+                    newCategory = true
+                } label: {
+                    Label("New Category", systemImage: "tag")
+                }
+
+                Button {
+                    GroupHaptics.tick()
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        picking = GroupPicking(target: nil, picked: [])
+                    }
+                } label: {
+                    Label("New Group", systemImage: "folder")
+                }
+            } label: {
+                Label("New", systemImage: "plus")
+                    .font(.app(.body, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .lineLimit(1)
+                    .foregroundColor(Color.PrimaryText)
+                    .padding(.horizontal, 18)
+                    .frame(height: 44)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .glassBackground(in: Capsule(), tint: .glassTint)
+        }
+        .settingsBarInset(isUnderAddButton: mode == .settings)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+    }
+
+    private func pickedCategories(_ picking: GroupPicking) -> [Category] {
+        picking.picked.compactMap { try? moc.existingObject(with: $0) as? Category }.filter { !$0.isDeleted }
+    }
+
+    private func newGroupSheet(_ naming: NamingGroup, bottomSpacers: Bool) -> some View {
+        GroupEditorSheet(group: nil, categories: naming.categories, income: income, name: draftName, colour: draftColour, bottomSpacers: bottomSpacers, keepDraft: { name, colour in
+            draftName = name
+            draftColour = colour
+        }, save: makeGroup, close: endPicking)
+    }
+
+    private func endPicking() {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { picking = nil }
+    }
+
+    private func confirmPicking() {
+        guard let current = picking else { return }
+        let categories = pickedCategories(current)
+        let target = current.target.flatMap { try? moc.existingObject(with: $0) as? CategoryGroup }
+        if categories.isEmpty {
+            // Nothing ticked in a group that exists: the button said Delete. Ticked but gone, say deleted on another
+            // device, deletes nothing.
+            guard current.picked.isEmpty, let target, !target.isGone else { return endPicking() }
+            if let budget = target.budget, !budget.isGone {
+                deletingGroup = target
+            } else {
+                deleteGroup(target)
+            }
+            return
+        }
+        if let warning = GroupRemovalWarning.make(moving: categories, into: target, editor: CategoryGroupEditor(context: moc), proceed: { applyPicking(current, categories: categories) }) {
+            removalWarning = warning
+            return
+        }
+        applyPicking(current, categories: categories)
+    }
+
+    private func applyPicking(_ current: GroupPicking, categories: [Category]) {
+        if let targetID = current.target {
+            guard let group = try? moc.existingObject(with: targetID) as? CategoryGroup, !group.isGone else {
+                picking = nil
+                return
+            }
+            do {
+                let outcome = try CategoryGroupEditor(context: moc).setMembers(categories, of: group)
+                DataController.shared.save()
+                GroupHaptics.success()
+                announce(outcome)
+            } catch {
+                GroupHaptics.refuse()
+                return
+            }
+            endPicking()
+            return
+        }
+
+        GroupHaptics.fold()
+        naming = NamingGroup(categories: categories)
+    }
+
+    private func deleteGroup(_ group: CategoryGroup) {
+        guard !group.isGone else { return endPicking() }
+        let name = group.wrappedName
+        CategoryGroupEditor(context: moc).ungroup(group)
+        DataController.shared.save()
+        GroupHaptics.success()
+        endPicking()
+        Toasts.shared.show(.done(String(localized: "Deleted \(name)"), systemImage: "trash.fill"))
+    }
+
+    private func makeGroup(name: String, colour: String?) {
+        guard let naming else { return }
+        do {
+            let (_, outcome) = try CategoryGroupEditor(context: moc).makeGroup(name: name, colour: colour, categories: naming.categories)
+            DataController.shared.save()
+            GroupHaptics.success()
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { picking = nil }
+            if outcome.removedGroupNames.isEmpty {
+                Toasts.shared.show(.done(String(localized: "Made \(name)"), systemImage: "folder.fill"))
+            } else {
+                announce(outcome)
+            }
+        } catch {
+            // The editor checks before it writes anything, so there's nothing to undo.
+            GroupHaptics.refuse()
+        }
+    }
+
+    private func announce(_ outcome: CategoryGroupEditor.Outcome) {
+        guard let removed = outcome.removedGroupNames.first else { return }
+        Toasts.shared.show(.done(String(localized: "Removed \(removed), its last category moved"), systemImage: "folder.badge.minus"), for: 3)
     }
 }
 
 struct CategoryListView: View {
     @Binding var income: Bool
     var mode: CategoryViewMode
+    @Binding var picking: GroupPicking?
+    /// Marks where each emoji is, for its flight to the Group button.
+    let anchors: FlightAnchors
+    /// Called when a category is ticked, so its emoji can fly.
+    var ticked: (Category) -> Void
 
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
     @Environment(\.dismiss) var dismiss
@@ -99,6 +272,8 @@ struct CategoryListView: View {
     @State var suggestionsToast = false
 
     @FetchRequest private var categories: FetchedResults<Category>
+    @FetchRequest private var groups: FetchedResults<CategoryGroup>
+    @FetchRequest(sortDescriptors: []) private var memberships: FetchedResults<GroupMembership>
 
     @State var isEditing = false
 
@@ -110,8 +285,20 @@ struct CategoryListView: View {
 
     // edit mode
     @State private var toEdit: Category?
+    @State private var toEditGroup: CategoryGroup?
+    @State private var toUngroup: UngroupRequest?
+    @State private var removalWarning: GroupRemovalWarning?
+
+    private struct UngroupRequest {
+        let group: CategoryGroup
+        /// What to do once it's ungrouped, such as finishing the drag that took its last category out.
+        var then: () -> Void = {}
+    }
 
     var sectionHeader: LocalizedStringKey {
+        if picking != nil {
+            return picking?.target == nil ? "Tick the categories that belong together" : "Ticked categories are in this group"
+        }
         if income {
             return "Income Categories"
         } else {
@@ -121,13 +308,21 @@ struct CategoryListView: View {
 
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
+    private var resolved: CategoryGroups.Resolved {
+        CategoryGroups.resolve(groups: Array(groups), categories: Array(categories), memberships: Array(memberships), income: income)
+    }
+
+    private var editor: CategoryGroupEditor { CategoryGroupEditor(context: moc) }
+
     private var categoriesHeader: some View {
         HStack {
             Text(sectionHeader)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
             Spacer()
 
-            if categories.count > 1 {
+            if picking == nil, categories.count > 1 {
                 SectionHeaderButton(
                     title: isEditing ? "Done" : "Reorder",
                     systemImage: isEditing ? "checkmark" : "arrow.up.arrow.down",
@@ -142,7 +337,7 @@ struct CategoryListView: View {
         .font(.app(.subheadline, weight: .semibold))
         .frame(height: 32)
         .foregroundColor(Color.SubtitleText)
-        .textCase(.uppercase)
+        .textCase(picking == nil ? .uppercase : nil)
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
     }
 
@@ -165,143 +360,271 @@ struct CategoryListView: View {
         }
     }
 
+    // MARK: Rows
+
+    private enum DisplayRow: Identifiable {
+        case group(CategoryGroup, members: [Category])
+        case member(Category, group: CategoryGroup)
+        case category(Category)
+
+        var id: NSManagedObjectID {
+            switch self {
+            case let .group(group, _): return group.objectID
+            case let .member(category, _), let .category(category): return category.objectID
+            }
+        }
+
+        var line: CategoryGroups.ListRow<NSManagedObjectID> {
+            switch self {
+            case let .group(group, _): return .group(group.objectID)
+            case let .member(category, group): return .member(category.objectID, of: group.objectID)
+            case let .category(category): return .category(category.objectID)
+            }
+        }
+    }
+
+    private func displayRows(_ resolved: CategoryGroups.Resolved) -> [DisplayRow] {
+        resolved.rows.flatMap { row -> [DisplayRow] in
+            switch row {
+            case let .group(group, members): return [.group(group, members: members)] + members.map { .member($0, group: group) }
+            case let .category(category): return [.category(category)]
+            }
+        }
+    }
+
+    private func rowChrome<Content: View>(indent: CGFloat = 0, @ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .frame(minHeight: .settingsRowHeight)
+            .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset + indent, bottom: 0, trailing: .settingsRowInset))
+            .listRowBackground(Rectangle().fill(Color.SettingsBackground))
+            .listRowSeparatorTint(Color.Outline)
+            .contentShape(Rectangle())
+    }
+
+    private func categoryLabel(_ category: Category, trailingTag: String? = nil) -> some View {
+        HStack(spacing: 10) {
+            Text(category.wrappedEmoji)
+                .font(.app(.subheadline))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .background {
+                    if picking != nil { FlightAnchor(id: category.objectID, anchors: anchors) }
+                }
+            Text(category.wrappedName)
+                .font(.app(.body))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .lineLimit(1)
+                .foregroundColor(toDelete == category ? Color.AlertRed : Color.PrimaryText)
+
+            Spacer()
+
+            if let trailingTag {
+                Text(trailingTag)
+                    .font(.app(.caption, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.PrimaryText.opacity(0.07)))
+            }
+
+            if !income {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color(hex: category.wrappedColour))
+                    .frame(width: 20, height: 20)
+            }
+        }
+    }
+
+    private func groupLabel(_ group: CategoryGroup, members: [Category], chevron: Bool) -> some View {
+        HStack(spacing: 10) {
+            GroupFolderIcon(tint: group.tint(members: members))
+            Text(group.wrappedName)
+                .font(.app(.body, weight: .semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .lineLimit(1)
+                .foregroundColor(Color.PrimaryText)
+
+            Spacer()
+
+            Text("\(members.count)")
+                .font(.app(.subheadline, weight: .medium))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundColor(Color.SubtitleText)
+
+            if chevron {
+                Image(systemName: "chevron.forward")
+                    .font(.app(.footnote, weight: .semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundColor(Color.SubtitleText.opacity(0.7))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(group.wrappedName), group") + Text(verbatim: ", ") + Text("\(members.count) categories"))
+    }
+
+    @ViewBuilder private func categoryMenu(_ category: Category, in group: CategoryGroup?, resolved: CategoryGroups.Resolved) -> some View {
+        let others = resolved.groups.filter { $0 != group }
+        if !others.isEmpty {
+            Menu {
+                ForEach(others, id: \.objectID) { other in
+                    Button(other.wrappedName) { move(category, to: other) }
+                }
+            } label: {
+                Label("Move to Group", systemImage: "folder")
+            }
+        }
+        if let group {
+            Button {
+                remove(category, from: group)
+            } label: {
+                Label("Remove from \(group.wrappedName)", systemImage: "folder.badge.minus")
+            }
+        }
+        Button {
+            startPicking(target: nil, with: [category])
+        } label: {
+            Label("New Group with \(category.wrappedName)", systemImage: "folder.badge.plus")
+        }
+        Divider()
+        Button {
+            toEdit = category
+        } label: {
+            Label("Edit", systemImage: "pencil")
+        }
+        Button(role: .destructive) {
+            toDelete = category
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+        // The page's tint would leave the icon black beside its red title.
+        .tint(.red)
+    }
+
+    @ViewBuilder private func categoryRow(_ category: Category, in group: CategoryGroup?, resolved: CategoryGroups.Resolved) -> some View {
+        rowChrome(indent: group == nil ? 0 : 26) {
+            categoryLabel(category)
+        }
+        .onTapGesture {
+            if !isEditing { toEdit = category }
+        }
+        .contextMenu { categoryMenu(category, in: group, resolved: resolved) }
+        .swipeActions(edge: .trailing) {
+            Button {
+                toDelete = category
+            } label: {
+                Image(systemName: "trash.fill")
+            }
+            .tint(Color.AlertRed)
+        }
+        .swipeActions(edge: .leading) {
+            Button {
+                toEdit = category
+            } label: {
+                Image(systemName: "pencil")
+            }
+            .tint(Color("Yellow"))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(group.map { Text("In \($0.wrappedName)") } ?? Text(verbatim: ""))
+        .accessibilityAction(named: Text("Edit")) { toEdit = category }
+        .modifier(GroupAccessibilityActions(category: category, group: group, others: resolved.groups.filter { $0 != group }, move: { move($0, to: $1) }, remove: { remove($0, from: $1) }))
+    }
+
+    @ViewBuilder private func groupRow(_ group: CategoryGroup, members: [Category]) -> some View {
+        rowChrome {
+            groupLabel(group, members: members, chevron: !isEditing)
+        }
+        .onTapGesture {
+            if !isEditing { toEditGroup = group }
+        }
+        .contextMenu {
+            Button {
+                toEditGroup = group
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            Button {
+                startPicking(target: group, with: members)
+            } label: {
+                Label("Choose Categories", systemImage: "checklist")
+            }
+            Divider()
+            Button(role: .destructive) {
+                toUngroup = UngroupRequest(group: group)
+            } label: {
+                Label("Ungroup", systemImage: "folder.badge.minus")
+            }
+            .tint(.red)
+        }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text("Choose Categories")) { startPicking(target: group, with: members) }
+        .accessibilityAction(named: Text("Ungroup")) { toUngroup = UngroupRequest(group: group) }
+    }
+
+    @ViewBuilder private func pickRow(_ category: Category, group: CategoryGroup?, picking: GroupPicking) -> some View {
+        let picked = picking.picked.contains(category.objectID)
+        let foreign = group.flatMap { $0.objectID == picking.target ? nil : $0.wrappedName }
+        rowChrome {
+            HStack(spacing: 12) {
+                PickCircle(picked: picked)
+                categoryLabel(category, trailingTag: foreign)
+            }
+        }
+        .onTapGesture { toggle(category, picked: picked) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
+        .accessibilityValue(foreign.map { Text("In \($0)") } ?? Text(verbatim: ""))
+    }
+
+    @ViewBuilder private var listRows: some View {
+        let resolved = resolved
+        Section(header: categoriesHeader) {
+            if categories.isEmpty {
+                if showSuggestions {
+                    emptyState
+                        .listRowBackground(Rectangle().fill(Color.SettingsBackground))
+                }
+            } else if let picking {
+                ForEach(resolved.flattenedCategories, id: \.objectID) { category in
+                    pickRow(category, group: resolved.group(of: category), picking: picking)
+                }
+            } else {
+                // Hold a row to drag it, or use the handles Reorder shows: within a group, into one or out of it.
+                let rows = displayRows(resolved)
+                ForEach(rows) { row in
+                    switch row {
+                    case let .group(group, members): groupRow(group, members: members)
+                    case let .member(category, group): categoryRow(category, in: group, resolved: resolved)
+                    case let .category(category): categoryRow(category, in: nil, resolved: resolved)
+                    }
+                }
+                .onMove { source, destination in
+                    if let source = source.first { moveRow(rows, from: source, to: destination) }
+                }
+            }
+        }
+
+        if picking == nil {
+            SuggestedCategoriesView(income: income)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             VStack {
                 if #available(iOS 16.0, *) {
-                    List {
-                        Section(header: categoriesHeader) {
-                            if categories.isEmpty {
-                                if showSuggestions {
-                                    emptyState
-                                        .listRowBackground(Rectangle().fill(Color.SettingsBackground))
-                                }
-                            } else {
-                                ForEach(categories) { category in
-                                    HStack(spacing: 10) {
-                                        Text(category.wrappedEmoji)
-                                            .font(.app(.subheadline))
-                                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-//                                            .font(.system(size: 15))
-                                        Text(category.wrappedName)
-                                            .font(.app(.body))
-                                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-//                                            .font(.app(size: 18.5, weight: .regular))
-                                            .lineLimit(1)
-                                            .foregroundColor(toDelete == category ? Color.AlertRed : Color.PrimaryText)
-
-                                        Spacer()
-
-                                        if !income {
-                                            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                                .fill(Color(hex: category.wrappedColour))
-                                                .frame(width: 20, height: 20)
-                                        }
-                                    }
-                                    .frame(minHeight: .settingsRowHeight)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
-                                    .listRowBackground(Rectangle().fill(Color.SettingsBackground))
-                                    .listRowSeparatorTint(Color.Outline)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        toEdit = category
-                                    }
-                                    .swipeActions(edge: .trailing) {
-                                        Button {
-                                            toDelete = category
-                                        } label: {
-                                            Image(systemName: "trash.fill")
-                                        }
-                                        .tint(Color.AlertRed)
-                                    }
-                                    .swipeActions(edge: .leading) {
-                                        Button {
-                                            toEdit = category
-                                        } label: {
-                                            Image(systemName: "pencil")
-                                        }
-                                        .tint(Color("Yellow"))
-                                    }
-                                }
-                                .onMove(perform: moveItem)
-                            }
-
-//                                .onDelete(perform: deleteItem)
-                        }
-
-                        SuggestedCategoriesView(income: income)
-                    }
-                    .scrollContentBackground(.hidden)
-                    .scrollIndicators(.hidden)
-                    .environment(\.editMode, .constant(self.isEditing ? EditMode.active : EditMode.inactive))
-                    .environment(\.defaultMinListRowHeight, .settingsRowHeight)
-                    .settingsListMargins()
+                    List { listRows }
+                        .scrollContentBackground(.hidden)
+                        .scrollIndicators(.hidden)
+                        .environment(\.editMode, .constant(self.isEditing && picking == nil ? EditMode.active : EditMode.inactive))
+                        .environment(\.defaultMinListRowHeight, .settingsRowHeight)
+                        .settingsListMargins()
                 } else {
-                    List {
-                        Section(header: categoriesHeader) {
-                            if categories.isEmpty {
-                                if showSuggestions {
-                                    emptyState
-                                        .listRowBackground(Rectangle().fill(Color.SettingsBackground))
-                                }
-                            } else {
-                                ForEach(categories) { category in
-                                    HStack(spacing: 10) {
-                                        Text(category.wrappedEmoji)
-                                            .font(.app(.subheadline))
-                                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-//                                            .font(.system(size: 15))
-                                        Text(category.wrappedName)
-                                            .font(.app(.body))
-                                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-//                                            .font(.app(size: 18.5, weight: .regular))
-                                            .lineLimit(1)
-                                            .foregroundColor(toDelete == category ? Color.AlertRed : Color.PrimaryText)
-
-                                        Spacer()
-
-                                        if !income {
-                                            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                                .fill(Color(hex: category.wrappedColour))
-                                                .frame(width: 20, height: 20)
-                                        }
-                                    }
-                                    .frame(minHeight: .settingsRowHeight)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
-                                    .listRowBackground(Rectangle().fill(Color.SettingsBackground))
-                                    .listRowSeparatorTint(Color.Outline)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        toEdit = category
-                                    }
-                                    .swipeActions(edge: .trailing) {
-                                        Button {
-                                            toDelete = category
-                                        } label: {
-                                            Image(systemName: "trash.fill")
-                                        }
-                                        .tint(Color.AlertRed)
-                                    }
-                                    .swipeActions(edge: .leading) {
-                                        Button {
-                                            toEdit = category
-                                        } label: {
-                                            Image(systemName: "pencil")
-                                        }
-                                        .tint(Color("Yellow"))
-                                    }
-                                }
-                                .onMove(perform: moveItem)
-                            }
-
-//                                .onDelete(perform: deleteItem)
-                        }
-
-                        SuggestedCategoriesView(income: income)
-                    }
-                    .environment(\.editMode, .constant(self.isEditing ? EditMode.active : EditMode.inactive))
-                    .environment(\.defaultMinListRowHeight, .settingsRowHeight)
-                    .settingsListMargins()
+                    List { listRows }
+                        .environment(\.editMode, .constant(self.isEditing && picking == nil ? EditMode.active : EditMode.inactive))
+                        .environment(\.defaultMinListRowHeight, .settingsRowHeight)
+                        .settingsListMargins()
                 }
             }
         }
@@ -332,53 +655,187 @@ struct CategoryListView: View {
                 EditCategoryAlert(toEdit: category, bottomSpacers: true)
             }
         }
+        .diagnosedSheet("editGroup", item: $toEditGroup) { group in
+            if #available(iOS 16.0, *) {
+                groupSheet(group, bottomSpacers: false)
+                    .presentationDetents([.height(300)])
+                    .presentationDragIndicator(.hidden)
+            } else {
+                groupSheet(group, bottomSpacers: true)
+            }
+        }
+        .onChange(of: groups.count) { _ in
+            // Deleted on another device while its sheet was open.
+            if toEditGroup?.isGone == true { toEditGroup = nil }
+        }
+        .confirmationDialog(toUngroup.map { Text("Ungroup \($0.group.wrappedName)?") } ?? Text(verbatim: ""), isPresented: Binding(get: { toUngroup != nil }, set: { if !$0 { toUngroup = nil } }), titleVisibility: .visible, presenting: toUngroup) { request in
+            Button("Ungroup", role: .destructive) { ungroup(request) }
+        } message: { _ in
+            Text("Its categories stay, with all their transactions and budgets. Only the group's own budget is removed.")
+        }
+        .groupRemovalWarning($removalWarning)
         .onChange(of: showSuggestions) { newValue in
             if !newValue {
                 Toasts.shared.show(.done("Suggestions Hidden", systemImage: "eye.slash"))
             }
         }
+        .onChange(of: picking == nil) { ended in
+            if ended { isEditing = false }
+        }
     }
 
-    private func moveItem(at sets: IndexSet, destination: Int) {
-        let itemToMove = sets.first!
+    // MARK: Actions
 
-        if itemToMove < destination {
-            var startIndex = itemToMove + 1
-            let endIndex = destination - 1
-            var startOrder = categories[itemToMove].order
-            while startIndex <= endIndex {
-                categories[startIndex].order = startOrder
-                startOrder = startOrder + 1
-                startIndex = startIndex + 1
-            }
-            categories[itemToMove].order = startOrder
-        } else if destination < itemToMove {
-            var startIndex = destination
-            let endIndex = itemToMove - 1
-            var startOrder = categories[destination].order + 1
-            let newOrder = categories[destination].order
-            while startIndex <= endIndex {
-                categories[startIndex].order = startOrder
-                startOrder = startOrder + 1
-                startIndex = startIndex + 1
-            }
-            categories[itemToMove].order = newOrder
+    private func startPicking(target: CategoryGroup?, with categories: [Category]) {
+        isEditing = false
+        GroupHaptics.tick()
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            picking = GroupPicking(target: target?.objectID, picked: categories.map(\.objectID))
         }
+    }
 
+    private func groupSheet(_ group: CategoryGroup, bottomSpacers: Bool) -> some View {
+        let members = resolved.members(of: group)
+        return GroupEditorSheet(group: group, categories: members, income: group.income, name: group.wrappedName, bottomSpacers: bottomSpacers, chooseCategories: { name, colour in
+            save(group, name: name, colour: colour)
+            startPicking(target: group, with: members)
+        }, save: { name, colour in
+            save(group, name: name, colour: colour)
+            GroupHaptics.success()
+        })
+    }
+
+    private func save(_ group: CategoryGroup, name: String, colour: String?) {
+        guard !group.isGone else { return }
+        // An empty name leaves the old one.
+        try? editor.rename(group, to: name)
+        if let colour, !group.income { editor.recolour(group, to: colour) }
+        if moc.hasChanges { dataController.save() }
+    }
+
+    private func toggle(_ category: Category, picked: Bool) {
+        guard var current = picking else { return }
+        if picked {
+            current.picked.removeAll { $0 == category.objectID }
+        } else {
+            current.picked.append(category.objectID)
+            ticked(category)
+        }
+        GroupHaptics.tick()
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { picking = current }
+    }
+
+    private func move(_ category: Category, to group: CategoryGroup, then: @escaping () -> Void = {}) {
+        if let warning = GroupRemovalWarning.make(moving: [category], into: group, editor: editor, proceed: { applyMove(category, to: group, then: then) }) {
+            removalWarning = warning
+            return
+        }
+        applyMove(category, to: group, then: then)
+    }
+
+    private func applyMove(_ category: Category, to group: CategoryGroup, then: () -> Void) {
+        // Either can go on another device while the question is up.
+        guard !category.isGone, !group.isGone else { return }
         do {
-            dataController.save()
+            let outcome = try editor.move(category, to: group)
+            then()
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { dataController.save() }
+            GroupHaptics.tick()
+            if let removed = outcome.removedGroupNames.first {
+                Toasts.shared.show(.done(String(localized: "Removed \(removed), its last category moved"), systemImage: "folder.badge.minus"), for: 3)
+            } else {
+                Toasts.shared.show(.done(String(localized: "Moved to \(group.wrappedName)"), systemImage: "folder.fill"))
+            }
         } catch {
-            print(error.localizedDescription)
+            GroupHaptics.refuse()
         }
     }
 
-    init(income: Binding<Bool>, mode: CategoryViewMode) {
+    private func remove(_ category: Category, from group: CategoryGroup, then: @escaping () -> Void = {}) {
+        // A group is never empty, so taking its last category out ungroups it.
+        guard editor.groupEmptied(byTaking: category) == nil else {
+            toUngroup = UngroupRequest(group: group, then: then)
+            return
+        }
+        do {
+            try editor.remove(category, from: group)
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { dataController.save() }
+            GroupHaptics.tick()
+            then()
+        } catch {
+            GroupHaptics.refuse()
+        }
+    }
+
+    private func ungroup(_ request: UngroupRequest) {
+        guard !request.group.isGone else { return }
+        editor.ungroup(request.group)
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { dataController.save() }
+        GroupHaptics.fold()
+        request.then()
+    }
+
+    /// Saves a drag: the new order, and the move into or out of a group that came with it.
+    private func moveRow(_ rows: [DisplayRow], from source: Int, to destination: Int) {
+        let before = rows.map(\.line)
+        let after = CategoryGroups.moving(before, from: source, to: destination)
+        guard after != before else { return }
+        let saveOrder = { dataController.reorderCategories(after.compactMap(\.category), income: income) }
+
+        guard let id = before[source].category, let category = categories.first(where: { $0.objectID == id }),
+              let landed = after.first(where: { $0.category == id }), landed.parent != before[source].parent else {
+            saveOrder()
+            return
+        }
+        if let group = groups.first(where: { $0.objectID == landed.parent }) {
+            move(category, to: group, then: saveOrder)
+        } else if let group = groups.first(where: { $0.objectID == before[source].parent }) {
+            remove(category, from: group, then: saveOrder)
+        }
+    }
+
+    init(income: Binding<Bool>, mode: CategoryViewMode, picking: Binding<GroupPicking?>, anchors: FlightAnchors, ticked: @escaping (Category) -> Void) {
+        let type = NSPredicate(format: "income = %d", income.wrappedValue)
         _categories = FetchRequest<Category>(sortDescriptors: [
             SortDescriptor(\.order)
-        ], predicate: NSPredicate(format: "income = %d", income.wrappedValue))
+        ], predicate: type)
+        _groups = FetchRequest<CategoryGroup>(sortDescriptors: [], predicate: type)
 
         _income = income
+        _picking = picking
         self.mode = mode
+        self.anchors = anchors
+        self.ticked = ticked
+    }
+}
+
+/// VoiceOver actions for what the long-press menu does, so nothing needs a drag or a long press.
+private struct GroupAccessibilityActions: ViewModifier {
+    let category: Category
+    let group: CategoryGroup?
+    let others: [CategoryGroup]
+    let move: (Category, CategoryGroup) -> Void
+    let remove: (Category, CategoryGroup) -> Void
+
+    func body(content: Content) -> some View {
+        others.reduce(AnyView(content)) { view, other in
+            AnyView(view.accessibilityAction(named: Text("Move to \(other.wrappedName)")) { move(category, other) })
+        }
+        .modifier(RemoveAction(category: category, group: group, remove: remove))
+    }
+
+    private struct RemoveAction: ViewModifier {
+        let category: Category
+        let group: CategoryGroup?
+        let remove: (Category, CategoryGroup) -> Void
+
+        func body(content: Content) -> some View {
+            if let group {
+                content.accessibilityAction(named: Text("Remove from \(group.wrappedName)")) { remove(category, group) }
+            } else {
+                content
+            }
+        }
     }
 }
 
@@ -931,12 +1388,12 @@ struct DeleteCategoryAlert: View {
         let count = toDelete.transactionCount
 
         if count == 0 {
-            ConfirmationSheet(title: "Delete '\(name)'?", message: "This action cannot be undone.") {
+            ConfirmationSheet(title: "Delete '\(name)'?", message: emptyMessage) {
                 ConfirmationDestructiveButton(action: confirm)
                 ConfirmationCancelButton { dismiss() }
             }
         } else {
-            ConfirmationSheet(title: "Delete '\(name)'?", message: message(name: name, count: count)) {
+            ConfirmationSheet(title: "Delete '\(name)'?", message: message(name: name, count: count), detail: emptiedGroupName.map { "It's the last category in \($0), so the group goes too. This action cannot be undone." }) {
                 VStack(spacing: 0) {
                     moveRow
 
@@ -955,6 +1412,18 @@ struct DeleteCategoryAlert: View {
             }
             .animation(.easeOut(duration: 0.2), value: deleting)
         }
+    }
+
+    /// The group deleting this category would leave empty, which goes with it.
+    private var emptiedGroupName: String? {
+        CategoryGroupEditor(context: dataController.container.viewContext).groupEmptied(byTaking: toDelete)?.wrappedName
+    }
+
+    private var emptyMessage: LocalizedStringKey {
+        if let group = emptiedGroupName {
+            return "It's the last category in \(group), so the group goes too. This action cannot be undone."
+        }
+        return "This action cannot be undone."
     }
 
     private func message(name: String, count: Int) -> LocalizedStringKey {
@@ -1033,6 +1502,8 @@ struct DeleteCategoryAlert: View {
         // Wait for the sheet to close so the row's removal animates on the page underneath.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             withAnimation {
+                // The person's own delete: a group left with no categories goes too, as the sheet said.
+                _ = CategoryGroupEditor(context: dataController.container.viewContext).categoryWillBeDeleted(category)
                 dataController.deleteCategory(category, fate: chosen)
             }
         }

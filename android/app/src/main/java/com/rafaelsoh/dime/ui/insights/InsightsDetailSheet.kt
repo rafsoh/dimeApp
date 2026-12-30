@@ -19,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.data.db.Transaction
+import com.rafaelsoh.dime.domain.AccountTotal
 import com.rafaelsoh.dime.domain.CategorySlice
 import com.rafaelsoh.dime.domain.InsightsPeriod
 import com.rafaelsoh.dime.domain.InsightsTimeFrame
@@ -35,16 +37,9 @@ import com.rafaelsoh.dime.ui.components.EmptyStateView
 import com.rafaelsoh.dime.ui.components.arcSegments
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import kotlin.math.roundToInt
 import com.rafaelsoh.dime.ui.components.DimePageSheet
 import com.rafaelsoh.dime.ui.components.sheetBackground
 import com.rafaelsoh.dime.ui.components.SheetHeader
@@ -54,23 +49,21 @@ import com.rafaelsoh.dime.ui.theme.appFont
 import com.rafaelsoh.dime.ui.theme.hexColor
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 /**
- * What the detail sheet shows (iOS `InsightsRoute`): a bar's day or month, of all spending or one category's; a
- * category or account; every category or account; the largest expenses; cash flow; or repeating charges.
+ * What the detail sheet shows (iOS `InsightsRoute`): a bar, of all spending or income or one category's; a category or
+ * account; every category or account; the largest expenses or income; or repeating charges.
  */
 internal sealed interface InsightsRoute {
-    data class Bucket(val day: LocalDate, val slice: CategorySlice? = null) : InsightsRoute
+    data class Bucket(val day: LocalDate, val income: Boolean = false, val slice: CategorySlice? = null) : InsightsRoute
     data class Category(val slice: CategorySlice) : InsightsRoute
-    data object AllCategories : InsightsRoute
+    data class AllCategories(val income: Boolean = false) : InsightsRoute
     data class Account(val id: String) : InsightsRoute
     data object AllAccounts : InsightsRoute
-    data object Largest : InsightsRoute
-    data object CashFlow : InsightsRoute
+    data class Largest(val income: Boolean = false) : InsightsRoute
     data object Recurring : InsightsRoute
 }
 
@@ -89,14 +82,13 @@ internal fun InsightsDetailSheet(
     val route = path.lastOrNull() ?: return
     val push: (InsightsRoute) -> Unit = { onPath(path + it) }
     val title = when (route) {
-        is InsightsRoute.Bucket -> bucketTitle(route.day, period.timeFrame)
+        is InsightsRoute.Bucket -> period.barTitle(route.day)
         is InsightsRoute.Category -> state.category(route.slice.categoryId)?.name ?: t("No Category")
-        InsightsRoute.AllCategories -> t("Categories")
+        is InsightsRoute.AllCategories -> t("Categories")
         is InsightsRoute.Account -> state.accountName(route.id)
         InsightsRoute.AllAccounts -> t("Accounts")
-        InsightsRoute.Largest -> "Largest Expenses"
-        InsightsRoute.CashFlow -> "Cash flow"
-        InsightsRoute.Recurring -> "Recurring"
+        is InsightsRoute.Largest -> t(if (route.income) "Largest Income" else "Largest Expenses")
+        InsightsRoute.Recurring -> t("Recurring")
     }
     DimePageSheet(onDismiss = { onPath(emptyList()) }, expandable = true, containerColor = Dime.colors.sheetBackground) { dismiss ->
         Column {
@@ -111,12 +103,11 @@ internal fun InsightsDetailSheet(
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 24.dp)) {
                     when (route) {
                         is InsightsRoute.Bucket -> BucketDetail(route, period, state, onEdit)
-                        is InsightsRoute.Category -> CategoryDetail(route.slice, period, state, onEdit) { push(InsightsRoute.Bucket(it, route.slice)) }
-                        InsightsRoute.AllCategories -> AllCategories(period, state, push)
+                        is InsightsRoute.Category -> CategoryDetail(route.slice, period, state, onEdit) { push(InsightsRoute.Bucket(it, slice = route.slice)) }
+                        is InsightsRoute.AllCategories -> AllCategories(route.income, period, state, push)
                         is InsightsRoute.Account -> AccountDetail(route.id, period, state, onEdit)
                         InsightsRoute.AllAccounts -> AllAccounts(period, state, push)
-                        InsightsRoute.Largest -> Largest(period, state, onEdit)
-                        InsightsRoute.CashFlow -> CashFlowDetail(period, state, onEdit)
+                        is InsightsRoute.Largest -> Largest(route.income, period, state, onEdit)
                         InsightsRoute.Recurring -> Recurring(state, onEdit)
                     }
                 }
@@ -131,10 +122,10 @@ private fun NoTransactions() = EmptyStateView(R.drawable.ic_sf_tray, "No transac
 
 /** iOS `allCategoriesContent`: the ring of categories, then each one's row. */
 @Composable
-private fun AllCategories(period: InsightsPeriod, state: InsightsState, onRoute: (InsightsRoute) -> Unit) {
+private fun AllCategories(income: Boolean, period: InsightsPeriod, state: InsightsState, onRoute: (InsightsRoute) -> Unit) {
     val insights = state.insights ?: return
-    val expenses = remember(insights, period) { insights.expenses(period) }
-    val categories = remember(insights, expenses) { insights.categoryTotals(expenses) }
+    val items = remember(insights, period, income) { if (income) insights.income(period) else insights.expenses(period) }
+    val categories = remember(insights, items) { insights.categoryTotals(items) }
     if (categories.isEmpty()) return NoTransactions()
     val colours = categories.map { state.colour(it.slice) }
     val segments = arcSegments(categories.indices.toList(), { categories[it].share }, { it.toString() }, { colours[it] })
@@ -143,7 +134,7 @@ private fun AllCategories(period: InsightsPeriod, state: InsightsState, onRoute:
             InsightsAmountText(categories.fold(BigDecimal.ZERO) { sum, it -> sum + it.amount }, state.formatter, 28, FontWeight.SemiBold)
             Caption("${categories.size} " + t(if (categories.size == 1) "category" else "categories"))
         }
-        ConversionNote(insights.total(expenses).report)
+        ConversionNote(insights.total(items).report)
         Column(Modifier.padding(horizontal = 4.dp)) {
             categories.forEach { total -> CategoryRow(total, state) { onRoute(InsightsRoute.Category(total.slice)) } }
         }
@@ -162,7 +153,7 @@ private fun AllAccounts(period: InsightsPeriod, state: InsightsState, onRoute: (
     Column(verticalArrangement = Arrangement.spacedBy(20.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         ArcRing(segments, onSelect = { onRoute(InsightsRoute.Account(accounts[it.toInt()].accountId)) }) {
             InsightsAmountText(accounts.fold(BigDecimal.ZERO) { sum, it -> sum + it.amount }, state.formatter, 28, FontWeight.SemiBold)
-            Caption("${accounts.size} " + if (accounts.size == 1) "account" else "accounts")
+            Caption("${accounts.size} " + t(if (accounts.size == 1) "account" else "accounts"))
         }
         ConversionNote(insights.total(expenses).report)
         Column(Modifier.padding(horizontal = 4.dp)) {
@@ -176,12 +167,14 @@ private fun AllAccounts(period: InsightsPeriod, state: InsightsState, onRoute: (
 private fun AccountDetail(id: String, period: InsightsPeriod, state: InsightsState, onEdit: (String) -> Unit) {
     val insights = state.insights ?: return
     val detail = remember(insights, period, id) { insights.accountDetail(period, id) }
+    // Its grey goes by its rank among the accounts.
+    val total = remember(insights, period, id) { insights.accountTotals(insights.expenses(period)).firstOrNull { it.accountId == id } } ?: AccountTotal(id, BigDecimal.ZERO, 0.0)
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            AccountTile(detail.total, state, large = true)
-            SheetSummary(detail.total.amount, state) {
+            AccountTile(total, state, 50.dp, large = true)
+            SheetSummary(detail.total.value, state) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Caption("${detail.total.percent}% " + t("of spending"))
+                    Caption("${detail.percent}% " + t("of spending"))
                     detail.change?.let {
                         Caption(" · ")
                         ChangeLabel(it)
@@ -189,16 +182,16 @@ private fun AccountDetail(id: String, period: InsightsPeriod, state: InsightsSta
                 }
             }
         }
-        InsightsBarChart(detail.buckets, period.timeFrame, detail.average, state.formatter, Modifier.padding(horizontal = 20.dp), colour = detail.total.shade())
-        TallyList(period.title(), detail.transactions, insights.total(detail.transactions), "", state, onEdit) { dayMonth(it, state) }
+        InsightsBarChart(detail.bars, detail.average, state.formatter, Modifier.padding(horizontal = 20.dp), colour = total.shade())
+        TallyList(period.title(), detail.transactions, detail.total, "", state, onEdit) { dayMonth(it, state) }
     }
 }
 
-/** iOS `largestContent`: the period's 25 largest expenses. */
+/** iOS `largestContent`: the period's 25 largest expenses, or its income. */
 @Composable
-private fun Largest(period: InsightsPeriod, state: InsightsState, onEdit: (String) -> Unit) {
+private fun Largest(income: Boolean, period: InsightsPeriod, state: InsightsState, onEdit: (String) -> Unit) {
     val insights = state.insights ?: return
-    val items = remember(insights, period) { insights.largest(period) }
+    val items = remember(insights, period, income) { insights.largest(period, income) }
     if (items.isEmpty()) return NoTransactions()
     Column(Modifier.padding(horizontal = 10.dp)) {
         items.forEach { InsightsTransactionRow(it, dayMonth(it, state), state, onEdit) }
@@ -213,7 +206,7 @@ private fun Recurring(state: InsightsState, onEdit: (String) -> Unit) {
     if (charges.isEmpty()) return EmptyStateView(R.drawable.ic_sf_repeat, "No recurring transactions", Modifier.height(320.dp))
     val monthly = charges.fold(BigDecimal.ZERO) { sum, charge -> sum + charge.monthly }
     Column(verticalArrangement = Arrangement.spacedBy(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        SheetSummary(monthly, state) { Caption("/month") }
+        SheetSummary(monthly, state) { Caption(t("/month")) }
         ConversionNote(insights.report(charges))
         Column(Modifier.padding(horizontal = 10.dp)) {
             charges.forEach { InsightsTransactionRow(it.transaction, it.subtitle(state.today), state, onEdit) }
@@ -221,98 +214,28 @@ private fun Recurring(state: InsightsState, onEdit: (String) -> Unit) {
     }
 }
 
-/**
- * iOS `InsightsCashFlowDetail`: twelve slots ending with the period, opening on the whole period's total. Tapping a
- * slot focuses it, and tapping it again goes back.
- */
-@Composable
-private fun CashFlowDetail(period: InsightsPeriod, state: InsightsState, onEdit: (String) -> Unit) {
-    val insights = state.insights ?: return
-    val colors = Dime.colors
-    val cashFlow = remember(insights, period) { insights.cashFlow(period, 12) }
-    var selected by remember(cashFlow) { mutableStateOf(if (cashFlow.usesPeriods && cashFlow.points.isNotEmpty()) cashFlow.points.lastIndex else null) }
-    val point = selected?.let { cashFlow.points.getOrNull(it) }
-    val income = point?.income ?: cashFlow.income
-    val spent = point?.spent ?: cashFlow.spent
-    val net = income - spent
-    val from = point?.start ?: period.start
-    val to = point?.end ?: period.end
-    val items = remember(insights, from, to) { insights.income(from, to) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        SheetSummary(net.abs(), state, sign = if (net.signum() < 0) "−" else "+") { SavingsCaption(income, spent) }
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = 20.dp)) {
-            InsightsCashFlowChart(cashFlow.points, selected, height = 150.dp, onSelect = { index ->
-                selected = if (!cashFlow.usesPeriods && selected == index) null else index
-            })
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
-                Legend(t("Income"), state.formatter.string(income), colors.incomeGreen)
-                Legend(t("Spent"), state.formatter.string(spent), colors.primaryText)
-            }
-        }
-        TallyList(point?.label ?: period.title(), items, insights.total(items), "+", state, onEdit, Modifier.padding(top = 8.dp)) { dayMonth(it, state) }
-    }
+private fun ratioCaption(ratio: Double, monthly: Boolean): String {
+    val times = String.format(Locale.getDefault(), "%.1f", ratio)
+    return if (monthly) t("%@× your monthly average", times) else t("%@× your daily average", times)
 }
-
-@Composable
-private fun Legend(title: String, amount: String, colour: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(8.dp).background(colour, CircleShape))
-        Text(
-            buildAnnotatedString {
-                append("$title ")
-                withStyle(SpanStyle(color = Dime.colors.primaryText)) { append(amount) }
-            },
-            style = appFont(15, FontWeight.Medium),
-            color = Dime.colors.subtitleText,
-            maxLines = 1,
-        )
-    }
-}
-
-/** iOS `InsightsSavingsText`: how much of the income was kept, or how much more was spent. */
-@Composable
-private fun SavingsCaption(income: BigDecimal, spent: BigDecimal) {
-    val colors = Dime.colors
-    if (income.signum() <= 0) return Caption("No income this period")
-    val kept = (income - spent).divide(income, java.math.MathContext.DECIMAL64).toDouble()
-    val percent = (kotlin.math.abs(kept) * 100).roundToInt()
-    Text(
-        buildAnnotatedString {
-            if (kept >= 0) {
-                append("You kept ")
-                withStyle(SpanStyle(color = colors.incomeGreen, fontWeight = FontWeight.SemiBold)) { append("$percent%") }
-                append(" of income")
-            } else {
-                append("You spent ")
-                withStyle(SpanStyle(color = colors.alertRed, fontWeight = FontWeight.SemiBold)) { append("$percent% more") }
-                append(" than you earned")
-            }
-        },
-        style = appFont(15, FontWeight.Medium),
-        color = colors.subtitleText,
-        textAlign = TextAlign.Center,
-    )
-}
-
-/** "Tue 11 Feb", or "February 2025" for a month of a year. */
-private fun bucketTitle(day: LocalDate, timeFrame: InsightsTimeFrame) =
-    DateTimeFormatter.ofPattern(if (timeFrame == InsightsTimeFrame.Year) "MMMM yyyy" else "EEE d MMM", Locale.getDefault()).format(day)
 
 @Composable
 private fun BucketDetail(route: InsightsRoute.Bucket, period: InsightsPeriod, state: InsightsState, onEdit: (String) -> Unit) {
     val insights = state.insights ?: return
-    val detail = remember(insights, period, route) { insights.bucketDetail(period, route.day, route.slice) }
+    val detail = remember(insights, period, route) { insights.bucketDetail(period, route.day, route.income, route.slice) }
     val context = LocalContext.current
     val time = remember(context, state.zone) { DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone(state.zone) } }
-    val average = if (period.timeFrame == InsightsTimeFrame.Year) "your monthly average" else "your daily average"
+    val income = route.slice?.income ?: route.income
 
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SheetSummary(detail.total.value, state) {
-            if (detail.ratio > 0) Caption(String.format(Locale.getDefault(), "%.1f×", detail.ratio) + " " + average)
+            if (detail.ratio > 0) {
+                Caption(ratioCaption(detail.ratio, period.countsMonths))
+            }
         }
-        TallyList(bucketTitle(route.day, period.timeFrame), detail.transactions, detail.total, "", state, onEdit) {
-            if (period.timeFrame == InsightsTimeFrame.Year) dayMonth(it, state) else time.format(Date.from(it.date)).uppercase()
+        TallyList(period.barTitle(route.day), detail.transactions, detail.total, if (income) "+" else "", state, onEdit) {
+            // A bar of a week or more says which day; a day's, what time.
+            if (period.timeFrame == InsightsTimeFrame.Week) time.format(Date.from(it.date)).uppercase() else dayMonth(it, state)
         }
     }
 }
@@ -337,8 +260,7 @@ private fun CategoryDetail(slice: CategorySlice, period: InsightsPeriod, state: 
             }
         }
         InsightsBarChart(
-            detail.buckets,
-            period.timeFrame,
+            detail.bars,
             detail.average,
             state.formatter,
             Modifier.padding(horizontal = 20.dp),
@@ -383,7 +305,7 @@ private fun TallyList(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val style = appFont(16, FontWeight.SemiBold)
-                Text(title.uppercase(), style = style, color = colors.subtitleText, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(title.uppercase(), style = style, color = colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(total.report.marking(sign + state.formatter.string(total.value)), style = style, color = colors.subtitleText, maxLines = 1)
             }
             // A 1.3-point rule at the top of the 10 points a SwiftUI shape takes up here.

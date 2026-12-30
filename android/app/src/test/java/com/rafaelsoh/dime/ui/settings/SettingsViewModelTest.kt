@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelsoh.dime.data.backup.BackupService
 import com.rafaelsoh.dime.data.backup.BackupStore
 import com.rafaelsoh.dime.data.db.DimeDatabase
 import com.rafaelsoh.dime.data.db.Transaction
@@ -56,7 +57,7 @@ class SettingsViewModelTest {
         db.dao().insertIfMissing(DimeDatabase.mainAccount())
         val settings = SettingsStore(context).apply { set(Keys.currency, "SGD") }
         val rates = ExchangeRateStore(folder.newFile(), zone) { null }
-        val viewModel = SettingsViewModel(db.dao(), settings, BackupStore(folder.newFolder()), rates, context.contentResolver, zone)
+        val viewModel = SettingsViewModel(db.dao(), settings, BackupService(db.dao(), settings, BackupStore(folder.newFolder()), null, zone), rates, context.contentResolver, zone)
         backgroundScope.launch { viewModel.state.collect {} }
         return viewModel to db
     }
@@ -123,7 +124,7 @@ class SettingsViewModelTest {
         val (viewModel, _) = device()
         viewModel.importBackup(file(""))
         assertEquals(Prompt.Notice("Couldn't Read File", "This file is empty."), viewModel.notice())
-        viewModel.importBackup(file("""{"version":5,"createdAt":0,"categories":[],"transactions":[],"budgets":[],"mainBudgets":[],"templates":[]}"""))
+        viewModel.importBackup(file("""{"version":6,"createdAt":0,"categories":[],"transactions":[],"budgets":[],"mainBudgets":[],"templates":[]}"""))
         assertEquals("This backup is from a newer version of Dime. Update Dime, then try again.", viewModel.notice().message)
         viewModel.importBackup(file(csv))
         assertEquals("This file isn't a Dime backup, or it's damaged.", viewModel.notice().message)

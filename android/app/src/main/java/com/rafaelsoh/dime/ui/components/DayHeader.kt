@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
@@ -23,7 +24,7 @@ fun DayHeader(title: String, total: String, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier.padding(top = 10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val style = appFont(16, FontWeight.SemiBold)
-            Text(title, style = style, color = colors.subtitleText, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(title, style = style, color = colors.subtitleText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(total, style = style, color = colors.subtitleText, maxLines = 1)
         }
         // A 1.3-point rule at the top of the 10 points a SwiftUI shape takes up here.

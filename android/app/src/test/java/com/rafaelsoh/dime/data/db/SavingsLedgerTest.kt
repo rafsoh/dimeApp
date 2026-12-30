@@ -71,6 +71,59 @@ class SavingsLedgerTest {
         }
     }
 
+    @Test fun changingADebtsCurrencyConvertsOrKeepsItsAmounts() = runTest {
+        val db = DimeDatabase.inMemory(context)
+        try {
+            val dao = db.dao()
+            val rates = CurrencyConverter("USD") { currency, _ -> mapOf("USD" to 1.0, "EUR" to 0.5)[currency] }
+            val debt = Account(name = "Card", kind = AccountKind.Debt, targetAmount = BigDecimal(1000), startingBalance = BigDecimal(-1000))
+            dao.save(debt)
+            dao.save(Transaction(amount = BigDecimal(100), currency = "USD", income = false, date = date, accountId = debt.id))
+            suspend fun owed() = dao.account(debt.id)!!.let { it.ledgerBalance(dao.transactions().first(), rates.converting(it.currencyCode ?: "USD"), date).value.negate() }
+
+            assertTrue(dao.saveSavings(debt.copy(currencyCode = "EUR"), debt.id, null, rates, date, convertsAmounts = true))
+            assertEquals(0, BigDecimal(550).compareTo(owed()))
+            assertEquals(0, BigDecimal(500).compareTo(dao.account(debt.id)!!.targetAmount))
+
+            // Kept as typed: it owes 550 in the new currency too.
+            assertTrue(dao.saveSavings(dao.account(debt.id)!!.copy(currencyCode = null), debt.id, BigDecimal(550), rates, date))
+            assertEquals(0, BigDecimal(550).compareTo(owed()))
+
+            // Without a rate nothing is saved.
+            val before = dao.account(debt.id)
+            assertFalse(dao.saveSavings(debt.copy(currencyCode = "JPY"), debt.id, null, rates, date, convertsAmounts = true))
+            assertEquals(before, dao.account(debt.id))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun interestIsChargedOnceAMonthInTheDebtsCurrency() = runTest {
+        val db = DimeDatabase.inMemory(context)
+        try {
+            val dao = db.dao()
+            val rates = CurrencyConverter("USD") { currency, _ -> mapOf("USD" to 1.0, "EUR" to 0.5)[currency] }
+            val debt = Account(name = "Card", kind = AccountKind.Debt, targetAmount = BigDecimal(1000), startingBalance = BigDecimal(-1000),
+                interestRate = BigDecimal(12), currencyCode = "EUR")
+            dao.save(debt)
+            suspend fun pay(on: String): String {
+                val id = newId()
+                val payment = Transaction(amount = BigDecimal(200), currency = "USD", income = true, date = Instant.parse(on), accountId = debt.id, transferId = id)
+                assertTrue(dao.saveTransfer(payment.copy(id = newId(), income = false, accountId = Account.MAIN_ID), payment, rates, zone = ZoneOffset.UTC))
+                return id
+            }
+            val first = pay("2026-12-01T00:00:00Z")
+            pay("2026-12-20T00:00:00Z")
+            val january = pay("2027-01-02T00:00:00Z")
+            val interest = dao.transactions().first().filter { it.splitId != null }.associateBy { it.splitId }
+            assertEquals(setOf(first, january), interest.keys)
+            assertEquals("EUR", interest.getValue(first).currency)
+            assertEquals(0, BigDecimal(10).compareTo(interest.getValue(first).amount))
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun repeatingDebtPaymentsUseTheBalanceFromEachOccurrence() = runTest {
         val db = DimeDatabase.inMemory(context)
         try {

@@ -42,7 +42,8 @@ struct WatchReceipt: Codable, Equatable {
 }
 
 /// Write before sending. After a disconnect or relaunch, only ask the phone to check the IDs.
-/// No amounts, accounts, category names or transaction history are written to Watch storage.
+/// No amounts, accounts, category names or transaction history are written here. Only the complications' totals
+/// are kept on the Watch, apart from this, in `WatchGlanceStore`.
 struct WatchAttempt: Codable, Equatable {
     let id: UUID
     let transferID: UUID?
@@ -89,6 +90,11 @@ struct WatchSummary: Codable, Equatable {
         let id: UUID
         let name: String
         let emoji: String
+        /// The name of the group it's in, from a phone with groups. Grouped categories come after the others, each
+        /// group's together.
+        var group: String? = nil
+        /// The group's id, so two groups with one name stay apart.
+        var groupID: UUID? = nil
     }
 
     /// Main or one of the user's accounts, by the key budgets and preferences save it under.
@@ -126,6 +132,8 @@ struct WatchSummary: Codable, Equatable {
     let suggestedID: UUID?
     let suggestedIncomeID: UUID?
     let suggestedAccount: String
+    /// The watch face's totals. Nil from a phone before complications showed spending.
+    var glance: WatchGlance? = nil
 
     /// What an entry from `account` is in: the account's own currency, or the main one.
     func currency(of account: String) -> String {

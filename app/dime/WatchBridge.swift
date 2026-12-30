@@ -12,9 +12,66 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+        // Keep the watch face current: after any save, including one iCloud brings in, and on coming back.
+        let center = NotificationCenter.default
+        for name in [Notification.Name.NSManagedObjectContextDidSave, UIApplication.didBecomeActiveNotification,
+                     UserDefaults.didChangeNotification] {
+            center.addObserver(self, selector: #selector(figuresMayHaveChanged), name: name, object: nil)
+        }
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        if activationState == .activated { figuresMayHaveChanged() }
+    }
+
+    // MARK: Watch face
+
+    /// Only touched on the main queue.
+    private var glanceGeneration = 0
+    private var sentGlance: WatchGlance?
+
+    /// Saves come in bursts, so wait for them to settle before working the totals out again.
+    @objc private func figuresMayHaveChanged() {
+        DispatchQueue.main.async {
+            self.glanceGeneration += 1
+            let generation = self.glanceGeneration
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                guard generation == self.glanceGeneration else { return }
+                Task { @MainActor in self.sendGlance() }
+            }
+        }
+    }
+
+    /// Sends the watch face's totals when they've changed. The latest set waits for the Watch as application
+    /// context, and while a Dime complication is on the face it goes straight away, within the daily allowance.
+    @MainActor
+    private func sendGlance() {
+        let session = WCSession.default
+        let controller = DataController.shared
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+              Self.isReady(controller), let glance = controller.watchGlance(),
+              !glance.hasSameFigures(as: sentGlance), let data = try? JSONEncoder().encode(glance) else { return }
+        do {
+            try session.updateApplicationContext([WatchGlance.key: data])
+        } catch {
+            return
+        }
+        sentGlance = glance
+        if session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0 {
+            session.transferCurrentComplicationUserInfo([WatchGlance.key: data])
+        }
+    }
+
+    /// The store is open and settled: not restoring a backup or changing the main currency.
+    @MainActor
+    private static func isReady(_ controller: DataController) -> Bool {
+        guard controller.isStoreLoaded, controller.storeLoadFailure == nil,
+              CurrencyConverter.appGroupDefaults?.object(forKey: "firstLaunch") as? Bool == false else { return false }
+        let backups = BackupManager.shared
+        return !backups.isRestoring && backups.suggestedRestore == nil && backups.unrecoverableLoss == nil
+            && !MainCurrencyChangeManager.shared.isWorking
+            && CurrencyConverter.appGroupDefaults?.data(forKey: MainCurrencyChangeManager.pendingPlanKey) == nil
+    }
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 
@@ -38,15 +95,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         // A background wake may happen after a grace period expired with no scene transition.
         guard !lock.isAppLockEnabled || (lock.isAppUnLocked && UIApplication.shared.applicationState == .active)
         else { return .locked }
-        guard controller.isStoreLoaded, controller.storeLoadFailure == nil,
-              CurrencyConverter.appGroupDefaults?.object(forKey: "firstLaunch") as? Bool == false,
-              let request = try? JSONDecoder().decode(WatchRequest.self, from: data)
-        else { return .unavailable }
-
-        let backups = BackupManager.shared
-        guard !backups.isRestoring, backups.suggestedRestore == nil, backups.unrecoverableLoss == nil,
-              !MainCurrencyChangeManager.shared.isWorking,
-              CurrencyConverter.appGroupDefaults?.data(forKey: MainCurrencyChangeManager.pendingPlanKey) == nil
+        guard Self.isReady(controller), let request = try? JSONDecoder().decode(WatchRequest.self, from: data)
         else { return .unavailable }
         return controller.watchReply(to: request) { store in
             guard store.saveChanges() else { return false }
@@ -275,8 +324,20 @@ extension DataController {
         func categories(income: Bool) throws -> [WatchSummary.Category] {
             let request = fetchRequestForCategories(income: income)
             request.shouldRefreshRefetchedObjects = true
-            return try context.fetch(request).compactMap { item in
-                item.id.map { WatchSummary.Category(id: $0, name: item.wrappedName, emoji: item.wrappedEmoji) }
+            let fetched = try context.fetch(request)
+            // Ungrouped categories first, then each group's, as the phone's picker lists them.
+            let resolved = CategoryGroups.resolve(groups: try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")), categories: fetched, memberships: CategoryGroups.memberships(in: context), income: income)
+            var ordered: [(Category, CategoryGroup?)] = resolved.rows.compactMap { row in
+                if case let .category(category) = row { return (category, nil) }
+                return nil
+            }
+            for row in resolved.rows {
+                if case let .group(group, members) = row {
+                    ordered += members.map { ($0, group) }
+                }
+            }
+            return ordered.compactMap { item, group in
+                item.id.map { WatchSummary.Category(id: $0, name: item.wrappedName, emoji: item.wrappedEmoji, group: group?.wrappedName, groupID: group?.id) }
             }
         }
         // The category of the latest expense or income, to start the next one with.
@@ -295,7 +356,7 @@ extension DataController {
         let incomes = try categories(income: true)
         let all = expenses + incomes
         guard Set(all.map(\.id)).count == all.count else { throw WatchReadError.ambiguousID }
-        return WatchSummary(currency: mainCurrency, digits: CurrencyDigits.fractionDigits(for: mainCurrency),
+        var summary = WatchSummary(currency: mainCurrency, digits: CurrencyDigits.fractionDigits(for: mainCurrency),
                             recent: recent, categories: expenses,
                             incomeCategories: incomes,
                             accounts: ([.main] + userAccounts.map(AccountChoice.account)).map {
@@ -304,5 +365,46 @@ extension DataController {
                             suggestedID: try lastCategory(income: false),
                             suggestedIncomeID: try lastCategory(income: true),
                             suggestedAccount: AccountPreferences.lastUsed(among: userAccounts).key)
+        summary.glance = watchGlance()
+        return summary
+    }
+
+    /// Spending today, this week and this month as the Log's totals count it, and the overall budget as its
+    /// widgets show it, for the watch face. Call on the main queue.
+    func watchGlance(now: Date = .now) -> WatchGlance? {
+        guard storeActivity == .ready, isStoreLoaded, storeLoadFailure == nil else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstWeekday") ?? 0
+        calendar.minimumDaysInFirstWeek = 4
+
+        let day = calendar.startOfDay(for: now)
+        let week = calendar.date(from: calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: now)) ?? day
+        let month = getStartOfMonth(startDay: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstDayOfMonth") ?? 0)
+        // The same fetches as the Log's Today, This Week and This Month totals.
+        func total(_ type: Int, until end: Date?) -> WatchGlance.Total {
+            let spent = logViewTotal(type: type, income: false)
+            let until = end.flatMap { $0 > now ? $0 : nil } ?? now.addingTimeInterval(60 * 60)
+            return .init(spent: spent.value, until: until, approximate: spent.report.isApproximate || !spent.report.isComplete)
+        }
+
+        var budget: WatchGlance.Budget?
+        if let overall = results(for: fetchRequestForMainBudget()).first {
+            let period = BudgetPeriod(type: Int(overall.type), start: overall.wrappedDate).current
+            let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+            request.predicate = budgetPredicate(from: period.start, to: period.end, category: nil, accounts: overall.accountPredicate)
+            let spending = results(for: request).total(using: currencyConverter)
+            let carry = rolloverCarryIn(for: overall, category: nil, at: period.start)
+            let snapshot = BudgetSnapshot(amount: overall.amount, spent: spending.value, period: period, carryIn: carry)
+            budget = .init(amount: snapshot.amount, spent: snapshot.spent, until: period.end,
+                           approximate: spending.report.isApproximate || !spending.report.isComplete)
+        }
+
+        return WatchGlance(currency: mainCurrency, digits: CurrencyDigits.fractionDigits(for: mainCurrency),
+                           today: total(1, until: calendar.date(byAdding: .day, value: 1, to: day)),
+                           week: total(2, until: calendar.date(byAdding: .weekOfYear, value: 1, to: week)),
+                           month: total(3, until: monthPeriodStart(after: month)),
+                           budget: budget,
+                           hidesAmounts: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.object(forKey: "widgetsHideAmountsWhenLocked") as? Bool ?? true,
+                           made: now)
     }
 }

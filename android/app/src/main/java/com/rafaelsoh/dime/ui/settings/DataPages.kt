@@ -49,9 +49,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.data.backup.BackupSummary
+import com.rafaelsoh.dime.data.prefs.Keys
 import com.rafaelsoh.dime.domain.ExportCatalog
 import com.rafaelsoh.dime.domain.ExportPeriod
 import com.rafaelsoh.dime.t
@@ -63,6 +65,7 @@ import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.glassTint
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
+import com.rafaelsoh.dime.ui.theme.labelHighlight
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.YearMonth
@@ -85,12 +88,30 @@ internal fun BackupsPage(state: SettingsState, actions: SettingsActions, back: (
     val idle = !state.working
     SettingsPage(t("Backups"), back) {
         Section { ButtonRow(t("Back Up Now"), actions::backUpNow, enabled = idle) { if (state.working) Spinner() } }
-        SectionFooter(t("Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and never removes or changes what you have now. Backups are deleted if you delete Dime."))
+        SectionFooter(t("Dime backs up your data on this device once a day and keeps the last 14 backups. Restoring adds back anything that's missing and can't be undone. Backups are deleted if you delete Dime."))
 
         Section(Modifier.padding(top = SectionSpacing)) {
             ButtonRow(t("Export Backup"), actions::exportBackup, enabled = idle, divider = true)
             ButtonRow(t("Import Backup"), actions::importBackup, enabled = idle)
         }
+
+        val folder = state.values[Keys.backupFolder]
+        val folderFailed = state.values[Keys.backupFolderFailed]
+        Section(Modifier.padding(top = SectionSpacing)) {
+            if (folder.isEmpty()) ButtonRow("Choose Backup Folder", actions::chooseBackupFolder, enabled = idle)
+            else {
+                ValueRow("Backup Folder", state.folderName ?: "Not found", divider = true)
+                ButtonRow("Change Folder", actions::chooseBackupFolder, enabled = idle, divider = true)
+                ButtonRow("Stop Copying to Folder", actions::stopBackupFolder, enabled = idle, color = Dime.colors.alertRed)
+            }
+        }
+        SectionFooter(
+            when {
+                folder.isEmpty() -> "Dime also copies each automatic backup to a folder you choose, such as Documents or a memory card. Those copies stay if you delete Dime. To get one back, use Import Backup."
+                folderFailed || state.folderName == null -> "The last backup couldn't be copied to this folder. It may have been moved, or be full. Choose it again to carry on."
+                else -> "Each automatic backup is copied here too, and stays if you delete Dime. To get one back, use Import Backup."
+            },
+        )
 
         if (state.backups.isNotEmpty()) {
             Section(Modifier.padding(top = SectionSpacing)) {
@@ -118,7 +139,7 @@ private fun BackupRow(backup: BackupSummary, zone: ZoneId, enabled: Boolean, onR
             t("Restore"),
             style = appFont(17, FontWeight.Medium),
             color = colors.incomeGreen,
-            modifier = Modifier.alpha(if (enabled) 1f else 0.4f).clickable(enabled = enabled, role = Role.Button, onClick = onRestore),
+            modifier = Modifier.alpha(if (enabled) 1f else 0.4f).clickable(interactionSource = null, indication = labelHighlight(), enabled = enabled, role = Role.Button, onClick = onRestore),
         )
     }
 }
@@ -282,7 +303,7 @@ private fun Chip(title: String, selected: Boolean, onClick: () -> Unit) {
             .semantics { this.selected = selected }
             .padding(horizontal = 16.dp),
     ) {
-        Text(title, style = appFont(17, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = if (selected) colors.lightIcon else colors.primaryText, maxLines = 1)
+        Text(title, style = appFont(17, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = if (selected) colors.lightIcon else colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -320,6 +341,9 @@ private fun summary(catalog: ExportCatalog, period: ExportPeriod): String {
     return "$count · $months"
 }
 
+/** iOS says this too, in a sentence about iCloud and Main that isn't true here: a restore only ever adds. */
+private const val DELETED_COME_BACK = " Entries you deleted since then come back too."
+
 /** A question about restoring, or how something went. */
 @Composable
 internal fun PromptSheet(prompt: Prompt, state: SettingsState, actions: SettingsActions) {
@@ -327,7 +351,7 @@ internal fun PromptSheet(prompt: Prompt, state: SettingsState, actions: Settings
     when (prompt) {
         is Prompt.Restore -> ConfirmationSheet(
             title = t("Restore this backup?"),
-            message = t("Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed.", dateTimeText(prompt.backup.createdAt, state.zone)),
+            message = t("Anything missing from Dime will be added back from the backup made %@. Nothing you have now will be removed or changed.", dateTimeText(prompt.backup.createdAt, state.zone)) + DELETED_COME_BACK,
             onConfirm = actions::confirm,
             onDismiss = actions::dismissPrompt,
             destructiveTitle = t("Restore"),
@@ -338,12 +362,24 @@ internal fun PromptSheet(prompt: Prompt, state: SettingsState, actions: Settings
             message = t(
                 "Backup from %@: %lld transactions. On this device now: %lld. Restore what's missing? Nothing you have now will be removed or changed.",
                 dateTimeText(prompt.file.createdAt, state.zone), prompt.file.transactions.size, prompt.transactionsNow,
-            ),
+            ) + DELETED_COME_BACK,
             onConfirm = actions::confirm,
             onDismiss = actions::dismissPrompt,
             destructiveTitle = t("Restore"),
             destructive = false,
         )
+        is Prompt.Currency -> ConfirmationSheet(
+            t("Change your primary currency?"),
+            t(
+                "Relabelling keeps every amount as it is and treats your %@ transactions as %@. Converting keeps them in %@ and shows them in %@ at each day's rate. Budgets and templates keep their amounts. Dime backs up your data first.",
+                prompt.old, prompt.new, prompt.old, prompt.new,
+            ),
+            actions::dismissPrompt,
+        ) { dismiss ->
+            CapsuleButton(t("My transactions were actually in %@", prompt.new), colors.primaryText, colors.glassTint) { actions.confirmCurrency(relabel = true) }
+            CapsuleButton(t("Convert to %@", prompt.new), colors.primaryText, colors.glassTint) { actions.confirmCurrency(relabel = false) }
+            CapsuleButton(t("Cancel"), colors.primaryText, colors.glassTint, dismiss)
+        }
         is Prompt.Notice -> ConfirmationSheet(prompt.title, prompt.message, actions::dismissPrompt) { dismiss ->
             CapsuleButton(t("OK"), colors.lightIcon, colors.darkBackground, dismiss)
         }

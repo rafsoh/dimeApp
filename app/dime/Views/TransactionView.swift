@@ -665,6 +665,12 @@ struct TransactionView: View {
                     note = DemoLocale.text("Oat latte")
                     category = dataController.results(for: dataController.fetchRequestForCategoriesMigration(income: false)).first { $0.name == DemoLocale.text("Coffee") }
 
+                    // `-screenshotAmount <amount>` types that amount instead, such as a long one.
+                    let launchArguments = ProcessInfo.processInfo.arguments
+                    if let index = launchArguments.firstIndex(of: "-screenshotAmount"), index + 1 < launchArguments.count, let typed = Double(launchArguments[index + 1]) {
+                        price = typed
+                    }
+
                     if price.truncatingRemainder(dividingBy: 1) > 0 && numberEntryType == 2 && fractionDigits > 0 {
                         isEditingDecimal = true
                         decimalValuesAssigned = AssignedDecimal(count: fractionDigits)
@@ -685,7 +691,8 @@ struct TransactionView: View {
                 }
 
                 // With -screenshotAdd, `-screenshotCalculator closed|open|currency|total|whole` turns the calculator on with its
-                // operators hidden, or open on 86.40 ÷ 3 (in euros for currency, worked out for total), for its screenshots.
+                // operators hidden, or open on 86.40 ÷ 3 (in euros for currency, worked out for total), or on a sum too long to fit
+                // (long), for its screenshots.
                 if toEdit == nil && editedTemplate == nil, let index = arguments.firstIndex(of: "-screenshotCalculator"), index + 1 < arguments.count {
                     let mode = arguments[index + 1]
                     showCalculator = true
@@ -695,7 +702,19 @@ struct TransactionView: View {
                         selectedCurrency = "EUR"
                     }
 
-                    if calculatorShown {
+                    if mode == "long" {
+                        // A sum too long for the screen: 12345.67 × 12 + 9876.
+                        var sum = CalculatorExpression(number: "12345.67")
+                        sum.apply(.multiply)
+                        sum.append(digit: 1, fractionDigits: fractionDigits)
+                        sum.append(digit: 2, fractionDigits: fractionDigits)
+                        sum.apply(.add)
+                        for digit in [9, 8, 7, 6] {
+                            sum.append(digit: digit, fractionDigits: fractionDigits)
+                        }
+                        expression = sum
+                        syncPriceFromExpression()
+                    } else if calculatorShown {
                         // `whole` is 5 × 3 after =.
                         var sum = CalculatorExpression(number: mode == "whole" ? "5" : "86.40")
                         sum.apply(mode == "whole" ? .multiply : .divide)

@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelsoh.dime.ui.theme.Dime
 import com.rafaelsoh.dime.ui.theme.appFont
@@ -39,7 +40,7 @@ fun GlassCapsuleButton(
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
     ) {
-        Text(title, style = style, color = Dime.colors.primaryText, maxLines = 1)
+        Text(title, style = style, color = Dime.colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // The symbol is .subheadline semibold.
         Icon(painterResource(trailingIcon), contentDescription = null, tint = Dime.colors.subtitleText, modifier = Modifier.size(14.dp))
     }

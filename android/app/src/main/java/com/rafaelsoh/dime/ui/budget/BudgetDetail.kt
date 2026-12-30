@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafaelsoh.dime.R
@@ -93,8 +94,18 @@ import com.rafaelsoh.dime.ui.components.TransactionRow
 import com.rafaelsoh.dime.ui.components.glass
 import com.rafaelsoh.dime.ui.components.sheetBackground
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.plan.expandsFromHalf
 import com.rafaelsoh.dime.ui.theme.appFont
 import kotlinx.coroutines.launch
+import com.rafaelsoh.dime.domain.BudgetChart
+import com.rafaelsoh.dime.domain.CategoryTotal
+import com.rafaelsoh.dime.domain.InsightsFormatter
+import com.rafaelsoh.dime.domain.chartLabel
+import com.rafaelsoh.dime.ui.insights.IconRow
+import com.rafaelsoh.dime.ui.insights.InsightsAmountText
+import com.rafaelsoh.dime.ui.insights.InsightsBarChart
+import com.rafaelsoh.dime.ui.theme.hexColor
+import androidx.compose.foundation.layout.size
 import java.math.BigDecimal
 import java.util.Date
 import java.util.TimeZone
@@ -114,7 +125,7 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
 
     DimePageSheet(
         onDismiss = actions::closeDetail,
-        expandable = true,
+        expandable = expandsFromHalf(),
         containerColor = colors.sheetBackground,
         bottomBar = {
             val period = detail.card.budget.period.name.lowercase()
@@ -131,7 +142,7 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
         },
     ) { close ->
         Column(Modifier.fillMaxSize()) {
-            DetailHeader(detail.card.title, detail.card.category != null, close, onEdit = { actions.edit(detail.card.budget) }, onDelete = onDelete)
+            DetailHeader(detail.card.title, close, onEdit = { actions.edit(detail.card.budget) }, onDelete = onDelete)
             Column(
                 verticalArrangement = Arrangement.spacedBy(32.dp),
                 modifier = Modifier
@@ -140,6 +151,9 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
                     .padding(top = 16.dp, bottom = 24.dp + 64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
             ) {
                 Summary(detail, state)
+                val formatter = remember(state.options.currency, state.options.showCents) { InsightsFormatter(state.options.currency, state.options.showCents) }
+                if (detail.breakdown.isNotEmpty()) Breakdown(detail.breakdown, state, formatter)
+                detail.chart?.let { SpendingChart(it, detail, state, formatter) }
                 Transactions(detail, state, actions, ask = { deletion = it })
             }
         }
@@ -159,7 +173,7 @@ internal fun BudgetDetailSheet(detail: BudgetDetail, state: BudgetState, actions
 }
 
 @Composable
-private fun DetailHeader(title: String, isCategory: Boolean, onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun DetailHeader(title: String, onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth().height(44.dp)) {
         Row(Modifier.fillMaxWidth()) {
@@ -179,8 +193,10 @@ private fun DetailHeader(title: String, isCategory: Boolean, onClose: () -> Unit
             title,
             style = appFont(20, FontWeight.SemiBold),
             color = Dime.colors.primaryText,
+            // Without the ellipsis, a name too long for the line wraps out of sight and leaves only its emoji.
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = if (isCategory) 108.dp else 56.dp).semantics { heading() },
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() },
         )
     }
 }
@@ -206,6 +222,33 @@ private fun Summary(detail: BudgetDetail, state: BudgetState) {
         ConversionNote(detail.card.figures.spending.report)
         detail.accounts?.let { Text(it, style = appFont(13, FontWeight.Medium), color = colors.subtitleText, modifier = Modifier.padding(top = 6.dp)) }
     }
+}
+
+@Composable
+private fun Breakdown(totals: List<CategoryTotal>, state: BudgetState, formatter: InsightsFormatter) = Column(Modifier.padding(horizontal = 8.dp)) {
+    totals.forEach { total ->
+        val category = total.slice.categoryId?.let { state.categories[it] }
+        val name = category?.name ?: t("No Category")
+        IconRow(
+            spoken = t("%@, %@, %lld percent of spending", name, formatter.string(total.amount), total.percent),
+            icon = { CategoryIcon(category, income = false, modifier = Modifier.size(it)) },
+            title = name,
+            subtitle = t("%lld%% of spending", total.percent),
+        ) { InsightsAmountText(total.amount, formatter, 17, FontWeight.Medium) }
+    }
+}
+
+/** Spending by day, or by month for a yearly budget, under what's left a day and where it's heading. */
+@Composable
+private fun SpendingChart(chart: BudgetChart, detail: BudgetDetail, state: BudgetState, formatter: InsightsFormatter) {
+    val snapshot = detail.card.snapshot
+    InsightsBarChart(
+        chart.bars, chart.average, formatter,
+        modifier = Modifier.padding(horizontal = 24.dp),
+        colour = detail.card.category?.let { hexColor(it.colour) } ?: Dime.colors.primaryText,
+        title = snapshot.chartLabel(state.money).orEmpty(),
+        note = if (snapshot.span.isCurrent && snapshot.projected > snapshot.spent) t("~%@ forecasted", state.money.approx(snapshot.projected)) else null,
+    )
 }
 
 /** iOS `BudgetRolloverChip`: what rolled in, green for a surplus and red for an overspend. */

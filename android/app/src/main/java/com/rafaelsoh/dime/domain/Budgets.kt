@@ -10,10 +10,12 @@ import com.rafaelsoh.dime.domain.currency.MoneyTotal
 import com.rafaelsoh.dime.t
 import java.math.BigDecimal
 import java.math.MathContext
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -24,16 +26,26 @@ import kotlin.math.ceil
 // left, rollover, and how they read. iOS rolls a budget's start forward and saves it; here the current period is
 // worked out from the first one, and nothing is written.
 
-/** The start of the period [count] periods after the one starting on [day]. */
-fun BudgetPeriod.after(day: LocalDate, count: Long): LocalDate = when (this) {
+/**
+ * Whether a monthly budget whose first period starts on [this] starts on the last day of every month (iOS
+ * `monthlyBudgetStartsOnLastDay`). The days it can otherwise start on stop at the 28th, so a later last day is one. A
+ * budget is never saved starting on 28 February for its last day; see [BudgetDraft.start].
+ */
+val LocalDate.startsOnLastDay: Boolean get() = dayOfMonth > 28 && dayOfMonth == lengthOfMonth()
+
+/**
+ * The start of the period [count] periods after the one starting on [day]. With [lastDay], months keep to their last
+ * day: 28 Feb, 31 Mar, 30 Apr.
+ */
+fun BudgetPeriod.after(day: LocalDate, count: Long, lastDay: Boolean = day.startsOnLastDay): LocalDate = when (this) {
     BudgetPeriod.Day -> day.plusDays(count)
     BudgetPeriod.Week -> day.plusWeeks(count)
-    BudgetPeriod.Month -> day.plusMonths(count)
+    BudgetPeriod.Month -> if (lastDay) YearMonth.from(day).plusMonths(count).atEndOfMonth() else day.plusMonths(count)
     BudgetPeriod.Year -> day.plusYears(count)
 }
 
 /** Whole periods from one starting on [from] until [to]; null when [to] is before [from]. */
-fun BudgetPeriod.periodsBetween(from: LocalDate, to: LocalDate): Long? {
+fun BudgetPeriod.periodsBetween(from: LocalDate, to: LocalDate, lastDay: Boolean = from.startsOnLastDay): Long? {
     if (to < from) return null
     val unit = when (this) {
         BudgetPeriod.Day -> ChronoUnit.DAYS
@@ -42,17 +54,35 @@ fun BudgetPeriod.periodsBetween(from: LocalDate, to: LocalDate): Long? {
         BudgetPeriod.Year -> ChronoUnit.YEARS
     }
     var count = unit.between(from, to)
-    while (after(from, count + 1) <= to) count++
-    while (count > 0 && after(from, count) > to) count--
+    while (after(from, count + 1, lastDay) <= to) count++
+    while (count > 0 && after(from, count, lastDay) > to) count--
     return count
 }
 
 /** The start of the period [today] is in, of periods starting on [first]; [first] when [today] is earlier. */
 fun BudgetPeriod.startOfPeriod(first: LocalDate, today: LocalDate): LocalDate = after(first, periodsBetween(first, today) ?: 0)
 
+/**
+ * A budget kept from iOS can start on 28 February meaning the month's last day, which iOS tells by the start-of-month
+ * setting. It's moved to the period before, 31 January, which says so on its own.
+ */
+fun Budget.anchored(settings: PeriodSettings, zone: ZoneId): Budget {
+    if (period != BudgetPeriod.Month || settings.firstDayOfMonth != LAST_DAY_OF_MONTH) return this
+    val day = start.atZone(zone).toLocalDate()
+    if (day.dayOfMonth != 28 || day.lengthOfMonth() != 28) return this
+    return copy(start = day.withDayOfMonth(1).minusDays(1).atStartOfDay(zone).toInstant())
+}
+
 /** One of a budget's periods (iOS `BudgetPeriod`), from [start] up to [end], seen at [now] in [zone]. */
-data class BudgetSpan(val frame: BudgetPeriod, val start: LocalDate, val now: Instant, val zone: ZoneId) {
-    val end: LocalDate = frame.after(start, 1)
+data class BudgetSpan(
+    val frame: BudgetPeriod,
+    val start: LocalDate,
+    val now: Instant,
+    val zone: ZoneId,
+    /** The budget starts on the last day of each month. */
+    val lastDay: Boolean = start.startsOnLastDay,
+) {
+    val end: LocalDate = frame.after(start, 1, lastDay)
     val startTime: Instant get() = start.atStartOfDay(zone).toInstant()
     val endTime: Instant get() = end.atStartOfDay(zone).toInstant()
     private val today get() = now.atZone(zone).toLocalDate()
@@ -107,8 +137,10 @@ private fun LocalDate.format(pattern: String, locale: Locale) = DateTimeFormatte
 
 /** The budget's period [offset] periods before the one [now] is in. Before its first period, that's the first. */
 fun Budget.span(now: Instant, zone: ZoneId, offset: Long = 0): BudgetSpan {
-    val current = period.startOfPeriod(start.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate())
-    return BudgetSpan(period, period.after(current, -offset), now, zone)
+    val first = start.atZone(zone).toLocalDate()
+    val lastDay = first.startsOnLastDay
+    val current = period.startOfPeriod(first, now.atZone(zone).toLocalDate())
+    return BudgetSpan(period, period.after(current, -offset, lastDay), now, zone, lastDay)
 }
 
 /**
@@ -184,6 +216,8 @@ class BudgetMoney(currency: String, private val showCents: Boolean, private val 
 
     fun money(value: BigDecimal) = layout.string(number(value))
     fun whole(value: BigDecimal) = layout.string(number(value, trimWhole = true))
+    /** Estimates read as whole amounts from 10 up. */
+    fun approx(value: BigDecimal) = if (value.abs() < BigDecimal.TEN) money(value) else whole(value.setScale(0, RoundingMode.HALF_UP))
 
     private companion object {
         val HUNDRED = BigDecimal(100)
@@ -200,7 +234,7 @@ private fun BudgetSnapshot.perDayPhrase(f: BudgetMoney) =
 
 private val BudgetSnapshot.running get() = status != BudgetStatus.Over && status != BudgetStatus.Ended
 
-/** "left", "over" or "under", after a tile's amount. */
+/** "left", "over" or "under", after the overall card's amount. */
 val BudgetSnapshot.resultWord: String
     get() = when {
         status == BudgetStatus.Ended -> if (isOver) t("over") else t("under")
@@ -212,13 +246,20 @@ fun BudgetSnapshot.overallAmountWord(f: BudgetMoney) = if (running) t("left of %
 
 val BudgetSnapshot.overallTrailing get() = if (status == BudgetStatus.Ended) "${span.name()} · ended" else span.toGo
 
-val BudgetSnapshot.tileStatus: BudgetLine
+private val BudgetSpan.leftFor
+    get() = when {
+        frame == BudgetPeriod.Day -> if (hoursLeft == 1) t("left for 1 hour") else t("left for %lld hours", hoursLeft)
+        daysLeft == 1 -> t("left for 1 day")
+        else -> t("left for %lld days", daysLeft)
+    }
+
+/** Under a tile's amount: "left for 5 days", set apart when it's close to the limit, or "over · resets Monday" (iOS `tileSubtitle`). */
+val BudgetSnapshot.tileSubtitle: BudgetLine
     get() = when (status) {
-        BudgetStatus.OnTrack, BudgetStatus.AbovePace -> BudgetLine(text = span.toGo)
-        BudgetStatus.NearLimit -> BudgetLine(strong = t("Close to limit"))
-        BudgetStatus.Over -> BudgetLine(text = t("Resets %@", span.resetText()))
-        BudgetStatus.Ended -> BudgetLine(text = span.name())
-        BudgetStatus.Fresh -> BudgetLine(text = t("Nothing spent yet"))
+        BudgetStatus.OnTrack, BudgetStatus.AbovePace, BudgetStatus.Fresh -> BudgetLine(text = span.leftFor)
+        BudgetStatus.NearLimit -> BudgetLine(strong = span.leftFor)
+        BudgetStatus.Over -> BudgetLine(text = t("over · resets %@", span.resetText()))
+        BudgetStatus.Ended -> BudgetLine(text = if (isOver) t("over in %@", span.name()) else t("under in %@", span.name()))
     }
 
 fun BudgetSnapshot.overallLine(f: BudgetMoney): BudgetLine {
@@ -229,6 +270,13 @@ fun BudgetSnapshot.overallLine(f: BudgetMoney): BudgetLine {
         BudgetStatus.Ended -> BudgetLine(text = "Spent ${f.money(spent)} of ${f.whole(amount)} in ${span.name()}")
         BudgetStatus.Over -> BudgetLine(text = "Spent ${f.money(spent)} of ${f.whole(amount)} · resets ${span.resetText()}")
     }
+}
+
+/** Over the detail's bars: what's left to spend a day, or when an overspent budget resets. Null once it's ended. */
+fun BudgetSnapshot.chartLabel(f: BudgetMoney): String? = when (status) {
+    BudgetStatus.Over -> t("Resets %@", span.resetText())
+    BudgetStatus.Ended -> null
+    else -> perDayPhrase(f)
 }
 
 private val HALF_CENT = BigDecimal("0.005")
@@ -259,15 +307,15 @@ fun BudgetSnapshot.rolloverSummary(f: BudgetMoney): String? {
  * period is `balance + periods since anchor × amount − spent since anchor`. Edits that change the budget's shape
  * lock the carry so far into [balance] and move [anchor] to the then current period (see [RolloverChange]).
  */
-data class BudgetRollover(val frame: BudgetPeriod, val amount: BigDecimal, val anchor: LocalDate, val balance: BigDecimal) {
+data class BudgetRollover(val frame: BudgetPeriod, val amount: BigDecimal, val anchor: LocalDate, val balance: BigDecimal, val lastDay: Boolean = anchor.startsOnLastDay) {
     /** What carries into the period starting on [start]; null when that's before the anchor. */
     fun carryIn(start: LocalDate, spentSinceAnchor: BigDecimal): BigDecimal? =
-        frame.periodsBetween(anchor, start)?.let { balance + amount * BigDecimal(it) - spentSinceAnchor }
+        frame.periodsBetween(anchor, start, lastDay)?.let { balance + amount * BigDecimal(it) - spentSinceAnchor }
 }
 
 fun Budget.rollover(zone: ZoneId): BudgetRollover? {
     val anchor = rolloverAnchor?.takeIf { rolloverEnabled } ?: return null
-    return BudgetRollover(period, amount, anchor.atZone(zone).toLocalDate(), rolloverBalance)
+    return BudgetRollover(period, amount, anchor.atZone(zone).toLocalDate(), rolloverBalance, start.atZone(zone).toLocalDate().startsOnLastDay)
 }
 
 /** How saving an edited budget changes its rollover (iOS `RolloverChange`). */

@@ -122,7 +122,6 @@ struct LogView: View {
     }
 
     @State private var entryKind: EntryKind = .expense
-    /// The account whose balance is being adjusted from the account filter.
     @State private var adjustingAccount: AccountChoice?
 
     @Binding var launchSearch: Bool
@@ -144,6 +143,10 @@ struct LogView: View {
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .environment(\.filterLogToAccount, filterLog(to:))
+                        .onChange(of: filter) { newValue in
+                            // Coming back to the category filter starts from the first category again.
+                            if newValue != .category { categoryFilter = nil }
+                        }
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
                 }
                 .tabBarClearance()
@@ -155,6 +158,13 @@ struct LogView: View {
                 if searchMode {
                     ScrollView(showsIndicators: false) {
                         if let searchResults {
+                            // Results stay real text matches. A group whose name matches is offered above them,
+                            // to filter the Log to everything in it.
+                            ForEach(groupSuggestions(for: searchResults.text), id: \.objectID) { group in
+                                GroupSearchSuggestion(group: group) { filterLog(to: group) }
+                                    .padding(.horizontal, 20)
+                                    .padding(.bottom, 8)
+                            }
                             FilteredSearchView(query: searchResults)
                                 .environment(\.showsAccountNames, !accounts.isEmpty)
                                 .padding(.horizontal, 20)
@@ -248,6 +258,29 @@ struct LogView: View {
             .diagnosedSheet("logAdjustBalance", item: $adjustingAccount) { account in
                 BalanceAdjustmentView(account: account)
             }
+        }
+    }
+
+    /// Groups whose names contain the search, that can be seen.
+    private func groupSuggestions(for query: String) -> [CategoryGroup] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        let request = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
+        request.predicate = NSPredicate(format: "name CONTAINS[cd] %@", query)
+        guard let groups = try? moc.fetch(request), !groups.isEmpty else { return [] }
+        return [false, true].flatMap { income -> [CategoryGroup] in
+            guard groups.contains(where: { $0.income == income }) else { return [] }
+            let resolved = CategoryGroups.resolve(in: moc, income: income)
+            return resolved.groups.filter { groups.contains($0) && resolved.isVisible($0) }
+        }
+    }
+
+    func filterLog(to group: CategoryGroup) {
+        let members = group.members(in: moc)
+        endSearch()
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            categoryFilter = .group(group, members: members)
+            filter = .category
         }
     }
 
@@ -395,7 +428,6 @@ struct LogView: View {
             HStack(spacing: 8) {
                 AccountFilterView(account: $accountFilter)
 
-                // Reconciles the account while its ledger is showing.
                 if accountFilter.adjustsBalance {
                     GlassIconButton(systemName: BalanceAdjustmentView.symbol, accessibilityLabel: "Adjust Balance") {
                         adjustingAccount = accountFilter
@@ -457,8 +489,33 @@ struct LogView: View {
         // Bringing up the keyboard blocks the main thread (about 300ms on the first
         // launch), so wait for the expansion to settle rather than freeze it midway.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            focusSearchField(until: Date().addingTimeInterval(1.5))
+        }
+    }
+
+    /// Gives the search field the keyboard once the log has stopped moving, trying again until `deadline` if it
+    /// doesn't take. After a pull the log is still bouncing back to its top when search opens, and on a phone a
+    /// focus asked for then could be dropped, leaving the field open without the keyboard.
+    private func focusSearchField(until deadline: Date) {
+        guard searchMode else { return }
+
+        if pullToSearch.isScrolling, Date() < deadline {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                focusSearchField(until: deadline)
+            }
+            return
+        }
+
+        // Focus that still reads true from before, with no keyboard, would make setting it again do nothing.
+        searchFocused = false
+        DispatchQueue.main.async {
             guard searchMode else { return }
             searchFocused = true
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                guard searchMode, !searchFocused, Date() < deadline else { return }
+                focusSearchField(until: deadline)
+            }
         }
     }
 
@@ -2439,7 +2496,7 @@ struct FilteredCategoryView: View {
 
     var body: some View {
         if transactions.isEmpty || category == nil {
-            EmptyStateView(systemImage: "square.grid.2x2", title: "No logs in this category")
+            EmptyStateView(systemImage: category?.group == nil ? "square.grid.2x2" : "folder", title: category?.group == nil ? "No logs in this category" : "No logs in this group")
                 .fillsScrollViewport()
         } else {
             ListView(transactions: _transactions)
@@ -2624,6 +2681,47 @@ struct FilteredDateView: View {
     }
 }
 
+/// Above search results: a group whose name matches, to filter the Log to everything in it.
+struct GroupSearchSuggestion: View {
+    @ObservedObject var group: CategoryGroup
+    let action: () -> Void
+
+    var body: some View {
+        let members = group.members(in: group.managedObjectContext ?? DataController.shared.container.viewContext)
+        Button(action: action) {
+            HStack(spacing: 12) {
+                GroupFolderIcon(tint: group.tint(members: members))
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(group.tint(members: members).opacity(0.18)))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(group.wrappedName)
+                        .font(.app(.body, weight: .semibold))
+                        .foregroundColor(Color.PrimaryText)
+                        .lineLimit(1)
+                    Text("Show everything in this group")
+                        .font(.app(.subheadline, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward")
+                    .font(.app(.footnote, weight: .bold))
+                    .foregroundColor(Color.SubtitleText)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 18, style: .continuous), tint: .glassTint)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(group.wrappedName), group"))
+        .accessibilityHint(Text("Shows everything in this group"))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 struct CategoryStepperView: View {
     @Binding var categoryFilter: CategorySlice?
     @ObservedObject var dataController = DataController.shared
@@ -2657,6 +2755,21 @@ struct CategoryStepperView: View {
         }
     }
 
+    /// Whole Group in the picker filters to every category in the group.
+    var groupSelection: Binding<CategoryGroup?> {
+        Binding {
+            categoryFilter?.group
+        } set: { newValue in
+            guard let group = newValue else {
+                // Picking a category or None clears the group first; the category's own binding follows.
+                if categoryFilter?.group != nil { categoryFilter = .uncategorised(income: income) }
+                return
+            }
+            let members = group.members(in: dataController.container.viewContext)
+            categoryFilter = .group(group, members: members)
+        }
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if incomeTracking {
@@ -2670,6 +2783,8 @@ struct CategoryStepperView: View {
                     if let categoryFilter {
                         if let category = categoryFilter.category {
                             Text(category.wrappedEmoji)
+                        } else if categoryFilter.group != nil {
+                            GroupFolderIcon(tint: categoryFilter.tokenColour)
                         } else {
                             Image(systemName: Uncategorised.symbol(income: income))
                                 .foregroundColor(Color(hex: Uncategorised.colour))
@@ -2701,10 +2816,31 @@ struct CategoryStepperView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .diagnosedSheet("logMonthPicker", isPresented: $showPicker) {
-            CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true)
+            CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true, pickedGroup: groupSelection)
         }
         .onAppear {
+            if let categoryFilter {
+                income = categoryFilter.income
+            } else {
+                categoryFilter = firstSlice(income: income)
+            }
+        }
+        .onReceive(NSManagedObjectContext.recordsDidSave) { _ in
+            refreshGroupFilter()
+        }
+    }
+
+    /// A group filter follows the group's categories as they change, and gives way once the group is gone.
+    private func refreshGroupFilter() {
+        guard let group = categoryFilter?.group else { return }
+        let resolved = CategoryGroups.resolve(in: dataController.container.viewContext, income: group.income)
+        guard !group.isGone, resolved.isVisible(group) else {
             categoryFilter = firstSlice(income: income)
+            return
+        }
+        let members = resolved.members(of: group)
+        if members != categoryFilter?.members {
+            categoryFilter = .group(group, members: members)
         }
     }
 

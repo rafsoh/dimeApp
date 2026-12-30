@@ -506,5 +506,222 @@
 			<string>%lld تحويل ليس لها طرف مقابل وستُستورد كمصروفات أو دخل.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا فئات</string>
+			<key>one</key>
+			<string>فئة واحدة</string>
+			<key>two</key>
+			<string>فئتان</string>
+			<key>few</key>
+			<string>%lld فئات</string>
+			<key>many</key>
+			<string>%lld فئة</string>
+			<key>other</key>
+			<string>%lld فئة</string>
+		</dict>
+	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>one</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>two</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>few</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>many</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+            <key>other</key>
+            <string>الموجود في Dime بالفعل: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>one</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>two</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>few</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>many</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+            <key>other</key>
+            <string>ما يشبه إدخالات في حساب آخر: %lld.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>one</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>two</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>few</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>many</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+            <key>other</key>
+            <string>تحويلات بلا نصف مقابل: %lld. ستُضاف كمصروفات أو دخل عادي.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>one</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>two</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>few</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>many</key>
+            <string>العمليات حتى الآن: %lld</string>
+            <key>other</key>
+            <string>العمليات حتى الآن: %lld</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>one</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>two</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>few</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>many</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+            <key>other</key>
+            <string>تجاوزت الميزانية، والأيام المتبقية: %lld</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>one</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>two</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>few</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>many</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+            <key>other</key>
+            <string>العمليات المُصدَّرة: %lld.</string>
+        </dict>
+    </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا توجد معاملات (%lld) بلا سعر محفوظ.</string>
+			<key>one</key>
+			<string>معاملة واحدة (%lld) ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>two</key>
+			<string>معاملتان (%lld) ليس لهما سعر محفوظ وستتركان Primary Amount فارغًا.</string>
+			<key>few</key>
+			<string>%lld معاملات ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>many</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>other</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+		</dict>
+	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>يبدأ بمبلغ %1$@ الموجود فيه الآن. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>one</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>two</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>few</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>many</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>other</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

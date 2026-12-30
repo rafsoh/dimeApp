@@ -10,6 +10,17 @@ enum Tile {
     static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
 }
 
+extension View {
+    /// Double Tap, on watches that have it, presses the screen's main button: Continue, Save, then Done.
+    @ViewBuilder func doubleTapAction() -> some View {
+        if #available(watchOS 11.0, *) {
+            handGestureShortcut(.primaryAction)
+        } else {
+            self
+        }
+    }
+}
+
 /// White on black for the main action, grey for the one beside it. Both the same height.
 struct PrimaryButton: ButtonStyle {
     var secondary = false
@@ -207,6 +218,7 @@ struct Keypad: View {
                 }
                 .accessibilityLabel("Continue")
                 .disabled(model.amount.value(digits: summary.digits(of: model.account)) == nil)
+                .doubleTapAction()
             }
         }
     }
@@ -339,6 +351,7 @@ struct Review: View {
                 Button(model.pending == nil ? "Save" : "Saving…", action: model.save)
                     .buttonStyle(PrimaryButton())
                     .disabled(!model.canSave)
+                    .doubleTapAction()
                     .padding(.top, 2)
             }
         }
@@ -367,11 +380,28 @@ struct Categories: View {
     let summary: WatchSummary
 
     var body: some View {
+        let all = summary.categories(for: model.kind)
         List {
-            ForEach(summary.categories(for: model.kind)) { item in row(item.id) }
-            row(nil)
+            Section {
+                ForEach(all.filter { $0.group == nil }) { item in row(item.id) }
+                row(nil)
+            }
+            ForEach(groupKeys(in: all), id: \.self) { key in
+                let members = all.filter { $0.group != nil && ($0.groupID?.uuidString ?? $0.group) == key }
+                Section {
+                    ForEach(members) { item in row(item.id) }
+                } header: {
+                    Label(members.first?.group ?? "", systemImage: "folder.fill")
+                }
+            }
         }
         .navigationTitle("Category")
+    }
+
+    /// Each group once, by id (by name from a phone that sent none), in the order the phone sent them.
+    private func groupKeys(in categories: [WatchSummary.Category]) -> [String] {
+        var seen = Set<String>()
+        return categories.compactMap { $0.group == nil ? nil : ($0.groupID?.uuidString ?? $0.group) }.filter { seen.insert($0).inserted }
     }
 
     private func row(_ id: UUID?) -> some View {
@@ -459,8 +489,46 @@ struct SavedView: View {
                         .buttonStyle(PrimaryButton(secondary: true))
                     }
                 }
-                Button("Done", action: model.finish).buttonStyle(PrimaryButton())
+                Button("Done", action: model.finish).buttonStyle(PrimaryButton()).doubleTapAction()
             }
         }
     }
 }
+
+#if DEBUG
+/// Every complication on sample totals, drawn roughly as the watch face and Smart Stack show them, for screenshots.
+/// The corner style only draws on a real face.
+struct GlanceGallery: View {
+    let glance: WatchGlance
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                section("Spending") { SpendingGlanceView(glance: glance, date: Date(), family: $0) }
+                section("Overall Budget") { BudgetGlanceView(glance: glance, date: Date(), family: $0) }
+                section("New Transaction", inline: false) { AddGlanceView(glance: glance, date: Date(), family: $0) }
+            }
+        }
+    }
+
+    private func section<Face: View>(_ title: String, inline: Bool = true,
+                                     @ViewBuilder face: @escaping (GlanceFamily) -> Face) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                face(.circular)
+                    .frame(width: 50, height: 50)
+                    .background(Circle().fill(Color(white: 0.12)))
+                    .clipShape(Circle())
+                if inline {
+                    face(.inline).font(.footnote).lineLimit(1).minimumScaleFactor(0.6)
+                }
+            }
+            face(.rectangular)
+                .padding(10)
+                .frame(maxWidth: .infinity, minHeight: 70, alignment: .leading)
+                .background(Tile.fill, in: Tile.shape)
+        }
+    }
+}
+#endif

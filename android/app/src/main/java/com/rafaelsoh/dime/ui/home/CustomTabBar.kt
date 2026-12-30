@@ -5,6 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,10 +24,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -125,6 +134,61 @@ private fun RowScope.TabButton(tab: Tab, currentTab: Tab, onSelect: (Tab) -> Uni
     }
 }
 
+/** The window width from which the tabs are in a [SideRail]. */
+internal val RailWidth = 600.dp
+
+/** Whether the tabs are beside the page, so it has no bar to scroll clear of. */
+val LocalUsesRail = staticCompositionLocalOf { false }
+
+/** The tabs beside the page, with the add button over them, where there's width to spare. */
+@Composable
+fun SideRail(currentTab: Tab, onSelect: (Tab) -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = Dime.colors
+    val haptics = LocalHapticFeedback.current
+    val insets = WindowInsets.systemBars.asPaddingValues()
+    Row(modifier.fillMaxHeight()) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .width(88.dp)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
+                .padding(top = insets.calculateTopPadding() + 20.dp, bottom = insets.calculateBottomPadding() + 12.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(bottom = 14.dp)
+                    .size(56.dp, 44.dp)
+                    .clip(CircleShape)
+                    .background(colors.darkBackground)
+                    .clickable(role = Role.Button) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onAdd()
+                    }
+                    .semantics { contentDescription = "Add New Transaction" },
+            ) { Icon(painterResource(R.drawable.ic_plus_bold), null, tint = colors.lightIcon, modifier = Modifier.size(20.dp)) }
+            Tab.entries.forEach { tab ->
+                val selected = tab == currentTab
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .padding(vertical = 3.dp)
+                        .size(56.dp, 48.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (selected) colors.primaryText.copy(alpha = 0.08f) else Color.Transparent)
+                        .clickable(role = Role.Tab) { onSelect(tab) }
+                        .semantics {
+                            contentDescription = "${tab.title} tab"
+                            this.selected = selected
+                        },
+                ) { Icon(painterResource(tab.icon), null, tint = if (selected) colors.darkIcon else colors.greyIcon, modifier = Modifier.size(28.dp)) }
+            }
+        }
+        Box(Modifier.width(0.5.dp).fillMaxHeight().background(colors.outline))
+    }
+}
+
 /** iOS pads `bottomEdge - 10`, with 15 for `bottomEdge` where there's no home indicator. */
 @Composable
 private fun bottomPadding(): Dp {
@@ -134,7 +198,9 @@ private fun bottomPadding(): Dp {
 
 /**
  * How far a tab's list pads its bottom to scroll clear of the tab bar (iOS `tabBarClearance`): the bar's
- * height and 24 more.
+ * height and 24 more. Beside a [SideRail] there is only the screen's edge to clear.
  */
 @Composable
-fun tabBarClearance(): Dp = 30.dp + 15.dp + 38.dp + 15.dp + bottomPadding() + 24.dp
+fun tabBarClearance(): Dp =
+    if (LocalUsesRail.current) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
+    else 30.dp + 15.dp + 38.dp + 15.dp + bottomPadding() + 24.dp

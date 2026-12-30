@@ -25,6 +25,14 @@ def strings(path):
     return {unescape(k): unescape(v) for k, v in ENTRY.findall(text)}
 
 
+def expand(whole, form):
+    """The full sentence: the format key with its variable replaced, keeping the variable's position."""
+    def filled(match):
+        position = match.group(1) or ""
+        return re.sub(r"%(?=l{0,2}[diu])", lambda _: "%" + position, form) if position else form
+    return re.sub(r"%(\d+\$)?#@\w+@", filled, whole)
+
+
 def plurals(path):
     if not os.path.exists(path):
         return {}
@@ -33,7 +41,8 @@ def plurals(path):
         variables = [v for k, v in entry.items() if k != "NSStringLocalizedFormatKey" and isinstance(v, dict)]
         if len(variables) != 1:
             raise SystemExit(f"{path}: {key!r} has {len(variables)} variables; only one is supported")
-        forms = {k: v for k, v in variables[0].items() if k in ("zero", "one", "two", "few", "many", "other")}
+        whole = entry["NSStringLocalizedFormatKey"]
+        forms = {k: expand(whole, v) for k, v in variables[0].items() if k in ("zero", "one", "two", "few", "many", "other")}
         result[key] = forms
     return result
 

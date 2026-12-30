@@ -354,5 +354,150 @@
 			<string>%lld ವರ್ಗಾವಣೆಗಳಿಗೆ ಹೊಂದುವ ಇನ್ನೊಂದು ಭಾಗವಿಲ್ಲ, ಅವುಗಳನ್ನು ಖರ್ಚು ಅಥವಾ ಆದಾಯವಾಗಿ ಆಮದು ಮಾಡಲಾಗುತ್ತದೆ.</string>
 		</dict>
 	</dict>
+	<key>%lld categories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>1 ವರ್ಗ</string>
+			<key>other</key>
+			<string>%lld ವರ್ಗಗಳು</string>
+		</dict>
+	</dict>
+    <!-- The Mac app -->
+    <key>%lld are already in Dime.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ಈಗಾಗಲೇ Dime ನಲ್ಲಿವೆ.</string>
+            <key>other</key>
+            <string>%lld ಈಗಾಗಲೇ Dime ನಲ್ಲಿವೆ.</string>
+        </dict>
+    </dict>
+    <key>%lld look like entries in another account.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ಬೇರೆ ಖಾತೆಯ ನಮೂದುಗಳಂತೆ ಕಾಣುತ್ತವೆ.</string>
+            <key>other</key>
+            <string>%lld ಬೇರೆ ಖಾತೆಯ ನಮೂದುಗಳಂತೆ ಕಾಣುತ್ತವೆ.</string>
+        </dict>
+    </dict>
+    <key>%lld transfers have no matching other half, so they’re added as ordinary expenses or income.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ವರ್ಗಾವಣೆಗಳಿಗೆ ಹೊಂದುವ ಇನ್ನೊಂದು ಅರ್ಧವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅವು ಸಾಮಾನ್ಯ ಖರ್ಚು ಅಥವಾ ಆದಾಯವಾಗಿ ಸೇರುತ್ತವೆ.</string>
+            <key>other</key>
+            <string>%lld ವರ್ಗಾವಣೆಗಳಿಗೆ ಹೊಂದುವ ಇನ್ನೊಂದು ಅರ್ಧವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅವು ಸಾಮಾನ್ಯ ಖರ್ಚು ಅಥವಾ ಆದಾಯವಾಗಿ ಸೇರುತ್ತವೆ.</string>
+        </dict>
+    </dict>
+    <key>%lld transactions so far</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>ಇಲ್ಲಿಯವರೆಗೆ %lld ವಹಿವಾಟುಗಳು</string>
+            <key>other</key>
+            <string>ಇಲ್ಲಿಯವರೆಗೆ %lld ವಹಿವಾಟುಗಳು</string>
+        </dict>
+    </dict>
+    <key>Over budget, with %lld days to go</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>ಬಜೆಟ್ ಮೀರಿದೆ, ಇನ್ನೂ %lld ದಿನಗಳು</string>
+            <key>other</key>
+            <string>ಬಜೆಟ್ ಮೀರಿದೆ, ಇನ್ನೂ %lld ದಿನಗಳು</string>
+        </dict>
+    </dict>
+    <key>Exported %lld transactions.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ವಹಿವಾಟುಗಳನ್ನು ರಫ್ತು ಮಾಡಲಾಗಿದೆ.</string>
+            <key>other</key>
+            <string>%lld ವಹಿವಾಟುಗಳನ್ನು ರಫ್ತು ಮಾಡಲಾಗಿದೆ.</string>
+        </dict>
+    </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ವಹಿವಾಟಿಗೆ ಉಳಿಸಿದ ದರವಿಲ್ಲ, ಆದ್ದರಿಂದ Primary Amount ಖಾಲಿ ಇರುತ್ತದೆ.</string>
+			<key>other</key>
+			<string>%lld ವಹಿವಾಟುಗಳಿಗೆ ಉಳಿಸಿದ ದರವಿಲ್ಲ, ಆದ್ದರಿಂದ Primary Amount ಖಾಲಿ ಇರುತ್ತದೆ.</string>
+		</dict>
+	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>ಇದು ಈಗ ಅದರಲ್ಲಿರುವ %1$@ ನೊಂದಿಗೆ ಆರಂಭವಾಗುತ್ತದೆ. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ಅದರ %lld ಖರ್ಚು ಗುರಿಯಿಂದ ಖರ್ಚಾಗುತ್ತದೆ: ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಇನ್ನೂ ಎಣಿಕೆಯಾಗುತ್ತದೆ, ಆದರೆ ಬಜೆಟ್‌ನಲ್ಲಿ ಅಲ್ಲ. ಏನನ್ನೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+			<key>other</key>
+			<string>ಅದರ %lld ಖರ್ಚುಗಳು ಗುರಿಯಿಂದ ಖರ್ಚಾಗುತ್ತವೆ: ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಇನ್ನೂ ಎಣಿಕೆಯಾಗುತ್ತವೆ, ಆದರೆ ಬಜೆಟ್‌ನಲ್ಲಿ ಅಲ್ಲ. ಏನನ್ನೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

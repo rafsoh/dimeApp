@@ -8,7 +8,11 @@
 import AppIntents
 import CoreData
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 // @available(iOS 16, *)
 // struct IncomeCategoryEntity: AppEntity, Identifiable {
@@ -287,7 +291,7 @@ struct BudgetEntity: AppEntity, Identifiable {
     var emoji: String
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(emoji) \(name)")
+        emoji.isEmpty ? DisplayRepresentation(title: "\(name)") : DisplayRepresentation(title: "\(emoji) \(name)")
     }
 
     init(id: UUID, name: String, emoji: String) {
@@ -490,8 +494,17 @@ struct AccountEntity: AppEntity, Identifiable {
 
     init(_ choice: AccountChoice) {
         id = choice.key
-        symbol = UIImage(systemName: choice.symbol) != nil ? choice.symbol : "wallet.pass"
+        symbol = Self.isSymbol(choice.symbol) ? choice.symbol : "wallet.pass"
         name = choice.name
+    }
+
+    /// Whether this system has an SF Symbol with that name. Older accounts can name a symbol it doesn't have.
+    private static func isSymbol(_ name: String) -> Bool {
+        #if canImport(UIKit)
+        return UIImage(systemName: name) != nil
+        #else
+        return NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil
+        #endif
     }
 }
 
@@ -572,9 +585,15 @@ extension DataController {
                 request.predicate = NSPredicate(format: "id IN %@", ids)
             }
 
-            return context.fetchReportingFailure(request).compactMap { budget in
+            let budgets = context.fetchReportingFailure(request).compactMap { budget in
                 budget.id.map { ShortcutRecord(id: $0, name: budget.wrappedName, emoji: budget.wrappedEmoji) }
             }
+            // A group's budget goes by the group's name, with no emoji.
+            let groupBudgets = self.visibleGroupBudgets(in: context).compactMap { entry -> ShortcutRecord? in
+                guard let id = entry.budget.id, ids?.contains(id) ?? true else { return nil }
+                return ShortcutRecord(id: id, name: entry.group.wrappedName, emoji: "")
+            }
+            return budgets + groupBudgets
         }
     }
 

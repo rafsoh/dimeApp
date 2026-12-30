@@ -4,6 +4,8 @@
     android:minHeight="48dp"
     android:targetCellWidth="1"
     android:targetCellHeight="1"
+    android:description="@string/widget_new_expense_about"
+    android:previewImage="@drawable/widget_preview_new_expense"
     android:initialLayout="@layout/dime_widget"
     android:initialKeyguardLayout="@layout/dime_widget"
     android:resizeMode="horizontal|vertical"

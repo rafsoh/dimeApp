@@ -28,20 +28,29 @@ struct RestoreResult {
     var budgets = 0
     var templates = 0
     var accounts = 0
+    var groups = 0
     /// Transactions and templates still in the store that had lost their account, put back in it.
     var relinked = 0
+    /// Repeating transactions that came back without repeating, because an occurrence was already due.
+    var stoppedRepeating = 0
     /// Main's name and icon in the backup. Main has no object to restore, so the manager adopts them
     /// where this device hasn't set its own.
     var mainAccountName: String?
     var mainAccountSymbol: String?
 
-    var total: Int { transactions + categories + budgets + templates + accounts + relinked }
+    var total: Int { transactions + categories + budgets + templates + accounts + groups + relinked }
 }
 
 private struct BackupFile: Codable {
     // 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes. 4 added
-    // Account.currencyCode.
-    static let currentVersion = 4
+    // Account.currencyCode. 5 added category groups and their budgets. A backup without groups is still written as
+    // 4, so a version from before groups can restore it.
+    static let currentVersion = 5
+
+    /// The version a file is written as: the lowest that holds everything in it.
+    static func version(hasGroups: Bool) -> Int {
+        hasGroups ? 5 : 4
+    }
 
     var version = BackupFile.currentVersion
     var createdAt: Date
@@ -58,6 +67,31 @@ private struct BackupFile: Codable {
     var mainAccountName: String?
     /// Main's own icon, when the user changed it.
     var mainAccountSymbol: String?
+    /// Category groups, from version 5. Missing when there are none.
+    var groups: [GroupRecord]? = nil
+}
+
+private struct GroupRecord: Codable {
+    var id: UUID?
+    var name: String?
+    var colour: String?
+    var income: Bool
+    var dateCreated: Date?
+    /// The group's categories as category refs, in its order. An id this store had no category for is kept as it is.
+    var memberRefs: [String]
+    var budget: GroupBudgetRecord?
+}
+
+private struct GroupBudgetRecord: Codable {
+    var id: UUID?
+    var amount: Double
+    var dateCreated: Date?
+    var startDate: Date?
+    var type: Int16
+    var rolloverEnabled: Bool
+    var rolloverAnchor: Date?
+    var rolloverBalance: Double
+    var accountScope: String?
 }
 
 private struct AccountRecord: Codable {
@@ -220,8 +254,8 @@ struct BackupStore {
 
     // Call on the context's queue.
     @discardableResult
-    func write(from context: NSManagedObjectContext, at date: Date = .now, mainCurrency: String? = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: "currency")) throws -> BackupSummary {
-        let categories: [Category] = try context.fetch(Category.fetchRequest())
+    func write(from context: NSManagedObjectContext, at date: Date = .now, mainCurrency: String? = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: "currency"), keeping: URL? = nil) throws -> BackupSummary {
+        let categories: [Category] = try context.fetch(NSFetchRequest<Category>(entityName: "Category"))
         let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         transactionRequest.relationshipKeyPathsForPrefetching = ["category"]
         let transactions = try context.fetch(transactionRequest)
@@ -229,8 +263,10 @@ struct BackupStore {
         let mainBudgets: [MainBudget] = try context.fetch(MainBudget.fetchRequest())
         let templates: [TemplateTransaction] = try context.fetch(TemplateTransaction.fetchRequest())
         let accounts: [Account] = try context.fetch(Account.fetchRequest())
+        let groups: [CategoryGroup] = try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))
+        let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
 
-        let file = BackupFile(
+        var file = BackupFile(
             createdAt: date,
             mainCurrency: mainCurrency?.uppercased(),
             categories: categories.map {
@@ -254,20 +290,37 @@ struct BackupStore {
             mainAccountName: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.nameKey),
             mainAccountSymbol: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.string(forKey: MainAccount.symbolKey)
         )
+        if !groups.isEmpty {
+            let memberIDs = Self.memberIDs(try context.fetch(NSFetchRequest<GroupMembership>(entityName: "GroupMembership")).compactMap { (membership: GroupMembership) -> CategoryGroups.Claim<NSManagedObjectID>? in
+                guard let id = membership.categoryID, let group = membership.group else { return nil }
+                return CategoryGroups.Claim(group: group.objectID, categoryID: id, dateAdded: membership.dateAdded, id: membership.id)
+            })
+            file.groups = groups.map { group in
+                let memberRefs = (memberIDs[group.objectID] ?? []).map { id in
+                    categoriesByID[id].map(Self.reference(for:)) ?? id.uuidString
+                }
+                let budget = group.budget.map {
+                    GroupBudgetRecord(id: $0.id, amount: $0.amount, dateCreated: $0.dateCreated, startDate: $0.startDate, type: $0.type, rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
+                }
+                return GroupRecord(id: group.id, name: group.name, colour: group.colour, income: group.income, dateCreated: group.dateCreated, memberRefs: memberRefs, budget: budget)
+            }
+        }
+        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false)
 
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("backup-\(Int(date.timeIntervalSince1970))-\(transactions.count).json")
         try JSONEncoder().encode(file).write(to: url, options: .atomic)
-        prune()
+        prune(keeping: keeping)
 
         return BackupSummary(url: url, createdAt: Date(timeIntervalSince1970: TimeInterval(Int(date.timeIntervalSince1970))), transactionCount: transactions.count)
     }
 
-    private func prune() {
+    /// `keeping` is a backup about to be restored, which the fresh one made first mustn't push out.
+    private func prune(keeping: URL? = nil) {
         let backups = list()
         let kept = Self.retained(backups)
 
-        for backup in backups where !kept.contains(backup.url) {
+        for backup in backups where !kept.contains(backup.url) && backup.url.lastPathComponent != keeping?.lastPathComponent {
             try? FileManager.default.removeItem(at: backup.url)
         }
     }
@@ -302,8 +355,13 @@ struct BackupStore {
 
     // Adds back whatever the backup has and the store lacks, matched by id. Existing objects are never
     // removed, and only ever changed to fill in an account they've lost. Call on the context's queue; the caller saves.
-    func restore(_ backup: BackupSummary, into context: NSManagedObjectContext) throws -> RestoreResult {
-        let file = try JSONDecoder().decode(BackupFile.self, from: Data(contentsOf: backup.url))
+    // `now` decides which schedules are already due, see `isScheduleDue`.
+    func restore(_ backup: BackupSummary, into context: NSManagedObjectContext, asOf now: Date = .now) throws -> RestoreResult {
+        try restore(contents: Data(contentsOf: backup.url), into: context, asOf: now)
+    }
+
+    func restore(contents: Data, into context: NSManagedObjectContext, asOf now: Date = .now) throws -> RestoreResult {
+        let file = try JSONDecoder().decode(BackupFile.self, from: contents)
 
         // Fields this version doesn't know would be dropped from the restored objects.
         guard file.version <= BackupFile.currentVersion else {
@@ -426,6 +484,10 @@ struct BackupStore {
             transaction.account = record.accountRef.flatMap { accountsByRef[$0] }
             transaction.transferID = record.transferID
             transaction.splitID = record.splitID
+            if Self.isScheduleDue(transaction, asOf: now) {
+                transaction.recurringType = 0
+                result.stoppedRepeating += 1
+            }
             result.transactions += 1
         }
 
@@ -512,7 +574,86 @@ struct BackupStore {
             result.templates += 1
         }
 
+        try restoreGroups(file.groups ?? [], madeAt: file.createdAt, categoriesByRef: categoriesByRef, restoredScope: restoredScope, into: context, result: &result)
+
         return result
+    }
+
+    /// Each group's categories, with one that two groups list only in the group that has it. Sorted, so an unchanged
+    /// store writes the same file.
+    private static func memberIDs(_ claims: [CategoryGroups.Claim<NSManagedObjectID>]) -> [NSManagedObjectID: [UUID]] {
+        Dictionary(grouping: CategoryGroups.owners(claims), by: \.value).mapValues { $0.map(\.key).sorted { $0.uuidString < $1.uuidString } }
+    }
+
+    /// Adds back groups the store lacks. A group that's here is left as it is, and a category that a group here
+    /// already lists stays in that group: the restored group only gets the rest, and isn't made if nothing's left.
+    private func restoreGroups(_ records: [GroupRecord], madeAt date: Date, categoriesByRef: [String: Category], restoredScope: (String?) -> String?, into context: NSManagedObjectContext, result: inout RestoreResult) throws {
+        guard !records.isEmpty else { return }
+        let existing: [CategoryGroup] = try context.fetch(NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup"))
+        var groupIDs = Set(existing.compactMap(\.id))
+        var claimed = Set(try context.fetch(NSFetchRequest<GroupMembership>(entityName: "GroupMembership")).filter { $0.group != nil }.compactMap(\.categoryID))
+        let categories: [Category] = try context.fetch(NSFetchRequest<Category>(entityName: "Category"))
+        let categoriesByID = Dictionary(categories.compactMap { category in category.id.map { ($0, category) } }, uniquingKeysWith: { first, _ in first })
+        let existingGroupBudgetIDs = Set(try context.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget")).compactMap(\.id))
+
+        for record in records {
+            if let id = record.id, groupIDs.contains(id) {
+                continue
+            }
+
+            var members: [Category] = []
+            for ref in record.memberRefs {
+                guard let category = categoriesByRef[ref] ?? UUID(uuidString: ref).flatMap({ categoriesByID[$0] }),
+                      category.income == record.income, let id = category.id, !claimed.contains(id),
+                      !members.contains(category) else { continue }
+                members.append(category)
+            }
+            guard !members.isEmpty else { continue }
+
+            let group = CategoryGroup(context: context)
+            group.id = record.id ?? UUID()
+            group.name = record.name
+            group.colour = record.colour
+            group.income = record.income
+            group.dateCreated = record.dateCreated ?? Date.now
+            for id in members.compactMap(\.id) {
+                let membership = GroupMembership(context: context)
+                membership.id = UUID()
+                membership.categoryID = id
+                // As old as the backup, so a later move made on another device still wins.
+                membership.dateAdded = date
+                membership.group = group
+            }
+            claimed.formUnion(members.compactMap(\.id))
+            groupIDs.insert(group.id!)
+            result.groups += 1
+
+            if let budgetRecord = record.budget, budgetRecord.id.map({ !existingGroupBudgetIDs.contains($0) }) ?? true {
+                let budget = GroupBudget(context: context)
+                budget.id = budgetRecord.id ?? UUID()
+                budget.amount = budgetRecord.amount
+                budget.dateCreated = budgetRecord.dateCreated
+                budget.startDate = budgetRecord.startDate
+                budget.type = budgetRecord.type
+                budget.rolloverEnabled = budgetRecord.rolloverEnabled
+                budget.rolloverAnchor = budgetRecord.rolloverAnchor
+                budget.rolloverBalance = budgetRecord.rolloverBalance
+                budget.accountScope = restoredScope(budgetRecord.accountScope)
+                budget.group = group
+                result.budgets += 1
+            }
+        }
+    }
+
+    /// Whether a repeating transaction would log at least one occurrence straight away. Restored like that, it logs
+    /// every one since the backup: beside those a later row already logged, or for something that was cancelled.
+    private static func isScheduleDue(_ transaction: Transaction, asOf now: Date) -> Bool {
+        guard transaction.recurringType > 0,
+              let startOfTomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now)) else {
+            return false
+        }
+
+        return transaction.nextTransactionDate < startOfTomorrow
     }
 }
 
@@ -621,8 +762,9 @@ extension BackupStore {
         let mainBudgets = try all("MainBudget")
         let templates = try all("TemplateTransaction")
         let accounts = try all("Account")
+        let groups = try all("CategoryGroup")
 
-        return BackupFile(
+        var file = BackupFile(
             createdAt: date,
             mainCurrency: mainCurrency?.uppercased(),
             categories: categories.map { (object: NSManagedObject) -> CategoryRecord in
@@ -647,6 +789,26 @@ extension BackupStore {
             mainAccountName: nil,
             mainAccountSymbol: nil
         )
+
+        if !groups.isEmpty {
+            var refsByID: [UUID: String] = [:]
+            for category in categories {
+                if let id = category.snapshotUUID("id") { refsByID[id] = reference(category) }
+            }
+            let memberIDs = Self.memberIDs(try all("GroupMembership").compactMap { (membership: NSManagedObject) -> CategoryGroups.Claim<NSManagedObjectID>? in
+                guard let id = membership.snapshotUUID("categoryID"), let group = membership.snapshotRelated("group") else { return nil }
+                return CategoryGroups.Claim(group: group.objectID, categoryID: id, dateAdded: membership.snapshotDate("dateAdded"), id: membership.snapshotUUID("id"))
+            })
+            file.groups = groups.map { (object: NSManagedObject) -> GroupRecord in
+                let memberRefs = (memberIDs[object.objectID] ?? []).map { refsByID[$0] ?? $0.uuidString }
+                let budget = object.snapshotRelated("budget").map { (budget: NSManagedObject) -> GroupBudgetRecord in
+                    GroupBudgetRecord(id: budget.snapshotUUID("id"), amount: budget.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: budget.snapshotDate("dateCreated"), startDate: budget.snapshotDate("startDate"), type: budget.snapshotNumber("type")?.int16Value ?? 0, rolloverEnabled: budget.snapshotNumber("rolloverEnabled")?.boolValue ?? false, rolloverAnchor: budget.snapshotDate("rolloverAnchor"), rolloverBalance: budget.snapshotNumber("rolloverBalance")?.doubleValue ?? 0, accountScope: budget.snapshotString("accountScope"))
+                }
+                return GroupRecord(id: object.snapshotUUID("id"), name: object.snapshotString("name"), colour: object.snapshotString("colour"), income: object.snapshotNumber("income")?.boolValue ?? false, dateCreated: object.snapshotDate("dateCreated"), memberRefs: memberRefs, budget: budget)
+            }
+        }
+        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false)
+        return file
     }
 }
 
@@ -683,6 +845,8 @@ final class BackupManager: ObservableObject {
     enum RestoreError: Error {
         case waitingForICloud
         case currencyChangeInProgress
+        /// The fresh backup made before restoring couldn't be written, so nothing was restored.
+        case backupFailed
     }
 
     static let shared = BackupManager(dataController: .shared)
@@ -691,6 +855,13 @@ final class BackupManager: ObservableObject {
     @Published private(set) var isWorking = false
     private(set) var isRestoring = false
     @Published var suggestedRestore: SuggestedRestore?
+    /// Off on the Mac: deletions are only counted on the device that made them, so entries deleted on an iPhone can
+    /// look missing here, and an accepted offer would bring them back on every device.
+    var offersRestores = true
+    /// On for the Mac: a restore also waits until sync has brought everything in, see `RestoreReadiness`.
+    var requiresFinishedSync = false
+    /// The last automatic backup was skipped because the store holds far less than the newest backup.
+    @Published private(set) var isAutomaticBackupPaused = false
     /// Transactions went missing and no backup on this device has them. The person is asked to contact support
     /// rather than delete the app.
     @Published var unrecoverableLoss: DataController.DetectedLoss?
@@ -701,15 +872,15 @@ final class BackupManager: ObservableObject {
     /// the next launch would take.
     private static let changedBackupInterval: TimeInterval = 60 * 60
     @Published private(set) var lastStorageFailure: Date?
-    private static let storageFailureKey = "backupOutOfSpaceAt"
-    private static let handledBackupKey = "handledRestoreSuggestion"
+    private static let storageFailureKey = DataController.ownKeyPrefix + "backupOutOfSpaceAt"
+    private static let handledBackupKey = DataController.ownKeyPrefix + "handledRestoreSuggestion"
     /// File names of pre-migration copies already turned into backups.
-    private static let importedSnapshotsKey = "backups.importedSnapshots"
+    private static let importedSnapshotsKey = DataController.ownKeyPrefix + "backups.importedSnapshots"
     /// File names of the backups written from those copies.
-    private static let copyBackupsKey = "backups.fromPreMigrationCopies"
+    private static let copyBackupsKey = DataController.ownKeyPrefix + "backups.fromPreMigrationCopies"
     /// Failed reads of a copy, by file name, as "<build>:<count>". A copy that keeps failing is left alone for the
     /// rest of that build rather than read again at every launch; the next build tries it afresh.
-    private static let snapshotFailuresKey = "backups.snapshotImportFailures"
+    private static let snapshotFailuresKey = DataController.ownKeyPrefix + "backups.snapshotImportFailures"
     private static let snapshotAttemptsPerBuild = 3
 
     private let dataController: DataController
@@ -802,6 +973,10 @@ final class BackupManager: ObservableObject {
     // Only called once the store is current with iCloud, so anything missing now is missing from iCloud too, or
     // when the store itself saw transactions go.
     func checkForMissingData() {
+        guard offersRestores else {
+            return
+        }
+
         guard suggestedRestore == nil, !isWorking else {
             return
         }
@@ -1113,7 +1288,84 @@ final class BackupManager: ObservableObject {
         backUp(automatic: false, completion: completion)
     }
 
-    private func backUp(automatic: Bool, isRetry: Bool = false, completion: ((Bool) -> Void)? = nil) {
+    /// Restores `backup` after writing a fresh backup of what's here now. Restores nothing if that can't be written.
+    func backUpThenRestore(_ backup: BackupSummary, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
+        // `restore` checks this too; first here, so a restore that can't happen doesn't push out a recent backup.
+        if let blocker = restoreBlocker {
+            completion(.failure(blocker))
+            return
+        }
+
+        // Read before anything is written, so nothing that prunes meanwhile can take it away.
+        let contents: Data
+        do {
+            contents = try Data(contentsOf: backup.url)
+        } catch {
+            completion(.failure(error))
+            return
+        }
+
+        backUp(automatic: false, keeping: backup.url) { succeeded in
+            guard succeeded else {
+                completion(.failure(RestoreError.backupFailed))
+                return
+            }
+            self.restore(backup, contents: contents, completion: completion)
+        }
+    }
+
+    /// Why a restore can't start now. Main thread.
+    private var restoreBlocker: RestoreError? {
+        // Restoring before iCloud has caught up would re-add items that are about to be downloaded again.
+        guard dataController.isDataCurrentWithICloud, hasEverythingFromICloud else {
+            return .waitingForICloud
+        }
+
+        // Rows restored mid-change could miss it and be read in the wrong currency.
+        guard defaults?.data(forKey: MainCurrencyChangeManager.pendingPlanKey) == nil else {
+            return .currencyChangeInProgress
+        }
+
+        return nil
+    }
+
+    private var hasEverythingFromICloud: Bool {
+        !requiresFinishedSync
+            || restoreReadiness.answer != .waiting
+    }
+
+    private var restoreReadiness: RestoreReadiness {
+        dataController.syncStatus.restoreReadiness(isGateOpen: dataController.isDataCurrentWithICloud)
+    }
+
+    /// Whether what a restore adds now could arrive a second time once sync is on again. Asked before confirming.
+    var restoreMayDuplicate: Bool {
+        restoreReadiness.answer == .mayDuplicate
+    }
+
+    /// What restoring `backup` would add, without adding it. Main thread.
+    func previewRestore(_ backup: BackupSummary, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
+        if let blocker = restoreBlocker {
+            completion(.failure(blocker))
+            return
+        }
+
+        isWorking = true
+        // Never saved, so nothing it inserts reaches the store.
+        let context = dataController.container.newBackgroundContext()
+
+        context.perform { [store] in
+            let result = Result { try store.restore(backup, into: context) }
+            context.rollback()
+
+            DispatchQueue.main.async {
+                self.isWorking = false
+                completion(result)
+            }
+        }
+    }
+
+    private func backUp(automatic: Bool, isRetry: Bool = false, keeping: URL? = nil, completion: ((Bool) -> Void)? = nil) {
         guard !isUsingTemporaryStore, !isWorking else {
             completion?(false)
             return
@@ -1131,6 +1383,7 @@ final class BackupManager: ObservableObject {
             var failed = false
             var outOfSpace = false
             var retryLater = false
+            var paused = false
 
             do {
                 let transactionRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -1143,7 +1396,7 @@ final class BackupManager: ObservableObject {
                 } ?? false
 
                 if !automatic || (!isEmpty && !looksLost) {
-                    let summary = try store.write(from: context)
+                    let summary = try store.write(from: context, keeping: keeping)
                     succeeded = true
                     DataIntegrityLog.breadcrumb(
                         "backup written",
@@ -1151,6 +1404,7 @@ final class BackupManager: ObservableObject {
                         flags: ["automatic": automatic]
                     )
                 } else {
+                    paused = looksLost
                     DataIntegrityLog.breadcrumb(
                         "backup skipped",
                         numbers: ["transactions": transactionCount],
@@ -1190,6 +1444,10 @@ final class BackupManager: ObservableObject {
                     self.changedSinceBackup = true
                 }
 
+                if !failed {
+                    self.isAutomaticBackupPaused = paused
+                }
+
                 self.isWorking = false
                 self.refreshList()
                 finishBackgroundTask()
@@ -1204,26 +1462,15 @@ final class BackupManager: ObservableObject {
         }
     }
 
-    func restore(_ backup: BackupSummary, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
-        // Restoring before iCloud has caught up would re-add items that are about to be downloaded again.
-        guard dataController.isDataCurrentWithICloud else {
+    /// `contents` is the backup's file when it's already been read.
+    func restore(_ backup: BackupSummary, contents: Data? = nil, completion: @escaping (Result<RestoreResult, Error>) -> Void) {
+        if let blocker = restoreBlocker {
             DataIntegrityLog.breadcrumb(
                 "restore skipped",
                 numbers: ["backupTransactions": backup.transactionCount],
-                tokens: ["reason": "waitingForICloud"]
+                tokens: ["reason": blocker == .waitingForICloud ? "waitingForICloud" : "currencyChange"]
             )
-            completion(.failure(RestoreError.waitingForICloud))
-            return
-        }
-
-        // Rows restored mid-change could miss it and be read in the wrong currency.
-        guard defaults?.data(forKey: MainCurrencyChangeManager.pendingPlanKey) == nil else {
-            DataIntegrityLog.breadcrumb(
-                "restore skipped",
-                numbers: ["backupTransactions": backup.transactionCount],
-                tokens: ["reason": "currencyChange"]
-            )
-            completion(.failure(RestoreError.currencyChangeInProgress))
+            completion(.failure(blocker))
             return
         }
 
@@ -1233,14 +1480,25 @@ final class BackupManager: ObservableObject {
         )
         isWorking = true
         isRestoring = true
+        let generation = dataController.syncStatus.incomingGeneration
         let context = dataController.container.newBackgroundContext()
         context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
 
         context.perform { [store] in
             let result = Result {
-                let restored = try store.restore(backup, into: context)
+                let restored = try store.restore(contents: contents ?? Data(contentsOf: backup.url), into: context)
 
                 if context.hasChanges {
+                    // An import that began meanwhile may have brought in rows this didn't see. Nothing waits on this
+                    // context, so asking the main thread can't deadlock.
+                    let isUnchanged = DispatchQueue.main.sync {
+                        !self.requiresFinishedSync
+                            || (self.dataController.syncStatus.incomingGeneration == generation && self.hasEverythingFromICloud)
+                    }
+                    guard isUnchanged else {
+                        throw RestoreError.waitingForICloud
+                    }
+
                     try context.save()
                 }
 
@@ -1281,9 +1539,16 @@ final class BackupManager: ObservableObject {
                             "budgets": restored.budgets,
                             "templates": restored.templates,
                             "accounts": restored.accounts,
+                            "groups": restored.groups,
                             "relinked": restored.relinked,
                             "backupTransactions": backup.transactionCount
                         ]
+                    )
+                case .failure(RestoreError.waitingForICloud):
+                    DataIntegrityLog.breadcrumb(
+                        "restore stopped",
+                        numbers: ["backupTransactions": backup.transactionCount],
+                        tokens: ["reason": "importStarted"]
                     )
                 case let .failure(error):
                     DataIntegrityLog.capture(

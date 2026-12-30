@@ -3,6 +3,7 @@ package com.rafaelsoh.dime.ui.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +53,10 @@ import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.ui.components.glassSource
 import com.rafaelsoh.dime.ui.components.headerFade
 import com.rafaelsoh.dime.ui.components.SheetHeader
+import com.rafaelsoh.dime.ui.components.pageColumn
 import com.rafaelsoh.dime.ui.home.tabBarClearance
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.TapHighlight
 import com.rafaelsoh.dime.ui.theme.appFont
 import java.util.Locale
 
@@ -113,6 +117,7 @@ internal fun SettingsPage(
                 .fillMaxSize()
                 .glassSource()
                 .verticalScroll(scroll)
+                .pageColumn()
                 .padding(start = PageInset, end = PageInset, top = topEdge + HeaderBar + 12.dp, bottom = tabBarClearance()),
         )
     }
@@ -128,6 +133,8 @@ internal fun PageHeader(height: Dp, header: @Composable () -> Unit, content: @Co
         Column(Modifier.fillMaxWidth().headerFade()) {
             Box(
                 Modifier
+                    .fillMaxWidth()
+                    .pageColumn()
                     .fillMaxWidth()
                     .height(height)
                     .padding(start = 20.dp, end = 20.dp, top = topEdge + 20.dp),
@@ -153,12 +160,14 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, trailin
 @Composable
 internal fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        content = content,
-        modifier = modifier
+        modifier
             .fillMaxWidth()
             .background(Dime.colors.settings, RoundedCornerShape(22.dp))
             .padding(horizontal = RowInset, vertical = 4.dp),
-    )
+    ) {
+        // Reaches past the rows' text to just inside the card.
+        CompositionLocalProvider(LocalIndication provides TapHighlight(Dime.colors.primaryText, corner = 18.dp, outset = RowInset - 4.dp)) { content() }
+    }
 }
 
 @Composable
@@ -240,7 +249,7 @@ internal fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> U
 
 /** iOS 26's toggle: a 63 by 28 point track with a 38 by 24 point thumb. */
 @Composable
-private fun Toggle(checked: Boolean) {
+internal fun Toggle(checked: Boolean) {
     val colors = Dime.colors
     val on = if (colors.isDark) ToggleOnDark else ToggleOn
     val off = if (colors.isDark) Color(0xFF5A5A5E) else Color(0xFFC2C2C4)
@@ -253,7 +262,7 @@ private fun Toggle(checked: Boolean) {
 
 /** A choice on a picker page: its title, and a checkmark when [selected]. */
 @Composable
-internal fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, divider: Boolean, leading: @Composable RowScope.() -> Unit = {}) {
+internal fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, divider: Boolean, leading: @Composable RowScope.() -> Unit = {}, trailing: @Composable RowScope.() -> Unit = {}) {
     val colors = Dime.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -267,6 +276,7 @@ internal fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, di
     ) {
         leading()
         Text(title, style = appFont(17), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        trailing()
         if (selected) Icon(painterResource(R.drawable.ic_sf_checkmark), contentDescription = null, tint = colors.darkIcon.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
     }
 }

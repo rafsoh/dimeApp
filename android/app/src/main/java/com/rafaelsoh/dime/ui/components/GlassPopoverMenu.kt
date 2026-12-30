@@ -4,6 +4,7 @@ import android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 import android.view.WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.rafaelsoh.dime.R
 import com.rafaelsoh.dime.ui.theme.Dime
+import com.rafaelsoh.dime.ui.theme.TapHighlight
 import com.rafaelsoh.dime.ui.theme.appFont
 
 /** Room around the menu for its shadow, which a popup window would otherwise clip. */
@@ -81,7 +84,6 @@ fun GlassPopoverMenu(
         (if (focusable) 0 else FLAG_NOT_FOCUSABLE)
     Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(flags = flags)) {
         Column(
-            content = content,
             modifier = Modifier
                 .padding(ShadowRoom)
                 .width(IntrinsicSize.Max)
@@ -89,7 +91,9 @@ fun GlassPopoverMenu(
                 .glassBackdrop(shape, colors.primaryBackground.copy(alpha = 0.48f), popover = true)
                 .border(1.dp, colors.primaryText.copy(alpha = 0.1f), shape)
                 .padding(padding),
-        )
+        ) {
+            CompositionLocalProvider(LocalIndication provides TapHighlight(colors.primaryText, corner = 18.dp, outset = (-4).dp)) { content() }
+        }
     }
 }
 

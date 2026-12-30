@@ -1,6 +1,7 @@
 package com.rafaelsoh.dime.ui.category
 
 import androidx.lifecycle.ViewModel
+import com.rafaelsoh.dime.ui.saving
 import androidx.lifecycle.viewModelScope
 import com.rafaelsoh.dime.data.db.Category
 import com.rafaelsoh.dime.data.db.CategoryFate
@@ -57,7 +58,7 @@ class CategoriesViewModel(private val dao: DimeDao, private val settings: Settin
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriesState())
 
     private fun save(category: Category) {
-        viewModelScope.launch { dao.save(category) }
+        viewModelScope.saving { dao.save(category) }
     }
 
     override fun add(name: String, emoji: String, colour: String, income: Boolean) =
@@ -69,11 +70,11 @@ class CategoriesViewModel(private val dao: DimeDao, private val settings: Settin
     override fun add(suggestion: SuggestedCategory, income: Boolean) = save(suggestion.toCategory(income, state.value.categories))
 
     override fun reorder(categories: List<Category>) {
-        viewModelScope.launch { dao.reorderCategories(categories) }
+        viewModelScope.saving { dao.reorderCategories(categories) }
     }
 
     override fun delete(category: Category, fate: CategoryFate) {
-        viewModelScope.launch { dao.delete(category, fate) }
+        viewModelScope.saving { dao.delete(category, fate) }
     }
 
     override fun showSuggestions(show: Boolean) {

@@ -8,18 +8,23 @@ on:
         description: "Screenshots to take, written as in a pull request's ci-screenshots block with ; between lines. They're saved to the ci-screenshots branch under run-<run id>."
         required: false
         default: ""
+      mac_tour:
+        description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
+        type: boolean
+        default: false
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build, test & screenshot
+    if: ${{ !inputs.mac_tour }}
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
-    timeout-minutes: 80
+    timeout-minutes: 110
     # Write access only so the screenshots can be pushed to the ci-screenshots branch and shown on the pull request.
     permissions:
       contents: write
@@ -134,7 +139,8 @@ jobs:
         # running the job out of time (which keeps none).
         # Also when the tests above failed, to see both devices; not when the job was cancelled.
         if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
-        timeout-minutes: 25
+        # They take 24 minutes, and half an hour on a slow runner.
+        timeout-minutes: 40
         run: |
           # The first iPhone is done with; two booted simulators on one runner made booting this one take
           # minutes and its UI queries time out. The screenshots step boots the first one again if it needs it.
@@ -287,4 +293,62 @@ jobs:
             TestResults.xcresult
             xcodebuild-iphone.log
             UITestResults-iPhone.xcresult
+          if-no-files-found: ignore
+
+  build-mac:
+    name: Build the Mac app
+    # The native Mac app (DimeMac target). Built unsigned, so this checks that it compiles, not its entitlements.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      # To save the tour's pictures.
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Build
+        run: |
+          status=0
+          xcodebuild build \
+            -project app/dime.xcodeproj \
+            -scheme DimeMac \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            -clonedSourcePackagesDirPath .spm \
+            CODE_SIGNING_ALLOWED=NO \
+            > xcodebuild-mac.log 2>&1 || status=$?
+          grep -E "error:|warning: .*DimeMac|\*\* BUILD" xcodebuild-mac.log || true
+          if [ "$status" -ne 0 ]; then tail -60 xcodebuild-mac.log; fi
+          exit "$status"
+
+      - name: Walk through the app
+        if: inputs.mac_tour
+        timeout-minutes: 22
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: .github/scripts/mac_tour.sh
+
+      - name: Upload the build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-build-log
+          path: xcodebuild-mac.log
           if-no-files-found: ignore

@@ -371,6 +371,50 @@ func splitDouble(_ num: Double) -> [String] {
     return str.map { String($0) }.filter { $0 != "." }
 }
 
+/// Shrinks its content as one piece to fit the width it's offered, down to `minimumScale`. `minimumScaleFactor` on a
+/// stack shrinks each text in it on its own, which left a long amount's digits smaller than its currency symbol.
+struct ScalesToFitWidth: ViewModifier {
+    let minimumScale: CGFloat
+
+    @State private var available: CGFloat = 0
+    @State private var natural: CGFloat = 0
+
+    private var scale: CGFloat {
+        guard available > 0, natural > available else { return 1 }
+        return max(minimumScale, available / natural)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .fixedSize()
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: NaturalWidthKey.self, value: proxy.size.width)
+            })
+            .onPreferenceChange(NaturalWidthKey.self) { natural = $0 }
+            .scaleEffect(scale)
+            // Both bounds, so the frame is as wide as it's offered rather than as wide as the unscaled content.
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: AvailableWidthKey.self, value: proxy.size.width)
+            })
+            .onPreferenceChange(AvailableWidthKey.self) { available = $0 }
+    }
+
+    private struct NaturalWidthKey: PreferenceKey {
+        static let defaultValue: CGFloat = 0
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+            value = max(value, nextValue())
+        }
+    }
+
+    private struct AvailableWidthKey: PreferenceKey {
+        static let defaultValue: CGFloat = 0
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+            value = max(value, nextValue())
+        }
+    }
+}
+
 struct NumberPadTextView: View {
     @Binding var price: Double
     @Binding var isEditingDecimal: Bool
@@ -452,9 +496,10 @@ struct NumberPadTextView: View {
                 currencySymbolView(layout.suffix)
             }
         }
-        // A sum runs longer than an amount, so it may shrink further before it's cut off.
-        .minimumScaleFactor(expression == nil ? 0.5 : 0.3)
         .lineLimit(1)
+        // Shrinks as one, so the sign, symbol and digits stay the same size. A sum runs longer than an amount, so it
+        // may shrink further.
+        .modifier(ScalesToFitWidth(minimumScale: expression == nil ? 0.5 : 0.3))
         .padding(.horizontal, showsSideButtons ? 52 : 0)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .trailing) {

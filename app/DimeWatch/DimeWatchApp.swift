@@ -1,6 +1,7 @@
 import SwiftUI
 import WatchConnectivity
 import WatchKit
+import WidgetKit
 
 #if DEBUG
 /// Amounts for `-watchPreview`. The factors match `DemoLocale` on iPhone, so a storefront's
@@ -59,8 +60,39 @@ enum WatchPreviewMoney {
 }
 #endif
 
+/// Wakes for the phone's new totals and for an hourly refresh, to keep the complications current.
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    func applicationDidFinishLaunching() {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-watchPreview") { return }
+        #endif
+        WatchModel.shared.activateQuietly()
+        Self.scheduleRefresh()
+    }
+
+    func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
+        for task in backgroundTasks {
+            switch task {
+            case let task as WKWatchConnectivityRefreshBackgroundTask:
+                WatchModel.shared.hold(task)
+            case let task as WKApplicationRefreshBackgroundTask:
+                Self.scheduleRefresh()
+                WatchModel.shared.refreshGlance { task.setTaskCompletedWithSnapshot(false) }
+            default:
+                task.setTaskCompletedWithSnapshot(false)
+            }
+        }
+    }
+
+    /// watchOS decides when, more often while a Dime complication is on the face.
+    static func scheduleRefresh() {
+        WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: Date().addingTimeInterval(60 * 60), userInfo: nil) { _ in }
+    }
+}
+
 @main
 struct DimeWatchApp: App {
+    @WKApplicationDelegateAdaptor(WatchAppDelegate.self) private var delegate
     @StateObject private var model: WatchModel = {
         #if DEBUG && targetEnvironment(simulator)
         let args = ProcessInfo.processInfo.arguments
@@ -68,7 +100,7 @@ struct DimeWatchApp: App {
             return WatchModel.preview(screen: args[index + 1])
         }
         #endif
-        return WatchModel()
+        return WatchModel.shared
     }()
     @Environment(\.scenePhase) private var phase
 
@@ -91,6 +123,9 @@ struct DimeWatchApp: App {
 }
 
 final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
+    /// The one WatchConnectivity delegate, for the app and its background wakes.
+    static let shared = WatchModel()
+
     enum Page: Hashable { case amount, review, kinds, categories, accounts(destination: Bool) }
 
     @Published var path: [Page] = []
@@ -110,9 +145,14 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
     private var openEntry = false
     private var activating = false
     private var retryOnActivation = false
+    /// Set once the app has been on screen. A background activation only updates the complications.
+    private var showsInterface = false
+    private var deliveries: [WKWatchConnectivityRefreshBackgroundTask] = []
 
     #if DEBUG
     private var isPreview = false
+    /// The complication faces for screenshots, from `-watchPreview complications` or `complications-over`.
+    private(set) var previewGlance: WatchGlance?
 
     static func preview(screen: String) -> WatchModel {
         let model = WatchModel()
@@ -133,6 +173,17 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                   currency: currency, income: income, transfer: transfer,
                   date: now.addingTimeInterval(-hoursAgo * hour), fractionDigits: digits)
         }
+        let eating = UUID()
+        // Grouped categories come after the others, as the phone sends them.
+        let categories: [WatchSummary.Category] = screen == "groups" ? [
+            .init(id: UUID(), name: "Transport", emoji: "🚆"), .init(id: UUID(), name: "Bills", emoji: "💡"),
+            .init(id: food, name: "Food", emoji: "🍔", group: "Eating & drinking", groupID: eating),
+            .init(id: UUID(), name: "Groceries", emoji: "🛒", group: "Eating & drinking", groupID: eating),
+            .init(id: UUID(), name: "Coffee", emoji: "☕️", group: "Eating & drinking", groupID: eating)
+        ] : [
+            .init(id: food, name: "Food", emoji: "🍔"), .init(id: UUID(), name: "Transport", emoji: "🚆"),
+            .init(id: UUID(), name: "Groceries", emoji: "🛒")
+        ]
         model.summary = WatchSummary(
             currency: currency, digits: digits,
             recent: screen == "empty" ? [] : [
@@ -141,22 +192,34 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 item("Groceries", "🛒", 46.15, hoursAgo: 28), item("Salary", "💼", 2400, hoursAgo: 50, income: true),
                 item("Dinner", "🍔", 31, hoursAgo: 55)
             ],
-            categories: [.init(id: food, name: "Food", emoji: "🍔"), .init(id: UUID(), name: "Transport", emoji: "🚆"),
-                         .init(id: UUID(), name: "Groceries", emoji: "🛒")],
+            categories: categories,
             incomeCategories: [.init(id: salary, name: "Salary", emoji: "💼")],
             accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold"),
                        .init(id: "card", name: "Credit Card", symbol: "creditcard"),
                        .init(id: "savings", name: "Savings", symbol: "banknote")],
             suggestedID: food, suggestedIncomeID: salary, suggestedAccount: "main"
         )
-        if ["amount", "review", "kinds", "income", "transfer", "categories", "accounts", "saved"].contains(screen) {
+        if screen.hasPrefix("complications") {
+            let later = now.addingTimeInterval(24 * hour)
+            func total(_ dollars: Double) -> WatchGlance.Total {
+                .init(spent: WatchPreviewMoney.amount(dollars, currency: currency), until: later)
+            }
+            let over = screen == "complications-over"
+            model.previewGlance = WatchGlance(
+                currency: currency, digits: digits, today: total(over ? 86.2 : 18.4), week: total(over ? 412 : 142),
+                month: total(over ? 1310 : 640),
+                budget: .init(amount: WatchPreviewMoney.amount(1200, currency: currency),
+                              spent: WatchPreviewMoney.amount(over ? 1310 : 640, currency: currency), until: later),
+                hidesAmounts: true, made: now)
+        }
+        if ["amount", "review", "kinds", "income", "transfer", "categories", "groups", "accounts", "saved"].contains(screen) {
             model.startEntry()
             for key in WatchPreviewMoney.keypad(4.5, currency: currency) { model.amount.enter(String(key), digits: digits) }
             if screen != "amount" { model.path.append(.review) }
             if screen == "income" { model.choose(.income) }
             if screen == "transfer" { model.choose(.transfer) }
             if screen == "kinds" { model.path.append(.kinds) }
-            if screen == "categories" { model.path.append(.categories) }
+            if screen == "categories" || screen == "groups" { model.path.append(.categories) }
             if screen == "accounts" { model.path.append(.accounts(destination: false)) }
             if screen == "saved" { model.save() }
         }
@@ -168,6 +231,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         #if DEBUG
         if isPreview { return }
         #endif
+        showsInterface = true
         guard !activating, pending == nil else { return }
         let session = WCSession.default
         if session.activationState != .activated {
@@ -183,6 +247,12 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         DispatchQueue.main.async {
             self.activating = false
             if activationState == .activated {
+                // What the phone sent while the Watch app wasn't running.
+                self.keep(session.receivedApplicationContext)
+            }
+            self.finishDeliveries()
+            guard self.showsInterface else { return }
+            if activationState == .activated {
                 if self.retryOnActivation || self.retry == nil {
                     self.send(self.retry ?? .refresh)
                 }
@@ -192,6 +262,88 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                 self.issue = "Open Dime on your iPhone to connect."
                 if self.retry == nil { self.retry = .refresh }
             }
+        }
+    }
+
+    // MARK: Complications
+
+    /// Starts WatchConnectivity without asking for the log, so the phone's totals can arrive in the background.
+    func activateQuietly() {
+        let session = WCSession.default
+        guard session.activationState != .activated else { return finishDeliveries() }
+        guard !activating else { return }
+        activating = true
+        session.delegate = self
+        session.activate()
+    }
+
+    /// Keeps a background wake open until the phone's waiting data has arrived, for 20 seconds at most.
+    func hold(_ task: WKWatchConnectivityRefreshBackgroundTask) {
+        deliveries.append(task)
+        activateQuietly()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+            guard let index = self.deliveries.firstIndex(where: { $0 === task }) else { return }
+            self.deliveries.remove(at: index)
+            task.setTaskCompletedWithSnapshot(false)
+        }
+    }
+
+    private func finishDeliveries() {
+        let session = WCSession.default
+        guard session.activationState == .activated, !session.hasContentPending else { return }
+        let finished = deliveries
+        deliveries = []
+        finished.forEach { $0.setTaskCompletedWithSnapshot(false) }
+    }
+
+    /// Asks a reachable phone for the latest totals in the background, without touching what's on screen.
+    func refreshGlance(completion: @escaping () -> Void) {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable,
+              let message = try? JSONEncoder().encode(WatchRequest.refresh) else {
+            activateQuietly()
+            return completion()
+        }
+        session.sendMessageData(message) { data in
+            DispatchQueue.main.async {
+                if case .summary(let summary) = try? JSONDecoder().decode(WatchReply.self, from: data),
+                   let glance = summary.glance {
+                    self.keep(glance)
+                }
+                completion()
+            }
+        } errorHandler: { _ in
+            DispatchQueue.main.async(execute: completion)
+        }
+    }
+
+    private func keep(_ payload: [String: Any]) {
+        guard let data = payload[WatchGlance.key] as? Data,
+              let glance = try? JSONDecoder().decode(WatchGlance.self, from: data) else { return }
+        keep(glance)
+    }
+
+    /// Stores the totals and redraws the complications when they changed.
+    private func keep(_ glance: WatchGlance) {
+        #if DEBUG
+        if isPreview { return }
+        #endif
+        if WatchGlanceStore.save(glance) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        DispatchQueue.main.async {
+            self.keep(applicationContext)
+            self.finishDeliveries()
+        }
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        DispatchQueue.main.async {
+            self.keep(userInfo)
+            self.finishDeliveries()
         }
     }
 
@@ -342,6 +494,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         }
         switch reply {
         case .summary(let value):
+            if let glance = value.glance { keep(glance) }
             if !path.isEmpty, let previous = summary {
                 guard previous.currency == value.currency, previous.digits == value.digits else {
                     issue = "Currency changed. Enter the amount again."
@@ -407,6 +560,19 @@ private struct WatchRoot: View {
     @ObservedObject var model: WatchModel
 
     var body: some View {
+        #if DEBUG
+        if let glance = model.previewGlance {
+            GlanceGallery(glance: glance)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let issue = model.issue {
             ScrollView {
                 VStack(spacing: 8) {

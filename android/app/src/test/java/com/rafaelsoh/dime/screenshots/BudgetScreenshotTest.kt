@@ -5,6 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -23,6 +29,7 @@ import com.rafaelsoh.dime.ui.home.CustomTabBar
 import com.rafaelsoh.dime.ui.home.Tab
 import com.rafaelsoh.dime.ui.theme.ColourScheme
 import com.rafaelsoh.dime.ui.theme.DimeTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +77,19 @@ class BudgetScreenshotTest {
     @Test
     fun detail() = capture("budget-detail") { Budgets(route = DetailRoute("B-FOOD")) }
 
+    /** A longer name shows in the header, not just its emoji. */
+    @Test @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun detailWithALongerName() {
+        val categories = Samples.categories.map { if (it.id == Samples.food.id) it.copy(name = "Food and drinks out") else it }
+        val state = budgetState(budgets, Samples.transactions, categories, Samples.accounts, BudgetOptions(), rates = null, Samples.NOW, Samples.ZONE, DetailRoute("B-FOOD"), null)
+        capture("budget-detail-long") { BudgetContent(state, object : BudgetActions {}) }
+        val lines = mutableListOf<TextLayoutResult>()
+        compose.onNode(hasText("Food and drinks out", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+        val line = lines.single()
+        assertEquals(line.layoutInput.text.length, line.getLineEnd(0))
+    }
+
     @Test
     fun overallDetail() = capture("budget-detail-overall") { Budgets(route = DetailRoute(Budget.OVERALL_ID)) }
 
@@ -82,4 +102,11 @@ class BudgetScreenshotTest {
     fun editBudget() = capture("budget-edit") {
         Budgets(editing = Editing(BudgetDraft.of(budgets[1], "USD", true, Samples.TODAY, Samples.ZONE, PeriodSettings()), "B-FOOD"))
     }
+
+    /** The whole sheet: the ring, the categories, the chart and the days. */
+    @Test @Config(qualifiers = "w393dp-h2400dp-xhdpi")
+    fun overallDetailInFull() = capture("budget-detail-overall-full") { Budgets(route = DetailRoute(Budget.OVERALL_ID)) }
+
+    @Test @Config(qualifiers = "w800dp-h1280dp-port-xhdpi")
+    fun detailOnATablet() = capture("tablet-budget-detail") { Budgets(route = DetailRoute("B-FOOD")) }
 }

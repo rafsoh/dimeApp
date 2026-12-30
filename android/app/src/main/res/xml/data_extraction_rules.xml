@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android Auto Backup (Google Drive) and device-to-device transfer: the Room database and preferences.
-     Room's WAL files are included with the database so a restore is consistent. -->
+     Room's WAL files are included with the database so a restore is consistent.
+     The daily backup files stay out of the cloud: Google stops backing an app up at all above 25 MB, and they hold the
+     same data as the database. They do move to a new phone directly. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
         <include domain="file" path="datastore/" />
-        <include domain="file" path="backups/" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />

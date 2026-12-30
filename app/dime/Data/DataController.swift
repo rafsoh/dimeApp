@@ -141,6 +141,70 @@ struct UploadBacklog: Codable, Equatable {
     }
 }
 
+/// Whether what's here can be trusted to be everything iCloud has, so a restore can't add a row that's still on its
+/// way. A restore matches by id against this store alone, and nothing removes duplicates afterwards.
+struct RestoreReadiness: Equatable {
+    /// What this store has had from iCloud. Kept between launches, and while sync is off.
+    enum ImportState: String {
+        /// It never synced, so nothing in iCloud came from it or belongs in it.
+        case never
+        /// It started syncing, or its account went away and CloudKit may have emptied it, with no import since.
+        case incomplete
+        /// An import from this account has finished.
+        case imported
+
+        /// What this launch starts from. Versions before 3.2.5 kept only the date of the last sync. A device that
+        /// has one counts as filled: iCloud often runs no import when nothing changed, so waiting for one could
+        /// keep it from ever restoring.
+        static func atLaunch(stored: String?, lastSynced: Date?) -> ImportState {
+            stored.flatMap(ImportState.init(rawValue:)) ?? (lastSynced == nil ? .never : .imported)
+        }
+    }
+
+    enum Answer: Equatable {
+        case ready
+        /// Entries may still be on their way.
+        case waiting
+        /// Sync is off and was turned off before the store was full, or nobody is signed in to iCloud. A restore is
+        /// safe for as long as it stays that way; after that, iCloud can bring the same entries a second time.
+        case mayDuplicate
+    }
+
+    var isSyncEnabled: Bool
+    var isMirroring: Bool
+    /// iCloud says that nobody is signed in, or that it's restricted. No import can come, so there's nothing to wait for.
+    var hasNoAccount = false
+    var importState: ImportState
+    /// With the account, setup or the last import. A failed upload doesn't count: a full iCloud still delivers.
+    var hasIncomingProblem = false
+    /// Setting up or importing right now.
+    var isReceiving = false
+    var hasImportedThisLaunch = false
+    var hasSetUpThisLaunch = false
+    /// Sync has had its minute to start an import, see `RecurringGenerationGate`.
+    var isGateOpen = false
+
+    var answer: Answer {
+        guard isMirroring else {
+            switch importState {
+            case .never: return .ready
+            case .imported where !isSyncEnabled: return .ready
+            case .incomplete where !isSyncEnabled: return .mayDuplicate
+            case .imported, .incomplete: return hasNoAccount ? .mayDuplicate : .waiting
+            }
+        }
+
+        guard !hasIncomingProblem, !isReceiving else {
+            return .waiting
+        }
+
+        // CloudKit often runs no import at all when nothing changed in iCloud, so waiting for one this launch would
+        // leave healthy devices unable to restore. A store this account already filled is enough then.
+        let isSettled = hasImportedThisLaunch || (hasSetUpThisLaunch && importState == .imported && isGateOpen)
+        return isSettled ? .ready : .waiting
+    }
+}
+
 final class CloudSyncStatus: ObservableObject {
     /// Shown once per stall, then again every `UploadBacklog.reminderInterval` while it lasts.
     struct UploadAlert: Identifiable, Equatable {
@@ -175,6 +239,16 @@ final class CloudSyncStatus: ObservableObject {
     /// Whether the last import that finished failed, so the window's status doesn't say "Up to date" after it.
     private(set) var lastImportFailed = false
 
+    private var hasSetUpThisLaunch = false
+    private var hasImportedThisLaunch = false
+    /// Goes up whenever setup or an import starts or ends, or the account changes, so a restore can tell that the
+    /// store may have changed under it. Main thread.
+    private(set) var incomingGeneration = 0
+    private var importState: RestoreReadiness.ImportState
+    /// An import that began before this was for the account that's gone. Main thread.
+    private var importsForgottenAt = Date.distantPast
+    private static let importStateKey = DataController.ownKeyPrefix + "integrity.importState"
+
     /// Whether CloudKit is importing changes from iCloud right now: what the window's "Syncing" status shows.
     var isImporting: AnyPublisher<Bool, Never> {
         $eventsInProgress
@@ -202,7 +276,9 @@ final class CloudSyncStatus: ObservableObject {
         self.isMirroring = isMirroring
         self.containerIdentifier = containerIdentifier
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
-        lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
+        let lastSynced = defaults?.object(forKey: Self.lastSyncedKey) as? Date
+        self.lastSynced = lastSynced
+        importState = .atLaunch(stored: defaults?.string(forKey: Self.importStateKey), lastSynced: lastSynced)
         uploadBacklog = defaults?.data(forKey: Self.uploadBacklogKey).flatMap { try? JSONDecoder().decode(UploadBacklog.self, from: $0) } ?? UploadBacklog()
 
         guard isEnabled else {
@@ -224,6 +300,7 @@ final class CloudSyncStatus: ObservableObject {
 
         observers.append(NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
             DataIntegrityLog.breadcrumb("iCloud account changed")
+            self?.forgetImports()
             self?.refreshAccountStatus()
         })
 
@@ -270,6 +347,49 @@ final class CloudSyncStatus: ObservableObject {
         }
 
         return .upToDate
+    }
+
+    /// What stops iCloud from bringing entries in, when something does.
+    var incomingProblem: Problem? {
+        accountProblem ?? pauseProblem ?? problems[.setup] ?? problems[.import]
+    }
+
+    func restoreReadiness(isGateOpen: Bool) -> RestoreReadiness {
+        RestoreReadiness(
+            isSyncEnabled: isEnabled,
+            isMirroring: isMirroring,
+            hasNoAccount: accountStatus == .noAccount || accountStatus == .restricted,
+            importState: importState,
+            hasIncomingProblem: incomingProblem != nil,
+            isReceiving: eventsInProgress.values.contains { $0 != .export },
+            hasImportedThisLaunch: hasImportedThisLaunch,
+            hasSetUpThisLaunch: hasSetUpThisLaunch,
+            isGateOpen: isGateOpen
+        )
+    }
+
+    /// The account went away or changed. CloudKit may empty the store and fill it again, so only an import from now
+    /// on says that everything is here. Main thread.
+    func forgetImports() {
+        hasImportedThisLaunch = false
+        hasSetUpThisLaunch = false
+        incomingGeneration += 1
+        importsForgottenAt = .now
+
+        if importState == .imported {
+            setImportState(.incomplete)
+        }
+    }
+
+    private func setImportState(_ state: RestoreReadiness.ImportState) {
+        guard state != importState else {
+            return
+        }
+
+        importState = state
+        Self.defaultsQueue.async {
+            UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(state.rawValue, forKey: Self.importStateKey)
+        }
     }
 
     private var uploadProblem: Problem? {
@@ -395,6 +515,10 @@ final class CloudSyncStatus: ObservableObject {
     }
 
     private func handle(_ event: NSPersistentCloudKitContainer.Event) {
+        if event.type != .export {
+            incomingGeneration += 1
+        }
+
         guard let endDate = event.endDate else {
             eventsInProgress[event.identifier] = event.type
             return
@@ -409,6 +533,19 @@ final class CloudSyncStatus: ObservableObject {
 
         if event.succeeded {
             problems[event.type] = nil
+
+            if event.type == .setup {
+                hasSetUpThisLaunch = true
+
+                // From here on iCloud may hold entries this store doesn't. Not when setup fails, as it does for
+                // someone who has never signed in.
+                if importState == .never {
+                    setImportState(.incomplete)
+                }
+            } else if event.type == .import, event.startDate > importsForgottenAt {
+                hasImportedThisLaunch = true
+                setImportState(.imported)
+            }
 
             if event.type != .setup {
                 lastSynced = endDate
@@ -456,6 +593,11 @@ final class CloudSyncStatus: ObservableObject {
 
             DispatchQueue.main.async {
                 self?.accountStatus = status
+
+                // An error, such as being offline, says nothing about the account.
+                if error == nil, status == .noAccount || status == .restricted {
+                    self?.forgetImports()
+                }
             }
         }
     }
@@ -586,7 +728,14 @@ class DataController: ObservableObject {
     static let shared = DataController()
 
     static let iCloudSyncEnabledKey = "iCloudSyncEnabled"
-    static let lastBulkDeletionKey = "lastBulkDeletion"
+    /// Before the names of what this app alone keeps track of. The Mac app and the iPad version share the app group's
+    /// preferences but not their backups, so each needs its own.
+    #if os(macOS)
+    static let ownKeyPrefix = "mac."
+    #else
+    static let ownKeyPrefix = ""
+    #endif
+    static let lastBulkDeletionKey = ownKeyPrefix + "lastBulkDeletion"
     static let didEraseAllDataKey = "didEraseAllData"
     static let dataIsCurrentNotification = Notification.Name("DimeDataIsCurrentWithICloud")
     /// Records written by a widget or intent were merged into the app. Saves in this process post NSManagedObjectContextDidSave.
@@ -595,11 +744,11 @@ class DataController: ObservableObject {
     static let transactionsDroppedNotification = Notification.Name("DimeTransactionsDropped")
     static let lastICloudAccountStatusKey = "lastICloudAccountStatus"
     /// Transactions the person deleted on this device since the newest backup was written.
-    static let deletedSinceBackupKey = "integrity.transactionsDeletedSinceBackup"
+    static let deletedSinceBackupKey = ownKeyPrefix + "integrity.transactionsDeletedSinceBackup"
     /// Transactions the person deleted on this device since the newest pre-migration copy was made. Reset when a
     /// copy is made, not when it's read into a backup: reading can wait for a later launch (the iPhone was locked,
     /// or the read failed), and deletes made in between were zeroed and read as missing (DIME-IOS-6A on 3.2.2).
-    static let deletedSinceCopyKey = "integrity.transactionsDeletedSinceCopy"
+    static let deletedSinceCopyKey = ownKeyPrefix + "integrity.transactionsDeletedSinceCopy"
     private static let transactionsAtLastLoadKey = "integrity.transactionsAtLastLoad"
     private static let deletedSinceLastLoadKey = "integrity.transactionsDeletedSinceLastLoad"
     /// Erase All was used since the store was last loaded. `didEraseAllDataKey` stays set for good, so it can't say when.
@@ -623,6 +772,11 @@ class DataController: ObservableObject {
 
     // 2.1.3 kept this setting in iCloud key-value storage and honoured it. Carry the user's choice over once.
     private static func migrateLegacyICloudSyncSetting() {
+        #if os(macOS)
+        // That choice was made on an iPhone in 2.1.3, before Dime had a Mac app. The key syncs through iCloud, so a
+        // new Mac would otherwise inherit an old "off" and never sync. Sync on the Mac is chosen in its own Settings.
+        return
+        #else
         guard let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime"),
               defaults.object(forKey: iCloudSyncEnabledKey) == nil,
               let legacyValue = NSUbiquitousKeyValueStore.default.object(forKey: "icloud_sync") as? Bool
@@ -635,6 +789,7 @@ class DataController: ObservableObject {
             "legacy iCloud sync setting carried over",
             flags: ["enabled": legacyValue]
         )
+        #endif
     }
 
     var container = NSPersistentCloudKitContainer(name: "MainModel")
@@ -1195,8 +1350,13 @@ class DataController: ObservableObject {
     /// Main thread.
     private func applyMirroringPause(_ pause: MirroringPause) {
         isCloudKitSyncEnabled = false
+        #if os(macOS)
+        let changedMessage = String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this Mac is removed.")
+        #else
+        let changedMessage = String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this iPhone is removed.")
+        #endif
         syncStatus.pauseMirroring(because: pause.notice == .accountChanged
-            ? CloudSyncStatus.Problem(message: String(localized: "A different iCloud account is signed in, so sync is paused and nothing on this iPhone is removed."), detail: nil)
+            ? CloudSyncStatus.Problem(message: changedMessage, detail: nil)
             : nil)
         recurringGate.accountBecameUnavailable()
         pendingICloudIdentity = pause.identity
@@ -1217,6 +1377,7 @@ class DataController: ObservableObject {
 
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(identity, forKey: Self.iCloudIdentityKey)
         pendingICloudIdentity = nil
+        syncStatus.forgetImports()
         DataIntegrityLog.breadcrumb("new iCloud account accepted", persist: true)
     }
 
@@ -1859,17 +2020,24 @@ class DataController: ObservableObject {
         }
     }
 
+    /// Changes a failed save left in the context, say before storage was freed up, get another try.
+    func retryFailedSave() {
+        guard storeActivity == .ready, isStoreLoaded else {
+            return
+        }
+
+        isSaveFailureAcknowledged = false
+        if container.viewContext.hasChanges {
+            save()
+        }
+    }
+
     func applicationWillEnterForeground() {
         guard storeActivity == .ready, isStoreLoaded else {
             return
         }
 
-        // Changes a failed save left in the context, say before storage was freed up, get another try.
-        isSaveFailureAcknowledged = false
-        if container.viewContext.hasChanges {
-            save()
-        }
-
+        retryFailedSave()
         mergeExtensionWrites()
         // A day can pass with the app in the background; a stall is only noticed when something checks.
         syncStatus.evaluateUploadBacklog()
@@ -1948,7 +2116,10 @@ class DataController: ObservableObject {
             Budget.fetchRequest(),
             MainBudget.fetchRequest(),
             Category.fetchRequest(),
-            Account.fetchRequest()
+            Account.fetchRequest(),
+            GroupMembership.fetchRequest(),
+            GroupBudget.fetchRequest(),
+            CategoryGroup.fetchRequest()
         ]
 
         for fetchRequest in fetchRequests {
@@ -1979,7 +2150,7 @@ class DataController: ObservableObject {
         var deletedCounts: [String: Int] = [:]
         for object in deletedObjects {
             guard let name = object.entity.name,
-                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction"].contains(name)
+                  ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "CategoryGroup", "GroupBudget", "GroupMembership"].contains(name)
             else {
                 continue
             }
@@ -2069,6 +2240,26 @@ class DataController: ObservableObject {
     func acknowledgeSaveFailure() {
         isSaveFailureAcknowledged = true
         saveFailure = nil
+    }
+
+    /// Takes back objects that were inserted and couldn't be saved, so a later save doesn't add them after all. The
+    /// alert about the failure goes too when nothing else is waiting: the caller says what happened.
+    func discardUnsaved(_ objects: [NSManagedObject]) {
+        let context = container.viewContext
+        for object in objects where !object.isGone {
+            context.delete(object)
+        }
+        context.processPendingChanges()
+
+        // An account or category the objects were linked to can stay marked as updated with nothing changed.
+        if context.insertedObjects.isEmpty, context.deletedObjects.isEmpty,
+           context.updatedObjects.allSatisfy({ !$0.hasPersistentChangedValues }) {
+            // hasChanges can stay set with nothing left to write; an empty save clears it.
+            if context.hasChanges {
+                try? context.save()
+            }
+            saveFailure = nil
+        }
     }
 
     /// Deletes a category. Its transactions and Quick Add templates either move first (to another
@@ -2340,11 +2531,19 @@ class DataController: ObservableObject {
             }
         }
 
+        // Group budgets move on to the current period the same way. Only the budget's own dates are written.
+        let groupBudgets = (try? container.viewContext.fetch(NSFetchRequest<GroupBudget>(entityName: "GroupBudget"))) ?? []
+        groupBudgets.forEach { budget in
+            while budget.endDate <= Date.now, budget.endDate > budget.wrappedDate {
+                budget.startDate = budget.endDate
+            }
+        }
+
         save()
     }
 
-    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, delay _: Bool) -> Transaction {
-        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
+    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, delay _: Bool, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
+        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient, inserted: inserted)
 
         save()
 
@@ -2403,12 +2602,13 @@ class DataController: ObservableObject {
     }
 
     /// Inserts a transaction without saving, so imports can save many at once. No account means Main.
-    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1) -> Transaction {
+    /// `inserted` gets each repeat already due that was logged along with it, for a backdated one.
+    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
         let transaction = Transaction(context: container.viewContext)
         Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: currencyCode ?? currencyForNewTransaction(in: AccountChoice(account)), account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
 
         if repeatType > 0 {
-            updateRecurringTransaction(transaction: transaction)
+            updateRecurringTransaction(transaction: transaction, inserted: inserted)
         }
 
         return transaction
@@ -4067,9 +4267,13 @@ class DataController: ObservableObject {
 
     /// What rolls into the period starting at `start`, or nil when the budget doesn't roll over or the period starts before rollover did.
     func rolloverCarryIn(for budget: RolloverBudget, category: Category?, at start: Date) -> Double? {
+        rolloverCarryIn(for: budget, scope: category.map(BudgetScope.category) ?? .overall, at: start)
+    }
+
+    func rolloverCarryIn(for budget: RolloverBudget, scope: BudgetScope, at start: Date) -> Double? {
         guard let rollover = BudgetRollover(budget), rollover.periods(until: start) != nil else { return nil }
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, category: category, accounts: budget.accountPredicate)
+        request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, scope: scope, accounts: budget.accountPredicate)
         let spent = results(for: request).total(using: currencyConverter).value
         return rollover.carryIn(at: start, spentSinceAnchor: spent)
     }
@@ -4630,7 +4834,10 @@ class DataController: ObservableObject {
             "Budget": "budgets",
             "MainBudget": "mainBudgets",
             "TemplateTransaction": "templates",
-            "Account": "accounts"
+            "Account": "accounts",
+            "CategoryGroup": "categoryGroups",
+            "GroupBudget": "groupBudgets",
+            "GroupMembership": "groupMemberships"
         ]
 
         var counts: [String: Int] = [:]
@@ -4891,7 +5098,7 @@ extension Transaction {
 }
 
 extension NSManagedObjectContext {
-    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account"]
+    private static let recordEntityNames: Set<String> = ["Transaction", "Category", "Budget", "MainBudget", "TemplateTransaction", "Account", "CategoryGroup", "GroupBudget", "GroupMembership"]
 
     /// A save in any context that changed Dime's records, delivered on the main queue.
     ///
@@ -6170,6 +6377,16 @@ extension DataController {
             }
             seedDemoBudgets(food: food, groceries: groceries, coffee: coffee, shopping: shopping, health: health)
 
+            // `-demoGroups` puts Food, Groceries and Coffee in an "Eating & drinking" group with its own budget,
+            // for screenshots of category groups. Without it, no groups, as for anyone who never makes one.
+            if ProcessInfo.processInfo.arguments.contains("-demoGroups") {
+                let editor = CategoryGroupEditor(context: context)
+                if let made = try? editor.makeGroup(name: DemoLocale.text("Eating & drinking"), colour: nil, categories: [food, groceries, coffee]) {
+                    let month = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+                    _ = editor.makeBudget(for: made.group, amount: DemoLocale.amount(1400), type: 3, startDate: month, accountScope: nil)
+                }
+            }
+
             // Groceries all go on the card, so limiting its budget to the card shows the account line
             // without changing what it has spent.
             if let budget = groceries.budget, let card = accounts().first(where: { $0.wrappedName == DemoLocale.text("Card") }) {
@@ -6518,7 +6735,6 @@ final class WidgetReloader {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// Asks for the widgets to reload soon.
     static func reloadAll() {
         shared.reloadAll()
     }
@@ -6528,7 +6744,6 @@ final class WidgetReloader {
         shared.flush()
     }
 
-    /// How long to wait for more calls before reloading.
     let coalescingDelay: TimeInterval
     private let synchronous: Bool
     private let reload: () -> Void

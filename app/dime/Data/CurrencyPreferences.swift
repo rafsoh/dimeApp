@@ -195,6 +195,32 @@ enum CachedFormatter {
     }
 }
 
+/// Finds currencies by code, name or symbol, best match first, so Return after typing "euro" picks the euro and not
+/// the WIR euro, which comes before it by code.
+enum CurrencySearch {
+    static func matches(_ query: String, in currencies: [(code: String, name: String, symbol: String)], preferred: [String]) -> [String] {
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        let preferred = Set(preferred.map { $0.uppercased() })
+
+        func rank(_ currency: (code: String, name: String, symbol: String)) -> Int? {
+            func isExact(_ text: String) -> Bool { text.compare(query, options: options) == .orderedSame }
+            if isExact(currency.code) || isExact(currency.name) || currency.symbol == query { return 0 }
+            if currency.code.range(of: query, options: options.union(.anchored)) != nil
+                || currency.name.range(of: query, options: options.union(.anchored)) != nil { return 1 }
+            return currency.name.range(of: query, options: options) == nil ? nil : 2
+        }
+
+        return currencies.compactMap { currency in rank(currency).map { (currency, $0) } }
+            .sorted { first, second in
+                if first.1 != second.1 { return first.1 < second.1 }
+                let isFirstPreferred = preferred.contains(first.0.code), isSecondPreferred = preferred.contains(second.0.code)
+                if isFirstPreferred != isSecondPreferred { return isFirstPreferred }
+                return first.0.name.localizedCaseInsensitiveCompare(second.0.name) == .orderedAscending
+            }
+            .map { $0.0.code }
+    }
+}
+
 enum CurrencyPreferences {
     static let recentCurrenciesKey = "recentCurrencies"
     static let recentLimit = 5
@@ -301,7 +327,11 @@ enum AmountEntry {
     /// An amount cut down to a currency's fraction digits, for when the currency changes mid-entry.
     static func truncated(_ price: Double, fractionDigits: Int) -> Double {
         let scaled = price * scale(fractionDigits)
-        return Double(Int((scaled + 1e-9 * max(1, abs(scaled))).rounded(.down))) / scale(fractionDigits)
+        // Just enough slack for a value a hair under a whole unit, such as 0.29 × 100. Capped, because a share of a
+        // large amount is itself whole units: Rp 10,000,000 came out as Rp 10,000,000.01.
+        let slack = max(min(1e-9 * max(1, abs(scaled)), 1e-3), 2 * scaled.ulp)
+        // Not through Int, which traps on a very long number.
+        return (scaled + slack).rounded(.down) / scale(fractionDigits)
     }
 }
 

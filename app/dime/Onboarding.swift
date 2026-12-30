@@ -35,9 +35,6 @@ enum Onboarding {
         #endif
     }
 
-    /// Posted once the home screen has replaced onboarding, to open New Transaction for the first log.
-    static let logFirstTransaction = Notification.Name("DimeOnboardingLogFirstTransaction")
-
     /// Set at the first launch and cleared at Continue on Accounts. Someone who leaves before that sees onboarding
     /// again next time; anyone who got further, or who used Dime before this existed, doesn't.
     static let pendingKey = "onboardingPending"
@@ -130,7 +127,7 @@ enum Onboarding {
     }
 
     /// Someone with Dime on another device can get here before their categories arrive from iCloud. When they do,
-    /// a starting category that repeats one of them goes, unless something was logged in it.
+    /// a starting category that repeats one of them goes, unless it's in use.
     static func removeRepeatedStartingCategories(dataController: DataController = .shared, defaults: UserDefaults = Onboarding.defaults, now: Date = .now) {
         guard let seeded = defaults.stringArray(forKey: seededCategoriesKey), !seeded.isEmpty else { return }
 
@@ -140,20 +137,7 @@ enum Onboarding {
             return
         }
 
-        let request: NSFetchRequest<Category> = Category.fetchRequest()
-        guard let all = try? dataController.container.viewContext.fetch(request) else { return }
-        let ids = Set(seeded)
-        let isSeeded: (Category) -> Bool = { $0.id.map { ids.contains($0.uuidString) } ?? false }
-        let others = all.filter { !isSeeded($0) }
-
-        for category in all where isSeeded(category) && category.transactionCount == 0 {
-            let isRepeated = others.contains {
-                $0.income == category.income && ($0.wrappedName == category.wrappedName || $0.wrappedEmoji == category.wrappedEmoji)
-            }
-            if isRepeated {
-                dataController.deleteCategory(category, fate: .move(to: nil))
-            }
-        }
+        dataController.deleteRepeatedStartingCategories(Set(seeded))
     }
 }
 

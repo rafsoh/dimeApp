@@ -161,8 +161,23 @@ sentry_cli=$(find_sentry_cli) || {
 }
 
 if [ "$strict" -eq 1 ]; then
-  dsym_path="$archive_path/dSYMs/dime.app.dSYM"
-  binary_path="$archive_path/Products/Applications/dime.app/dime"
+  # The archive holds one app: dime.app on iOS, Dime.app (with Contents/MacOS) on the Mac.
+  app_path=$(find "$archive_path/Products/Applications" -maxdepth 1 -name '*.app' | head -n 1)
+  if [ -z "$app_path" ]; then
+    upload_failed "Sentry: no app found in ${archive_path}/Products/Applications."
+  fi
+  app_name=$(basename "$app_path")
+  if [ -d "$app_path/Contents" ]; then
+    info_plist="$app_path/Contents/Info.plist"
+    executable_dir="$app_path/Contents/MacOS"
+  else
+    info_plist="$app_path/Info.plist"
+    executable_dir="$app_path"
+  fi
+  executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$info_plist" 2>/dev/null || basename "$app_name" .app)
+  dsym_path="$archive_path/dSYMs/$app_name.dSYM"
+  binary_path="$executable_dir/$executable"
+  target_name=$(basename "$app_name" .app)
 else
   if [ -z "${DWARF_DSYM_FOLDER_PATH:-}" ] || [ -z "${DWARF_DSYM_FILE_NAME:-}" ]; then
     upload_failed "Sentry dSYM upload skipped for ${target_name} because the dSYM path is unset."
