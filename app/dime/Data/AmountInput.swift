@@ -125,3 +125,103 @@ enum TransactionEditRules {
         return wasChosen || account == mainCurrency.uppercased() || code.uppercased() != account
     }
 }
+
+/// A sum typed into an amount field, such as 86.40/3 or 12+4.50, worked out as the iPhone's calculator does. A keyboard
+/// has the operators on it already, so there's no operator row to turn on.
+enum AmountSum {
+    static func calculatorOperator(_ character: Character) -> CalculatorExpression.Operator? {
+        switch character {
+        case "+": return .add
+        case "-", "−": return .subtract
+        case "*", "×": return .multiply
+        case "/", "÷": return .divide
+        default: return nil
+        }
+    }
+
+    static func hasOperator(_ text: String) -> Bool { text.contains { calculatorOperator($0) != nil } }
+
+    /// What an amount field keeps of what was typed or pasted: amounts with one operator between them. An operator
+    /// typed after another replaces it, and one with nothing before it is dropped. "=" puts the total in place of
+    /// the sum. `stored` is the text of an amount already saved, which keeps every decimal it has.
+    static func sanitized(_ text: String, currencyCode: String, stored: String = "", locale: Locale = .current) -> String {
+        guard text != stored else { return text }
+        guard hasOperator(text) else {
+            let clean = AmountInput.sanitized(text)
+            return clean == stored ? clean : TransactionEditRules.trimmingDecimals(clean, currencyCode: currencyCode, locale: locale)
+        }
+
+        var result = ""
+        var number = ""
+        var before: CalculatorExpression.Operator?
+        func endNumber() {
+            let clean = AmountInput.sanitized(number)
+            result += before?.takesFactor == true
+                ? trimmingFactor(clean, locale: locale)
+                : TransactionEditRules.trimmingDecimals(clean, currencyCode: currencyCode, locale: locale)
+            number = ""
+        }
+        for character in text {
+            guard let op = calculatorOperator(character) else {
+                number.append(character)
+                continue
+            }
+            endNumber()
+            guard let last = result.last else { continue }
+            if calculatorOperator(last) != nil { result.removeLast() }
+            result.append(character)
+            before = op
+        }
+        endNumber()
+
+        if text.contains("="), case .success(let total)? = Self.total(result, currencyCode: currencyCode, locale: locale), total > 0 {
+            return AmountInput.sanitized(AmountInput.text(for: total, currencyCode: currencyCode, locale: locale))
+        }
+        return result
+    }
+
+    /// The sum worked out, rounded once to the currency's decimals. Nil when it can't be read.
+    static func total(_ text: String, currencyCode: String, locale: Locale = .current) -> Result<Double, CalculatorExpression.Failure>? {
+        let digits = CurrencyDigits.fractionDigits(for: currencyCode)
+        var sum = CalculatorExpression()
+        var number = ""
+
+        /// False when the number doesn't fit in the calculator.
+        func endNumber() -> Bool {
+            defer { number = "" }
+            guard !number.isEmpty else { return true }
+            guard let value = AmountInput.parse(number, locale: locale), value < 1e12 else { return false }
+            let plain = AmountInput.text(for: value, maximumFractionDigits: CalculatorExpression.maximumFactorDigits, locale: Locale(identifier: "en_US_POSIX"))
+            return plain.allSatisfy { character in
+                character == "."
+                    ? sum.appendDecimalPoint(fractionDigits: digits)
+                    : sum.append(digit: character.wholeNumberValue ?? -1, fractionDigits: digits)
+            }
+        }
+
+        for character in text {
+            guard let op = calculatorOperator(character) else {
+                number.append(character)
+                continue
+            }
+            guard endNumber() else { return .failure(.tooLarge) }
+            guard sum.apply(op) else { return nil }
+        }
+        guard endNumber() else { return .failure(.tooLarge) }
+        return sum.isEmpty ? nil : sum.total(fractionDigits: digits)
+    }
+
+    /// The amount typed, whether it's a number or a sum. Nil when it's neither, or the sum can't be an amount.
+    static func value(_ text: String, currencyCode: String, locale: Locale = .current) -> Double? {
+        guard hasOperator(text) else { return AmountInput.parse(text, locale: locale) }
+        guard case .success(let total)? = Self.total(text, currencyCode: currencyCode, locale: locale) else { return nil }
+        return total
+    }
+
+    /// A factor, such as a 1.0825 tax rate, has more decimals than an amount, up to what the calculator takes.
+    private static func trimmingFactor(_ text: String, locale: Locale) -> String {
+        let parts = text.components(separatedBy: AmountInput.decimalSeparator(of: locale))
+        guard parts.count == 2, parts[1].count > CalculatorExpression.maximumFactorDigits else { return text }
+        return String(text.dropLast(parts[1].count - CalculatorExpression.maximumFactorDigits))
+    }
+}

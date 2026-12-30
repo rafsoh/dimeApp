@@ -478,6 +478,20 @@ extension View {
         }
     }
 
+    /// Keeps only an amount, or a sum such as 86.40/3, in the amount field of a new or edited transaction. `stored`
+    /// is the text of an amount already saved.
+    func sanitizingSum(_ text: Binding<String>, currencyCode: String, stored: String = "") -> some View {
+        onChange(of: text.wrappedValue) { _, typed in
+            let clean = AmountSum.sanitized(typed, currencyCode: currencyCode, stored: stored)
+            if clean != typed { text.wrappedValue = clean }
+        }
+        // `fittingAmount` only reads plain numbers.
+        .onChange(of: currencyCode) { _, code in
+            guard AmountSum.hasOperator(text.wrappedValue) else { return }
+            text.wrappedValue = AmountSum.sanitized(text.wrappedValue, currencyCode: code)
+        }
+    }
+
     /// Keeps only an amount in `text` as it's typed or pasted, for amount fields drawn their own way.
     /// With a currency, it also drops decimals that currency doesn't have, except in `stored`, the text of an amount
     /// already saved.
@@ -627,3 +641,16 @@ struct AccountScopeMenu: View {
     }
 }
 
+extension AmountSum {
+    /// "= $28.80" beside a sum, why it has no total, or nil for a plain number.
+    static func preview(_ text: String, currencyCode: String) -> String? {
+        guard hasOperator(text) else { return nil }
+        switch total(text, currencyCode: currencyCode) {
+        case .success(let total)?: return "= " + MoneyText.string(total, currencyCode: currencyCode)
+        case .failure(.divisionByZero)?: return String(localized: "Can't Divide by Zero")
+        case .failure(.negative)?: return String(localized: "Total Can't Be Negative")
+        case .failure(.tooLarge)?: return String(localized: "Total Is Too Large")
+        case nil: return nil
+        }
+    }
+}

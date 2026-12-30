@@ -173,6 +173,8 @@ struct GeneralSettings: View {
     @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
 
+    @AppStorage(NameSuggestions.key, store: dimeDefaults) private var suggestsNames = false
+
     /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
     private var weekStartOptions: [(Int, String)] {
         let days = Calendar.current.standaloneWeekdaySymbols
@@ -231,6 +233,11 @@ struct GeneralSettings: View {
                 }
                 SettingsRow(title: "Only the next 14 days") {
                     Toggle("Only the next 14 days", isOn: $limitsUpcoming).labelsHidden().disabled(!showsUpcoming)
+                }
+            }
+            SettingsGroup(title: "New Transaction") {
+                SettingsRow(title: "Show Note Suggestions") {
+                    Toggle("Show Note Suggestions", isOn: $suggestsNames).labelsHidden()
                 }
             }
             SettingsGroup(title: "This Mac") {
@@ -459,6 +466,7 @@ struct DataSettings: View {
                 ImportRow()
                 ExportRow()
             }
+            ExchangeRatesSettings()
             SettingsGroup(title: "Erase") {
                 SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
                     Button("Erase") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))

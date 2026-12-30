@@ -55,7 +55,7 @@ struct QuickAddView: View {
     @State private var chosenCurrency: String?
 
     private var amount: Double? {
-        guard let typed = AmountInput.parse(amountText) else { return nil }
+        guard let typed = AmountSum.value(amountText, currencyCode: currency) else { return nil }
         let value = TransactionEditRules.amount(typed: typed, currencyCode: currency)
         return value > 0 ? value : nil
     }
@@ -122,13 +122,16 @@ struct QuickAddView: View {
                     // A symbol after the number sits beside it, not at the panel's far edge.
                     .fixedSize(horizontal: !leads, vertical: false)
                     .focused($amountFocused)
-                    .sanitizingAmount($amountText, currencyCode: currency)
+                    .sanitizingSum($amountText, currencyCode: currency)
                     .fittingAmount($amountText, to: currency)
                     .onSubmit(add)
                     .accessibilityLabel("Amount")
                 if !leads {
                     currencyButton.padding(.leading, 2)
                     Spacer(minLength: 8)
+                }
+                if let sum = AmountSum.preview(amountText, currencyCode: currency) {
+                    Text(verbatim: sum).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize().padding(.trailing, 6)
                 }
                 if let preview = model.conversionPreview(amount, currencyCode: currency, landingIn: model.choice(forKey: accountKey), on: .now) {
                     Text(preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
