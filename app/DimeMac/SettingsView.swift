@@ -10,7 +10,6 @@ import AppKit
 import CoreData
 import ServiceManagement
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Dime > Settings… (⌘,).
 struct OpenSettingsButton: View {
@@ -449,7 +448,6 @@ struct ICloudSettings: View {
 struct DataSettings: View {
     @EnvironmentObject private var data: DataController
     @State private var confirmsErase = false
-    @State private var exportMessage = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -457,9 +455,7 @@ struct DataSettings: View {
             BackupRows()
             SettingsGroup(title: "Import and export") {
                 ImportRow()
-                SettingsRow(title: "Export everything", detail: exportMessage.isEmpty ? "Every transaction as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." : exportMessage) {
-                    Button("Export CSV…", action: export).buttonStyle(SecondaryButtonStyle())
-                }
+                ExportRow()
             }
             SettingsGroup(title: "Erase") {
                 SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
@@ -471,20 +467,6 @@ struct DataSettings: View {
             Button("Erase Everything", role: .destructive) { data.deleteAll() }
         } message: {
             Text("This removes every transaction, category, budget and account from this Mac and from your other devices. It can’t be undone.")
-        }
-    }
-
-    private func export() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.commaSeparatedText]
-        panel.nameFieldStringValue = "Dime \(Date().formatted(.iso8601.year().month().day())).csv"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            let transactions = try data.container.viewContext.fetch(data.fetchRequestForExport())
-            try DimeCSV.text(for: transactions).write(to: url, atomically: true, encoding: .utf8)
-            exportMessage = String(localized: "Exported \(transactions.count) transactions.")
-        } catch {
-            exportMessage = String(localized: "Couldn’t export: \(error.localizedDescription)")
         }
     }
 }

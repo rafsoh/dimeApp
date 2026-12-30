@@ -441,6 +441,9 @@
 		C4B1D2E3F4A5061728395C12 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395C11 /* NotificationScheduler.swift */; };
 		C4B1D2E3F4A5061728395C13 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395C11 /* NotificationScheduler.swift */; };
 		C4B1D2E3F4A5061728395C22 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395C21 /* Reminders.swift */; };
+		C4B1D2E3F4A5061728395D02 /* ExportCSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */; };
+		C4B1D2E3F4A5061728395D03 /* ExportCSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */; };
+		C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1042,6 +1045,8 @@
 		C4B1D2E3F4A5061728395C01 /* BudgetFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetFormatter.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395C11 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395C21 /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportCSV.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1314,6 +1319,7 @@
 				B7C1D2E3F4A50617283A5B20 /* CalendarInput.swift */,
 				C4B1D2E3F4A5061728395C01 /* BudgetFormatter.swift */,
 				C4B1D2E3F4A5061728395C11 /* NotificationScheduler.swift */,
+				C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */,
 				C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */,
 				C4B1D2E3F4A5061728394B01 /* CategoryManagement.swift */,
 				823A3BD58AB1C6E3436CF9FC /* Accounts.swift */,
@@ -1641,6 +1647,7 @@
 				C4B1D2E3F4A5061728395A03 /* IncomeTrackingRow.swift */,
 				C4B1D2E3F4A5061728395A05 /* QuickAddShortcut.swift */,
 				C4B1D2E3F4A5061728395C21 /* Reminders.swift */,
+				C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */,
 				C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */,
 				C4B1D2E3F4A5061728397031 /* MacFont.swift */,
 				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
@@ -2347,6 +2354,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C4B1D2E3F4A5061728395D02 /* ExportCSV.swift in Sources */,
 				C4B1D2E3F4A5061728395C12 /* NotificationScheduler.swift in Sources */,
 				C4B1D2E3F4A5061728395C02 /* BudgetFormatter.swift in Sources */,
 				A1B2C3D4E5F60718293A4B02 /* AmountInput.swift in Sources */,
@@ -2578,6 +2586,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */,
+				C4B1D2E3F4A5061728395D03 /* ExportCSV.swift in Sources */,
 				C4B1D2E3F4A5061728395C22 /* Reminders.swift in Sources */,
 				C4B1D2E3F4A5061728395C13 /* NotificationScheduler.swift in Sources */,
 				C4B1D2E3F4A5061728395C04 /* BudgetFormatter.swift in Sources */,
