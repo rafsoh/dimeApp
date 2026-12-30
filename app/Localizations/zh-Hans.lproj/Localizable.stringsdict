@@ -425,5 +425,19 @@
 			<string>%lld 笔交易没有已缓存的汇率，Primary Amount 将留空。</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>它以现有的 %1$@ 开始。%2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>其 %lld 笔支出会变为从目标中支出：仍计入分析，但不再计入预算。不会删除任何内容。</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

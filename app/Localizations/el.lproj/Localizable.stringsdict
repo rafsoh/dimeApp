@@ -484,5 +484,21 @@
 			<string>%lld συναλλαγές δεν έχουν αποθηκευμένη ισοτιμία και το Primary Amount θα μείνει κενό.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Ξεκινά με τα %1$@ που έχει τώρα. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Η %lld δαπάνη του γίνεται έξοδο από τον στόχο: μετράει ακόμα στα Στατιστικά, αλλά όχι πια στους προϋπολογισμούς. Τίποτα δεν διαγράφεται.</string>
+			<key>other</key>
+			<string>Οι %lld δαπάνες του γίνονται έξοδα από τον στόχο: μετρούν ακόμα στα Στατιστικά, αλλά όχι πια στους προϋπολογισμούς. Τίποτα δεν διαγράφεται.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

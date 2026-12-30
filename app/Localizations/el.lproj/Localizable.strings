@@ -1712,3 +1712,4 @@
 "Monthly on the %@" = "Κάθε μήνα, ημέρα: %@";
 "Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Όλα, ένα έτος ή ένας μήνας σε αρχείο CSV, για άνοιγμα στο Numbers ή στο Excel. Δεν είναι αντίγραφο ασφαλείας: δεν περιέχει στόχους, χρέη, προϋπολογισμούς και επαναλήψεις.";
 "Whole year" = "Όλο το έτος";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Επιστρέφει στους καθημερινούς λογαριασμούς με ό,τι περιέχει και δεν δείχνει πια στόχο ή οφειλή. Τίποτα δεν διαγράφεται.";

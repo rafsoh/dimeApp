@@ -599,5 +599,25 @@
 			<string>%lld transakcí nemá uložený kurz a Primary Amount zůstane prázdné.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Začne s částkou %1$@, která na něm teď je. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Jeho výdaje (%lld) se stanou výdaji z cíle: dál se počítají ve Statistikách, ale už ne do rozpočtů. Nic se nesmaže.</string>
+			<key>few</key>
+			<string>Jeho výdaje (%lld) se stanou výdaji z cíle: dál se počítají ve Statistikách, ale už ne do rozpočtů. Nic se nesmaže.</string>
+			<key>many</key>
+			<string>Jeho výdaje (%lld) se stanou výdaji z cíle: dál se počítají ve Statistikách, ale už ne do rozpočtů. Nic se nesmaže.</string>
+			<key>other</key>
+			<string>Jeho výdaje (%lld) se stanou výdaji z cíle: dál se počítají ve Statistikách, ale už ne do rozpočtů. Nic se nesmaže.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

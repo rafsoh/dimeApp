@@ -483,5 +483,21 @@
 			<string>%lld tapahtumalle ei ole tallennettua kurssia, joten Primary Amount jää tyhjäksi.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Se alkaa nykyisellä %1$@ saldolla. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Sen %lld meno muuttuu tavoitteesta käytetyksi: se näkyy yhä Katsauksissa, mutta ei enää budjeteissa. Mitään ei poisteta.</string>
+			<key>other</key>
+			<string>Sen %lld menoa muuttuu tavoitteesta käytetyiksi: ne näkyvät yhä Katsauksissa, mutta eivät enää budjeteissa. Mitään ei poisteta.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

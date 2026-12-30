@@ -425,5 +425,19 @@
 			<string>거래 %lld건에 저장된 환율이 없어 Primary Amount가 비어 있게 됩니다.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>지금 있는 %1$@로 시작합니다. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld건의 지출은 목표에서 쓴 돈이 되어 분석에는 계속 포함되지만 예산에는 더 이상 포함되지 않습니다. 아무것도 삭제되지 않습니다.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

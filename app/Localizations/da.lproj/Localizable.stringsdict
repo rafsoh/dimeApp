@@ -483,5 +483,21 @@
 			<string>%lld transaktioner har ingen gemt kurs, så Primary Amount bliver tom.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Den starter med de %1$@, der står på den nu. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Dens %lld udgift bliver til forbrug fra målet: den tæller stadig i Indsigt, men ikke længere i dine budgetter. Intet slettes.</string>
+			<key>other</key>
+			<string>Dens %lld udgifter bliver til forbrug fra målet: de tæller stadig i Indsigt, men ikke længere i dine budgetter. Intet slettes.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -33,6 +34,10 @@ class StringsTest {
         assertEquals("1 transaction", t("%lld transactions", 1))
         assertEquals("3 transactions", t("%lld transactions", 3))
         assertEquals("1 day left", t("%lld days left", 1))
+        // The number can come after an amount.
+        val goal = "It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted."
+        assertTrue(t(goal, "$20.00", 1).startsWith("It starts with the $20.00 in it now. Its 1 expense becomes"))
+        assertTrue(t(goal, "$20.00", 3).startsWith("It starts with the $20.00 in it now. Its 3 expenses become"))
     }
 
     @Test fun choosesTheClosestTranslation() {

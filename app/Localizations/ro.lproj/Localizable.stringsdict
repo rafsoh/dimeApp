@@ -542,5 +542,23 @@
 			<string>%lld de tranzacții nu au un curs salvat, așa că Primary Amount va rămâne gol.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Începe cu cei %1$@ din el acum. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Cheltuiala lui (%lld) devine o cheltuială din obiectiv: contează în continuare în Analiză, dar nu și în bugete. Nu se șterge nimic.</string>
+			<key>few</key>
+			<string>Cele %lld cheltuieli devin cheltuieli din obiectiv: contează în continuare în Analiză, dar nu și în bugete. Nu se șterge nimic.</string>
+			<key>other</key>
+			<string>Cele %lld de cheltuieli devin cheltuieli din obiectiv: contează în continuare în Analiză, dar nu și în bugete. Nu se șterge nimic.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

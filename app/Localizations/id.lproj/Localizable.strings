@@ -1712,3 +1712,4 @@
 "Monthly on the %@" = "Setiap bulan, tanggal %@";
 "Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Semuanya, satu tahun, atau satu bulan sebagai file CSV, untuk dibuka di Numbers atau Excel. Ini bukan cadangan: target, utang, anggaran, dan pengulangan tidak termasuk.";
 "Whole year" = "Sepanjang tahun";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Akun kembali ke akun harian dengan semua isinya, dan tidak lagi menampilkan target atau jumlah utang. Tidak ada yang dihapus.";

@@ -425,5 +425,19 @@
 			<string>%lld件の取引に保存済みのレートがないため、Primary Amountは空欄になります。</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>現在の残高%1$@から始まります。%2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld件の支出は目標からの支出になり、分析には含まれますが予算には含まれなくなります。何も削除されません。</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

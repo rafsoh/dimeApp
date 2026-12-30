@@ -599,5 +599,25 @@
 			<string>%lld transakcji nie ma zapisanego kursu, więc Primary Amount pozostanie puste.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Zaczyna z kwotą %1$@, która jest na nim teraz. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Jego wydatki (%lld) stają się wydatkami z celu: nadal liczą się w Analizach, ale już nie do budżetów. Nic nie zostanie usunięte.</string>
+			<key>few</key>
+			<string>Jego wydatki (%lld) stają się wydatkami z celu: nadal liczą się w Analizach, ale już nie do budżetów. Nic nie zostanie usunięte.</string>
+			<key>many</key>
+			<string>Jego wydatki (%lld) stają się wydatkami z celu: nadal liczą się w Analizach, ale już nie do budżetów. Nic nie zostanie usunięte.</string>
+			<key>other</key>
+			<string>Jego wydatki (%lld) stają się wydatkami z celu: nadal liczą się w Analizach, ale już nie do budżetów. Nic nie zostanie usunięte.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

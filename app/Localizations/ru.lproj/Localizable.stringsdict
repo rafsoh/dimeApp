@@ -600,5 +600,25 @@
 			<string>Для %lld операций нет сохранённого курса, поэтому Primary Amount останется пустым.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Он начинается с %1$@, которые на нём сейчас. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Его расходы (%lld) станут тратами из цели: они по-прежнему учитываются в Отчёте, но больше не входят в бюджеты. Ничего не удаляется.</string>
+			<key>few</key>
+			<string>Его расходы (%lld) станут тратами из цели: они по-прежнему учитываются в Отчёте, но больше не входят в бюджеты. Ничего не удаляется.</string>
+			<key>many</key>
+			<string>Его расходы (%lld) станут тратами из цели: они по-прежнему учитываются в Отчёте, но больше не входят в бюджеты. Ничего не удаляется.</string>
+			<key>other</key>
+			<string>Его расходы (%lld) станут тратами из цели: они по-прежнему учитываются в Отчёте, но больше не входят в бюджеты. Ничего не удаляется.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

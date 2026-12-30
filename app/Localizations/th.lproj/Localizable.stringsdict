@@ -425,5 +425,19 @@
 			<string>%lld รายการไม่มีอัตราที่บันทึกไว้ Primary Amount จึงจะว่างเปล่า</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>เริ่มต้นด้วย %1$@ ที่มีอยู่ตอนนี้ %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>รายจ่าย %lld รายการจะกลายเป็นการใช้จากเป้าหมาย: ยังนับในข้อมูลเชิงลึก แต่ไม่นับในงบประมาณอีก ไม่มีอะไรถูกลบ</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

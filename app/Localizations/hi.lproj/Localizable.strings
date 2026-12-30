@@ -1711,3 +1711,4 @@
 "Monthly on the %@" = "हर महीने %@ तारीख़ को";
 "Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "सब कुछ, एक साल या एक महीना CSV फ़ाइल में, Numbers या Excel में खोलने के लिए। यह बैकअप नहीं है: इसमें लक्ष्य, कर्ज़, बजट और दोहराव नहीं हैं।";
 "Whole year" = "पूरा साल";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "यह अपनी हर चीज़ के साथ आपके रोज़मर्रा के खातों में वापस चला जाता है, और अब कोई लक्ष्य या बकाया नहीं दिखाता। कुछ भी हटाया नहीं जाता।";

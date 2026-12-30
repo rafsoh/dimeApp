@@ -1712,3 +1712,4 @@
 "Monthly on the %@" = "Varje månad den %@";
 "Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Allt, ett år eller en månad som en CSV-fil, att öppna i Numbers eller Excel. Det är ingen säkerhetskopia: mål, skulder, budgetar och upprepningar ingår inte.";
 "Whole year" = "Hela året";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Det flyttas tillbaka till dina vardagskonton med allt innehåll och visar inte längre något mål eller vad som är skyldigt. Inget raderas.";

@@ -483,5 +483,21 @@
 			<string>%lld లావాదేవీలకు సేవ్ చేసిన రేటు లేదు, కాబట్టి Primary Amount ఖాళీగా ఉంటుంది.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>ఇది ఇప్పుడు దానిలో ఉన్న %1$@ తో మొదలవుతుంది. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>దాని %lld ఖర్చు లక్ష్యం నుండి ఖర్చుగా మారుతుంది: విశ్లేషణలో ఇప్పటికీ లెక్కించబడుతుంది, కానీ బడ్జెట్‌లలో కాదు. ఏదీ తొలగించబడదు.</string>
+			<key>other</key>
+			<string>దాని %lld ఖర్చులు లక్ష్యం నుండి ఖర్చుగా మారతాయి: విశ్లేషణలో ఇప్పటికీ లెక్కించబడతాయి, కానీ బడ్జెట్‌లలో కాదు. ఏదీ తొలగించబడదు.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

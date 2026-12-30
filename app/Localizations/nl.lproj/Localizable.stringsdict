@@ -484,5 +484,21 @@
 			<string>%lld transacties hebben geen opgeslagen koers, dus Primary Amount blijft leeg.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Hij begint met de %1$@ die er nu in staat. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>De %lld uitgave wordt een uitgave uit het doel: die telt nog mee in Inzichten, maar niet meer voor je budgetten. Er wordt niets verwijderd.</string>
+			<key>other</key>
+			<string>De %lld uitgaven worden uitgaven uit het doel: ze tellen nog mee in Inzichten, maar niet meer voor je budgetten. Er wordt niets verwijderd.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

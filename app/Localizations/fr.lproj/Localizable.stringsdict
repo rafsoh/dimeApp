@@ -483,5 +483,21 @@
 			<string>%lld transactions n'ont pas de taux en cache et laisseront Primary Amount vide.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Il commence avec les %1$@ qu’il contient. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Sa %lld dépense devient une dépense de l’objectif : elle compte toujours dans Perspectives, mais plus dans vos budgets. Rien n’est supprimé.</string>
+			<key>other</key>
+			<string>Ses %lld dépenses deviennent des dépenses de l’objectif : elles comptent toujours dans Perspectives, mais plus dans vos budgets. Rien n’est supprimé.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

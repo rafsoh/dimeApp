@@ -483,5 +483,21 @@
 			<string>%lld tranzakcióhoz nincs mentett árfolyam, így a Primary Amount üres marad.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>A rajta lévő %1$@ összeggel indul. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>A %lld kiadása a célból költéssé válik: továbbra is számít az Elemzésekben, de a keretekbe már nem. Semmi sem törlődik.</string>
+			<key>other</key>
+			<string>A %lld kiadása a célból költéssé válik: továbbra is számít az Elemzésekben, de a keretekbe már nem. Semmi sem törlődik.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -484,5 +484,21 @@
 			<string>%lld transações não têm taxa salva e deixarão Primary Amount em branco.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Ela começa com os %1$@ que tem agora. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Seu %lld gasto vira um gasto da meta: continua contando em Análises, mas não mais nos seus orçamentos. Nada é apagado.</string>
+			<key>other</key>
+			<string>Seus %lld gastos viram gastos da meta: continuam contando em Análises, mas não mais nos seus orçamentos. Nada é apagado.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -483,5 +483,21 @@
 			<string>%lldଟି କାରବାର ପାଇଁ କୌଣସି ସଞ୍ଚିତ ହାର ନାହିଁ, ତେଣୁ Primary Amount ଖାଲି ରହିବ।</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>ଏହା ଏବେ ଏଥିରେ ଥିବା %1$@ ସହ ଆରମ୍ଭ ହୁଏ। %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ଏହାର %lld ଖର୍ଚ୍ଚ ଲକ୍ଷ୍ୟରୁ ଖର୍ଚ୍ଚ ହୋଇଯାଏ: ବିଶ୍ଳେଷଣରେ ଏବେ ବି ଗଣାଯାଏ, କିନ୍ତୁ ବଜେଟରେ ନୁହେଁ। କିଛି ବିଲୋପ ହୁଏ ନାହିଁ।</string>
+			<key>other</key>
+			<string>ଏହାର %lld ଖର୍ଚ୍ଚ ଲକ୍ଷ୍ୟରୁ ଖର୍ଚ୍ଚ ହୋଇଯାଏ: ବିଶ୍ଳେଷଣରେ ଏବେ ବି ଗଣାଯାଏ, କିନ୍ତୁ ବଜେଟରେ ନୁହେଁ। କିଛି ବିଲୋପ ହୁଏ ନାହିଁ।</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

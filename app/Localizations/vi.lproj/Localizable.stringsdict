@@ -425,5 +425,19 @@
 			<string>%lld giao dịch chưa có tỷ giá đã lưu nên Primary Amount sẽ để trống.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Tài khoản bắt đầu với %1$@ hiện có. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld khoản chi trở thành chi tiêu từ mục tiêu: vẫn được tính trong Phân tích, nhưng không còn tính vào ngân sách. Không có gì bị xoá.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

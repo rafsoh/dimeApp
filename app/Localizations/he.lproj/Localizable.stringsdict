@@ -599,5 +599,25 @@
 			<string>ל-%lld עסקאות אין שער שמור, ולכן Primary Amount יישאר ריק.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>הוא מתחיל עם %1$@ שיש בו עכשיו. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ההוצאה שלו (%lld) הופכת להוצאה מהיעד: היא עדיין נספרת בתובנות, אבל כבר לא בתקציבים. שום דבר לא נמחק.</string>
+			<key>two</key>
+			<string>%lld ההוצאות שלו הופכות להוצאות מהיעד: הן עדיין נספרות בתובנות, אבל כבר לא בתקציבים. שום דבר לא נמחק.</string>
+			<key>many</key>
+			<string>%lld ההוצאות שלו הופכות להוצאות מהיעד: הן עדיין נספרות בתובנות, אבל כבר לא בתקציבים. שום דבר לא נמחק.</string>
+			<key>other</key>
+			<string>%lld ההוצאות שלו הופכות להוצאות מהיעד: הן עדיין נספרות בתובנות, אבל כבר לא בתקציבים. שום דבר לא נמחק.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

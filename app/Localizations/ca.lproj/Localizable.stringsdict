@@ -484,5 +484,21 @@
 			<string>%lld transaccions no tenen cap tipus desat i deixaran Primary Amount en blanc.</string>
 		</dict>
 	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Comença amb els %1$@ que té ara. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>La seva %lld despesa passa a ser una despesa de l’objectiu: continua comptant a Anàlisi, però ja no als pressupostos. No s’elimina res.</string>
+			<key>other</key>
+			<string>Les seves %lld despeses passen a ser despeses de l’objectiu: continuen comptant a Anàlisi, però ja no als pressupostos. No s’elimina res.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

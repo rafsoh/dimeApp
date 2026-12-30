@@ -37,8 +37,9 @@ object Strings {
     fun t(key: String, vararg args: Any): String {
         val current = loaded
         val forms = current.plurals[key]
-        val text = if (forms != null && args.isNotEmpty() && args[0] is Number) {
-            val count = (args[0] as Number).toLong()
+        // The plural follows the first number, which can come after an amount.
+        val count = (args.firstOrNull { it is Number } as? Number)?.toLong()
+        val text = if (forms != null && count != null) {
             forms[pluralCategory(current.locale, count)] ?: forms["other"] ?: key
         } else {
             current.strings[key] ?: key
