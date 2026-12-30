@@ -24,7 +24,7 @@ struct ImportRow: View {
 
     var body: some View {
         SettingsRow(title: String(localized: "Import transactions"), detail: String(localized: "From a CSV file, such as one from your bank or another app. You check everything before it’s added.")) {
-            Button("Import CSV…", action: choose).buttonStyle(SecondaryButtonStyle())
+            Button("Import CSV", action: choose).buttonStyle(SecondaryButtonStyle())
         }
         .sheet(item: $file) { file in
             ImportSheet(fileName: file.name, session: file.session)
@@ -386,7 +386,7 @@ struct ImportSheet: View {
     private func columnOptions(required: Bool) -> [(Int?, String)] {
         guard let table = session.table else { return [] }
         let columns = (0 ..< table.columnCount).map { (Optional($0), table.headers[$0]) }
-        return [(nil, required ? String(localized: "Choose…") : String(localized: "None"))] + columns
+        return [(nil, required ? String(localized: "Choose") : String(localized: "None"))] + columns
     }
 
     private func column(for field: ImportField) -> Binding<Int?> {
@@ -430,7 +430,7 @@ struct ImportSheet: View {
         return session.dateFormatOptions.map { format -> (String?, String) in
             let reading = ImportParsing.date(sample, format: format)?.formatted(.dateTime.day().month(.wide).year())
             return (format, reading.map { "\(format) · \($0)" } ?? format)
-        } + [(nil, String(localized: "Custom…"))]
+        } + [(nil, String(localized: "Custom"))]
     }
 
     private var formatSelection: Binding<String?> {

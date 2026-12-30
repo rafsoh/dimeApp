@@ -20,7 +20,8 @@ struct CategoriesSettings: View {
     /// The open one. What's typed is kept in `draft` until it closes.
     @State private var editing: Category?
     @State private var draft = CategoryDraft()
-    @FocusState private var nameFocused: Bool
+    /// The row whose name has the cursor.
+    @FocusState private var focusedName: NSManagedObjectID?
     @State private var deleting: Category?
     /// The open group, instead of a category.
     @State private var editingGroup: CategoryGroup?
@@ -109,7 +110,7 @@ struct CategoriesSettings: View {
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("newCategory")
             }
-            .padding(.horizontal, DM.rowInset)
+            .padding(.horizontal, 40)
 
             ScrollViewReader { scroller in
                 ScrollView {
@@ -126,15 +127,12 @@ struct CategoriesSettings: View {
                         }
                     }
                     .padding(.bottom, 12)
+                    // Inside the list, so it doesn't cut off an open row's shadow.
+                    .padding(.horizontal, 40 - DM.rowInset)
                 }
                 .scrollIndicators(.never)
-                .onChange(of: editing?.objectID ?? editingGroup?.objectID) { _, id in
-                    guard let id else { return }
-                    DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
-                }
             }
         }
-        .padding(.horizontal, 40 - DM.rowInset)
         .padding(.top, 12)
         .background(WindowStaysPut())
         .onDisappear { _ = close() }
@@ -190,7 +188,7 @@ struct CategoriesSettings: View {
                 // A category is dragged alone, and a group ends where the next row isn't in it.
                 let isLast = index + 1 == rows.count || rows[index + 1].line.parent == nil || (index == source && row.line.category != nil)
                 let place = places[row.id] ?? index
-                listRow(row, isIndented: landing[place].parent != nil, rows: rows, categories: categories, groups: groups)
+                listRow(row, isIndented: landing[place].parent != nil, rows: rows, categories: categories, groups: groups, scroller: scroller)
                     .background(isDragged ? DM.hover : Color.clear, in: draggedShape(isFirst: index == source, isLast: isLast))
                     .offset(y: isDragged ? drag?.distance ?? 0 : CGFloat(place - index) * rowHeight)
                     .animation(isDragged ? nil : DMMotion.open, value: place)
@@ -211,22 +209,29 @@ struct CategoriesSettings: View {
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
     }
 
-    @ViewBuilder private func listRow(_ row: Row, isIndented: Bool, rows: [Row], categories: [Category], groups: [CategoryGroup]) -> some View {
+    @ViewBuilder private func listRow(_ row: Row, isIndented: Bool, rows: [Row], categories: [Category], groups: [CategoryGroup], scroller: ScrollViewProxy) -> some View {
         switch row {
         case let .category(category, group):
-            if editing == category {
-                openRow(category, in: categories)
-                    .padding(.leading, group == nil ? 0 : GroupIndent.width)
-            } else {
+            let isOpen = editing == category
+            OpeningRow(isOpen: isOpen, item: category, covers: true) { scroller.scrollTo(row.id, anchor: $0) } row: {
                 CategoryListRow(category: category, group: group, isIndented: isIndented) { if close() { open(category) } }
                     .contextMenu { menu(category, in: group, rows: rows, groups: groups) }
+                    .opacity(isOpen ? 0 : 1)
+                    .animation(DMMotion.hover, value: isOpen)
+            } detail: { category in
+                // While it closes it shows what was saved: the draft may be the next row's already.
+                openRow(category, draft: isOpen ? $draft : .constant(CategoryDraft(category)), in: categories)
+                    .padding(.leading, group == nil ? 0 : GroupIndent.width)
             }
         case let .group(group, members):
-            if editingGroup == group {
-                openGroupRow(group)
-            } else {
+            let isOpen = editingGroup == group
+            OpeningRow(isOpen: isOpen, item: group, covers: true) { scroller.scrollTo(row.id, anchor: $0) } row: {
                 GroupListRow(group: group, members: members) { if close() { open(group) } }
                     .contextMenu { menu(group, rows: rows) }
+                    .opacity(isOpen ? 0 : 1)
+                    .animation(DMMotion.hover, value: isOpen)
+            } detail: { group in
+                openGroupRow(group, draft: isOpen ? $groupDraft : .constant(GroupDraft(group, members: members)))
             }
         }
     }
@@ -323,7 +328,7 @@ struct CategoriesSettings: View {
                                 : String(localized: "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed."),
                             action: String(localized: "Ungroup")) {
             guard !group.isGone else { return }
-            if editingGroup == group { withAnimation(DMMotion.open) { editingGroup = nil } }
+            if editingGroup == group { editingGroup = nil }
             editor.ungroup(group)
             data.save()
             then()
@@ -334,10 +339,10 @@ struct CategoriesSettings: View {
 
     private func open(_ category: Category) {
         draft = CategoryDraft(category)
-        withAnimation(DMMotion.open) { editing = category }
+        editing = category
         DispatchQueue.main.async {
-            nameFocused = true
-            FieldEditor.settle { nameFocused }
+            focusedName = category.objectID
+            FieldEditor.settle { focusedName == category.objectID }
         }
     }
 
@@ -346,10 +351,10 @@ struct CategoriesSettings: View {
         let members = group.isGone ? [] : group.members(in: data.container.viewContext)
         guard !members.isEmpty else { return }
         groupDraft = GroupDraft(group, members: members)
-        withAnimation(DMMotion.open) { editingGroup = group }
+        editingGroup = group
         DispatchQueue.main.async {
-            nameFocused = true
-            FieldEditor.settle { nameFocused }
+            focusedName = group.objectID
+            FieldEditor.settle { focusedName == group.objectID }
         }
     }
 
@@ -363,7 +368,7 @@ struct CategoriesSettings: View {
                 return false
             }
             if !group.isGone, !groupDraft.save(to: group, editor: editor, data: data) { return false }
-            withAnimation(DMMotion.open) { editingGroup = nil }
+            editingGroup = nil
             return true
         }
         guard let category = editing else { return true }
@@ -374,77 +379,70 @@ struct CategoriesSettings: View {
             draft.problem = failure.message
             return false
         }
-        withAnimation(DMMotion.open) { editing = nil }
+        editing = nil
         return true
     }
 
-    private func openRow(_ category: Category, in categories: [Category]) -> some View {
+    private func openRow(_ category: Category, draft: Binding<CategoryDraft>, in categories: [Category]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                EmojiTileButton(emoji: $draft.emoji, size: DM.tile, colour: category.income ? DM.trackOnCard : Color(dimeColour: draft.colour).opacity(0.2))
-                TextField("Name", text: $draft.name)
+                EmojiTileButton(emoji: draft.emoji, size: DM.tile, colour: category.income ? DM.trackOnCard : Color(dimeColour: draft.wrappedValue.colour).opacity(0.2))
+                TextField("Name", text: draft.name)
                     .textFieldStyle(.plain)
                     .dmText(.heading)
-                    .focused($nameFocused)
+                    .focused($focusedName, equals: category.objectID)
                     // Clicked into again, after the emoji picker say.
-                    .onChange(of: nameFocused) { _, isFocused in
-                        if isFocused { FieldEditor.settle(movesCursor: false) { nameFocused } }
+                    .onChange(of: focusedName == category.objectID) { _, isFocused in
+                        if isFocused { FieldEditor.settle(movesCursor: false) { focusedName == category.objectID } }
                     }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("categoryName")
-                IconButton(symbol: "trash", help: String(localized: "Delete…")) { deleting = category }
+                IconButton(symbol: "trash", help: String(localized: "Delete")) { deleting = category }
             }
             // Income categories have no colour of their own.
             if !category.income {
-                CategoryColours(selection: $draft.colour, used: categories.filter { $0 != category }.map(\.wrappedColour))
+                CategoryColours(selection: draft.colour, used: categories.filter { $0 != category }.map(\.wrappedColour))
                     .padding(.leading, DM.tile + 8)
             }
-            if let problem = draft.problem {
+            if let problem = draft.wrappedValue.problem {
                 Text(problem).dmText(.detail).foregroundStyle(DM.over).padding(.leading, DM.tile + 12)
             }
         }
         .padding(DM.rowInset)
-        .dmCard()
-        // Room for the card's shadow, which the list would cut off.
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
-        .onExitCommand { withAnimation(DMMotion.open) { editing = nil } }
-        .onChange(of: draft.name) { draft.problem = nil }
-        .onChange(of: draft.emoji) { draft.problem = nil }
+        .onExitCommand { editing = nil }
+        .onChange(of: draft.wrappedValue.name) { draft.wrappedValue.problem = nil }
+        .onChange(of: draft.wrappedValue.emoji) { draft.wrappedValue.problem = nil }
     }
 
-    private func openGroupRow(_ group: CategoryGroup) -> some View {
+    private func openGroupRow(_ group: CategoryGroup, draft: Binding<GroupDraft>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                GroupTile(colour: group.income ? nil : groupDraft.colour)
-                TextField("Name", text: $groupDraft.name)
+                GroupTile(colour: group.income ? nil : draft.wrappedValue.colour)
+                TextField("Name", text: draft.name)
                     .textFieldStyle(.plain)
                     .dmText(.heading)
-                    .focused($nameFocused)
-                    .onChange(of: nameFocused) { _, isFocused in
-                        if isFocused { FieldEditor.settle(movesCursor: false) { nameFocused } }
+                    .focused($focusedName, equals: group.objectID)
+                    .onChange(of: focusedName == group.objectID) { _, isFocused in
+                        if isFocused { FieldEditor.settle(movesCursor: false) { focusedName == group.objectID } }
                     }
                     .onSubmit { _ = close() }
                     .accessibilityIdentifier("groupName")
-                Button("Ungroup…") { askToUngroup(group) }.buttonStyle(SecondaryButtonStyle())
+                Button("Ungroup") { askToUngroup(group) }.buttonStyle(SecondaryButtonStyle())
             }
             VStack(alignment: .leading, spacing: 12) {
-                if !group.income { CategoryColours(selection: $groupDraft.colour, used: []) }
-                GroupCategoriesField(members: $groupDraft.members, income: group.income, group: group)
+                if !group.income { CategoryColours(selection: draft.colour, used: []) }
+                GroupCategoriesField(members: draft.members, income: group.income, group: group)
                     .padding(.leading, 4)
-                if let problem = groupDraft.problem {
+                if let problem = draft.wrappedValue.problem {
                     Text(problem).dmText(.detail).foregroundStyle(DM.over).padding(.leading, 4)
                 }
             }
             .padding(.leading, DM.tile + 8)
         }
         .padding(DM.rowInset)
-        .dmCard()
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
-        .onExitCommand { withAnimation(DMMotion.open) { editingGroup = nil } }
-        .onChange(of: groupDraft.name) { groupDraft.problem = nil }
-        .onChange(of: groupDraft.members) { groupDraft.problem = nil }
+        .onExitCommand { editingGroup = nil }
+        .onChange(of: draft.wrappedValue.name) { draft.wrappedValue.problem = nil }
+        .onChange(of: draft.wrappedValue.members) { draft.wrappedValue.problem = nil }
     }
 
     @ViewBuilder private func menu(_ category: Category, in group: CategoryGroup?, rows: [Row], groups: [CategoryGroup]) -> some View {
@@ -454,14 +452,14 @@ struct CategoriesSettings: View {
         Divider()
         let others = groups.filter { $0 != group }
         if others.isEmpty {
-            Button("New Group with \(category.wrappedName)…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
+            Button("New Group with \(category.wrappedName)") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
         } else {
             Menu("Move to Group") {
                 ForEach(others, id: \.objectID) { other in
                     Button(other.wrappedName) { if close() { move(category, to: other) } }
                 }
                 Divider()
-                Button("New Group with \(category.wrappedName)…") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
+                Button("New Group with \(category.wrappedName)") { if close() { newGroup = NewGroupRequest(categories: [category]) } }
             }
         }
         if let group {
@@ -476,7 +474,7 @@ struct CategoriesSettings: View {
             }
         }
         Divider()
-        Button("Delete…", role: .destructive) { deleting = category }
+        Button("Delete", role: .destructive) { deleting = category }
     }
 
     @ViewBuilder private func menu(_ group: CategoryGroup, rows: [Row]) -> some View {
@@ -484,7 +482,7 @@ struct CategoriesSettings: View {
         Divider()
         stepButtons(group.objectID, rows: rows)
         Divider()
-        Button("Ungroup…", role: .destructive) { askToUngroup(group) }
+        Button("Ungroup", role: .destructive) { askToUngroup(group) }
     }
 
     @ViewBuilder private func stepButtons(_ id: NSManagedObjectID, rows: [Row]) -> some View {

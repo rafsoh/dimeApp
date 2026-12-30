@@ -128,6 +128,11 @@ enum ClickProbe {
         await clickToOpen("accountScope", "\(name), Insights account", window)
         await clickToOpen("share", "\(name), Insights share", window)
         await click("insightsRow", "\(name), Insights category", window) { marker("insightsOpen") != nil }
+        await wait(0.6)
+        // A group opens to its categories instead.
+        if marker("insightsEntry") != nil {
+            await click("insightsEntry", "\(name), Insights transaction", window) { marker("logOpen") != nil && model.page == .insights }
+        }
 
         await go(to: .plan, model)
         await clickToOpen("newPlan", "\(name), Plan New", window)
@@ -138,6 +143,8 @@ enum ClickProbe {
         model.selectedAccountKey = ""
         await click("accountRow", "\(name), Accounts row", window) { !model.selectedAccountKey.isEmpty }
         model.selectedAccountKey = ""
+        await click("goBack", "\(name), back", window) { model.page == .plan }
+        await click("goForward", "\(name), forward", window) { model.page == .accounts }
 
         if !model.sidebarVisible {
             for page in MacPage.allCases {
@@ -153,18 +160,24 @@ enum ClickProbe {
 
     private static func periodControls(_ name: String, _ model: MacModel, _ window: NSWindow) async {
         await clickToOpen("periodButton", "\(name) period panel", window)
+        let offset = model.offset
+        await click("previousPeriod", "\(name) previous period", window) { model.offset == offset - 1 }
+        await click("nextPeriod", "\(name) next period", window) { model.offset == offset }
     }
 
     /// The bar's controls keep their places for every week, month and year.
     private static func checkFramesStayPut(model: MacModel) async {
         await go(to: .log, model)
-        let names = ["filter", "search", "newTransaction"]
+        let names = ["previousPeriod", "nextPeriod", "filter", "search", "newTransaction"]
         func frames() -> [NSRect] { names.map { marker($0).map { $0.convert($0.bounds, to: nil) } ?? .zero } }
         let (span, offset) = (model.span, model.offset)
-        let first = frames()
+        var first = frames()
         var moved: [String] = []
         for span in [Span.week, .month, .year] {
             model.span = span
+            await wait(0.15)
+            // The left arrow is as far away as this kind of period is wide.
+            first[0] = frames()[0]
             for offset in stride(from: 0, through: -12, by: -1) {
                 model.offset = offset
                 await wait(0.15)

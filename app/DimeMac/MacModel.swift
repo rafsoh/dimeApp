@@ -119,6 +119,81 @@ final class MacModel: ObservableObject {
             logSelection = pending
         }
     }
+    /// What Insights shows. Kept here, so coming back to it finds it as it was.
+    struct InsightsView: Equatable {
+        var side = InsightsSide.spent
+        var goesByAccount = false
+        /// The open category or account.
+        var opened: String?
+    }
+    @Published var insights = InsightsView()
+
+    // MARK: Back and forward
+
+    /// A page and everything that decides what it shows.
+    private struct Place: Equatable {
+        var page = MacPage.log
+        var accountFilter: String?
+        var categoryFilter: CategoryFilter?
+        var span = Span.month
+        var offset = 0
+        var search = ""
+        var insights = InsightsView()
+        var accountKey = ""
+    }
+
+    @Published private var past: [Place] = []
+    @Published private var future: [Place] = []
+    /// Where the window was after the last change, so a page is remembered with the filters and period it had before
+    /// something like "Show in Log" changed them.
+    private var here = Place()
+
+    var canGoBack: Bool { !past.isEmpty }
+    var canGoForward: Bool { !future.isEmpty }
+
+    private var place: Place {
+        Place(page: page, accountFilter: accountFilter, categoryFilter: categoryFilter, span: span, offset: offset, search: search,
+              insights: insights, accountKey: selectedAccountKey)
+    }
+
+    func goBack() {
+        remember()
+        guard let place = past.popLast() else { return }
+        future.append(here)
+        go(to: place)
+    }
+
+    func goForward() {
+        remember()
+        guard let place = future.popLast() else { return }
+        past.append(here)
+        go(to: place)
+    }
+
+    private func go(to place: Place) {
+        here = place
+        if accountFilter != place.accountFilter { accountFilter = place.accountFilter }
+        if categoryFilter != place.categoryFilter { categoryFilter = place.categoryFilter }
+        if span != place.span { span = place.span }
+        if offset != place.offset { offset = place.offset }
+        if search != place.search { search = place.search }
+        if insights != place.insights { insights = place.insights }
+        if selectedAccountKey != place.accountKey { selectedAccountKey = place.accountKey }
+        page = place.page
+    }
+
+    /// Called after every change, on the next turn of the run loop. A change of page is a step to go back from.
+    private func remember() {
+        let now = place
+        guard now != here else { return }
+        if now.page != here.page {
+            past.append(here)
+            if past.count > 50 { past.removeFirst() }
+            if !future.isEmpty { future = [] }
+        }
+        here = now
+    }
+
     /// The account open on Accounts; empty for none.
     @Published var selectedAccountKey = ""
     /// What the person chose for the details panel and the sidebar. A narrow window hides them without changing
@@ -201,6 +276,11 @@ final class MacModel: ObservableObject {
                 }
             }
         }
+        here = place
+        objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.remember() }
+            .store(in: &cancellables)
         data.whenStoreOpened { [weak data] in
             DispatchQueue.main.async { data?.refreshExchangeRates() }
         }
@@ -306,6 +386,20 @@ final class MacModel: ObservableObject {
             return monthLabel(interval)
         case .year:
             return interval.start.formatted(.dateTime.year())
+        }
+    }
+
+    /// The period in the bar, where a narrow page has room for "Dec 2026" only.
+    func stepperLabel(_ interval: DateInterval) -> String {
+        guard isPageNarrow, span == .month, calendar.component(.day, from: interval.start) == 1 else { return periodLabel(interval).sentenceCased }
+        return interval.start.formatted(.dateTime.month(.abbreviated).year()).sentenceCased
+    }
+
+    /// Labels as wide as this kind of period gets, so the arrows stay under the pointer while stepping.
+    var stepperSamples: [String] {
+        switch span {
+        case .week, .month: return (0 ..< 12).map { stepperLabel(interval(offset: -$0)) }
+        case .year: return []
         }
     }
 

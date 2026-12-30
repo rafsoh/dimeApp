@@ -27,8 +27,9 @@ struct LogPage: View {
 
         VStack(spacing: 0) {
             PageBar {
-                PeriodTitle()
+                PageTitle(title: "Log")
             } trailing: {
+                PeriodStepper()
                 FilterMenu()
                 SearchButton(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
@@ -154,7 +155,7 @@ extension MacModel {
     }
 }
 
-/// What came in and went out in the rows shown, and the filters that are on.
+/// What came in and went out in the rows shown.
 private struct LogTotals: View {
     let transactions: [Transaction]
     @TracksIncome private var tracksIncome
@@ -172,10 +173,6 @@ private struct LogTotals: View {
             }
             .layoutPriority(1)
             Spacer(minLength: 0)
-            HStack(spacing: 6) {
-                if model.accountFilter != nil { FilterChip(title: model.accountFilterName) { model.accountFilter = nil } }
-                if let filter = model.activeCategoryFilter { FilterChip(title: filter.name) { model.categoryFilter = nil } }
-            }
         }
         .frame(height: 28)
         .padding(.bottom, 4)
@@ -321,7 +318,10 @@ private struct LogTable: View {
                     return .handled
                 }
                 guard let transaction = model.selectedTransaction else { return .ignored }
-                afterKeyPress { openRow(transaction, scroller: scroller) }
+                afterKeyPress {
+                    scroller.scrollTo(LogItem.ID.row(transaction.objectID))
+                    openRow(transaction, scroller: scroller)
+                }
                 return .handled
             }
             .onKeyPress(.escape) {
@@ -350,6 +350,8 @@ private struct LogTable: View {
                 DispatchQueue.main.async {
                     model.openRequest = nil
                     guard let transaction = model.transaction(with: id) else { return }
+                    // It may be far down the list.
+                    scroller.scrollTo(LogItem.ID.row(id))
                     openRow(transaction, scroller: scroller)
                 }
             }
@@ -384,9 +386,9 @@ private struct LogTable: View {
         case .row(let transaction):
             let id = transaction.objectID
             let row = open.flatMap { $0.id == id ? $0 : nil }
-            // One view whether it's open or not, so opening grows the row where it is, and closing one while opening
-            // another is a single movement.
-            ZStack(alignment: .top) {
+            OpeningRow(isOpen: row != nil, item: row, covers: true) { anchor in
+                scroller.scrollTo(LogItem.ID.row(id), anchor: anchor)
+            } row: {
                 LogRow(transaction: transaction, isSelected: model.selection.contains(id), isOpen: row != nil,
                        joinsAbove: joins[id]?.above ?? false, joinsBelow: joins[id]?.below ?? false,
                        columns: columns, actOn: rowsToActOn(transaction)) {
@@ -394,30 +396,14 @@ private struct LogTable: View {
                 } onOpen: {
                     openRow(transaction, scroller: scroller)
                 }
-                if let row {
-                    Group {
-                        if let form = row.form {
-                            OpenTransactionRow(transaction: transaction, form: form, onSave: { close(isAsked: true) }, onCancel: cancel) {
-                                close()
-                                model.duplicate(transaction, undoManager: undoManager)
-                            } onDelete: {
-                                deleteOpen(transaction)
-                            }
-                        } else {
-                            OpenTransferRow(transaction: transaction) { deleteOpen(transaction) }
-                        }
-                    }
-                    .transition(DMMotion.detail)
+            } detail: { row in
+                OpenTransaction(transaction: transaction, form: row.form, onSave: { close(isAsked: true) }, onCancel: cancel) {
+                    close()
+                    model.duplicate(transaction, undoManager: undoManager)
+                } onDelete: {
+                    deleteOpen(transaction)
                 }
             }
-            // The form moves with the row it's in. Without this it's drawn where the row will end up, so its name slides
-            // into view from under the edge.
-            .geometryGroup()
-            .clipped()
-            .dmCard(isOn: row != nil)
-            // Scrolling to it stops this far from the edges, clear of the fade under the bar.
-            .padding(.vertical, row != nil ? 12 : 0)
-            .zIndex(row != nil ? 1 : 0)
         }
     }
 
@@ -434,9 +420,7 @@ private struct LogTable: View {
         }
         let id = transaction.objectID
         model.select(id)
-        withAnimation(DMMotion.open) { open = OpenRow(id: id, form: form) }
-        // Once it has its new height: scrolls no more than it takes to show all of it.
-        afterKeyPress { withAnimation(DMMotion.open) { scroller.scrollTo(LogItem.ID.row(id)) } }
+        open = OpenRow(id: id, form: form)
     }
 
     /// Saves and closes. When it can't be saved as it is, someone who pressed Return is told and stays; someone who
@@ -451,13 +435,13 @@ private struct LogTable: View {
             form.draft.amountText = form.original.amountText
             form.save(undoManager: undoManager)
         }
-        withAnimation(DMMotion.open) { open = nil }
+        open = nil
         if refocuses { focused.wrappedValue = true }
     }
 
     private func cancel() {
         open?.form?.discard()
-        withAnimation(DMMotion.open) { open = nil }
+        open = nil
         focused.wrappedValue = true
     }
 
@@ -746,7 +730,7 @@ private struct LogRow: View {
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
         .accessibilityAction { onClick() }
-        .accessibilityAction(named: "Open…") { onOpen() }
+        .accessibilityAction(named: "Open") { onOpen() }
         .accessibilityAction(named: "Delete") { model.delete(transaction, undoManager: undoManager) }
         .opacity(isOpen ? 0 : 1)
         .animation(DMMotion.hover, value: isOpen)
@@ -763,10 +747,33 @@ private struct LogRow: View {
     }
 }
 
-/// A transaction opened where it is in the list. Everything about it can be changed here; Return saves.
+/// A transaction opened where it is in a list, here or on Insights: to edit, or for a transfer to look at.
+struct OpenTransaction: View {
+    let transaction: Transaction
+    /// Nil for one that can only be looked at.
+    let form: TransactionForm?
+    /// Where it isn't the Log that it's open in.
+    var onShowInLog: (() -> Void)?
+    let onSave: () -> Void
+    let onCancel: () -> Void
+    let onDuplicate: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        if let form {
+            OpenTransactionRow(transaction: transaction, form: form, onShowInLog: onShowInLog, onSave: onSave, onCancel: onCancel,
+                               onDuplicate: onDuplicate, onDelete: onDelete)
+        } else {
+            OpenTransferRow(transaction: transaction, onDelete: onDelete)
+        }
+    }
+}
+
+/// Everything about a transaction can be changed here; Return saves.
 private struct OpenTransactionRow: View {
     @ObservedObject var transaction: Transaction
     @ObservedObject var form: TransactionForm
+    let onShowInLog: (() -> Void)?
     let onSave: () -> Void
     let onCancel: () -> Void
     let onDuplicate: () -> Void
@@ -811,7 +818,7 @@ private struct OpenTransactionRow: View {
             .padding(.leading, DM.tile + 12)
         }
         .padding(.horizontal, DM.rowInset)
-        .padding(.bottom, 12)
+        .padding(.bottom, DM.rowInset)
         .contentShape(Rectangle())
         // A click on the card itself isn't a click away from it.
         .onTapGesture {}
@@ -912,6 +919,10 @@ private struct OpenTransactionRow: View {
     }
 
     @ViewBuilder private var actions: some View {
+        if let onShowInLog {
+            IconButton(symbol: MacPage.log.symbol, help: String(localized: "Show in Log"), action: onShowInLog)
+                .accessibilityIdentifier("showInLog")
+        }
         IconButton(symbol: "doc.on.doc", help: String(localized: "Duplicate (⌘D)"), action: onDuplicate)
         IconButton(symbol: "trash", help: String(localized: "Delete"), action: onDelete)
     }
@@ -943,7 +954,7 @@ private struct OpenTransferRow: View {
             .padding(.leading, DM.tile + 12)
         }
         .padding(.horizontal, DM.rowInset)
-        .padding(.bottom, 12)
+        .padding(.bottom, DM.rowInset)
         .contentShape(Rectangle())
         .onTapGesture {}
     }

@@ -94,7 +94,7 @@ struct BudgetSheet: View {
 
             HStack(spacing: 8) {
                 if request.editing != nil {
-                    Button("Delete Budget…") { confirmsDelete = true }
+                    Button("Delete Budget") { confirmsDelete = true }
                         .buttonStyle(SecondaryButtonStyle(destructive: true))
                 }
                 Spacer()
@@ -159,7 +159,7 @@ struct BudgetSheet: View {
 
     private var targetOptions: [(BudgetDraft.Target?, String)] {
         var options: [(BudgetDraft.Target?, String)] = []
-        if draft.target == nil { options.append((nil, String(localized: "Choose…"))) }
+        if draft.target == nil { options.append((nil, String(localized: "Choose"))) }
         if request.editing == nil, data.overallBudget == nil { options.append((.overall, String(localized: "All spending"))) }
         options += targetGroups.map { (Optional(BudgetDraft.Target.group($0.objectID)), $0.wrappedName) }
         options += targetCategories.map { (Optional(BudgetDraft.Target.category($0.objectID)), $0.wrappedName) }
@@ -399,7 +399,7 @@ private struct BudgetAccountsList: View {
                     BudgetAccountRow(title: choice.name, symbol: choice.symbol, isOn: !current.isAll && current.includes(choice)) { toggle(choice) }
                 }
                 Rectangle().fill(DM.line).frame(height: 1).padding(.vertical, 5)
-                BudgetAccountRow(title: String(localized: "New Account…"), symbol: nil, isOn: false, action: onCreate)
+                BudgetAccountRow(title: String(localized: "New Account"), symbol: nil, isOn: false, action: onCreate)
             }
             .padding(DMFloating.inset)
         }

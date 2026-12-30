@@ -62,6 +62,7 @@
 		B7C1D2E3F4A50617283A5B02 /* EmojiPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */; };
 		B7C1D2E3F4A50617283A5B04 /* EmojiData.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */; };
 		B7C1D2E3F4A50617283A5B06 /* PeriodControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */; };
+		673FCB639D9FD27B4E9BE19C /* OpeningRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6DF2AD28846E2BF4DD5198B /* OpeningRow.swift */; };
 		B7C1D2E3F4A50617283A5B08 /* CurrencyMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */; };
 		B7C1D2E3F4A50617283A5B09 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D0297F28C5BC0300443F2B /* Currency.swift */; };
 		C4A7E0B1D2F3040506070809 /* Chips.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A7E0B1D2F3040506070808 /* Chips.swift */; };
@@ -586,6 +587,7 @@
 		B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPicker.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B03 /* EmojiData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiData.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodControl.swift; sourceTree = "<group>"; };
+		E6DF2AD28846E2BF4DD5198B /* OpeningRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningRow.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyMenu.swift; sourceTree = "<group>"; };
 		C4A7E0B1D2F3040506070808 /* Chips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chips.swift; sourceTree = "<group>"; };
 		C4A7E0B1D2F3040506070801 /* InsightsFigures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsFigures.swift; sourceTree = "<group>"; };
@@ -1645,6 +1647,7 @@
 				B7C1D2E3F4A50617283A5B14 /* DimeMenu.swift */,
 				B7C1D2E3F4A50617283A5B12 /* FloatingPanel.swift */,
 				B7C1D2E3F4A50617283A5B05 /* PeriodControl.swift */,
+				E6DF2AD28846E2BF4DD5198B /* OpeningRow.swift */,
 				C4B1D2E3F4A5061728394A04 /* BudgetSheet.swift */,
 				C4B1D2E3F4A5061728394B06 /* CategoriesSettings.swift */,
 				C4B1D2E3F4A5061728394B04 /* CategorySheet.swift */,
@@ -2616,6 +2619,7 @@
 				B7C1D2E3F4A50617283A5B13 /* FloatingPanel.swift in Sources */,
 				B7C1D2E3F4A50617283A5B09 /* Currency.swift in Sources */,
 				B7C1D2E3F4A50617283A5B06 /* PeriodControl.swift in Sources */,
+				673FCB639D9FD27B4E9BE19C /* OpeningRow.swift in Sources */,
 				C4B1D2E3F4A5061728394A05 /* BudgetSheet.swift in Sources */,
 				C4B1D2E3F4A5061728394B07 /* CategoriesSettings.swift in Sources */,
 				C4B1D2E3F4A5061728394B05 /* CategorySheet.swift in Sources */,

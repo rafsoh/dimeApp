@@ -328,14 +328,11 @@ struct SearchButton: View {
 }
 
 /// The bar at the top of every page, level with the traffic lights: a title on the left, controls on the right. It
-/// makes room for the traffic lights and the Show Sidebar button itself when the sidebar is hidden.
+/// makes room for the traffic lights and the buttons beside them itself when the sidebar is hidden.
 struct PageBar<Leading: View, Trailing: View>: View {
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
     @EnvironmentObject private var model: MacModel
-
-    /// Where the traffic lights end. In full screen they aren't in the window.
-    private var lights: CGFloat { model.isFullScreen ? 16 : 88 }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -344,16 +341,16 @@ struct PageBar<Leading: View, Trailing: View>: View {
             trailing
         }
         // The title lines up with the page's text, and the buttons with its rows and cards.
-        .padding(.leading, model.sidebarVisible ? DM.pageMargin : lights + DM.controlHeight + 8)
+        .padding(.leading, model.sidebarVisible ? DM.pageMargin : WindowButtons.start(model) + WindowButtons.width + 8)
         .padding(.trailing, DM.pageMargin - DM.rowInset)
         .frame(height: DM.topBar)
-        .overlay(alignment: .leading) { ShowSidebarButton().padding(.leading, lights) }
+        .overlay(alignment: .leading) { if !model.sidebarVisible { WindowButtons().padding(.leading, WindowButtons.start(model)) } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pageHeader")
     }
 }
 
-/// A page's title, for pages that aren't about a period. `PeriodTitle` is its counterpart for those that are.
+/// The page's name, as its title.
 struct PageTitle: View {
     let title: String
 
@@ -495,49 +492,103 @@ extension View {
     }
 }
 
-/// The Log's filter: one account and one category at most, as a native menu under an icon button.
+/// The Log's filter: one account and one category at most. An icon while there's none; with one, however it was set, the
+/// same button says what it is and has a cross to take it off.
 struct FilterMenu: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
     @State private var anchor: NSView?
+    @State private var isHovered = false
+    @DMMetric private var height = DM.controlHeight
+
+    /// What it's narrowed to: "Travel", or "Travel · Food" with an account and a category.
+    private var title: String? {
+        let names = [model.accountFilter == nil ? nil : model.accountFilterName, model.activeCategoryFilter?.name].compactMap { $0 }
+        return names.isEmpty ? nil : names.joined(separator: " · ")
+    }
 
     var body: some View {
-        IconButton(symbol: "line.3.horizontal.decrease", help: String(localized: "Filter"), isOn: model.accountFilter != nil || model.categoryFilter != nil) {
-            guard let anchor else { return }
-            var entries: [MenuEntry] = [.header(String(localized: "Account"))]
-            entries.append(MenuEntry(title: String(localized: "All accounts"), isOn: model.accountFilter == nil) { model.accountFilter = nil })
-            for choice in model.everydayChoices {
-                entries.append(MenuEntry(title: choice.name, symbol: choice.symbol, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
+        Group {
+            if let title, !model.isPageTiny {
+                pill(title)
+            } else {
+                IconButton(symbol: "line.3.horizontal.decrease", help: title ?? String(localized: "Filter"), isOn: title != nil, action: showMenu)
             }
-            entries.append(.separator)
-            entries.append(.header(String(localized: "Category")))
-            entries.append(MenuEntry(title: String(localized: "All categories"), isOn: model.categoryFilter == nil) { model.categoryFilter = nil })
-            // Categories in no group, then each group: all of it first, then its categories.
-            let sections = model.categorySections(income: false) + model.categorySections(income: true)
-            for section in sections.filter({ $0.group == nil }) + sections.filter({ $0.group != nil }) {
-                if let group = section.group {
-                    let filter = CategoryFilter.group(group.objectID)
-                    entries.append(.header(group.wrappedName))
-                    entries.append(MenuEntry(title: String(localized: "All of \(group.wrappedName)"), symbol: "folder.fill", isOn: model.categoryFilter == filter) {
-                        model.categoryFilter = filter
-                    })
-                }
-                for category in section.categories {
-                    let filter = CategoryFilter.category(category.objectID)
-                    entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: model.categoryFilter == filter) { model.categoryFilter = filter })
-                }
-            }
-            if model.accountFilter != nil || model.categoryFilter != nil {
-                entries.append(.separator)
-                entries.append(MenuEntry(title: String(localized: "Clear Filters")) {
-                    model.accountFilter = nil
-                    model.categoryFilter = nil
-                })
-            }
-            popUpMenu(entries, below: anchor)
         }
         .background(MenuAnchor(view: $anchor))
         .clickProbe("filter")
+    }
+
+    private func pill(_ title: String) -> some View {
+        HStack(spacing: 0) {
+            Button(action: showMenu) {
+                HStack(spacing: 6) {
+                    DimeIcon("line.3.horizontal.decrease", size: 16)
+                    Text(verbatim: title).dmText(.body, .medium).lineLimit(1)
+                }
+                .padding(.leading, 6)
+                .frame(height: height)
+                .contentShape(Rectangle())
+            }
+            .help(title)
+            .accessibilityLabel("Filter")
+            .accessibilityValue(title)
+            Button(action: clear) {
+                DimeIcon("xmark", size: 12).frame(width: 24, height: height).contentShape(Rectangle())
+            }
+            .help("Clear Filters")
+            .accessibilityLabel("Clear Filters")
+            .accessibilityIdentifier("clearFilters")
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .foregroundStyle(DM.ink)
+        // As wide as its words, up to a point.
+        .frame(maxWidth: model.isPageNarrow ? 120 : 220)
+        .fixedSize()
+        .background(isHovered ? DM.fillHover : DM.fill, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+    }
+
+    private func clear() {
+        model.accountFilter = nil
+        model.categoryFilter = nil
+    }
+
+    private func showMenu() {
+        guard let anchor else { return }
+        var entries: [MenuEntry] = [.header(String(localized: "Account"))]
+        entries.append(MenuEntry(title: String(localized: "All accounts"), isOn: model.accountFilter == nil) { model.accountFilter = nil })
+        for choice in model.everydayChoices {
+            entries.append(MenuEntry(title: choice.name, symbol: choice.symbol, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
+        }
+        entries.append(.separator)
+        entries.append(.header(String(localized: "Category")))
+        entries.append(MenuEntry(title: String(localized: "All categories"), isOn: model.categoryFilter == nil) { model.categoryFilter = nil })
+        // Categories in no group, then each group: all of it first, then its categories.
+        let sections = model.categorySections(income: false) + model.categorySections(income: true)
+        for section in sections.filter({ $0.group == nil }) + sections.filter({ $0.group != nil }) {
+            if let group = section.group {
+                let filter = CategoryFilter.group(group.objectID)
+                entries.append(.header(group.wrappedName))
+                entries.append(MenuEntry(title: String(localized: "All of \(group.wrappedName)"), symbol: "folder.fill", isOn: model.categoryFilter == filter) {
+                    model.categoryFilter = filter
+                })
+            }
+            for category in section.categories {
+                let filter = CategoryFilter.category(category.objectID)
+                entries.append(MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: model.categoryFilter == filter) { model.categoryFilter = filter })
+            }
+        }
+        if model.accountFilter != nil || model.categoryFilter != nil {
+            entries.append(.separator)
+            entries.append(MenuEntry(title: String(localized: "Clear Filters")) {
+                model.accountFilter = nil
+                model.categoryFilter = nil
+            })
+        }
+        popUpMenu(entries, below: anchor)
     }
 }
 

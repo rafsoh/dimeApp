@@ -32,7 +32,7 @@ struct QuickAddTemplatesGroup: View {
                     .contextMenu { menu(template, in: templates) }
             }
             SettingsRow(title: "New template", detail: String(localized: "Up to \(TemplateTransaction.quickAddLimit), logged with one click in Quick Add and the widgets.")) {
-                Button("Add…") { request = TemplateRequest() }
+                Button("Add") { request = TemplateRequest() }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(templates.count >= TemplateTransaction.quickAddLimit)
                     .accessibilityIdentifier("newTemplate")
@@ -159,7 +159,7 @@ struct TemplateSheet: View {
             }
             HStack(spacing: 8) {
                 if editing != nil {
-                    Button("Delete Template…") { confirmsDelete = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                    Button("Delete Template") { confirmsDelete = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
                 }
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)

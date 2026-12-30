@@ -165,7 +165,7 @@ struct ReminderSettings: View {
             if reminders.isDenied {
                 SettingsGroup(title: "Notifications") {
                     SettingsRow(title: "Notifications are off for Dime", detail: "Allow them in System Settings to get reminders on this Mac.") {
-                        Button("Open System Settings…", action: openSystemSettings).buttonStyle(SecondaryButtonStyle())
+                        Button("Open System Settings", action: openSystemSettings).buttonStyle(SecondaryButtonStyle())
                     }
                 }
             }

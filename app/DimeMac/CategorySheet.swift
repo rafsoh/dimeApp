@@ -72,7 +72,7 @@ struct CategorySheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 if editing != nil {
-                    Button("Delete…") { confirmsDelete = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                    Button("Delete") { confirmsDelete = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
                 }
                 Spacer()
                 Button("Cancel", action: finish).buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)

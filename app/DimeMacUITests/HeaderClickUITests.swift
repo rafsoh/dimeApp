@@ -69,6 +69,11 @@ class HeaderClickUITests: XCTestCase {
     private func checkPeriodControls(page: String) {
         click(app.buttons["periodButton"], "\(page): period panel") { app.descendants(matching: .any)["floatingPanel"].firstMatch.exists }
         dismissMenusAndPopovers()
+        let period = app.buttons["periodButton"]
+        let current = period.label
+        click(app.buttons["previousPeriod"], "\(page): previous period") { period.label != current }
+        click(app.buttons["nextPeriod"], "\(page): next period") { period.label == current }
+        XCTAssertFalse(app.buttons["nextPeriod"].isEnabled, "\(page) can go past the current period")
     }
 
     private func checkEveryHeader() {
@@ -102,6 +107,10 @@ class HeaderClickUITests: XCTestCase {
         go(to: 4)
         click(app.buttons["newAccount"], "Accounts: New") { app.buttons["menu-Account"].exists }
         dismissMenusAndPopovers()
+
+        // Back to Plan, and forward to Accounts again.
+        click(app.buttons["goBack"], "Back") { app.buttons["newPlan"].exists }
+        click(app.buttons["goForward"], "Forward") { app.buttons["newAccount"].exists }
     }
 
     func testHeadersTakeClicksWithSidebarHiddenAtSmallestWidth() {
@@ -160,7 +169,7 @@ class HeaderClickUITests: XCTestCase {
             dismissMenusAndPopovers()
             XCTAssertEqual(frames(), month, "The bar moved after switching to \(span)")
             for _ in 0..<3 {
-                app.typeKey("[", modifierFlags: .command)
+                app.typeKey(.leftArrow, modifierFlags: [.command, .option])
                 XCTAssertEqual(frames(), month, "The bar moved while stepping through \(span)s")
             }
             app.typeKey("0", modifierFlags: .command)
