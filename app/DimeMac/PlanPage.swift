@@ -56,8 +56,8 @@ struct PlanPage: View {
                     ScrollViewReader { scroller in
                         ScrollView(.vertical, showsIndicators: false) {
                             VStack(alignment: .leading, spacing: 0) {
-                                hero(content)
-                                if !content.budgets.isEmpty { budgetTable(content, columns, scroller).padding(.top, 20) }
+                                hero(content).zIndex(2)
+                                if !content.budgets.isEmpty { budgetTable(content, columns, scroller).padding(.top, 20).zIndex(1) }
                                 if !content.goals.isEmpty { goalTable(content, columns).padding(.top, 24) }
                             }
                             .padding(.top, 4)
@@ -182,6 +182,8 @@ struct PlanPage: View {
                                onDelete: { askToDelete(budget.object) })
                     .id(budget.id)
                     .contextMenu { budgetMenu(budget.object) }
+                    // The pace tooltip hangs over the rows below.
+                    .zIndex(Double(content.budgets.count - (content.budgets.firstIndex { $0.id == budget.id } ?? 0)))
             }
         }
         .padding(.horizontal, -DM.rowInset)
@@ -637,8 +639,6 @@ private struct BudgetTableRow: View {
         }
         .onHover { isHovered = $0 }
         .animation(DMMotion.hover, value: isHovered)
-        // The pace tooltip hangs over the rows below.
-        .zIndex(isHovered ? 2 : (isOpen ? 1 : 0))
     }
 
     private var nameCell: some View {
