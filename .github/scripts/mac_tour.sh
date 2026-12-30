@@ -11,12 +11,12 @@ for look in 2 1; do
   name=$([ "$look" = 2 ] && echo dark || echo light)
   mkdir -p "$OUT/$name"
   date +%s.%N > "$OUT/$name/recording-start.txt"
-  screencapture -v -V 75 -x "$OUT/$name/tour.mov" &
+  screencapture -v -V 110 -x "$OUT/$name/tour.mov" &
   recorder=$!
   "$BINARY" -demoData empty -macDemo YES -demoColourScheme "$look" -macWindowSize 1280x800 -macSettings YES -macTour "$OUT/$name" \
     > "$OUT/$name/log.txt" 2>&1 &
   app=$!
-  for _ in $(seq 200); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
+  for _ in $(seq 260); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
   kill "$app" 2> /dev/null
   wait "$recorder"
   grep -E "TOUR|CLICKED|DEAD|MISSING|Fatal|error" "$OUT/$name/log.txt"

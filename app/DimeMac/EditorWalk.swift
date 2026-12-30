@@ -93,6 +93,78 @@ enum EditorWalk {
         await wait(0.6)
     }
 
+    /// Opens the period panel, looks at every kind of period in it, and picks dates on the calendar by clicking and by key.
+    static func periods(model: MacModel, window: NSWindow, folder: String) async {
+        let calendar = model.calendar
+        (model.accountFilter, model.categoryFilter, model.search, model.span, model.offset) = (nil, nil, "", .month, 0)
+        await ClickProbe.go(to: .insights, model)
+        func open() async -> NSWindow? {
+            await ClickProbe.click("periodButton", "Period, opens", window) { list != nil }
+            await wait(0.3)
+            return list
+        }
+        guard let panel = await open() else { return }
+        let size = panel.frame.size
+        for span in Span.allCases {
+            await ClickProbe.click("span-\(span)", "Period, \(span)", panel) { true }
+            await picture("period-\(span)", folder)
+            await expect("the panel keeps its size for \(span)") { panel.frame.size == size }
+        }
+
+        // The 20th first and then the 5th of last month: either order works.
+        await ClickProbe.click("calendarBack", "Period, last month", panel) { true }
+        await wait(0.3)
+        await ClickProbe.click("day-20", "Period, one day", panel) { true }
+        await wait(0.3)
+        await expect("one click doesn't pick yet") { list != nil && model.span == .month }
+        await picture("period-custom-first", folder)
+        await ClickProbe.click("day-5", "Period, the other day", panel) { model.span == .custom && list == nil }
+        let picked = model.interval()
+        await expect("it covers the 5th to the end of the 20th") {
+            calendar.component(.day, from: picked.start) == 5 && calendar.component(.day, from: picked.end) == 21
+                && calendar.isDate(picked.start, equalTo: calendar.date(byAdding: .month, value: -1, to: .now) ?? .now, toGranularity: .month)
+        }
+        await picture("insights-custom", folder)
+        await ClickProbe.click("nextPeriod", "Period, next step of picked dates", window) { model.interval().start == picked.end }
+        await ClickProbe.click("previousPeriod", "Period, and back", window) { model.interval() == picked }
+        await ClickProbe.go(to: .log, model)
+        await expect("the Log has only those dates") {
+            !model.logOrder.isEmpty && model.logOrder.allSatisfy { model.transaction(with: $0).map { $0.wrappedDate >= picked.start && $0.wrappedDate < picked.end } ?? false }
+        }
+        await picture("log-custom", folder)
+
+        // A week back from today, by key.
+        if let panel = await open() {
+            press("\r", 36, in: panel)
+            await wait(0.2)
+            press("\u{F700}", 126, in: panel)
+            await wait(0.3)
+            await picture("period-custom-keys", folder)
+            press("\r", 36, in: panel)
+            await expect("dates picked by key") { list == nil && model.span == .custom && model.interval() != picked }
+        }
+        for (span, name) in [(Span.day, "day"), (.quarter, "quarter")] {
+            (model.span, model.offset) = (span, span == .day ? -1 : 0)
+            await ClickProbe.go(to: .insights, model)
+            await picture("insights-\(name)", folder)
+            await ClickProbe.go(to: .log, model)
+            await picture("log-\(name)", folder)
+        }
+        if let long = calendar.date(byAdding: .month, value: -9, to: .now) {
+            model.show(DayRange(long, .now, calendar: calendar))
+            await ClickProbe.go(to: .insights, model)
+            await picture("insights-custom-long", folder)
+        }
+        window.setContentSize(NSSize(width: 700, height: 640))
+        await wait(0.6)
+        await picture("insights-custom-narrow", folder)
+        await ClickProbe.go(to: .log, model)
+        await picture("log-custom-narrow", folder)
+        window.setContentSize(NSSize(width: 1280, height: 800))
+        (model.span, model.offset, model.pickedDays) = (.month, 0, nil)
+        await wait(0.6)
+    }
+
     /// Settings' last group, which the tour's pictures don't reach, and what's in the Help menu.
     static func settings(_ window: NSWindow, folder: String) async {
         UserDefaults.standard.set(SettingsView.dataTab, forKey: SettingsView.tabKey)

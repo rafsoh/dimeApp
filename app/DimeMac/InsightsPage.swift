@@ -34,7 +34,7 @@ struct InsightsPage: View {
     }
 
     var body: some View {
-        let content = memo(InsightsContent.Key(revision: model.revision, span: model.span, offset: model.offset, account: model.accountFilter)) {
+        let content = memo(InsightsContent.Key(revision: model.revision, period: model.period, account: model.accountFilter)) {
             InsightsContent(model: model)
         }
         VStack(spacing: 0) {
@@ -83,7 +83,7 @@ struct InsightsPage: View {
         }
         // What an open transaction is in goes with these. Its changes are kept, as when clicking away from it.
         .onChange(of: opened) { if lines.open?.place == .category { lines.close(undoManager) } }
-        .onChange(of: InsightsContent.Key(revision: 0, span: model.span, offset: model.offset, account: model.accountFilter)) { lines.close(undoManager) }
+        .onChange(of: InsightsContent.Key(revision: 0, period: model.period, account: model.accountFilter)) { lines.close(undoManager) }
         .onChange(of: side) { lines.close(undoManager) }
         .onDisappear { lines.close(undoManager) }
         .onAppear { DispatchQueue.main.async { tableFocused = true } }
@@ -153,7 +153,7 @@ struct InsightsPage: View {
         let figures = isByAccount(content) ? content.byAccount ?? content.figures : content.figures
         let row = rows(content).first { $0.id == opened }
         let average: Double? = row.map { $0.total / Double(figures.elapsedColumns) }
-            ?? (side == .spent || model.span == .year ? figures.average(side) : nil)
+            ?? (side == .spent || content.unit == .month ? figures.average(side) : nil)
         let items = figures.columns.map { column in
             PeriodChart.Item(value: column.value(side), highlight: row.map { $0.columns[column.id] },
                              isFuture: column.isFuture, isCurrent: column.isCurrent,
@@ -174,8 +174,8 @@ struct InsightsPage: View {
     private var emptyText: String {
         switch side {
         case .income: return String(localized: "No income this period")
-        case .spent: return model.offset == 0 ? String(localized: "Nothing spent yet") : String(localized: "No spending in this period")
-        case .net: return model.offset == 0 ? String(localized: "Nothing logged yet") : String(localized: "Nothing logged in this period")
+        case .spent: return model.isCurrentPeriod ? String(localized: "Nothing spent yet") : String(localized: "No spending in this period")
+        case .net: return model.isCurrentPeriod ? String(localized: "Nothing logged yet") : String(localized: "Nothing logged in this period")
         }
     }
 
@@ -194,7 +194,7 @@ struct InsightsPage: View {
         return ChartDetail(title: title, value: money(sum), lines: lines)
     }
 
-    /// A month's column opens that month; a day's goes to it in the Log.
+    /// A week's, month's or year's column opens it; a day's goes to it in the Log.
     private func select(_ column: InsightsFigures.Column, _ content: InsightsContent) {
         if model.span == .year {
             let calendar = model.calendar
@@ -205,6 +205,9 @@ struct InsightsPage: View {
             let months = calendar.dateComponents([.month], from: current, to: picked).month ?? 0
             model.span = .month
             model.offset = months
+        } else if content.unit != .day, content.unit != .hour {
+            // A week, month or year of a longer period: those dates.
+            model.show(DayRange(column.interval.start, column.interval.end.addingTimeInterval(-1), calendar: model.calendar))
         } else if let first = column.entries.max(by: { $0.date < $1.date }) {
             model.showInLog(content.transactions[first.index])
         }
@@ -366,8 +369,7 @@ struct InsightsPage: View {
 struct InsightsContent {
     struct Key: Equatable {
         let revision: Int
-        let span: Span
-        let offset: Int
+        let period: MacModel.Period
         let account: String?
     }
 
@@ -397,6 +399,8 @@ struct InsightsContent {
     let forecast: Double?
     let transactions: [Transaction]
     let span: Span
+    /// What each column of the chart covers.
+    let unit: ColumnUnit
     /// Nothing has ever been logged.
     let isFirstRun: Bool
     private let looks: [String: Look]
@@ -407,6 +411,14 @@ struct InsightsContent {
         span = model.span
         let periods = (0 ... 6).reversed().map { model.interval(offset: model.offset - $0, now: now) }
         let all = DateInterval(start: periods[0].start, end: max(periods[6].end, periods[0].start))
+        let unit = ColumnUnit.of(span, periods[6], calendar: model.calendar)
+        self.unit = unit
+        let columnStarts: [Date]?
+        switch unit {
+        case .hour, .day: columnStarts = nil
+        case .week, .month, .year:
+            columnStarts = span == .year ? model.yearColumnStarts(periods[6].start) : ColumnUnit.starts(unit, in: periods[6], calendar: model.calendar)
+        }
         let transactions = model.filteredTransactions(in: all).filter { model.counts($0) }
         self.transactions = transactions
 
@@ -441,8 +453,8 @@ struct InsightsContent {
         }
         let first = model.firstTransactionDate
         func work(_ entries: [InsightsEntry]) -> InsightsFigures {
-            InsightsFigures(entries: entries, periods: periods, unit: model.span == .year ? .month : .day,
-                            columnStarts: model.span == .year ? model.yearColumnStarts(model.interval(now: now).start) : nil,
+            InsightsFigures(entries: entries, periods: periods, unit: unit.component,
+                            columnStarts: columnStarts,
                             firstEntry: first, now: now, calendar: model.calendar)
         }
         let figures = work(entries)
@@ -465,7 +477,8 @@ struct InsightsContent {
             ? InsightsRecurringCharge.make(model.data).filter { !$0.transaction.isGone && (model.accountFilter == nil || $0.transaction.accountChoice.key == model.accountFilter) }
             : []
         recurring = charges
-        if figures.isInProgress, let shown = periods.last {
+        // A day, or dates picked up to today, are as good as over.
+        if figures.isInProgress, span != .day, span != .custom, let shown = periods.last {
             let expenses = figures.columns.flatMap(\.entries).filter { !$0.isIncome }
             forecast = SpendingForecast.amount(
                 spent: figures.spent, discretionary: expenses.reduce(0) { transactions[$1.index].onceRecurring ? $0 : $0 + $1.amount },
@@ -506,11 +519,18 @@ struct InsightsContent {
             case .week: return String(localized: "the week before")
             case .month: return monthPeriodNamedMonth(start: compared.start).formatted(.dateTime.month(.wide))
             case .year: return compared.start.formatted(.dateTime.year())
+            case .quarter: return compared.start.formatted(.dateTime.quarter(.abbreviated).year())
+            case .day: return compared.start.formatted(.dateTime.month(.abbreviated).day())
+            case .custom: return Self.range(compared, Date.IntervalFormatStyle().month(.abbreviated).day())
             }
         }
-        let last = max(compared.start.addingTimeInterval(1), compared.end.addingTimeInterval(-1))
         let style = Date.IntervalFormatStyle().month(.abbreviated).day()
-        return (compared.start ..< last).formatted(span == .year ? style.year() : style)
+        return Self.range(compared, span == .year ? style.year() : style)
+    }
+
+    /// From the first day to the last, not the day after it.
+    private static func range(_ interval: DateInterval, _ style: Date.IntervalFormatStyle) -> String {
+        (interval.start ..< max(interval.start.addingTimeInterval(1), interval.end.addingTimeInterval(-1))).formatted(style)
     }
 
     var changeTitle: String {
@@ -518,6 +538,10 @@ struct InsightsContent {
         case .week: return String(localized: "vs week before")
         case .month: return String(localized: "vs \(monthPeriodNamedMonth(start: figures.comparison.start).formatted(.dateTime.month(.abbreviated)))")
         case .year: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.year()))")
+        case .quarter: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.quarter(.abbreviated)))")
+        case .day: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.month(.abbreviated).day()))")
+        // In figures, to fit its column.
+        case .custom: return String(localized: "vs \(Self.range(figures.comparison, Date.IntervalFormatStyle().month(.defaultDigits).day()))")
         }
     }
 
@@ -529,6 +553,7 @@ struct InsightsContent {
         case .week: return String(localized: "\(count)-wk avg")
         case .month: return String(localized: "\(count)-mo avg")
         case .year: return String(localized: "\(count)-yr avg")
+        case .day, .quarter, .custom: return String(localized: "Average")
         }
     }
 
@@ -539,16 +564,37 @@ struct InsightsContent {
     }
 
     func columnName(_ column: InsightsFigures.Column) -> String {
-        span == .year ? month(of: column).formatted(.dateTime.month(.wide))
-            : column.interval.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        let start = column.interval.start
+        switch unit {
+        case .hour: return start.formatted(.dateTime.hour())
+        case .day: return start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        case .week: return Self.range(column.interval, Date.IntervalFormatStyle().month(.abbreviated).day())
+        case .month: return span == .year ? month(of: column).formatted(.dateTime.month(.wide)) : start.formatted(.dateTime.month(.wide).year())
+        case .year: return start.formatted(.dateTime.year())
+        }
     }
 
     /// Every weekday or month by name; a month's days by number, one a week and the last.
     func axisLabel(_ column: InsightsFigures.Column) -> String? {
-        switch span {
-        case .week: return column.interval.start.formatted(.dateTime.weekday(.abbreviated))
-        case .year: return month(of: column).formatted(.dateTime.month(.abbreviated))
+        let start = column.interval.start
+        switch unit {
+        case .hour: return column.id % 6 == 0 ? start.formatted(.dateTime.hour()) : nil
+        case .year: return start.formatted(.dateTime.year())
         case .month:
+            if span == .year { return month(of: column).formatted(.dateTime.month(.abbreviated)) }
+            // Up to two years of them: every other one past a year.
+            return figures.columns.count <= 12 || column.id % 2 == 0 ? start.formatted(.dateTime.month(.abbreviated)) : nil
+        case .week:
+            if figures.columns.count <= 7 { return start.formatted(.dateTime.month(.abbreviated).day()) }
+            // The month's name under the week it starts in. The first may only be the end of one.
+            let calendar = Calendar.current
+            func startsMonth(_ column: InsightsFigures.Column) -> Bool {
+                column.id == 0 || !calendar.isDate(column.interval.start, equalTo: figures.columns[column.id - 1].interval.start, toGranularity: .month)
+            }
+            guard startsMonth(column), column.id > 0 || !figures.columns.dropFirst().prefix(1).contains(where: startsMonth) else { return nil }
+            return start.formatted(.dateTime.month(.abbreviated))
+        case .day where figures.columns.count <= 7: return start.formatted(.dateTime.weekday(.abbreviated))
+        case .day:
             let last = figures.columns.count - 1
             let today = figures.columns.first(where: \.isCurrent)?.id
             if !column.isCurrent {
@@ -556,7 +602,7 @@ struct InsightsContent {
                 if let today, abs(today - column.id) == 1 { return nil }
                 guard column.id % 7 == 0 || (column.id == last && last % 7 > 1) else { return nil }
             }
-            return column.interval.start.formatted(.dateTime.day())
+            return start.formatted(.dateTime.day())
         }
     }
 }

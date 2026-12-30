@@ -414,6 +414,7 @@ enum ClickProbe {
 
         window.setContentSize(NSSize(width: 1280, height: 800))
         await EditorWalk.run(model: model, window: window, folder: folder)
+        await EditorWalk.periods(model: model, window: window, folder: folder)
 
         // Opened by `-macSettings YES`.
         if let settings = NSApp.windows.first(where: { $0.isVisible && $0 !== window && $0.styleMask.contains(.titled) }) {
@@ -580,7 +581,7 @@ enum ClickProbe {
 
     /// Clicks the control and waits up to two seconds for `check`. The hit view shows what took the click.
     @discardableResult
-    private static func click(_ id: String, _ name: String, _ window: NSWindow, across: CGFloat = 0.5, times: Int = 1, expecting check: () -> Bool) async -> Bool {
+    static func click(_ id: String, _ name: String, _ window: NSWindow, across: CGFloat = 0.5, times: Int = 1, expecting check: () -> Bool) async -> Bool {
         if let content = window.contentView, let header = marker(id).map({ $0.convert($0.bounds, to: nil) }),
            header.minX < 0 || header.maxX > content.bounds.width {
             failed += 1
@@ -614,7 +615,7 @@ enum ClickProbe {
     }
 
     /// Clicks a control that opens a menu, popover or sheet, then closes it again.
-    private static func clickToOpen(_ id: String, _ name: String, _ window: NSWindow) async {
+    static func clickToOpen(_ id: String, _ name: String, _ window: NSWindow) async {
         let menus = menusOpened
         let windows = visibleWindows()
         await click(id, name, window) {
@@ -642,7 +643,7 @@ enum ClickProbe {
         Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
     }
 
-    private static func go(to page: MacPage, _ model: MacModel) async {
+    static func go(to page: MacPage, _ model: MacModel) async {
         model.page = page
         await wait(0.5)
     }
