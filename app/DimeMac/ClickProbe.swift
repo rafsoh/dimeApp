@@ -202,6 +202,13 @@ enum ClickProbe {
         describeMenu("before delete", model, window)
         command("\u{7f}", window, code: 51)
         await expect("Task, delete selects the next") { rows.count > 1 && model.logOrder == Array(rows.dropFirst()) && model.selectedID == rows[1] }
+        if model.logOrder == rows {
+            // Whether it's the shortcut or the item itself.
+            describeMenu("after delete did nothing", model, window)
+            let menu = NSApp.mainMenu?.items.first { $0.submenu?.title == String(localized: "Transaction") }?.submenu
+            if let index = menu?.items.lastIndex(where: { !$0.isSeparatorItem }) { menu?.performActionForItem(at: index) }
+            await wait(0.6)
+        }
         say("TASKS: \(rows.count) rows, now \(model.logOrder.count), selected row \(model.selectedID.flatMap(model.logOrder.firstIndex(of:)).map(String.init) ?? "none")")
         await go(to: .accounts, model)
         let count = all().count
@@ -223,10 +230,20 @@ enum ClickProbe {
             say("TASKS: typing in \(window.firstResponder.map { String(describing: Swift.type(of: $0)) } ?? "nothing")")
             enter("Probe typed ", in: window)
             await wait(0.5)
+            await expect("Task, a space in a name stays in it") { (window.firstResponder as? NSTextView)?.string.contains("Probe typed ") ?? false }
             describeMenu("before duplicate", model, window)
             command("d", window)
             await expect("Task, duplicate takes what was just typed") { all().filter { $0.wrappedNote.contains("Probe typed") }.count == 2 }
             say("TASKS: named so: \(all().filter { $0.wrappedNote.contains("Probe") }.map(\.wrappedNote))")
+        }
+        await reset()
+        if let row = model.logOrder.first(where: { model.transaction(with: $0)?.isTransfer == false }) {
+            model.openRequest = row
+            await wait(1)
+            enter("Probe return ", in: window)
+            await wait(0.3)
+            enter("\r", in: window, code: 36)
+            await expect("Task, Return saves and closes") { model.closeOpenRow == nil && all().contains { $0.wrappedNote.contains("Probe return") } }
         }
         if let day = model.calendar.date(byAdding: .day, value: 3, to: .now) {
             await reset()
@@ -372,9 +389,10 @@ enum ClickProbe {
 
     /// What the Transaction menu can do now, to tell a shortcut that didn't arrive from an item that's off.
     private static func describeMenu(_ moment: String, _ model: MacModel, _ window: NSWindow) {
-        let menu = NSApp.mainMenu?.items.first { $0.submenu?.items.contains { $0.keyEquivalent == "d" } ?? false }?.submenu
+        let menu = NSApp.mainMenu?.items.first { $0.submenu?.title == String(localized: "Transaction") }?.submenu
+        say("TASKS: menus \(NSApp.mainMenu?.items.map { "\($0.submenu?.title ?? $0.title) \($0.submenu?.items.count ?? 0)" } ?? [])")
         menu?.update()
-        let items = menu?.items.filter { !$0.keyEquivalent.isEmpty }.map { item in
+        let items = menu?.items.map { item in
             "\(item.title) \(item.isEnabled ? "on" : "off") \(item.keyEquivalent.unicodeScalars.map { String($0.value, radix: 16) }.joined())"
         }
         say("TASKS: \(moment), key is main \(NSApp.keyWindow === model.mainWindow), sheet \(window.attachedSheet != nil), acts on \(model.menuTransactions.count), menu \(items ?? [])")

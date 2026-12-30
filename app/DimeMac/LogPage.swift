@@ -328,6 +328,8 @@ private struct LogTable: View {
                 handle(press, scroller: scroller)
             }
             .onKeyPress(keys: [.return, .space]) { _ in
+                // This hears keys before the field being typed in: a space in a name isn't meant for the list.
+                guard !isTyping else { return .ignored }
                 if open != nil {
                     afterKeyPress { close() }
                     return .handled
@@ -575,6 +577,8 @@ private struct LogTable: View {
         default: return .ignored
         }
         guard !order.isEmpty else { return .ignored }
+        // In a field, all but a plain ↑ or ↓ move the cursor or select text.
+        if isTyping, jumps || press.modifiers.contains(.shift) || ![.upArrow, .downArrow].contains(press.key) { return .ignored }
         if open != nil { afterKeyPress { close() } }
         var landed: NSManagedObjectID?
         let extend = press.modifiers.contains(.shift)
@@ -583,6 +587,9 @@ private struct LogTable: View {
         if let landed { afterKeyPress { scroller.scrollTo(LogItem.ID.row(landed)) } }
         return .handled
     }
+
+    /// Whether the keyboard is in a field of the open row.
+    private var isTyping: Bool { open != nil && NSApp.keyWindow?.firstResponder is NSText }
 
     /// SwiftUI calls key handlers while it updates views, where changing the model is a runtime warning (and can be
     /// lost), so the change waits for the next turn of the run loop; the key is still reported handled right away.
