@@ -564,8 +564,13 @@ private struct LogTable: View {
         .padding(.horizontal, DM.rowInset)
         .padding(.top, 20)
         .padding(.bottom, 4)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button { DayPicture.save(day, model: model) } label: { Label("Save as Photo", systemImage: "photo") }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityAction(named: "Save as Photo") { DayPicture.save(day, model: model) }
     }
 
     private func dayTitle(_ day: Date) -> String {
@@ -670,7 +675,7 @@ private struct LogName: View {
     }
 }
 
-private struct LogTile: View {
+struct LogTile: View {
     @ObservedObject var transaction: Transaction
 
     var body: some View {
@@ -683,7 +688,7 @@ private struct LogTile: View {
     }
 }
 
-private struct LogAmount: View {
+struct LogAmount: View {
     @ObservedObject var transaction: Transaction
     var weight: Font.Weight = .medium
     /// Upcoming ones are grey, whichever way the money goes.

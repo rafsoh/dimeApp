@@ -171,6 +171,7 @@ enum EditorWalk {
         dimeDefaults.set(false, forKey: key)
         await ClickProbe.go(to: .log, model)
         await picture("log-no-signs", folder)
+        savePicture(of: model, name: "day-picture-no-signs", folder)
         if let income = model.logOrder.first(where: { model.transaction(with: $0).map { $0.income && !$0.isTransfer } ?? false }) {
             model.openRequest = income
             await wait(0.8)
@@ -179,6 +180,19 @@ enum EditorWalk {
         }
         dimeDefaults.removeObject(forKey: key)
         await wait(0.4)
+        savePicture(of: model, name: "day-picture", folder)
+    }
+
+    /// What Save as Photo makes of the day in the Log with the most in it.
+    private static func savePicture(of model: MacModel, name: String, _ folder: String) {
+        let days = Dictionary(grouping: model.logOrder.compactMap(model.transaction(with:))) { model.calendar.startOfDay(for: $0.wrappedDate) }
+        guard let (day, transactions) = days.max(by: { ($0.value.count, $0.key) < ($1.value.count, $1.key) }),
+              let png = DayPicture.png(of: LogDay(day: day, transactions: transactions), model: model) else {
+            print("DEAD: Log, save a day as a picture")
+            return
+        }
+        try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
+        print("CLICKED: Log, save a day as a picture")
     }
 
     /// Settings' last group, which the tour's pictures don't reach, and what's in the Help menu.
