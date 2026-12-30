@@ -35,16 +35,27 @@ struct MenuAnchor: NSViewRepresentable {
 
     final class AnchorView: NSView {
         var onPress: ((NSView) -> Void)?
+        var onAttach: ((NSView) -> Void)?
         override var mouseDownCanMoveWindow: Bool { false }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { false }
         override func hitTest(_ point: NSPoint) -> NSView? { onPress == nil ? nil : super.hitTest(point) }
         override func mouseDown(with event: NSEvent) { onPress?(self) }
         override func isAccessibilityElement() -> Bool { false }
+        // SwiftUI can make copies it only measures, and swap this one for another when the window is resized. Only one
+        // that's on screen can have a menu under it.
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window != nil else { return }
+                self.onAttach?(self)
+            }
+        }
     }
 
     func makeNSView(context: Context) -> AnchorView {
         let view = AnchorView()
-        DispatchQueue.main.async { self.view = view }
+        view.onAttach = { self.view = $0 }
         return view
     }
 
