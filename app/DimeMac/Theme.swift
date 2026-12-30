@@ -186,9 +186,10 @@ enum FieldEditor {
         guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor else { return }
         editor.drawsBackground = false
         (editor.superview as? NSClipView)?.drawsBackground = false
-        // Its one line can be scrolled up a little inside the field, when the field got the keyboard while it moved.
-        if let clip = editor.superview as? NSClipView, clip.bounds.origin.y != 0 {
-            clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: 0))
+        // Its one line can end up scrolled a little inside the field, when the field got the keyboard while it moved.
+        // At rest AppKit has the clip view's bounds start where its frame does.
+        if let clip = editor.superview as? NSClipView, clip.bounds.origin.y != clip.frame.origin.y {
+            clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: clip.frame.origin.y))
         }
         // Only while all of it is selected, so it never moves a cursor that someone has placed.
         let length = (editor.string as NSString).length

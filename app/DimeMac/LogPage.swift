@@ -894,6 +894,8 @@ private struct OpenTransactionRow: View {
                         .accessibilityLabel("Amount")
                         .accessibilityIdentifier("amount")
                         .padding(.leading, -12)
+                        // A field draws its text a point further right than a label does.
+                        .offset(x: -1)
                 }
             if !leads {
                 // The space every other amount has before its symbol.
