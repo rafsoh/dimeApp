@@ -90,7 +90,7 @@ struct NoteSuggestions: View {
                         NoteTagChip(
                             title: NoteTagChip.title(new, isApplied: false)
                                 + Text(verbatim: "  ")
-                                + Text("New tag").font(.app(.footnote, weight: .medium)).foregroundColor(Color.SubtitleText),
+                                + Text("New tag").font(.app(.footnote, weight: .medium)).foregroundColor(Color.PrimaryText.opacity(0.6)),
                             look: .new
                         )
                     }
