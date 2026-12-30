@@ -43,10 +43,10 @@ struct ReceiptDraft: Equatable {
 }
 
 #if canImport(UIKit)
-typealias ReceiptPhoto = UIImage
+typealias ReceiptPicture = UIImage
 #else
 /// A picture of a receipt, and which way up it is.
-struct ReceiptPhoto {
+struct ReceiptPicture {
     let cgImage: CGImage?
     let orientation: CGImagePropertyOrientation
 
@@ -136,7 +136,7 @@ final class ReceiptScanner: ObservableObject {
     @Published private(set) var revealing: Set<NSManagedObjectID> = []
 
     /// Each job's photo, kept for trying again until it's done.
-    private var photos: [UUID: ReceiptPhoto] = [:]
+    private var photos: [UUID: ReceiptPicture] = [:]
 
     /// Each job's latest run, so a run that failed before it was tried again doesn't clear the new one away.
     private var runs: [UUID: UUID] = [:]
@@ -198,7 +198,7 @@ final class ReceiptScanner: ObservableObject {
     /// Starts reading the photo, with a row for it at the top of the log.
     @MainActor
     @discardableResult
-    func scan(_ photo: ReceiptPhoto) -> Task<Void, Never> {
+    func scan(_ photo: ReceiptPicture) -> Task<Void, Never> {
         let job = Job(id: UUID(), phase: .reading)
         photos[job.id] = photo
 
@@ -234,7 +234,7 @@ final class ReceiptScanner: ObservableObject {
 
     @MainActor
     @discardableResult
-    private func run(_ id: UUID, photo: ReceiptPhoto) -> Task<Void, Never> {
+    private func run(_ id: UUID, photo: ReceiptPicture) -> Task<Void, Never> {
         let runID = UUID()
         runs[id] = runID
 
@@ -294,7 +294,7 @@ final class ReceiptScanner: ObservableObject {
     }
 
     @MainActor
-    private func read(_ id: UUID, photo: ReceiptPhoto) async -> Outcome {
+    private func read(_ id: UUID, photo: ReceiptPicture) async -> Outcome {
         let text: String
 
         do {
@@ -438,7 +438,7 @@ enum ReceiptTextRecognizer {
     }
 
     /// The photo's text, a line of the receipt per line.
-    static func text(in photo: ReceiptPhoto) async throws -> String {
+    static func text(in photo: ReceiptPicture) async throws -> String {
         guard let image = photo.cgImage else {
             throw RecognitionError.noImage
         }

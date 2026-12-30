@@ -17,11 +17,11 @@ enum ReceiptScans {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = true
         guard panel.runModal() == .OK else { return }
-        scan(panel.urls.map(ReceiptPhoto.init(contentsOf:)))
+        scan(panel.urls.map(ReceiptPicture.init(contentsOf:)))
     }
 
     /// Beeps for what isn't a picture that can be opened.
-    @MainActor static func scan(_ photos: [ReceiptPhoto?]) {
+    @MainActor static func scan(_ photos: [ReceiptPicture?]) {
         if photos.contains(where: { $0 == nil }) { NSSound.beep() }
         for photo in photos.compactMap({ $0 }) { ReceiptScanner.shared.scan(photo) }
     }
@@ -32,12 +32,12 @@ enum ReceiptScans {
         for provider in providers {
             if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
                 _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                    let photo = url.flatMap(ReceiptPhoto.init(contentsOf:))
+                    let photo = url.flatMap(ReceiptPicture.init(contentsOf:))
                     DispatchQueue.main.async { scan([photo]) }
                 }
             } else {
                 _ = provider.loadDataRepresentation(for: .image) { data, _ in
-                    let photo = data.flatMap(ReceiptPhoto.init(data:))
+                    let photo = data.flatMap(ReceiptPicture.init(data:))
                     DispatchQueue.main.async { scan([photo]) }
                 }
             }
