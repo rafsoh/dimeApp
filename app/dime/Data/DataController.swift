@@ -6378,6 +6378,18 @@ extension DataController {
             add("Ramen", food, 18.2, daysAgo: 1, hour: 19, minute: 45)
             add("Bakery", food, 6.8, daysAgo: 2, hour: 8, minute: 15)
 
+            // `-demoRepeat` adds a loan paid every four weeks, last two days ago, with six payments left.
+            if ProcessInfo.processInfo.arguments.contains("-demoRepeat") {
+                add("Car loan", food, 250, daysAgo: 58, hour: 0)
+                let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+                request.predicate = NSPredicate(format: "note == %@", DemoLocale.text("Car loan"))
+                if let loan = results(for: request).first {
+                    let last = calendar.date(byAdding: .day, value: 28 * 6 - 2, to: now) ?? now
+                    loan.setRecurrence(type: 2, every: 4, end: Recurrence.end(on: last))
+                    updateRecurringTransaction(transaction: loan)
+                }
+            }
+
         case .varied:
             let food = category("Food", "🍜", "#EC7A58")
             let groceries = category("Groceries", "🛒", "#5FAF9F")
