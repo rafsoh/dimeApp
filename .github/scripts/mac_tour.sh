@@ -7,25 +7,18 @@ BINARY="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutab
 OUT=$(mktemp -d)
 echo "App: $BINARY"
 codesign --force --deep --sign - "$APP" || true
-for look in 2 1; do
+clang -fobjc-arc -framework AppKit -framework CoreGraphics .github/scripts/retina_display.m -o "$OUT/../retina" && { "$OUT/../retina" & retina=$!; }
+sleep 6
+for look in 1 2; do
   name=$([ "$look" = 2 ] && echo dark || echo light)
   mkdir -p "$OUT/$name"
-  date +%s.%N > "$OUT/$name/recording-start.txt"
-  screencapture -v -V 110 -x "$OUT/$name/tour.mov" &
-  recorder=$!
-  "$BINARY" -demoData empty -macDemo YES -demoColourScheme "$look" -macWindowSize 1280x800 -macSettings YES -macTour "$OUT/$name" \
-    > "$OUT/$name/log.txt" 2>&1 &
+  "$BINARY" -demoData empty -macDemo YES -macTeaser YES -demoColourScheme "$look" -macTour "$OUT/$name" > "$OUT/$name/log.txt" 2>&1 &
   app=$!
-  for _ in $(seq 260); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
+  for _ in $(seq 70); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
   kill "$app" 2> /dev/null
-  wait "$recorder"
-  grep -E "TOUR|CLICKED|DEAD|MISSING|Fatal|error" "$OUT/$name/log.txt"
+  grep -E "TOUR|Fatal|error" "$OUT/$name/log.txt"
 done
-"$BINARY" -demoData empty -macDemo YES -macClickProbe YES > "$OUT/probe.txt" 2>&1 &
-app=$!
-for _ in $(seq 240); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
-kill "$app" 2> /dev/null
-grep -E "PROBE|DEAD|MISSING|CLIPPED|FRAMES" "$OUT/probe.txt"
+kill "${retina:-0}" 2> /dev/null
 ls -lR "$OUT"
 
 work=$(mktemp -d)

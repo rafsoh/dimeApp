@@ -77,6 +77,11 @@ enum ClickProbe {
         }
         Task { @MainActor in
             if let tourFolder {
+                if MacDemo.isTeaser {
+                    await teaser(model: model, folder: tourFolder)
+                    say("TOUR DONE")
+                    exit(0)
+                }
                 await tour(model: model, folder: tourFolder)
                 say("TOUR DONE")
                 exit(0)
@@ -454,6 +459,48 @@ enum ClickProbe {
     }
 
     // MARK: Tour
+
+    /// Insights for the month, with and without several categories ticked, on a Retina display if there is one.
+    private static func teaser(model: MacModel, folder: String) async {
+        await wait(3)
+        guard let window = markers.compactMap({ $0.view.view?.window }).first else { return say("TOUR: no window") }
+        CGWarpMouseCursorPosition(CGPoint(x: 2, y: 500))
+        await go(to: .insights, model)
+        model.span = .month
+        model.offset = 0
+        let screen = NSScreen.screens.first { $0.backingScaleFactor > 1 } ?? NSScreen.screens[0]
+        for (width, height) in [(1280.0, 800.0), (1440.0, 900.0)] {
+            window.setFrame(NSRect(x: screen.frame.midX - width / 2, y: screen.frame.midY - height / 2, width: width, height: height), display: true)
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            await wait(1.5)
+            say("TOUR: \(window.frame) scale \(window.backingScaleFactor)")
+            await teaserShot("\(Int(width))-plain", window, folder)
+            for row in [0, 1, 2] {
+                tap("insightsTick", row, window, at: 0.5)
+                await wait(0.4)
+            }
+            await teaserShot("\(Int(width))-several", window, folder)
+            model.insights.ticked = []
+            await wait(0.5)
+        }
+    }
+
+    private static func teaserShot(_ name: String, _ window: NSWindow, _ folder: String) async {
+        await wait(1)
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        process.arguments = ["-x", "-o", "-l\(window.windowNumber)", "\(folder)/\(name).png"]
+        try? process.run()
+        while process.isRunning { await wait(0.05) }
+        // The same window drawn by the app itself at 2x, in case the display isn't Retina.
+        guard let view = window.contentView?.superview, let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width * 2), pixelsHigh: Int(view.bounds.height * 2), bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        bitmap.size = view.bounds.size
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name)-drawn.png"))
+    }
 
     private static func tour(model: MacModel, folder: String) async {
         await wait(3)

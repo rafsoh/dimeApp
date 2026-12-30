@@ -30,6 +30,9 @@ enum MacDemo {
         isRequested && ProcessInfo.processInfo.arguments.contains("-storeShots")
     }
 
+    /// `-macTeaser` (with `-macDemo`) fills every day of the month and leaves rent out, so one bar doesn't dwarf the rest.
+    static var isTeaser: Bool { isRequested && ProcessInfo.processInfo.arguments.contains("-macTeaser") }
+
     /// `-macDemoSet none` leaves the store empty, as for someone new. `-macDemoSet edge` adds what breaks layouts: long
     /// names, very large and foreign amounts, right-to-left text and wide emoji.
     private static var set: String {
@@ -138,6 +141,21 @@ enum MacDemo {
         add("Groceries", groceries, 82.30, card, daysAgo: 9, hour: 18)
         add("Dinner out", food, 72.60, card, daysAgo: 10, hour: 20)
         add("Dentist", health, 92.20, card, daysAgo: 11, hour: 10)
+        if isTeaser {
+            add("Sunday market", groceries, 46.20, card, daysAgo: 6, hour: 11)
+            add("Brunch with Sam", food, 41.30, card, daysAgo: 6, hour: 13)
+            add("Gift for Mum", shopping, 58.90, card, daysAgo: 7, hour: 15)
+            add("Sushi lunch", food, 22.40, card, daysAgo: 7, hour: 12, minute: 45)
+            add("Bookstore", shopping, 34.90, card, daysAgo: 4, hour: 17, minute: 30)
+            add("Grocery run", groceries, 54.18, card, daysAgo: 2, hour: 18, minute: 25)
+            for monthsAgo in 0...6 {
+                guard let start = calendar.date(byAdding: .month, value: -monthsAgo, to: calendar.dateInterval(of: .month, for: now)?.start ?? now) else { continue }
+                for (note, amount, day) in [("Internet", 45.0, 5), ("Electricity", 62.0, 13)] {
+                    guard let at = calendar.date(byAdding: .hour, value: 24 * day + 10, to: start), at < now else { continue }
+                    _ = data.insertTransaction(note: note, category: bills, income: false, amount: amount, currencyCode: "USD", date: at)
+                }
+            }
+        }
         if isStoreShots {
             // A fuller week for the store, every day with something on it.
             add("Bagel & coffee", coffee, 7.25, cash, daysAgo: 1, hour: 8, minute: 15)
@@ -167,7 +185,7 @@ enum MacDemo {
             if payday < now {
                 _ = data.insertTransaction(note: "Salary", category: salary, income: true, amount: 4200, currencyCode: "USD", date: payday)
             }
-            if let rent = calendar.date(byAdding: .day, value: 2, to: payday), rent < now, monthsAgo > 0 {
+            if let rent = calendar.date(byAdding: .day, value: 2, to: payday), rent < now, monthsAgo > 0, !isTeaser {
                 _ = data.insertTransaction(note: "Rent", category: bills, income: false, amount: 1650, currencyCode: "USD", date: rent)
             }
         }
