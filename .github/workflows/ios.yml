@@ -303,7 +303,7 @@ jobs:
     name: Build the Mac app
     # The native Mac app (DimeMac target). Built unsigned, so this checks that it compiles, not its entitlements.
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       # To save the tour's pictures.
       contents: write
@@ -326,6 +326,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-
 
       - name: Build
+        id: build
         run: |
           status=0
           xcodebuild build \
@@ -340,21 +341,22 @@ jobs:
           if [ "$status" -ne 0 ]; then tail -60 xcodebuild-mac.log; fi
           exit "$status"
 
-      - name: Walk through the app
-        if: inputs.mac_tour
-        timeout-minutes: 22
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: .github/scripts/mac_tour.sh
-
       - name: Check the connector for AI agents
         if: inputs.mac_agents
         timeout-minutes: 15
         run: |
           npm install -g @anthropic-ai/claude-code @openai/codex > /dev/null 2>&1 || echo "Without the agents' own programs"
           python3 .github/scripts/mac_agents.py "$(find build/Build/Products -maxdepth 2 -name 'Dime.app' -path '*Debug/*' | head -1)"
+
+      - name: Walk through the app
+        # Even when the check for agents failed, unless there's no app.
+        if: ${{ !cancelled() && inputs.mac_tour && steps.build.outcome != 'failure' }}
+        timeout-minutes: 22
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: .github/scripts/mac_tour.sh
 
       - name: Upload the build log
         if: failure()
