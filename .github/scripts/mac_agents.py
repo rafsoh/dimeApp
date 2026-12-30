@@ -5,8 +5,8 @@ Signs the built app with the App Store sandbox, starts its executable from this 
 it: first over the demo's made-up data, then over a real store file, with Dime open at the same time. Signed without a
 team, so the iCloud entitlements are left out: those need a provisioning profile.
 
-It saves made-up agents and transactions in Dime's own container, so it only runs where Dime has never been used, such
-as a GitHub runner.
+It saves made-up agents and transactions where Dime keeps its own, so on anyone's Mac it stops before touching anything
+if Dime has left any files there, and removes what it made when it ends. AI apps are only set up on a GitHub runner.
 
 Usage: mac_agents.py <Dime.app>
 """
@@ -15,6 +15,7 @@ import json
 import os
 import plistlib
 import queue
+import re
 import shutil
 import signal
 import sqlite3
@@ -32,6 +33,9 @@ HOME = os.path.expanduser("~")
 STORE = os.path.join(HOME, "Library", "Group Containers", GROUP, "Main.sqlite")
 DEMO = ["-demoData", "empty", "-macDemo", "YES", "-demoGroups"]
 failures = []
+ON_RUNNER = "GITHUB_ACTIONS" in os.environ
+FOLDERS = [os.path.join(HOME, "Library", "Containers", BUNDLE_ID), os.path.dirname(STORE)]
+PREFERENCES = [os.path.join(FOLDERS[0], "Data", "Library", "Preferences", BUNDLE_ID), os.path.join(FOLDERS[1], "Library", "Preferences", GROUP)]
 
 
 def check(name, passed, detail=""):
@@ -219,8 +223,6 @@ def add_expense(note, amount):
 
 
 def real_store():
-    if os.path.exists(STORE) and "GITHUB_ACTIONS" not in os.environ:
-        raise SystemExit("AGENTS Dime has been used on this Mac, so its own data isn't touched. Stopping here.")
     key = "dime_check"
     save_agents([{"id": "6B1F0D1C-0000-4000-8000-000000000001", "name": "Check", "keyHash": hashlib.sha256(key.encode()).hexdigest(), "canWrite": True}])
 
@@ -311,9 +313,36 @@ def clients():
         check("Codex saves it", BINARY in listed.stdout, added.stderr + listed.stdout + listed.stderr)
 
 
-sign()
-demo()
-clients()
-real_store()
+def our_dimes():
+    """Copies of the app being checked, by its full path. Never another Dime."""
+    found = subprocess.run(["pgrep", "-f", "^" + re.escape(BINARY)], capture_output=True, text=True).stdout.split()
+    return [int(process) for process in found]
+
+
+def clean_up():
+    """Takes away what this made: neither folder was there before."""
+    for process in our_dimes():
+        os.kill(process, signal.SIGTERM)
+    time.sleep(3)
+    for domain in PREFERENCES:
+        subprocess.run(["defaults", "delete", domain], capture_output=True)
+    for folder in FOLDERS:
+        shutil.rmtree(folder, ignore_errors=True)
+    print("AGENTS left behind:", [folder for folder in FOLDERS if os.path.exists(folder)] or "nothing", flush=True)
+
+
+if not ON_RUNNER:
+    there = [folder for folder in FOLDERS if os.path.lexists(folder)]
+    if there:
+        raise SystemExit(f"AGENTS STOPPED before touching anything: Dime already has files on this Mac, in {there}")
+try:
+    sign()
+    demo()
+    if ON_RUNNER:
+        clients()
+    real_store()
+finally:
+    if not ON_RUNNER:
+        clean_up()
 print(f"AGENTS DONE: {len(failures)} failed {failures}")
 sys.exit(1 if failures else 0)
