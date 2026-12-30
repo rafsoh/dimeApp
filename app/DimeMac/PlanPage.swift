@@ -116,7 +116,10 @@ struct PlanPage: View {
     }
 
     /// Edit and Delete, for a budget row's context menu and the overall budget's.
-    @ViewBuilder private func budgetMenu(_ budget: NSManagedObject) -> some View {
+    @ViewBuilder private func budgetMenu(_ plan: PlanBudget) -> some View {
+        let budget = plan.object
+        Button("Show in Log") { model.showInLog(plan) }
+        Divider()
         Button("Edit Budget") { budgetSheet = .edit(budget) }
         Divider()
         Button("Delete Budget", role: .destructive) { askToDelete(budget) }
@@ -151,7 +154,7 @@ struct PlanPage: View {
                 .padding(.top, 10)
             }
             .contentShape(Rectangle())
-            .contextMenu { budgetMenu(overall.object) }
+            .contextMenu { budgetMenu(overall) }
         } else {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -183,15 +186,15 @@ struct PlanPage: View {
                                onEdit: { budgetSheet = .edit(budget.object) },
                                onDelete: { askToDelete(budget.object) })
                     .id(budget.id)
-                    .contextMenu { budgetMenu(budget.object) }
+                    .contextMenu { budgetMenu(budget) }
             }
         }
         .padding(.horizontal, -DM.rowInset)
         .focusable()
         .focused($tableFocused)
         .focusEffectDisabled()
-        .onKeyPress(.downArrow) { move(1, in: content.budgets) }
-        .onKeyPress(.upArrow) { move(-1, in: content.budgets) }
+        .onKeyPress(.downArrow) { move(1, in: content.budgets, scroller) }
+        .onKeyPress(.upArrow) { move(-1, in: content.budgets, scroller) }
         .onKeyPress(keys: [.return, .space]) { _ in
             guard let cursor else { return .ignored }
             toggle(cursor)
@@ -211,10 +214,11 @@ struct PlanPage: View {
         opened = opened == id ? nil : id
     }
 
-    private func move(_ step: Int, in budgets: [PlanBudget]) -> KeyPress.Result {
+    private func move(_ step: Int, in budgets: [PlanBudget], _ scroller: ScrollViewProxy) -> KeyPress.Result {
         guard !budgets.isEmpty else { return .ignored }
         let index = budgets.firstIndex { $0.id == cursor }.map { min(max($0 + step, 0), budgets.count - 1) } ?? 0
         cursor = budgets[index].id
+        DispatchQueue.main.async { scroller.scrollTo(budgets[index].id) }
         return .handled
     }
 
@@ -244,6 +248,8 @@ struct PlanBudget: Identifiable {
     let emoji: String?
     let hex: String
     let type: Int16
+    /// Its period now.
+    let interval: DateInterval
     /// What can be spent: its amount plus anything carried over.
     let total: Double
     let spent: Double
@@ -307,6 +313,36 @@ struct PlanBudget: Identifiable {
     }
 }
 
+extension MacModel {
+    /// Opens the Log on what was spent of a budget this period, or on one of its group's categories: the same days and
+    /// accounts that the budget counts.
+    func showInLog(_ budget: PlanBudget, category: NSManagedObjectID? = nil) {
+        var filters = Filters(accounts: DataController.resolvedAccounts(of: budget.object).keys ?? [])
+        if let category = category ?? (budget.object as? Budget)?.category?.objectID {
+            filters.categories = [.category(category)]
+        } else if let group = (budget.object as? GroupBudget)?.group {
+            filters.categories = [.group(group.objectID)]
+        }
+        let wanted: Span
+        switch budget.type {
+        case 1: wanted = .day
+        case 2: wanted = .week
+        case 4: wanted = .year
+        default: wanted = .month
+        }
+        if interval(wanted, offset: 0) == budget.interval {
+            (span, offset) = (wanted, 0)
+        } else {
+            // It starts on a day of its own.
+            show(DayRange(budget.interval.start, budget.interval.end.addingTimeInterval(-1), calendar: calendar))
+        }
+        search = ""
+        logFilters = filters
+        select(nil)
+        page = .log
+    }
+}
+
 struct PlanGoal: Identifiable {
     let key: String
     let name: String
@@ -343,7 +379,8 @@ struct PlanContent {
             let start = calendar.startOfDay(for: budget.startDate ?? .now)
             let days = max(1, calendar.dateComponents([.day], from: start, to: end).day ?? 1)
             let left = min(max(1, calendar.dateComponents([.day], from: today, to: end).day ?? 1), days)
-            return PlanBudget(object: budget, name: name, emoji: emoji, hex: hex, type: budget.type, total: figures.total, spent: figures.spent,
+            return PlanBudget(object: budget, name: name, emoji: emoji, hex: hex, type: budget.type,
+                              interval: DateInterval(start: start, end: max(end, start.addingTimeInterval(1))), total: figures.total, spent: figures.spent,
                               pace: Double(days - left + 1) / Double(days), daysLeft: left)
         }
 
@@ -628,7 +665,7 @@ private struct BudgetTableRow: View {
             .zIndex(1)
         } detail: { budget in
             VStack(spacing: 0) {
-                ForEach(budget.parts) { part in BudgetPartLine(part: part, total: budget.total, budgetType: (budget.object as? GroupBudget)?.type ?? 3, columns: columns) }
+                ForEach(budget.parts) { part in BudgetPartLine(part: part, budget: budget, columns: columns) }
                 BudgetOpenDetail(budget: budget, isNarrow: !columns.showsMeter, onEdit: onEdit, onDelete: onDelete)
                     .clickProbe("planOpen")
                     .padding(.leading, DM.rowInset + DM.tile + 12)
@@ -682,16 +719,15 @@ private struct BudgetTableRow: View {
 private struct BudgetPartLine: View {
     let part: PlanBudget.Part
     /// The group's budget: the bar is this category's share of it.
-    let total: Double
-    let budgetType: Int16
+    let budget: PlanBudget
     let columns: PlanColumns
     @EnvironmentObject private var model: MacModel
     @State private var isHovered = false
     @DMMetric private var height: CGFloat = 32
 
     var body: some View {
-        Button { model.showInLog(.category(part.id), budgetType: budgetType) } label: {
-            columns.row(name: nameCell, meter: Meter(share: total > 0 ? part.spent / total : 0, colour: Color(dimeColour: part.hex)),
+        Button { model.showInLog(budget, category: part.id) } label: {
+            columns.row(name: nameCell, meter: Meter(share: budget.total > 0 ? part.spent / budget.total : 0, colour: Color(dimeColour: part.hex)),
                         amount: MoneyText(amount: part.spent, currencyCode: model.mainCurrency, style: .body),
                         limit: Color.clear.frame(height: 1), rest: Color.clear.frame(height: 1), perDay: Color.clear.frame(height: 1))
                 .lineLimit(1)
@@ -742,6 +778,8 @@ private struct BudgetOpenDetail: View {
                     let accounts = DataController.resolvedAccounts(of: budget.object)
                     if !accounts.isAll { chip(BudgetAccountsField.title(accounts, choices: model.data.budgetAccountChoices)) }
                     Spacer(minLength: 8)
+                    IconButton(symbol: MacPage.log.symbol, help: String(localized: "Show in Log")) { model.showInLog(budget) }
+                        .clickProbe("budgetLog")
                     IconButton(symbol: "trash", help: String(localized: "Delete Budget"), action: onDelete)
                 }
                 Text(verbatim: summary(history)).dmText(.body).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)

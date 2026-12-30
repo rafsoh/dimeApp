@@ -135,11 +135,15 @@ struct TransactionEditor: View {
             .foregroundStyle(form.draft.amountText.isEmpty ? DM.tertiary : DM.ink)
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             if leads { symbol }
-            TextField("0", text: $form.draft.amountText)
+            // Its own placeholder is darker than the symbol, and shrinks the field until the two run into each other.
+            TextField("", text: $form.draft.amountText)
                 .textFieldStyle(.plain)
                 .dmText(.display)
                 // As wide as what's typed. A long sum scrolls inside the field instead of widening the sheet.
-                .fixedSize(horizontal: form.draft.amountText.count <= 12, vertical: true)
+                .fixedSize(horizontal: (1 ... 12).contains(form.draft.amountText.count), vertical: true)
+                .background(alignment: .leading) {
+                    if form.draft.amountText.isEmpty { Text(verbatim: "0").dmText(.display).foregroundStyle(DM.tertiary).fixedSize().accessibilityHidden(true) }
+                }
                 // What has scrolled off doesn't show through the symbol.
                 .clipShape(Rectangle().inset(by: form.draft.amountText.count <= 12 ? -20 : 0))
                 // Room for the caret beside the symbol.
