@@ -167,8 +167,10 @@ enum EditorWalk {
 
     /// The Log without a minus in front of what was spent, closed and with some income open.
     static func signs(model: MacModel, window: NSWindow, folder: String) async {
-        // Narrow enough for the amounts to be on the build Mac's screen.
+        // Narrow enough, and far enough left, for a whole row to be on the build Mac's screen.
         window.setContentSize(NSSize(width: 700, height: 640))
+        let frame = window.frame
+        window.setFrameOrigin(NSPoint(x: window.screen?.visibleFrame.minX ?? 0, y: frame.minY))
         let key = "showExpenseOrIncomeSign"
         dimeDefaults?.set(false, forKey: key)
         await ClickProbe.go(to: .log, model)
@@ -185,6 +187,7 @@ enum EditorWalk {
         savePicture(of: model, name: "day-picture", folder)
         await autoCategorise(model: model, folder: folder)
         window.setContentSize(NSSize(width: 1280, height: 800))
+        window.setFrameOrigin(frame.origin)
         await wait(0.6)
     }
 
@@ -234,18 +237,20 @@ enum EditorWalk {
         print("CLICKED: Log, save a day as a picture")
     }
 
-    /// Settings' last group, which the tour's pictures don't reach, and what's in the Help menu.
+    /// The last groups of Settings' long tabs, which the tour's pictures don't reach, and what's in the Help menu.
     static func settings(_ window: NSWindow, folder: String) async {
-        UserDefaults.standard.set(SettingsView.dataTab, forKey: SettingsView.tabKey)
-        await wait(0.8)
         func scrollViews(in view: NSView) -> [NSScrollView] {
             (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
         }
-        for scroll in window.contentView.map(scrollViews) ?? [] {
-            guard let document = scroll.documentView else { continue }
-            document.scroll(NSPoint(x: 0, y: document.isFlipped ? document.bounds.height : 0))
+        for (tab, name) in [(0, "general"), (SettingsView.dataTab, "data")] {
+            UserDefaults.standard.set(tab, forKey: SettingsView.tabKey)
+            await wait(0.8)
+            for scroll in window.contentView.map(scrollViews) ?? [] {
+                guard let document = scroll.documentView else { continue }
+                document.scroll(NSPoint(x: 0, y: document.isFlipped ? document.bounds.height : 0))
+            }
+            await picture("settings-\(name)-end", folder)
         }
-        await picture("settings-data-end", folder)
         print("TOUR: Help menu \(NSApp.mainMenu?.items.last?.submenu?.items.map(\.title) ?? [])")
         fflush(stdout)
     }
