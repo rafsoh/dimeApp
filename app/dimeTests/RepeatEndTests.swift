@@ -41,7 +41,7 @@ final class RepeatEndTests: XCTestCase {
     }
 
     /// Repeating is set by hand, so nothing is logged yet.
-    private func loan(on date: Date, type: Int = 1, every: Int = 1, end: Date? = nil) throws -> Transaction {
+    private func makeLoan(on date: Date, type: Int = 1, every: Int = 1, end: Date? = nil) throws -> Transaction {
         let loan = data.insertTransaction(note: note, category: nil, income: false, amount: 100, currencyCode: "USD", date: date)
         loan.setRecurrence(type: type, every: every, end: end.map { Recurrence.end(on: $0) })
         try context.save()
@@ -78,7 +78,7 @@ final class RepeatEndTests: XCTestCase {
     // MARK: - Logging
 
     func testNothingIsLoggedPastTheEnd() throws {
-        _ = try loan(on: daysFromToday(-5), end: daysFromToday(-3))
+        _ = try makeLoan(on: daysFromToday(-5), end: daysFromToday(-3))
         data.updateRecurringTransactions()
         try assertDays([daysFromToday(-5), daysFromToday(-4), daysFromToday(-3)], repeating: nil)
         data.updateRecurringTransactions()
@@ -87,7 +87,7 @@ final class RepeatEndTests: XCTestCase {
 
     func testTheEndGoesAlongWithTheRepeat() throws {
         let end = try daysFromToday(4)
-        _ = try loan(on: daysFromToday(-1), end: end)
+        _ = try makeLoan(on: daysFromToday(-1), end: end)
         data.updateRecurringTransactions()
         let carrier = try XCTUnwrap(try rows().first { $0.recurringType > 0 })
         XCTAssertEqual(carrier.day, try daysFromToday(0))
@@ -99,7 +99,7 @@ final class RepeatEndTests: XCTestCase {
     /// An older version on another device moves the repeat without its end.
     func testAnEndLeftBehindIsMovedBack() throws {
         let end = Recurrence.end(on: try daysFromToday(3))
-        let old = try loan(on: daysFromToday(-1), end: daysFromToday(3))
+        let old = try makeLoan(on: daysFromToday(-1), end: daysFromToday(3))
         old.recurringType = 0
         let newer = data.insertTransaction(note: note, category: nil, income: false, amount: 100, currencyCode: "USD", date: try daysFromToday(0))
         newer.onceRecurring = true
@@ -115,7 +115,7 @@ final class RepeatEndTests: XCTestCase {
     // MARK: - One payment and the others
 
     func testSplittingLeavesThisOneAlone() throws {
-        let loan = try loan(on: daysFromToday(0), type: 2, end: daysFromToday(30))
+        let loan = try makeLoan(on: daysFromToday(0), type: 2, end: daysFromToday(30))
         let next = try XCTUnwrap(data.splitRecurrence(of: loan))
         next.amount = 150
         try context.save()
@@ -125,24 +125,24 @@ final class RepeatEndTests: XCTestCase {
     }
 
     func testDeletingOneKeepsTheRepeat() throws {
-        data.deleteKeepingRecurrence(try loan(on: daysFromToday(0), type: 2))
+        data.deleteKeepingRecurrence(try makeLoan(on: daysFromToday(0), type: 2))
         try assertDays([daysFromToday(7)], repeating: daysFromToday(7))
     }
 
     func testSkippingTheNextKeepsTheLoggedOne() throws {
-        data.skipNextPayment(of: try loan(on: daysFromToday(0), type: 2))
+        data.skipNextPayment(of: try makeLoan(on: daysFromToday(0), type: 2))
         try assertDays([daysFromToday(0), daysFromToday(14)], repeating: daysFromToday(14))
     }
 
     func testSkippingTheLastOneEndsIt() throws {
-        data.skipNextPayment(of: try loan(on: daysFromToday(0), type: 2, end: daysFromToday(8)))
+        data.skipNextPayment(of: try makeLoan(on: daysFromToday(0), type: 2, end: daysFromToday(8)))
         try assertDays([daysFromToday(0)], repeating: nil)
     }
 
     // MARK: - What's said about it
 
     func testAPastPaymentSaysWhenTheRepeatGoesOn() throws {
-        let first = try loan(on: daysFromToday(-2))
+        let first = try makeLoan(on: daysFromToday(-2))
         data.updateRecurringTransactions()
         XCTAssertEqual(first.repeatRole(), .past(next: try daysFromToday(1)))
         let carrier = try XCTUnwrap(try rows().last)
@@ -153,7 +153,7 @@ final class RepeatEndTests: XCTestCase {
     }
 
     func testTheLastPaymentHasNoneAfterIt() throws {
-        let loan = try loan(on: daysFromToday(0), end: daysFromToday(1))
+        let loan = try makeLoan(on: daysFromToday(0), end: daysFromToday(1))
         XCTAssertEqual(loan.repeatRole(), .repeating)
         XCTAssertEqual(loan.repeatRole(upcoming: true), .last)
         let single = data.insertTransaction(note: note, category: nil, income: false, amount: 1, currencyCode: "USD", date: .now)
@@ -178,8 +178,8 @@ final class RepeatEndTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let end = Recurrence.end(on: try daysFromToday(60))
-        data.delete(try loan(on: daysFromToday(0), type: 3, end: daysFromToday(60)))
-        let loan = try loan(on: daysFromToday(0), type: 3, end: daysFromToday(60))
+        data.delete(try makeLoan(on: daysFromToday(0), type: 3, end: daysFromToday(60)))
+        let loan = try makeLoan(on: daysFromToday(0), type: 3, end: daysFromToday(60))
         let store = BackupStore(directory: directory)
         let backup = try store.write(from: context)
         let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: backup.url)) as? [String: Any])

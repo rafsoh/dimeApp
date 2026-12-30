@@ -2351,8 +2351,8 @@ class DataController: ObservableObject {
             let followingDate = transaction.recurrenceDate(after: occurrenceDate)
             let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate.map { $0 >= startOfTomorrow } ?? false)
             inserted(occurrence)
-            guard let followingDate, followingDate > occurrenceDate else { break }
-            occurrenceDate = followingDate
+            guard let upcomingDate = followingDate, upcomingDate > occurrenceDate else { break }
+            occurrenceDate = upcomingDate
         }
 
         transaction.clearRecurrence()
@@ -2398,8 +2398,8 @@ class DataController: ObservableObject {
             logInterest(forPayment: newDestination, using: converter)
             source = newSource
             destination = newDestination
-            guard let next else { break }
-            date = next
+            guard let following = next else { break }
+            date = following
         }
 
         save()

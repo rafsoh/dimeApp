@@ -46,12 +46,12 @@ final class RepeatPromptsUITests: XCTestCase {
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Car loan,")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 30), "The loan isn't listed", file: file, line: line)
         sleep(2)
-        let rows = rows
-        guard rows.count > payment.rawValue else {
+        let listed = rows
+        guard listed.count > payment.rawValue else {
             for row in app.debugDescription.split(separator: "\n") { print("UITEST rows: \(row)") }
-            return XCTFail("Only \(rows.count) of the loan's payments are listed", file: file, line: line)
+            return XCTFail("Only \(listed.count) of the loan's payments are listed", file: file, line: line)
         }
-        let row = rows[payment.rawValue]
+        let row = listed[payment.rawValue]
         for _ in 0 ..< 4 where !row.isHittable || row.frame.maxY > app.frame.maxY - 160 { app.swipeUp(velocity: .slow) }
         row.tap()
         XCTAssertTrue(app.buttons["1"].firstMatch.waitForExistence(timeout: 10), "The sheet didn't open", file: file, line: line)
