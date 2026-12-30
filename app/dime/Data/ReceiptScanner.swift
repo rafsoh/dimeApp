@@ -11,7 +11,9 @@ import Foundation
 import ImageIO
 import os
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 import Vision
 #if canImport(FoundationModels)
 import FoundationModels
@@ -40,6 +42,40 @@ struct ReceiptDraft: Equatable {
     var categoryName: String?
 }
 
+#if canImport(UIKit)
+typealias ReceiptPicture = UIImage
+#else
+/// A picture of a receipt, and which way up it is.
+struct ReceiptPicture {
+    let cgImage: CGImage?
+    let orientation: CGImagePropertyOrientation
+
+    init(cgImage: CGImage, orientation: CGImagePropertyOrientation = .up) {
+        self.cgImage = cgImage
+        self.orientation = orientation
+    }
+
+    /// Nil when the file isn't a picture that can be opened.
+    init?(contentsOf url: URL) {
+        self.init(CGImageSourceCreateWithURL(url as CFURL, nil))
+    }
+
+    init?(data: Data) {
+        self.init(CGImageSourceCreateWithData(data as CFData, nil))
+    }
+
+    private init?(_ source: CGImageSource?) {
+        guard let source, let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            return nil
+        }
+
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let stored = (properties?[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value
+        self.init(cgImage: image, orientation: stored.flatMap(CGImagePropertyOrientation.init(rawValue:)) ?? .up)
+    }
+}
+#endif
+
 /// Picks out the expenses in a receipt's text.
 protocol ReceiptReader {
     func read(_ text: String, options: [AutoCategoryOption]) async throws -> [ReceiptReading]
@@ -64,6 +100,20 @@ final class ReceiptScanner: ObservableObject {
         /// The model is picking out the expenses.
         case extracting
         case failed(Failure)
+
+        /// What its row says.
+        var title: String {
+            switch self {
+            case .reading:
+                return String(localized: "Reading your receipt…")
+            case .extracting:
+                return String(localized: "Jotting it down…")
+            case .failed(.noReceipt):
+                return String(localized: "No receipt found")
+            case .failed(.couldNotRead):
+                return String(localized: "Couldn't read that receipt")
+            }
+        }
     }
 
     struct Job: Identifiable, Equatable {
@@ -86,7 +136,7 @@ final class ReceiptScanner: ObservableObject {
     @Published private(set) var revealing: Set<NSManagedObjectID> = []
 
     /// Each job's photo, kept for trying again until it's done.
-    private var photos: [UUID: UIImage] = [:]
+    private var photos: [UUID: ReceiptPicture] = [:]
 
     /// Each job's latest run, so a run that failed before it was tried again doesn't clear the new one away.
     private var runs: [UUID: UUID] = [:]
@@ -123,8 +173,14 @@ final class ReceiptScanner: ObservableObject {
 
     /// Apple Intelligence, when it can be used right now.
     static func systemReader() -> ReceiptReader? {
+        #if DEBUG
+        if let demoReader {
+            return demoReader
+        }
+        #endif
+
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), AutoCategorizer.availability == .available {
+        if #available(iOS 26.0, macOS 26.0, *), AutoCategorizer.availability == .available {
             return AppleIntelligenceReceiptReader()
         }
         #endif
@@ -132,12 +188,17 @@ final class ReceiptScanner: ObservableObject {
         return nil
     }
 
+    #if DEBUG
+    /// Stands in for Apple Intelligence where there's none, as `AutoCategorizer.demoChooser` does.
+    static var demoReader: ReceiptReader?
+    #endif
+
     // MARK: Jobs
 
     /// Starts reading the photo, with a row for it at the top of the log.
     @MainActor
     @discardableResult
-    func scan(_ photo: UIImage) -> Task<Void, Never> {
+    func scan(_ photo: ReceiptPicture) -> Task<Void, Never> {
         let job = Job(id: UUID(), phase: .reading)
         photos[job.id] = photo
 
@@ -173,11 +234,12 @@ final class ReceiptScanner: ObservableObject {
 
     @MainActor
     @discardableResult
-    private func run(_ id: UUID, photo: UIImage) -> Task<Void, Never> {
+    private func run(_ id: UUID, photo: ReceiptPicture) -> Task<Void, Never> {
         let runID = UUID()
         runs[id] = runID
 
         return Task { @MainActor in
+            #if canImport(UIKit)
             // A few seconds' grace, so leaving Dime straight away doesn't stop the model halfway.
             var backgroundTask = UIBackgroundTaskIdentifier.invalid
             backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Read receipt") {
@@ -190,13 +252,14 @@ final class ReceiptScanner: ObservableObject {
                     UIApplication.shared.endBackgroundTask(backgroundTask)
                 }
             }
+            #endif
 
             let started = Date()
             let outcome = await read(id, photo: photo)
 
             // A quick answer still glimmers long enough to see, when someone's looking.
             let remaining = minimumGlimmer - Date().timeIntervalSince(started)
-            if remaining > 0, UIApplication.shared.applicationState == .active {
+            if remaining > 0, AutoCategoryPlatform.isActive {
                 try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
             }
 
@@ -209,11 +272,11 @@ final class ReceiptScanner: ObservableObject {
                 log(drafts, replacing: id)
             case let .failure(failure):
                 update(id, to: .failed(failure))
+                #if canImport(UIKit)
                 UINotificationFeedbackGenerator.ifHapticsOn(defaults)?.notificationOccurred(.error)
+                #endif
 
-                if UIAccessibility.isVoiceOverRunning {
-                    UIAccessibility.post(notification: .announcement, argument: ReceiptScanRow.title(for: .failed(failure)))
-                }
+                AutoCategoryPlatform.announce(Phase.failed(failure).title)
 
                 // Left a while to be noticed, then cleared away, unless it's being tried again.
                 DispatchQueue.main.asyncAfter(deadline: .now() + failureLifetime) { [self] in
@@ -231,7 +294,7 @@ final class ReceiptScanner: ObservableObject {
     }
 
     @MainActor
-    private func read(_ id: UUID, photo: UIImage) async -> Outcome {
+    private func read(_ id: UUID, photo: ReceiptPicture) async -> Outcome {
         let text: String
 
         do {
@@ -332,12 +395,12 @@ final class ReceiptScanner: ObservableObject {
             AutoCategorizer.shared.categoriseIfNeeded([transaction])
         }
 
+        #if canImport(UIKit)
         UINotificationFeedbackGenerator.ifHapticsOn(defaults)?.notificationOccurred(.success)
+        #endif
 
-        if UIAccessibility.isVoiceOverRunning {
-            let names = logged.map(\.wrappedNote).joined(separator: ", ")
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Logged \(names)"))
-        }
+        let names = logged.map(\.wrappedNote).joined(separator: ", ")
+        AutoCategoryPlatform.announce(String(localized: "Logged \(names)"))
 
         let ids = Set(logged.map(\.objectID))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [self] in
@@ -348,6 +411,7 @@ final class ReceiptScanner: ObservableObject {
     }
 }
 
+#if canImport(UIKit)
 private extension UINotificationFeedbackGenerator {
     /// A generator, unless haptics are turned off in Settings.
     static func ifHapticsOn(_ defaults: UserDefaults?) -> UINotificationFeedbackGenerator? {
@@ -358,6 +422,7 @@ private extension UINotificationFeedbackGenerator {
         return UINotificationFeedbackGenerator()
     }
 }
+#endif
 
 // MARK: - Text
 
@@ -373,12 +438,16 @@ enum ReceiptTextRecognizer {
     }
 
     /// The photo's text, a line of the receipt per line.
-    static func text(in photo: UIImage) async throws -> String {
+    static func text(in photo: ReceiptPicture) async throws -> String {
         guard let image = photo.cgImage else {
             throw RecognitionError.noImage
         }
 
+        #if canImport(UIKit)
         let orientation = CGImagePropertyOrientation(photo.imageOrientation)
+        #else
+        let orientation = photo.orientation
+        #endif
 
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
@@ -393,7 +462,14 @@ enum ReceiptTextRecognizer {
                 let handler = VNImageRequestHandler(cgImage: image, orientation: orientation)
 
                 do {
-                    try handler.perform([request])
+                    do {
+                        try handler.perform([request])
+                    } catch {
+                        // The accurate reading needs hardware that isn't always there, as in a virtual machine. The
+                        // quick one works without it, and reads print well enough to find a total.
+                        request.recognitionLevel = .fast
+                        try handler.perform([request])
+                    }
 
                     let pieces = (request.results ?? []).compactMap { observation -> ReceiptTextPiece? in
                         guard let candidate = observation.topCandidates(1).first else {
@@ -412,6 +488,7 @@ enum ReceiptTextRecognizer {
     }
 }
 
+#if canImport(UIKit)
 extension CGImagePropertyOrientation {
     init(_ orientation: UIImage.Orientation) {
         switch orientation {
@@ -427,6 +504,7 @@ extension CGImagePropertyOrientation {
         }
     }
 }
+#endif
 
 // MARK: - Checking what the model read
 
@@ -530,6 +608,13 @@ enum ReceiptParsing {
     /// Every amount printed in the text, read both ways when a separator could be either.
     static func amounts(in text: String) -> Set<Double> {
         var found = Set<Double>()
+        // "12. 50" is 12.50 with a gap Vision saw after the point.
+        let closed = text.replacingOccurrences(of: "(\\d[.,])[ \\u00A0\\u202F](\\d{2})(?!\\d)", with: "$1$2", options: .regularExpression)
+
+        if closed != text {
+            found = amounts(in: closed)
+        }
+
         let separators = CharacterSet(charactersIn: ".,'’ \u{00A0}\u{202F}")
         guard let regex = try? NSRegularExpression(pattern: "\\d+(?:[.,'’ \\u00A0\\u202F]\\d+)*") else {
             return found
@@ -708,7 +793,7 @@ enum ReceiptPrompt {
 // MARK: - Apple Intelligence
 
 #if canImport(FoundationModels)
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 struct AppleIntelligenceReceiptReader: ReceiptReader {
     func read(_ text: String, options: [AutoCategoryOption]) async throws -> [ReceiptReading] {
         let none = AutoCategoryPrompt.noneChoice(avoiding: options.map(\.name))

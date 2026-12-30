@@ -78,6 +78,8 @@ final class FloatingPanel {
     private var monitors: [Any] = []
     private var observers: [NSObjectProtocol] = []
     private var isAbove = false
+    /// Its right edge on the anchor's, for a control at the end of a row.
+    private let alignsTrailing: Bool
     private var isClosed = false
     private let onClose: () -> Void
 
@@ -91,15 +93,16 @@ final class FloatingPanel {
     static func closeCurrent() { current?.close() }
 
     @discardableResult
-    static func show<Content: View>(_ content: Content, from anchor: NSView, takesFocus: Bool, onClose: @escaping () -> Void = {}) -> FloatingPanel? {
+    static func show<Content: View>(_ content: Content, from anchor: NSView, takesFocus: Bool, alignsTrailing: Bool = false, onClose: @escaping () -> Void = {}) -> FloatingPanel? {
         current?.close()
         guard let parent = anchor.window else { return nil }
-        let panel = FloatingPanel(content, anchor: anchor, parent: parent, takesFocus: takesFocus, onClose: onClose)
+        let panel = FloatingPanel(content, anchor: anchor, parent: parent, takesFocus: takesFocus, alignsTrailing: alignsTrailing, onClose: onClose)
         current = panel
         return panel
     }
 
-    private init<Content: View>(_ content: Content, anchor: NSView, parent: NSWindow, takesFocus: Bool, onClose: @escaping () -> Void) {
+    private init<Content: View>(_ content: Content, anchor: NSView, parent: NSWindow, takesFocus: Bool, alignsTrailing: Bool, onClose: @escaping () -> Void) {
+        self.alignsTrailing = alignsTrailing && NSApp.userInterfaceLayoutDirection != .rightToLeft
         self.anchor = anchor
         self.parent = parent
         self.onClose = onClose
@@ -131,7 +134,7 @@ final class FloatingPanel {
         watch()
     }
 
-    /// Under the anchor with its left edge on the anchor's, or above when there's more room there, always on screen.
+    /// Under the anchor with its left edge on the anchor's, or its right one, or above when there's more room there, always on screen.
     private func place(size: CGSize, choosingSide: Bool = false) {
         guard !isClosed, let anchor, let parent, size.width > 0, size.height > 0 else { return }
         let control = parent.convertToScreen(anchor.convert(anchor.bounds, to: nil))
@@ -142,7 +145,7 @@ final class FloatingPanel {
             let below = control.minY - gap - screen.minY
             isAbove = below < size.height && screen.maxY - control.maxY - gap > below
         }
-        var origin = NSPoint(x: control.minX, y: isAbove ? control.maxY + gap : control.minY - gap - size.height)
+        var origin = NSPoint(x: alignsTrailing ? control.maxX - size.width : control.minX, y: isAbove ? control.maxY + gap : control.minY - gap - size.height)
         origin.x = max(screen.minX, min(origin.x, screen.maxX - size.width))
         origin.y = max(screen.minY, min(origin.y, screen.maxY - size.height))
         window.setFrame(NSRect(origin: origin, size: size), display: true)
@@ -215,13 +218,14 @@ final class FloatingPanel {
 
 extension View {
     /// Like `popover`, on Dime's own drop-down surface.
-    func floatingPanel<Content: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content) -> some View {
-        modifier(FloatingPanelModifier(isPresented: isPresented, panel: content))
+    func floatingPanel<Content: View>(isPresented: Binding<Bool>, alignsTrailing: Bool = false, @ViewBuilder content: @escaping () -> Content) -> some View {
+        modifier(FloatingPanelModifier(isPresented: isPresented, alignsTrailing: alignsTrailing, panel: content))
     }
 }
 
 private struct FloatingPanelModifier<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let alignsTrailing: Bool
     @ViewBuilder let panel: () -> Panel
     @State private var anchor: NSView?
     @State private var shown: FloatingPanel?
@@ -232,7 +236,7 @@ private struct FloatingPanelModifier<Panel: View>: ViewModifier {
             .onChange(of: isPresented) { _, presents in
                 if presents {
                     guard let anchor else { isPresented = false; return }
-                    shown = FloatingPanel.show(panel(), from: anchor, takesFocus: true) { isPresented = false }
+                    shown = FloatingPanel.show(panel(), from: anchor, takesFocus: true, alignsTrailing: alignsTrailing) { isPresented = false }
                     if shown == nil { isPresented = false }
                 } else {
                     shown?.close()

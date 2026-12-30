@@ -172,6 +172,7 @@ struct DimeMacApp: App {
 private struct NewItemCommands: View {
     let isEnabled: Bool
     @TracksIncome private var tracksIncome
+    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 
@@ -182,8 +183,18 @@ private struct NewItemCommands: View {
                 Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
             }
             Button("New Transfer") { open(EditorRequest(transfer: true)) }.keyboardShortcut("t", modifiers: [.command, .shift])
+            if scansReceipts {
+                Button("Scan Receipt") { scanReceipt() }.disabled(!ReceiptScanner.shared.canScan)
+            }
         }
         .disabled(!isEnabled)
+    }
+
+    /// Its row is at the top of the Log, in the main window.
+    private func scanReceipt() {
+        if model.openMainWindows == 0 { openWindow(id: "main") } else { model.mainWindow?.makeKeyAndOrderFront(nil) }
+        model.page = .log
+        ReceiptScans.pick()
     }
 
     private func open(_ request: EditorRequest) {
@@ -217,9 +228,9 @@ private struct ViewCommands: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 
-    /// A page picked from the menu is there to see, with the window closed, in the Dock or behind Settings too.
-    private func open(_ page: MacPage) {
-        change { model.page = page }
+    /// A page or view picked from the menu is there to see, with the window closed, in the Dock or behind Settings too.
+    private func show(_ open: () -> Void) {
+        change(open)
         guard model.openMainWindows > 0 else { return openWindow(id: "main") }
         model.mainWindow?.deminiaturize(nil)
         model.mainWindow?.makeKeyAndOrderFront(nil)
@@ -232,11 +243,20 @@ private struct ViewCommands: View {
 
     var body: some View {
         ForEach(MacPage.allCases) { page in
-            Button(page.title) { open(page) }.keyboardShortcut(page.shortcut, modifiers: .command)
+            Button(page.title) { show { model.open(page) } }.keyboardShortcut(page.shortcut, modifiers: .command)
+        }
+        // The first five views carry on from the pages: ⌘5 to ⌘9.
+        let views = Array(model.savedViews.views.prefix(5).enumerated())
+        if !views.isEmpty {
+            Divider()
+            ForEach(views, id: \.element.id) { index, view in
+                Button { show { model.open(view) } } label: { Text(verbatim: view.name) }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 5))), modifiers: .command)
+            }
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
-            withAnimation(DMMotion.open) { model.toggleSidebar() }
+            withAnimation(model.sidebarMotion) { model.toggleSidebar() }
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
         Divider()
