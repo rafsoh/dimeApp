@@ -1718,3 +1718,6 @@
 "Change Account" = "口座を変更";
 "Change Date" = "日付を変更";
 "Deselect transfers to change this." = "変更するには振替の選択を解除してください。";
+"vs usual" = "通常との比較";
+"Usual" = "通常";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "「通常」は最近の期間の中央の値です。半分はこれより多く、半分は少なくなっています。";

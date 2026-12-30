@@ -1720,3 +1720,6 @@
 "Change Account" = "Zmeniť účet";
 "Change Date" = "Zmeniť dátum";
 "Deselect transfers to change this." = "Ak to chcete zmeniť, zrušte výber prevodov.";
+"vs usual" = "oproti zvyčajnému";
+"Usual" = "Zvyčajne";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Zvyčajná hodnota je stred vašich posledných období: polovica bola vyššia a polovica nižšia.";
