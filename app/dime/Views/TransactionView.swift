@@ -271,6 +271,21 @@ struct TransactionView: View {
         return dataController.getSuggestedNotes(searchQuery: note, category: category, income: income)
     }
 
+    /// Fills in a suggestion's note, and its amount and category where there's none yet.
+    func fillIn(_ suggestion: Transaction) {
+        note = suggestion.wrappedNote
+        withAnimation {
+            if price == 0 {
+                price = suggestion.wrappedAmount
+                selectedCurrency = (suggestion.currencyCode ?? currency).uppercased()
+            }
+            if category == nil {
+                category = suggestion.category
+            }
+        }
+        hideKeyboard()
+    }
+
     var showingNotePicker: Bool {
         // The fetch goes last: recommendations are off by default, and body reads this more than once.
         return note != "" && !isEditing && textFieldFocused && showRecommendations
@@ -531,54 +546,22 @@ struct TransactionView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .featureTipHost()
         } footer: {
-            if showingNotePicker {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(suggestedTransactions, id: \.self) { transaction in
-                            Button {
-                                note = transaction.wrappedNote
-                                withAnimation {
-                                    if price == 0 {
-                                        price = transaction.wrappedAmount
-                                        selectedCurrency = (transaction.currencyCode ?? currency).uppercased()
-                                    }
-                                    if category == nil {
-                                        category = transaction.category
-                                    }
-                                }
-                                self.hideKeyboard()
-                            } label: {
-                                HStack(spacing: 3) {
-                                    Text(transaction.wrappedNote)
-                                        .foregroundStyle(Color.PrimaryText)
-                                        .lineLimit(1)
-                                        .padding(.vertical, 3.5)
-                                        .padding(.horizontal, 7)
-
-                                    Text(verbatim: CurrencyLayout.of(transaction.currencyCode ?? currency).string(String(Int(round(transaction.wrappedAmount)))))
-                                        .lineLimit(1)
-                                        .foregroundStyle(Color(hex: transaction.wrappedColour))
-                                        .padding(.vertical, 3.5)
-                                        .padding(.horizontal, 5)
-                                        .background(
-                                            Color(hex: transaction.wrappedColour).opacity(0.23),
-                                            in: RoundedRectangle(cornerRadius: 6.5, style: .continuous))
-                                }
-                                .font(.app(.body, weight: .semibold))
-                                .padding(5)
-                                .background(
-                                    Color.SecondaryBackground,
-                                    in: RoundedRectangle(cornerRadius: 11.5, style: .continuous))
-                            }
-                        }
+            // The tokens keep their place under the suggestions, so the row is the same height either way and the
+            // amount above it doesn't move, even when the tokens wrap onto more lines.
+            dateCategoryLine
+                .disabled(isDismissDragging)
+                .opacity(showingNotePicker ? 0 : 1)
+                .allowsHitTesting(!showingNotePicker)
+                .accessibilityHidden(showingNotePicker)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .bottom) {
+                    if showingNotePicker {
+                        NoteSuggestions(transactions: suggestedTransactions, mainCurrency: currency, select: fillIn)
+                            .transition(.opacity)
                     }
                 }
-                .padding(.bottom, 5)
-            } else {
-                dateCategoryLine
-                    .disabled(isDismissDragging)
-                    .padding(.bottom, 4)
-            }
+                .animation(.easeOut(duration: 0.2), value: showingNotePicker)
+                .padding(.bottom, 4)
         } pad: { floats in
             NumberPad(
                 price: $price,
@@ -688,9 +671,21 @@ struct TransactionView: View {
                     }
                 }
 
+                let arguments = ProcessInfo.processInfo.arguments
+
+                // With -screenshotAdd and -screenshotKeyboard, `-screenshotSuggestions <text>` shows the note suggestions
+                // for that text, on an entry with nothing else filled in.
+                if toEdit == nil && editedTemplate == nil, let index = arguments.firstIndex(of: "-screenshotSuggestions"), index + 1 < arguments.count {
+                    showRecommendations = true
+                    price = 0
+                    isEditingDecimal = false
+                    decimalValuesAssigned = .none
+                    category = nil
+                    note = arguments[index + 1]
+                }
+
                 // With -screenshotAdd, `-screenshotCalculator closed|open|currency|total|whole` turns the calculator on with its
                 // operators hidden, or open on 86.40 ÷ 3 (in euros for currency, worked out for total), for its screenshots.
-                let arguments = ProcessInfo.processInfo.arguments
                 if toEdit == nil && editedTemplate == nil, let index = arguments.firstIndex(of: "-screenshotCalculator"), index + 1 < arguments.count {
                     let mode = arguments[index + 1]
                     showCalculator = true
