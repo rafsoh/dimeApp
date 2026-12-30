@@ -1224,9 +1224,11 @@
 "%@, group" = "%@, grupa";
 "A group needs at least one category" = "Grupa treba barem jednu kategoriju";
 "Add" = "Dodaj";
-"Add Categories" = "Dodaj kategorije";
+"Update Group" = "Ažuriraj grupu";
+"Choose Categories" = "Odaberi kategorije";
+"Delete Group" = "Obriši grupu";
+"Deleted %@" = "Obrisano: %@";
 "All of %@" = "Cijela grupa %@";
-"By category" = "Po kategoriji";
 "Group" = "Grupiraj";
 "Group %lld" = "Grupiraj (%lld)";
 "Group Already Has a Budget" = "Grupa već ima budžet";
@@ -1235,7 +1237,6 @@
 "In %@" = "U grupi %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Ne bi joj ostala nijedna kategorija, pa nestaje zajedno sa svojim budžetom. Tvoje kategorije, transakcije i ostali budžeti ostaju kakvi jesu.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "To je posljednja kategorija u grupi %@, pa nestaje i grupa. Ovo se ne može poništiti.";
-"It's the last one. Ungroup instead" = "To je posljednja. Radije razgrupiraj";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Kategorije ostaju, sa svim transakcijama i budžetima. Uklanja se samo vlastiti budžet grupe.";
 "Made %@" = "Grupa %@ je stvorena";
 "Make Group" = "Stvori grupu";
@@ -1248,9 +1249,7 @@
 "No logs in this group" = "Nema unosa u ovoj grupi";
 "Remove %@ and its budget?" = "Ukloniti grupu %@ i njezin budžet?";
 "Remove from %@" = "Ukloni iz grupe %@";
-"Remove from Group" = "Ukloni iz grupe";
 "Removed %@, its last category moved" = "Grupa %@ je uklonjena, njezina posljednja kategorija je premještena";
-"Rename" = "Preimenuj";
 "Show everything in this group" = "Prikaži sve u ovoj grupi";
 "Shows everything in this group" = "Prikazuje sve u ovoj grupi";
 "Tick the categories that belong together" = "Označi kategorije koje idu zajedno";

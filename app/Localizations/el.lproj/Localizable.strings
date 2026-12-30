@@ -1224,9 +1224,11 @@
 "%@, group" = "%@, ομάδα";
 "A group needs at least one category" = "Μια ομάδα χρειάζεται τουλάχιστον μία κατηγορία";
 "Add" = "Προσθήκη";
-"Add Categories" = "Προσθήκη κατηγοριών";
+"Update Group" = "Ενημέρωση ομάδας";
+"Choose Categories" = "Επιλογή κατηγοριών";
+"Delete Group" = "Διαγραφή ομάδας";
+"Deleted %@" = "Διαγράφηκε: %@";
 "All of %@" = "Όλη η ομάδα %@";
-"By category" = "Ανά κατηγορία";
 "Group" = "Ομαδοποίηση";
 "Group %lld" = "Ομαδοποίηση (%lld)";
 "Group Already Has a Budget" = "Η ομάδα έχει ήδη προϋπολογισμό";
@@ -1235,7 +1237,6 @@
 "In %@" = "Στην ομάδα %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Δεν θα της έμενε καμία κατηγορία, οπότε φεύγει μαζί με τον προϋπολογισμό της. Οι κατηγορίες, οι συναλλαγές και οι άλλοι προϋπολογισμοί σου μένουν ως έχουν.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Είναι η τελευταία κατηγορία στην ομάδα %@, οπότε φεύγει και η ομάδα. Αυτή η ενέργεια δεν αναιρείται.";
-"It's the last one. Ungroup instead" = "Είναι η τελευταία. Κατάργησε την ομάδα";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Οι κατηγορίες της μένουν, με όλες τις συναλλαγές και τους προϋπολογισμούς τους. Αφαιρείται μόνο ο προϋπολογισμός της ίδιας της ομάδας.";
 "Made %@" = "Δημιουργήθηκε η ομάδα %@";
 "Make Group" = "Δημιουργία ομάδας";
@@ -1248,9 +1249,7 @@
 "No logs in this group" = "Καμία καταχώριση σε αυτή την ομάδα";
 "Remove %@ and its budget?" = "Αφαίρεση της ομάδας %@ και του προϋπολογισμού της;";
 "Remove from %@" = "Αφαίρεση από %@";
-"Remove from Group" = "Αφαίρεση από ομάδα";
 "Removed %@, its last category moved" = "Η ομάδα %@ αφαιρέθηκε, η τελευταία κατηγορία της μεταφέρθηκε";
-"Rename" = "Μετονομασία";
 "Show everything in this group" = "Εμφάνιση όλων σε αυτή την ομάδα";
 "Shows everything in this group" = "Εμφανίζει όλα όσα έχει αυτή η ομάδα";
 "Tick the categories that belong together" = "Επίλεξε τις κατηγορίες που πάνε μαζί";

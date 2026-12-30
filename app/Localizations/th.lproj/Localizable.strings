@@ -1224,9 +1224,11 @@
 "%@, group" = "%@, กลุ่ม";
 "A group needs at least one category" = "กลุ่มต้องมีอย่างน้อยหนึ่งหมวดหมู่";
 "Add" = "เพิ่ม";
-"Add Categories" = "เพิ่มหมวดหมู่";
+"Update Group" = "อัปเดตกลุ่ม";
+"Choose Categories" = "เลือกหมวดหมู่";
+"Delete Group" = "ลบกลุ่ม";
+"Deleted %@" = "ลบ %@ แล้ว";
 "All of %@" = "ทั้งหมดใน %@";
-"By category" = "ตามหมวดหมู่";
 "Group" = "จัดกลุ่ม";
 "Group %lld" = "จัดกลุ่ม (%lld)";
 "Group Already Has a Budget" = "กลุ่มนี้มีงบประมาณแล้ว";
@@ -1235,7 +1237,6 @@
 "In %@" = "ใน %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "กลุ่มนี้จะไม่เหลือหมวดหมู่ จึงถูกลบพร้อมงบประมาณ หมวดหมู่ รายการ และงบประมาณอื่นๆ ของคุณจะยังคงเดิม";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "นี่คือหมวดหมู่สุดท้ายใน %@ กลุ่มจึงถูกลบด้วย การดำเนินการนี้ไม่สามารถเลิกทำได้";
-"It's the last one. Ungroup instead" = "นี่คือหมวดหมู่สุดท้าย ให้เลิกจัดกลุ่มแทน";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "หมวดหมู่ยังอยู่ พร้อมรายการและงบประมาณทั้งหมด จะลบเฉพาะงบประมาณของกลุ่มเท่านั้น";
 "Made %@" = "สร้าง %@ แล้ว";
 "Make Group" = "สร้างกลุ่ม";
@@ -1248,9 +1249,7 @@
 "No logs in this group" = "ไม่มีบันทึกในกลุ่มนี้";
 "Remove %@ and its budget?" = "ลบ %@ และงบประมาณหรือไม่";
 "Remove from %@" = "เอาออกจาก %@";
-"Remove from Group" = "เอาออกจากกลุ่ม";
 "Removed %@, its last category moved" = "ลบ %@ แล้ว เนื่องจากย้ายหมวดหมู่สุดท้ายออกไป";
-"Rename" = "เปลี่ยนชื่อ";
 "Show everything in this group" = "แสดงทุกอย่างในกลุ่มนี้";
 "Shows everything in this group" = "แสดงทุกอย่างในกลุ่มนี้";
 "Tick the categories that belong together" = "เลือกหมวดหมู่ที่อยู่ด้วยกัน";

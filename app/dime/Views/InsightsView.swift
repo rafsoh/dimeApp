@@ -3435,7 +3435,21 @@ struct InsightsCategoryTile: View {
                         .foregroundColor(group.tint(members: members))
                 }
             } else {
-                GroupCollage(emojis: members.map(\.wrappedEmoji), tint: group.tint(members: members), size: large ? 76 : 44)
+                // The size of a category's tile, which its emoji sets.
+                Text(verbatim: "😄")
+                    .font(.system(large ? .title : .title3))
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .padding(8)
+                    .hidden()
+                    .overlay {
+                        Image(systemName: "folder.fill")
+                            .font(.app(large ? .title2 : .body, weight: .semibold))
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            .foregroundColor(group.tint(members: members))
+                    }
+                    .background(RoundedRectangle(cornerRadius: large ? 18 : 12, style: .continuous).fill(group.tint(members: members).opacity(0.25)))
+                    .fixedSize()
+                    .accessibilityHidden(true)
             }
         } else if let side {
             InsightsSquareTile(side: side, fill: Color(hex: slice.category?.wrappedColour ?? Uncategorised.colour).opacity(0.25)) {
@@ -5108,30 +5122,26 @@ struct InsightsDetailSheet: View {
                 InsightsSheetSummary(amount: total, formatter: formatter, caption: Text("\(share)%") + Text(" ") + Text(slice.income ? "of income" : "of spending") + changeCaption(change, increaseIsGood: slice.income))
             }
 
+            if slice.group != nil {
+                // A group is its split by category first, above the chart so the half-height sheet shows it. Each row
+                // opens that category.
+                let split = InsightsCategoryTotal.make(from: items, of: allTotal, using: converter)
+                if !split.isEmpty {
+                    VStack(spacing: 8) {
+                        InsightsShareBar(categories: split)
+                            .padding(.horizontal, 20)
+
+                        categoryRows(split)
+                    }
+                }
+            }
+
             InsightsBarChart(buckets: buckets, average: average, colour: slice.tokenColour, formatter: formatter) { bucket in
                 withAnimation(.easeInOut(duration: 0.2)) {
                     path.append(.categoryBucket(slice, bucket.date))
                 }
             }
             .padding(.horizontal, 20)
-
-            if slice.group != nil {
-                // A group opens to its split by category; each row opens that category.
-                let split = InsightsCategoryTotal.make(from: items, of: allTotal, using: converter)
-                if !split.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("By category")
-                            .font(.app(.subheadline, weight: .semibold))
-                            .foregroundColor(Color.SubtitleText)
-                            .textCase(.uppercase)
-                            .padding(.horizontal, 20)
-                            .accessibilityAddTraits(.isHeader)
-
-                        // The rows bring their own 20, so they line up with the heading and the transactions below.
-                        categoryRows(split)
-                    }
-                }
-            }
 
             InsightsTallyList(title: period.title, items: items.sorted { $0.wrappedDate > $1.wrappedDate }, formatter: formatter, sign: slice.income ? "+" : "")
         }

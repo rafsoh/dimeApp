@@ -1222,9 +1222,11 @@
 "%@, group" = "%@, grupo";
 "A group needs at least one category" = "Un grupo necesita al menos una categoría";
 "Add" = "Añadir";
-"Add Categories" = "Añadir categorías";
+"Update Group" = "Actualizar grupo";
+"Choose Categories" = "Elegir categorías";
+"Delete Group" = "Eliminar grupo";
+"Deleted %@" = "Se ha eliminado %@";
 "All of %@" = "Todo %@";
-"By category" = "Por categoría";
 "Group" = "Agrupar";
 "Group %lld" = "Agrupar (%lld)";
 "Group Already Has a Budget" = "El grupo ya tiene presupuesto";
@@ -1233,7 +1235,6 @@
 "In %@" = "En %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Se quedaría sin categorías, así que desaparece junto con su presupuesto. Tus categorías, transacciones y otros presupuestos no cambian.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Es la última categoría de %@, así que el grupo también desaparece. Esta acción no se puede deshacer.";
-"It's the last one. Ungroup instead" = "Es la última. Desagrupa en su lugar";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Sus categorías se mantienen, con todas sus transacciones y presupuestos. Solo se elimina el presupuesto propio del grupo.";
 "Made %@" = "Se creó «%@»";
 "Make Group" = "Crear grupo";
@@ -1246,9 +1247,7 @@
 "No logs in this group" = "No hay registros en este grupo";
 "Remove %@ and its budget?" = "¿Eliminar %@ y su presupuesto?";
 "Remove from %@" = "Quitar de %@";
-"Remove from Group" = "Quitar del grupo";
 "Removed %@, its last category moved" = "Se eliminó %@ al mover su última categoría";
-"Rename" = "Renombrar";
 "Show everything in this group" = "Mostrar todo lo de este grupo";
 "Shows everything in this group" = "Muestra todo lo de este grupo";
 "Tick the categories that belong together" = "Marca las categorías que van juntas";

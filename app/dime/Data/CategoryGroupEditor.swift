@@ -57,7 +57,7 @@ struct CategoryGroupEditor {
 
     // MARK: - Membership
 
-    /// Sets which categories a group holds, from the group sheet or Add Categories. Categories ticked here are added
+    /// Sets which categories a group holds, from the Categories page or the Mac's group sheet. Categories ticked here are added
     /// (moving from another group if they were in one); live members unticked here are taken out. Ids that name no
     /// category on this device are kept: the category may still be on its way from iCloud.
     func setMembers(_ categories: [Category], of group: CategoryGroup) throws -> Outcome {
@@ -188,19 +188,6 @@ struct CategoryGroupEditor {
             leave([id], group)
         }
         return outcome
-    }
-
-    // MARK: - Reorder
-
-    /// Writes a new top-level order from Reorder, where each group is one row that carries its members.
-    func reorder(_ rows: [CategoryGroups.Resolved.Row]) {
-        let ordered = rows.flatMap { row -> [Category] in
-            switch row {
-            case let .group(_, members): return members
-            case let .category(category): return [category]
-            }
-        }
-        write(order: ordered)
     }
 
     // MARK: - Budgets

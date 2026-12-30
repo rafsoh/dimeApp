@@ -1226,9 +1226,11 @@
 "%@, group" = "%@, группа";
 "A group needs at least one category" = "В группе должна быть хотя бы одна категория";
 "Add" = "Добавить";
-"Add Categories" = "Добавить категории";
+"Update Group" = "Обновить группу";
+"Choose Categories" = "Выбрать категории";
+"Delete Group" = "Удалить группу";
+"Deleted %@" = "Удалено: %@";
 "All of %@" = "Вся группа «%@»";
-"By category" = "По категориям";
 "Group" = "Группировать";
 "Group %lld" = "Группировать (%lld)";
 "Group Already Has a Budget" = "У группы уже есть бюджет";
@@ -1237,7 +1239,6 @@
 "In %@" = "В группе «%@»";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "В ней не останется категорий, поэтому она удалится вместе со своим бюджетом. Ваши категории, транзакции и другие бюджеты останутся как есть.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Это последняя категория в группе «%@», поэтому группа тоже удалится. Это действие необратимо.";
-"It's the last one. Ungroup instead" = "Это последняя. Лучше разгруппируйте";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Категории останутся со всеми транзакциями и бюджетами. Удалится только собственный бюджет группы.";
 "Made %@" = "Группа «%@» создана";
 "Make Group" = "Создать группу";
@@ -1250,9 +1251,7 @@
 "No logs in this group" = "Нет записей в этой группе";
 "Remove %@ and its budget?" = "Удалить «%@» и её бюджет?";
 "Remove from %@" = "Убрать из «%@»";
-"Remove from Group" = "Убрать из группы";
 "Removed %@, its last category moved" = "Группа «%@» удалена: её последняя категория перенесена";
-"Rename" = "Переименовать";
 "Show everything in this group" = "Показать всё в этой группе";
 "Shows everything in this group" = "Показывает всё в этой группе";
 "Tick the categories that belong together" = "Отметьте категории, которые связаны между собой";
