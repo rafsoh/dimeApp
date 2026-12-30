@@ -1708,3 +1708,6 @@
 "Open System Settings…" = "சிஸ்டம் அமைப்புகளைத் திற…";
 "Every reminder arrives at this time, including those set on goals and debts." = "இலக்குகள், கடன்களுக்கானவை உட்பட எல்லா நினைவூட்டல்களும் இந்த நேரத்தில் வரும்.";
 "Monthly on the %@" = "ஒவ்வொரு மாதமும் %@ தேதி";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "எல்லாம், ஓர் ஆண்டு அல்லது ஒரு மாதம் CSV கோப்பாக, Numbers அல்லது Excel-இல் திறக்க. இது காப்புப்பிரதி அல்ல: இலக்குகள், கடன்கள், பட்ஜெட்கள், மீள்நிகழ்வுகள் இதில் இல்லை.";
+"Whole year" = "முழு ஆண்டு";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "அதிலுள்ள அனைத்துடனும் இது அன்றாடக் கணக்குகளுக்குத் திரும்பும், இனி இலக்கையோ நிலுவையையோ காட்டாது. எதுவும் நீக்கப்படாது.";

@@ -675,5 +675,53 @@
             <string>العمليات المُصدَّرة: %lld.</string>
         </dict>
     </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا توجد معاملات (%lld) بلا سعر محفوظ.</string>
+			<key>one</key>
+			<string>معاملة واحدة (%lld) ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>two</key>
+			<string>معاملتان (%lld) ليس لهما سعر محفوظ وستتركان Primary Amount فارغًا.</string>
+			<key>few</key>
+			<string>%lld معاملات ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>many</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>other</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+		</dict>
+	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>يبدأ بمبلغ %1$@ الموجود فيه الآن. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>one</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>two</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>few</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>many</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+			<key>other</key>
+			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

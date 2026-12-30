@@ -103,7 +103,7 @@ struct AccountChip: View {
     var body: some View {
         let picked = accounts.first { $0.key == key }
         MenuChip(label: label, title: picked?.name ?? AccountChoice.main.name) {
-            var entries = accounts.map { account in MenuEntry(title: account.name, isOn: account.key == key) { key = account.key } }
+            var entries = accounts.map { account in MenuEntry(title: account.name, symbol: account.symbol, isOn: account.key == key) { key = account.key } }
             if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Account…"), action: onCreate)] }
             return entries
         } icon: {

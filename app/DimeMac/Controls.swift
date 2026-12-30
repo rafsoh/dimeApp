@@ -167,6 +167,7 @@ struct Segmented<Value: Hashable>: View {
     @Environment(\.colorScheme) private var scheme
     @DMMetric private var height = DM.controlHeight
     @FocusState private var focused: Int?
+    @Environment(\.layoutDirection) private var direction
 
     /// White on the grey track in light, a lighter grey in dark.
     private var raised: Color { scheme == .dark ? DM.selectionOnCard : DM.card }
@@ -177,6 +178,8 @@ struct Segmented<Value: Hashable>: View {
                 let option = options[index]
                 let isOn = option.0 == selection
                 Button {
+                    // A click leaves no ring behind on the segment that had it.
+                    focused = nil
                     selection = option.0
                 } label: {
                     Text(LocalizedStringKey(option.1)).dmText(.body, .medium).lineLimit(1)
@@ -193,6 +196,8 @@ struct Segmented<Value: Hashable>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // One stop for Tab, on the chosen segment; the arrows move between them.
+                .modifier(FocusableWhen(isOn: isOn))
                 // Dime's ring, round like the segment: the system's is square around a plain button.
                 .focused($focused, equals: index)
                 .focusEffectDisabled()
@@ -204,6 +209,28 @@ struct Segmented<Value: Hashable>: View {
         }
         .padding(2)
         .background(onCard ? DM.trackOnCard : DM.track, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+        .onMoveCommand { move in
+            switch move {
+            case .left: step(direction == .rightToLeft ? 1 : -1)
+            case .right: step(direction == .rightToLeft ? -1 : 1)
+            default: break
+            }
+        }
+    }
+
+    private func step(_ by: Int) {
+        guard let current = options.firstIndex(where: { $0.0 == selection }), options.indices.contains(current + by) else { return }
+        selection = options[current + by].0
+        // Once the new segment can take it.
+        DispatchQueue.main.async { focused = current + by }
+    }
+}
+
+private struct FocusableWhen: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn { content } else { content.focusable(false) }
     }
 }
 
@@ -415,6 +442,8 @@ struct AmountField: View {
     let currencyCode: String
     var allowsNegative = false
     var placeholder = "0"
+    /// What the amount is per, after it: "a month".
+    var suffix: LocalizedStringKey?
     /// Takes the cursor when it appears, for a sheet that starts with its amount.
     var startsFocused = false
     @FocusState private var focused: Bool
@@ -432,6 +461,7 @@ struct AmountField: View {
                 // Once the sheet is up: focus set any earlier is lost.
                 .onAppear { if startsFocused { DispatchQueue.main.async { focused = true } } }
             if !layout.symbolLeads { Text(symbol).foregroundStyle(DM.secondary) }
+            if let suffix { Text(suffix).foregroundStyle(DM.secondary).fixedSize() }
         }
         .onChange(of: text) { _, typed in
             let clean = AmountInput.sanitized(typed, allowsNegative: allowsNegative)
@@ -477,7 +507,7 @@ struct FilterMenu: View {
             var entries: [MenuEntry] = [.header(String(localized: "Account"))]
             entries.append(MenuEntry(title: String(localized: "All accounts"), isOn: model.accountFilter == nil) { model.accountFilter = nil })
             for choice in model.everydayChoices {
-                entries.append(MenuEntry(title: choice.name, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
+                entries.append(MenuEntry(title: choice.name, symbol: choice.symbol, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
             }
             entries.append(.separator)
             entries.append(.header(String(localized: "Category")))
@@ -522,7 +552,7 @@ struct AccountScopeMenu: View {
             guard let anchor else { return }
             var entries = [MenuEntry(title: String(localized: "All accounts"), isOn: model.accountFilter == nil) { model.accountFilter = nil }, .separator]
             for choice in model.everydayChoices {
-                entries.append(MenuEntry(title: choice.name, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
+                entries.append(MenuEntry(title: choice.name, symbol: choice.symbol, isOn: model.accountFilter == choice.key) { model.accountFilter = choice.key })
             }
             popUpMenu(entries, below: anchor)
         } label: {

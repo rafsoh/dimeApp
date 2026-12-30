@@ -89,12 +89,7 @@ struct SavingsSheet: View {
                             Text("% a year").foregroundStyle(DM.secondary)
                         }
                     }
-                    row("Payment") {
-                        HStack(spacing: 8) {
-                            AmountField(text: $paymentText, currencyCode: currency)
-                            Text("a month").dmText(.body).foregroundStyle(DM.secondary).fixedSize()
-                        }
-                    }
+                    row("Payment") { AmountField(text: $paymentText, currencyCode: currency, suffix: "a month") }
                 } else {
                     row("Target") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("savingsAmount") }
                     row("When") {
@@ -315,7 +310,7 @@ struct SavingsMoneySheet: View {
             Text(action.title).dmText(.heading)
             Text(account.isGone ? "" : account.wrappedName).dmText(.body).foregroundStyle(DM.secondary).padding(.bottom, 16)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
-                row("Amount") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("moneyAmount") }
+                row("Amount") { AmountField(text: $amountText, currencyCode: currency, startsFocused: true).accessibilityIdentifier("moneyAmount") }
                 if action != .charge {
                     row(action == .takeOut ? "To" : "From") {
                         MenuField(options: model.everydayChoices.map { ($0.key, $0.name) }, selection: $otherKey)
