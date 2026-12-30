@@ -90,7 +90,7 @@ struct OpeningRow<Item, Row: View, Detail: View>: View {
             }
             .background {
                 if surface == .fill {
-                    RoundedRectangle(cornerRadius: DM.radius, style: .continuous).fill(DM.hoverOnCard).opacity(isShown ? 1 : 0)
+                    RoundedRectangle(cornerRadius: DM.radius, style: .continuous).fill(DM.hoverOnCard).padding(.horizontal, 2).opacity(isShown ? 1 : 0)
                 }
             }
             .dmCard(isOn: isShown && surface == .card, tellsContent: surface == .card)

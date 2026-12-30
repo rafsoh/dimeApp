@@ -665,14 +665,13 @@ private struct LogTile: View {
 
 private struct LogAmount: View {
     @ObservedObject var transaction: Transaction
-    var style: DMText = .body
     var weight: Font.Weight = .medium
     @EnvironmentObject private var model: MacModel
 
     var body: some View {
         // An amount is never cut off: a long one shrinks a little instead.
         MoneyText(amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency,
-                  sign: transaction.income || transaction.isTransfer ? .none : .expense, weight: weight, style: style)
+                  sign: transaction.income || transaction.isTransfer ? .none : .expense, weight: weight, style: .body)
             .minimumScaleFactor(0.6)
     }
 }
@@ -759,13 +758,20 @@ struct OpenTransaction: View {
     let onDuplicate: () -> Void
     let onDelete: () -> Void
 
+    /// The closed row's height and the weight of its name, so nothing on that line moves or changes size as it opens.
+    var lineHeight = DM.row
+    var weight = Font.Weight.medium
+
     var body: some View {
-        if let form {
-            OpenTransactionRow(transaction: transaction, form: form, onShowInLog: onShowInLog, onSave: onSave, onCancel: onCancel,
-                               onDuplicate: onDuplicate, onDelete: onDelete)
-        } else {
-            OpenTransferRow(transaction: transaction, onDelete: onDelete)
+        Group {
+            if let form {
+                OpenTransactionRow(transaction: transaction, form: form, height: lineHeight, weight: weight, onShowInLog: onShowInLog,
+                                   onSave: onSave, onCancel: onCancel, onDuplicate: onDuplicate, onDelete: onDelete)
+            } else {
+                OpenTransferRow(transaction: transaction, height: lineHeight, weight: weight, onDelete: onDelete)
+            }
         }
+        .clickProbe("logOpen")
     }
 }
 
@@ -773,6 +779,8 @@ struct OpenTransaction: View {
 private struct OpenTransactionRow: View {
     @ObservedObject var transaction: Transaction
     @ObservedObject var form: TransactionForm
+    @DMMetric var height: CGFloat
+    let weight: Font.Weight
     let onShowInLog: (() -> Void)?
     let onSave: () -> Void
     let onCancel: () -> Void
@@ -781,7 +789,6 @@ private struct OpenTransactionRow: View {
 
     private enum Field { case name, amount }
     @FocusState private var focus: Field?
-    @DMMetric private var height = DM.row
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -789,14 +796,15 @@ private struct OpenTransactionRow: View {
                 tile
                 TextField(namePlaceholder, text: $form.draft.name)
                     .textFieldStyle(.plain)
-                    .dmText(.heading)
+                    .lineSpacing(0)
+                    .dmText(.body, weight)
                     .focused($focus, equals: .name)
                     .accessibilityLabel("Name")
                     .accessibilityIdentifier("name")
                 amount
             }
             // As tall as the row was, so its picture and name stay where they were.
-            .frame(minHeight: height)
+            .frame(height: height)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
                     propertyChips
@@ -851,7 +859,6 @@ private struct OpenTransactionRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("openTransaction")
-        .clickProbe("logOpen")
     }
 
     @ViewBuilder private var tile: some View {
@@ -869,18 +876,19 @@ private struct OpenTransactionRow: View {
     private var amount: some View {
         let leads = CurrencyLayout.of(form.currency).symbolLeads
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if form.draft.kind == .expense { Text(verbatim: "−").dmText(.title, .semibold) }
+            if form.draft.kind == .expense { Text(verbatim: "−").dmText(.body, weight) }
             if leads { currency }
             // As wide as the text itself: a field sized to fit leaves a gap after the symbol.
             Text(verbatim: form.draft.amountText.isEmpty ? "0" : form.draft.amountText)
-                .dmText(.title, .semibold)
+                .dmText(.body, weight)
                 .fixedSize()
                 .hidden()
                 .overlay(alignment: .trailing) {
                     TextField("0", text: $form.draft.amountText)
                         .textFieldStyle(.plain)
                         .multilineTextAlignment(.trailing)
-                        .dmText(.title, .semibold)
+                        .lineSpacing(0)
+                        .dmText(.body, weight)
                         .focused($focus, equals: .amount)
                         .amountField(of: form)
                         .accessibilityLabel("Amount")
@@ -889,7 +897,7 @@ private struct OpenTransactionRow: View {
                 }
             if !leads {
                 // The space every other amount has before its symbol.
-                Text(verbatim: "\u{00A0}").dmText(.title, .semibold)
+                Text(verbatim: "\u{00A0}").dmText(.body, weight)
                 currency
             }
         }
@@ -899,7 +907,7 @@ private struct OpenTransactionRow: View {
 
     private var currency: some View {
         CurrencySymbolButton(code: Binding(get: { form.currency }, set: { form.pickCurrency($0) }), suggested: form.suggestedCurrencies,
-                             size: DMText.title.size)
+                             size: DMText.body.size, weight: weight)
     }
 
     @ViewBuilder private var propertyChips: some View {
@@ -931,20 +939,21 @@ private struct OpenTransactionRow: View {
 /// A transfer or balance change opened in the list: what it is and where it went. These can only be deleted here.
 private struct OpenTransferRow: View {
     @ObservedObject var transaction: Transaction
+    @DMMetric var height: CGFloat
+    let weight: Font.Weight
     let onDelete: () -> Void
     @EnvironmentObject private var model: MacModel
-    @DMMetric private var height = DM.row
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 LogTile(transaction: transaction)
-                Text(verbatim: model.title(transaction)).dmText(.heading).lineLimit(2)
+                Text(verbatim: model.title(transaction)).dmText(.body, weight).lineLimit(1)
                 Spacer(minLength: 12)
-                LogAmount(transaction: transaction, style: .title, weight: .semibold)
+                LogAmount(transaction: transaction, weight: weight)
             }
             // As tall as the row was, so its picture and name stay where they were.
-            .frame(minHeight: height)
+            .frame(height: height)
             HStack(spacing: 6) {
                 Text(verbatim: "\(model.accountLabel(transaction)) · \(DateField.text(for: transaction.wrappedDate))")
                     .dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)

@@ -176,12 +176,20 @@ enum FieldEditor {
                 if isCurrent() { settleNow(movesCursor: movesCursor) }
             }
         }
+        // And once the row it's in has stopped moving.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            if isCurrent() { settleNow(movesCursor: false) }
+        }
     }
 
     private static func settleNow(movesCursor: Bool) {
         guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor else { return }
         editor.drawsBackground = false
         (editor.superview as? NSClipView)?.drawsBackground = false
+        // Its one line can be scrolled up a little inside the field, when the field got the keyboard while it moved.
+        if let clip = editor.superview as? NSClipView, clip.bounds.origin.y != 0 {
+            clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: 0))
+        }
         // Only while all of it is selected, so it never moves a cursor that someone has placed.
         let length = (editor.string as NSString).length
         if movesCursor, length > 0, editor.selectedRange() == NSRange(location: 0, length: length) {

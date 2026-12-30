@@ -14,6 +14,7 @@ struct CurrencySymbolButton: View {
     /// Listed first: the account's currency and the main currency.
     let suggested: [String]
     var size: CGFloat = 34
+    var weight: Font.Weight = .semibold
     var colour: Color = DM.ink
     /// "USD" with a chevron, as a control of its own, rather than the symbol beside an amount.
     var showsCode = false
@@ -34,7 +35,7 @@ struct CurrencySymbolButton: View {
                     .frame(height: codeHeight)
                 } else {
                     Text(MoneyText.symbol(for: code))
-                        .dmFont(size: size, weight: .semibold)
+                        .dmFont(size: size, weight: weight)
                         .foregroundStyle(colour)
                 }
             }

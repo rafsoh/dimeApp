@@ -384,12 +384,13 @@ struct CategoriesSettings: View {
     }
 
     private func openRow(_ category: Category, draft: Binding<CategoryDraft>, in categories: [Category]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 EmojiTileButton(emoji: draft.emoji, size: DM.tile, colour: category.income ? DM.trackOnCard : Color(dimeColour: draft.wrappedValue.colour).opacity(0.2))
                 TextField("Name", text: draft.name)
                     .textFieldStyle(.plain)
-                    .dmText(.heading)
+                    .lineSpacing(0)
+                    .dmText(.body, .medium)
                     .focused($focusedName, equals: category.objectID)
                     // Clicked into again, after the emoji picker say.
                     .onChange(of: focusedName == category.objectID) { _, isFocused in
@@ -399,6 +400,8 @@ struct CategoriesSettings: View {
                     .accessibilityIdentifier("categoryName")
                 IconButton(symbol: "trash", help: String(localized: "Delete")) { deleting = category }
             }
+            // As tall as the row was, so its picture and name stay where they were.
+            .frame(height: rowHeight)
             // Income categories have no colour of their own.
             if !category.income {
                 CategoryColours(selection: draft.colour, used: categories.filter { $0 != category }.map(\.wrappedColour))
@@ -408,19 +411,20 @@ struct CategoriesSettings: View {
                 Text(problem).dmText(.detail).foregroundStyle(DM.over).padding(.leading, DM.tile + 12)
             }
         }
-        .padding(DM.rowInset)
+        .padding([.horizontal, .bottom], DM.rowInset)
         .onExitCommand { editing = nil }
         .onChange(of: draft.wrappedValue.name) { draft.wrappedValue.problem = nil }
         .onChange(of: draft.wrappedValue.emoji) { draft.wrappedValue.problem = nil }
     }
 
     private func openGroupRow(_ group: CategoryGroup, draft: Binding<GroupDraft>) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 GroupTile(colour: group.income ? nil : draft.wrappedValue.colour)
                 TextField("Name", text: draft.name)
                     .textFieldStyle(.plain)
-                    .dmText(.heading)
+                    .lineSpacing(0)
+                    .dmText(.body, .medium)
                     .focused($focusedName, equals: group.objectID)
                     .onChange(of: focusedName == group.objectID) { _, isFocused in
                         if isFocused { FieldEditor.settle(movesCursor: false) { focusedName == group.objectID } }
@@ -429,6 +433,7 @@ struct CategoriesSettings: View {
                     .accessibilityIdentifier("groupName")
                 Button("Ungroup") { askToUngroup(group) }.buttonStyle(SecondaryButtonStyle())
             }
+            .frame(height: rowHeight)
             VStack(alignment: .leading, spacing: 12) {
                 if !group.income { CategoryColours(selection: draft.colour, used: []) }
                 GroupCategoriesField(members: draft.members, income: group.income, group: group)
@@ -439,7 +444,7 @@ struct CategoriesSettings: View {
             }
             .padding(.leading, DM.tile + 8)
         }
-        .padding(DM.rowInset)
+        .padding([.horizontal, .bottom], DM.rowInset)
         .onExitCommand { editingGroup = nil }
         .onChange(of: draft.wrappedValue.name) { draft.wrappedValue.problem = nil }
         .onChange(of: draft.wrappedValue.members) { draft.wrappedValue.problem = nil }
@@ -638,6 +643,7 @@ private struct CategoryListRow: View {
         .accessibilityHint(group.map { Text("In \($0.wrappedName)") } ?? Text(verbatim: ""))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("category-\(category.wrappedName)")
+        .clickProbe("categoryRow")
         .accessibilityAction { onOpen() }
     }
 }

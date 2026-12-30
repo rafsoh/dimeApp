@@ -141,6 +141,7 @@ enum ClickProbe {
         await shot("log-selected")
         tap("logRow", 1, window, times: 2)
         await shot("log-open")
+        say("TOUR: name field \(editorPlace(window))")
         await rapidly("logRow", "Log", [4, 2, 5, 1, 3], window)
         await shot("log-after")
         tap("logRow", 1, window)
@@ -153,6 +154,7 @@ enum ClickProbe {
         await shot("insights-open")
         tap("insightsEntry", 0, window)
         await shot("insights-entry-open")
+        say("TOUR: name field \(editorPlace(window))")
         await click("goBack", "back from Insights", window) { model.page == .log }
         await click("goForward", "forward to Insights", window) { model.page == .insights && model.insights.opened != nil }
         await shot("insights-returned")
@@ -201,8 +203,18 @@ enum ClickProbe {
             for tab in 0 ... 5 {
                 UserDefaults.standard.set(tab, forKey: SettingsView.tabKey)
                 await shot("settings-\(tab)", of: settings)
+                guard !shown("categoryRow").isEmpty else { continue }
+                await rapidly("categoryRow", "Categories", [0, 2, 1, 3, 1], settings)
+                await shot("settings-category-open", of: settings)
+                say("TOUR: name field \(editorPlace(settings))")
             }
         }
+    }
+
+    /// Where the text being edited sits in its field: anything but 0 down is out of line with the row.
+    private static func editorPlace(_ window: NSWindow) -> String {
+        guard let editor = window.firstResponder as? NSTextView, let clip = editor.superview as? NSClipView else { return "has no keyboard" }
+        return "scrolled \(clip.bounds.origin), clip \(clip.frame), text \(editor.frame), field \(clip.superview?.frame ?? .zero)"
     }
 
     /// Clicks these rows a quarter of a second apart, counted from the top of those on screen now.

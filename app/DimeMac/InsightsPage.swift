@@ -1007,13 +1007,13 @@ private struct OpeningLine<Line: View>: View {
                 }
         } detail: { item in
             OpenTransaction(transaction: transaction, form: item.form, onShowInLog: showInLog, onSave: { lines.close(undoManager, isAsked: true) },
-                            onCancel: lines.cancel) {
+                            onCancel: lines.cancel, onDuplicate: {
                 lines.close(undoManager)
                 model.duplicate(transaction, undoManager: undoManager)
-            } onDelete: {
+            }, onDelete: {
                 lines.forget()
                 model.delete([transaction], undoManager: undoManager)
-            }
+            }, lineHeight: place == .category ? 32 : DM.row, weight: place == .category ? .regular : .medium)
         }
     }
 
