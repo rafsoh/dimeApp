@@ -101,4 +101,29 @@ final class ListSelectionTests: XCTestCase {
         XCTAssertEqual(selection.selected, ["b"])
         XCTAssertNil(selection.cursor)
     }
+
+    func testDayHeadingTakesAllOfADayThenLetsGo() {
+        var selection = ListSelection<String>()
+        selection.click("a", in: rows)
+        selection.toggle(all: ["c", "d"])
+        XCTAssertEqual(selection.selected, ["a", "c", "d"])
+        selection.click("d", in: rows, command: true)
+        selection.toggle(all: ["c", "d"])
+        XCTAssertEqual(selection.selected, ["a", "c", "d"])
+        selection.toggle(all: ["c", "d"])
+        XCTAssertEqual(selection.selected, ["a"])
+    }
+
+    func testDraggingGrowsAndShrinksTheRun() {
+        var selection = ListSelection<String>()
+        selection.drag(from: "b", to: "d", in: rows)
+        XCTAssertEqual(selection.selected, ["b", "c", "d"])
+        selection.drag(from: "b", to: "a", in: rows)
+        XCTAssertEqual(selection.selected, ["a", "b"])
+        selection.drag(from: "b", to: "c", in: rows, keeping: ["e"])
+        XCTAssertEqual(selection.selected, ["b", "c", "e"])
+        // Shift-arrow carries on from where the drag ended.
+        selection.move(.down, in: rows, extend: true)
+        XCTAssertEqual(selection.selected, ["b", "c", "d"])
+    }
 }

@@ -19,18 +19,17 @@ struct LogPage: View {
     var body: some View {
         let _ = model.revision
         let interval = model.interval()
-        let filter = model.activeCategoryFilter
-        let all = model.filteredTransactions(in: interval).filter { filter?.includes($0) ?? true }
+        let all = model.transactions(in: interval, matching: model.logFilters)
         let shown = searched(all)
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
-        let upcoming = showsUpcoming && model.isCurrentPeriod && model.span != .custom && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil).filter { filter?.includes($0.transaction) ?? true } : []
+        let upcoming = showsUpcoming && model.isCurrentPeriod && model.span != .custom && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil) : []
 
         VStack(spacing: 0) {
             PageBar {
                 PageTitle(title: "Log")
             } trailing: {
                 PeriodStepper()
-                FilterMenu()
+                FilterMenu(filters: $model.logFilters)
                 SearchButton(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
                     .onSubmit {
@@ -44,11 +43,13 @@ struct LogPage: View {
                 NewTransactionButton()
             }
 
+            FilterRow(filters: $model.logFilters)
+
             if all.isEmpty && upcoming.isEmpty && !isSearching {
-                if model.accountFilter != nil || model.categoryFilter != nil {
+                if !model.logFilters.isEmpty {
                     EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "Nothing matches these filters"),
-                               message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the account or category you picked.")) {
-                        Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(PrimaryButtonStyle())
+                               message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the filters you picked.")) {
+                        Button("Clear Filters") { model.logFilters = Filters() }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else {
                     EmptyState(symbol: "list.bullet.rectangle.portrait", title: String(localized: "No transactions yet"),
@@ -70,8 +71,8 @@ struct LogPage: View {
                                     Button("Search This Year") { model.span = .year; model.offset = 0 }.buttonStyle(PrimaryButtonStyle())
                                 }
                                 // They narrow the search too.
-                                if model.accountFilter != nil || model.categoryFilter != nil {
-                                    Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(SecondaryButtonStyle())
+                                if !model.logFilters.isEmpty {
+                                    Button("Clear Filters") { model.logFilters = Filters() }.buttonStyle(SecondaryButtonStyle())
                                 }
                             }
                         } else {
@@ -131,16 +132,18 @@ struct UpcomingTransaction {
 }
 
 extension MacModel {
-    /// What's still to come, soonest first, narrowed to the account filter: everything, or only the next `days`.
+    /// What's still to come, soonest first, narrowed to the Log's filters: everything, or only the next `days`.
     /// Each transfer once.
     func upcomingTransactions(within days: Int?, now: Date = .now) -> [UpcomingTransaction] {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSPredicate(format: "%K > 0 OR %K > %@", #keyPath(Transaction.recurringType), #keyPath(Transaction.date), now as NSDate)
         let end = days.flatMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now)) } ?? .distantFuture
+        let matches = matcher(logFilters)
         return ((try? context.fetch(request)) ?? [])
-            .filter { !$0.isDeleted && (accountFilter == nil || $0.accountChoice.key == accountFilter) }
+            .filter { !$0.isDeleted }
             .oneLegPerTransfer()
             .map { UpcomingTransaction(transaction: $0, date: $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate) }
+            .filter { matches($0.transaction, $0.date) }
             .filter { $0.date > now && $0.date < end }
             .sorted { $0.date < $1.date }
     }
@@ -228,9 +231,12 @@ struct LogColumns: Equatable {
     let showsCategory: Bool
     let showsAccount: Bool
     let showsTime: Bool
+    /// The table's width, from the start of a row's picture to the end of its amount.
+    let width: CGFloat
     static let gap: CGFloat = 16
 
     init(width: CGFloat) {
+        self.width = width
         showsTime = width >= 720
         showsAccount = width >= 620
         showsCategory = width >= 460
@@ -251,6 +257,8 @@ struct LogColumns: Equatable {
 
 /// The Log's transactions, driven by mouse or keyboard the way Finder and Things lists are:
 /// - click selects one, ⌘-click adds or removes one, Shift-click selects a run;
+/// - without a key: a row's picture turns into a tick that adds or removes it, dragging takes every row it passes, and a
+///   day's heading takes the whole day;
 /// - ↑ and ↓ move (Shift extends, ⌥ or ⌘ jumps to the first or last), Page Up and Page Down move by a screen;
 /// - double-click, Return or Space opens the row in place; Return again or a click elsewhere saves it, Esc puts it back;
 /// - Delete deletes, Esc deselects, ⌘A selects all.
@@ -263,6 +271,9 @@ private struct LogTable: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
     @Environment(\.undoManager) private var undoManager
+
+    /// Where the rows are, for dragging over them. Kept out of the view's state: changing it draws nothing.
+    @State private var sweep = RowSweep()
 
     /// The row that's open. Its edits live here rather than in the row, which goes away when scrolled out of sight.
     @State private var open: OpenRow?
@@ -297,12 +308,17 @@ private struct LogTable: View {
                             line(item, joins: joins, scroller: scroller)
                         }
                     }
+                    .coordinateSpace(.named(RowSweep.rows))
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(RowSweep.viewport)).minY } action: { [sweep] in sweep.scrolled = $0 }
+                    .simultaneousGesture(sweeping(scroller))
                     .padding(.horizontal, margin - DM.rowInset)
                     .padding(.bottom, model.selection.count > 1 ? 80 : 32)
                 }
                 // Empty space closes what's open, as clicking another row does.
                 .background(Color.clear.contentShape(Rectangle()).onTapGesture { if open != nil { close() } else { model.select(nil) } })
             }
+            .coordinateSpace(.named(RowSweep.viewport))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [sweep] in sweep.height = $0 }
             // The list takes keyboard focus like a native table, without the system's blue ring: the selected
             // rows already show where it is.
             .focusable()
@@ -391,7 +407,11 @@ private struct LogTable: View {
         case .upcomingRow(let item):
             UpcomingRow(item: item, columns: columns)
         case .day(let day):
-            dayHeader(day)
+            DayHeading(day: day, title: dayTitle(day.day), isSelected: model.selection.isSuperset(of: day.transactions.map(\.objectID))) {
+                close(refocuses: false)
+                focused.wrappedValue = true
+                model.logSelection.toggle(all: day.transactions.map(\.objectID))
+            }
         case .row(let transaction):
             let id = transaction.objectID
             let row = open.flatMap { $0.id == id ? $0 : nil }
@@ -400,11 +420,12 @@ private struct LogTable: View {
             } row: {
                 LogRow(transaction: transaction, isSelected: model.selection.contains(id), isOpen: row != nil,
                        joinsAbove: joins[id]?.above ?? false, joinsBelow: joins[id]?.below ?? false,
-                       columns: columns, actOn: rowsToActOn(transaction)) {
-                    click(transaction, scroller: scroller)
+                       columns: columns, actOn: rowsToActOn(transaction)) { isOnPicture in
+                    if isOnPicture { tick(id) } else { click(transaction, scroller: scroller) }
                 } onOpen: {
                     openRow(transaction, scroller: scroller)
                 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(RowSweep.rows)) } action: { [sweep] in sweep.frames[id] = $0 }
             } detail: { row in
                 OpenTransaction(transaction: transaction, form: row.form, onSave: { close(isAsked: true) }, onCancel: cancel) {
                     close()
@@ -505,6 +526,43 @@ private struct LogTable: View {
         model.logSelection.click(id, in: order, command: flags.contains(.command), shift: flags.contains(.shift))
     }
 
+    /// A click on a row's picture: adds the row or takes it away, whatever else is selected. With Shift, it takes the run.
+    private func tick(_ id: NSManagedObjectID) {
+        close(refocuses: false)
+        focused.wrappedValue = true
+        model.logSelection.click(id, in: order, command: !NSEvent.modifierFlags.contains(.shift), shift: NSEvent.modifierFlags.contains(.shift))
+    }
+
+    /// Dragging over rows selects them, and carries on past the top or bottom of the window.
+    private func sweeping(_ scroller: ScrollViewProxy) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .named(RowSweep.rows))
+            .onChanged { value in
+                if !sweep.isActive {
+                    // In an open row, dragging selects its text.
+                    guard open == nil, !sweep.isIgnored else { return }
+                    guard let start = sweep.row(at: value.startLocation.y, in: order) else { sweep.isIgnored = true; return }
+                    let adds = !NSEvent.modifierFlags.isDisjoint(with: [.command, .shift])
+                    sweep.begin(at: start, keeping: adds ? model.selection : [])
+                    focused.wrappedValue = true
+                }
+                sweep.pointer = value.location.y + sweep.scrolled
+                if let row = sweep.row(at: value.location.y, in: order) { extend(to: row) }
+                sweep.scrollPastEdge { step in
+                    guard let end = sweep.end, let index = order.firstIndex(of: end), order.indices.contains(index + step) else { return }
+                    let next = order[index + step]
+                    withAnimation(.linear(duration: RowSweep.interval)) { scroller.scrollTo(LogItem.ID.row(next)) }
+                    extend(to: next)
+                }
+            }
+            .onEnded { _ in sweep.finish() }
+    }
+
+    private func extend(to row: NSManagedObjectID) {
+        guard let start = sweep.start, sweep.end != row else { return }
+        sweep.end = row
+        model.logSelection.drag(from: start, to: row, in: order, keeping: sweep.kept)
+    }
+
     private func handle(_ press: KeyPress, scroller: ScrollViewProxy) -> KeyPress.Result {
         let jumps = press.modifiers.contains(.option) || press.modifiers.contains(.command)
         let screen = 12
@@ -550,34 +608,125 @@ private struct LogTable: View {
 
     // MARK: Days
 
-    private func dayHeader(_ day: LogDay) -> some View {
-        let net = model.earned(day.transactions) - model.spent(day.transactions)
-        return VStack(spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(dayTitle(day.day)).dmText(.heading)
-                Spacer()
-                MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : (net > 0 ? .income : .none),
-                          colour: DM.secondary, style: .body)
-            }
-            Rectangle().fill(DM.line).frame(height: 1)
-        }
-        .padding(.horizontal, DM.rowInset)
-        .padding(.top, 20)
-        .padding(.bottom, 4)
-        .contentShape(Rectangle())
-        .contextMenu {
-            Button { DayPicture.save(day, model: model) } label: { Label("Save as Photo", systemImage: "photo") }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityAction(named: "Save as Photo") { DayPicture.save(day, model: model) }
-    }
-
     private func dayTitle(_ day: Date) -> String {
         let calendar = model.calendar
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).sentenceCased
+    }
+}
+
+/// Dragging over the Log's rows: which one it started on, where it is, and what was selected before.
+@MainActor
+private final class RowSweep {
+    nonisolated static let rows = "logRows"
+    nonisolated static let viewport = "logViewport"
+    static let interval = 0.06
+    /// How near the top or bottom of the list the pointer has to be for it to scroll.
+    private static let edge: CGFloat = 28
+
+    var frames: [NSManagedObjectID: CGRect] = [:]
+    /// How far down the list's top is in what's on screen: negative once it's scrolled.
+    var scrolled: CGFloat = 0
+    var height: CGFloat = 0
+    /// Where the pointer is on screen, from the top of the list.
+    var pointer: CGFloat = 0
+    private(set) var start: NSManagedObjectID?
+    var end: NSManagedObjectID?
+    private(set) var kept: Set<NSManagedObjectID> = []
+    /// It started somewhere that isn't a row, such as a day's heading.
+    var isIgnored = false
+    private var timer: Timer?
+
+    var isActive: Bool { start != nil }
+
+    func begin(at row: NSManagedObjectID, keeping kept: Set<NSManagedObjectID>) {
+        start = row
+        self.kept = kept
+    }
+
+    /// The row at this height, or the nearest one above it when it's between days. Rows scrolled out of sight may have
+    /// moved since, so only those near what's on screen count.
+    func row(at y: CGFloat, in order: [NSManagedObjectID]) -> NSManagedObjectID? {
+        let visible = (-scrolled - 80) ... (-scrolled + height + 80)
+        var above: (id: NSManagedObjectID, bottom: CGFloat)?
+        for id in order {
+            guard let frame = frames[id], visible.contains(frame.midY) else { continue }
+            if frame.minY <= y, y < frame.maxY { return id }
+            if isActive, frame.maxY <= y, frame.maxY > above?.bottom ?? -.infinity { above = (id, frame.maxY) }
+        }
+        return above?.id
+    }
+
+    /// While the pointer is held at the edge, moves on a row at a time.
+    func scrollPastEdge(_ move: @escaping (Int) -> Void) {
+        let step = pointer < Self.edge ? -1 : (pointer > height - Self.edge ? 1 : 0)
+        guard step != 0 else { return stop() }
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self, self.isActive, NSEvent.pressedMouseButtons & 1 == 1 else { return timer.invalidate() }
+                let step = self.pointer < Self.edge ? -1 : (self.pointer > self.height - Self.edge ? 1 : 0)
+                if step != 0 { move(step) }
+            }
+        }
+    }
+
+    private func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    func finish() {
+        stop()
+        start = nil
+        end = nil
+        kept = []
+        isIgnored = false
+    }
+}
+
+/// A day and what it came to. Clicking it selects the day's transactions, or deselects them.
+private struct DayHeading: View {
+    let day: LogDay
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+    @EnvironmentObject private var model: MacModel
+    @State private var isHovered = false
+
+    var body: some View {
+        let net = model.earned(day.transactions) - model.spent(day.transactions)
+        Button(action: action) {
+            VStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(verbatim: title).dmText(.heading)
+                    Text(isSelected ? "Deselect All" : "Select All").dmText(.detail, .medium).foregroundStyle(DM.secondary)
+                        .opacity(isHovered ? 1 : 0)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : (net > 0 ? .income : .none),
+                              colour: DM.secondary, style: .body)
+                }
+                .lineLimit(1)
+                Rectangle().fill(DM.line).frame(height: 1)
+            }
+            .padding(.horizontal, DM.rowInset)
+            .padding(.top, 20)
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .contextMenu {
+            Button { DayPicture.save(day, model: model) } label: { Label("Save as Photo", systemImage: "photo") }
+        }
+        .clickProbe("logDay")
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isHeader, .isSelected] : .isHeader)
+        .accessibilityAction(named: "Save as Photo") { DayPicture.save(day, model: model) }
     }
 }
 
@@ -658,11 +807,16 @@ private struct LogName: View {
     @ObservedObject var transaction: Transaction
     /// Beside the name when there's no column for it.
     let showsCategory: Bool
+    /// A tick in place of the picture: on for a selected row, off to say a click there would select it.
+    var tick: Bool?
     @EnvironmentObject private var model: MacModel
 
     var body: some View {
         HStack(spacing: 12) {
             LogTile(transaction: transaction)
+                .opacity(tick == nil ? 1 : 0)
+                .overlay { if let tick { SelectionTick(isOn: tick).transition(.opacity) } }
+                .animation(DMMotion.hover, value: tick)
             Text(verbatim: model.title(transaction)).dmText(.body, .medium).layoutPriority(1).help(model.title(transaction))
             if transaction.recurringType > 0 {
                 DimeIcon("repeat", size: 12).foregroundStyle(DM.tertiary)
@@ -672,6 +826,21 @@ private struct LogName: View {
             }
         }
         .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The box a row's picture turns into while selecting: filled with a tick once the row is selected.
+struct SelectionTick: View {
+    let isOn: Bool
+    var size: CGFloat = DM.tile
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size / 3, style: .continuous)
+        shape.fill(isOn ? DM.ink : DM.background)
+            .overlay { if !isOn { shape.strokeBorder(DM.tertiary, lineWidth: 1.5) } }
+            .overlay { DimeIcon("checkmark", size: size * 0.6).foregroundStyle(DM.inkReversed).opacity(isOn ? 1 : 0) }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
@@ -718,11 +887,14 @@ private struct LogRow: View {
     let columns: LogColumns
     /// What the context menu acts on, read when it opens.
     let actOn: () -> [Transaction]
-    let onClick: () -> Void
+    /// Says whether the click was on the row's picture, which ticks it.
+    let onClick: (Bool) -> Void
     let onOpen: () -> Void
     @EnvironmentObject private var model: MacModel
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.layoutDirection) private var direction
     @State private var isHovering = false
+    @State private var isOnPicture = false
     @DMMetric private var height = DM.row
 
     var body: some View {
@@ -730,7 +902,7 @@ private struct LogRow: View {
         let below = isSelected && joinsBelow ? 0 : DM.radius
         let category = transaction.isTransfer ? String(localized: "Transfer") : transaction.wrappedCategoryName
         HStack(spacing: LogColumns.gap) {
-            LogName(transaction: transaction, showsCategory: !columns.showsCategory)
+            LogName(transaction: transaction, showsCategory: !columns.showsCategory, tick: tick)
             columns.trailing(
                 // A long name is cut off to fit the column; the whole one shows on hover.
                 category: Text(verbatim: category).foregroundStyle(DM.secondary).help(category),
@@ -750,22 +922,39 @@ private struct LogRow: View {
         .animation(DMMotion.hover, value: joinsBelow)
         .contentShape(Rectangle())
         .onHover { hovering in withAnimation(DMMotion.hover) { isHovering = hovering && !isOpen } }
-        .onChange(of: isOpen) { isHovering = false }
-        .onTapGesture(count: 2, perform: onOpen)
-        .simultaneousGesture(TapGesture().onEnded(onClick))
+        .onContinuousHover { phase in
+            var isOver = false
+            if case let .active(point) = phase { isOver = !isOpen && isPicture(point) }
+            if isOver != isOnPicture { isOnPicture = isOver }
+        }
+        .onChange(of: isOpen) { isHovering = false; isOnPicture = false }
+        .gesture(SpatialTapGesture(count: 2).onEnded { if !isPicture($0.location) { onOpen() } })
+        .simultaneousGesture(SpatialTapGesture().onEnded { onClick(isPicture($0.location)) })
         .clickProbe("logRow")
         .contextMenu { TransactionMenu(transactions: actOn()) }
         // One VoiceOver stop per row, read as a sentence, with the row's actions in the Actions rotor.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
-        .accessibilityAction { onClick() }
+        .accessibilityAction { onClick(false) }
         .accessibilityAction(named: "Open") { onOpen() }
         .accessibilityAction(named: "Delete") { model.delete(transaction, undoManager: undoManager) }
         .opacity(isOpen ? 0 : 1)
         .animation(DMMotion.hover, value: isOpen)
         .allowsHitTesting(!isOpen)
         .accessibilityHidden(isOpen)
+    }
+
+    /// The picture and the space around it, as tall as the row, so it's easy to hit.
+    private func isPicture(_ point: CGPoint) -> Bool {
+        let x = direction == .rightToLeft ? columns.width + DM.rowInset * 2 - point.x : point.x
+        return x < DM.rowInset + DM.tile + 6
+    }
+
+    /// Ticks show on every selected row once there are several, and under the pointer.
+    private var tick: Bool? {
+        if isOnPicture { return isSelected }
+        return isSelected && model.selection.count > 1 ? true : nil
     }
 
     private var accessibilityText: String {
@@ -1011,38 +1200,133 @@ private struct SelectionBar: View {
     let transactions: [Transaction]
     @EnvironmentObject private var model: MacModel
     @Environment(\.undoManager) private var undoManager
+    @State private var showsCalendar = false
 
     var body: some View {
+        // With words where they fit, and icons where they don't.
+        ViewThatFits(in: .horizontal) {
+            bar(isCompact: false).fixedSize()
+            bar(isCompact: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Selection")
+    }
+
+    private func bar(isCompact: Bool) -> some View {
         let net = model.earned(transactions) - model.spent(transactions)
-        let categories = model.sharedCategories(for: transactions)
-        HStack(spacing: 6) {
+        let canMove = model.canMove(transactions)
+        return HStack(spacing: isCompact ? 4 : 8) {
             Text("\(transactions.count) selected").dmText(.body, .medium).fixedSize()
             MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : (net > 0 ? .income : .none),
                       colour: DM.secondary, style: .body)
-                .padding(.leading, 6)
-                .padding(.trailing, 12)
-            MenuChip(label: String(localized: "Category"), title: String(localized: "Category")) {
-                model.categoryMenuEntries(income: transactions.first?.income ?? false, isOn: { category in
-                    transactions.allSatisfy { $0.category?.objectID == category.objectID }
-                }, pick: { category in
-                    model.setCategory(category, of: transactions, undoManager: undoManager)
-                })
-            } icon: {
-                DimeIcon("tag", size: 16)
+                .minimumScaleFactor(0.7)
+                .padding(.trailing, isCompact ? 0 : 8)
+            if isCompact { Spacer(minLength: 0) }
+            categoryMenu(isCompact)
+            accountMenu(isCompact, canMove)
+            dateButton(isCompact, model.canMoveDay(transactions))
+            ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") { transactions }
+            if isCompact {
+                IconButton(symbol: "trash", help: String(localized: "Delete"), action: delete)
+            } else {
+                Button("Delete", action: delete).buttonStyle(SecondaryButtonStyle(destructive: true)).clickProbe("bulkDelete")
             }
-            .disabled(categories.isEmpty)
-            .opacity(categories.isEmpty ? 0.4 : 1)
-            .help(categories.isEmpty ? "Expenses and income have different categories, and transfers have none." : "Change Category")
-            Button("Delete") { model.delete(transactions, undoManager: undoManager) }
-                .buttonStyle(SecondaryButtonStyle(destructive: true))
             IconButton(symbol: "xmark", help: String(localized: "Deselect (Esc)")) { model.select(nil) }
         }
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .frame(height: 44)
         .dmCard(floats: true)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Selection")
+    }
+
+    private func delete() { model.delete(transactions, undoManager: undoManager) }
+
+    private func categoryMenu(_ isCompact: Bool) -> some View {
+        let isOff = model.sharedCategories(for: transactions).isEmpty
+        return BulkMenu(title: String(localized: "Category"), symbol: "tag", isCompact: isCompact) {
+            model.categoryMenuEntries(income: transactions.first?.income ?? false, isOn: { category in
+                transactions.allSatisfy { $0.category?.objectID == category.objectID }
+            }, pick: { category in
+                model.setCategory(category, of: transactions, undoManager: undoManager)
+            })
+        }
+        .clickProbe("bulkCategory")
+        .disabled(isOff)
+        .opacity(isOff ? 0.4 : 1)
+        .help(isOff ? "Expenses and income have different categories, and transfers have none." : "Change Category")
+    }
+
+    private func accountMenu(_ isCompact: Bool, _ canMove: Bool) -> some View {
+        BulkMenu(title: String(localized: "Account"), symbol: "creditcard", isCompact: isCompact) {
+            model.everydayChoices.map { account in
+                MenuEntry(title: account.name, symbol: account.symbol, isOn: transactions.allSatisfy { $0.accountChoice.key == account.key }) {
+                    model.setAccount(account, of: transactions, undoManager: undoManager)
+                }
+            }
+        }
+        .clickProbe("bulkAccount")
+        .disabled(!canMove)
+        .opacity(canMove ? 1 : 0.4)
+        .help(canMove ? "Change Account" : "Deselect transfers to change this.")
+    }
+
+    private func dateButton(_ isCompact: Bool, _ canMove: Bool) -> some View {
+        Group {
+            if isCompact {
+                IconButton(symbol: "calendar", help: String(localized: "Date"), isOn: showsCalendar) { showsCalendar.toggle() }
+            } else {
+                Button { showsCalendar.toggle() } label: {
+                    ChipFace(title: String(localized: "Date"), isActive: showsCalendar) { DimeIcon("calendar", size: 16) }
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+            }
+        }
+        .clickProbe("bulkDate")
+        .floatingPanel(isPresented: $showsCalendar) {
+            MoveToDayPanel(start: transactions.first?.wrappedDate ?? .now) { day in
+                showsCalendar = false
+                model.setDay(day, of: transactions, undoManager: undoManager)
+            }
+        }
+        .disabled(!canMove)
+        .opacity(canMove ? 1 : 0.4)
+        .help(canMove ? "Change Date" : "Deselect transfers to change this.")
+    }
+}
+
+/// A menu for everything selected: a chip with its name, or its icon alone where there's no room.
+private struct BulkMenu: View {
+    let title: String
+    let symbol: String
+    let isCompact: Bool
+    let entries: () -> [MenuEntry]
+    @State private var anchor: NSView?
+
+    var body: some View {
+        if isCompact {
+            IconButton(symbol: symbol, help: title) { if let anchor { popUpMenu(entries(), below: anchor) } }
+                .background(MenuAnchor(view: $anchor))
+        } else {
+            MenuChip(label: title, title: title, entries: entries) { DimeIcon(symbol, size: 16) }
+        }
+    }
+}
+
+/// A calendar that moves nothing until Set, since the arrow keys go through days on the way.
+private struct MoveToDayPanel: View {
+    let start: Date
+    let onSet: (Date) -> Void
+    @State private var day: Date?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            CalendarPicker(date: start, showsTime: false, onChange: { day = $0 }, onDone: { onSet(day ?? start) })
+            Button { onSet(day ?? start) } label: { Text("Set").frame(maxWidth: .infinity) }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding([.horizontal, .bottom], 12)
+        }
+        .fixedSize()
     }
 }
 
@@ -1116,6 +1400,18 @@ struct TransactionMenu: View {
             Label("Category", systemImage: "tag")
         }
         .disabled(categories.isEmpty)
+        Menu {
+            ForEach(model.everydayChoices, id: \.key) { account in
+                Toggle(isOn: Binding(
+                    get: { transactions.allSatisfy { $0.accountChoice.key == account.key } },
+                    set: { _ in act { model.setAccount(account, of: transactions, undoManager: undo) } })) {
+                    Text(verbatim: account.name)
+                }
+            }
+        } label: {
+            Label("Account", systemImage: "creditcard")
+        }
+        .disabled(!model.canMove(transactions))
         if canDelete {
             Divider()
             deleteButton

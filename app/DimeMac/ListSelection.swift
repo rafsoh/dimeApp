@@ -72,6 +72,22 @@ struct ListSelection<ID: Hashable> {
         return id
     }
 
+    /// A day's heading: takes all of its rows, or lets them go when they're all taken. The rest stay as they are.
+    mutating func toggle(all ids: [ID]) {
+        if selected.isSuperset(of: ids) { selected.subtract(ids) } else { selected.formUnion(ids) }
+        anchor = ids.first
+        cursor = ids.last
+    }
+
+    /// A press on `start` dragged to `end`: the run between them, on top of `kept`, what was selected before when ⌘ or
+    /// Shift is held. Going back towards `start` lets go of rows again.
+    mutating func drag(from start: ID, to end: ID, in order: [ID], keeping kept: Set<ID> = []) {
+        guard let run = run(from: start, to: end, in: order) else { return }
+        selected = kept.union(run)
+        anchor = start
+        cursor = end
+    }
+
     mutating func selectAll(_ order: [ID]) {
         selected = Set(order)
         if anchor == nil || !selected.contains(anchor!) { anchor = order.first }

@@ -60,23 +60,12 @@ struct Bucket: Identifiable {
     var second: Double = 0
 }
 
-/// What the Log is narrowed to.
-enum CategoryFilter: Hashable {
-    case category(NSManagedObjectID)
-    case uncategorised
-    /// Only the spending, or only the income, that has no category.
-    case uncategorisedOnly(income: Bool)
-    /// Every category in a group.
-    case group(NSManagedObjectID)
-}
-
 @MainActor
 final class MacModel: ObservableObject {
     @Published var page: MacPage = .log
-    /// The Log and Insights account filter: nil is all accounts, otherwise an AccountChoice key.
-    @Published var accountFilter: String?
-    /// The Log's category or group filter; nil is every category.
-    @Published var categoryFilter: CategoryFilter?
+    /// Each page keeps its own, so looking at one category in the Log doesn't leave Insights showing only that.
+    @Published var logFilters = Filters()
+    @Published var insightsFilters = Filters()
     @Published var span: Span = .month
     @Published var offset = 0
     /// The dates picked for `Span.custom`. Not kept between launches, as on the iPhone.
@@ -109,6 +98,8 @@ final class MacModel: ObservableObject {
         var goesByAccount = false
         /// The open category or account.
         var opened: String?
+        /// The categories picked to look at together.
+        var ticked: Set<String> = []
     }
     @Published var insights = InsightsView()
 
@@ -117,8 +108,8 @@ final class MacModel: ObservableObject {
     /// A page and everything that decides what it shows.
     private struct Place: Equatable {
         var page = MacPage.log
-        var accountFilter: String?
-        var categoryFilter: CategoryFilter?
+        var logFilters = Filters()
+        var insightsFilters = Filters()
         var span = Span.month
         var offset = 0
         var pickedDays: DayRange?
@@ -137,7 +128,7 @@ final class MacModel: ObservableObject {
     var canGoForward: Bool { !future.isEmpty }
 
     private var place: Place {
-        Place(page: page, accountFilter: accountFilter, categoryFilter: categoryFilter, span: span, offset: offset, pickedDays: pickedDays, search: search,
+        Place(page: page, logFilters: logFilters, insightsFilters: insightsFilters, span: span, offset: offset, pickedDays: pickedDays, search: search,
               insights: insights, accountKey: selectedAccountKey)
     }
 
@@ -157,8 +148,8 @@ final class MacModel: ObservableObject {
 
     private func go(to place: Place) {
         here = place
-        if accountFilter != place.accountFilter { accountFilter = place.accountFilter }
-        if categoryFilter != place.categoryFilter { categoryFilter = place.categoryFilter }
+        if logFilters != place.logFilters { logFilters = place.logFilters }
+        if insightsFilters != place.insightsFilters { insightsFilters = place.insightsFilters }
         if span != place.span { span = place.span }
         if offset != place.offset { offset = place.offset }
         if pickedDays != place.pickedDays { pickedDays = place.pickedDays }
@@ -174,14 +165,10 @@ final class MacModel: ObservableObject {
     /// everything, with nothing on screen to say why.
     private func dropMissing() {
         guard data.isStoreLoaded else { return }
-        if let key = accountFilter, choice(forKey: key).key != key { accountFilter = nil }
+        let (log, insights) = (withoutMissing(logFilters), withoutMissing(insightsFilters))
+        if log != logFilters { logFilters = log }
+        if insights != insightsFilters { insightsFilters = insights }
         if !selectedAccountKey.isEmpty, choice(forKey: selectedAccountKey).key != selectedAccountKey { selectedAccountKey = "" }
-        switch categoryFilter {
-        case let .category(id), let .group(id):
-            let object = try? context.existingObject(with: id)
-            if object?.isGone ?? true { categoryFilter = nil }
-        case .uncategorised, .uncategorisedOnly, nil: break
-        }
     }
 
     /// Called after every change, on the next turn of the run loop. A change of page is a step to go back from.
@@ -517,16 +504,10 @@ final class MacModel: ObservableObject {
     // MARK: Transactions
 
     /// Logged transactions in `interval`, newest first. Upcoming recurring ones aren't counted until their day.
-    /// `transactions(in:)` narrowed to the account filter, for the Log and Insights.
-    func filteredTransactions(in interval: DateInterval) -> [Transaction] {
-        let all = transactions(in: interval)
-        guard let key = accountFilter else { return all }
-        return all.filter { $0.accountChoice.key == key }
-    }
-
-    var accountFilterName: String {
-        guard let key = accountFilter else { return String(localized: "All accounts") }
-        return choice(forKey: key).name
+    /// `transactions(in:)` narrowed to these filters, for the Log and Insights.
+    func transactions(in interval: DateInterval, matching filters: Filters) -> [Transaction] {
+        let matches = matcher(filters)
+        return transactions(in: interval).filter { matches($0, $0.wrappedDate) }
     }
 
     func transactions(in interval: DateInterval, now: Date = .now) -> [Transaction] {
@@ -584,27 +565,6 @@ final class MacModel: ObservableObject {
                 MenuEntry(title: category.wrappedName, emoji: category.wrappedEmoji, isOn: isOn(category)) { pick(category) }
             }
             return section.group.map { [.header($0.wrappedName)] + items } ?? items
-        }
-    }
-
-    /// The category filter's name, and which transactions pass it. Read once for a whole list.
-    var activeCategoryFilter: (name: String, includes: (Transaction) -> Bool)? {
-        switch categoryFilter {
-        case nil:
-            return nil
-        case .uncategorised:
-            return (Uncategorised.name, { [self] in counts($0) && $0.category == nil })
-        case let .uncategorisedOnly(income):
-            return (Uncategorised.name, { [self] in counts($0) && $0.category == nil && $0.income == income })
-        case let .category(id):
-            let category = try? context.existingObject(with: id) as? Category
-            return (category?.wrappedName ?? String(localized: "Deleted category"), { $0.category?.objectID == id })
-        case let .group(id):
-            guard let group = try? context.existingObject(with: id) as? CategoryGroup, !group.isGone else {
-                return (String(localized: "Deleted group"), { _ in false })
-            }
-            let members = Set(group.members(in: context).map(\.objectID))
-            return (group.wrappedName, { $0.category.map { members.contains($0.objectID) } ?? false })
         }
     }
 
@@ -758,10 +718,13 @@ final class MacModel: ObservableObject {
         guard !transaction.isGone else { return }
         // A transfer is listed by whichever leg the account filter leaves.
         let legs = [transaction, transaction.transferCounterpart].compactMap { $0 }.filter { !$0.isGone }
-        let leg = accountFilter.flatMap { key in legs.first { $0.accountChoice.key == key } }
-        if accountFilter != nil, leg == nil { accountFilter = nil }
+        let leg = legs.first { logFilters.accounts.contains($0.accountChoice.key) }
         let shown = leg ?? transaction
-        if let filter = activeCategoryFilter, !filter.includes(shown) { categoryFilter = nil }
+        for kind in Filters.Kind.allCases where logFilters.isSet(kind) {
+            var alone = logFilters
+            for other in Filters.Kind.allCases where other != kind { alone.clear(other) }
+            if !matcher(alone)(shown, shown.wrappedDate) { logFilters.clear(kind) }
+        }
         if let search = activeSearch, !search(shown) { self.search = "" }
         if shown.wrappedDate > now {
             // Listed under Upcoming until its day.
@@ -955,6 +918,60 @@ final class MacModel: ObservableObject {
             undoManager?.setActionName(String(localized: "Change Category"))
         }
         undoManager?.setActionName(String(localized: "Change Category"))
+    }
+}
+
+extension MacModel {
+    /// Whether these can all move to another account. A transfer has two.
+    func canMove(_ transactions: [Transaction]) -> Bool {
+        !transactions.isEmpty && !transactions.contains(where: \.isTransfer)
+    }
+
+    /// Whether these can all move to another day. A transfer that repeats is changed on its own.
+    func canMoveDay(_ transactions: [Transaction]) -> Bool {
+        !transactions.isEmpty && !transactions.contains { $0.isTransfer && $0.recurringType > 0 }
+    }
+
+    /// Moves them all to this account, as one step.
+    func setAccount(_ account: AccountChoice, of transactions: [Transaction], undoManager: UndoManager?) {
+        change(transactions.filter { !$0.isTransfer && $0.accountChoice.key != account.key }, actionName: String(localized: "Change Account"), undoManager: undoManager) { transaction, _ in
+            transaction.account = account.account
+        }
+    }
+
+    /// Moves them all to this day, each at the time it had, as one step. Both sides of a transfer move.
+    func setDay(_ day: Date, of transactions: [Transaction], undoManager: UndoManager?) {
+        let calendar = calendar
+        let legs = transactions.filter(\.isTransfer).compactMap(\.transferCounterpart).filter { !transactions.contains($0) }
+        let moved = (transactions + legs).filter { !calendar.isDate($0.wrappedDate, inSameDayAs: day) }
+        change(moved, actionName: String(localized: "Change Date"), undoManager: undoManager) { [data] transaction, inserted in
+            data.setDate(MonthGrid.date(on: day, at: transaction.wrappedDate, calendar: calendar), on: transaction)
+            // As when editing one: a repeating one moved back logs what's come due since.
+            if transaction.recurringType > 0 { data.updateRecurringTransaction(transaction: transaction) { inserted.append($0) } }
+        }
+    }
+
+    /// Changes several at once, as one step in the Edit menu. Undo puts each one's own values back and takes away the
+    /// repeats the change logged; Redo makes the change again.
+    private func change(_ transactions: [Transaction], actionName: String, undoManager: UndoManager?,
+                        _ apply: @escaping (Transaction, inout [Transaction]) -> Void) {
+        closeOpenRow?()
+        let transactions = transactions.filter { !$0.isGone }
+        guard !transactions.isEmpty else { return }
+        let before = transactions.map { ($0, ObjectSnapshot($0)) }
+        var inserted: [Transaction] = []
+        for transaction in transactions { apply(transaction, &inserted) }
+        data.save()
+        undoManager?.registerUndo(withTarget: self) { model in
+            for repeated in inserted where !repeated.isGone { model.data.deleteTransaction(repeated) }
+            for (transaction, snapshot) in before where !transaction.isGone { snapshot.apply(to: transaction, in: model.context) }
+            model.data.save()
+            undoManager?.registerUndo(withTarget: model) { model in
+                model.change(transactions, actionName: actionName, undoManager: undoManager, apply)
+            }
+            undoManager?.setActionName(actionName)
+        }
+        undoManager?.setActionName(actionName)
     }
 }
 

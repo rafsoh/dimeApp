@@ -132,7 +132,7 @@ enum ClickProbe {
         }
         func reset(_ page: MacPage = .log) async {
             model.closeOpenRow?()
-            (model.accountFilter, model.categoryFilter, model.search, model.span, model.offset) = (nil, nil, "", .month, 0)
+            (model.logFilters, model.insightsFilters, model.search, model.span, model.offset) = (Filters(), Filters(), "", .month, 0)
             model.select(nil)
             await go(to: page, model)
         }
@@ -164,12 +164,11 @@ enum ClickProbe {
         await add("Probe empty month", "Task, add in an empty month") { model.offset == -60 && isSeen(named("Probe empty month")) }
 
         await reset()
-        model.accountFilter = card.key
-        model.categoryFilter = .category(food.objectID)
+        model.logFilters = Filters(accounts: [card.key], categories: [.category(food.objectID)])
         await wait(0.5)
         command("n", window)
         await add("Probe filtered", "Task, add with filters on") {
-            isSeen(named("Probe filtered")) && model.accountFilter == card.key && named("Probe filtered")?.category == food && named("Probe filtered")?.account == card
+            isSeen(named("Probe filtered")) && model.logFilters.accounts == [card.key] && named("Probe filtered")?.category == food && named("Probe filtered")?.account == card
         }
 
         await reset()
@@ -257,6 +256,88 @@ enum ClickProbe {
             await wait(0.8)
         }
 
+        // Selecting several.
+        await reset()
+        tap("logRow", 1, window, at: 0.01)
+        tap("logRow", 2, window, at: 0.01)
+        await expect("Task, clicking pictures selects both") { model.selection == Set(model.logOrder[1 ... 2]) }
+        tap("logRow", 2, window, at: 0.01)
+        await expect("Task, clicking one again lets it go") { model.selection == [model.logOrder[1]] }
+        model.select(nil)
+        await wait(0.3)
+        await click("logDay", "Task, a day's heading selects the day", window) { !model.selection.isEmpty && model.selection == Set(model.logOrder.prefix(model.selection.count)) }
+        model.select(nil)
+        await wait(0.3)
+        drag("logRow", from: 0, to: 3, window)
+        await expect("Task, dragging selects the rows it passes") { model.selection == Set(model.logOrder.prefix(4)) }
+        let expenses = model.logOrder.compactMap { model.transaction(with: $0) }.filter { !$0.isTransfer && !$0.income }.prefix(3)
+        model.logSelection.selected = Set(expenses.map(\.objectID))
+        let homes = expenses.map(\.accountChoice.key)
+        let days = expenses.map(\.wrappedDate)
+        await wait(0.5)
+        await clickToOpen("bulkCategory", "Task, category for several", window)
+        await clickToOpen("bulkAccount", "Task, account for several", window)
+        await clickToOpen("bulkDate", "Task, date for several", window)
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+        model.setAccount(.account(card), of: Array(expenses), undoManager: window.undoManager)
+        await expect("Task, several move to another account") { expenses.allSatisfy { $0.accountChoice.key == card.key } }
+        await wait(0.3)
+        command("z", window)
+        await expect("Task, undo moves them back") { expenses.map(\.accountChoice.key) == homes }
+        if let day = model.calendar.date(byAdding: .day, value: -1, to: days.min() ?? .now) {
+            await wait(0.3)
+            model.setDay(day, of: Array(expenses), undoManager: window.undoManager)
+            await expect("Task, several move to another day") { expenses.allSatisfy { model.calendar.isDate($0.wrappedDate, inSameDayAs: day) } }
+            await wait(0.3)
+            command("z", window)
+            await expect("Task, undo puts their days back") { expenses.map(\.wrappedDate) == days }
+        }
+
+        // Stacking filters, each with real clicks in the panel.
+        await reset()
+        let everything = model.logOrder.count
+        await click("filter", "Task, filter panel opens", window) { !shown("filterCategory").isEmpty }
+        await wait(0.4)
+        if let panel = shown("filterCategory").first?.window {
+            tap("filterCategory", 0, panel)
+            await expect("Task, one category ticked") { model.logFilters.categories.count == 1 }
+            tap("filterCategory", 1, panel)
+            await expect("Task, a second category stacks") { model.logFilters.categories.count == 2 && panel.isVisible }
+            tap("filterAccount", 1, panel)
+            await expect("Task, an account stacks on them") { model.logFilters.accounts.count == 1 && model.logOrder.count < everything }
+            tap("filterDay", 2, panel)
+            await expect("Task, a day of the week stacks too") {
+                let day = model.logFilters.weekdays.first
+                return day != nil && model.logOrder.compactMap { model.transaction(with: $0) }.allSatisfy { model.calendar.component(.weekday, from: $0.wrappedDate) == day }
+            }
+        }
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+        await click("clearFilters", "Task, Clear takes them all off", window) { model.logFilters.isEmpty && model.logOrder.count == everything }
+        model.logFilters = Filters(categories: [.category(food.objectID)], minimum: 5)
+        await wait(0.4)
+        await click("removeFilter", "Task, a chip's cross takes off only that", window) { model.logFilters == Filters(minimum: 5) || model.logFilters == Filters(categories: [.category(food.objectID)]) }
+        await click("addFilter", "Task, Filter in the row opens the panel", window) { !shown("filterCategory").isEmpty }
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+
+        // Looking at several categories together.
+        await reset(.insights)
+        tap("insightsTick", 0, window, at: 0.5)
+        await expect("Task, a category's picture ticks it") { model.insights.ticked.count == 1 && model.insights.opened == nil }
+        tap("insightsTick", 2, window, at: 0.5)
+        await expect("Task, a second one joins it") { model.insights.ticked.count == 2 }
+        await wait(0.4)
+        await click("insightsTickedLog", "Task, both show in the Log", window) { model.page == .log && model.logFilters.categories.count == 2 && !model.logOrder.isEmpty }
+        await reset(.insights)
+        model.insights.ticked = []
+        await wait(0.4)
+        if !shown("insightsPlace").isEmpty {
+            tap("insightsPlace", 0, window)
+            await expect("Task, a name finds its transactions") { model.page == .log && !model.search.isEmpty && !model.logOrder.isEmpty }
+        }
+
         // Going from one page to another.
         await reset()
         await go(to: .plan, model)
@@ -290,14 +371,14 @@ enum ClickProbe {
         await reset()
         let temporary = data.addAccount(named: "Probe account")
         data.save()
-        model.accountFilter = temporary.key
+        model.logFilters.accounts = [temporary.key]
         await wait(0.4)
         await go(to: .plan, model)
-        model.accountFilter = nil
+        model.logFilters = Filters()
         data.deleteAccount(temporary, fate: .delete)
         await wait(0.4)
         model.goBack()
-        await expect("Task, back without a deleted account's filter") { model.page == .log && model.accountFilter == nil && !model.logOrder.isEmpty }
+        await expect("Task, back without a deleted account's filter") { model.page == .log && model.logFilters.isEmpty && !model.logOrder.isEmpty }
         await reset()
     }
 
@@ -387,6 +468,22 @@ enum ClickProbe {
         say("TOUR: name field \(editorPlace(window))")
         await rapidly("logRow", "Log", [4, 2, 5, 1, 3], window)
         await shot("log-after")
+        model.closeOpenRow?()
+        model.select(nil)
+        await wait(0.6)
+        await point(at: "logRow", 2, window, at: 0.015)
+        await shot("log-picture-hover")
+        await point(at: "logDay", 1, window)
+        await shot("log-day-hover")
+        say("TOUR: dragging from \(Date().timeIntervalSince1970)")
+        drag("logRow", from: 4, to: 7, window)
+        await shot("log-several")
+        tap("bulkDate", 0, window)
+        await wait(0.6)
+        await shot("log-several-date", of: window.childWindows?.last)
+        FloatingPanel.closeCurrent()
+        await wait(0.3)
+        model.select(nil)
         tap("logRow", 1, window)
         window.makeFirstResponder(nil)
 
@@ -413,7 +510,7 @@ enum ClickProbe {
         await shot("insights-returned")
         model.showInLog(.uncategorised)
         await shot("log-filtered")
-        await click("goBack", "back from Show in Log", window) { model.page == .insights && model.categoryFilter == nil }
+        await click("goBack", "back from Show in Log", window) { model.page == .insights && model.insightsFilters.isEmpty }
         model.insights.opened = nil
         await wait(0.6)
         if let line = shown("insightsLine").first, let scroll = line.enclosingScrollView, let document = scroll.documentView {
@@ -423,6 +520,48 @@ enum ClickProbe {
         tap("insightsLine", 0, window)
         await shot("insights-largest-open")
         await rapidly("insightsLine", "Insights largest", [2, 0, 3, 1], window)
+
+        await go(to: .log, model)
+        if let food = model.data.getAllCategories(income: false).first(where: { $0.wrappedName == "Food" }),
+           let shopping = model.data.getAllCategories(income: false).first(where: { $0.wrappedName != "Food" }) {
+            model.logFilters = Filters(accounts: [AccountChoice.main.key, model.everydayChoices.last?.key ?? ""],
+                                       categories: [.category(food.objectID), .category(shopping.objectID)], minimum: 5)
+            await shot("log-stacked")
+            await click("filter", "tour, filter panel", window) { !shown("filterCategory").isEmpty }
+            if let panel = shown("filterCategory").first?.window { await shot("log-filter-panel", of: panel) }
+            FloatingPanel.closeCurrent()
+            await wait(0.3)
+            model.insightsFilters = model.logFilters
+            await go(to: .insights, model)
+            await shot("insights-stacked")
+            model.logFilters = Filters()
+            model.insightsFilters = Filters()
+            await wait(0.3)
+            for row in [0, 1, 3] {
+                tap("insightsTick", row, window, at: 0.5)
+                await wait(0.3)
+            }
+            await shot("insights-several")
+            model.insights.ticked = []
+            let size = window.frame
+            window.setContentSize(NSSize(width: 1440, height: 1000))
+            await shot("insights-wide")
+            for row in [0, 1, 3] {
+                tap("insightsTick", row, window, at: 0.5)
+                await wait(0.3)
+            }
+            await shot("insights-wide-several")
+            model.insights.ticked = []
+            model.span = .year
+            await wait(0.4)
+            await shot("insights-year")
+            if let scroll = shown("insightsYear").first?.enclosingScrollView, let document = scroll.documentView {
+                document.scroll(NSPoint(x: 0, y: document.isFlipped ? 420 : document.bounds.height - 420))
+                await shot("insights-year-months")
+            }
+            model.span = .month
+            window.setFrame(size, display: true)
+        }
 
         await go(to: .plan, model)
         await point(at: "planRow", 0, window)
@@ -444,9 +583,9 @@ enum ClickProbe {
             if model.sidebarVisible == isHidden { model.toggleSidebar() }
             for page in [MacPage.log, .insights] {
                 await go(to: page, model)
-                if page == .log { model.categoryFilter = .uncategorised }
+                if page == .log { model.logFilters.categories = [.uncategorised] }
                 await shot("narrow-\(page.rawValue)-\(isHidden ? "hidden" : "shown")")
-                model.categoryFilter = nil
+                model.logFilters = Filters()
             }
             // A goal has the most buttons.
             await go(to: .accounts, model)
@@ -494,13 +633,34 @@ enum ClickProbe {
         say("TOUR: \(name) to \(Date().timeIntervalSince1970)")
     }
 
-    private static func tap(_ id: String, _ row: Int, _ window: NSWindow, times: Int = 1) {
+    /// Presses on one row, moves over the ones between and lets go on another.
+    private static func drag(_ id: String, from first: Int, to last: Int, _ window: NSWindow) {
         let views = shown(id)
-        if row < views.count { tap(views[row], window, times: times) } else { say("TOUR: no \(id) \(row)") }
+        guard first < views.count, last < views.count else { return say("TOUR: no \(id) \(last)") }
+        func middle(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.width * 0.4, y: view.bounds.midY), to: nil) }
+        let (start, end) = (middle(views[first]), middle(views[last]))
+        func post(_ type: NSEvent.EventType, _ point: NSPoint) {
+            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                                              pressure: type == .leftMouseUp ? 0 : 1) {
+                NSApp.postEvent(event, atStart: false)
+            }
+        }
+        post(.leftMouseDown, start)
+        for step in 1 ... 20 {
+            let part = CGFloat(step) / 20
+            post(.leftMouseDragged, NSPoint(x: start.x, y: start.y + (end.y - start.y) * part))
+        }
+        post(.leftMouseUp, end)
     }
 
-    private static func tap(_ view: NSView, _ window: NSWindow, times: Int = 1) {
-        let point = view.convert(NSPoint(x: view.bounds.width * 0.4, y: view.bounds.midY), to: nil)
+    private static func tap(_ id: String, _ row: Int, _ window: NSWindow, times: Int = 1, at part: CGFloat = 0.4) {
+        let views = shown(id)
+        if row < views.count { tap(views[row], window, times: times, at: part) } else { say("TOUR: no \(id) \(row)") }
+    }
+
+    private static func tap(_ view: NSView, _ window: NSWindow, times: Int = 1, at part: CGFloat = 0.4) {
+        let point = view.convert(NSPoint(x: view.bounds.width * part, y: view.bounds.midY), to: nil)
         for count in 1 ... times {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -512,11 +672,11 @@ enum ClickProbe {
         }
     }
 
-    private static func point(at id: String, _ row: Int, _ window: NSWindow) async {
+    private static func point(at id: String, _ row: Int, _ window: NSWindow, at part: CGFloat = 0.4) async {
         let views = shown(id)
         guard row < views.count, let screen = NSScreen.screens.first else { return say("TOUR: no \(id) \(row)") }
         let view = views[row]
-        let place = window.convertPoint(toScreen: view.convert(NSPoint(x: view.bounds.width * 0.4, y: view.bounds.midY), to: nil))
+        let place = window.convertPoint(toScreen: view.convert(NSPoint(x: view.bounds.width * part, y: view.bounds.midY), to: nil))
         CGWarpMouseCursorPosition(CGPoint(x: place.x, y: screen.frame.height - place.y))
         CGAssociateMouseAndMouseCursorPosition(1)
         await wait(0.3)
@@ -549,7 +709,7 @@ enum ClickProbe {
 
         await go(to: .insights, model)
         await periodControls("\(name), Insights", model, window)
-        await clickToOpen("accountScope", "\(name), Insights account", window)
+        await clickToOpen("filter", "\(name), Insights filter", window)
         await clickToOpen("share", "\(name), Insights share", window)
         await click("insightsRow", "\(name), Insights category", window) { marker("insightsOpen") != nil }
         await wait(0.6)

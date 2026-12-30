@@ -532,7 +532,7 @@ struct DeleteAccountSheet: View {
                 Button(deleteTitle) {
                     // Off the page first, so nothing is drawn for an account that's gone.
                     if model.selectedAccountKey == account.key { model.selectedAccountKey = "" }
-                    if model.accountFilter == account.key { model.accountFilter = nil }
+                    model.dropFilter(onAccount: account.key)
                     dismiss()
                     data.deleteAccount(account, fate: asks && deletesContents ? .delete : .move(to: isSavings ? .main : destination))
                 }
