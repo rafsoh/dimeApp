@@ -60,6 +60,7 @@ final class TransactionForm: ObservableObject {
         editingID = request.editing
         var start = Draft()
         if editingID == nil {
+            start.date = model.dateForNew()
             start.kind = request.transfer ? .transfer : (request.income ? .income : .expense)
             start.toAccountKey = model.everydayChoices.dropFirst().first?.key ?? AccountChoice.main.key
         } else if let editing {
@@ -86,7 +87,7 @@ final class TransactionForm: ObservableObject {
         next.kind = draft.kind
         next.accountKey = draft.accountKey
         next.toAccountKey = draft.toAccountKey
-        next.date = .now
+        next.date = model?.dateForNew() ?? .now
         original = next
         draft = next
     }

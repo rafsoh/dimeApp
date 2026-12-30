@@ -374,6 +374,17 @@ final class MacModel: ObservableObject {
         yearMonthBarStarts(year: year, calendar: calendar)
     }
 
+    /// When a new transaction starts: now, or on the nearest day of the period being looked at when that isn't the
+    /// current one, so it shows up there once it's saved.
+    func dateForNew(now: Date = .now) -> Date {
+        guard page == .log || page == .insights else { return now }
+        let interval = self.interval()
+        guard now < interval.start || now >= interval.end else { return now }
+        let day = now < interval.start ? interval.start : interval.end.addingTimeInterval(-1)
+        let time = calendar.dateComponents([.hour, .minute], from: now)
+        return calendar.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day) ?? day
+    }
+
     func periodLabel(_ interval: DateInterval) -> String {
         let end = interval.end.addingTimeInterval(-1)
         switch span {

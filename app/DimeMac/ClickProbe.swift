@@ -147,6 +147,16 @@ enum ClickProbe {
         tap("logRow", 1, window)
         window.makeFirstResponder(nil)
 
+        // Adding from an empty period: the form starts in that period.
+        model.offset = -60
+        await wait(0.6)
+        tap("newTransactionEmpty", 0, window)
+        await wait(0.6)
+        await shot("log-empty-new", of: window.attachedSheet)
+        model.editor = nil
+        model.offset = 0
+        await wait(0.6)
+
         await go(to: .insights, model)
         await point(at: "insightsRow", 1, window)
         await shot("insights-hover")
