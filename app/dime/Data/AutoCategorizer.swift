@@ -10,7 +10,11 @@ import CoreData
 import Foundation
 import os
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
@@ -111,7 +115,7 @@ final class AutoCategorizer: ObservableObject {
 
         guard availabilityObserver == nil else { return }
         availabilityObserver = NotificationCenter.default.addObserver(
-            forName: UIApplication.didBecomeActiveNotification,
+            forName: AutoCategoryPlatform.didBecomeActive,
             object: nil,
             queue: .main
         ) { _ in
@@ -143,9 +147,14 @@ final class AutoCategorizer: ObservableObject {
     }
 
     private static func checkAvailability() -> AutoCategoryAvailability {
+        #if DEBUG
+        if demoChooser != nil {
+            return .available
+        }
+        #endif
 
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             let model = SystemLanguageModel.default
 
             if model.isAvailable {
@@ -172,14 +181,26 @@ final class AutoCategorizer: ObservableObject {
 
     /// Apple Intelligence, when it can be used right now.
     static func systemChooser() -> AutoCategoryChooser? {
+        #if DEBUG
+        if let demoChooser {
+            return demoChooser
+        }
+        #endif
+
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), availability == .available {
+        if #available(iOS 26.0, macOS 26.0, *), availability == .available {
             return AppleIntelligenceCategoryChooser()
         }
         #endif
 
         return nil
     }
+
+    #if DEBUG
+    /// Stands in for Apple Intelligence where there's none, such as the Mac walkthrough's build machine. Set it before
+    /// anything asks for `availability`.
+    static var demoChooser: AutoCategoryChooser?
+    #endif
 
     // MARK: The queue
 
@@ -193,7 +214,7 @@ final class AutoCategorizer: ObservableObject {
 
         let names = [
             AutoCategoryQueue.didQueueNotification,
-            UIApplication.didBecomeActiveNotification,
+            AutoCategoryPlatform.didBecomeActive,
             DataController.dataIsCurrentNotification,
         ]
 
@@ -365,7 +386,7 @@ final class AutoCategorizer: ObservableObject {
 
             // Only worth waiting for when someone can see the glimmer.
             let remaining = self.minimumGlimmer - Date().timeIntervalSince(started)
-            if remaining > 0, UIApplication.shared.applicationState == .active {
+            if remaining > 0, AutoCategoryPlatform.isActive {
                 try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
             }
 
@@ -441,13 +462,11 @@ final class AutoCategorizer: ObservableObject {
             return
         }
 
-        if (queue.defaults?.object(forKey: "haptics") as? Int ?? 1) != 0, UIApplication.shared.applicationState == .active {
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        if (queue.defaults?.object(forKey: "haptics") as? Int ?? 1) != 0, AutoCategoryPlatform.isActive {
+            AutoCategoryPlatform.tap()
         }
 
-        if UIAccessibility.isVoiceOverRunning {
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Filed under \(category.wrappedName)"))
-        }
+        AutoCategoryPlatform.announce(String(localized: "Filed under \(category.wrappedName)"))
     }
 
     // MARK: Options
@@ -518,6 +537,41 @@ final class AutoCategorizer: ObservableObject {
     }
 }
 
+// MARK: - iPhone and Mac
+
+/// What differs between the two.
+private enum AutoCategoryPlatform {
+    #if canImport(UIKit)
+    static let didBecomeActive = UIApplication.didBecomeActiveNotification
+
+    @MainActor static var isActive: Bool { UIApplication.shared.applicationState == .active }
+
+    @MainActor static func tap() {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+    }
+
+    /// Read out by VoiceOver, when it's on.
+    @MainActor static func announce(_ text: String) {
+        if UIAccessibility.isVoiceOverRunning {
+            UIAccessibility.post(notification: .announcement, argument: text)
+        }
+    }
+    #else
+    static let didBecomeActive = NSApplication.didBecomeActiveNotification
+
+    @MainActor static var isActive: Bool { NSApp.isActive }
+
+    /// Macs have no haptics to match.
+    @MainActor static func tap() {}
+
+    /// Read out by VoiceOver, when it's on.
+    @MainActor static func announce(_ text: String) {
+        guard NSWorkspace.shared.isVoiceOverEnabled, let window = NSApp.mainWindow else { return }
+        NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [.announcement: text])
+    }
+    #endif
+}
+
 // MARK: - Prompt
 
 /// What the model is told. Kept apart from the model so it can be tested anywhere.
@@ -567,7 +621,7 @@ enum AutoCategoryPrompt {
 // MARK: - Apple Intelligence
 
 #if canImport(FoundationModels)
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 struct AppleIntelligenceCategoryChooser: AutoCategoryChooser {
     func chooseCategory(for note: String, income: Bool, from options: [AutoCategoryOption]) async throws -> String? {
         let none = AutoCategoryPrompt.noneChoice(avoiding: options.map(\.name))

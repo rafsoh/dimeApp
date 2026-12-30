@@ -183,8 +183,43 @@ enum EditorWalk {
         dimeDefaults?.removeObject(forKey: key)
         await wait(0.4)
         savePicture(of: model, name: "day-picture", folder)
+        await autoCategorise(model: model, folder: folder)
         window.setContentSize(NSSize(width: 1280, height: 800))
         await wait(0.6)
+    }
+
+    /// Auto-Categorise, with `MacDemo` answering for Apple Intelligence: one it knows, one it doesn't, and one whose
+    /// category was taken away.
+    private static func autoCategorise(model: MacModel, folder: String) async {
+        dimeDefaults?.set(true, forKey: AutoCategoryQueue.enabledKey)
+        func add(_ note: String) -> Transaction? {
+            let form = TransactionForm()
+            form.load(EditorRequest(), model: model, data: model.data)
+            form.draft.name = note
+            form.draft.amountText = "3.20"
+            form.save(undoManager: nil)
+            let request = Transaction.fetchRequest()
+            request.predicate = NSPredicate(format: "note == %@", note)
+            return try? model.data.container.viewContext.fetch(request).first
+        }
+        guard let known = add("Train ticket") else { return print("DEAD: Editor, Auto-Categorise's first transaction") }
+        await expect("Auto-Categorise starts on a new one") { AutoCategorizer.shared.pending.contains(known.objectID) }
+        await picture("log-categorising", folder)
+        guard let unknown = add("Qwzx") else { return print("DEAD: Editor, Auto-Categorise's second transaction") }
+        await wait(3)
+        await expect("it's filed under Transport") { known.category?.wrappedName == "Transport" }
+        await expect("one it can't tell is left alone") { unknown.category == nil && !AutoCategorizer.shared.pending.contains(unknown.objectID) }
+        await picture("log-categorised", folder)
+
+        let form = TransactionForm()
+        form.load(EditorRequest(editing: known.objectID), model: model, data: model.data)
+        form.draft.categoryID = nil
+        form.save(undoManager: nil)
+        await wait(3)
+        await expect("a category taken away stays away") { known.category == nil }
+        model.delete([known, unknown], undoManager: nil)
+        dimeDefaults?.set(false, forKey: AutoCategoryQueue.enabledKey)
+        await wait(0.4)
     }
 
     /// What Save as Photo makes of the day in the Log with the most in it.

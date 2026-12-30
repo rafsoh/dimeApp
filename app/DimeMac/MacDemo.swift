@@ -46,6 +46,10 @@ enum MacDemo {
         dimeDefaults?.set(1, forKey: "firstWeekday")
         dimeDefaults?.set(true, forKey: "showCents")
         dimeDefaults?.set(true, forKey: IncomeTracking.key)
+        dimeDefaults?.set(false, forKey: AutoCategoryQueue.enabledKey)
+        #if DEBUG
+        AutoCategorizer.demoChooser = DemoCategoryChooser()
+        #endif
         if isStoreShots {
             // The week starts tomorrow's weekday, so it runs from six days ago to today.
             // Shots can be taken at any hour, so the app's clock is moved to a time zone where it's about 9 PM:
@@ -255,3 +259,13 @@ enum MacDemo {
         data.refreshExchangeRates(force: true)
     }
 }
+
+#if DEBUG
+/// Answers for Apple Intelligence, which build machines don't have: anything with "ticket" in it is Transport.
+private struct DemoCategoryChooser: AutoCategoryChooser {
+    func chooseCategory(for note: String, income: Bool, from options: [AutoCategoryOption]) async throws -> String? {
+        try await Task.sleep(for: .seconds(2))
+        return note.localizedCaseInsensitiveContains("ticket") ? options.first { $0.name == "Transport" }?.name : nil
+    }
+}
+#endif
