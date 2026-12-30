@@ -163,6 +163,8 @@ struct CategoriesSettings: View {
         /// How far the pointer has moved, and the gap between rows that it's nearest to.
         var distance: CGFloat
         var destination: Int
+        /// Let go, and sliding into its place.
+        var isSettling = false
     }
 
     /// What's on screen, in the list's own coordinates. Kept out of the view's state, so scrolling redraws nothing.
@@ -171,6 +173,8 @@ struct CategoriesSettings: View {
     }
 
     private static let listSpace = "categoryRows"
+    private static let settleTime = 0.16
+    private static let settle = Animation.easeOut(duration: settleTime)
 
     /// The rows, with a drag of their own: a List's wouldn't start in this window. They're all the same height while
     /// one is dragged, because nothing can be dragged while one is open.
@@ -190,6 +194,7 @@ struct CategoriesSettings: View {
                     .background(isDragged ? DM.hover : Color.clear, in: draggedShape(isFirst: index == source, isLast: isLast))
                     .offset(y: isDragged ? drag?.distance ?? 0 : CGFloat(place - index) * rowHeight)
                     .animation(isDragged ? nil : DMMotion.open, value: place)
+                    .animation(Self.settle, value: isDragged && drag?.isSettling == true)
                     .zIndex(isDragged ? 1 : 0)
                     // Ahead of the row's click, which still counts when the pointer hasn't moved.
                     .highPriorityGesture(dragging(row, rows: rows, scroller: scroller), including: editing == nil && editingGroup == nil ? .all : .subviews)
@@ -229,7 +234,15 @@ struct CategoriesSettings: View {
     private func dragging(_ row: Row, rows: [Row], scroller: ScrollViewProxy) -> some Gesture {
         DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.listSpace))
             .onChanged { value in
-                let destination = min(max(Int((value.location.y / rowHeight).rounded()), 0), rows.count)
+                guard drag?.isSettling != true, let source = rows.firstIndex(where: { $0.id == row.id }) else { return }
+                let destination: Int
+                if case let .group(_, members) = row {
+                    // A group goes where the whole block is, not the pointer, which is only on its first row.
+                    let place = min(max(source + Int((value.translation.height / rowHeight).rounded()), 0), rows.count - members.count - 1)
+                    destination = place > source ? place + members.count + 1 : place
+                } else {
+                    destination = min(max(Int((value.location.y / rowHeight).rounded()), 0), rows.count)
+                }
                 drag = Drag(id: row.id, distance: value.translation.height, destination: destination)
                 // Near the top or bottom edge, bring the next row into view.
                 if value.location.y < viewport.visible.minY + rowHeight, destination > 0 {
@@ -239,13 +252,28 @@ struct CategoriesSettings: View {
                 }
             }
             .onEnded { _ in
-                guard let ended = drag else { return }
-                withAnimation(DMMotion.open) {
+                guard let ended = drag, !ended.isSettling else { return }
+                // The rows can have changed since the last move, if something synced.
+                guard let source = rows.firstIndex(where: { $0.id == ended.id }), ended.destination <= rows.count else {
                     drag = nil
-                    // The rows can have changed since the last move, if something synced.
-                    guard let source = rows.firstIndex(where: { $0.id == ended.id }), ended.destination <= rows.count else { return }
-                    let lines = rows.map(\.line)
-                    apply(CategoryGroups.moving(lines, from: source, to: ended.destination), over: lines, moved: lines[source].category)
+                    return
+                }
+                let lines = rows.map(\.line)
+                let landing = CategoryGroups.moving(lines, from: source, to: ended.destination)
+                let place = landing.firstIndex { $0.id == ended.id } ?? source
+                // It slides into its place first. Every row is then where the saved list puts it, so swapping one for
+                // the other moves nothing.
+                drag?.isSettling = true
+                drag?.distance = CGFloat(place - source) * rowHeight
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleTime) {
+                    var still = Transaction()
+                    still.disablesAnimations = true
+                    withTransaction(still) {
+                        apply(landing, over: lines, moved: lines[source].category)
+                        if question == nil { drag = nil }
+                    }
+                    // Waiting for an answer: the row goes back until then.
+                    if drag != nil { withAnimation(DMMotion.open) { drag = nil } }
                 }
             }
     }
