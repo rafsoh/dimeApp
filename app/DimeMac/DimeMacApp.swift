@@ -172,6 +172,7 @@ struct DimeMacApp: App {
 private struct NewItemCommands: View {
     let isEnabled: Bool
     @TracksIncome private var tracksIncome
+    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 
@@ -182,8 +183,18 @@ private struct NewItemCommands: View {
                 Button("New Income") { open(EditorRequest(income: true)) }.keyboardShortcut("n", modifiers: [.command, .shift])
             }
             Button("New Transfer") { open(EditorRequest(transfer: true)) }.keyboardShortcut("t", modifiers: [.command, .shift])
+            if scansReceipts {
+                Button("Scan Receipt") { scanReceipt() }.disabled(!ReceiptScanner.shared.canScan)
+            }
         }
         .disabled(!isEnabled)
+    }
+
+    /// Its row is at the top of the Log, in the main window.
+    private func scanReceipt() {
+        if model.openMainWindows == 0 { openWindow(id: "main") } else { model.mainWindow?.makeKeyAndOrderFront(nil) }
+        model.page = .log
+        ReceiptScans.pick()
     }
 
     private func open(_ request: EditorRequest) {

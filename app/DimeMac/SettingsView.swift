@@ -176,6 +176,7 @@ struct GeneralSettings: View {
     @AppStorage(NameSuggestions.key, store: dimeDefaults) private var suggestsNames = false
     @ShowsAmountSign private var showsSign
     @AppStorage(AutoCategoryQueue.enabledKey, store: dimeDefaults) private var autoCategorises = false
+    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
     @State private var autoCategoryAvailability = AutoCategorizer.availability
 
     /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
@@ -252,6 +253,9 @@ struct GeneralSettings: View {
                         ? String(localized: "Dime can categorise a cappuccino as Coffee or a train ticket as Transport.")
                         : String(localized: "Auto-Categorise requires Apple Intelligence.")) {
                         Toggle("Auto-Categorise", isOn: isAvailable ? $autoCategorises : .constant(false)).labelsHidden().disabled(!isAvailable)
+                    }
+                    SettingsRow(title: "Scan Receipts") {
+                        Toggle("Scan Receipts", isOn: isAvailable ? $scansReceipts : .constant(false)).labelsHidden().disabled(!isAvailable)
                     }
                 }
             }

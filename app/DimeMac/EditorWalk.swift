@@ -9,6 +9,7 @@
 #if DEBUG
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 @MainActor
 enum EditorWalk {
@@ -186,6 +187,7 @@ enum EditorWalk {
         await wait(0.4)
         savePicture(of: model, name: "day-picture", folder)
         await autoCategorise(model: model, folder: folder)
+        await receipts(model: model, folder: folder)
         window.setContentSize(NSSize(width: 1280, height: 800))
         window.setFrameOrigin(frame.origin)
         await wait(0.6)
@@ -222,6 +224,46 @@ enum EditorWalk {
         await expect("a category taken away stays away") { known.category == nil }
         model.delete([known, unknown], undoManager: nil)
         dimeDefaults?.set(false, forKey: AutoCategoryQueue.enabledKey)
+        await wait(0.4)
+    }
+
+    /// Two pictures dropped on the Log, a receipt and an empty page, with `MacDemo` answering for Apple Intelligence.
+    private static func receipts(model: MacModel, folder: String) async {
+        dimeDefaults?.set(true, forKey: ReceiptScanner.enabledKey)
+        func drawn(_ lines: [String]) -> NSItemProvider? {
+            let image = NSImage(size: NSSize(width: 900, height: 1200), flipped: true) { rect in
+                NSColor.white.setFill()
+                rect.fill()
+                for (index, line) in lines.enumerated() {
+                    (line as NSString).draw(at: NSPoint(x: 60, y: 80 + index * 110), withAttributes: [
+                        .font: NSFont.monospacedSystemFont(ofSize: 54, weight: .medium), .foregroundColor: NSColor.black,
+                    ])
+                }
+                return true
+            }
+            guard let data = image.tiffRepresentation else { return nil }
+            let provider = NSItemProvider()
+            provider.registerDataRepresentation(for: .tiff, visibility: .all) { $0(data, nil); return nil }
+            return provider
+        }
+        func logged() -> [Transaction] {
+            let request = Transaction.fetchRequest()
+            request.predicate = NSPredicate(format: "note == %@", "Corner Cafe")
+            return (try? model.data.container.viewContext.fetch(request)) ?? []
+        }
+        let drops = [drawn(["CORNER CAFE", "Flat white  4.50", "Croissant  8.00", "TOTAL  12.50"]), drawn([])].compactMap { $0 }
+        await expect("the Log takes dropped pictures") { ReceiptScans.drop(drops) }
+        await expect("each has a row") { ReceiptScanner.shared.jobs.count == 2 }
+        await picture("log-receipts", folder)
+        await wait(5)
+        await expect("the receipt is logged once, with its total and category") {
+            logged().count == 1 && logged()[0].wrappedAmount == 12.5 && logged()[0].category?.wrappedName == "Coffee"
+        }
+        await expect("the empty page says so") { ReceiptScanner.shared.jobs.map(\.phase) == [.failed(.noReceipt)] }
+        await picture("log-receipts-done", folder)
+        ReceiptScanner.shared.jobs.forEach { ReceiptScanner.shared.dismiss($0.id) }
+        model.delete(logged(), undoManager: nil)
+        dimeDefaults?.set(false, forKey: ReceiptScanner.enabledKey)
         await wait(0.4)
     }
 

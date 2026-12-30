@@ -13,6 +13,7 @@ struct LogPage: View {
     @EnvironmentObject private var model: MacModel
     @FocusState private var searchFocused: Bool
     @FocusState private var listFocused: Bool
+    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
     @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
 
@@ -43,6 +44,7 @@ struct LogPage: View {
                     }
                 NewTransactionButton()
             }
+            ReceiptScanRows()
 
             if all.isEmpty && upcoming.isEmpty && !isSearching {
                 if model.accountFilter != nil || model.categoryFilter != nil {
@@ -82,6 +84,8 @@ struct LogPage: View {
                 }
             }
         }
+        .contentShape(Rectangle())
+        .onDrop(of: scansReceipts ? [.image, .fileURL] : [], isTargeted: nil, perform: ReceiptScans.drop)
         // Rows that left the period, or were filtered or searched away, aren't acted on unseen.
         // Also on coming back to the page: the period or filters may have changed on another one.
         .onChange(of: shown.map(\.objectID), initial: true) { _, visible in
@@ -679,11 +683,13 @@ struct LogTile: View {
     @ObservedObject var transaction: Transaction
     /// Turns a ring of colour around it while Auto-Categorise picks its category, as on the iPhone.
     @ObservedObject private var categorizer = AutoCategorizer.shared
+    /// Just logged from a receipt, it takes over the ring from the receipt's row for a moment.
+    @ObservedObject private var scanner = ReceiptScanner.shared
 
     var body: some View {
         tile
             .overlay {
-                if categorizer.pending.contains(transaction.objectID) {
+                if categorizer.pending.contains(transaction.objectID) || scanner.revealing.contains(transaction.objectID) {
                     AutoCategoryTileRing(cornerRadius: DM.tile / 3 + 2).padding(-2).transition(.opacity)
                 }
             }
