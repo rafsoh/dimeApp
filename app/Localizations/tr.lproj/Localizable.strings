@@ -1707,3 +1707,6 @@
 "Open System Settings…" = "Sistem Ayarları’nı Aç…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Hedef ve borç hatırlatmaları dahil tüm hatırlatmalar bu saatte gelir.";
 "Monthly on the %@" = "Her ay, gün: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Tümü, bir yıl veya bir ay, Numbers veya Excel’de açılacak bir CSV dosyasında. Bu bir yedek değildir: hedefler, borçlar, bütçeler ve yinelemeler içinde yoktur.";
+"Whole year" = "Tüm yıl";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "İçindeki her şeyle günlük hesaplarına geri döner ve artık bir hedef ya da borç tutarı göstermez. Hiçbir şey silinmez.";

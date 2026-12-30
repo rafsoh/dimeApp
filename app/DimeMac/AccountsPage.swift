@@ -239,6 +239,8 @@ struct AccountLine: Identifiable {
     let currency: String
     /// What a foreign account comes to in the main currency, a goal's target or a debt's rate.
     let note: String
+    /// The note with a rounded amount, for when the full one doesn't fit: an amount cut off reads as another one.
+    var shortNote: String?
     let moneyIn: Double
     let moneyOut: Double
     let balance: Double
@@ -295,12 +297,12 @@ struct AccountsContent {
         }
         monthChange = months.last?.change ?? 0
 
-        func line(_ choice: AccountChoice, _ kind: AccountKind, note: String) -> AccountLine {
+        func line(_ choice: AccountChoice, _ kind: AccountKind, note: String, shortNote: String? = nil) -> AccountLine {
             let buckets = months.indices.map { index in
                 Bucket(id: index, label: model.namedMonth(startingAt: intervals[index].start).formatted(.dateTime.month(.abbreviated)),
                        value: abs(months[index].incoming[choice.key]?.value ?? 0), second: abs(months[index].outgoing[choice.key]?.value ?? 0))
             }
-            return AccountLine(choice: choice, kind: kind, currency: choice.currency(mainCurrency: main), note: note,
+            return AccountLine(choice: choice, kind: kind, currency: choice.currency(mainCurrency: main), note: note, shortNote: shortNote,
                                moneyIn: buckets.last?.value ?? 0, moneyOut: buckets.last?.second ?? 0,
                                balance: summary.balances[choice.key]?.value ?? 0, months: buckets)
         }
@@ -311,7 +313,9 @@ struct AccountsContent {
             guard code != main.uppercased() else { return line(choice, .everyday, note: name) }
             // Just the currency when there's no rate for it.
             guard let worth = converter.convert(summary.balances[choice.key]?.value ?? 0, from: code, on: .now) else { return line(choice, .everyday, note: name) }
-            return line(choice, .everyday, note: String(localized: "\(name), about \(MoneyText.string(worth, currencyCode: main, sign: worth < 0 ? .expense : .none, showCents: false))"))
+            let full = MoneyText.string(worth, currencyCode: main, sign: worth < 0 ? .expense : .none, showCents: false)
+            return line(choice, .everyday, note: String(localized: "\(name), about \(full)"),
+                        shortNote: String(localized: "\(name), about \(MoneyText.short(worth, currencyCode: main))"))
         }
         goals = data.accounts(of: .goal).map { account in
             let progress = account.goalProgress(using: converter)
@@ -387,7 +391,7 @@ private struct AccountTableRow: View {
     var body: some View {
         VStack(spacing: 0) {
             Button(action: onToggle) {
-                columns.row(name: nameCell, note: Text(verbatim: line.note).foregroundStyle(DM.secondary).minimumScaleFactor(1).help(line.note),
+                columns.row(name: nameCell, note: noteCell,
                             moneyIn: flow(line.moneyIn), moneyOut: flow(line.moneyOut), balance: balanceCell)
                     .dmText(.body)
                     .lineLimit(1)
@@ -465,6 +469,16 @@ private struct AccountTableRow: View {
             + [.separator, MenuEntry(title: String(localized: "Delete…"), action: onDelete)]
     }
 
+    private var noteCell: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(verbatim: line.note)
+            Text(verbatim: line.shortNote ?? line.note)
+        }
+        .foregroundStyle(DM.secondary)
+        .minimumScaleFactor(1)
+        .help(line.note)
+    }
+
     private var nameCell: some View {
         HStack(spacing: 12) {
             SymbolTile(symbol: line.choice.symbol)
@@ -497,7 +511,7 @@ struct NewAccountSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("New Account").dmText(.heading)
-            BoxedTextField(placeholder: String(localized: "Name, such as Savings or Card"), text: $name)
+            BoxedTextField(placeholder: String(localized: "Name, such as Savings or Card"), text: $name, startsFocused: true)
             // Its line is always kept, so the sheet doesn't jump when it appears.
             Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
                 .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
@@ -539,7 +553,7 @@ struct EditAccountSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Edit \(choice.name)").dmText(.heading)
-            BoxedTextField(placeholder: String(localized: "Name"), text: $name)
+            BoxedTextField(placeholder: String(localized: "Name"), text: $name, startsFocused: true)
             if data.accountNameCheck(name, editing: choice) == .duplicateName {
                 Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
             }
@@ -591,7 +605,7 @@ struct AdjustBalanceSheet: View {
             Text("Adjust \(choice.name)’s Balance").dmText(.heading)
             Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
                 .dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
-            AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: String(localized: "New balance"))
+            AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: String(localized: "New balance"), startsFocused: true)
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)

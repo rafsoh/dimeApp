@@ -244,8 +244,8 @@ struct LogColumns: Equatable {
         category: Category, account: Account, time: Time, amount: Amount
     ) -> some View {
         Group {
-            if showsCategory { category.frame(width: 136, alignment: .leading) }
-            if showsAccount { account.frame(width: 124, alignment: .leading) }
+            if showsCategory { category.frame(width: 120, alignment: .leading) }
+            if showsAccount { account.frame(width: 140, alignment: .leading) }
             if showsTime { time.frame(width: 76, alignment: .leading) }
             amount.frame(width: 112, alignment: .trailing)
         }

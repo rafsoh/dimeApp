@@ -467,5 +467,37 @@
             <string>%lld பரிவர்த்தனைகள் ஏற்றுமதி செய்யப்பட்டன.</string>
         </dict>
     </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld பரிவர்த்தனைக்குச் சேமித்த விகிதம் இல்லை, எனவே Primary Amount காலியாக இருக்கும்.</string>
+			<key>other</key>
+			<string>%lld பரிவர்த்தனைகளுக்குச் சேமித்த விகிதம் இல்லை, எனவே Primary Amount காலியாக இருக்கும்.</string>
+		</dict>
+	</dict>
+	<key>It starts with the %@ in it now. Its %lld expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>இது இப்போது அதிலுள்ள %1$@-உடன் தொடங்குகிறது. %2$#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>அதன் %lld செலவு இலக்கிலிருந்து செலவாகும்: பகுப்பாய்வில் இன்னும் கணக்கிடப்படும், ஆனால் பட்ஜெட்டில் அல்ல. எதுவும் நீக்கப்படாது.</string>
+			<key>other</key>
+			<string>அதன் %lld செலவுகள் இலக்கிலிருந்து செலவாகும்: பகுப்பாய்வில் இன்னும் கணக்கிடப்படும், ஆனால் பட்ஜெட்டில் அல்ல. எதுவும் நீக்கப்படாது.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

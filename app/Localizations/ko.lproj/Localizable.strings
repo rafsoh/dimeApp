@@ -1707,3 +1707,6 @@
 "Open System Settings…" = "시스템 설정 열기…";
 "Every reminder arrives at this time, including those set on goals and debts." = "목표와 빚의 리마인더를 포함해 모든 리마인더가 이 시간에 도착합니다.";
 "Monthly on the %@" = "매월 %@일";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "전체, 1년 또는 한 달 치 거래를 Numbers나 Excel에서 열 수 있는 CSV 파일로 내보냅니다. 백업이 아니므로 목표, 빚, 예산, 반복은 포함되지 않습니다.";
+"Whole year" = "한 해 전체";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "안의 모든 내용과 함께 일상 계좌로 돌아가며, 더 이상 목표나 빚 금액을 표시하지 않습니다. 아무것도 삭제되지 않습니다.";

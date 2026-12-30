@@ -1706,3 +1706,6 @@
 "Open System Settings…" = "સિસ્ટમ સેટિંગ્સ ખોલો…";
 "Every reminder arrives at this time, including those set on goals and debts." = "લક્ષ્યો અને દેવાંના રિમાઇન્ડર સહિત બધાં રિમાઇન્ડર આ સમયે આવે છે.";
 "Monthly on the %@" = "દર મહિને %@ તારીખે";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "બધું, એક વર્ષ કે એક મહિનો CSV ફાઇલમાં, Numbers કે Excelમાં ખોલવા માટે. આ બેકઅપ નથી: તેમાં લક્ષ્યો, દેવાં, બજેટ અને પુનરાવર્તનો નથી.";
+"Whole year" = "આખું વર્ષ";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "તે તેમાંની બધી વસ્તુઓ સાથે તમારાં રોજિંદાં ખાતાંમાં પાછું જાય છે, અને હવે લક્ષ્ય કે બાકી રકમ બતાવતું નથી. કંઈ કાઢી નખાતું નથી.";

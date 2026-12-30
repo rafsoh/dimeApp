@@ -1709,3 +1709,6 @@
 "Open System Settings…" = "Відкрити Системні параметри…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Усі нагадування приходять у цей час, зокрема про цілі та борги.";
 "Monthly on the %@" = "Щомісяця, число: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Усе, рік або місяць у файлі CSV для Numbers або Excel. Це не резервна копія: у ній немає цілей, боргів, бюджетів і повторів.";
+"Whole year" = "Увесь рік";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Він повернеться до звичайних рахунків з усім вмістом і більше не показуватиме ціль чи суму боргу. Нічого не видаляється.";

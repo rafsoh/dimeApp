@@ -1707,3 +1707,6 @@
 "Open System Settings…" = "Abrir Ajustes del Sistema…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Todos los recordatorios llegan a esta hora, también los de objetivos y deudas.";
 "Monthly on the %@" = "Cada mes, el día %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Todo, un año o un mes en un archivo CSV, para abrir en Numbers o Excel. No es una copia de seguridad: no incluye objetivos, deudas, presupuestos ni repeticiones.";
+"Whole year" = "Todo el año";
+"It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted." = "Vuelve a tus cuentas corrientes con todo lo que contiene, y ya no muestra un objetivo ni lo que se debe. No se elimina nada.";
