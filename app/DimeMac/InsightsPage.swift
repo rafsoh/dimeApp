@@ -54,7 +54,8 @@ struct InsightsPage: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 totals(content)
                                 chart(content).padding(.top, 16)
-                                table(content, width: proxy.size.width - margin * 2).padding(.top, 20)
+                                VStack(alignment: .leading, spacing: 0) { table(content, width: proxy.size.width - margin * 2) }
+                                    .padding(.top, 20)
                                 lists(content, columns: InsightsColumns(width: proxy.size.width - margin * 2))
                             }
                             .padding(.top, 4)
@@ -82,19 +83,21 @@ struct InsightsPage: View {
     private func totals(_ content: InsightsContent) -> some View {
         let figures = content.figures
         return HStack(spacing: 4) {
-            total(.spent, "Spent", figures.spent, note: comparison(figures.spent, figures.previousSpent, content), forecast: forecast(content))
+            total(.spent, "Spent", figures.spent, note: comparison(figures.spent, figures.previousSpent, content),
+                  shortNote: shortComparison(figures.spent, figures.previousSpent, content), forecast: forecast(content))
             if tracksIncome {
-                total(.income, "Income", figures.income, note: comparison(figures.income, figures.previousIncome, content))
-                total(.net, "Net", figures.net, note: netNote(figures))
+                total(.income, "Income", figures.income, note: comparison(figures.income, figures.previousIncome, content),
+                      shortNote: shortComparison(figures.income, figures.previousIncome, content))
+                total(.net, "Net", figures.net, note: netNote(figures), shortNote: figures.income > 0 && figures.net >= 0 ? (figures.net / figures.income).formatted(Self.percent) : nil)
             }
         }
         // The first one's text lines up with the chart and table; its fill reaches past them.
         .padding(.horizontal, -DM.rowInset)
     }
 
-    private func total(_ value: InsightsSide, _ title: LocalizedStringKey, _ amount: Double, note: String, forecast: String? = nil) -> some View {
+    private func total(_ value: InsightsSide, _ title: LocalizedStringKey, _ amount: Double, note: String, shortNote: String? = nil, forecast: String? = nil) -> some View {
         InsightsTotal(title: title, amount: amount, currencyCode: model.mainCurrency,
-                      sign: value == .net ? .signed : .none, note: note, forecast: forecast, isOn: side == value) {
+                      sign: value == .net ? .signed : .none, note: note, shortNote: shortNote, forecast: forecast, isOn: side == value) {
             withAnimation(DMMotion.chart) {
                 chosenSide = value
                 opened = nil
@@ -109,6 +112,15 @@ struct InsightsPage: View {
         let percent = Int(min((abs(amount - previous) / previous * 100).rounded(), 99_999))
         if percent == 0 { return String(localized: "Same as \(name)") }
         return amount > previous ? String(localized: "\(percent)% more than \(name)") : String(localized: "\(percent)% less than \(name)")
+    }
+
+    private static let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0))
+
+    /// "−52% vs Nov".
+    private func shortComparison(_ amount: Double, _ previous: Double?, _ content: InsightsContent) -> String? {
+        guard let previous, previous > 0 else { return nil }
+        let change = min((amount - previous) / previous, 999.99)
+        return change.formatted(Self.percent.sign(strategy: .always(includingZero: false))) + " " + content.changeTitle
     }
 
     private func forecast(_ content: InsightsContent) -> String? {
@@ -593,6 +605,8 @@ private struct InsightsTotal: View {
     let currencyCode: String
     let sign: MoneySign
     let note: String
+    /// For when the note doesn't fit whole. The tooltip has all of it.
+    var shortNote: String?
     var forecast: String?
     let isOn: Bool
     let action: () -> Void
@@ -611,7 +625,9 @@ private struct InsightsTotal: View {
                 // The forecast joins it where both fit whole, and is in the tooltip either way.
                 ViewThatFits(in: .horizontal) {
                     if notes.count > 1 { Text(verbatim: notes.joined(separator: " · ")) }
-                    Text(verbatim: notes.first ?? " ").minimumScaleFactor(0.8)
+                    Text(verbatim: notes.first ?? " ")
+                    // Shorter rather than smaller, so the three stay one size.
+                    if let shortNote { Text(verbatim: shortNote) }
                 }
                 .dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1).help(notes.joined(separator: "\n"))
             }
