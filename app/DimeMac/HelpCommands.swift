@@ -2,13 +2,14 @@
 //  HelpCommands.swift
 //  DimeMac
 //
-//  The Help menu: the iPhone's Settings links for reporting a bug, asking for a feature, rating, sharing and following.
+//  The Help menu: the iPhone's Settings links for reporting a bug, asking for a feature, rating, sharing, tipping and following.
 //
 
 import SwiftUI
 
 struct HelpCommands: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
 
     private static let store = "apps.apple.com/app/id1635280255"
 
@@ -22,6 +23,7 @@ struct HelpCommands: View {
         if let url = URL(string: "https://\(Self.store)") {
             ShareLink("Share with Friends", item: url)
         }
+        Button("Tip Jar") { openWindow(id: TipJarView.windowID) }
         Divider()
         Button("Follow Dime on X") { open("https://www.x.com/budgetwithdime") }
         Button("Follow Rafael on X") { open("https://www.x.com/rafsoh") }

@@ -17,6 +17,8 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
         MacReminders.shared.start()
         AutoCategorizer.startCheckingAvailability()
         AutoCategorizer.shared.start()
+        // The demo leaves the App Store alone until its window is opened.
+        if !MacDemo.isRequested { _ = TipJarView.manager }
         NSApp.activate(ignoringOtherApps: true)
         // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
         // behind other apps. Ordering the main window front regardless brings it into view either way.
@@ -141,6 +143,17 @@ struct DimeMacApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+
+        Window("Tip Jar", id: TipJarView.windowID) {
+            TipJarView(manager: TipJarView.manager)
+                .preferredColorScheme(scheme)
+                .dmFontDesign()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+        // Help > Tip Jar is where it's listed.
+        .commandsRemoved()
 
         // Hidden during onboarding: a transaction logged then would look like data arriving from iCloud.
         MenuBarExtra(isInserted: Binding(get: { showsMenuBar && !onboarding.isActive }, set: { showsMenuBar = $0 })) {

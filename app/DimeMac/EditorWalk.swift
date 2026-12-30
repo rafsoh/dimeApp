@@ -325,7 +325,13 @@ enum EditorWalk {
             }
             await picture("settings-\(name)-end", folder)
         }
-        print("TOUR: Help menu \(NSApp.mainMenu?.items.last?.submenu?.items.map(\.title) ?? [])")
+        let help = NSApp.mainMenu?.items.last?.submenu
+        print("TOUR: Help menu \(help?.items.map(\.title) ?? [])")
+        if let help, let index = help.items.firstIndex(where: { $0.title == "Tip Jar" }) { help.performActionForItem(at: index) }
+        await expect("the Tip Jar opens from Help") { NSApp.windows.contains { $0.isVisible && $0.title == "Tip Jar" } }
+        await wait(3)
+        await picture("tip-jar", folder)
+        NSApp.windows.first { $0.title == "Tip Jar" }?.close()
         fflush(stdout)
     }
 
