@@ -1068,7 +1068,7 @@ struct TransactionMenu: View {
         }
         .keyboardShortcut("d", modifiers: .command)
         .disabled(single == nil || single?.isTransfer == true)
-        Button { if let single { act { _ = model.data.addQuickAddTemplate(from: single) } } } label: {
+        Button { if let single { act { model.closeOpenRow?(); _ = model.data.addQuickAddTemplate(from: single) } } } label: {
             Label("Save as Quick Add Template", systemImage: "bolt")
         }
         .disabled(single == nil || single?.isTransfer == true || !model.data.canAddQuickAddTemplate)
