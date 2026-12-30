@@ -198,9 +198,12 @@ enum ClickProbe {
         await reset()
         await click("logRow", "Task, select a row", window) { model.selectedID != nil }
         let rows = model.logOrder
-        window.makeFirstResponder(window.contentView)
+        // The menu bar follows the selection a moment later.
+        await wait(0.5)
+        describeMenu("before delete", model, window)
         command("\u{7f}", window, code: 51)
         await expect("Task, delete selects the next") { rows.count > 1 && model.logOrder == Array(rows.dropFirst()) && model.selectedID == rows[1] }
+        say("TASKS: \(rows.count) rows, now \(model.logOrder.count), selected row \(model.selectedID.flatMap(model.logOrder.firstIndex(of:)).map(String.init) ?? "none")")
         await go(to: .accounts, model)
         let count = all().count
         command("\u{7f}", window, code: 51)
@@ -209,6 +212,7 @@ enum ClickProbe {
         await go(to: .log, model)
         model.offset = -1
         await wait(0.5)
+        say("TASKS: undo is \(window.undoManager?.undoMenuItemTitle ?? "missing")")
         command("z", window)
         await expect("Task, undo shows what came back") { all().count == count + 1 && model.offset == 0 && model.selectedID.map(model.logOrder.contains) ?? false }
 
@@ -217,11 +221,13 @@ enum ClickProbe {
         if let row = model.logOrder.first(where: { model.transaction(with: $0)?.isTransfer == false }) {
             model.openRequest = row
             await wait(1)
-            window.makeFirstResponder(window.firstResponder)
+            say("TASKS: typing in \(window.firstResponder.map { String(describing: Swift.type(of: $0)) } ?? "nothing")")
             enter("Probe typed ", in: window)
-            await wait(0.3)
+            await wait(0.5)
+            describeMenu("before duplicate", model, window)
             command("d", window)
             await expect("Task, duplicate takes what was just typed") { all().filter { $0.wrappedNote.contains("Probe typed") }.count == 2 }
+            say("TASKS: named so: \(all().filter { $0.wrappedNote.contains("Probe") }.map(\.wrappedNote))")
         }
         if let day = model.calendar.date(byAdding: .day, value: 3, to: .now) {
             await reset()
@@ -249,8 +255,10 @@ enum ClickProbe {
             let before = all().count
             await wait(0.4)
             enter("25", in: sheet)
+            await wait(0.3)
             enter("\r", in: sheet, code: 36)
             await expect("Task, money added to a goal") { window.attachedSheet == nil && all().count == before + 2 }
+            await wait(0.5)
             command("z", window)
             await expect("Task, undo takes it out again") { all().count == before }
         }
@@ -279,6 +287,16 @@ enum ClickProbe {
         }
         if isSo { worked += 1 } else { failed += 1 }
         say("\(isSo ? "CLICKED" : "DEAD"): \(name)")
+    }
+
+    /// What the Transaction menu can do now, to tell a shortcut that didn't arrive from an item that's off.
+    private static func describeMenu(_ moment: String, _ model: MacModel, _ window: NSWindow) {
+        let menu = NSApp.mainMenu?.items.first { $0.submenu?.items.contains { $0.keyEquivalent == "d" } ?? false }?.submenu
+        menu?.update()
+        let items = menu?.items.filter { !$0.keyEquivalent.isEmpty }.map { item in
+            "\(item.title) \(item.isEnabled ? "on" : "off") \(item.keyEquivalent.unicodeScalars.map { String($0.value, radix: 16) }.joined())"
+        }
+        say("TASKS: \(moment), key is main \(NSApp.keyWindow === model.mainWindow), sheet \(window.attachedSheet != nil), acts on \(model.menuTransactions.count), menu \(items ?? [])")
     }
 
     private static func command(_ key: String, _ window: NSWindow, code: UInt16 = 0) {
