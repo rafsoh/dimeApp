@@ -9,6 +9,8 @@
 #if DEBUG
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
+import Vision
 
 @MainActor
 enum EditorWalk {
@@ -167,8 +169,10 @@ enum EditorWalk {
 
     /// The Log without a minus in front of what was spent, closed and with some income open.
     static func signs(model: MacModel, window: NSWindow, folder: String) async {
-        // Narrow enough for the amounts to be on the build Mac's screen.
+        // Narrow enough, and far enough left, for a whole row to be on the build Mac's screen.
         window.setContentSize(NSSize(width: 700, height: 640))
+        let frame = window.frame
+        window.setFrameOrigin(NSPoint(x: window.screen?.visibleFrame.minX ?? 0, y: frame.minY))
         let key = "showExpenseOrIncomeSign"
         dimeDefaults?.set(false, forKey: key)
         await ClickProbe.go(to: .log, model)
@@ -184,7 +188,9 @@ enum EditorWalk {
         await wait(0.4)
         savePicture(of: model, name: "day-picture", folder)
         await autoCategorise(model: model, folder: folder)
+        await receipts(model: model, folder: folder)
         window.setContentSize(NSSize(width: 1280, height: 800))
+        window.setFrameOrigin(frame.origin)
         await wait(0.6)
     }
 
@@ -222,6 +228,72 @@ enum EditorWalk {
         await wait(0.4)
     }
 
+    /// Two pictures dropped on the Log, a receipt and an empty page, with `MacDemo` answering for Apple Intelligence.
+    private static func receipts(model: MacModel, folder: String) async {
+        dimeDefaults?.set(true, forKey: ReceiptScanner.enabledKey)
+        func drawn(_ lines: [String]) -> NSItemProvider? {
+            let image = NSImage(size: NSSize(width: 900, height: 1200), flipped: true) { rect in
+                NSColor.white.setFill()
+                rect.fill()
+                for (index, line) in lines.enumerated() {
+                    (line as NSString).draw(at: NSPoint(x: 60, y: 80 + index * 110), withAttributes: [
+                        .font: NSFont.monospacedSystemFont(ofSize: 54, weight: .medium), .foregroundColor: NSColor.black,
+                    ])
+                }
+                return true
+            }
+            guard let data = image.tiffRepresentation else { return nil }
+            let provider = NSItemProvider()
+            provider.registerDataRepresentation(for: .tiff, visibility: .all) { $0(data, nil); return nil }
+            return provider
+        }
+        func logged() -> [Transaction] {
+            let request = Transaction.fetchRequest()
+            request.predicate = NSPredicate(format: "note == %@", "Corner Cafe")
+            return (try? model.data.container.viewContext.fetch(request)) ?? []
+        }
+        let receipt = drawn(["CORNER CAFE", "Flat white  4.50", "Croissant  8.00", "TOTAL  12.50"])
+        // What Vision makes of it by itself, to tell its failures from Dime's.
+        _ = receipt?.loadDataRepresentation(for: .image) { data, error in
+            guard let data, let photo = ReceiptPicture(data: data), let image = photo.cgImage else {
+                return print("TOUR: receipt picture didn't load, \(String(describing: error))")
+            }
+            Task {
+                do {
+                    let text = try await ReceiptTextRecognizer.text(in: photo)
+                    print("TOUR: receipt \(image.width)x\(image.height) reads \(text.debugDescription)")
+                } catch {
+                    print("TOUR: receipt \(image.width)x\(image.height) fails, \(error)")
+                }
+                let quick = VNRecognizeTextRequest()
+                quick.recognitionLevel = .fast
+                do {
+                    try VNImageRequestHandler(cgImage: image).perform([quick])
+                    print("TOUR: receipt, quickly, reads \((quick.results ?? []).compactMap { $0.topCandidates(1).first?.string })")
+                } catch {
+                    print("TOUR: receipt, quickly, fails, \(error)")
+                }
+                fflush(stdout)
+            }
+        }
+        await wait(6)
+        let drops = [receipt, drawn([])].compactMap { $0 }
+        await expect("the Log takes dropped pictures") { ReceiptScans.drop(drops) }
+        await expect("each has a row") { ReceiptScanner.shared.jobs.count == 2 }
+        await picture("log-receipts", folder)
+        for _ in 0 ..< 80 where ReceiptScanner.shared.jobs.contains(where: { !$0.isFailed }) { await wait(0.1) }
+        print("TOUR: receipts \(ReceiptScanner.shared.jobs.map(\.phase))")
+        await expect("the receipt is logged once, with its total and category") {
+            logged().count == 1 && logged()[0].wrappedAmount == 12.5 && logged()[0].category?.wrappedName == "Coffee"
+        }
+        await expect("the empty page says so") { ReceiptScanner.shared.jobs.map(\.phase) == [.failed(.noReceipt)] }
+        await picture("log-receipts-done", folder)
+        ReceiptScanner.shared.jobs.forEach { ReceiptScanner.shared.dismiss($0.id) }
+        model.delete(logged(), undoManager: nil)
+        dimeDefaults?.set(false, forKey: ReceiptScanner.enabledKey)
+        await wait(0.4)
+    }
+
     /// What Save as Photo makes of the day in the Log with the most in it.
     private static func savePicture(of model: MacModel, name: String, _ folder: String) {
         let days = Dictionary(grouping: model.logOrder.compactMap(model.transaction(with:))) { model.calendar.startOfDay(for: $0.wrappedDate) }
@@ -234,18 +306,20 @@ enum EditorWalk {
         print("CLICKED: Log, save a day as a picture")
     }
 
-    /// Settings' last group, which the tour's pictures don't reach, and what's in the Help menu.
+    /// The last groups of Settings' long tabs, which the tour's pictures don't reach, and what's in the Help menu.
     static func settings(_ window: NSWindow, folder: String) async {
-        UserDefaults.standard.set(SettingsView.dataTab, forKey: SettingsView.tabKey)
-        await wait(0.8)
         func scrollViews(in view: NSView) -> [NSScrollView] {
             (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
         }
-        for scroll in window.contentView.map(scrollViews) ?? [] {
-            guard let document = scroll.documentView else { continue }
-            document.scroll(NSPoint(x: 0, y: document.isFlipped ? document.bounds.height : 0))
+        for (tab, name) in [(0, "general"), (SettingsView.dataTab, "data")] {
+            UserDefaults.standard.set(tab, forKey: SettingsView.tabKey)
+            await wait(0.8)
+            for scroll in window.contentView.map(scrollViews) ?? [] {
+                guard let document = scroll.documentView else { continue }
+                document.scroll(NSPoint(x: 0, y: document.isFlipped ? document.bounds.height : 0))
+            }
+            await picture("settings-\(name)-end", folder)
         }
-        await picture("settings-data-end", folder)
         print("TOUR: Help menu \(NSApp.mainMenu?.items.last?.submenu?.items.map(\.title) ?? [])")
         fflush(stdout)
     }

@@ -117,7 +117,7 @@ enum AgentMailbox {
         return false
     }
 
-    /// The connector's side: leaves a request for the app and waits for its answer.
+    /// The connector's side, not on the main thread: leaves a request for the app and waits for its answer.
     static func send(_ request: AgentRequest, by agent: ConnectedAgent) throws -> AgentAnswer {
         guard let folder else { throw AgentToolError("Dime couldn't find its data on this Mac.") }
         let (question, answer) = (file(request.id, requestExtension, in: folder), file(request.id, answerExtension, in: folder))
@@ -128,7 +128,9 @@ enum AgentMailbox {
             configuration.activates = false
             configuration.hides = true
             configuration.addsToRecentItems = false
-            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+                if let error { FileHandle.standardError.write(Data("Dime couldn't be opened: \(error)\n".utf8)) }
+            }
         }
 
         func read() -> AgentAnswer? {

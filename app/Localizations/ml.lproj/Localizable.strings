@@ -1720,6 +1720,7 @@
 "vs usual" = "പതിവുമായി താരതമ്യം";
 "Usual" = "പതിവ്";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "പതിവ് എന്നത് നിങ്ങളുടെ സമീപകാല കാലയളവുകളുടെ മധ്യമാണ്: പകുതി കൂടുതലും പകുതി കുറവുമായിരുന്നു.";
+<<<<<<< HEAD
 "Agents" = "ഏജന്റുകൾ";
 "Connected agents" = "കണക്റ്റ് ചെയ്ത ഏജന്റുകൾ";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "ഈ Mac-ലെ ഏജന്റുകൾക്ക് നിങ്ങളുടെ ഇടപാടുകളും അക്കൗണ്ടുകളും ബജറ്റുകളും വായിക്കാം, പക്ഷേ മാറ്റാനാവില്ല. അവ വായിക്കുന്നത് ഏജന്റിന്റെ കമ്പനിയിലേക്ക് പോകുന്നു.";
@@ -1735,3 +1736,23 @@
 "Copy Settings" = "ക്രമീകരണങ്ങൾ പകർത്തുക";
 "Not used yet" = "ഇതുവരെ ഉപയോഗിച്ചിട്ടില്ല";
 "Last used %@" = "അവസാനം ഉപയോഗിച്ചത്: %@";
+=======
+"Views" = "കാഴ്ചകൾ";
+"New View" = "പുതിയ കാഴ്ച";
+"Save View" = "കാഴ്ച സംരക്ഷിക്കുക";
+"Update View" = "കാഴ്ച പുതുക്കുക";
+"Edit View" = "കാഴ്ച തിരുത്തുക";
+"Delete View" = "കാഴ്ച ഇല്ലാതാക്കുക";
+"Reset" = "പുനഃസജ്ജമാക്കുക";
+"Edit Filters" = "ഫിൽട്ടറുകൾ തിരുത്തുക";
+"Open in %@" = "%@ എന്നതിൽ തുറക്കുക";
+"Always today" = "എപ്പോഴും ഇന്ന്";
+"Always this week" = "എപ്പോഴും ഈ ആഴ്ച";
+"Always this month" = "എപ്പോഴും ഈ മാസം";
+"Always this quarter" = "എപ്പോഴും ഈ പാദം";
+"Always this year" = "എപ്പോഴും ഈ വർഷം";
+"Move “%@”" = "“%@” നീക്കുക";
+"This view has lost its filters" = "ഈ കാഴ്ചയുടെ ഫിൽട്ടറുകൾ ഇപ്പോഴില്ല";
+"The accounts or categories it showed were deleted." = "ഇത് കാണിച്ചിരുന്ന അക്കൗണ്ടുകളോ വിഭാഗങ്ങളോ ഇല്ലാതാക്കി.";
+"Keep the Log or Insights with the filters and dates you use often" = "നിങ്ങൾ പതിവായി ഉപയോഗിക്കുന്ന ഫിൽട്ടറുകളും തീയതികളും സഹിതം ലോഗോ വിശകലനമോ സൂക്ഷിക്കുക";
+>>>>>>> origin/main

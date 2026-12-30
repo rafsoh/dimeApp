@@ -1724,6 +1724,7 @@
 "vs usual" = "vs. habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "L’habitual és el punt mitjà dels teus períodes recents: la meitat eren més alts i la meitat més baixos.";
+<<<<<<< HEAD
 "Agents" = "Agents";
 "Connected agents" = "Agents connectats";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Els agents d’aquest Mac poden llegir les teves transaccions, comptes i pressupostos, però no canviar-los. El que llegeixen s’envia a l’empresa de l’agent.";
@@ -1739,3 +1740,23 @@
 "Copy Settings" = "Copia la configuració";
 "Not used yet" = "Encara no s’ha utilitzat";
 "Last used %@" = "Últim ús: %@";
+=======
+"Views" = "Vistes";
+"New View" = "Vista nova";
+"Save View" = "Desa la vista";
+"Update View" = "Actualitza la vista";
+"Edit View" = "Edita la vista";
+"Delete View" = "Elimina la vista";
+"Reset" = "Restableix";
+"Edit Filters" = "Edita els filtres";
+"Open in %@" = "Obre a %@";
+"Always today" = "Sempre avui";
+"Always this week" = "Sempre aquesta setmana";
+"Always this month" = "Sempre aquest mes";
+"Always this quarter" = "Sempre aquest trimestre";
+"Always this year" = "Sempre aquest any";
+"Move “%@”" = "Mou «%@»";
+"This view has lost its filters" = "Aquesta vista ha perdut els filtres";
+"The accounts or categories it showed were deleted." = "S’han eliminat els comptes o les categories que mostrava.";
+"Keep the Log or Insights with the filters and dates you use often" = "Conserva el registre o l’anàlisi amb els filtres i les dates que fas servir sovint";
+>>>>>>> origin/main

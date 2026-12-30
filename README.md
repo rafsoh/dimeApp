@@ -106,7 +106,7 @@ The lane is `fastlane ios testflight`, run on the Mac with `TESTFLIGHT_RECORD_VE
 1. App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → Generate a key. The role is **Admin**. Download the `.p8` once (Apple does not offer it again) and note the Key ID and the Issuer ID.
 2. The key has to be a team key. Individual keys cannot call the provisioning API.
 3. Admin is the role Xcode checks for cloud-managed distribution signing. A Developer or App Manager key fails export with `Cloud signing permission error`.
-4. The app's bundle IDs already exist for team `5UNNTHMF44`: `com.rafaelsoh.dime`, `com.rafaelsoh.dime.ExpenditureWidget`, `com.rafaelsoh.dime.BudgetIntent`, and `com.rafaelsoh.dime.BudgetIntentUI`.
+4. The app's bundle IDs already exist for team `5UNNTHMF44`: `com.rafaelsoh.dime`, `com.rafaelsoh.dime.ExpenditureWidget`, and `com.rafaelsoh.dime.BudgetIntent`.
 5. Accept any pending Apple Developer Program agreements. An unsigned agreement fails the upload.
 
 ### Build numbers
@@ -119,15 +119,17 @@ When App Store Connect says the version is closed for new builds, the lane moves
 
 The repository secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `DEV_CERT_P12_BASE64` and `DEV_CERT_PASSWORD` were only used by the removed workflow and can be deleted from Settings → Secrets and variables → Actions. `SENTRY_AUTH_TOKEN` is not used by any remaining workflow either.
 
+## Keeping the app small
+
+- To see what the app weighs, part by part, run the **iOS build & test** workflow with **app_size** ticked. It runs `tools/app_size.py` on a Release archive.
+- Images only the iPhone app shows, and the app icons, go in `app/dime/AppOnly.xcassets`. Everything in `app/dime/Assets.xcassets` is copied into the widgets too.
+- The app, the widgets and the Watch app each get their own copy of the translations. The Trim Translations build phase (`app/scripts/trim_translations.py`) drops the lines a target's code never mentions, so write text whole in the code rather than putting it together from pieces.
+- After adding a font to `app/dime/Fonts`, run `tools/slim_fonts.py`.
+
 ## Third party dependencies
 
-- [Alamofire](https://github.com/Alamofire/Alamofire)
 - [Sentry](https://github.com/getsentry/sentry-cocoa) (crash and diagnostic reporting; see [SENTRY.md](SENTRY.md))
-- [CloudKitSyncMonitor](https://github.com/ggruen/CloudKitSyncMonitor)
 - [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI)
-- [CrookedText](https://github.com/duemunk/CrookedText)
-- [SwiftUI Introspect](https://github.com/siteline/swiftui-introspect)
-- [IsScrolling](https://github.com/fatbobman/IsScrolling)
 - [Popovers](https://github.com/aheze/Popovers/)
 - ScrollViewStyle
 - STools

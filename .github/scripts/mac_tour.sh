@@ -16,14 +16,17 @@ for look in 2 1; do
   "$BINARY" -demoData empty -macDemo YES -demoColourScheme "$look" -macWindowSize 1280x800 -macSettings YES -macTour "$OUT/$name" \
     > "$OUT/$name/log.txt" 2>&1 &
   app=$!
-  for _ in $(seq 280); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
+  for _ in $(seq 360); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
   kill "$app" 2> /dev/null
-  wait "$recorder"
+  # The recording ends by itself after 110 seconds, but it sometimes never does, and a run then waited until its limit.
+  for _ in $(seq 120); do kill -0 "$recorder" 2> /dev/null || break; sleep 1; done
+  if kill -0 "$recorder" 2> /dev/null; then echo "The recording didn't end by itself"; kill -9 "$recorder" 2> /dev/null; fi
+  wait "$recorder" 2> /dev/null
   grep -E "TOUR|CLICKED|DEAD|MISSING|Fatal|error" "$OUT/$name/log.txt"
 done
 "$BINARY" -demoData empty -macDemo YES -macClickProbe YES > "$OUT/probe.txt" 2>&1 &
 app=$!
-for _ in $(seq 300); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
+for _ in $(seq 380); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
 kill "$app" 2> /dev/null
 grep -E "PROBE|DEAD|MISSING|CLIPPED|FRAMES" "$OUT/probe.txt"
 # Settings, which opens behind the main window, in the languages with the longest tab names and one read right to left.

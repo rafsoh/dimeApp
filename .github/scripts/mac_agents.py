@@ -288,9 +288,16 @@ def real_store():
     check("reads the store with Dime closed", agent.tool("search_transactions", text="Written by the check")["total_count"] == 1)
 
     # This opens Dime by itself.
+    started = time.time()
     added = agent.tool("add_transactions", transactions=[{"name": "With Dime closed", "amount": 4.56}])
-    check("adds with Dime closed", isinstance(added, dict), added)
+    print(f"AGENTS answered after {time.time() - started:.1f} seconds", flush=True)
     opened = dimes()
+    if not check("adds with Dime closed", isinstance(added, dict), added):
+        agent.errors.seek(0)
+        print("AGENTS connector said:", agent.errors.read().decode(errors="replace")[-1500:].replace(HOME, "~"), flush=True)
+        for process in opened:
+            stack = subprocess.run(["sample", process, "1", "-mayDie"], capture_output=True, text=True, timeout=60).stdout
+            print("\n".join("AGENTS   " + line.replace(HOME, "~") for line in stack.split("Call graph:")[-1].splitlines()[:45]), flush=True)
     check("by opening Dime", len(opened) == 1, opened)
     front = subprocess.run(["lsappinfo", "info", "-only", "name", subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()], capture_output=True, text=True).stdout
     check("in the background", "Dime" not in front, front)
@@ -340,8 +347,6 @@ def clean_up():
     for process in our_dimes():
         os.kill(process, signal.SIGTERM)
     time.sleep(3)
-    for domain in PREFERENCES:
-        subprocess.run(["defaults", "delete", domain], capture_output=True)
     for folder in FOLDERS:
         shutil.rmtree(folder, ignore_errors=True)
     print("AGENTS left behind:", [folder for folder in FOLDERS if os.path.exists(folder)] or "nothing", flush=True)

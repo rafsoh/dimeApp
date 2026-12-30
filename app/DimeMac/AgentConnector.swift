@@ -59,7 +59,8 @@ final class AgentConnector {
         let connector = AgentConnector(output: output)
         let reader = Thread {
             while let line = readLine() {
-                DispatchQueue.main.sync { MainActor.assumeIsolated { connector.receive(line) } }
+                let rest = DispatchQueue.main.sync { MainActor.assumeIsolated { connector.receive(line) } }
+                rest?()
             }
             // The agent closed its end.
             exit(0)
@@ -80,26 +81,61 @@ final class AgentConnector {
         var json: [String: Any] { ["code": code, "message": message] }
     }
 
-    private func receive(_ line: String) {
-        guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+    /// Answers a message. One that waits for the app is finished by what this returns, off the main thread: macOS needs
+    /// the main thread to open the app.
+    private func receive(_ line: String) -> (@Sendable () -> Void)? {
+        guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         guard let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) else {
-            return send(["id": NSNull(), "error": Failure(code: -32700, message: "Parse error").json])
+            send(["id": NSNull(), "error": Failure(code: -32700, message: "Parse error").json])
+            return nil
         }
         guard let message = json as? [String: Any], let method = message["method"] as? String else {
             // An answer to something never asked, or not a request.
             if (json as? [String: Any])?["id"] == nil { send(["id": NSNull(), "error": Failure(code: -32600, message: "Invalid request").json]) }
-            return
+            return nil
         }
         // Without an id it's a notification, which gets no answer.
-        guard let id = message["id"], !(id is NSNull) else { return }
+        guard let id = message["id"], !(id is NSNull) else { return nil }
+        let params = message["params"] as? [String: Any] ?? [:]
+        if method == "tools/call", let name = params["name"] as? String, AgentTools.changing.contains(name), !MacDemo.isRequested {
+            return change(name, params["arguments"] as? [String: Any] ?? [:], id: id)
+        }
         do {
-            let result = try autoreleasepool { try answer(method, message["params"] as? [String: Any] ?? [:]) }
+            let result = try autoreleasepool { try answer(method, params) }
             send(["id": id, "result": result])
         } catch let failure as Failure {
             send(["id": id, "error": failure.json])
         } catch {
             send(["id": id, "error": Failure(code: -32603, message: "Internal error").json])
         }
+        return nil
+    }
+
+    /// Passes what an agent wants to add or edit to the app, and waits for it.
+    private func change(_ name: String, _ arguments: [String: Any], id: Any) -> (@Sendable () -> Void)? {
+        do {
+            let agent = try connectedAgent()
+            let request = try AgentTools.request(name, arguments, from: agent)
+            return {
+                let answer = Result { try AgentMailbox.send(request, by: agent) }
+                DispatchQueue.main.sync {
+                    MainActor.assumeIsolated {
+                        AgentAccess.noteUse(by: agent)
+                        self.send(["id": id, "result": Self.result { try AgentTools.result(of: request, answer.get()) }])
+                    }
+                }
+            }
+        } catch {
+            send(["id": id, "result": Self.result { throw error }])
+            return nil
+        }
+    }
+
+    private func connectedAgent() throws -> ConnectedAgent {
+        guard let agent = AgentAccess.agent(withKey: key) else {
+            throw AgentToolError("This agent doesn't have access to Dime. Ask the user to open Dime on this Mac, go to Settings, then Agents, and connect it there. They then need to start a new session.")
+        }
+        return agent
     }
 
     private func send(_ message: [String: Any]) {
@@ -135,17 +171,21 @@ final class AgentConnector {
         }
     }
 
-    /// Runs a tool. What goes wrong is said in the result, where the agent can read it and tell the person.
     private func call(_ name: String, _ arguments: [String: Any]) -> [String: Any] {
-        do {
-            guard let agent = AgentAccess.agent(withKey: key) else {
-                throw AgentToolError("This agent doesn't have access to Dime. Ask the user to open Dime on this Mac, go to Settings, then Agents, and connect it there. They then need to start a new session.")
-            }
+        Self.result {
+            let agent = try connectedAgent()
             let tools = try self.tools ?? AgentTools()
             self.tools = tools
             let result = try tools.call(name, arguments, from: agent)
             AgentAccess.noteUse(by: agent)
-            let data = try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys, .withoutEscapingSlashes])
+            return result
+        }
+    }
+
+    /// A tool's result. What goes wrong is said in it, where the agent can read it and tell the person.
+    private static func result(_ run: () throws -> [String: Any]) -> [String: Any] {
+        do {
+            let data = try JSONSerialization.data(withJSONObject: run(), options: [.sortedKeys, .withoutEscapingSlashes])
             return ["content": [["type": "text", "text": String(decoding: data, as: UTF8.self)]], "isError": false]
         } catch {
             let text = (error as? AgentToolError)?.message ?? "Dime couldn't read its data (\((error as NSError).domain) \((error as NSError).code))."

@@ -1723,6 +1723,7 @@
 "vs usual" = "mot vanlig";
 "Usual" = "Vanlig";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Vanlig er midten av de siste periodene dine: halvparten var høyere og halvparten lavere.";
+<<<<<<< HEAD
 "Agents" = "Agenter";
 "Connected agents" = "Tilkoblede agenter";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenter på denne Macen kan lese transaksjonene, kontoene og budsjettene dine, men ikke endre dem. Det de leser, sendes til selskapet bak agenten.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "Kopier innstillinger";
 "Not used yet" = "Ikke brukt ennå";
 "Last used %@" = "Sist brukt: %@";
+=======
+"Views" = "Visninger";
+"New View" = "Ny visning";
+"Save View" = "Arkiver visning";
+"Update View" = "Oppdater visning";
+"Edit View" = "Rediger visning";
+"Delete View" = "Slett visning";
+"Reset" = "Nullstill";
+"Edit Filters" = "Rediger filtre";
+"Open in %@" = "Åpne i %@";
+"Always today" = "Alltid i dag";
+"Always this week" = "Alltid denne uken";
+"Always this month" = "Alltid denne måneden";
+"Always this quarter" = "Alltid dette kvartalet";
+"Always this year" = "Alltid i år";
+"Move “%@”" = "Flytt «%@»";
+"This view has lost its filters" = "Denne visningen har mistet filtrene sine";
+"The accounts or categories it showed were deleted." = "Kontoene eller kategoriene den viste, er slettet.";
+"Keep the Log or Insights with the filters and dates you use often" = "Behold loggen eller innsikten med filtrene og datoene du bruker ofte";
+>>>>>>> origin/main

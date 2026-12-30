@@ -1723,6 +1723,7 @@
 "vs usual" = "vs usual";
 "Usual" = "Usual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Usual is the middle of your recent periods: half were higher and half were lower.";
+<<<<<<< HEAD
 "Agents" = "Agents";
 "Connected agents" = "Connected agents";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "Copy Settings";
 "Not used yet" = "Not used yet";
 "Last used %@" = "Last used %@";
+=======
+"Views" = "Views";
+"New View" = "New View";
+"Save View" = "Save View";
+"Update View" = "Update View";
+"Edit View" = "Edit View";
+"Delete View" = "Delete View";
+"Reset" = "Reset";
+"Edit Filters" = "Edit Filters";
+"Open in %@" = "Open in %@";
+"Always today" = "Always today";
+"Always this week" = "Always this week";
+"Always this month" = "Always this month";
+"Always this quarter" = "Always this quarter";
+"Always this year" = "Always this year";
+"Move “%@”" = "Move “%@”";
+"This view has lost its filters" = "This view has lost its filters";
+"The accounts or categories it showed were deleted." = "The accounts or categories it showed were deleted.";
+"Keep the Log or Insights with the filters and dates you use often" = "Keep the Log or Insights with the filters and dates you use often";
+>>>>>>> origin/main

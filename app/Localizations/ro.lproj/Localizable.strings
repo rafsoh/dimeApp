@@ -1723,6 +1723,7 @@
 "vs usual" = "față de obicei";
 "Usual" = "De obicei";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Valoarea obișnuită este mijlocul perioadelor tale recente: jumătate au fost mai mari și jumătate mai mici.";
+<<<<<<< HEAD
 "Agents" = "Agenți";
 "Connected agents" = "Agenți conectați";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenții de pe acest Mac îți pot citi tranzacțiile, conturile și bugetele, dar nu le pot modifica. Ce citesc ajunge la compania din spatele agentului.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "Copiază configurările";
 "Not used yet" = "Nefolosit încă";
 "Last used %@" = "Ultima utilizare: %@";
+=======
+"Views" = "Vizualizări";
+"New View" = "Vizualizare nouă";
+"Save View" = "Salvează vizualizarea";
+"Update View" = "Actualizează vizualizarea";
+"Edit View" = "Editează vizualizarea";
+"Delete View" = "Șterge vizualizarea";
+"Reset" = "Resetează";
+"Edit Filters" = "Editează filtrele";
+"Open in %@" = "Deschide în %@";
+"Always today" = "Întotdeauna astăzi";
+"Always this week" = "Întotdeauna săptămâna aceasta";
+"Always this month" = "Întotdeauna luna aceasta";
+"Always this quarter" = "Întotdeauna trimestrul acesta";
+"Always this year" = "Întotdeauna anul acesta";
+"Move “%@”" = "Mută „%@”";
+"This view has lost its filters" = "Această vizualizare și-a pierdut filtrele";
+"The accounts or categories it showed were deleted." = "Conturile sau categoriile pe care le afișa au fost șterse.";
+"Keep the Log or Insights with the filters and dates you use often" = "Păstrează jurnalul sau analiza cu filtrele și datele pe care le folosești des";
+>>>>>>> origin/main

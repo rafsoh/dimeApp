@@ -1720,6 +1720,7 @@
 "vs usual" = "સામાન્યની સરખામણીમાં";
 "Usual" = "સામાન્ય";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "સામાન્ય એટલે તમારા તાજેતરના સમયગાળાનો મધ્ય: અડધા વધારે હતા અને અડધા ઓછા.";
+<<<<<<< HEAD
 "Agents" = "એજન્ટ";
 "Connected agents" = "જોડાયેલા એજન્ટ";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "આ Mac પરના એજન્ટ તમારા વ્યવહારો, ખાતાં અને બજેટ વાંચી શકે છે, પણ બદલી શકતા નથી. તેઓ જે વાંચે છે તે એજન્ટની કંપનીને જાય છે.";
@@ -1735,3 +1736,23 @@
 "Copy Settings" = "સેટિંગ્સ કૉપિ કરો";
 "Not used yet" = "હજી વપરાયું નથી";
 "Last used %@" = "છેલ્લે વપરાયું: %@";
+=======
+"Views" = "વ્યૂ";
+"New View" = "નવો વ્યૂ";
+"Save View" = "વ્યૂ સાચવો";
+"Update View" = "વ્યૂ અપડેટ કરો";
+"Edit View" = "વ્યૂ સંપાદિત કરો";
+"Delete View" = "વ્યૂ કાઢી નાખો";
+"Reset" = "રીસેટ કરો";
+"Edit Filters" = "ફિલ્ટર સંપાદિત કરો";
+"Open in %@" = "%@માં ખોલો";
+"Always today" = "હંમેશાં આજે";
+"Always this week" = "હંમેશાં આ અઠવાડિયું";
+"Always this month" = "હંમેશાં આ મહિનો";
+"Always this quarter" = "હંમેશાં આ ત્રિમાસિક";
+"Always this year" = "હંમેશાં આ વર્ષ";
+"Move “%@”" = "“%@” ખસેડો";
+"This view has lost its filters" = "આ વ્યૂનાં ફિલ્ટર હવે નથી";
+"The accounts or categories it showed were deleted." = "તે બતાવતો હતો તે ખાતાં અથવા કેટેગરી કાઢી નાખવામાં આવી છે.";
+"Keep the Log or Insights with the filters and dates you use often" = "તમે વારંવાર વાપરો છો તે ફિલ્ટર અને તારીખો સાથે લૉગ અથવા વિશ્લેષણ સાચવી રાખો";
+>>>>>>> origin/main

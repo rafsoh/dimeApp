@@ -1720,6 +1720,7 @@
 "vs usual" = "vs. gebruikelijk";
 "Usual" = "Gebruikelijk";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Gebruikelijk is het midden van je recente periodes: de helft was hoger en de helft lager.";
+<<<<<<< HEAD
 "Agents" = "Agents";
 "Connected agents" = "Verbonden agents";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agents op deze Mac kunnen je transacties, rekeningen en budgetten lezen, maar niet wijzigen. Wat ze lezen gaat naar het bedrijf achter de agent.";
@@ -1735,3 +1736,23 @@
 "Copy Settings" = "Kopieer instellingen";
 "Not used yet" = "Nog niet gebruikt";
 "Last used %@" = "Laatst gebruikt: %@";
+=======
+"Views" = "Weergaven";
+"New View" = "Nieuwe weergave";
+"Save View" = "Bewaar weergave";
+"Update View" = "Werk weergave bij";
+"Edit View" = "Wijzig weergave";
+"Delete View" = "Verwijder weergave";
+"Reset" = "Herstel";
+"Edit Filters" = "Wijzig filters";
+"Open in %@" = "Open in %@";
+"Always today" = "Altijd vandaag";
+"Always this week" = "Altijd deze week";
+"Always this month" = "Altijd deze maand";
+"Always this quarter" = "Altijd dit kwartaal";
+"Always this year" = "Altijd dit jaar";
+"Move “%@”" = "Verplaats ‘%@’";
+"This view has lost its filters" = "Deze weergave is haar filters kwijt";
+"The accounts or categories it showed were deleted." = "De rekeningen of categorieën die erin stonden, zijn verwijderd.";
+"Keep the Log or Insights with the filters and dates you use often" = "Bewaar het overzicht of de inzichten met de filters en datums die je vaak gebruikt";
+>>>>>>> origin/main

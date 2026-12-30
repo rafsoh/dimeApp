@@ -1723,6 +1723,7 @@
 "vs usual" = "مقارنة بالمعتاد";
 "Usual" = "المعتاد";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "المعتاد هو منتصف فتراتك الأخيرة: نصفها أعلى ونصفها أقل.";
+<<<<<<< HEAD
 "Agents" = "الوكلاء";
 "Connected agents" = "الوكلاء المتصلون";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "يمكن للوكلاء على هذا الـ Mac قراءة عملياتك وحساباتك وميزانياتك، لكن لا يمكنهم تغييرها. ما يقرؤونه يُرسل إلى الشركة المالكة للوكيل.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "نسخ الإعدادات";
 "Not used yet" = "لم يُستخدم بعد";
 "Last used %@" = "آخر استخدام: %@";
+=======
+"Views" = "طرق العرض";
+"New View" = "طريقة عرض جديدة";
+"Save View" = "حفظ طريقة العرض";
+"Update View" = "تحديث طريقة العرض";
+"Edit View" = "تحرير طريقة العرض";
+"Delete View" = "حذف طريقة العرض";
+"Reset" = "إعادة ضبط";
+"Edit Filters" = "تحرير المُرشِّحات";
+"Open in %@" = "فتح في %@";
+"Always today" = "اليوم الحالي دائمًا";
+"Always this week" = "الأسبوع الحالي دائمًا";
+"Always this month" = "الشهر الحالي دائمًا";
+"Always this quarter" = "ربع السنة الحالي دائمًا";
+"Always this year" = "السنة الحالية دائمًا";
+"Move “%@”" = "نقل \"%@\"";
+"This view has lost its filters" = "فقدت طريقة العرض هذه مُرشِّحاتها";
+"The accounts or categories it showed were deleted." = "تم حذف الحسابات أو الفئات التي كانت تعرضها.";
+"Keep the Log or Insights with the filters and dates you use often" = "احتفظ بالسجل أو التحليلات مع المُرشِّحات والتواريخ التي تستخدمها كثيرًا";
+>>>>>>> origin/main

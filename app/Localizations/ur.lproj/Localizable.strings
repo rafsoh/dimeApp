@@ -1720,6 +1720,7 @@
 "vs usual" = "معمول کے مقابلے میں";
 "Usual" = "معمول";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "معمول آپ کی حالیہ مدتوں کا درمیانی حصہ ہے: آدھی زیادہ تھیں اور آدھی کم۔";
+<<<<<<< HEAD
 "Agents" = "ایجنٹس";
 "Connected agents" = "منسلک ایجنٹس";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "اس Mac کے ایجنٹس آپ کے لین دین، اکاؤنٹس اور بجٹ پڑھ سکتے ہیں، لیکن بدل نہیں سکتے۔ وہ جو پڑھتے ہیں وہ ایجنٹ کی کمپنی کو جاتا ہے۔";
@@ -1735,3 +1736,23 @@
 "Copy Settings" = "سیٹنگز کاپی کریں";
 "Not used yet" = "ابھی استعمال نہیں ہوا";
 "Last used %@" = "آخری استعمال: %@";
+=======
+"Views" = "ویوز";
+"New View" = "نیا ویو";
+"Save View" = "ویو محفوظ کریں";
+"Update View" = "ویو اپ ڈیٹ کریں";
+"Edit View" = "ویو میں ترمیم کریں";
+"Delete View" = "ویو حذف کریں";
+"Reset" = "ری سیٹ کریں";
+"Edit Filters" = "فلٹرز میں ترمیم کریں";
+"Open in %@" = "%@ میں کھولیں";
+"Always today" = "ہمیشہ آج";
+"Always this week" = "ہمیشہ یہ ہفتہ";
+"Always this month" = "ہمیشہ یہ مہینہ";
+"Always this quarter" = "ہمیشہ یہ سہ ماہی";
+"Always this year" = "ہمیشہ یہ سال";
+"Move “%@”" = "”%@“ منتقل کریں";
+"This view has lost its filters" = "اس ویو کے فلٹرز اب موجود نہیں";
+"The accounts or categories it showed were deleted." = "اس میں دکھائے جانے والے اکاؤنٹس یا زمرے حذف کر دیے گئے ہیں۔";
+"Keep the Log or Insights with the filters and dates you use often" = "لاگ یا تجزیہ کو ان فلٹرز اور تاریخوں کے ساتھ رکھیں جو آپ اکثر استعمال کرتے ہیں";
+>>>>>>> origin/main

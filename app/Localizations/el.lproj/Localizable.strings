@@ -1723,6 +1723,7 @@
 "vs usual" = "έναντι του συνηθισμένου";
 "Usual" = "Συνήθως";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Το συνηθισμένο είναι το μέσο των πρόσφατων περιόδων σας: οι μισές ήταν υψηλότερες και οι μισές χαμηλότερες.";
+<<<<<<< HEAD
 "Agents" = "Πράκτορες";
 "Connected agents" = "Συνδεδεμένοι πράκτορες";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Οι πράκτορες σε αυτό το Mac μπορούν να διαβάζουν τις συναλλαγές, τους λογαριασμούς και τους προϋπολογισμούς σας, αλλά όχι να τους αλλάζουν. Ό,τι διαβάζουν στέλνεται στην εταιρεία του πράκτορα.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "Αντιγραφή ρυθμίσεων";
 "Not used yet" = "Δεν έχει χρησιμοποιηθεί ακόμη";
 "Last used %@" = "Τελευταία χρήση: %@";
+=======
+"Views" = "Προβολές";
+"New View" = "Νέα προβολή";
+"Save View" = "Αποθήκευση προβολής";
+"Update View" = "Ενημέρωση προβολής";
+"Edit View" = "Επεξεργασία προβολής";
+"Delete View" = "Διαγραφή προβολής";
+"Reset" = "Επαναφορά";
+"Edit Filters" = "Επεξεργασία φίλτρων";
+"Open in %@" = "Άνοιγμα: %@";
+"Always today" = "Πάντα σήμερα";
+"Always this week" = "Πάντα αυτή η εβδομάδα";
+"Always this month" = "Πάντα αυτός ο μήνας";
+"Always this quarter" = "Πάντα αυτό το τρίμηνο";
+"Always this year" = "Πάντα αυτό το έτος";
+"Move “%@”" = "Μετακίνηση «%@»";
+"This view has lost its filters" = "Αυτή η προβολή έχασε τα φίλτρα της";
+"The accounts or categories it showed were deleted." = "Οι λογαριασμοί ή οι κατηγορίες που έδειχνε διαγράφηκαν.";
+"Keep the Log or Insights with the filters and dates you use often" = "Κρατήστε το ιστορικό ή τα στατιστικά με τα φίλτρα και τις ημερομηνίες που χρησιμοποιείτε συχνά";
+>>>>>>> origin/main

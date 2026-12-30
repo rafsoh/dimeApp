@@ -12,19 +12,36 @@ on:
         description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
         type: boolean
         default: false
+<<<<<<< HEAD
       mac_agents:
         description: "Also check the Mac app's connector for AI agents, signed with the sandbox. Skips the iPhone tests."
+=======
+      skip_tests:
+        description: "Only build the iPhone app and take the screenshots listed above. Skips the tests and the Mac app."
+        type: boolean
+        default: false
+      app_size:
+        description: "Only measure how big the iPhone app is, part by part (see the job's summary). Skips the tests and the Mac app."
+>>>>>>> origin/main
         type: boolean
         default: false
 
 concurrency:
+<<<<<<< HEAD
   group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.mac_agents }}
+=======
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
+>>>>>>> origin/main
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build, test & screenshot
+<<<<<<< HEAD
     if: ${{ !inputs.mac_tour && !inputs.mac_agents }}
+=======
+    if: ${{ !inputs.mac_tour && !inputs.app_size }}
+>>>>>>> origin/main
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
@@ -122,7 +139,7 @@ jobs:
       - name: Build and run tests
         run: |
           status=0
-          xcodebuild test \
+          xcodebuild ${{ inputs.skip_tests && 'build' || 'test' }} \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
             -destination "id=$SIM_UDID" \
@@ -142,7 +159,7 @@ jobs:
         # Its own time limit, so a stuck simulator fails this step and keeps the job's logs, rather than
         # running the job out of time (which keeps none).
         # Also when the tests above failed, to see both devices; not when the job was cancelled.
-        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
+        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' && !inputs.skip_tests }}
         # They take 24 minutes, and half an hour on a slow runner.
         timeout-minutes: 40
         run: |
@@ -299,8 +316,66 @@ jobs:
             UITestResults-iPhone.xcresult
           if-no-files-found: ignore
 
+  app-size:
+    name: Measure the iPhone app
+    # An unsigned archive, stripped and optimized like the one the App Store gets.
+    if: ${{ inputs.app_size }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Check the pinned packages
+        # The TestFlight archive uses Package.resolved as it is, so Xcode must have nothing to change in it.
+        run: |
+          xcodebuild -resolvePackageDependencies -project app/dime.xcodeproj -clonedSourcePackagesDirPath .spm | tail -5
+          git diff -- app/dime.xcodeproj
+
+      - name: Archive
+        run: |
+          status=0
+          xcodebuild archive \
+            -project app/dime.xcodeproj \
+            -scheme dime \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/dime.xcarchive \
+            -derivedDataPath build/derived \
+            -clonedSourcePackagesDirPath .spm \
+            -disableAutomaticPackageResolution \
+            LD_GENERATE_MAP_FILE=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            > xcodebuild-size.log 2>&1 || status=$?
+          grep -E "error:|warning: Translations|Translations:|\*\* ARCHIVE" xcodebuild-size.log || true
+          if [ "$status" -ne 0 ]; then tail -60 xcodebuild-size.log; fi
+          exit "$status"
+
+      - name: Measure
+        run: |
+          MAP=$(find build/derived -name 'dime-LinkMap-*arm64.txt' | head -1)
+          python3 tools/app_size.py build/dime.xcarchive/Products/Applications/dime.app $MAP | tee size.txt
+          { echo '```'; cat size.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
   build-mac:
     name: Build the Mac app
+    if: ${{ !inputs.app_size && !inputs.skip_tests }}
     # The native Mac app (DimeMac target). Built unsigned, so this checks that it compiles, not its entitlements.
     runs-on: xcode-27
     timeout-minutes: 55

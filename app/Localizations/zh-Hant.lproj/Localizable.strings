@@ -1721,6 +1721,7 @@
 "vs usual" = "與平時相比";
 "Usual" = "平時";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "「平時」是您最近各時段的中間值：一半較高，一半較低。";
+<<<<<<< HEAD
 "Agents" = "代理程式";
 "Connected agents" = "已連接的代理程式";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "這部 Mac 上的代理程式可以讀取你的交易、帳戶和預算，但不能更改。它們讀取的內容會傳送給提供該代理程式的公司。";
@@ -1736,3 +1737,23 @@
 "Copy Settings" = "拷貝設定";
 "Not used yet" = "尚未使用";
 "Last used %@" = "上次使用：%@";
+=======
+"Views" = "檢視";
+"New View" = "新增檢視";
+"Save View" = "儲存檢視";
+"Update View" = "更新檢視";
+"Edit View" = "編輯檢視";
+"Delete View" = "刪除檢視";
+"Reset" = "還原";
+"Edit Filters" = "編輯篩選";
+"Open in %@" = "在%@中打開";
+"Always today" = "一律為今天";
+"Always this week" = "一律為本週";
+"Always this month" = "一律為本月";
+"Always this quarter" = "一律為本季";
+"Always this year" = "一律為今年";
+"Move “%@”" = "移動「%@」";
+"This view has lost its filters" = "此檢視的篩選條件已不存在";
+"The accounts or categories it showed were deleted." = "它顯示的帳戶或類別已被刪除。";
+"Keep the Log or Insights with the filters and dates you use often" = "以你常用的篩選和日期保留記帳或分析";
+>>>>>>> origin/main

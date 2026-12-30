@@ -1722,6 +1722,7 @@
 "vs usual" = "வழக்கத்துடன் ஒப்பிடுகையில்";
 "Usual" = "வழக்கம்";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "வழக்கம் என்பது உங்கள் சமீபத்திய காலங்களின் நடுப்பகுதி: பாதி அதிகமாகவும் பாதி குறைவாகவும் இருந்தன.";
+<<<<<<< HEAD
 "Agents" = "முகவர்கள்";
 "Connected agents" = "இணைக்கப்பட்ட முகவர்கள்";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "இந்த Mac-இல் உள்ள முகவர்கள் உங்கள் பரிவர்த்தனைகள், கணக்குகள், பட்ஜெட்களைப் படிக்கலாம், ஆனால் மாற்ற முடியாது. அவை படிப்பது முகவரின் நிறுவனத்திற்குச் செல்லும்.";
@@ -1737,3 +1738,23 @@
 "Copy Settings" = "அமைப்புகளை நகலெடு";
 "Not used yet" = "இன்னும் பயன்படுத்தவில்லை";
 "Last used %@" = "கடைசிப் பயன்பாடு: %@";
+=======
+"Views" = "காட்சிகள்";
+"New View" = "புதிய காட்சி";
+"Save View" = "காட்சியைச் சேமி";
+"Update View" = "காட்சியைப் புதுப்பி";
+"Edit View" = "காட்சியைத் திருத்து";
+"Delete View" = "காட்சியை நீக்கு";
+"Reset" = "மீட்டமை";
+"Edit Filters" = "வடிப்பான்களைத் திருத்து";
+"Open in %@" = "%@ இல் திற";
+"Always today" = "எப்போதும் இன்று";
+"Always this week" = "எப்போதும் இந்த வாரம்";
+"Always this month" = "எப்போதும் இந்த மாதம்";
+"Always this quarter" = "எப்போதும் இந்தக் காலாண்டு";
+"Always this year" = "எப்போதும் இந்த ஆண்டு";
+"Move “%@”" = "“%@” நகர்த்து";
+"This view has lost its filters" = "இந்தக் காட்சியின் வடிப்பான்கள் இப்போது இல்லை";
+"The accounts or categories it showed were deleted." = "இது காட்டிய கணக்குகள் அல்லது வகைகள் நீக்கப்பட்டன.";
+"Keep the Log or Insights with the filters and dates you use often" = "நீங்கள் அடிக்கடி பயன்படுத்தும் வடிப்பான்கள் மற்றும் தேதிகளுடன் பதிவேட்டை அல்லது பகுப்பாய்வை வைத்திருங்கள்";
+>>>>>>> origin/main

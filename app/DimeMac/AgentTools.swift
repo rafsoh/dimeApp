@@ -142,10 +142,10 @@ final class AgentTools {
     }()
 
     func call(_ name: String, _ arguments: [String: Any], from agent: ConnectedAgent) throws -> [String: Any] {
-        switch name {
-        case "add_transactions": return try change(.add, arguments, list: "transactions", from: agent)
-        case "edit_transactions": return try change(.edit, arguments, list: "changes", from: agent)
-        default: break
+        if Self.changing.contains(name) {
+            // Only the demo gets here: with real data the connector passes these to the app.
+            let request = try Self.request(name, arguments, from: agent)
+            return try Self.result(of: request, AgentChanges.shared.answer(request, from: agent))
         }
         if let storeURL { try Self.checkVersion(of: storeURL, model: container.managedObjectModel) }
         // Nothing is kept between calls, and nothing is ever saved. The demo's store is in memory, and saved already.
@@ -164,8 +164,12 @@ final class AgentTools {
 
     // MARK: Writing
 
-    /// Passes it to the app, which checks and saves it.
-    private func change(_ action: AgentRequest.Action, _ arguments: [String: Any], list: String, from agent: ConnectedAgent) throws -> [String: Any] {
+    static let changing: Set<String> = ["add_transactions", "edit_transactions"]
+
+    /// What the app is asked to do. It checks the values itself.
+    static func request(_ name: String, _ arguments: [String: Any], from agent: ConnectedAgent) throws -> AgentRequest {
+        let action: AgentRequest.Action = name == "edit_transactions" ? .edit : .add
+        let list = action == .edit ? "changes" : "transactions"
         guard agent.canWrite == true else {
             throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, then Agents.")
         }
@@ -182,10 +186,12 @@ final class AgentTools {
             throw AgentToolError("\(context.codingPath.last?.stringValue ?? list) isn't the right kind of value.")
         }
 
-        let request = AgentRequest(id: UUID(), made: .now, action: action, changes: changes)
-        let answer = MacDemo.isRequested ? AgentChanges.shared.answer(request, from: agent) : try AgentMailbox.send(request, by: agent)
+        return AgentRequest(id: UUID(), made: .now, action: action, changes: changes)
+    }
+
+    static func result(of request: AgentRequest, _ answer: AgentAnswer) throws -> [String: Any] {
         guard answer.succeeded else { throw AgentToolError(answer.message) }
-        return [action == .add ? "added" : "edited": answer.ids.map(\.uuidString)]
+        return [request.action == .add ? "added" : "edited": answer.ids.map(\.uuidString)]
     }
 
     /// A day or a time as an agent writes it. A day alone is now for today, and noon for any other.

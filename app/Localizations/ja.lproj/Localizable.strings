@@ -1721,6 +1721,7 @@
 "vs usual" = "通常との比較";
 "Usual" = "通常";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "「通常」は最近の期間の中央の値です。半分はこれより多く、半分は少なくなっています。";
+<<<<<<< HEAD
 "Agents" = "エージェント";
 "Connected agents" = "接続済みのエージェント";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "このMacのエージェントは、取引、口座、予算を読み取れますが、変更はできません。読み取った内容は、エージェントの提供会社に送信されます。";
@@ -1736,3 +1737,23 @@
 "Copy Settings" = "設定をコピー";
 "Not used yet" = "まだ使われていません";
 "Last used %@" = "最終使用: %@";
+=======
+"Views" = "ビュー";
+"New View" = "新規ビュー";
+"Save View" = "ビューを保存";
+"Update View" = "ビューを更新";
+"Edit View" = "ビューを編集";
+"Delete View" = "ビューを削除";
+"Reset" = "元に戻す";
+"Edit Filters" = "フィルタを編集";
+"Open in %@" = "%@で開く";
+"Always today" = "常に今日";
+"Always this week" = "常に今週";
+"Always this month" = "常に今月";
+"Always this quarter" = "常に今四半期";
+"Always this year" = "常に今年";
+"Move “%@”" = "「%@」を移動";
+"This view has lost its filters" = "このビューのフィルタがなくなりました";
+"The accounts or categories it showed were deleted." = "表示していた口座またはカテゴリが削除されました。";
+"Keep the Log or Insights with the filters and dates you use often" = "よく使うフィルタと日付で記録や分析を残しておけます";
+>>>>>>> origin/main

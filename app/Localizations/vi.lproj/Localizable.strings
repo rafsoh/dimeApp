@@ -1723,6 +1723,7 @@
 "vs usual" = "so với thường lệ";
 "Usual" = "Thường lệ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Thường lệ là mức giữa của các kỳ gần đây: một nửa cao hơn và một nửa thấp hơn.";
+<<<<<<< HEAD
 "Agents" = "Tác nhân";
 "Connected agents" = "Tác nhân đã kết nối";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Các tác nhân trên máy Mac này có thể đọc giao dịch, tài khoản và ngân sách của bạn, nhưng không thể thay đổi. Những gì chúng đọc sẽ được gửi đến công ty đứng sau tác nhân.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "Sao chép cài đặt";
 "Not used yet" = "Chưa sử dụng";
 "Last used %@" = "Dùng lần cuối: %@";
+=======
+"Views" = "Chế độ xem";
+"New View" = "Chế độ xem mới";
+"Save View" = "Lưu chế độ xem";
+"Update View" = "Cập nhật chế độ xem";
+"Edit View" = "Sửa chế độ xem";
+"Delete View" = "Xóa chế độ xem";
+"Reset" = "Đặt lại";
+"Edit Filters" = "Sửa bộ lọc";
+"Open in %@" = "Mở trong %@";
+"Always today" = "Luôn là hôm nay";
+"Always this week" = "Luôn là tuần này";
+"Always this month" = "Luôn là tháng này";
+"Always this quarter" = "Luôn là quý này";
+"Always this year" = "Luôn là năm nay";
+"Move “%@”" = "Di chuyển “%@”";
+"This view has lost its filters" = "Chế độ xem này đã mất bộ lọc";
+"The accounts or categories it showed were deleted." = "Các tài khoản hoặc danh mục mà nó hiển thị đã bị xóa.";
+"Keep the Log or Insights with the filters and dates you use often" = "Giữ lại Nhật ký hoặc Phân tích với các bộ lọc và ngày bạn thường dùng";
+>>>>>>> origin/main

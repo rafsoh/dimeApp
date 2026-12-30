@@ -1720,6 +1720,7 @@
 "vs usual" = "vs. o habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "O habitual é o meio dos seus períodos recentes: metade foi mais alta e metade mais baixa.";
+<<<<<<< HEAD
 "Agents" = "Agentes";
 "Connected agents" = "Agentes conectados";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Os agentes neste Mac podem ler suas transações, contas e orçamentos, mas não alterá-los. O que eles leem é enviado à empresa responsável pelo agente.";
@@ -1735,3 +1736,23 @@
 "Copy Settings" = "Copiar ajustes";
 "Not used yet" = "Ainda não usado";
 "Last used %@" = "Último uso: %@";
+=======
+"Views" = "Visualizações";
+"New View" = "Nova visualização";
+"Save View" = "Salvar visualização";
+"Update View" = "Atualizar visualização";
+"Edit View" = "Editar visualização";
+"Delete View" = "Apagar visualização";
+"Reset" = "Redefinir";
+"Edit Filters" = "Editar filtros";
+"Open in %@" = "Abrir em %@";
+"Always today" = "Sempre hoje";
+"Always this week" = "Sempre esta semana";
+"Always this month" = "Sempre este mês";
+"Always this quarter" = "Sempre este trimestre";
+"Always this year" = "Sempre este ano";
+"Move “%@”" = "Mover “%@”";
+"This view has lost its filters" = "Esta visualização perdeu seus filtros";
+"The accounts or categories it showed were deleted." = "As contas ou categorias que ela mostrava foram apagadas.";
+"Keep the Log or Insights with the filters and dates you use often" = "Guarde o histórico ou as análises com os filtros e as datas que você usa com frequência";
+>>>>>>> origin/main

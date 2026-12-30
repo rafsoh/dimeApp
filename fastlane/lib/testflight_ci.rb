@@ -11,8 +11,7 @@ module TestflightCI
   BUNDLE_IDS = [
     "com.rafaelsoh.dime",
     "com.rafaelsoh.dime.ExpenditureWidget",
-    "com.rafaelsoh.dime.BudgetIntent",
-    "com.rafaelsoh.dime.BudgetIntentUI"
+    "com.rafaelsoh.dime.BudgetIntent"
   ].freeze
 
   # Versions Apple will not accept another build for. The upload itself is still

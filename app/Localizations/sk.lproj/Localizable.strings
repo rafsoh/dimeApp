@@ -1723,6 +1723,7 @@
 "vs usual" = "oproti zvyčajnému";
 "Usual" = "Zvyčajne";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Zvyčajná hodnota je stred vašich posledných období: polovica bola vyššia a polovica nižšia.";
+<<<<<<< HEAD
 "Agents" = "Agenti";
 "Connected agents" = "Pripojení agenti";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenti na tomto Macu môžu čítať vaše transakcie, účty a rozpočty, ale nemôžu ich meniť. Čo si prečítajú, odosiela sa spoločnosti, ktorá za agentom stojí.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "Kopírovať nastavenia";
 "Not used yet" = "Zatiaľ nepoužité";
 "Last used %@" = "Naposledy použité: %@";
+=======
+"Views" = "Zobrazenia";
+"New View" = "Nové zobrazenie";
+"Save View" = "Uložiť zobrazenie";
+"Update View" = "Aktualizovať zobrazenie";
+"Edit View" = "Upraviť zobrazenie";
+"Delete View" = "Vymazať zobrazenie";
+"Reset" = "Obnoviť";
+"Edit Filters" = "Upraviť filtre";
+"Open in %@" = "Otvoriť: %@";
+"Always today" = "Vždy dnešok";
+"Always this week" = "Vždy tento týždeň";
+"Always this month" = "Vždy tento mesiac";
+"Always this quarter" = "Vždy tento štvrťrok";
+"Always this year" = "Vždy tento rok";
+"Move “%@”" = "Presunúť „%@“";
+"This view has lost its filters" = "Toto zobrazenie prišlo o svoje filtre";
+"The accounts or categories it showed were deleted." = "Účty alebo kategórie, ktoré zobrazovalo, boli vymazané.";
+"Keep the Log or Insights with the filters and dates you use often" = "Uchovajte si záznam alebo prehľad s filtrami a dátumami, ktoré často používate";
+>>>>>>> origin/main

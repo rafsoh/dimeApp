@@ -1723,6 +1723,7 @@
 "vs usual" = "mot vanligt";
 "Usual" = "Vanligt";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Vanligt är mitten av dina senaste perioder: hälften var högre och hälften lägre.";
+<<<<<<< HEAD
 "Agents" = "Agenter";
 "Connected agents" = "Anslutna agenter";
 "Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent." = "Agenter på den här Macen kan läsa dina transaktioner, konton och budgetar, men inte ändra dem. Det de läser skickas till företaget bakom agenten.";
@@ -1738,3 +1739,23 @@
 "Copy Settings" = "Kopiera inställningar";
 "Not used yet" = "Inte använd än";
 "Last used %@" = "Senast använd: %@";
+=======
+"Views" = "Vyer";
+"New View" = "Ny vy";
+"Save View" = "Spara vy";
+"Update View" = "Uppdatera vy";
+"Edit View" = "Redigera vy";
+"Delete View" = "Radera vy";
+"Reset" = "Återställ";
+"Edit Filters" = "Redigera filter";
+"Open in %@" = "Öppna i %@";
+"Always today" = "Alltid i dag";
+"Always this week" = "Alltid den här veckan";
+"Always this month" = "Alltid den här månaden";
+"Always this quarter" = "Alltid det här kvartalet";
+"Always this year" = "Alltid i år";
+"Move “%@”" = "Flytta ”%@”";
+"This view has lost its filters" = "Den här vyn har förlorat sina filter";
+"The accounts or categories it showed were deleted." = "Kontona eller kategorierna som den visade har raderats.";
+"Keep the Log or Insights with the filters and dates you use often" = "Behåll loggen eller insikterna med de filter och datum du ofta använder";
+>>>>>>> origin/main
