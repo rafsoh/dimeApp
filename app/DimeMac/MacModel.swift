@@ -52,26 +52,6 @@ enum MacPage: String, CaseIterable, Identifiable {
     }
 }
 
-enum Span: Int, CaseIterable, Hashable {
-    case week, month, year
-
-    var component: Calendar.Component {
-        switch self {
-        case .week: return .weekOfYear
-        case .month: return .month
-        case .year: return .year
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .week: return String(localized: "Week")
-        case .month: return String(localized: "Month")
-        case .year: return String(localized: "Year")
-        }
-    }
-}
-
 /// One bar of a chart.
 struct Bucket: Identifiable {
     let id: Int
@@ -88,6 +68,8 @@ final class MacModel: ObservableObject {
     @Published var insightsFilters = Filters()
     @Published var span: Span = .month
     @Published var offset = 0
+    /// The dates picked for `Span.custom`. Not kept between launches, as on the iPhone.
+    @Published var pickedDays: DayRange?
     @Published var search = ""
     /// The Log's selected transactions. One shows its details; several show a summary with bulk actions.
     @Published var logSelection = ListSelection<NSManagedObjectID>()
@@ -128,6 +110,7 @@ final class MacModel: ObservableObject {
         var insightsFilters = Filters()
         var span = Span.month
         var offset = 0
+        var pickedDays: DayRange?
         var search = ""
         var insights = InsightsView()
         var accountKey = ""
@@ -143,7 +126,7 @@ final class MacModel: ObservableObject {
     var canGoForward: Bool { !future.isEmpty }
 
     private var place: Place {
-        Place(page: page, logFilters: logFilters, insightsFilters: insightsFilters, span: span, offset: offset, search: search,
+        Place(page: page, logFilters: logFilters, insightsFilters: insightsFilters, span: span, offset: offset, pickedDays: pickedDays, search: search,
               insights: insights, accountKey: selectedAccountKey)
     }
 
@@ -167,6 +150,7 @@ final class MacModel: ObservableObject {
         if insightsFilters != place.insightsFilters { insightsFilters = place.insightsFilters }
         if span != place.span { span = place.span }
         if offset != place.offset { offset = place.offset }
+        if pickedDays != place.pickedDays { pickedDays = place.pickedDays }
         if search != place.search { search = place.search }
         if insights != place.insights { insights = place.insights }
         if selectedAccountKey != place.accountKey { selectedAccountKey = place.accountKey }
@@ -372,12 +356,16 @@ final class MacModel: ObservableObject {
         let span = span ?? self.span
         let offset = offset ?? self.offset
         let calendar = calendar
-        if span == .month {
+        switch span {
+        case .custom: return (pickedDays ?? .initial(now: now, calendar: calendar)).interval(offset: offset, calendar: calendar)
+        case .quarter: return Quarter.interval(containing: now, offset: offset, calendar: calendar)
+        case .month:
             // Months start on the day chosen in Settings, by the iPhone's own rules.
             let day = monthStartDaySetting()
             let current = calculateStartOfMonthPeriod(earliestDate: now, startOfMonthDay: day, calendar: calendar)
             let start = monthPeriodStart(after: current, months: offset, startDay: day, calendar: calendar)
             return DateInterval(start: start, end: monthPeriodStart(after: start, startDay: day, calendar: calendar))
+        case .day, .week, .year: break
         }
         let current = calendar.dateInterval(of: span.component, for: now) ?? DateInterval(start: now, duration: 1)
         let start = calendar.date(byAdding: span.component, value: offset, to: current.start) ?? current.start
@@ -405,10 +393,38 @@ final class MacModel: ObservableObject {
         return calendar.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day) ?? day
     }
 
-    /// How many periods from the current one `date` is in.
+    /// The kind of period and which one, to tell when what's shown has to be worked out again.
+    struct Period: Hashable {
+        let span: Span
+        let offset: Int
+        let pickedDays: DayRange?
+    }
+
+    var period: Period { Period(span: span, offset: offset, pickedDays: span == .custom ? pickedDays : nil) }
+
+    /// Whether today is in the period on screen.
+    var isCurrentPeriod: Bool {
+        guard span == .custom else { return offset == 0 }
+        let interval = interval()
+        return interval.start <= .now && .now < interval.end
+    }
+
+    /// Nothing has been logged in a period that hasn't begun.
+    var canStepForward: Bool { span == .custom ? interval(offset: offset + 1).start <= .now : offset < 0 }
+
+    /// Shows the days from one to the other.
+    func show(_ days: DayRange) {
+        pickedDays = days
+        offset = 0
+        span = .custom
+    }
+
+    /// How many periods from the current one, or from the dates picked, `date` is in.
     func offset(containing date: Date, now: Date = .now) -> Int {
         let current = interval(offset: 0, now: now).start
         var offset = calendar.dateComponents([span.component], from: current, to: date).value(for: span.component) ?? 0
+        if span == .quarter { offset /= 3 }
+        if span == .custom { offset /= (pickedDays ?? .initial(now: now, calendar: calendar)).length(calendar) }
         // Months that start late, and part of a period, can put it one or two out.
         for _ in 0 ..< 3 where interval(offset: offset, now: now).start > date { offset -= 1 }
         for _ in 0 ..< 3 where interval(offset: offset, now: now).end <= date { offset += 1 }
@@ -427,7 +443,23 @@ final class MacModel: ObservableObject {
             return monthLabel(interval)
         case .year:
             return interval.start.formatted(.dateTime.year())
+        case .quarter:
+            return (interval.start ..< end).formatted(Date.IntervalFormatStyle().month(.abbreviated).year())
+        case .day:
+            return dayLabel(interval.start)
+        case .custom:
+            if calendar.isDate(interval.start, inSameDayAs: end) { return dayLabel(interval.start) }
+            let style = Date.IntervalFormatStyle().month(.abbreviated).day()
+            let isThisYear = [interval.start, end].allSatisfy { calendar.isDate($0, equalTo: .now, toGranularity: .year) }
+            // The bar has no room for the years beside everything else.
+            return (interval.start ..< end).formatted(isThisYear || isPageNarrow ? style : style.year())
         }
+    }
+
+    /// "Wed, Dec 30", or "Dec 30, 2025" in another year.
+    private func dayLabel(_ day: Date) -> String {
+        day.formatted(calendar.isDate(day, equalTo: .now, toGranularity: .year)
+            ? .dateTime.weekday(.abbreviated).month(.abbreviated).day() : .dateTime.month(.abbreviated).day().year())
     }
 
     /// The period in the bar, where a narrow page has room for "Dec 2026" only.
@@ -439,8 +471,9 @@ final class MacModel: ObservableObject {
     /// Labels as wide as this kind of period gets, so the arrows stay under the pointer while stepping.
     var stepperSamples: [String] {
         switch span {
-        case .week, .month: return (0 ..< 12).map { stepperLabel(interval(offset: -$0)) }
-        case .year: return []
+        case .day, .week, .month: return (0 ..< 12).map { stepperLabel(interval(offset: -$0)) }
+        case .quarter: return (0 ..< 4).map { stepperLabel(interval(offset: -$0)) }
+        case .year, .custom: return []
         }
     }
 
@@ -454,6 +487,8 @@ final class MacModel: ObservableObject {
     /// "This week", "Last month", or the period itself.
     var periodName: String {
         switch (span, offset) {
+        case (.day, 0): return String(localized: "Today")
+        case (.day, -1): return String(localized: "Yesterday")
         case (.week, 0): return String(localized: "This week")
         case (.week, -1): return String(localized: "Last week")
         case (.month, 0): return String(localized: "This month")

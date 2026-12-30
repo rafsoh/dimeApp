@@ -83,6 +83,8 @@ final class FloatingPanel {
 
     /// Sees every event first while open: return true to use it up. Menus take their keys and drags here.
     var handleEvent: ((NSEvent) -> Bool)?
+    /// The click that closes it still does what it would have. For a list that opened by itself while typing.
+    var passesClicksThrough = false
 
     var frame: NSRect { window.frame }
 
@@ -161,8 +163,9 @@ final class FloatingPanel {
             case .leftMouseDown, .rightMouseDown, .otherMouseDown:
                 guard event.window !== self.window else { return event }
                 // As with a system menu, the click that closes it does nothing else.
+                let passes = self.passesClicksThrough
                 self.close()
-                return nil
+                return passes ? event : nil
             case .scrollWheel:
                 return event.window === self.window ? event : nil
             default:

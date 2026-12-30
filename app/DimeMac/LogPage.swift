@@ -22,7 +22,7 @@ struct LogPage: View {
         let all = model.transactions(in: interval, matching: model.logFilters)
         let shown = searched(all)
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
-        let upcoming = showsUpcoming && model.offset == 0 && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil) : []
+        let upcoming = showsUpcoming && model.isCurrentPeriod && model.span != .custom && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil) : []
 
         VStack(spacing: 0) {
             PageBar {
@@ -53,7 +53,7 @@ struct LogPage: View {
                     }
                 } else {
                     EmptyState(symbol: "list.bullet.rectangle.portrait", title: String(localized: "No transactions yet"),
-                               message: model.offset == 0
+                               message: model.isCurrentPeriod
                                    ? String(localized: "Add a transaction with ⌘N. Everything you log on your iPhone shows up here too.")
                                    : String(localized: "Nothing was logged in \(model.periodLabel(interval)).")) {
                         NewTransactionButton(title: String(localized: "New Transaction"))
@@ -1127,7 +1127,7 @@ private struct OpenTransactionRow: View {
     }
 
     @ViewBuilder private var conversion: some View {
-        if let preview = form.conversionPreview {
+        if let preview = form.amountPreview {
             Text(verbatim: preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1)
         }
     }

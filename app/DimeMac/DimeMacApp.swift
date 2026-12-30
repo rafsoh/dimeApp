@@ -117,6 +117,9 @@ struct DimeMacApp: App {
                 TransactionMenu(transactions: onboarding.isActive || appLock.isLocked ? [] : model.menuTransactions, inMenuBar: true)
                     .environmentObject(model)
             }
+            CommandGroup(replacing: .help) {
+                HelpCommands()
+            }
             CommandGroup(after: .sidebar) {
                 ViewCommands()
                     .environmentObject(model)
@@ -228,7 +231,7 @@ private struct ViewCommands: View {
             .disabled(!hasPeriod)
         Button("Next Period") { change { model.offset += 1 } }
             .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-            .disabled(!hasPeriod || model.offset >= 0)
+            .disabled(!hasPeriod || !model.canStepForward)
         Button("Current Period") { change { model.offset = 0 } }
             .keyboardShortcut("0", modifiers: .command)
             .disabled(!hasPeriod || model.offset == 0)

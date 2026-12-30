@@ -63,6 +63,7 @@ struct TransactionEditor: View {
                 .textFieldStyle(.plain)
                 .dmText(.body)
                 .focused($focus, equals: .name)
+                .nameSuggestions(for: form, isActive: focus == .name)
                 .accessibilityIdentifier("name")
                 .padding(.top, 4)
 
@@ -137,7 +138,10 @@ struct TransactionEditor: View {
             TextField("0", text: $form.draft.amountText)
                 .textFieldStyle(.plain)
                 .dmText(.display)
-                .fixedSize()
+                // As wide as what's typed. A long sum scrolls inside the field instead of widening the sheet.
+                .fixedSize(horizontal: form.draft.amountText.count <= 12, vertical: true)
+                // What has scrolled off doesn't show through the symbol.
+                .clipShape(Rectangle().inset(by: form.draft.amountText.count <= 12 ? -20 : 0))
                 // Room for the caret beside the symbol.
                 .padding(.leading, leads ? 2 : 0)
                 .focused($focus, equals: .amount)
@@ -146,8 +150,8 @@ struct TransactionEditor: View {
                 .accessibilityIdentifier("amount")
             if !leads { symbol.padding(.leading, 4) }
             Spacer(minLength: 12)
-            if let preview = form.conversionPreview {
-                Text(verbatim: preview).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
+            if let preview = form.amountPreview {
+                Text(verbatim: preview).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
             }
         }
         // Anywhere on the line starts typing the amount.

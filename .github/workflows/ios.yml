@@ -337,7 +337,7 @@ jobs:
 
       - name: Walk through the app
         if: inputs.mac_tour
-        timeout-minutes: 12
+        timeout-minutes: 22
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.run_id }}

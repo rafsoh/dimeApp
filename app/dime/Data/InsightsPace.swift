@@ -382,8 +382,10 @@ struct InsightsPaceWords {
         date.formatted(.dateTime.month(.wide).year())
     }
 
-    static func day(_ date: Date) -> String {
-        date.formatted(.dateTime.month(.abbreviated).day())
+    /// "29 Apr", with the year when it isn't this one: a deadline a year away would read as today.
+    static func day(_ date: Date, now: Date = .now) -> String {
+        let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        return date.formatted(Calendar.current.isDate(date, equalTo: now, toGranularity: .year) ? style : style.year())
     }
 
     // MARK: Detail

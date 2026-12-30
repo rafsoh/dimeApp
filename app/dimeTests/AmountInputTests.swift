@@ -154,4 +154,52 @@ final class AmountInputTests: XCTestCase {
         XCTAssertEqual(AmountInput.sanitized("١٢٫٥٠"), "12.50")
         XCTAssertEqual(AmountInput.parse(AmountInput.sanitized("١٢٫٥٠")), 12.5)
     }
+
+    private func total(_ text: String, _ code: String = "USD", _ locale: Locale? = nil) -> Double? {
+        AmountSum.value(text, currencyCode: code, locale: locale ?? us)
+    }
+
+    func testSumsAreWorkedOut() {
+        XCTAssertEqual(total("86.40/3"), 28.8)
+        XCTAssertEqual(total("12+4.50"), 16.5)
+        XCTAssertEqual(total("2+3*4"), 14)
+        XCTAssertEqual(total("10-2.5"), 7.5)
+        XCTAssertEqual(total("10÷4×2−1"), 4)
+        XCTAssertEqual(total("20*1.0825"), 21.65)
+        XCTAssertEqual(total("1,250+1"), 1251)
+        XCTAssertEqual(total("86,40/3", "EUR", germany), 28.8)
+        XCTAssertEqual(total("1000/3", "JPY"), 333)
+        // An operator still waiting for its number changes nothing yet.
+        XCTAssertEqual(total("12+"), 12)
+        // A plain number is read exactly as before.
+        XCTAssertEqual(total("12.505"), 12.505)
+        XCTAssertNil(total(""))
+    }
+
+    func testSumsThatCannotBeAnAmount() {
+        XCTAssertEqual(AmountSum.total("5/0", currencyCode: "USD", locale: us), .failure(.divisionByZero))
+        XCTAssertEqual(AmountSum.total("5-9", currencyCode: "USD", locale: us), .failure(.negative))
+        XCTAssertEqual(AmountSum.total("99999999*9", currencyCode: "USD", locale: us), .failure(.tooLarge))
+        // Too many digits is refused, never cut short to a wrong total.
+        XCTAssertEqual(AmountSum.total("1234567890+1", currencyCode: "USD", locale: us), .failure(.tooLarge))
+        XCTAssertNil(total("5/0"))
+    }
+
+    func testSanitizedKeepsASum() {
+        func clean(_ text: String, _ code: String = "USD", stored: String = "") -> String {
+            AmountSum.sanitized(text, currencyCode: code, stored: stored, locale: us)
+        }
+        XCTAssertEqual(clean("86.40 / 3"), "86.40/3")
+        XCTAssertEqual(clean("12+*"), "12*")
+        XCTAssertEqual(clean("-12"), "12")
+        XCTAssertEqual(clean("a5+b6"), "5+6")
+        XCTAssertEqual(clean("1.239+1.239"), "1.23+1.23")
+        XCTAssertEqual(clean("20*1.08257"), "20*1.0825")
+        XCTAssertEqual(clean("12.50+3.75", "JPY"), "12+3")
+        XCTAssertEqual(clean("1.234567", stored: "1.234567"), "1.234567")
+        XCTAssertEqual(clean("86.40/3="), "28.80")
+        XCTAssertEqual(clean("5*3="), "15")
+        XCTAssertEqual(clean("5/0="), "5/0")
+        XCTAssertEqual(clean("12="), "12")
+    }
 }
