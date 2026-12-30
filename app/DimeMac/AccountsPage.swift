@@ -57,6 +57,11 @@ struct AccountsPage: View {
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
                             hero(content)
+                            // Nothing to draw until something has been logged.
+                            if content.netWorth.contains(where: { $0.total != 0 }) {
+                                // Its tooltip goes over the table.
+                                history(content.netWorth).padding(.top, 16).zIndex(1)
+                            }
                             table(content.everyday, columns, scroller, header: ("Account", "In", "Out", "Balance")).padding(.top, 20)
                             if !content.goals.isEmpty { table(content.goals, columns, scroller, header: ("Goals", "In", "Out", "Saved")).padding(.top, 24) }
                             if !content.debts.isEmpty { table(content.debts, columns, scroller, header: ("Debts", "Paid", "Added", "Owed")).padding(.top, 24) }
@@ -161,6 +166,20 @@ struct AccountsPage: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Net worth at the end of each of the last twelve months, and now. A click shows that month in the Log.
+    private func history(_ months: [NetWorthMonth]) -> some View {
+        PeriodChart(items: months.map { month in
+            PeriodChart.Item(value: month.total, isCurrent: month.id == 0, label: month.label, spokenLabel: month.name)
+        }, height: 96, currencyCode: model.mainCurrency) { index in
+            model.showInLog(monthsAgo: months[index].id)
+        } detail: { index in
+            let month = months[index]
+            return ChartDetail(title: month.name, value: MoneyText.string(month.total, currencyCode: model.mainCurrency, sign: month.total < 0 ? .expense : .none),
+                               lines: [(String(localized: "Net"), MoneyText.string(month.change, currencyCode: model.mainCurrency, sign: .signed))])
+        }
+        .clickProbe("netWorthChart")
+    }
+
     // MARK: Tables
 
     private func table(_ rows: [AccountLine], _ columns: AccountColumns, _ scroller: ScrollViewProxy,
@@ -236,6 +255,15 @@ extension MacModel {
         offset = 0
         page = .log
     }
+
+    /// Everything in one month.
+    func showInLog(monthsAgo: Int) {
+        logFilters = Filters()
+        search = ""
+        span = .month
+        offset = -monthsAgo
+        page = .log
+    }
 }
 
 // MARK: - Content
@@ -281,11 +309,24 @@ struct MoneyMove: Identifiable {
     let action: SavingsAction
 }
 
+/// What everything was worth when a month ended, or is now, in the main currency.
+struct NetWorthMonth: Identifiable {
+    /// How many months ago.
+    let id: Int
+    let label: String
+    let name: String
+    let total: Double
+    /// What the month added to it.
+    let change: Double
+}
+
 /// Everything Accounts shows, worked out once and kept until the data changes.
 @MainActor
 struct AccountsContent {
     let summary: AccountBalancesSummary
     let monthChange: Double
+    /// The last twelve months, oldest first.
+    let netWorth: [NetWorthMonth]
     let everyday: [AccountLine]
     let goals: [AccountLine]
     let debts: [AccountLine]
@@ -308,6 +349,22 @@ struct AccountsContent {
                     interval == intervals.last ? transactions.heldTotal(using: converter, currencies: summary.currencies, now: .now).value : 0)
         }
         monthChange = months.last?.change ?? 0
+
+        // Back from the total now, taking off what each later month added, at today's rates as the total is.
+        var running = summary.total.value
+        var history: [NetWorthMonth] = []
+        for ago in 0 ... 11 {
+            let interval = ago < intervals.count ? intervals[intervals.count - 1 - ago] : model.interval(.month, offset: -ago)
+            let change = ago == 0 ? monthChange
+                : model.transactions(in: interval).heldTotal(using: converter, currencies: summary.currencies, now: .now).value
+            let month = model.namedMonth(startingAt: interval.start)
+            history.insert(NetWorthMonth(id: ago, label: month.formatted(.dateTime.month(.abbreviated)), name: month.formatted(.dateTime.month(.wide).year()),
+                                         total: running, change: change), at: 0)
+            running -= change
+            // Not a sliver of a cent left over from the sums.
+            if abs(running) < 0.005 { running = 0 }
+        }
+        netWorth = history
 
         func line(_ choice: AccountChoice, _ kind: AccountKind, note: String, shortNote: String? = nil, pace: InsightsPace? = nil) -> AccountLine {
             let buckets = months.indices.map { index in

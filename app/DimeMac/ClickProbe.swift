@@ -570,6 +570,14 @@ enum ClickProbe {
         await shot("plan-open")
 
         await go(to: .accounts, model)
+        // The month before this one.
+        await point(at: "netWorthChart", 0, window, at: 0.84)
+        await shot("accounts-net-worth")
+        // Hovering says which month a click goes to.
+        tap("netWorthChart", 0, window, at: 0.84)
+        await expect("Accounts, a month's net worth opens it in the Log") { model.page == .log && model.span == .month && model.offset < 0 }
+        model.offset = 0
+        await go(to: .accounts, model)
         await point(at: "accountRow", 0, window)
         await shot("accounts-hover")
         await rapidly("accountRow", "Accounts", [0, 2, 1, 3, 0, 1], window)
