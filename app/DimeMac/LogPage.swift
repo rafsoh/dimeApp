@@ -923,7 +923,7 @@ private struct OpenTransactionRow: View {
     }
 
     @ViewBuilder private var conversion: some View {
-        if let preview = form.conversionPreview {
+        if let preview = form.amountPreview {
             Text(verbatim: preview).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1)
         }
     }
