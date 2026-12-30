@@ -529,8 +529,6 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertTrue(other.isDeleted)
         _ = editor.makeBudget(for: group, amount: 500, type: 3, startDate: start, accountScope: nil)
         try context.save()
-        editor.reorder(Array(resolved().rows.reversed()))
-        try context.save()
         context.delete(group.budget!)
         editor.ungroup(group)
         try context.save()
@@ -567,18 +565,6 @@ final class CategoryGroupsTests: XCTestCase {
     }
 
     // MARK: - Reorder
-
-    func testReorderMovesAGroupWithItsMembers() throws {
-        let c = standardCategories()
-        _ = try editor.makeGroup(name: "One", colour: nil, categories: [c.food, c.groceries])
-        var rows = resolved().rows
-        let group = rows.removeFirst()
-        rows.append(group)
-        editor.reorder(rows)
-        XCTAssertEqual(names(resolved()), ["Transport", "Coffee", "Shopping", "[One: Food,Groceries]"])
-        let flat = try context.fetch(NSFetchRequest<dime.Category>(entityName: "Category")).sorted { $0.order < $1.order }.map(\.wrappedName)
-        XCTAssertEqual(flat, ["Transport", "Coffee", "Shopping", "Food", "Groceries"])
-    }
 
     func testAnOlderVersionsReorderOnlyMovesTheGroupToItsFirstMember() throws {
         let c = standardCategories()

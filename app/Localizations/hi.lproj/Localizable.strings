@@ -1223,9 +1223,11 @@
 "%@, group" = "%@, समूह";
 "A group needs at least one category" = "समूह में कम से कम एक श्रेणी होनी चाहिए";
 "Add" = "जोड़ें";
-"Add Categories" = "श्रेणियाँ जोड़ें";
+"Update Group" = "समूह अपडेट करें";
+"Choose Categories" = "श्रेणियाँ चुनें";
+"Delete Group" = "समूह डिलीट करें";
+"Deleted %@" = "%@ डिलीट किया गया";
 "All of %@" = "पूरा %@";
-"By category" = "श्रेणी के अनुसार";
 "Group" = "समूह बनाएँ";
 "Group %lld" = "समूह बनाएँ (%lld)";
 "Group Already Has a Budget" = "समूह का पहले से बजट है";
@@ -1234,7 +1236,6 @@
 "In %@" = "%@ में";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "इसमें कोई श्रेणी नहीं बचेगी, इसलिए यह अपने बजट के साथ हट जाएगा। आपकी श्रेणियाँ, लेनदेन और बाकी बजट जैसे हैं वैसे ही रहेंगे।";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "यह %@ की आख़िरी श्रेणी है, इसलिए समूह भी हट जाएगा। इसे पहले जैसा नहीं किया जा सकता।";
-"It's the last one. Ungroup instead" = "यह आख़िरी है। इसके बजाय समूह तोड़ें";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "इसकी श्रेणियाँ अपने सभी लेनदेन और बजट के साथ बनी रहेंगी। सिर्फ़ समूह का अपना बजट हटेगा।";
 "Made %@" = "%@ बनाया गया";
 "Make Group" = "समूह बनाएँ";
@@ -1247,9 +1248,7 @@
 "No logs in this group" = "इस समूह में कोई लॉग नहीं";
 "Remove %@ and its budget?" = "%@ और उसका बजट हटाएँ?";
 "Remove from %@" = "%@ से हटाएँ";
-"Remove from Group" = "समूह से हटाएँ";
 "Removed %@, its last category moved" = "%@ हटाया गया, उसकी आख़िरी श्रेणी कहीं और ले जाई गई";
-"Rename" = "नाम बदलें";
 "Show everything in this group" = "इस समूह में सब कुछ दिखाएँ";
 "Shows everything in this group" = "इस समूह में सब कुछ दिखाता है";
 "Tick the categories that belong together" = "साथ रखने वाली श्रेणियों पर टिक करें";

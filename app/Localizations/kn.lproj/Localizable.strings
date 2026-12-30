@@ -1221,9 +1221,11 @@
 "%@, group" = "%@, ಗುಂಪು";
 "A group needs at least one category" = "ಗುಂಪಿನಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ವರ್ಗ ಇರಬೇಕು";
 "Add" = "ಸೇರಿಸಿ";
-"Add Categories" = "ವರ್ಗಗಳನ್ನು ಸೇರಿಸಿ";
+"Update Group" = "ಗುಂಪು ಅಪ್‌ಡೇಟ್ ಮಾಡಿ";
+"Choose Categories" = "ವರ್ಗಗಳನ್ನು ಆರಿಸಿ";
+"Delete Group" = "ಗುಂಪು ಅಳಿಸಿ";
+"Deleted %@" = "%@ ಅಳಿಸಲಾಗಿದೆ";
 "All of %@" = "ಸಂಪೂರ್ಣ %@";
-"By category" = "ವರ್ಗದ ಪ್ರಕಾರ";
 "Group" = "ಗುಂಪು ಮಾಡಿ";
 "Group %lld" = "ಗುಂಪು ಮಾಡಿ (%lld)";
 "Group Already Has a Budget" = "ಗುಂಪಿಗೆ ಈಗಾಗಲೇ ಬಜೆಟ್ ಇದೆ";
@@ -1232,7 +1234,6 @@
 "In %@" = "%@ ನಲ್ಲಿ";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "ಇದರಲ್ಲಿ ಯಾವುದೇ ವರ್ಗ ಉಳಿಯುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಇದು ತನ್ನ ಬಜೆಟ್ ಜೊತೆಗೆ ತೆಗೆದುಹೋಗುತ್ತದೆ. ನಿಮ್ಮ ವರ್ಗಗಳು, ವಹಿವಾಟುಗಳು ಮತ್ತು ಇತರ ಬಜೆಟ್‌ಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "ಇದು %@ ನ ಕೊನೆಯ ವರ್ಗ, ಹಾಗಾಗಿ ಗುಂಪು ಕೂಡ ತೆಗೆದುಹೋಗುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.";
-"It's the last one. Ungroup instead" = "ಇದು ಕೊನೆಯದು. ಬದಲಿಗೆ ಗುಂಪನ್ನು ಬಿಡಿಸಿ";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "ಇದರ ವರ್ಗಗಳು ಅವುಗಳ ಎಲ್ಲಾ ವಹಿವಾಟುಗಳು ಮತ್ತು ಬಜೆಟ್‌ಗಳೊಂದಿಗೆ ಉಳಿಯುತ್ತವೆ. ಗುಂಪಿನ ಸ್ವಂತ ಬಜೆಟ್ ಮಾತ್ರ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.";
 "Made %@" = "%@ ರಚಿಸಲಾಗಿದೆ";
 "Make Group" = "ಗುಂಪು ರಚಿಸಿ";
@@ -1245,9 +1246,7 @@
 "No logs in this group" = "ಈ ಗುಂಪಿನಲ್ಲಿ ದಾಖಲೆಗಳಿಲ್ಲ";
 "Remove %@ and its budget?" = "%@ ಮತ್ತು ಅದರ ಬಜೆಟ್ ತೆಗೆದುಹಾಕಬೇಕೇ?";
 "Remove from %@" = "%@ ನಿಂದ ತೆಗೆದುಹಾಕಿ";
-"Remove from Group" = "ಗುಂಪಿನಿಂದ ತೆಗೆದುಹಾಕಿ";
 "Removed %@, its last category moved" = "%@ ತೆಗೆದುಹಾಕಲಾಗಿದೆ, ಅದರ ಕೊನೆಯ ವರ್ಗವನ್ನು ಸರಿಸಲಾಗಿದೆ";
-"Rename" = "ಮರುಹೆಸರಿಸಿ";
 "Show everything in this group" = "ಈ ಗುಂಪಿನಲ್ಲಿರುವ ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ";
 "Shows everything in this group" = "ಈ ಗುಂಪಿನಲ್ಲಿರುವ ಎಲ್ಲವನ್ನೂ ತೋರಿಸುತ್ತದೆ";
 "Tick the categories that belong together" = "ಒಟ್ಟಿಗೆ ಸೇರುವ ವರ್ಗಗಳನ್ನು ಟಿಕ್ ಮಾಡಿ";
