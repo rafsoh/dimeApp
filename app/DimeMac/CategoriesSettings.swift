@@ -157,7 +157,7 @@ struct CategoriesSettings: View {
 
     // MARK: Moving
 
-    /// A row being dragged. The rows stay where they are, and a line shows where it will land.
+    /// A row being dragged. It follows the pointer, and the others move aside to show where it will land.
     private struct Drag {
         let id: NSManagedObjectID
         /// How far the pointer has moved, and the gap between rows that it's nearest to.
@@ -175,44 +175,45 @@ struct CategoriesSettings: View {
     /// The rows, with a drag of their own: a List's wouldn't start in this window. They're all the same height while
     /// one is dragged, because nothing can be dragged while one is open.
     private func list(_ rows: [Row], categories: [Category], groups: [CategoryGroup], scroller: ScrollViewProxy) -> some View {
+        let lines = rows.map(\.line)
         let source = drag.flatMap { drag in rows.firstIndex { $0.id == drag.id } }
+        // The list as it would be if the row were dropped now.
+        let landing = source.map { CategoryGroups.moving(lines, from: $0, to: drag?.destination ?? $0) } ?? lines
+        let places = Dictionary(landing.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         return VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 let isDragged = source.map { index == $0 || row.line.parent == rows[$0].id } ?? false
-                listRow(row, rows: rows, categories: categories, groups: groups)
-                    .background {
-                        if isDragged { RoundedRectangle(cornerRadius: DM.radius, style: .continuous).fill(DM.selection) }
-                    }
-                    .opacity(isDragged ? 0.85 : 1)
-                    .offset(y: isDragged ? drag?.distance ?? 0 : 0)
+                // A category is dragged alone, and a group ends where the next row isn't in it.
+                let isLast = index + 1 == rows.count || rows[index + 1].line.parent == nil || (index == source && row.line.category != nil)
+                let place = places[row.id] ?? index
+                listRow(row, isIndented: landing[place].parent != nil, rows: rows, categories: categories, groups: groups)
+                    .background(isDragged ? DM.hover : Color.clear, in: draggedShape(isFirst: index == source, isLast: isLast))
+                    .offset(y: isDragged ? drag?.distance ?? 0 : CGFloat(place - index) * rowHeight)
+                    .animation(isDragged ? nil : DMMotion.open, value: place)
                     .zIndex(isDragged ? 1 : 0)
                     // Ahead of the row's click, which still counts when the pointer hasn't moved.
                     .highPriorityGesture(dragging(row, rows: rows, scroller: scroller), including: editing == nil && editingGroup == nil ? .all : .subviews)
-            }
-        }
-        .overlay(alignment: .top) {
-            if let drag, let source, let line = CategoryGroups.dropLine(rows.map(\.line), from: source, to: drag.destination) {
-                Capsule().fill(DM.ink)
-                    .frame(height: 2)
-                    .padding(.leading, DM.rowInset + (line.isInGroup ? GroupIndent.width : 0))
-                    .padding(.trailing, DM.rowInset)
-                    .offset(y: CGFloat(line.gap) * rowHeight - 1)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
             }
         }
         .coordinateSpace(name: Self.listSpace)
         .onGeometryChange(for: CGRect.self) { $0.bounds(of: .scrollView) ?? .null } action: { viewport.visible = $0 }
     }
 
-    @ViewBuilder private func listRow(_ row: Row, rows: [Row], categories: [Category], groups: [CategoryGroup]) -> some View {
+    /// A dragged group and its categories read as one piece: only the first and last rows are rounded.
+    private func draggedShape(isFirst: Bool, isLast: Bool) -> UnevenRoundedRectangle {
+        let top = isFirst ? DM.radius : 0
+        let bottom = isLast ? DM.radius : 0
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
+    }
+
+    @ViewBuilder private func listRow(_ row: Row, isIndented: Bool, rows: [Row], categories: [Category], groups: [CategoryGroup]) -> some View {
         switch row {
         case let .category(category, group):
             if editing == category {
                 openRow(category, in: categories)
                     .padding(.leading, group == nil ? 0 : GroupIndent.width)
             } else {
-                CategoryListRow(category: category, group: group) { if close() { open(category) } }
+                CategoryListRow(category: category, group: group, isIndented: isIndented) { if close() { open(category) } }
                     .contextMenu { menu(category, in: group, rows: rows, groups: groups) }
             }
         case let .group(group, members):
@@ -519,6 +520,15 @@ struct CategoriesSettings: View {
     }
 }
 
+private extension CategoryGroups.ListRow {
+    /// The category or group on this line, wherever it sits.
+    var id: ID {
+        switch self {
+        case let .category(id), let .group(id), let .member(id, _): return id
+        }
+    }
+}
+
 /// What's been changed about the open category.
 private struct CategoryDraft {
     var name = ""
@@ -568,6 +578,8 @@ private struct CategoryListRow: View {
     @ObservedObject var category: Category
     /// The group it's under, if any.
     let group: CategoryGroup?
+    /// Under a group's name, or about to be: a row being dragged shows where it would land.
+    let isIndented: Bool
     let onOpen: () -> Void
     @State private var isHovered = false
     @DMMetric private var height = DM.row
@@ -587,7 +599,8 @@ private struct CategoryListRow: View {
                         .help("Drag to reorder")
                 }
         }
-        .padding(.leading, group == nil ? 0 : GroupIndent.width)
+        .padding(.leading, isIndented ? GroupIndent.width : 0)
+        .animation(DMMotion.open, value: isIndented)
         .padding(.horizontal, DM.rowInset)
         .frame(height: height)
         .background(isHovered ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
