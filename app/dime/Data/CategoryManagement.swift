@@ -58,4 +58,39 @@ extension DataController {
         }
         save()
     }
+
+    /// Of the categories onboarding added (`seeded`, their ids), deletes the unused ones that repeat an older category.
+    /// Only an older one counts: two devices set up together both do this, and each would otherwise delete its own
+    /// and leave neither. True if any went.
+    @discardableResult
+    func deleteRepeatedStartingCategories(_ seeded: Set<String>) -> Bool {
+        let request: NSFetchRequest<Category> = Category.fetchRequest()
+        guard let all = try? container.viewContext.fetch(request) else { return false }
+        let isSeeded: (Category) -> Bool = { $0.id.map { seeded.contains($0.uuidString) } ?? false }
+        let isOlder: (Category, Category) -> Bool = { first, second in
+            let firstDate = first.dateCreated ?? .distantPast
+            let secondDate = second.dateCreated ?? .distantPast
+            // Both devices have to agree, so a tie goes by id.
+            return firstDate == secondDate ? (first.id?.uuidString ?? "") < (second.id?.uuidString ?? "") : firstDate < secondDate
+        }
+        let others = all.filter { !isSeeded($0) }
+        // A starting category the person already put in a group is theirs now.
+        let grouped = CategoryGroups.listedCategoryIDs(in: container.viewContext)
+
+        let repeated = all.filter { category in
+            // Its budget would be deleted with it, and its templates would lose their category.
+            guard isSeeded(category), category.transactionCount == 0, category.budget == nil, (category.templates?.count ?? 0) == 0,
+                  !(category.id.map(grouped.contains) ?? false)
+            else { return false }
+
+            return others.contains {
+                $0.income == category.income && ($0.wrappedName == category.wrappedName || $0.wrappedEmoji == category.wrappedEmoji)
+                    && isOlder($0, category)
+            }
+        }
+        for category in repeated {
+            deleteCategory(category, fate: .move(to: nil))
+        }
+        return !repeated.isEmpty
+    }
 }

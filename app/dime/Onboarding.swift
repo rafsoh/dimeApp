@@ -127,7 +127,7 @@ enum Onboarding {
     }
 
     /// Someone with Dime on another device can get here before their categories arrive from iCloud. When they do,
-    /// a starting category that repeats one of them goes, unless something was logged in it.
+    /// a starting category that repeats one of them goes, unless it's in use.
     static func removeRepeatedStartingCategories(dataController: DataController = .shared, defaults: UserDefaults = Onboarding.defaults, now: Date = .now) {
         guard let seeded = defaults.stringArray(forKey: seededCategoriesKey), !seeded.isEmpty else { return }
 
@@ -137,22 +137,7 @@ enum Onboarding {
             return
         }
 
-        let request: NSFetchRequest<Category> = Category.fetchRequest()
-        guard let all = try? dataController.container.viewContext.fetch(request) else { return }
-        let ids = Set(seeded)
-        let isSeeded: (Category) -> Bool = { $0.id.map { ids.contains($0.uuidString) } ?? false }
-        let others = all.filter { !isSeeded($0) }
-        // A starting category the person already put in a group is theirs now.
-        let grouped = CategoryGroups.listedCategoryIDs(in: dataController.container.viewContext)
-
-        for category in all where isSeeded(category) && category.transactionCount == 0 && !(category.id.map(grouped.contains) ?? false) {
-            let isRepeated = others.contains {
-                $0.income == category.income && ($0.wrappedName == category.wrappedName || $0.wrappedEmoji == category.wrappedEmoji)
-            }
-            if isRepeated {
-                dataController.deleteCategory(category, fate: .move(to: nil))
-            }
-        }
+        dataController.deleteRepeatedStartingCategories(Set(seeded))
     }
 }
 

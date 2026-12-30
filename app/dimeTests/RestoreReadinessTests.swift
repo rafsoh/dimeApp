@@ -31,10 +31,27 @@ final class RestoreReadinessTests: XCTestCase {
         XCTAssertEqual(answer(.imported, syncEnabled: false), .ready)
         XCTAssertEqual(answer(.never, syncEnabled: false), .ready)
 
-        // Signed out of iCloud with sync on. One that never synced has nothing on its way.
+        // Sync on but paused, as when a different account is signed in. One that never synced has nothing on its way.
         XCTAssertEqual(answer(.incomplete, syncEnabled: true), .waiting)
         XCTAssertEqual(answer(.imported, syncEnabled: true), .waiting)
         XCTAssertEqual(answer(.never, syncEnabled: true), .ready)
+    }
+
+    // No import can come without an account, so waiting for one would never end.
+    func testRestoringWarnsInsteadOfWaitingWhenSignedOut() {
+        func answer(_ state: RestoreReadiness.ImportState) -> RestoreReadiness.Answer {
+            RestoreReadiness(isSyncEnabled: true, isMirroring: false, hasNoAccount: true, importState: state, isGateOpen: true).answer
+        }
+        XCTAssertEqual(answer(.incomplete), .mayDuplicate)
+        XCTAssertEqual(answer(.imported), .mayDuplicate)
+        XCTAssertEqual(answer(.never), .ready)
+    }
+
+    // 3.2.4 and earlier kept only the last sync's date, and may see no import for weeks after updating.
+    func testADeviceThatSyncedBeforeUpdatingCanRestore() {
+        XCTAssertEqual(RestoreReadiness.ImportState.atLaunch(stored: nil, lastSynced: .now), .imported)
+        XCTAssertEqual(RestoreReadiness.ImportState.atLaunch(stored: nil, lastSynced: nil), .never)
+        XCTAssertEqual(RestoreReadiness.ImportState.atLaunch(stored: "incomplete", lastSynced: .now), .incomplete, "An account that went away still needs an import")
     }
 
     func testRestoringWaitsWhileTheStoreMayBeIncomplete() {
