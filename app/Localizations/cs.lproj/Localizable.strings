@@ -1719,6 +1719,9 @@
 "Change Account" = "Změnit účet";
 "Change Date" = "Změnit datum";
 "Deselect transfers to change this." = "Chcete-li to změnit, zrušte výběr převodů.";
+"vs usual" = "oproti obvyklému";
+"Usual" = "Obvykle";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Obvyklá hodnota je střed vašich posledních období: polovina byla vyšší a polovina nižší.";
 "Ends" = "Končí";
 "repeat-ends-never" = "Nikdy";
 "Last payment" = "Poslední platba";

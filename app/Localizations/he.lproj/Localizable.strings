@@ -1719,6 +1719,9 @@
 "Change Account" = "שינוי חשבון";
 "Change Date" = "שינוי תאריך";
 "Deselect transfers to change this." = "כדי לשנות זאת, יש לבטל את בחירת ההעברות.";
+"vs usual" = "לעומת הרגיל";
+"Usual" = "רגיל";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "הרגיל הוא האמצע של התקופות האחרונות שלך: חצי היו גבוהות יותר וחצי נמוכות יותר.";
 "Ends" = "סיום";
 "repeat-ends-never" = "אף פעם";
 "Last payment" = "תשלום אחרון";

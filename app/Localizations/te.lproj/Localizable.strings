@@ -1719,6 +1719,9 @@
 "Change Account" = "ఖాతాను మార్చు";
 "Change Date" = "తేదీని మార్చు";
 "Deselect transfers to change this." = "దీన్ని మార్చడానికి బదిలీల ఎంపిక తీసివేయండి.";
+"vs usual" = "సాధారణంతో పోలిస్తే";
+"Usual" = "సాధారణం";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "సాధారణం అంటే మీ ఇటీవలి వ్యవధుల మధ్యస్థం: సగం ఎక్కువగా, సగం తక్కువగా ఉన్నాయి.";
 "Ends" = "ముగింపు";
 "repeat-ends-never" = "ఎప్పుడూ లేదు";
 "Last payment" = "చివరి చెల్లింపు";

@@ -352,22 +352,23 @@ class Insights(
             .map { recurringCharge(it, converter, now, zone) }
             .sortedWith(compareBy<RecurringCharge> { it.next }.thenByDescending { it.amount ?: MINUS_INFINITY })
 
-    /**
-     * Spending so far, plus the day-to-day pace over the days left, plus repeating charges still to come (added
-     * as scheduled rather than extrapolated, so rent paid on the 1st doesn't inflate the pace). A custom range ends
-     * today at the latest, so there's nothing left of it to forecast.
-     */
+    /** What a period in progress is heading for. A custom range ends today at the latest, so there's nothing left of it to forecast. */
     private fun projection(period: InsightsPeriod, expenses: List<Transaction>, recurring: List<RecurringCharge>): BigDecimal? {
-        if (!isCurrent(period) || period.timeFrame == InsightsTimeFrame.Custom || expenses.size < 3) return null
-        val tracked = maxOf(period.start, firstDay ?: period.start)
-        val elapsed = ChronoUnit.DAYS.between(tracked, today) + 1
-        if (elapsed <= 2) return null
-        val remaining = maxOf(0, ChronoUnit.DAYS.between(today.plusDays(1), period.end))
-        val discretionary = total(expenses.filter { it.repeat == null && !it.fromRepeat }).value
+        if (!isCurrent(period) || period.timeFrame == InsightsTimeFrame.Custom || expenses.isEmpty()) return null
+        fun everyday(transactions: List<Transaction>) = transactions.filter { it.repeat == null && !it.fromRepeat }.map {
+            // Without a note it goes by its category.
+            SpendingForecast.Expense(it.day, total(listOf(it)).value.toDouble(), it.note.trim().ifEmpty { it.categoryId.orEmpty() })
+        }
+        val more = SpendingForecast.more(
+            expenses = everyday(expenses),
+            history = everyday(transactions(SpendingForecast.historyStart(period.start).instant(), period.start.instant(), income = false)),
+            start = period.start,
+            end = period.end,
+            firstDay = firstDay,
+            now = now.atZone(zone).toLocalDateTime(),
+        ) ?: return null
         val scheduled = recurring.fold(BigDecimal.ZERO) { sum, charge -> sum + charge.total(period.start, period.end) }
-        return total(expenses).value +
-            discretionary.divide(BigDecimal(elapsed), MathContext.DECIMAL64) * BigDecimal(remaining) +
-            scheduled
+        return total(expenses).value + BigDecimal(more).round(MathContext.DECIMAL64) + scheduled
     }
 
     /**

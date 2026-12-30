@@ -1720,6 +1720,9 @@
 "Change Account" = "Ändra konto";
 "Change Date" = "Ändra datum";
 "Deselect transfers to change this." = "Avmarkera överföringar för att ändra detta.";
+"vs usual" = "mot vanligt";
+"Usual" = "Vanligt";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Vanligt är mitten av dina senaste perioder: hälften var högre och hälften lägre.";
 "Ends" = "Slutar";
 "repeat-ends-never" = "Aldrig";
 "Last payment" = "Sista betalningen";

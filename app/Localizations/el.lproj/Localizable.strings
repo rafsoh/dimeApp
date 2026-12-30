@@ -1720,6 +1720,9 @@
 "Change Account" = "Αλλαγή λογαριασμού";
 "Change Date" = "Αλλαγή ημερομηνίας";
 "Deselect transfers to change this." = "Αποεπιλέξτε τις μεταφορές για να το αλλάξετε.";
+"vs usual" = "έναντι του συνηθισμένου";
+"Usual" = "Συνήθως";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Το συνηθισμένο είναι το μέσο των πρόσφατων περιόδων σας: οι μισές ήταν υψηλότερες και οι μισές χαμηλότερες.";
 "Ends" = "Λήξη";
 "repeat-ends-never" = "Ποτέ";
 "Last payment" = "Τελευταία πληρωμή";

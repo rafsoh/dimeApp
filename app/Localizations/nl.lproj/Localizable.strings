@@ -1717,6 +1717,9 @@
 "Change Account" = "Wijzig rekening";
 "Change Date" = "Wijzig datum";
 "Deselect transfers to change this." = "Deselecteer overboekingen om dit te wijzigen.";
+"vs usual" = "vs. gebruikelijk";
+"Usual" = "Gebruikelijk";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Gebruikelijk is het midden van je recente periodes: de helft was hoger en de helft lager.";
 "Ends" = "Eindigt";
 "repeat-ends-never" = "Nooit";
 "Last payment" = "Laatste betaling";

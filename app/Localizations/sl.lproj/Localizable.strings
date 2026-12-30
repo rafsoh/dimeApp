@@ -1719,6 +1719,9 @@
 "Change Account" = "Spremeni račun";
 "Change Date" = "Spremeni datum";
 "Deselect transfers to change this." = "Če želite to spremeniti, prekličite izbor prenosov.";
+"vs usual" = "glede na običajno";
+"Usual" = "Običajno";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Običajno je sredina vaših nedavnih obdobij: polovica je bila višja, polovica nižja.";
 "Ends" = "Konec";
 "repeat-ends-never" = "Nikoli";
 "Last payment" = "Zadnje plačilo";

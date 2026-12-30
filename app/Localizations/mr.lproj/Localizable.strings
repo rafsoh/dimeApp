@@ -1719,6 +1719,9 @@
 "Change Account" = "खाते बदला";
 "Change Date" = "तारीख बदला";
 "Deselect transfers to change this." = "हे बदलण्यासाठी हस्तांतरणांची निवड रद्द करा.";
+"vs usual" = "नेहमीच्या तुलनेत";
+"Usual" = "नेहमीचे";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "नेहमीचे म्हणजे तुमच्या अलीकडील कालावधींचा मध्य: अर्धे जास्त होते आणि अर्धे कमी.";
 "Ends" = "समाप्ती";
 "repeat-ends-never" = "कधीच नाही";
 "Last payment" = "शेवटचे पेमेंट";

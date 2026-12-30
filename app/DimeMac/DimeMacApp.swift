@@ -239,6 +239,12 @@ private struct ViewCommands: View {
         Divider()
         // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
         let hasPeriod = model.page == .log || model.page == .insights
+        ForEach(Array([Span.day, .week, .month, .quarter, .year].enumerated()), id: \.element) { index, kind in
+            Toggle(kind.title, isOn: Binding { hasPeriod && model.span == kind } set: { _ in change { model.show(kind) } })
+                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
+                .disabled(!hasPeriod)
+        }
+        Divider()
         Button("Previous Period") { change { model.offset -= 1 } }
             .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .disabled(!hasPeriod)

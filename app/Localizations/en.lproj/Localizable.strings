@@ -1720,6 +1720,9 @@
 "Change Account" = "Change Account";
 "Change Date" = "Change Date";
 "Deselect transfers to change this." = "Deselect transfers to change this.";
+"vs usual" = "vs usual";
+"Usual" = "Usual";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Usual is the middle of your recent periods: half were higher and half were lower.";
 "Ends" = "Ends";
 "repeat-ends-never" = "Never";
 "Last payment" = "Last payment";

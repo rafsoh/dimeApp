@@ -1718,6 +1718,9 @@
 "Change Account" = "Konto ändern";
 "Change Date" = "Datum ändern";
 "Deselect transfers to change this." = "Hebe die Auswahl der Umbuchungen auf, um dies zu ändern.";
+"vs usual" = "ggü. üblich";
+"Usual" = "Üblich";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Üblich ist die Mitte deiner letzten Zeiträume: Die Hälfte lag darüber, die Hälfte darunter.";
 "Ends" = "Endet";
 "repeat-ends-never" = "Nie";
 "Last payment" = "Letzte Zahlung";

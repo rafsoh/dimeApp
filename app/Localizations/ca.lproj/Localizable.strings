@@ -1721,6 +1721,9 @@
 "Change Account" = "Canvia el compte";
 "Change Date" = "Canvia la data";
 "Deselect transfers to change this." = "Desselecciona les transferències per canviar-ho.";
+"vs usual" = "vs. habitual";
+"Usual" = "Habitual";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "L’habitual és el punt mitjà dels teus períodes recents: la meitat eren més alts i la meitat més baixos.";
 "Ends" = "Acaba";
 "repeat-ends-never" = "Mai";
 "Last payment" = "Últim pagament";

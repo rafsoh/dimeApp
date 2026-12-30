@@ -1717,6 +1717,9 @@
 "Change Account" = "ਖਾਤਾ ਬਦਲੋ";
 "Change Date" = "ਤਾਰੀਖ ਬਦਲੋ";
 "Deselect transfers to change this." = "ਇਸਨੂੰ ਬਦਲਣ ਲਈ ਟ੍ਰਾਂਸਫਰਾਂ ਦੀ ਚੋਣ ਹਟਾਓ।";
+"vs usual" = "ਆਮ ਦੇ ਮੁਕਾਬਲੇ";
+"Usual" = "ਆਮ";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "ਆਮ ਤੁਹਾਡੀਆਂ ਹਾਲੀਆ ਮਿਆਦਾਂ ਦਾ ਵਿਚਕਾਰਲਾ ਹੈ: ਅੱਧੀਆਂ ਵੱਧ ਸਨ ਅਤੇ ਅੱਧੀਆਂ ਘੱਟ।";
 "Ends" = "ਸਮਾਪਤੀ";
 "repeat-ends-never" = "ਕਦੇ ਨਹੀਂ";
 "Last payment" = "ਆਖਰੀ ਭੁਗਤਾਨ";

@@ -23,9 +23,9 @@ final class InsightsPatternsTests: XCTestCase {
         InsightsEntry(date: date(month, day), amount: amount, isIncome: income, category: category, index: 0)
     }
 
-    private func patterns(_ entries: [InsightsEntry], now: Date, first: Date? = nil) -> InsightsPatterns {
-        InsightsPatterns(entries: entries, period: calendar.dateInterval(of: .month, for: date(12, 1))!, previous: calendar.dateInterval(of: .month, for: date(11, 1)),
-                         firstEntry: first ?? entries.map(\.date).min(), now: now, calendar: calendar) { $0.category }
+    private func patterns(_ entries: [InsightsEntry], now: Date, first: Date? = nil, earlier: [Int] = [11], recurring: String = "") -> InsightsPatterns {
+        InsightsPatterns(entries: entries, period: calendar.dateInterval(of: .month, for: date(12, 1))!, earlier: earlier.map { calendar.dateInterval(of: .month, for: date($0, 1))! },
+                         firstEntry: first ?? entries.map(\.date).min(), now: now, calendar: calendar) { $0.category } isRecurring: { $0.category == recurring }
     }
 
     func testPaceRunsToTodayAgainstAllOfThePeriodBefore() {
@@ -37,6 +37,28 @@ final class InsightsPatternsTests: XCTestCase {
         XCTAssertEqual(result.quietDays, 2)
         XCTAssertEqual(result.averageDay, 7.0 / 4)
         XCTAssertEqual(result.biggest?.total, 4)
+    }
+
+    func testUsualIsTheMiddleOfTheMonthsBefore() {
+        // September had something large, so it doesn't set the bar. August isn't whole.
+        let entries = [entry(8, 20, 1), entry(9, 2, 900), entry(10, 2, 10), entry(10, 31, 5), entry(11, 3, 20), entry(12, 1, 4)]
+        let result = patterns(entries, now: date(12, 2, 18), earlier: [8, 9, 10, 11])
+        XCTAssertEqual(result.usualPace.count, 31)
+        XCTAssertEqual(result.usualPace[0], 0)
+        XCTAssertEqual(result.usualPace[1], 10)
+        XCTAssertEqual(result.usualPace[2], 20)
+        XCTAssertEqual(result.usualPace[30], 20)
+        XCTAssertEqual(result.usualSoFar, 10)
+        // Before lunch on the 2nd, none of the others had spent anything yet.
+        XCTAssertEqual(patterns(entries, now: date(12, 2, 9), earlier: [8, 9, 10, 11]).usualSoFar, 0)
+        // Once it's over, all of them count.
+        XCTAssertEqual(patterns(entries, now: calendar.date(from: DateComponents(year: 2027, month: 1, day: 5))!, earlier: [8, 9, 10, 11]).usualSoFar, 20)
+        XCTAssertNil(patterns(entries, now: date(12, 2), earlier: [8, 10, 11]).usualSoFar)
+    }
+
+    func testRecurringChargesDontCountForADayOfTheWeek() {
+        let result = patterns([entry(12, 1, 1_000, "rent"), entry(12, 1, 10)], now: date(12, 28), recurring: "rent")
+        XCTAssertEqual(result.weekdays[1].average, 2.5)
     }
 
     func testNothingBeforeTheFirstEntryCounts() {

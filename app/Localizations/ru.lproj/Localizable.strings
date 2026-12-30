@@ -1722,6 +1722,9 @@
 "Change Account" = "Сменить счёт";
 "Change Date" = "Изменить дату";
 "Deselect transfers to change this." = "Снимите выделение с переводов, чтобы изменить это.";
+"vs usual" = "к обычному";
+"Usual" = "Обычно";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Обычное значение — середина ваших последних периодов: половина была выше, половина ниже.";
 "Ends" = "Окончание";
 "repeat-ends-never" = "Никогда";
 "Last payment" = "Последний платёж";

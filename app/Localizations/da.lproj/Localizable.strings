@@ -1720,6 +1720,9 @@
 "Change Account" = "Skift konto";
 "Change Date" = "Skift dato";
 "Deselect transfers to change this." = "Fravælg overførsler for at ændre dette.";
+"vs usual" = "ift. normalt";
+"Usual" = "Normalt";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Normalt er midten af dine seneste perioder: halvdelen var højere, og halvdelen var lavere.";
 "Ends" = "Slutter";
 "repeat-ends-never" = "Aldrig";
 "Last payment" = "Sidste betaling";

@@ -1719,6 +1719,9 @@
 "Change Account" = "Számla módosítása";
 "Change Date" = "Dátum módosítása";
 "Deselect transfers to change this." = "A módosításhoz szüntesd meg az átutalások kijelölését.";
+"vs usual" = "a szokásoshoz képest";
+"Usual" = "Szokásos";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "A szokásos a legutóbbi időszakaid közepe: a fele magasabb, a fele alacsonyabb volt.";
 "Ends" = "Vége";
 "repeat-ends-never" = "Soha";
 "Last payment" = "Utolsó fizetés";
