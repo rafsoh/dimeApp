@@ -208,16 +208,16 @@ struct InsightsPage: View {
         // The largest at the bottom of each column.
         let ticked = self.ticked(content)
         let row = ticked.isEmpty ? rows(content).first { $0.id == opened } : nil
-        let average: Double? = ticked.isEmpty ? nil : ticked.reduce(0) { $0 + $1.total } / Double(figures.elapsedColumns)
-        let usual: Double? = average ?? row.map { $0.total / Double(figures.elapsedColumns) }
-            ?? (side == .spent || content.unit == .month ? figures.average(side) : nil)
+        let picked = ticked.isEmpty ? row?.total : ticked.reduce(0) { $0 + $1.total }
+        let average: Double? = picked.map { $0 / Double(figures.elapsedColumns) }
+            ?? (content.unit != .hour && (side == .spent || content.unit == .month) ? figures.average(side) : nil)
         let items = figures.columns.map { column in
             PeriodChart.Item(value: column.value(side), highlight: row.map { $0.columns[column.id] },
                              stack: ticked.map { $0.columns[column.id] },
                              isFuture: column.isFuture, isCurrent: column.isCurrent,
                              label: content.axisLabel(column), spokenLabel: content.columnName(column))
         }
-        return PeriodChart(items: items, average: usual,
+        return PeriodChart(items: items, average: average,
                            colour: side == .income ? DM.income : DM.ink, pastColour: side == .income ? DM.incomePast : DM.barPast,
                            highlightColour: row.map { content.look($0.id).colour } ?? DM.ink,
                            stackColours: ticked.map { content.look($0.id).colour },
@@ -670,8 +670,12 @@ struct InsightsContent {
         case .year: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.year()))")
         case .quarter: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.quarter(.abbreviated)))")
         case .day: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.month(.abbreviated).day()))")
-        // In figures, to fit its column.
-        case .custom: return String(localized: "vs \(Self.range(figures.comparison, Date.IntervalFormatStyle().month(.defaultDigits).day()))")
+        case .custom:
+            // In figures and never with years, to fit its column.
+            let style = Date.FormatStyle.dateTime.month(.defaultDigits).day()
+            let last = max(figures.comparison.start, figures.comparison.end.addingTimeInterval(-1))
+            let days = "\(figures.comparison.start.formatted(style)) – \(last.formatted(style))"
+            return String(localized: "vs \(days)")
         }
     }
 
