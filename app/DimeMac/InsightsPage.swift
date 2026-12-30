@@ -153,7 +153,7 @@ struct InsightsPage: View {
         let figures = isByAccount(content) ? content.byAccount ?? content.figures : content.figures
         let row = rows(content).first { $0.id == opened }
         let average: Double? = row.map { $0.total / Double(figures.elapsedColumns) }
-            ?? (side == .spent || content.unit == .month ? figures.average(side) : nil)
+            ?? (content.unit != .hour && (side == .spent || content.unit == .month) ? figures.average(side) : nil)
         let items = figures.columns.map { column in
             PeriodChart.Item(value: column.value(side), highlight: row.map { $0.columns[column.id] },
                              isFuture: column.isFuture, isCurrent: column.isCurrent,
@@ -540,8 +540,12 @@ struct InsightsContent {
         case .year: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.year()))")
         case .quarter: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.quarter(.abbreviated)))")
         case .day: return String(localized: "vs \(figures.comparison.start.formatted(.dateTime.month(.abbreviated).day()))")
-        // In figures, to fit its column.
-        case .custom: return String(localized: "vs \(Self.range(figures.comparison, Date.IntervalFormatStyle().month(.defaultDigits).day()))")
+        case .custom:
+            // In figures and never with years, to fit its column.
+            let style = Date.FormatStyle.dateTime.month(.defaultDigits).day()
+            let last = max(figures.comparison.start, figures.comparison.end.addingTimeInterval(-1))
+            let days = "\(figures.comparison.start.formatted(style)) – \(last.formatted(style))"
+            return String(localized: "vs \(days)")
         }
     }
 

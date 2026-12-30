@@ -143,7 +143,7 @@ private struct PeriodPanel: View {
                 }
             }
         }
-        .frame(height: 312 - 8 - DM.controlHeight)
+        .frame(height: 312 - 16 - DM.controlHeight)
     }
 
     private var months: some View {
