@@ -97,11 +97,16 @@ struct CurrencyList: View {
         return [(String(localized: "Suggested"), topRows), (String(localized: "All Currencies"), rest)]
     }
 
+    /// What Return picks: the first match, unless the arrows or the pointer moved to another one that's listed.
+    private func active(in codes: [String]) -> String? {
+        if let highlighted, codes.contains(highlighted) { return highlighted }
+        return query.isEmpty ? nil : codes.first
+    }
+
     var body: some View {
         let sections = sections
         let flat = sections.flatMap { $0.rows.map(\.code) }
-        // Return picks the first match unless the arrows moved off it.
-        let active = highlighted ?? (query.isEmpty ? nil : flat.first)
+        let active = self.active(in: flat)
         ScrollViewReader { scroller in
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
@@ -109,7 +114,11 @@ struct CurrencyList: View {
                     TextField("Search", text: $query)
                         .textFieldStyle(.plain)
                         .focused($searchFocused)
-                        .onSubmit { if let code = active ?? flat.first { onPick(code) } }
+                        // Worked out now, not when the field was last drawn: that can be before the search changed.
+                        .onSubmit {
+                            let codes = self.sections.flatMap { $0.rows.map(\.code) }
+                            if let code = self.active(in: codes) ?? codes.first { onPick(code) }
+                        }
                 }
                 .dmText(.body)
                 .padding(.horizontal, 8)

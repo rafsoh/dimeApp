@@ -172,7 +172,11 @@ struct EmojiPicker: View {
                     TextField("Search", text: $query)
                         .textFieldStyle(.plain)
                         .focused($searchFocused)
-                        .onSubmit { pick(highlighted ?? flat.first) }
+                        // Worked out now, not when the field was last drawn: that can be before the search changed.
+                        .onSubmit {
+                            let keys = self.sections.flatMap { section in section.emojis.map { Self.key(section.group, $0) } }
+                            pick(highlighted.flatMap { keys.contains($0) ? $0 : nil } ?? keys.first)
+                        }
                 }
                 .dmText(.body)
                 .padding(.horizontal, 8)
