@@ -168,7 +168,7 @@ enum EditorWalk {
     /// The Log without a minus in front of what was spent, closed and with some income open.
     static func signs(model: MacModel, folder: String) async {
         let key = "showExpenseOrIncomeSign"
-        dimeDefaults.set(false, forKey: key)
+        dimeDefaults?.set(false, forKey: key)
         await ClickProbe.go(to: .log, model)
         await picture("log-no-signs", folder)
         savePicture(of: model, name: "day-picture-no-signs", folder)
@@ -178,7 +178,7 @@ enum EditorWalk {
             await picture("log-no-signs-open", folder)
             model.closeOpenRow?()
         }
-        dimeDefaults.removeObject(forKey: key)
+        dimeDefaults?.removeObject(forKey: key)
         await wait(0.4)
         savePicture(of: model, name: "day-picture", folder)
     }

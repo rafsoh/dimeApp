@@ -226,7 +226,7 @@ enum DMMotion {
     static var open: Animation { unlessReduced(.smooth(duration: 0.3)) }
     /// Nil when Settings' Animated Charts is off: charts change at once.
     static var chart: Animation? {
-        (dimeDefaults.object(forKey: animatedChartsKey) as? Bool ?? true) ? unlessReduced(.easeInOut(duration: 0.25)) : nil
+        (dimeDefaults?.object(forKey: animatedChartsKey) as? Bool ?? true) ? unlessReduced(.easeInOut(duration: 0.25)) : nil
     }
     /// The iPhone's key. Kept on each device, as there.
     static let animatedChartsKey = "animated"
