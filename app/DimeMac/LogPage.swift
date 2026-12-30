@@ -43,9 +43,8 @@ struct LogPage: View {
                     }
                 NewTransactionButton()
             }
-            ReceiptScanRows()
-
             FilterRow(filters: $model.logFilters)
+            ReceiptScanRows()
 
             if all.isEmpty && upcoming.isEmpty && !isSearching {
                 if !model.logFilters.isEmpty {
