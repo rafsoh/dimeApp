@@ -467,24 +467,50 @@ enum ClickProbe {
         await wait(3)
         guard let window = markers.compactMap({ $0.view.view?.window }).first else { return say("TOUR: no window") }
         CGWarpMouseCursorPosition(CGPoint(x: 2, y: 500))
-        await go(to: .insights, model)
-        model.span = .month
-        model.offset = 0
         let screen = NSScreen.screens.first { $0.backingScaleFactor > 1 } ?? NSScreen.screens[0]
-        for (width, height) in [(1280.0, 800.0), (1440.0, 900.0)] {
+        func resize(_ width: Double, _ height: Double) async {
             window.setFrame(NSRect(x: screen.frame.midX - width / 2, y: screen.frame.midY - height / 2, width: width, height: height), display: true)
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
             await wait(1.5)
             say("TOUR: \(window.frame) scale \(window.backingScaleFactor)")
-            await teaserShot("\(Int(width))-plain", window, folder)
-            for row in [0, 1, 2] {
-                tap("insightsTick", row, window, at: 0.5)
+        }
+        let categories = model.data.getAllCategories(income: false)
+        func ids(_ names: [String]) -> Set<CategoryFilter> { Set(categories.filter { names.contains($0.wrappedName) }.map { .category($0.objectID) }) }
+        func accounts(_ names: [String]) -> Set<String> { Set(model.everydayChoices.filter { names.contains($0.name) }.map(\.key)) }
+        func save(_ name: String, _ emoji: String, _ filters: Filters) {
+            model.open(MacPage.insights)
+            (model.insightsFilters, model.span, model.offset) = (filters, .month, 0)
+            model.saveView(name: name, emoji: emoji, fixed: false, undoManager: nil)
+        }
+        await resize(1280, 1200)
+        await go(to: .insights, model)
+        save("Eating Out", "🍜", Filters(categories: ids(["Food", "Coffee"])))
+        save("On the Card", "💳", Filters(accounts: accounts(["Card"])))
+        save("Weekends", "🎉", Filters(weekdays: [1, 7]))
+        save("Over $50", "💸", Filters(minimum: 50))
+        save("Christmas", "🎄", Filters(categories: ids(["Gifts"])))
+        save("Subscriptions", "🎧", Filters(categories: ids(["Subscriptions"])))
+        save("Getting Around", "🚇", Filters(categories: ids(["Transport"])))
+        model.open(MacPage.insights)
+        await wait(0.5)
+        let filters = Filters(accounts: accounts(["Main", "Card"]), minimum: 5)
+        var more = filters
+        more.categories = ids(categories.map(\.wrappedName).filter { $0 != "Bills" })
+        for width in [1280.0, 1440.0] {
+            await resize(width, 1200)
+            for (name, filters) in [("two", filters), ("three", more)] {
+                model.insightsFilters = filters
+                await wait(0.8)
+                await teaserShot("\(Int(width))-\(name)-plain", window, folder)
+                for row in [0, 1, 3] {
+                    tap("insightsTick", row, window, at: 0.5)
+                    await wait(0.4)
+                }
+                await teaserShot("\(Int(width))-\(name)-ticked", window, folder)
+                model.insights.ticked = []
                 await wait(0.4)
             }
-            await teaserShot("\(Int(width))-several", window, folder)
-            model.insights.ticked = []
-            await wait(0.5)
         }
     }
 

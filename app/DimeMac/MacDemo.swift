@@ -102,6 +102,10 @@ enum MacDemo {
         let fun = category("Entertainment", "🎬", "#ED80A2")
         let shopping = category("Shopping", "🛍️", "#C56AF7")
         let bills = category("Bills", "🏠", "#6E7BF1")
+        let gifts = isTeaser ? category("Gifts", "🎁", "#E0A63A") : shopping
+        let subscriptions = isTeaser ? category("Subscriptions", "🎧", "#4FB6C2") : fun
+        let pets = isTeaser ? category("Pets", "🐶", "#A5785A") : shopping
+        let trips = isTeaser ? category("Travel", "✈️", "#5B8DEF") : transport
         let salary = category("Salary", "💼", "#1DB173", income: true)
 
         let card = data.addAccount(named: "Card", symbol: "creditcard")
@@ -144,15 +148,17 @@ enum MacDemo {
         if isTeaser {
             add("Sunday market", groceries, 46.20, card, daysAgo: 6, hour: 11)
             add("Brunch with Sam", food, 41.30, card, daysAgo: 6, hour: 13)
-            add("Gift for Mum", shopping, 58.90, card, daysAgo: 7, hour: 15)
+            add("Gift for Mum", gifts, 58.90, card, daysAgo: 7, hour: 15)
             add("Sushi lunch", food, 22.40, card, daysAgo: 7, hour: 12, minute: 45)
             add("Bookstore", shopping, 34.90, card, daysAgo: 4, hour: 17, minute: 30)
             add("Grocery run", groceries, 54.18, card, daysAgo: 2, hour: 18, minute: 25)
             for monthsAgo in 0...6 {
                 guard let start = calendar.date(byAdding: .month, value: -monthsAgo, to: calendar.dateInterval(of: .month, for: now)?.start ?? now) else { continue }
-                for (note, amount, day) in [("Internet", 45.0, 5), ("Electricity", 62.0, 13)] {
+                let regular: [(String, Category, Double, Int)] = [("Internet", bills, 45.0, 5), ("Electricity", bills, 62.0, 13), ("Music", subscriptions, 11.99, 2),
+                                                      ("Films & series", subscriptions, 17.99, 9), ("Cloud storage", subscriptions, 9.99, 17), ("Newspaper", subscriptions, 14.0, 20)]
+                for (note, category, amount, day) in regular {
                     guard let at = calendar.date(byAdding: .hour, value: 24 * day + 10, to: start), at < now else { continue }
-                    _ = data.insertTransaction(note: note, category: bills, income: false, amount: amount, currencyCode: "USD", date: at)
+                    _ = data.insertTransaction(note: note, category: category, income: false, amount: amount, currencyCode: "USD", date: at)
                 }
             }
         }
@@ -189,12 +195,22 @@ enum MacDemo {
                 _ = data.insertTransaction(note: "Rent", category: bills, income: false, amount: 1650, currencyCode: "USD", date: rent)
             }
         }
-        let everyday: [(String, Category, ClosedRange<Double>)] = [
+        var everyday: [(String, Category, ClosedRange<Double>)] = [
             ("Lunch", food, 9...24), ("Groceries", groceries, 30...95), ("Metro", transport, 3...12), ("Coffee", coffee, 3.5...6),
             ("Dinner", food, 25...70), ("Pharmacy", health, 8...40), ("Movies", fun, 12...30), ("Online order", shopping, 20...120),
         ]
+        if isTeaser {
+            everyday = [
+                ("Ramen", food, 15...24), ("Dinner with Mia", food, 38...74), ("Tacos", food, 12...22), ("Sushi", food, 24...48),
+                ("Weekly shop", groceries, 48...92), ("Farmers market", groceries, 14...36), ("Bakery", groceries, 6...14),
+                ("Metro", transport, 3...12), ("Taxi", transport, 11...26), ("Oat latte", coffee, 4.5...6.5), ("Flat white", coffee, 4...6),
+                ("Pharmacy", health, 8...34), ("Yoga class", health, 18...22), ("Cinema", fun, 14...28), ("Concert", fun, 38...64),
+                ("Bookstore", shopping, 14...38), ("New jacket", shopping, 60...110), ("Plants", shopping, 12...34),
+                ("Birthday gift", gifts, 22...54), ("Dog food", pets, 24...42), ("Train tickets", trips, 26...58),
+            ]
+        }
         for daysAgo in 12...185 {
-            let count = Int(random(1...3.99))
+            let count = Int(random(isTeaser ? 1.6...4.2 : 1...3.99))
             for index in 0..<count {
                 let item = everyday[Int(random(0...Double(everyday.count) - 0.01))]
                 add(item.0, item.1, random(item.2), daysAgo: daysAgo, hour: 9 + index * 4, minute: 15)

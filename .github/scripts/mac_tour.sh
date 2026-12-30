@@ -9,12 +9,12 @@ echo "App: $BINARY"
 codesign --force --deep --sign - "$APP" || true
 clang -fobjc-arc -framework AppKit -framework CoreGraphics .github/scripts/retina_display.m -o "$OUT/../retina" && { "$OUT/../retina" & retina=$!; }
 sleep 6
-for look in 1 2; do
+for look in 1; do
   name=$([ "$look" = 2 ] && echo dark || echo light)
   mkdir -p "$OUT/$name"
   "$BINARY" -demoData empty -macDemo YES -macTeaser YES -demoColourScheme "$look" -macTour "$OUT/$name" > "$OUT/$name/log.txt" 2>&1 &
   app=$!
-  for _ in $(seq 70); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
+  for _ in $(seq 90); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
   kill "$app" 2> /dev/null
   grep -E "TOUR|Fatal|error" "$OUT/$name/log.txt"
 done
