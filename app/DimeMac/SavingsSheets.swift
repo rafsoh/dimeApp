@@ -315,7 +315,7 @@ struct SavingsMoneySheet: View {
             Text(action.title).dmText(.heading)
             Text(account.isGone ? "" : account.wrappedName).dmText(.body).foregroundStyle(DM.secondary).padding(.bottom, 16)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
-                row("Amount") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("moneyAmount") }
+                row("Amount") { AmountField(text: $amountText, currencyCode: currency, startsFocused: true).accessibilityIdentifier("moneyAmount") }
                 if action != .charge {
                     row(action == .takeOut ? "To" : "From") {
                         MenuField(options: model.everydayChoices.map { ($0.key, $0.name) }, selection: $otherKey)
