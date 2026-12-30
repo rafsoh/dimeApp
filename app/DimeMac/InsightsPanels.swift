@@ -486,6 +486,7 @@ extension MacModel {
     func showInLog(named name: String) {
         openLog(insightsFilters)
         search = name
+        searchesPeriod = true
     }
 
     func showInLog(weekday: Int) {

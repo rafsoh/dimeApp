@@ -25,6 +25,8 @@ final class MacOnboarding: ObservableObject {
 
     @Published var step: Step = .welcome
     @Published private(set) var isActive: Bool
+    /// What's filled in on Accounts. Kept here so that it's still there after Back from Categories.
+    @Published var draft = MacOnboardingDraft()
     /// Transactions on this Mac so far, shown while iCloud brings them in.
     @Published private(set) var transactionCount = 0
 
@@ -262,6 +264,18 @@ struct MacOnboardingAccount: Identifiable, Equatable {
     var balance = ""
 }
 
+struct MacOnboardingDraft {
+    var currency = dimeDefaults?.string(forKey: "currency") ?? Locale.current.currency?.identifier ?? "USD"
+    var mainBalance = ""
+    var added: [MacOnboardingAccount] = []
+    var suggestions = [
+        MacOnboardingAccount(name: String(localized: "Cash"), symbol: "banknote"),
+        MacOnboardingAccount(name: String(localized: "Debit Card"), symbol: "creditcard"),
+        MacOnboardingAccount(name: String(localized: "Credit Card"), symbol: "creditcard"),
+        MacOnboardingAccount(name: String(localized: "Savings"), symbol: "building.columns"),
+    ]
+}
+
 enum MacOnboardingCategories {
     /// As on the iPhone: by their English names in `SuggestedCategory`, with the colours they start in.
     static let startingExpenses: [(name: String, colour: String)] = [
@@ -471,20 +485,11 @@ private struct AccountsStep: View {
     @ObservedObject var onboarding: MacOnboarding
     @EnvironmentObject private var model: MacModel
 
-    @State private var currency = dimeDefaults?.string(forKey: "currency") ?? Locale.current.currency?.identifier ?? "USD"
-    @State private var mainBalance = ""
-    @State private var added: [MacOnboardingAccount] = []
     /// The account name being typed, so New Account goes straight to the new row's name.
     @FocusState private var focusedName: UUID?
-    @State private var suggestions = [
-        MacOnboardingAccount(name: String(localized: "Cash"), symbol: "banknote"),
-        MacOnboardingAccount(name: String(localized: "Debit Card"), symbol: "creditcard"),
-        MacOnboardingAccount(name: String(localized: "Credit Card"), symbol: "creditcard"),
-        MacOnboardingAccount(name: String(localized: "Savings"), symbol: "building.columns"),
-    ]
 
     private var currencies: [(String, String)] {
-        let codes = Set(Locale.commonISOCurrencyCodes).union([currency])
+        let codes = Set(Locale.commonISOCurrencyCodes).union([onboarding.draft.currency])
         return codes.map { code in (code, "\(Locale.current.localizedString(forCurrencyCode: code) ?? code) (\(code))") }
             .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
     }
@@ -498,13 +503,13 @@ private struct AccountsStep: View {
                 VStack(alignment: .leading, spacing: 24) {
                     group {
                         HStack(spacing: 12) {
-                            tile(text: MoneyText.symbol(for: currency), colour: "#1DB173")
+                            tile(text: MoneyText.symbol(for: onboarding.draft.currency), colour: "#1DB173")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Primary currency").dmText(.body)
                                 Text("Used for \(MainAccount.name) and for totals across your accounts.").dmText(.detail).foregroundStyle(DM.secondary)
                             }
                             Spacer(minLength: 12)
-                            MenuField(options: currencies, selection: $currency).frame(width: OnboardingCard.fieldWidth + 60)
+                            MenuField(options: currencies, selection: $onboarding.draft.currency).frame(width: OnboardingCard.fieldWidth + 60)
                         }
                         .padding(.vertical, OnboardingCard.inset)
                     }
@@ -512,11 +517,11 @@ private struct AccountsStep: View {
                     VStack(alignment: .leading, spacing: 6) {
                         header(String(localized: "Accounts"))
                         group {
-                            OnboardingAccountRow(symbol: "wallet.bifold", name: .constant(MainAccount.name), balance: $mainBalance,
-                                                 currency: currency, focusedName: $focusedName)
-                            ForEach($added) { $entry in
+                            OnboardingAccountRow(symbol: "wallet.bifold", name: .constant(MainAccount.name), balance: $onboarding.draft.mainBalance,
+                                                 currency: onboarding.draft.currency, focusedName: $focusedName)
+                            ForEach($onboarding.draft.added) { $entry in
                                 Rectangle().fill(DM.line).frame(height: 1)
-                                OnboardingAccountRow(symbol: entry.symbol, name: $entry.name, balance: $entry.balance, currency: currency,
+                                OnboardingAccountRow(symbol: entry.symbol, name: $entry.name, balance: $entry.balance, currency: onboarding.draft.currency,
                                                      id: entry.id, focusedName: $focusedName) {
                                     withAnimation(.easeOut(duration: 0.2)) { remove(entry) }
                                 }
@@ -527,16 +532,16 @@ private struct AccountsStep: View {
                             .dmText(.detail).foregroundStyle(DM.secondary).padding(.leading, OnboardingCard.inset)
                     }
 
-                    if !suggestions.isEmpty {
+                    if !onboarding.draft.suggestions.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             header(String(localized: "Suggested"))
                             group {
-                                ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                                ForEach(Array(onboarding.draft.suggestions.enumerated()), id: \.element.id) { index, suggestion in
                                     if index > 0 { Rectangle().fill(DM.line).frame(height: 1) }
                                     SuggestedAccountRow(suggestion: suggestion) {
                                         withAnimation(.easeOut(duration: 0.2)) {
-                                            suggestions.removeAll { $0.id == suggestion.id }
-                                            added.append(suggestion)
+                                            onboarding.draft.suggestions.removeAll { $0.id == suggestion.id }
+                                            onboarding.draft.added.append(suggestion)
                                         }
                                     }
                                     .transition(.opacity)
@@ -555,12 +560,17 @@ private struct AccountsStep: View {
         } center: {
             LinkButton(title: String(localized: "New Account"), icon: "plus") {
                 let account = MacOnboardingAccount(name: "", symbol: "wallet.bifold")
-                added.append(account)
+                onboarding.draft.added.append(account)
                 DispatchQueue.main.async { focusedName = account.id }
             }
         } trailing: {
             Button("Continue") {
-                onboarding.saveAccounts(currency: currency, mainBalance: AmountInput.parseSigned(mainBalance), accounts: added)
+                // A balance with no name to put it under would be lost: ask for the name.
+                if let unnamed = onboarding.draft.added.first(where: { $0.name.trimmingCharacters(in: .whitespaces).isEmpty && !$0.balance.isEmpty }) {
+                    focusedName = unnamed.id
+                    return
+                }
+                onboarding.saveAccounts(currency: onboarding.draft.currency, mainBalance: AmountInput.parseSigned(onboarding.draft.mainBalance), accounts: onboarding.draft.added)
             }
             .buttonStyle(PrimaryButtonStyle(wide: true))
             .keyboardShortcut(.defaultAction)
@@ -570,11 +580,11 @@ private struct AccountsStep: View {
     #if DEBUG
     /// `-macOnboardingSample`: three accounts with long names and large balances, for screenshots of the page.
     private func fillForScreenshots() {
-        guard ProcessInfo.processInfo.arguments.contains("-macOnboardingSample"), added.isEmpty, mainBalance.isEmpty else { return }
+        guard ProcessInfo.processInfo.arguments.contains("-macOnboardingSample"), onboarding.draft.added.isEmpty, onboarding.draft.mainBalance.isEmpty else { return }
         DispatchQueue.main.async {
-            mainBalance = "12450.75"
-            suggestions.removeAll { $0.symbol == "banknote" || $0.symbol == "building.columns" }
-            added = [
+            onboarding.draft.mainBalance = "12450.75"
+            onboarding.draft.suggestions.removeAll { $0.symbol == "banknote" || $0.symbol == "building.columns" }
+            onboarding.draft.added = [
                 MacOnboardingAccount(name: String(localized: "Cash"), symbol: "banknote", balance: "180"),
                 MacOnboardingAccount(name: "Joint everyday account with Sam", symbol: "building.columns", balance: "-1250000.5"),
                 MacOnboardingAccount(name: String(localized: "Savings"), symbol: "building.columns", balance: ""),
@@ -584,9 +594,9 @@ private struct AccountsStep: View {
     #endif
 
     private func remove(_ entry: MacOnboardingAccount) {
-        added.removeAll { $0.id == entry.id }
+        onboarding.draft.added.removeAll { $0.id == entry.id }
         if ["banknote", "creditcard", "building.columns"].contains(entry.symbol), !entry.name.isEmpty {
-            suggestions.append(MacOnboardingAccount(name: entry.name, symbol: entry.symbol))
+            onboarding.draft.suggestions.append(MacOnboardingAccount(name: entry.name, symbol: entry.symbol))
         }
     }
 

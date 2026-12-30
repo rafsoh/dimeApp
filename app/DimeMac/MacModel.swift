@@ -70,7 +70,11 @@ final class MacModel: ObservableObject {
     @Published var offset = 0
     /// The dates picked for `Span.custom`. Not kept between launches, as on the iPhone.
     @Published var pickedDays: DayRange?
-    @Published var search = ""
+    @Published var search = "" {
+        didSet { if search.isEmpty, searchesPeriod { searchesPeriod = false } }
+    }
+    /// A search looks through everything, as on the iPhone, until it's narrowed to the period on screen.
+    @Published var searchesPeriod = false
     /// The Log's selected transactions. One shows its details; several show a summary with bulk actions.
     @Published var logSelection = ListSelection<NSManagedObjectID>()
     var selection: Set<NSManagedObjectID> { logSelection.selected }
@@ -114,6 +118,7 @@ final class MacModel: ObservableObject {
         var offset = 0
         var pickedDays: DayRange?
         var search = ""
+        var searchesPeriod = false
         var insights = InsightsView()
         var accountKey = ""
     }
@@ -129,7 +134,7 @@ final class MacModel: ObservableObject {
 
     private var place: Place {
         Place(page: page, logFilters: logFilters, insightsFilters: insightsFilters, span: span, offset: offset, pickedDays: pickedDays, search: search,
-              insights: insights, accountKey: selectedAccountKey)
+              searchesPeriod: searchesPeriod, insights: insights, accountKey: selectedAccountKey)
     }
 
     func goBack() {
@@ -154,6 +159,7 @@ final class MacModel: ObservableObject {
         if offset != place.offset { offset = place.offset }
         if pickedDays != place.pickedDays { pickedDays = place.pickedDays }
         if search != place.search { search = place.search }
+        if searchesPeriod != place.searchesPeriod { searchesPeriod = place.searchesPeriod }
         if insights != place.insights { insights = place.insights }
         if selectedAccountKey != place.accountKey { selectedAccountKey = place.accountKey }
         page = place.page
@@ -722,6 +728,19 @@ final class MacModel: ObservableObject {
         }
     }
 
+    /// Whether the Log lists what a search finds in every period.
+    var searchesEverything: Bool { !searchesPeriod && !search.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Everything the search finds, newest first, whenever it is, narrowed to these filters. Each transfer once.
+    func found(matching filters: Filters) -> [Transaction] {
+        guard let search = activeSearch else { return [] }
+        let matches = matcher(filters)
+        return transactions(in: DateInterval(start: .distantPast, end: .distantFuture), now: .distantFuture)
+            .filter { matches($0, $0.wrappedDate) }
+            .oneLegPerTransfer()
+            .filter(search)
+    }
+
     /// Makes sure the Log shows this transaction, and selects it: goes to its period, and clears only the filters and
     /// search that would hide it.
     func reveal(_ transaction: Transaction, now: Date = .now) {
@@ -736,9 +755,12 @@ final class MacModel: ObservableObject {
             if !matcher(alone)(shown, shown.wrappedDate) { logFilters.clear(kind) }
         }
         if let search = activeSearch, !search(shown) { self.search = "" }
-        if shown.wrappedDate > now {
-            // Listed under Upcoming until its day.
+        if searchesEverything {
+            // Found whatever period it's in.
+        } else if shown.wrappedDate > now {
+            // Listed under Upcoming until its day, which picked dates don't have.
             search = ""
+            if span == .custom { span = .month }
             offset = 0
             showsUpcoming = true
         } else {
@@ -752,6 +774,14 @@ final class MacModel: ObservableObject {
     /// After something is added or brought back by Undo: selected, and in sight if the Log is what's on screen.
     func show(_ transaction: Transaction) {
         if page == .log { reveal(transaction) } else { select(transaction.objectID) }
+    }
+
+    /// After Undo puts several back as they were: shows the first, with all of them selected.
+    func show(_ transactions: [Transaction]) {
+        let transactions = transactions.filter { !$0.isGone }
+        guard let first = transactions.first else { return }
+        show(first)
+        if transactions.count > 1 { logSelection.selected = Set(transactions.map(\.objectID)) }
     }
 
     // MARK: Changes
@@ -896,6 +926,7 @@ final class MacModel: ObservableObject {
         undoManager?.registerUndo(withTarget: self) { model in
             for (transaction, type) in previous where !transaction.isGone { transaction.recurringType = type }
             model.data.save()
+            model.show(transaction)
             undoManager?.registerUndo(withTarget: model) { model in
                 model.stopRecurring(transaction, undoManager: undoManager)
             }
@@ -921,6 +952,7 @@ final class MacModel: ObservableObject {
                 transaction.category = old.flatMap { $0.isGone ? nil : $0 }
             }
             model.data.save()
+            model.show(previous.map { $0.0 })
             undoManager?.registerUndo(withTarget: model) { model in
                 guard !category.isGone else { return }
                 model.setCategory(category, of: previous.map { $0.0 }, undoManager: undoManager)
@@ -976,6 +1008,8 @@ extension MacModel {
             for repeated in inserted where !repeated.isGone { model.data.deleteTransaction(repeated) }
             for (transaction, snapshot) in before where !transaction.isGone { snapshot.apply(to: transaction, in: model.context) }
             model.data.save()
+            // Not a transfer's other side, which the Log doesn't list.
+            model.show(before.map { $0.0 }.oneLegPerTransfer())
             undoManager?.registerUndo(withTarget: model) { model in
                 model.change(transactions, actionName: actionName, undoManager: undoManager, apply)
             }
@@ -1031,6 +1065,57 @@ struct ObjectSnapshot {
             if let target = try? context.existingObject(with: id), !target.isDeleted { object.setValue(target, forKey: name) }
         }
         return object
+    }
+}
+
+/// A transfer as it is now: both sides, and the interest logged with it.
+@MainActor
+struct TransferState {
+    private let parts: [(transaction: Transaction, snapshot: ObjectSnapshot)]
+
+    init(_ transaction: Transaction, data: DataController) {
+        parts = Self.current(transaction, data).map { ($0, ObjectSnapshot($0)) }
+    }
+
+    private static func current(_ transaction: Transaction, _ data: DataController) -> [Transaction] {
+        ([transaction, transaction.transferCounterpart].compactMap { $0 } + (transaction.transferID.map(data.interestCharges(forTransfer:)) ?? []))
+            .filter { !$0.isGone }
+    }
+
+    /// Puts it back like this, without saving.
+    func apply(over transaction: Transaction, data: DataController) {
+        let context = data.container.viewContext
+        let kept = Set(parts.map { $0.transaction.objectID })
+        for extra in Self.current(transaction, data) where !kept.contains(extra.objectID) { context.delete(extra) }
+        for part in parts {
+            if part.transaction.isGone { _ = part.snapshot.restore(in: context) } else { part.snapshot.apply(to: part.transaction, in: context) }
+        }
+    }
+}
+
+extension MacModel {
+    /// Undo for an edit of a transfer: both sides and its interest go back to `before`, and the repeats it logged
+    /// (`inserted`) go. Redo is the same the other way round.
+    func editedTransfer(_ transaction: Transaction, before: TransferState, inserted: [Transaction], undoManager: UndoManager?) {
+        swapOnUndo(transaction, to: before, removing: inserted, restoring: [], actionName: String(localized: "Edit “\(title(transaction))”"), undoManager)
+    }
+
+    private func swapOnUndo(_ transaction: Transaction, to state: TransferState, removing: [Transaction], restoring: [ObjectSnapshot],
+                            actionName: String, _ undoManager: UndoManager?) {
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: self) { model in
+            guard !transaction.isGone else { return }
+            let now = TransferState(transaction, data: model.data)
+            let interest = Set(removing.compactMap(\.transferID)).flatMap(model.data.interestCharges(forTransfer:))
+            let removed = (removing + interest).filter { !$0.isGone }.map(ObjectSnapshot.init)
+            for repeated in removing where !repeated.isGone { model.data.deleteTransaction(repeated) }
+            let restored = restoring.compactMap { $0.restore(in: model.context) as? Transaction }
+            state.apply(over: transaction, data: model.data)
+            model.data.save()
+            model.show(transaction)
+            model.swapOnUndo(transaction, to: now, removing: restored.filter(\.isTransfer), restoring: removed, actionName: actionName, undoManager)
+        }
+        undoManager.setActionName(actionName)
     }
 }
 
