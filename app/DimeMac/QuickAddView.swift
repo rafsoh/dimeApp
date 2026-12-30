@@ -41,7 +41,8 @@ struct QuickAddView: View {
     @State private var amountText = ""
     @State private var note = ""
     @State private var categoryID: NSManagedObjectID?
-    @State private var accountKey = AccountChoice.main.key
+    /// The one picked here, until it's used.
+    @State private var pickedAccount: String?
     @State private var income = false
     @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
     @State private var added: String?
@@ -59,6 +60,9 @@ struct QuickAddView: View {
         let value = TransactionEditRules.amount(typed: typed, currencyCode: currency)
         return value > 0 ? value : nil
     }
+
+    /// The one picked here, otherwise the last used, as on the iPhone.
+    private var accountKey: String { pickedAccount ?? AccountPreferences.lastUsed(among: data.accounts(of: .everyday)).key }
 
     /// The one picked here, otherwise the account's own, otherwise the last used, as on the iPhone.
     private var currency: String {
@@ -79,7 +83,7 @@ struct QuickAddView: View {
             case .category:
                 CategorySheet(fixedIncome: income, close: { creating = nil }, onSave: { categoryID = $0.objectID })
             case .account:
-                NewAccountSheet(close: { creating = nil }, onAdd: { accountKey = $0.key })
+                NewAccountSheet(close: { creating = nil }, onAdd: { pickedAccount = $0.key })
             case nil:
                 form
             }
@@ -167,7 +171,7 @@ struct QuickAddView: View {
                 note = "Poke bowl"
                 categoryID = categories.first?.objectID
             }
-            AccountChip(label: String(localized: "Account"), accounts: model.everydayChoices, key: $accountKey) { creating = .account }
+            AccountChip(label: String(localized: "Account"), accounts: model.everydayChoices, key: Binding(get: { accountKey }, set: { pickedAccount = $0 })) { creating = .account }
             Button(action: add) {
                 Text(added ?? (income ? String(localized: "Add Income") : String(localized: "Add Expense"))).frame(maxWidth: .infinity)
             }
@@ -177,6 +181,7 @@ struct QuickAddView: View {
             Button("Open Dime") {
                 NSApp.activate(ignoringOtherApps: true)
                 if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") ?? false }) {
+                    window.deminiaturize(nil)
                     window.makeKeyAndOrderFront(nil)
                 } else {
                     openWindow(id: "main")
@@ -235,7 +240,9 @@ struct QuickAddView: View {
                                 repeatType: 0, repeatCoefficient: 1, delay: false)
         MacCurrency.publishIfUnset(data)
         model.didUseCurrency(currency, wasChosen: chosenCurrency != nil, account: choice)
-        // The next one starts in the last used currency, or its account's own.
+        AccountPreferences.record(choice)
+        // The next one starts in the last used account, and in its currency or the last used one.
+        pickedAccount = nil
         chosenCurrency = nil
         showAdded(amount, currency)
         amountText = ""

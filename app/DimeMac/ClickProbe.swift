@@ -107,6 +107,7 @@ enum ClickProbe {
         await wait(1)
         await checkFramesStayPut(model: model)
         await checkTasks(model: model, window: window)
+        await checkJourneys(model: model, window: window)
 
         window.toggleFullScreen(nil)
         for _ in 0..<30 where !window.styleMask.contains(.fullScreen) { await wait(0.5) }
@@ -393,6 +394,145 @@ enum ClickProbe {
         await reset()
     }
 
+    /// Whole journeys over more than one page or period: searching everything, transfers, picked dates, budgets.
+    private static func checkJourneys(model: MacModel, window: NSWindow) async {
+        let data = model.data
+        func all() -> [Transaction] { model.transactions(in: DateInterval(start: .distantPast, end: .distantFuture), now: .distantFuture) }
+        func isSeen(_ transaction: Transaction) -> Bool {
+            model.page == .log && model.logOrder.contains(transaction.objectID) && model.selectedID == transaction.objectID
+        }
+        func reset(_ page: MacPage = .log) async {
+            model.closeOpenRow?()
+            (model.logFilters, model.insightsFilters, model.search, model.span, model.offset) = (Filters(), Filters(), "", .month, 0)
+            model.select(nil)
+            await go(to: page, model)
+        }
+        guard let card = data.accounts(of: .everyday).first(where: { $0.wrappedName == "Card" }),
+              let food = data.getAllCategories(income: false).first(where: { $0.wrappedName == "Food" }),
+              let past = model.calendar.date(byAdding: .month, value: -5, to: .now),
+              let day = model.calendar.date(byAdding: .day, value: 4, to: .now) else {
+            failed += 1
+            return say("MISSING: journeys' account or category")
+        }
+        func new(_ name: String, on date: Date) -> Transaction {
+            data.newTransaction(note: name, category: food, income: false, amount: 8, currencyCode: "USD", account: nil,
+                                date: date, repeatType: 0, repeatCoefficient: 1, delay: false)
+        }
+
+        // A search finds something from months ago, and narrows to the month on screen.
+        await reset()
+        let old = new("Probe journey old", on: past)
+        let recent = new("Probe journey recent", on: .now)
+        model.search = "Probe journey"
+        await expect("Journey, a search finds every period's") { model.logOrder == [recent.objectID, old.objectID] }
+        await click("searchScope", "Journey, narrowed to the month", window, across: 0.85) { model.searchesPeriod && model.logOrder == [recent.objectID] }
+        await click("searchScope", "Journey, back to all time", window, across: 0.1) { !model.searchesPeriod && model.logOrder.count == 2 }
+        await click("previousPeriod", "Journey, another month while searching looks there", window) { model.offset == -1 && model.searchesPeriod && model.logOrder.isEmpty }
+        model.search = ""
+        await expect("Journey, the next search starts with everything") { !model.searchesPeriod }
+
+        // Several changed in one period, undone from another.
+        await reset()
+        model.setCategory(food, of: [recent], undoManager: window.undoManager)
+        let other = data.getAllCategories(income: false).first { $0 != food }
+        if let other {
+            model.setCategory(other, of: [recent], undoManager: window.undoManager)
+            model.offset = -3
+            await wait(0.5)
+            command("z", window)
+            await expect("Journey, undo shows what it changed back") { recent.category == food && isSeen(recent) }
+        }
+
+        // Added ahead of time while looking at dates of its own.
+        model.show(DayRange(past, .now, calendar: model.calendar))
+        await wait(0.4)
+        let ahead = new("Probe journey ahead", on: day)
+        model.show(ahead)
+        await expect("Journey, an upcoming one shows from picked dates") { model.span == .month && model.selectedID == ahead.objectID }
+
+        // A transfer, changed where it is.
+        await reset()
+        data.saveTransfer(editing: nil, from: .main, to: .account(card), amount: 40, currencyCode: "USD", date: .now,
+                          note: "Probe transfer", repeatType: 0, repeatCoefficient: 1) { _ in }
+        await wait(0.6)
+        if let transfer = all().first(where: { $0.wrappedNote == "Probe transfer" && model.logOrder.contains($0.objectID) }) {
+            func sides() -> [Double] { [transfer.wrappedAmount, transfer.transferCounterpart?.wrappedAmount ?? -1] }
+            model.openRequest = transfer.objectID
+            await expect("Journey, a transfer opens to edit") { model.closeOpenRow != nil }
+            await wait(0.8)
+            enter("Probe renamed ", in: window)
+            await wait(0.3)
+            enter("\r", in: window, code: 36)
+            await expect("Journey, a transfer's note is saved on both sides") {
+                transfer.wrappedNote.contains("Probe renamed") && transfer.transferCounterpart?.wrappedNote == transfer.wrappedNote && sides() == [40, 40]
+            }
+            await wait(0.4)
+            command("z", window)
+            await expect("Journey, undo puts both sides back") { transfer.wrappedNote == "Probe transfer" && transfer.transferCounterpart?.wrappedNote == "Probe transfer" }
+
+            let form = TransactionForm()
+            form.load(EditorRequest(editing: transfer.objectID), model: model, data: data)
+            form.draft.amountText = "55"
+            (form.draft.accountKey, form.draft.toAccountKey) = (form.draft.toAccountKey, form.draft.accountKey)
+            let saved = form.save(undoManager: window.undoManager)
+            await expect("Journey, a transfer's amount and direction change on both sides") {
+                saved && sides() == [55, 55] && transfer.transferAccounts?.from?.key == card.key && transfer.transferAccounts?.to == .main
+            }
+            await wait(0.3)
+            command("z", window)
+            await expect("Journey, undo turns it round again") { sides() == [40, 40] && transfer.transferAccounts?.from == .main && transfer.transferAccounts?.to?.key == card.key }
+            await wait(0.3)
+            if let undo = window.undoManager, undo.canRedo { undo.redo() }
+            await expect("Journey, redo changes it again") { sides() == [55, 55] }
+            await wait(0.3)
+            command("z", window)
+            await wait(0.4)
+
+            // Its day, from the selection bar.
+            let date = transfer.wrappedDate
+            if let earlier = model.calendar.date(byAdding: .day, value: -1, to: date) {
+                model.setDay(earlier, of: [transfer], undoManager: window.undoManager)
+                await expect("Journey, a transfer's sides move day together") {
+                    model.calendar.isDate(transfer.wrappedDate, inSameDayAs: earlier) && transfer.transferCounterpart.map { model.calendar.isDate($0.wrappedDate, inSameDayAs: earlier) } ?? false
+                }
+                await wait(0.3)
+                command("z", window)
+                await expect("Journey, undo moves both back") { transfer.wrappedDate == date && transfer.transferCounterpart?.wrappedDate == date }
+            }
+        } else {
+            failed += 1
+            say("MISSING: the journeys' transfer")
+        }
+
+        // The next one starts in the account the last one used.
+        await reset()
+        AccountPreferences.record(.account(card))
+        let next = TransactionForm()
+        next.load(EditorRequest(), model: model, data: data)
+        await expect("Journey, a new one starts in the last used account") { next.draft.accountKey == card.key }
+        AccountPreferences.record(.main)
+
+        // From a budget to what it was spent on.
+        await reset(.plan)
+        tap("planRow", 0, window)
+        await wait(0.8)
+        await click("budgetLog", "Journey, a budget's transactions show in the Log", window) { model.page == .log && model.logFilters.categories.count == 1 }
+        await click("goBack", "Journey, back to the plan", window) { model.page == .plan }
+
+        // The menu's pages bring a minimised window back.
+        await reset()
+        window.miniaturize(nil)
+        for _ in 0 ..< 20 where !window.isMiniaturized { await wait(0.1) }
+        realCommand(20)
+        await expect("Journey, a page picked while minimised opens the window") { !window.isMiniaturized && model.page == .plan }
+        window.deminiaturize(nil)
+        await wait(1)
+        window.makeKeyAndOrderFront(nil)
+        await reset()
+        for made in [old, recent, ahead] where !made.isGone { data.deleteTransaction(made) }
+        await wait(0.3)
+    }
+
     /// Waits up to two seconds for something to be so.
     private static func expect(_ name: String, _ check: () -> Bool) async {
         var isSo = check()
@@ -497,6 +637,30 @@ enum ClickProbe {
         model.select(nil)
         tap("logRow", 1, window)
         window.makeFirstResponder(nil)
+
+        // A search over everything, and a transfer open to edit.
+        model.closeOpenRow?()
+        model.select(nil)
+        model.search = "gro"
+        await wait(0.4)
+        await shot("log-search")
+        model.search = ""
+        await wait(0.4)
+        if let transfer = model.logOrder.first(where: { model.transaction(with: $0).map(TransactionForm.canEdit) == true && model.transaction(with: $0)?.isTransfer == true })
+            ?? model.transactions(in: DateInterval(start: .distantPast, end: .now)).first(where: { $0.isTransfer && TransactionForm.canEdit($0) })?.objectID {
+            if let shown = model.transaction(with: transfer) { model.show(shown) }
+            await wait(0.4)
+            model.openRequest = model.selectedID
+            await wait(0.8)
+            await shot("log-transfer-open")
+            model.closeOpenRow?()
+            await wait(0.4)
+        }
+        model.editor = EditorRequest()
+        await wait(0.8)
+        await shot("editor-empty", of: window.attachedSheet)
+        model.editor = nil
+        await wait(0.6)
 
         // Adding from an empty period: the form starts in that period.
         model.offset = -60
@@ -607,6 +771,11 @@ enum ClickProbe {
                 if page == .log { model.logFilters.categories = [.uncategorised] }
                 await shot("narrow-\(page.rawValue)-\(isHidden ? "hidden" : "shown")")
                 model.logFilters = Filters()
+                if page == .log {
+                    model.search = "gro"
+                    await shot("narrow-search-\(isHidden ? "hidden" : "shown")")
+                    model.search = ""
+                }
             }
             // A goal has the most buttons.
             await go(to: .accounts, model)
