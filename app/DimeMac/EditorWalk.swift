@@ -212,6 +212,7 @@ enum EditorWalk {
         let celebrated = model.celebrations
         guard let known = add("Train ticket") else { return print("DEAD: Editor, Auto-Categorise's first transaction") }
         await expect("Auto-Categorise starts on a new one") { AutoCategorizer.shared.pending.contains(known.objectID) }
+        print("TOUR: Reduce Motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion), Celebrate Expenses \(Celebration.isOn)")
         await expect("a new one is celebrated") { model.celebrations == celebrated + 1 }
         await picture("log-categorising", folder)
         dimeDefaults?.set(false, forKey: Celebration.enabledKey)

@@ -12,8 +12,9 @@ enum Celebration {
     /// The iPhone's key. Kept on each device, as there.
     static let enabledKey = "confetti"
 
+    /// The demo shows it all the same: the Macs that take its pictures may have Reduce Motion on.
     static var isOn: Bool {
-        dimeDefaults?.bool(forKey: enabledKey) == true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        dimeDefaults?.bool(forKey: enabledKey) == true && (MacDemo.isRequested || !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
 }
 
