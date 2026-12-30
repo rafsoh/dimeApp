@@ -17,7 +17,7 @@ struct ExportRow: View {
 
     var body: some View {
         SettingsRow(title: String(localized: "Export Data"), detail: message.isEmpty ? String(localized: "Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it.") : message) {
-            Button("Export CSV…") { showsSheet = true }
+            Button("Export CSV") { showsSheet = true }
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("exportCSV")
         }
@@ -75,7 +75,7 @@ struct ExportSheet: View {
             HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Export CSV…", action: export)
+                Button("Export CSV", action: export)
                     .buttonStyle(PrimaryButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(catalog.count(in: period) == 0)

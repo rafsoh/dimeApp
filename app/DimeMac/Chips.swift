@@ -85,7 +85,7 @@ struct CategoryChip: View {
             entries += model.categoryMenuEntries(income: form.draft.kind == .income, isOn: { $0.objectID == form.draft.categoryID }) {
                 form.draft.categoryID = $0.objectID
             }
-            if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Category…"), action: onCreate)] }
+            if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Category"), action: onCreate)] }
             return entries
         } icon: {
             if let picked { EmojiGlyph(emoji: picked.wrappedEmoji) } else { DimeIcon("tag", size: 16) }
@@ -104,7 +104,7 @@ struct AccountChip: View {
         let picked = accounts.first { $0.key == key }
         MenuChip(label: label, title: picked?.name ?? AccountChoice.main.name) {
             var entries = accounts.map { account in MenuEntry(title: account.name, symbol: account.symbol, isOn: account.key == key) { key = account.key } }
-            if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Account…"), action: onCreate)] }
+            if let onCreate { entries += [.separator, MenuEntry(title: String(localized: "New Account"), action: onCreate)] }
             return entries
         } icon: {
             AccountSymbol(symbol: picked?.symbol ?? AccountChoice.main.symbol)
@@ -159,7 +159,7 @@ struct RepeatChip: View {
             } + [
                 .separator,
                 // Once the menu has gone, or it would take the panel with it.
-                MenuEntry(title: String(localized: "Custom Interval…"), isOn: isCustom) { DispatchQueue.main.async { showsInterval = true } },
+                MenuEntry(title: String(localized: "Custom Interval"), isOn: isCustom) { DispatchQueue.main.async { showsInterval = true } },
             ]
         } icon: {
             DimeIcon("repeat", size: 16)
@@ -200,31 +200,5 @@ private struct RepeatIntervalPanel: View {
         }
         .padding(12)
         .frame(width: 260)
-    }
-}
-
-/// A filter that's on, with a cross to take it off.
-struct FilterChip: View {
-    let title: String
-    let onRemove: () -> Void
-
-    var body: some View {
-        Button(action: onRemove) {
-            HStack(spacing: 6) {
-                Text(verbatim: title).dmText(.detail, .medium).lineLimit(1)
-                DimeIcon("xmark", size: 10)
-            }
-            .foregroundStyle(DM.ink)
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .frame(maxWidth: 160)
-            .fixedSize(horizontal: true, vertical: false)
-            .background(DM.fill, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .help("Remove Filter")
-        .accessibilityLabel("Remove filter: \(title)")
     }
 }

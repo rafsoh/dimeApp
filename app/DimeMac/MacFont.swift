@@ -119,7 +119,7 @@ struct FontRows: View {
             Text("Allo is by Josh Puckett, Atkinson Hyperlegible Next by the Braille Institute, Fraunces by Undercase Type and Geist Pixel by Vercel, all licensed under the SIL Open Font License.")
                 .dmText(.detail).foregroundStyle(DM.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, DM.rowInset)
+                .padding(.horizontal, DM.panelInset)
         }
     }
 }

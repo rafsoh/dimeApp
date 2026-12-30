@@ -37,7 +37,7 @@ final class ImportClickUITests: XCTestCase {
 
     /// Opens the sample and goes on to the review.
     private func openAndReview(shots: Bool) {
-        let button = app.buttons["Import CSV…"].firstMatch
+        let button = app.buttons["Import CSV"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 3))
         button.click()
         for step in ["columns", "categories", "accounts"] {

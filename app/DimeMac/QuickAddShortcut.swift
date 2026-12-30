@@ -288,16 +288,16 @@ struct QuickAddShortcutRow: View {
                 Button { isRecording ? stop() : record() } label: {
                     // As wide as its longest wording, so it doesn't change size while recording.
                     ZStack {
-                        Text("Type shortcut…").hidden()
-                        Text("Set Shortcut…").hidden()
-                        Text(isRecording ? String(localized: "Type shortcut…") : shortcuts.shortcut.map { "\u{2066}\($0.label)\u{2069}" } ?? String(localized: "Set Shortcut…"))
+                        Text("Type shortcut").hidden()
+                        Text("Set Shortcut").hidden()
+                        Text(isRecording ? String(localized: "Type shortcut") : shortcuts.shortcut.map { "\u{2066}\($0.label)\u{2069}" } ?? String(localized: "Set Shortcut"))
                     }
                     .fixedSize()
                     .frame(minWidth: 116)
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityLabel("Quick Add shortcut")
-                .accessibilityValue(isRecording ? String(localized: "Type shortcut…") : shortcuts.shortcut?.label ?? String(localized: "None"))
+                .accessibilityValue(isRecording ? String(localized: "Type shortcut") : shortcuts.shortcut?.label ?? String(localized: "None"))
                 .accessibilityIdentifier("quickAddShortcut")
             }
         }

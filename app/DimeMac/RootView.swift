@@ -2,7 +2,7 @@
 //  RootView.swift
 //  DimeMac
 //
-//  The window: a white sidebar with the four pages and the accounts, a hairline, and the page. There's no title
+//  The window: a sidebar with the four pages, and the page. There's no title
 //  bar strip: the traffic lights sit over the sidebar and each page's title row lines up with them.
 //
 
@@ -136,125 +136,45 @@ struct Sidebar: View {
     @EnvironmentObject private var model: MacModel
 
     var body: some View {
-        let _ = model.revision
-        let summary = model.balances
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Spacer()
-                IconButton(symbol: "sidebar.left", help: String(localized: "Hide Sidebar")) {
-                    withAnimation(DMMotion.open) { model.toggleSidebar() }
-                }
-                .clickProbe("hideSidebar")
-            }
-            .frame(height: DM.topBar)
-            .padding(.trailing, 12)
+            WindowButtons()
+                .frame(height: DM.topBar)
+                .padding(.leading, WindowButtons.start(model))
 
             VStack(spacing: 0) {
-                // Accounts is the heading below.
-                ForEach(MacPage.allCases.filter { $0 != .accounts }) { page in
-                    SidebarRow(title: page.title, isOn: model.page == page, action: { model.page = page }) {
-                        DimeIcon(page.symbol, size: 16)
-                    } trailing: { EmptyView() }
-                    // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
-                    .help("\(page.title) (⌘\(String(page.shortcut.character)))")
+                ForEach(MacPage.allCases) { page in
+                    SidebarRow(title: page.title, symbol: page.symbol, isOn: model.page == page) { model.page = page }
+                        // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
+                        .help("\(page.title) (⌘\(String(page.shortcut.character)))")
                 }
             }
             .padding(.top, 8)
             .padding(.horizontal, 12)
-
-            AccountsHeading(isOn: model.page == .accounts && model.selectedAccountKey.isEmpty) {
-                model.selectedAccountKey = ""
-                model.page = .accounts
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 16)
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 0) {
-                    ForEach(model.everydayChoices) { choice in
-                        let balance = summary.balances[choice.key]?.value ?? 0
-                        SidebarRow(title: choice.name, isVerbatim: true, isOn: model.page == .accounts && model.selectedAccountKey == choice.key) {
-                            model.selectedAccountKey = choice.key
-                            model.page = .accounts
-                        } icon: {
-                            AccountSymbol(symbol: choice.symbol)
-                        } trailing: {
-                            let code = model.currency(of: choice)
-                            Group {
-                                // Millions are shortened, so the account's name keeps its room.
-                                if abs(balance) >= 1_000_000 {
-                                    Text(verbatim: MoneyText.short(balance, currencyCode: code)).dmText(.detail).foregroundStyle(DM.secondary)
-                                } else {
-                                    MoneyText(amount: balance, currencyCode: code, sign: balance < 0 ? .expense : .none, colour: DM.secondary, style: .detail)
-                                }
-                            }
-                            .minimumScaleFactor(0.8)
-                            .layoutPriority(1)
-                            .help(MoneyText.string(balance, currencyCode: code, sign: balance < 0 ? .expense : .none))
-                        }
-                        .help(choice.name)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
-            }
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(DM.sidebar)
     }
 }
 
-/// "Accounts" above the accounts: a heading that opens the page with all of them.
-private struct AccountsHeading: View {
-    let isOn: Bool
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text("Accounts").dmText(.detail, .medium)
-                DimeIcon("chevron.right", size: 10).opacity(isHovered || isOn ? 1 : 0)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(isHovered || isOn ? DM.ink : DM.secondary)
-            .padding(.horizontal, 10)
-            .frame(height: DM.sidebarRow)
-            .background(isOn ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .onHover { isHovered = $0 }
-        .animation(DMMotion.hover, value: isHovered)
-        .help("Accounts (⌘4)")
-        .accessibilityAddTraits(isOn ? [.isHeader, .isSelected] : .isHeader)
-    }
-}
-
-private struct SidebarRow<Icon: View, Trailing: View>: View {
+private struct SidebarRow: View {
     let title: String
-    /// True for an account's name, which is the person's own words.
-    var isVerbatim = false
+    let symbol: String
     let isOn: Bool
     let action: () -> Void
-    @ViewBuilder let icon: Icon
-    @ViewBuilder let trailing: Trailing
 
     @State private var isHovered = false
     @DMMetric private var height = DM.sidebarRow
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 0) {
-                icon.foregroundStyle(isOn ? DM.ink : DM.secondary).padding(.trailing, 10)
-                (isVerbatim ? Text(verbatim: title) : Text(LocalizedStringKey(title)))
-                    .dmText(.body, .medium)
-                    .foregroundStyle(DM.ink)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                trailing
+            HStack(spacing: 8) {
+                DimeIcon(symbol, size: 16).foregroundStyle(isOn ? DM.ink : DM.secondary)
+                Text(verbatim: title).dmText(.body, .medium).foregroundStyle(DM.ink).lineLimit(1)
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
+            // As much beside the icon as above and below it.
+            .padding(.horizontal, 8)
             .frame(height: height)
             // On the sidebar's grey, a hover is half a selection.
             .background(DM.selection.opacity(isOn ? 1 : (isHovered ? 0.5 : 0)), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
@@ -268,17 +188,32 @@ private struct SidebarRow<Icon: View, Trailing: View>: View {
     }
 }
 
-/// When the sidebar is hidden, the page's header gets a button to bring it back.
-struct ShowSidebarButton: View {
+/// The sidebar button, then back and forward, beside the traffic lights: in the sidebar when it's there and in the page's
+/// bar when it isn't, at the same place in the window.
+struct WindowButtons: View {
     @EnvironmentObject private var model: MacModel
 
+    static let width = DM.controlHeight * 3
+
+    /// Where the traffic lights end. In full screen they aren't in the window.
+    @MainActor static func start(_ model: MacModel) -> CGFloat { model.isFullScreen ? 12 : 88 }
+
     var body: some View {
-        if !model.sidebarVisible {
-            IconButton(symbol: "sidebar.left", help: String(localized: "Show Sidebar")) {
+        HStack(spacing: 0) {
+            IconButton(symbol: "sidebar.left", help: model.sidebarVisible ? String(localized: "Hide Sidebar") : String(localized: "Show Sidebar")) {
                 withAnimation(DMMotion.open) { model.toggleSidebar() }
             }
-            .clickProbe("showSidebar")
+            .clickProbe(model.sidebarVisible ? "hideSidebar" : "showSidebar")
+            IconButton(symbol: "arrow.left", help: String(localized: "Back") + " (⌘[)") { model.goBack() }
+                .disabled(!model.canGoBack)
+                .accessibilityIdentifier("goBack")
+                .clickProbe("goBack")
+            IconButton(symbol: "arrow.right", help: String(localized: "Forward") + " (⌘])") { model.goForward() }
+                .disabled(!model.canGoForward)
+                .accessibilityIdentifier("goForward")
+                .clickProbe("goForward")
         }
+        .fixedSize()
     }
 }
 

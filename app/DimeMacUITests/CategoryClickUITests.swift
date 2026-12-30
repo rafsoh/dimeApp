@@ -101,7 +101,8 @@ final class CategoryClickUITests: XCTestCase {
 
         // Delete one with transactions: it asks what happens to them.
         row("Eating Out").rightClick()
-        app.menuItems["Delete…"].click()
+        // The Edit menu has a Delete too, which isn't on screen.
+        app.menuItems.matching(identifier: "Delete").allElementsBoundByIndex.first { $0.isHittable }?.click()
         XCTAssertTrue(sheet.buttons["Delete Category"].waitForExistence(timeout: 2))
         XCTAssertTrue(sheet.buttons["Move to"].exists)
         XCTAssertTrue(sheet.buttons["Delete them"].exists)
@@ -161,7 +162,7 @@ final class CategoryClickUITests: XCTestCase {
         XCTAssertTrue(group("Food & drink").label.contains("2 categories"), "Removing Coffee did nothing: \(group("Food & drink").label)")
         group("Food & drink").rightClick()
         screenshot("group-menu")
-        app.menuItems["Ungroup…"].click()
+        app.menuItems["Ungroup"].click()
         let confirm = app.sheets.buttons["Ungroup"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))
         screenshot("group-ungroup")
@@ -180,7 +181,7 @@ final class CategoryClickUITests: XCTestCase {
 
         editor.buttons["editorCategory"].click()
         screenshot("editor-category-menu")
-        app.buttons["menu-New Category…"].click()
+        app.buttons["menu-New Category"].click()
         XCTAssertTrue(app.textFields["categoryName"].waitForExistence(timeout: 2))
         let sheet = app.sheets.containing(.textField, identifier: "categoryName").firstMatch
         pickEmoji("tooth", in: sheet)
@@ -191,7 +192,7 @@ final class CategoryClickUITests: XCTestCase {
         XCTAssertEqual(editor.buttons["editorCategory"].value as? String, "Dentist", "The new category isn't selected")
 
         editor.buttons["editorAccount"].click()
-        app.buttons["menu-New Account…"].click()
+        app.buttons["menu-New Account"].click()
         XCTAssertTrue(app.buttons["Add Account"].waitForExistence(timeout: 2))
         app.textFields["Name, such as Savings or Card"].firstMatch.click()
         app.typeText("Holiday Card")

@@ -210,13 +210,20 @@ private struct ViewCommands: View {
         }
         .keyboardShortcut("s", modifiers: [.command, .control])
         Divider()
+        Button("Back") { model.goBack() }
+            .keyboardShortcut("[", modifiers: .command)
+            .disabled(!model.canGoBack)
+        Button("Forward") { model.goForward() }
+            .keyboardShortcut("]", modifiers: .command)
+            .disabled(!model.canGoForward)
+        Divider()
         // The Log and Insights step through weeks, months or years; Plan and Accounts have no period.
         let hasPeriod = model.page == .log || model.page == .insights
         Button("Previous Period") { model.offset -= 1 }
-            .keyboardShortcut("[", modifiers: .command)
+            .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .disabled(!hasPeriod)
         Button("Next Period") { model.offset += 1 }
-            .keyboardShortcut("]", modifiers: .command)
+            .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
             .disabled(!hasPeriod || model.offset >= 0)
         Button("Current Period") { model.offset = 0 }
             .keyboardShortcut("0", modifiers: .command)

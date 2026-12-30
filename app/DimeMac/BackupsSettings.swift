@@ -47,7 +47,7 @@ struct BackupRows: View {
             ForEach(showsAll ? backups : Array(backups.prefix(Self.shortCount))) { backup in
                 SettingsRow(title: backup.createdAt.formatted(date: .abbreviated, time: .shortened),
                             detail: String(localized: "\(backup.transactionCount) transactions")) {
-                    Button("Restore…") { ask(about: backup) }
+                    Button("Restore") { ask(about: backup) }
                         .buttonStyle(SecondaryButtonStyle())
                         .disabled(manager.isWorking)
                 }

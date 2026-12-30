@@ -96,7 +96,7 @@ private struct SettingsTab: View {
                 Text(LocalizedStringKey(name)).dmText(.body, .medium).lineLimit(1)
             }
             .foregroundStyle(isOn ? DM.ink : DM.secondary)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
             .frame(height: DM.controlHeight)
             .background(isOn ? DM.selection : (isHovered ? DM.hover : .clear), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
@@ -116,9 +116,11 @@ struct SettingsGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(LocalizedStringKey(title)).dmText(.detail, .medium).foregroundStyle(DM.secondary).padding(.leading, DM.rowInset)
+            Text(LocalizedStringKey(title)).dmText(.detail, .medium).foregroundStyle(DM.secondary).padding(.leading, DM.panelInset)
             VStack(spacing: 0) { content }
-                .padding(.horizontal, DM.rowInset)
+                .padding(.horizontal, DM.panelInset)
+                // A row has 6 pt above and below its control already, which makes it as much as at the sides.
+                .padding(.vertical, DM.panelInset - (DM.row - DM.controlHeight) / 2)
                 .background(DM.panel, in: RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous))
         }
     }
@@ -419,7 +421,7 @@ struct ICloudSettings: View {
             }
             SettingsGroup(title: "Troubleshooting") {
                 SettingsRow(title: "Store check", detail: "Shows whether this Mac reaches the same data as your iPhone.") {
-                    Button("Open…") { openWindow(id: "store-check") }.buttonStyle(SecondaryButtonStyle())
+                    Button("Open") { openWindow(id: "store-check") }.buttonStyle(SecondaryButtonStyle())
                 }
             }
         }
@@ -459,7 +461,7 @@ struct DataSettings: View {
             }
             SettingsGroup(title: "Erase") {
                 SettingsRow(title: "Erase all data", detail: "Removes Dime data from every device on this iCloud account.") {
-                    Button("Erase…") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                    Button("Erase") { confirmsErase = true }.buttonStyle(SecondaryButtonStyle(destructive: true))
                 }
             }
         }

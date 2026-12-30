@@ -26,7 +26,7 @@ struct AccountsPage: View {
     @State private var converted: Account?
     @FocusState private var tableFocused: Bool
 
-    /// The open row, which is also the one the sidebar shows as selected. Empty for none.
+    /// The open row. Empty for none.
     private var opened: String { model.selectedAccountKey }
 
     var body: some View {
@@ -56,9 +56,9 @@ struct AccountsPage: View {
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
                             hero(content)
-                            table(content.everyday, columns, header: ("Account", "In", "Out", "Balance")).padding(.top, 20)
-                            if !content.goals.isEmpty { table(content.goals, columns, header: ("Goals", "In", "Out", "Saved")).padding(.top, 24) }
-                            if !content.debts.isEmpty { table(content.debts, columns, header: ("Debts", "Paid", "Added", "Owed")).padding(.top, 24) }
+                            table(content.everyday, columns, scroller, header: ("Account", "In", "Out", "Balance")).padding(.top, 20)
+                            if !content.goals.isEmpty { table(content.goals, columns, scroller, header: ("Goals", "In", "Out", "Saved")).padding(.top, 24) }
+                            if !content.debts.isEmpty { table(content.debts, columns, scroller, header: ("Debts", "Paid", "Added", "Owed")).padding(.top, 24) }
                         }
                         .padding(.top, 4)
                         .padding(.horizontal, margin)
@@ -78,13 +78,15 @@ struct AccountsPage: View {
                     }
                     .onKeyPress(.escape) {
                         guard !opened.isEmpty else { return .ignored }
-                        DispatchQueue.main.async { withAnimation(DMMotion.open) { model.selectedAccountKey = "" } }
+                        DispatchQueue.main.async { model.selectedAccountKey = "" }
                         return .handled
                     }
-                    .onChange(of: model.selectedAccountKey, initial: true) { _, key in
-                        guard !key.isEmpty else { return }
-                        cursor = key
-                        DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(key) } }
+                    .onChange(of: model.selectedAccountKey) { _, key in if !key.isEmpty { cursor = key } }
+                    .onAppear {
+                        // Coming back to the page, or from a goal on Plan, with one open.
+                        guard !opened.isEmpty else { return }
+                        cursor = opened
+                        DispatchQueue.main.async { scroller.scrollTo(opened) }
                     }
                 }
             }
@@ -155,7 +157,7 @@ struct AccountsPage: View {
 
     // MARK: Tables
 
-    private func table(_ rows: [AccountLine], _ columns: AccountColumns,
+    private func table(_ rows: [AccountLine], _ columns: AccountColumns, _ scroller: ScrollViewProxy,
                        header: (LocalizedStringKey, LocalizedStringKey, LocalizedStringKey, LocalizedStringKey)) -> some View {
         VStack(spacing: 0) {
             columns.row(name: Text(header.0), note: Text(verbatim: ""), moneyIn: Text(header.1), moneyOut: Text(header.2), balance: Text(header.3))
@@ -169,6 +171,7 @@ struct AccountsPage: View {
             ForEach(rows) { line in
                 AccountTableRow(line: line, columns: columns, isOpen: opened == line.id,
                                 isCurrent: tableFocused && cursor == line.id && opened != line.id,
+                                scroll: { scroller.scrollTo(line.id, anchor: $0) },
                                 onToggle: {
                                     tableFocused = true
                                     toggle(line.id)
@@ -181,19 +184,19 @@ struct AccountsPage: View {
                     .id(line.id)
                     .contextMenu {
                         ForEach(line.actions) { action in
-                            Button("\(action.title)…") { if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } }
+                            Button(action.title) { if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } }
                         }
-                        if line.kind == .everyday { Button("Adjust Balance…") { adjusting = line.choice } }
+                        if line.kind == .everyday { Button("Adjust Balance") { adjusting = line.choice } }
                         Button("Show in Log") { model.showInLog(account: line.id) }
                         Divider()
-                        Button("Edit…") { editing = line.choice }
+                        Button("Edit") { editing = line.choice }
                         // Main is always an everyday account, and can't be deleted.
                         if let account = line.choice.account {
                             ForEach(line.conversions, id: \.self) { kind in
-                                Button(AccountConversion.title(kind) + "…") { converting = AccountConversion(account: account, kind: kind) }
+                                Button(AccountConversion.title(kind)) { converting = AccountConversion(account: account, kind: kind) }
                             }
                             Divider()
-                            Button("Delete…", role: .destructive) { deleting = account }
+                            Button("Delete", role: .destructive) { deleting = account }
                         }
                     }
             }
@@ -203,7 +206,7 @@ struct AccountsPage: View {
 
     private func toggle(_ key: String) {
         cursor = key
-        withAnimation(DMMotion.open) { model.selectedAccountKey = opened == key ? "" : key }
+        model.selectedAccountKey = opened == key ? "" : key
     }
 
     private func move(_ step: Int, in rows: [AccountLine], _ scroller: ScrollViewProxy) -> KeyPress.Result {
@@ -447,6 +450,7 @@ private struct AccountTableRow: View {
     let isOpen: Bool
     /// Where the keyboard is.
     let isCurrent: Bool
+    let scroll: (UnitPoint?) -> Void
     let onToggle: () -> Void
     let onEdit: () -> Void
     let onAdjust: (() -> Void)?
@@ -459,7 +463,7 @@ private struct AccountTableRow: View {
     @DMMetric private var height = DM.row
 
     var body: some View {
-        VStack(spacing: 0) {
+        OpeningRow(isOpen: isOpen, item: line, scroll: scroll) {
             Button(action: onToggle) {
                 columns.row(name: nameCell, note: noteCell,
                             moneyIn: flow(line.moneyIn), moneyOut: flow(line.moneyOut), balance: balanceCell)
@@ -470,6 +474,7 @@ private struct AccountTableRow: View {
                     .frame(height: height)
                     .background(isCurrent ? DM.selection : (isHovered && !isOpen ? DM.hover : .clear),
                                 in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                    .animation(DMMotion.hover, value: isCurrent)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -480,54 +485,54 @@ private struct AccountTableRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("savings-\(line.choice.name)")
             .accessibilityHint(isOpen ? "Closes it" : "Shows its last six months")
-
-            if isOpen {
-                VStack(alignment: .leading, spacing: 16) {
-                    // In a narrow window the key goes under the buttons, so their titles stay whole.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 0) {
-                            buttons
-                            Spacer(minLength: 12)
-                            legend
-                        }
-                        VStack(alignment: .leading, spacing: 12) {
-                            buttons
-                            legend
-                        }
+        } detail: { line in
+            VStack(alignment: .leading, spacing: 16) {
+                // In a narrow window the key goes under the buttons, and then some of them into the menu, so their
+                // titles stay whole.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        buttons()
+                        Spacer(minLength: 12)
+                        legend
                     }
-                    if let pace = line.pace { PaceView(pace: pace, currency: line.currency) }
-                    PairChart(buckets: line.months, current: line.months.count - 1, balances: line.monthBalances, height: 120, barWidth: 22,
-                              emptyText: String(localized: "Nothing in or out yet"),
-                              shortFormat: { MoneyText.short($0, currencyCode: line.currency) }) {
-                        MoneyText.string($0, currencyCode: line.currency)
+                    VStack(alignment: .leading, spacing: 12) {
+                        buttons()
+                        legend
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        buttons(isShort: true)
+                        legend
                     }
                 }
-                .padding(.leading, DM.rowInset + DM.tile + 12)
-                .padding(.trailing, DM.rowInset)
-                .padding(.top, 8)
-                .padding(.bottom, 16)
-                .transition(DMMotion.detail)
+                if let pace = line.pace { PaceView(pace: pace, currency: line.currency) }
+                PairChart(buckets: line.months, current: line.months.count - 1, balances: line.monthBalances, height: 120, barWidth: 22,
+                          emptyText: String(localized: "Nothing in or out yet"),
+                          shortFormat: { MoneyText.short($0, currencyCode: line.currency) }) {
+                    MoneyText.string($0, currencyCode: line.currency)
+                }
             }
+            .padding(.leading, DM.rowInset + DM.tile + 12)
+            .padding(.trailing, DM.rowInset)
+            .padding(.top, 8)
+            .padding(.bottom, DM.rowInset + 4)
         }
-        .padding(.vertical, isOpen ? 4 : 0)
-        .geometryGroup()
-        .dmCard(isOn: isOpen)
-        .padding(.vertical, isOpen ? 8 : 0)
     }
 
-    private var buttons: some View {
+    private func buttons(isShort: Bool = false) -> some View {
         HStack(spacing: 6) {
             ForEach(line.actions) { action in
-                Button("\(action.title)…") { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+                Button(action.title) { onMove(action) }.buttonStyle(SecondaryButtonStyle())
             }
-            Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
-            Button("Edit…", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
+            if !isShort {
+                Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
+            }
+            Button("Edit", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
             if let onAdjust {
-                Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
+                Button("Adjust Balance", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
             }
             // Main has nothing more to offer.
-            if line.choice.account != nil {
-                MoreButton(entries: moreEntries).accessibilityIdentifier("moreAccount")
+            if isShort || line.choice.account != nil {
+                MoreButton(entries: { moreEntries(withLog: isShort) }).accessibilityIdentifier("moreAccount")
             }
         }
     }
@@ -536,9 +541,12 @@ private struct AccountTableRow: View {
         Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
     }
 
-    private func moreEntries() -> [MenuEntry] {
-        line.conversions.map { kind in MenuEntry(title: AccountConversion.title(kind) + "…") { onConvert(kind) } }
-            + [.separator, MenuEntry(title: String(localized: "Delete…"), action: onDelete)]
+    private func moreEntries(withLog: Bool) -> [MenuEntry] {
+        var entries: [MenuEntry] = []
+        if withLog { entries.append(MenuEntry(title: String(localized: "Show in Log")) { model.showInLog(account: line.id) }) }
+        guard line.choice.account != nil else { return entries }
+        entries += line.conversions.map { kind in MenuEntry(title: AccountConversion.title(kind)) { onConvert(kind) } }
+        return entries + [.separator, MenuEntry(title: String(localized: "Delete"), action: onDelete)]
     }
 
     private var noteCell: some View {
