@@ -6403,7 +6403,8 @@ extension DataController {
             if ProcessInfo.processInfo.arguments.contains("-demoTags") {
                 let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
                 request.predicate = NSPredicate(format: "income == NO AND transferID == nil AND date <= %@", now as CVarArg)
-                request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+                // Some share a time, so the amount settles which comes first: every launch then tags the same ones.
+                request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false), NSSortDescriptor(key: "amount", ascending: false)]
                 for (index, transaction) in results(for: request).prefix(40).enumerated() {
                     let tags = (index % 3 == 1 ? " #japan" : "") + (index % 7 == 4 ? " #gifts" : "") + (index % 11 == 2 ? " #work" : "")
                     transaction.note = transaction.wrappedNote + tags
