@@ -2,7 +2,7 @@
 //  RootView.swift
 //  DimeMac
 //
-//  The window: a sidebar with the four pages, and the page. There's no title
+//  The window: a sidebar with the four pages and the saved views, and the page. There's no title
 //  bar strip: the traffic lights sit over the sidebar and each page's title row lines up with them.
 //
 
@@ -35,7 +35,7 @@ struct RootView: View {
                 } else if data.storeActivity == .opening {
                     StoreStateView(title: String(localized: "Opening Dime"), message: "", isWorking: true) { EmptyView() }
                 } else {
-                    page
+                    pageOfView
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -46,7 +46,7 @@ struct RootView: View {
                 .onAppear { model.windowResized(to: proxy.size.width) }
                 .onChange(of: proxy.size.width) { _, width in
                     // Not during the layout pass that measured it.
-                    DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.15)) { model.windowResized(to: width) } }
+                    DispatchQueue.main.async { withAnimation(model.page == .insights ? nil : .easeOut(duration: 0.15)) { model.windowResized(to: width) } }
                 }
         })
         .background(WindowConfigurator())
@@ -110,6 +110,11 @@ struct RootView: View {
         case .accounts: AccountsPage()
         }
     }
+
+    /// A view starts at its own top, not where the page under it was scrolled to.
+    private var pageOfView: some View {
+        page.id(model.openViewID)
+    }
 }
 
 /// What the window shows while the store opens or updates, or when it couldn't be opened.
@@ -142,16 +147,21 @@ struct Sidebar: View {
                 .frame(height: DM.topBar)
                 .padding(.leading, WindowButtons.start(model))
 
-            VStack(spacing: 0) {
-                ForEach(MacPage.allCases) { page in
-                    SidebarRow(title: page.title, symbol: page.symbol, isOn: model.page == page) { model.page = page }
-                        // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
-                        .help("\(page.title) (⌘\(String(page.shortcut.character)))")
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    ForEach(MacPage.allCases) { page in
+                        SidebarRow(title: page.title, symbol: page.symbol, isOn: model.page == page && model.openViewID == nil) { model.open(page) }
+                            // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
+                            .help("\(page.title) (⌘\(String(page.shortcut.character)))")
+                            .clickProbe("sidebar-\(page.rawValue)")
+                    }
+                    SavedViewsSection().padding(.top, 16)
                 }
+                .padding(.top, 8)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
             }
-            .padding(.top, 8)
-            .padding(.horizontal, 12)
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(DM.sidebar)
@@ -202,7 +212,7 @@ struct WindowButtons: View {
     var body: some View {
         HStack(spacing: 0) {
             IconButton(symbol: "sidebar.left", help: model.sidebarVisible ? String(localized: "Hide Sidebar") : String(localized: "Show Sidebar")) {
-                withAnimation(DMMotion.open) { model.toggleSidebar() }
+                withAnimation(model.sidebarMotion) { model.toggleSidebar() }
             }
             .clickProbe(model.sidebarVisible ? "hideSidebar" : "showSidebar")
             IconButton(symbol: "arrow.left", help: String(localized: "Back") + " (⌘[)") { model.goBack() }

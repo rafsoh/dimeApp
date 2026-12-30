@@ -77,13 +77,19 @@
 		B7C1D2E3F4A50617283A5A03 /* ListSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */; };
 		B7C1D2E3F4A50617283A5A05 /* ListSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */; };
 		B7C1D2E3F4A50617283A5F07 /* FiltersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F06 /* FiltersTests.swift */; };
+		D41A7C93E5B2486F90C35E0B /* SavedViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41A7C93E5B2486F90C35E0A /* SavedViewTests.swift */; };
 		B7C1D2E3F4A50617283A5F05 /* FilterViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F04 /* FilterViews.swift */; };
+		D41A7C93E5B2486F90C35E09 /* SavedViewsUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41A7C93E5B2486F90C35E08 /* SavedViewsUI.swift */; };
+		D41A7C93E5B2486F90C35E07 /* SavedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41A7C93E5B2486F90C35E06 /* SavedViews.swift */; };
+		D41A7C93E5B2486F90C35E05 /* SavedViewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41A7C93E5B2486F90C35E04 /* SavedViewStore.swift */; };
 		B7C1D2E3F4A50617283A5F02 /* Filters.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F01 /* Filters.swift */; };
+		D41A7C93E5B2486F90C35E02 /* SavedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41A7C93E5B2486F90C35E01 /* SavedView.swift */; };
 		B7C1D2E3F4A50617283A5F17 /* InsightsPatternsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F16 /* InsightsPatternsTests.swift */; };
 		B7C1D2E3F4A50617283A5F15 /* InsightsPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F14 /* InsightsPanels.swift */; };
 		B7C1D2E3F4A50617283A5F12 /* InsightsPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F11 /* InsightsPatterns.swift */; };
 		B7C1D2E3F4A50617283A5F13 /* InsightsPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F11 /* InsightsPatterns.swift */; };
 		B7C1D2E3F4A50617283A5F03 /* Filters.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F01 /* Filters.swift */; };
+		D41A7C93E5B2486F90C35E03 /* SavedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41A7C93E5B2486F90C35E01 /* SavedView.swift */; };
 		A1B2C3D4E5F60718293A4E02 /* MacSentry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4E01 /* MacSentry.swift */; };
 		A1B2C3D4E5F60718293A4D02 /* MacOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4D01 /* MacOnboarding.swift */; };
 		A1B2C3D4E5F60718293A4D03 /* PowerCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2BF287C6B2500F76ADF /* PowerCategory.swift */; };
@@ -620,8 +626,13 @@
 		B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelection.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelectionTests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5F06 /* FiltersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FiltersTests.swift; sourceTree = "<group>"; };
+		D41A7C93E5B2486F90C35E0A /* SavedViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedViewTests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5F04 /* FilterViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterViews.swift; sourceTree = "<group>"; };
+		D41A7C93E5B2486F90C35E08 /* SavedViewsUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedViewsUI.swift; sourceTree = "<group>"; };
+		D41A7C93E5B2486F90C35E06 /* SavedViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedViews.swift; sourceTree = "<group>"; };
+		D41A7C93E5B2486F90C35E04 /* SavedViewStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedViewStore.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5F01 /* Filters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Filters.swift; sourceTree = "<group>"; };
+		D41A7C93E5B2486F90C35E01 /* SavedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedView.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5F16 /* InsightsPatternsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsPatternsTests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5F14 /* InsightsPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsPanels.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5F11 /* InsightsPatterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsPatterns.swift; sourceTree = "<group>"; };
@@ -1591,6 +1602,7 @@
 				C4B1D2E3F4A5061728395D23 /* PeriodsTests.swift */,
 				B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */,
 				B7C1D2E3F4A50617283A5F06 /* FiltersTests.swift */,
+				D41A7C93E5B2486F90C35E0A /* SavedViewTests.swift */,
 				B7C1D2E3F4A50617283A5F16 /* InsightsPatternsTests.swift */,
 				B7C1D2E3F4A50617283A5B18 /* CalendarInputTests.swift */,
 				B7C1D2E3F4A50617283A5B10 /* TransactionCurrencyTests.swift */,
@@ -1685,7 +1697,11 @@
 				C4B1D2E3F4A5061728395D20 /* Periods.swift */,
 				B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */,
 				B7C1D2E3F4A50617283A5F04 /* FilterViews.swift */,
+				D41A7C93E5B2486F90C35E08 /* SavedViewsUI.swift */,
+				D41A7C93E5B2486F90C35E06 /* SavedViews.swift */,
+				D41A7C93E5B2486F90C35E04 /* SavedViewStore.swift */,
 				B7C1D2E3F4A50617283A5F01 /* Filters.swift */,
+				D41A7C93E5B2486F90C35E01 /* SavedView.swift */,
 				B7C1D2E3F4A50617283A5F14 /* InsightsPanels.swift */,
 				B7C1D2E3F4A50617283A5F11 /* InsightsPatterns.swift */,
 				B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */,
@@ -2336,7 +2352,9 @@
 				C4B1D2E3F4A5061728395D24 /* PeriodsTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5A03 /* ListSelection.swift in Sources */,
 				B7C1D2E3F4A50617283A5F07 /* FiltersTests.swift in Sources */,
+				D41A7C93E5B2486F90C35E0B /* SavedViewTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5F03 /* Filters.swift in Sources */,
+				D41A7C93E5B2486F90C35E03 /* SavedView.swift in Sources */,
 				B7C1D2E3F4A50617283A5F17 /* InsightsPatternsTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5F13 /* InsightsPatterns.swift in Sources */,
 				A1B2C3D4E5F60718293A4B05 /* AmountInputTests.swift in Sources */,
@@ -2681,7 +2699,11 @@
 				C4B1D2E3F4A5061728395D21 /* Periods.swift in Sources */,
 				B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */,
 				B7C1D2E3F4A50617283A5F05 /* FilterViews.swift in Sources */,
+				D41A7C93E5B2486F90C35E09 /* SavedViewsUI.swift in Sources */,
+				D41A7C93E5B2486F90C35E07 /* SavedViews.swift in Sources */,
+				D41A7C93E5B2486F90C35E05 /* SavedViewStore.swift in Sources */,
 				B7C1D2E3F4A50617283A5F02 /* Filters.swift in Sources */,
+				D41A7C93E5B2486F90C35E02 /* SavedView.swift in Sources */,
 				B7C1D2E3F4A50617283A5F15 /* InsightsPanels.swift in Sources */,
 				B7C1D2E3F4A50617283A5F12 /* InsightsPatterns.swift in Sources */,
 				B7C1D2E3F4A50617283A5B08 /* CurrencyMenu.swift in Sources */,
