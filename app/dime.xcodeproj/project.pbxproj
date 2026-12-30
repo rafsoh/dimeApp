@@ -67,8 +67,11 @@
 		B7C1D2E3F4A50617283A5B09 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D0297F28C5BC0300443F2B /* Currency.swift */; };
 		C4A7E0B1D2F3040506070809 /* Chips.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A7E0B1D2F3040506070808 /* Chips.swift */; };
 		C4A7E0B1D2F3040506070802 /* InsightsFigures.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A7E0B1D2F3040506070801 /* InsightsFigures.swift */; };
+		C4B1D2E3F4A5061728395D21 /* Periods.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D20 /* Periods.swift */; };
 		C4A7E0B1D2F3040506070803 /* InsightsFigures.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A7E0B1D2F3040506070801 /* InsightsFigures.swift */; };
+		C4B1D2E3F4A5061728395D22 /* Periods.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D20 /* Periods.swift */; };
 		C4A7E0B1D2F3040506070807 /* InsightsFiguresTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A7E0B1D2F3040506070806 /* InsightsFiguresTests.swift */; };
+		C4B1D2E3F4A5061728395D24 /* PeriodsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D23 /* PeriodsTests.swift */; };
 		B7C1D2E3F4A50617283A5D02 /* ClickProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5D01 /* ClickProbe.swift */; };
 		B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */; };
 		B7C1D2E3F4A50617283A5A03 /* ListSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */; };
@@ -102,6 +105,7 @@
 		C4B1D2E3F4A5061728395B06 /* QuickAddTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */; };
 		C4B1D2E3F4A5061728395D15 /* ExchangeRatesSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */; };
 		C4B1D2E3F4A5061728395D17 /* NameSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */; };
+		C4B1D2E3F4A5061728395D25 /* RangeCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D26 /* RangeCalendar.swift */; };
 		C4B1D2E3F4A5061728395D19 /* EditorWalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D1A /* EditorWalk.swift */; };
 		C4B1D2E3F4A5061728395D13 /* HelpCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D14 /* HelpCommands.swift */; };
 		C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2AF287C6AFB00F76ADF /* Authentication.swift */; };
@@ -595,7 +599,9 @@
 		B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyMenu.swift; sourceTree = "<group>"; };
 		C4A7E0B1D2F3040506070808 /* Chips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chips.swift; sourceTree = "<group>"; };
 		C4A7E0B1D2F3040506070801 /* InsightsFigures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsFigures.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D20 /* Periods.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Periods.swift; sourceTree = "<group>"; };
 		C4A7E0B1D2F3040506070806 /* InsightsFiguresTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsFiguresTests.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D23 /* PeriodsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodsTests.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5D01 /* ClickProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickProbe.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelection.swift; sourceTree = "<group>"; };
 		B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListSelectionTests.swift; sourceTree = "<group>"; };
@@ -620,6 +626,7 @@
 		C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddTemplates.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExchangeRatesSettings.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameSuggestions.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D26 /* RangeCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RangeCalendar.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D1A /* EditorWalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorWalk.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D14 /* HelpCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpCommands.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSafetyTests.swift; sourceTree = "<group>"; };
@@ -1558,6 +1565,7 @@
 			isa = PBXGroup;
 			children = (
 				C4A7E0B1D2F3040506070806 /* InsightsFiguresTests.swift */,
+				C4B1D2E3F4A5061728395D23 /* PeriodsTests.swift */,
 				B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */,
 				B7C1D2E3F4A50617283A5B18 /* CalendarInputTests.swift */,
 				B7C1D2E3F4A50617283A5B10 /* TransactionCurrencyTests.swift */,
@@ -1649,6 +1657,7 @@
 			children = (
 				C4A7E0B1D2F3040506070808 /* Chips.swift */,
 				C4A7E0B1D2F3040506070801 /* InsightsFigures.swift */,
+				C4B1D2E3F4A5061728395D20 /* Periods.swift */,
 				B7C1D2E3F4A50617283A5A01 /* ListSelection.swift */,
 				B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */,
 				B7C1D2E3F4A50617283A5B16 /* CalendarPicker.swift */,
@@ -1673,6 +1682,7 @@
 				C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */,
 				C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */,
 				C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */,
+				C4B1D2E3F4A5061728395D26 /* RangeCalendar.swift */,
 				C4B1D2E3F4A5061728395D1A /* EditorWalk.swift */,
 				C4B1D2E3F4A5061728395D14 /* HelpCommands.swift */,
 				C4B1D2E3F4A5061728397031 /* MacFont.swift */,
@@ -2289,7 +2299,9 @@
 				B7C1D2E3F4A50617283A5B19 /* CalendarInputTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5B11 /* TransactionCurrencyTests.swift in Sources */,
 				C4A7E0B1D2F3040506070803 /* InsightsFigures.swift in Sources */,
+				C4B1D2E3F4A5061728395D22 /* Periods.swift in Sources */,
 				C4A7E0B1D2F3040506070807 /* InsightsFiguresTests.swift in Sources */,
+				C4B1D2E3F4A5061728395D24 /* PeriodsTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5A03 /* ListSelection.swift in Sources */,
 				A1B2C3D4E5F60718293A4B05 /* AmountInputTests.swift in Sources */,
 				C4B1D2E3F4A5061728394A07 /* BudgetDraftTests.swift in Sources */,
@@ -2624,6 +2636,7 @@
 				C4B1D2E3F4A5061728395F04 /* InsightsPace.swift in Sources */,
 				C4A7E0B1D2F3040506070809 /* Chips.swift in Sources */,
 				C4A7E0B1D2F3040506070802 /* InsightsFigures.swift in Sources */,
+				C4B1D2E3F4A5061728395D21 /* Periods.swift in Sources */,
 				B7C1D2E3F4A50617283A5A02 /* ListSelection.swift in Sources */,
 				B7C1D2E3F4A50617283A5B08 /* CurrencyMenu.swift in Sources */,
 				B7C1D2E3F4A50617283A5B17 /* CalendarPicker.swift in Sources */,
@@ -2648,6 +2661,7 @@
 				C4B1D2E3F4A5061728395B06 /* QuickAddTemplates.swift in Sources */,
 				C4B1D2E3F4A5061728395D15 /* ExchangeRatesSettings.swift in Sources */,
 				C4B1D2E3F4A5061728395D17 /* NameSuggestions.swift in Sources */,
+				C4B1D2E3F4A5061728395D25 /* RangeCalendar.swift in Sources */,
 				C4B1D2E3F4A5061728395D19 /* EditorWalk.swift in Sources */,
 				C4B1D2E3F4A5061728395D13 /* HelpCommands.swift in Sources */,
 				C4B1D2E3F4A5061728397030 /* FontExtension.swift in Sources */,
