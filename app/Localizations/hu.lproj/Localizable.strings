@@ -1223,9 +1223,11 @@
 "%@, group" = "%@, csoport";
 "A group needs at least one category" = "Egy csoportban legalább egy kategóriának lennie kell";
 "Add" = "Hozzáadás";
-"Add Categories" = "Kategóriák hozzáadása";
+"Update Group" = "Csoport módosítása";
+"Choose Categories" = "Kategóriák kiválasztása";
+"Delete Group" = "Csoport törlése";
+"Deleted %@" = "Törölve: %@";
 "All of %@" = "Teljes csoport: %@";
-"By category" = "Kategóriánként";
 "Group" = "Csoportosítás";
 "Group %lld" = "Csoportosítás (%lld)";
 "Group Already Has a Budget" = "A csoportnak már van kerete";
@@ -1234,7 +1236,6 @@
 "In %@" = "Itt: %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Nem maradna benne kategória, ezért a keretével együtt megszűnik. A kategóriáid, tranzakcióid és többi kereted változatlan marad.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Ez az utolsó kategória itt: %@, ezért a csoport is megszűnik. Ezt nem lehet visszavonni.";
-"It's the last one. Ungroup instead" = "Ez az utolsó. Inkább bontsd fel a csoportot";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "A kategóriák megmaradnak az összes tranzakciójukkal és keretükkel. Csak a csoport saját kerete törlődik.";
 "Made %@" = "Létrehozva: %@";
 "Make Group" = "Csoport létrehozása";
@@ -1247,9 +1248,7 @@
 "No logs in this group" = "Ebben a csoportban nincs tétel";
 "Remove %@ and its budget?" = "Eltávolítod a keretével együtt: %@?";
 "Remove from %@" = "Eltávolítás innen: %@";
-"Remove from Group" = "Eltávolítás a csoportból";
 "Removed %@, its last category moved" = "Eltávolítva: %@, mert az utolsó kategóriája átkerült";
-"Rename" = "Átnevezés";
 "Show everything in this group" = "Minden mutatása ebben a csoportban";
 "Shows everything in this group" = "Mindent megmutat ebben a csoportban";
 "Tick the categories that belong together" = "Jelöld be az összetartozó kategóriákat";

@@ -667,6 +667,7 @@ struct SavingsDetailSheet: View {
                 Label("Delete Debt", systemImage: "trash")
             }
         }
+        .tint(.red)
     }
 
     var deleteTitle: LocalizedStringKey {

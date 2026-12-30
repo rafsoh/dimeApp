@@ -315,6 +315,7 @@ struct BudgetView: View {
             Button(role: .destructive, action: onDelete) {
                 Label("Delete", systemImage: "trash")
             }
+            .tint(.red)
         }
     }
 
@@ -837,6 +838,7 @@ struct BudgetDetailSheet: View {
         } label: {
             Label("Delete Budget", systemImage: "trash")
         }
+        .tint(.red)
     }
 
     var title: Text {

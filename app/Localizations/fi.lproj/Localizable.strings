@@ -1222,9 +1222,11 @@
 "%@, group" = "%@, ryhmä";
 "A group needs at least one category" = "Ryhmässä on oltava vähintään yksi kategoria";
 "Add" = "Lisää";
-"Add Categories" = "Lisää kategorioita";
+"Update Group" = "Päivitä ryhmä";
+"Choose Categories" = "Valitse kategoriat";
+"Delete Group" = "Poista ryhmä";
+"Deleted %@" = "%@ poistettu";
 "All of %@" = "Koko %@";
-"By category" = "Kategorioittain";
 "Group" = "Ryhmitä";
 "Group %lld" = "Ryhmitä (%lld)";
 "Group Already Has a Budget" = "Ryhmällä on jo budjetti";
@@ -1233,7 +1235,6 @@
 "In %@" = "Ryhmässä %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Siihen ei jäisi kategorioita, joten se poistuu budjetteineen. Kategoriasi, tapahtumasi ja muut budjettisi pysyvät ennallaan.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Tämä on ryhmän %@ viimeinen kategoria, joten ryhmäkin poistuu. Tätä ei voi perua.";
-"It's the last one. Ungroup instead" = "Tämä on viimeinen. Pura ryhmä sen sijaan";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Sen kategoriat säilyvät kaikkine tapahtumineen ja budjetteineen. Vain ryhmän oma budjetti poistetaan.";
 "Made %@" = "%@ luotiin";
 "Make Group" = "Luo ryhmä";
@@ -1246,9 +1247,7 @@
 "No logs in this group" = "Tässä ryhmässä ei ole kirjauksia";
 "Remove %@ and its budget?" = "Poistetaanko %@ ja sen budjetti?";
 "Remove from %@" = "Poista ryhmästä %@";
-"Remove from Group" = "Poista ryhmästä";
 "Removed %@, its last category moved" = "%@ poistettiin, koska sen viimeinen kategoria siirrettiin";
-"Rename" = "Nimeä uudelleen";
 "Show everything in this group" = "Näytä kaikki tästä ryhmästä";
 "Shows everything in this group" = "Näyttää kaiken tästä ryhmästä";
 "Tick the categories that belong together" = "Valitse yhteen kuuluvat kategoriat";

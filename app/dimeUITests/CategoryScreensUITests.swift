@@ -160,6 +160,10 @@ final class CategoryScreensUITests: XCTestCase {
         guard tapButton("Make Group") else { return }
         still("group-4-name")
         app.typeText("Eating out")
+        // Back to the ticks and in again: they're still ticked, and the name is kept.
+        guard tapButton("Choose Categories") else { return }
+        still("group-4b-back")
+        guard tapButton("Make Group") else { return }
         still("group-5-named")
         // The page's own Make Group button is still under the sheet, so pick the one that can be tapped.
         guard let confirm = app.buttons.matching(identifier: "Make Group").allElementsBoundByIndex.last(where: \.isHittable) else {
@@ -175,16 +179,40 @@ final class CategoryScreensUITests: XCTestCase {
         strict = true
         launchCategories(["-demoGroups"])
         still("groups-list")
+        // Hold and drag, without Reorder: Shopping goes in under the group's name, then Coffee comes out to the end.
+        if let row = element("Shopping"), let top = element("Food") {
+            row.press(forDuration: 0.6, thenDragTo: top, withVelocity: .slow, thenHoldForDuration: 0.5)
+            still("groups-dragged-in")
+        }
+        if let row = element("Coffee"), let end = element("Health") {
+            row.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+            still("groups-dragged-out")
+        }
+        app.terminate()
+
+        launchCategories(["-demoGroups"])
         if tap("Eating & drinking") {
             still("groups-sheet")
-            if tapButton("Add Categories") {
-                still("groups-add")
+            if tapButton("Choose Categories") {
+                still("groups-update")
+                for name in ["Food", "Groceries", "Coffee"] { tap(name) }
+                still("groups-update-empty")
+                XCTAssertTrue(app.buttons["Delete Group"].exists, "Nothing ticked should offer Delete")
+                tap("Transport")
+                still("groups-update-refilled")
                 _ = tapButton("Cancel")
             } else {
                 tap("Close")
             }
             Thread.sleep(forTimeInterval: 1)
         }
+        if let row = element("Eating & drinking, group") {
+            row.press(forDuration: 1)
+            still("groups-group-menu")
+        }
+        app.terminate()
+
+        launchCategories(["-demoGroups"])
         if let row = element("Coffee") {
             row.press(forDuration: 1)
             still("groups-category-menu")
