@@ -113,7 +113,7 @@ jobs:
       - name: Build and run tests
         run: |
           status=0
-          xcodebuild build \
+          xcodebuild test \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
             -destination "id=$SIM_UDID" \
@@ -133,7 +133,7 @@ jobs:
         # Its own time limit, so a stuck simulator fails this step and keeps the job's logs, rather than
         # running the job out of time (which keeps none).
         # Also when the tests above failed, to see both devices; not when the job was cancelled.
-        if: false
+        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
         timeout-minutes: 25
         run: |
           # The first iPhone is done with; two booted simulators on one runner made booting this one take
