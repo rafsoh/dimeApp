@@ -467,6 +467,8 @@
 		C4B1D2E3F4A5061728395D03 /* ExportCSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */; };
 		C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */; };
 		C4B1D2E3F4A5061728395D27 /* DayPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D28 /* DayPicture.swift */; };
+		C4B1D2E3F4A5061728395D29 /* AutoCategorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41D9F009939E5BE8F8BB81D /* AutoCategorizer.swift */; };
+		C4B1D2E3F4A5061728395D2A /* AutoCategoryGlimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853DF0C1C86E7AA78EC67A98 /* AutoCategoryGlimmer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2656,6 +2658,8 @@
 			files = (
 				C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */,
 				C4B1D2E3F4A5061728395D27 /* DayPicture.swift in Sources */,
+				C4B1D2E3F4A5061728395D29 /* AutoCategorizer.swift in Sources */,
+				C4B1D2E3F4A5061728395D2A /* AutoCategoryGlimmer.swift in Sources */,
 				C4B1D2E3F4A5061728395D03 /* ExportCSV.swift in Sources */,
 				C4B1D2E3F4A5061728395C22 /* Reminders.swift in Sources */,
 				C4B1D2E3F4A5061728395C13 /* NotificationScheduler.swift in Sources */,
@@ -3653,6 +3657,11 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 3.2.5;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					FoundationModels,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.dime;
 				PRODUCT_MODULE_NAME = DimeMac;
 				PRODUCT_NAME = Dime;
@@ -3684,6 +3693,11 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 3.2.5;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					FoundationModels,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.rafaelsoh.dime;
 				PRODUCT_MODULE_NAME = DimeMac;
 				PRODUCT_NAME = Dime;
