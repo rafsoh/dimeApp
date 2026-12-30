@@ -101,6 +101,8 @@
 		C4B1D2E3F4A5061728395A06 /* QuickAddShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395A05 /* QuickAddShortcut.swift */; };
 		C4B1D2E3F4A5061728395B06 /* QuickAddTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */; };
 		C4B1D2E3F4A5061728395D15 /* ExchangeRatesSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */; };
+		C4B1D2E3F4A5061728395D17 /* NameSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */; };
+		C4B1D2E3F4A5061728395D19 /* EditorWalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D1A /* EditorWalk.swift */; };
 		C4B1D2E3F4A5061728395D13 /* HelpCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D14 /* HelpCommands.swift */; };
 		C4B1D2E3F4A5061728394D03 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327D2AF287C6AFB00F76ADF /* Authentication.swift */; };
 		C4B1D2E3F4A5061728394C02 /* BackupSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */; };
@@ -617,6 +619,8 @@
 		C4B1D2E3F4A5061728395A05 /* QuickAddShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddShortcut.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddTemplates.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExchangeRatesSettings.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameSuggestions.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D1A /* EditorWalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorWalk.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D14 /* HelpCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpCommands.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394C01 /* BackupSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSafetyTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394F01 /* CSVImportSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVImportSessionTests.swift; sourceTree = "<group>"; };
@@ -1668,6 +1672,8 @@
 				C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */,
 				C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */,
 				C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */,
+				C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */,
+				C4B1D2E3F4A5061728395D1A /* EditorWalk.swift */,
 				C4B1D2E3F4A5061728395D14 /* HelpCommands.swift */,
 				C4B1D2E3F4A5061728397031 /* MacFont.swift */,
 				B7C1D2E3F4A50617283A5B01 /* EmojiPicker.swift */,
@@ -2641,6 +2647,8 @@
 				C4B1D2E3F4A5061728395A06 /* QuickAddShortcut.swift in Sources */,
 				C4B1D2E3F4A5061728395B06 /* QuickAddTemplates.swift in Sources */,
 				C4B1D2E3F4A5061728395D15 /* ExchangeRatesSettings.swift in Sources */,
+				C4B1D2E3F4A5061728395D17 /* NameSuggestions.swift in Sources */,
+				C4B1D2E3F4A5061728395D19 /* EditorWalk.swift in Sources */,
 				C4B1D2E3F4A5061728395D13 /* HelpCommands.swift in Sources */,
 				C4B1D2E3F4A5061728397030 /* FontExtension.swift in Sources */,
 				C4B1D2E3F4A5061728397032 /* MacFont.swift in Sources */,

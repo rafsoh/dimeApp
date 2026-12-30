@@ -48,7 +48,7 @@ struct ExchangeRatesSettings: View {
             }
             .dmText(.detail)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, DM.rowInset)
+            .padding(.horizontal, DM.panelInset)
         }
         .onReceive(NotificationCenter.default.publisher(for: ExchangeRateStore.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
             cache = ExchangeRateStore.shared.snapshot

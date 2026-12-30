@@ -124,7 +124,7 @@ final class TransactionForm: ObservableObject {
 
     /// The amount as it would be saved, or nil when there isn't one. Untouched, it's exactly what's stored.
     var amount: Double? {
-        guard let typed = AmountInput.parse(draft.amountText) else { return nil }
+        guard let typed = AmountSum.value(draft.amountText, currencyCode: currency) else { return nil }
         let value = TransactionEditRules.amount(typed: typed, stored: editing?.wrappedAmount, isUnchanged: !changesAmount, currencyCode: currency)
         return value > 0 ? value : nil
     }
@@ -132,6 +132,12 @@ final class TransactionForm: ObservableObject {
     private var changesAmount: Bool {
         draft.amountText != original.amountText
             || !CurrencyPreferences.isSameCurrency(editing?.currencyCode, as: currency, mainCurrency: mainCurrency)
+    }
+
+    /// What goes beside the amount: a sum's total, then what it comes to in the account's currency.
+    var amountPreview: String? {
+        let parts = [AmountSum.preview(draft.amountText, currencyCode: currency), conversionPreview].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: "  ")
     }
 
     /// "≈ $21.60", or nil when the amount is already in the account's currency.
@@ -234,7 +240,7 @@ final class TransactionForm: ObservableObject {
 }
 
 extension View {
-    /// What every amount field bound to a form needs: only an amount, in the currency's decimals, with rates ready.
+    /// What every amount field bound to a form needs: only an amount or a sum, in the currency's decimals, with rates ready.
     func amountField(of form: TransactionForm) -> some View {
         modifier(FormAmountField(form: form))
     }
@@ -245,7 +251,7 @@ private struct FormAmountField: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sanitizingAmount($form.draft.amountText, currencyCode: form.currency, stored: form.original.amountText)
+            .sanitizingSum($form.draft.amountText, currencyCode: form.currency, stored: form.original.amountText)
             // Opening a saved one isn't a change of currency.
             .fittingAmount($form.draft.amountText, to: form.currency) { form.editingID != nil && form.draft.chosenCurrency == nil }
             .onChange(of: form.currency) { _, code in form.currencyChanged(to: code) }
