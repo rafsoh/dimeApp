@@ -391,19 +391,33 @@ struct ViewTitle: View {
     var body: some View {
         if let view = model.openView {
             HStack(spacing: 12) {
-                Text(verbatim: view.name).dmText(.title).foregroundStyle(DM.ink).lineLimit(1).truncationMode(.tail)
-                    // As long as it is, up to what the bar's controls leave.
-                    .frame(maxWidth: min(340, max(100, model.pageWidth - 500)), alignment: .leading)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .help(view.name)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("viewTitle")
+                // As long as it is, up to what the bar's controls leave. In a wide window that keeps the period's kinds in it.
+                AtMost(width: model.isPageNarrow ? 340 : min(340, model.pageWidth - 780)) {
+                    Text(verbatim: view.name).dmText(.title).foregroundStyle(DM.ink).lineLimit(1).truncationMode(.tail)
+                        .help(view.name)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("viewTitle")
+                }
                 // Its menu in the sidebar, which is there whenever the page is this small, has the same.
                 if !model.isPageTiny { ViewSwitch(page: page) }
             }
         } else {
             PageTitle(title: page == .log ? "Log" : "Insights")
         }
+    }
+}
+
+/// One view at its own width, or less when it's longer than `width` or there's no room. A frame would take all of `width`.
+private struct AtMost: Layout {
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let limit = min(max(width, 40), proposal.width ?? .infinity)
+        return subviews.first?.sizeThatFits(ProposedViewSize(width: limit, height: proposal.height)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

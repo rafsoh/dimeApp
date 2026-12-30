@@ -934,6 +934,8 @@ enum ClickProbe {
             model.saveView(name: name, emoji: emoji, fixed: offset != 0, undoManager: nil)
         }
         window.setContentSize(NSSize(width: 1280, height: 800))
+        // All of it on the screen, or panels near its right edge are moved to fit.
+        if let area = window.screen?.visibleFrame { window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY)) }
         (model.logFilters, model.insightsFilters, model.span, model.offset) = (Filters(), Filters(), .month, 0)
         await go(to: .log, model)
         await shot("views-none")
@@ -944,7 +946,8 @@ enum ClickProbe {
         guard let first = model.savedViews.views.first, let last = model.savedViews.views.last else { return }
         model.open(first)
         await shot("views-log")
-        await point(at: "savedView", 0, window)
+        await point(at: "savedView", 1, window)
+        await wait(0.6)
         await shot("views-row-hover")
         model.show(viewOn: .insights)
         await shot("views-insights")

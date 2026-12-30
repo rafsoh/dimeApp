@@ -55,7 +55,7 @@ struct FilterRow: View {
         VStack(spacing: 0) {
             // Stays while its own panel is open, which would close if the row under it went.
             if !filters.isEmpty || isChanged || showsPanel || addsFilter {
-                HStack(spacing: 16) {
+                HStack(spacing: 0) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(model.summaries(of: filters)) { summary in
@@ -64,6 +64,14 @@ struct FilterRow: View {
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    // The space before + Filter. What doesn't fit fades out in it instead of being cut off.
+                    .contentMargins(.trailing, 16, for: .scrollContent)
+                    .mask {
+                        HStack(spacing: 0) {
+                            Rectangle()
+                            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 16)
+                        }
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .floatingPanel(isPresented: $showsPanel) { panel }
                     HStack(spacing: 8) {

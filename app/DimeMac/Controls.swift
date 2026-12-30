@@ -339,7 +339,8 @@ struct PageBar<Leading: View, Trailing: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             leading.layoutPriority(1)
-            Spacer(minLength: 16)
+            // With the space on either side of it, never less than 16.
+            Spacer(minLength: 0)
             trailing
         }
         // The title and the last button line up with the text and amounts under them.
