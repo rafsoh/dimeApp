@@ -1718,3 +1718,6 @@
 "Change Account" = "계좌 변경";
 "Change Date" = "날짜 변경";
 "Deselect transfers to change this." = "변경하려면 이체를 선택 해제하세요.";
+"vs usual" = "평소 대비";
+"Usual" = "평소";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "평소는 최근 기간의 중간값입니다. 절반은 더 높았고 절반은 더 낮았습니다.";

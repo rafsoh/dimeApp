@@ -221,11 +221,33 @@ class InsightsTest {
 
     @Test fun projectionsAddThePaceAndScheduledCharges() {
         val dashboard = insights(*week).dashboard(week("2025-02-09"), incomeTracking = true)
-        // 60 over the 3 days so far, 20 a day for the 4 left (12–15 Feb), and 15 due on the 13th; last week was 100.
-        assertAmount("155", dashboard.spent.projection!!)
-        assertEquals(0.55, dashboard.spent.change!!, 1e-9)
+        // 60 spent, 15 due on the 13th, and the everyday rate over the 4 days left and the last hour of today. Last
+        // week's 100 is a one-off, so it counts as 30 in the 27 days before; they weigh as much as 13.5 days.
+        val expected = 60 + 15 + (30.0 / 27 * 13.5 + 60) / (13.5 + 2 + 15 / 16.0) * (4 + 1 / 16.0)
+        assertEquals(expected, dashboard.spent.projection!!.toDouble(), 1e-6)
+        assertEquals(expected / 100 - 1, dashboard.spent.change!!, 1e-6)
         assertAmount("20", dashboard.spent.average)
         assertEquals(listOf("c", "b", "a"), dashboard.spent.largest.map { it.id })
+    }
+
+    private fun everyday() = (1L..180).map { SpendingForecast.Expense(day("2025-06-01").minusDays(it), 10.0, "food") }
+
+    private fun more(expenses: List<SpendingForecast.Expense>, history: List<SpendingForecast.Expense>) = SpendingForecast.more(
+        expenses, history, day("2025-06-01"), day("2025-07-01"), day("2024-01-01"), LocalDateTime.parse("2025-06-10T15:00"),
+    )
+
+    @Test fun oneOffsArentRepeated() {
+        val expenses = List(5) { SpendingForecast.Expense(day("2025-06-01"), 20.0, "food") }
+        val laptop = SpendingForecast.Expense(day("2025-06-04"), 1000.0, "laptop")
+        assertEquals(120 / 9.5 * 20.5, more(expenses + laptop, emptyList())!!, 1e-6)
+    }
+
+    @Test fun rentTypedInEveryMonthIsExpectedAgain() {
+        val soFar = List(10) { SpendingForecast.Expense(day("2025-06-01"), 10.0, "food") }
+        val rent = listOf("2025-03-26", "2025-04-26", "2025-05-26").map { SpendingForecast.Expense(day(it), 1500.0, "Rent") }
+        val rate = (1890.0 / 180 * 14 + 100) / 23.5
+        assertEquals(rate * 20.5 + 1500, more(soFar, everyday() + rent)!!, 1e-6)
+        assertTrue(more(soFar, everyday() + rent.take(2))!! < 500)
     }
 
     @Test fun pastPeriodsCompareAsTheyAre() {

@@ -323,6 +323,17 @@ enum ClickProbe {
         FloatingPanel.closeCurrent()
         await wait(0.4)
 
+        // From a month to its year and back, without the panel.
+        await reset(.insights)
+        await click("periodKinds", "Task, Year in the header", window, across: 0.92) { model.span == .year && model.offset == 0 }
+        await click("periodKinds", "Task, Week in the header", window, across: 0.08) { model.span == .week && model.offset == 0 }
+        model.span = .month
+        model.offset = -1
+        await wait(0.4)
+        await click("periodKinds", "Task, last month's quarter", window, across: 0.6) {
+            model.span == .quarter && model.interval().contains(model.interval(.month, offset: -1).start)
+        }
+
         // Looking at several categories together.
         await reset(.insights)
         tap("insightsTick", 0, window, at: 0.5)

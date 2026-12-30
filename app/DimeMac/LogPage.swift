@@ -38,7 +38,7 @@ struct LogPage: View {
             PageBar {
                 PageTitle(title: "Log")
             } trailing: {
-                PeriodStepper()
+                PeriodControls()
                 FilterMenu(filters: $model.logFilters)
                 SearchButton(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.

@@ -427,6 +427,16 @@ final class MacModel: ObservableObject {
         span = .custom
     }
 
+    /// Shows another kind of period around the same days: the current one when today is among them, and otherwise the one
+    /// the last of them is in.
+    func show(_ kind: Span) {
+        guard kind != span else { return }
+        let shown = interval()
+        let day = isCurrentPeriod ? Date.now : shown.end.addingTimeInterval(-1)
+        span = kind
+        offset = min(offset(containing: day), 0)
+    }
+
     /// How many periods from the current one, or from the dates picked, `date` is in.
     func offset(containing date: Date, now: Date = .now) -> Int {
         let current = interval(offset: 0, now: now).start

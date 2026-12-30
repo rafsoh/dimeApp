@@ -41,7 +41,7 @@ struct InsightsPage: View {
             PageBar {
                 PageTitle(title: "Insights")
             } trailing: {
-                PeriodStepper()
+                PeriodControls()
                 FilterMenu(filters: $model.insightsFilters)
                 ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") {
                     model.transactions(in: model.interval(), matching: model.insightsFilters).oneLegPerTransfer()
@@ -591,10 +591,14 @@ struct InsightsContent {
         // Only some days or amounts say nothing about how the rest of the period will go. A day, or dates picked up to
         // today, are as good as over.
         if figures.isInProgress, span != .day, span != .custom, !filters.isSet(.weekdays), !filters.isSet(.amount), let shown = periods.last {
-            let expenses = figures.columns.flatMap(\.entries).filter { !$0.isIncome }
-            forecast = SpendingForecast.amount(
-                spent: figures.spent, discretionary: expenses.reduce(0) { transactions[$1.index].onceRecurring ? $0 : $0 + $1.amount },
-                count: expenses.count, scheduled: charges.reduce(0) { $0 + $1.total(from: shown.start, to: shown.end) },
+            let expenses = figures.columns.flatMap(\.entries).filter { !$0.isIncome && !transactions[$0.index].onceRecurring }
+            let before = DateInterval(start: SpendingForecast.historyStart(before: shown.start, calendar: model.calendar), end: shown.start)
+            let history = model.transactions(in: before, matching: filters).filter { model.counts($0) && !$0.income && !$0.onceRecurring }
+            forecast = figures.spent == 0 ? nil : SpendingForecast.amount(
+                spent: figures.spent,
+                expenses: expenses.map { SpendingForecast.Expense(date: $0.date, amount: $0.amount, name: model.title(transactions[$0.index])) },
+                history: history.map { SpendingForecast.Expense(date: $0.wrappedDate, amount: model.value($0), name: model.title($0)) },
+                scheduled: charges.reduce(0) { $0 + $1.total(from: shown.start, to: shown.end) },
                 from: shown.start, to: shown.end, firstDay: first, now: now, calendar: model.calendar
             )
         } else {
@@ -603,8 +607,10 @@ struct InsightsContent {
 
         self.looks = looks
         titles = { model.title($0) }
-        patterns = InsightsPatterns(entries: entries, period: periods[6], previous: periods[5], firstEntry: first, now: now, calendar: model.calendar) {
+        patterns = InsightsPatterns(entries: entries, period: periods[6], earlier: Array(periods.dropLast()), firstEntry: first, now: now, calendar: model.calendar) {
             model.title(transactions[$0.index])
+        } isRecurring: {
+            transactions[$0.index].onceRecurring
         }
         repeating = figures.columns.flatMap(\.entries).filter { !$0.isIncome && transactions[$0.index].onceRecurring }.reduce(0) { $0 + $1.amount }
         periodName = model.periodLabel(periods[6])

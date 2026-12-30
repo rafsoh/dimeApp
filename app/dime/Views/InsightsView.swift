@@ -1183,15 +1183,20 @@ struct InsightsProjection {
     let amount: Double
     let change: Double?
 
-    static func make(period: InsightsPeriod, expenses: [Transaction], previous: Double, firstDay: Date?, recurring: [InsightsRecurringCharge]) -> InsightsProjection? {
+    static func make(_ dataController: DataController, period: InsightsPeriod, expenses: [Transaction], previous: Double, firstDay: Date?, recurring: [InsightsRecurringCharge]) -> InsightsProjection? {
         // A custom range ends today at the latest, so there's nothing left of it to forecast.
-        guard period.isCurrent, !period.isCustom, expenses.count >= 3 else { return nil }
+        guard period.isCurrent, !period.isCustom, !expenses.isEmpty else { return nil }
 
         let converter = InsightsAccountFilter.converter()
+        func everyday(_ transactions: [Transaction]) -> [SpendingForecast.Expense] {
+            transactions.filter { !$0.onceRecurring && !$0.isBalanceAdjustment }.map { transaction in
+                SpendingForecast.Expense(date: transaction.wrappedDate, amount: [transaction].total(using: converter).value, name: transaction.displayTitle)
+            }
+        }
         guard let amount = SpendingForecast.amount(
             spent: expenses.total(using: converter).value,
-            discretionary: expenses.filter { !$0.onceRecurring }.total(using: converter).value,
-            count: expenses.count,
+            expenses: everyday(expenses),
+            history: everyday(insightsTransactions(dataController, from: SpendingForecast.historyStart(before: period.start), to: period.start, income: false)),
             scheduled: recurring.reduce(0) { $0 + $1.total(from: period.start, to: period.end) },
             from: period.start, to: period.end, firstDay: firstDay
         ) else { return nil }
@@ -2293,7 +2298,7 @@ struct InsightsDashboardData {
         let lastSpent = compares ? InsightsSeries.make(dataController, period: last, income: false, accounts: accounts) : nil
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
         let recurring = period.isCurrent ? InsightsRecurringCharge.make(dataController) : []
-        let projection = InsightsProjection.make(period: period, expenses: expenses, previous: lastSpent?.amount ?? 0, firstDay: firstDay, recurring: recurring)
+        let projection = InsightsProjection.make(dataController, period: period, expenses: expenses, previous: lastSpent?.amount ?? 0, firstDay: firstDay, recurring: recurring)
         // A forecast is of the whole period, so it compares with the whole of the last one.
         let spentBase = projection != nil ? lastSpent?.amount ?? 0 : baseSpent
         let spentCompared = projection?.amount ?? spentInsights.amount
