@@ -310,7 +310,14 @@ enum ClickProbe {
     private static func describeMenu(_ moment: String, _ model: MacModel, _ window: NSWindow) {
         let menu = NSApp.mainMenu?.items.first { $0.submenu?.title == String(localized: "Transaction") }?.submenu
         say("TASKS: menus \(NSApp.mainMenu?.items.map { "\($0.submenu?.title ?? $0.title) \($0.submenu?.items.count ?? 0)" } ?? [])")
-        menu?.update()
+        if let menu {
+            menu.delegate?.menuNeedsUpdate?(menu)
+            menu.update()
+        }
+        // The View menu too, to tell a stale Transaction menu from menus that don't follow the app at all.
+        let view = NSApp.mainMenu?.items.first { $0.submenu?.title == String(localized: "View") }?.submenu
+        view?.update()
+        say("TASKS: view menu \(view?.items.map { "\($0.title) \($0.isEnabled ? "on" : "off")" } ?? []), page \(model.page), offset \(model.offset), back \(model.canGoBack)")
         let items = menu?.items.map { item in
             "\(item.title) \(item.isEnabled ? "on" : "off") \(item.keyEquivalent.unicodeScalars.map { String($0.value, radix: 16) }.joined())"
         }

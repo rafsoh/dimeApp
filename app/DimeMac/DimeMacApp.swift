@@ -114,7 +114,7 @@ struct DimeMacApp: App {
                     .environmentObject(model)
             }
             CommandMenu("Transaction") {
-                TransactionMenu(transactions: onboarding.isActive || appLock.isLocked ? [] : model.menuTransactions, inMenuBar: true)
+                TransactionCommands(isEnabled: !onboarding.isActive && !appLock.isLocked)
                     .environmentObject(model)
             }
             CommandGroup(replacing: .help) {
@@ -194,6 +194,17 @@ private struct NewItemCommands: View {
         openWindow(id: "main")
         // The sheet needs the window: it's set once the window has had a moment to appear.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { model.editor = request }
+    }
+}
+
+/// The Transaction menu. It watches the selection itself: worked out in the scene's body instead, the menu kept what
+/// was selected when it was first built, which was nothing, and every item stayed dimmed.
+private struct TransactionCommands: View {
+    let isEnabled: Bool
+    @EnvironmentObject private var model: MacModel
+
+    var body: some View {
+        TransactionMenu(transactions: isEnabled ? model.menuTransactions : [], inMenuBar: true)
     }
 }
 
