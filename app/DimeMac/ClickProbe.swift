@@ -513,6 +513,8 @@ enum ClickProbe {
         await shot("insights-hover")
         await rapidly("insightsRow", "Insights", [0, 2, 1, 3, 0], window)
         await shot("insights-open")
+        // A busy machine can take a while to draw what the last of those clicks opened.
+        for _ in 0 ..< 40 where shown("insightsEntry").isEmpty { await wait(0.1) }
         tap("insightsEntry", 0, window)
         await shot("insights-entry-open")
         say("TOUR: name field \(editorPlace(window))")

@@ -278,17 +278,25 @@ struct PeriodChart: View {
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let point):
-                    let x = direction == .rightToLeft ? width - point.x : point.x
-                    let pitch = (width - bar) / CGFloat(max(items.count - 1, 1))
-                    let index = Int(((x - bar / 2) / max(pitch, 1)).rounded())
-                    let next = !isEmpty && items.indices.contains(index) && !items[index].isFuture ? index : nil
+                    let next = index(at: point, width: width, bar: bar)
                     if next != hovered { hovered = next }
                 case .ended:
                     hovered = nil
                 }
             }
-            .onTapGesture { if let hovered { onSelect(hovered) } }
+            // From where the click is: the pointer may not have moved since the chart appeared under it.
+            .onTapGesture { point in
+                if let index = index(at: point, width: width, bar: bar) { onSelect(index) }
+            }
             .accessibilityHidden(true)
+    }
+
+    /// The column at a point, if it can be picked.
+    private func index(at point: CGPoint, width: CGFloat, bar: CGFloat) -> Int? {
+        let x = direction == .rightToLeft ? width - point.x : point.x
+        let pitch = (width - bar) / CGFloat(max(items.count - 1, 1))
+        let index = Int(((x - bar / 2) / max(pitch, 1)).rounded())
+        return !isEmpty && items.indices.contains(index) && !items[index].isFuture ? index : nil
     }
 
     @ViewBuilder private func tooltip(width: CGFloat, bar: CGFloat) -> some View {
