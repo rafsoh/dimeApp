@@ -2,7 +2,7 @@
 //  AgentAccess.swift
 //  DimeMac
 //
-//  Which AI agents may read Dime. Each gets its own key, made in Settings and kept in that agent's settings, so one can
+//  Which AI agents may read Dime, and which may add and edit too. Each gets its own key, made in Settings and kept in that agent's settings, so one can
 //  be removed without the others. Dime keeps only the key's hash, on this Mac only.
 //
 
@@ -13,6 +13,8 @@ struct ConnectedAgent: Codable, Identifiable, Equatable {
     let id: UUID
     let name: String
     let keyHash: String
+    /// Whether it can add and edit. Not until the person says so.
+    var canWrite: Bool?
 }
 
 enum AgentAccess {
@@ -34,10 +36,12 @@ enum AgentAccess {
         UserDefaults.standard.set(try? JSONEncoder().encode(agents), forKey: agentsKey)
     }
 
+    private static let demo = [ConnectedAgent(id: UUID(), name: "Demo", keyHash: ""), ConnectedAgent(id: UUID(), name: "Demo", keyHash: "", canWrite: true)]
+
     static func agent(withKey key: String) -> ConnectedAgent? {
         guard !key.isEmpty else { return nil }
         // The demo has only made-up data, in memory.
-        if MacDemo.isRequested, key == "demo" { return ConnectedAgent(id: UUID(), name: "Demo", keyHash: "") }
+        if MacDemo.isRequested, key == "demo" || key == "demo-write" { return demo[key == "demo-write" ? 1 : 0] }
         let hash = hash(key)
         return agents.first { $0.keyHash == hash }
     }
@@ -50,6 +54,14 @@ enum AgentAccess {
         replaced.forEach(forgetUse)
         save(agents.filter { $0.name != name } + [ConnectedAgent(id: UUID(), name: name, keyHash: hash(key))])
         return key
+    }
+
+    static func setCanWrite(_ canWrite: Bool, for agent: ConnectedAgent) {
+        save(agents.map { saved in
+            var saved = saved
+            if saved.id == agent.id { saved.canWrite = canWrite }
+            return saved
+        })
     }
 
     static func remove(_ agent: ConnectedAgent) {

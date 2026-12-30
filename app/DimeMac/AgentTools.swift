@@ -63,7 +63,41 @@ final class AgentTools {
 
     // MARK: Definitions
 
-    static let names = Set(definitions.compactMap { $0["name"] as? String })
+    static let names = Set((definitions + writing).compactMap { $0["name"] as? String })
+
+    /// For agents the person lets add and edit.
+    static let writing: [[String: Any]] = {
+        let date: [String: Any] = ["type": "string", "description": "YYYY-MM-DD, or YYYY-MM-DD HH:MM, in the user's time zone."]
+        let amount: [String: Any] = ["type": "number", "exclusiveMinimum": 0]
+        let name: [String: Any] = ["type": "string", "maxLength": 200, "description": "What the user would call it, such as the shop."]
+        let currency: [String: Any] = ["type": "string", "description": "A code such as USD."]
+        let category: [String: Any] = ["type": "string", "description": "An existing category's name, of the same type. \"No Category\" for none."]
+        let account: [String: Any] = ["type": "string", "description": "An existing account's name."]
+        func tool(_ name: String, _ title: String, _ description: String, list: String, _ properties: [String: [String: Any]], required: [String], destructive: Bool) -> [String: Any] {
+            let item: [String: Any] = ["type": "object", "properties": properties, "required": required, "additionalProperties": false]
+            let items: [String: Any] = ["type": "array", "items": item, "minItems": 1, "maxItems": AgentChanges.mostAtOnce]
+            return ["name": name, "title": title, "description": description,
+                    "inputSchema": ["type": "object", "properties": [list: items], "required": [list], "additionalProperties": false] as [String: Any],
+                    "annotations": ["title": title, "readOnlyHint": false, "destructiveHint": destructive, "idempotentHint": false, "openWorldHint": false] as [String: Any]]
+        }
+        return [
+            tool("add_transactions", "Add transactions",
+                 "Adds up to \(AgentChanges.mostAtOnce) expenses, income or transfers between the user's accounts. All are added, or none. Check with search_transactions that they aren't there already.",
+                 list: "transactions",
+                 ["name": name, "amount": amount, "type": ["type": "string", "enum": ["expense", "income", "transfer"], "default": "expense"],
+                  "date": date.merging(["description": "YYYY-MM-DD, or YYYY-MM-DD HH:MM, in the user's time zone. Leave out for now."]) { $1 },
+                  "currency": currency.merging(["description": "A code such as USD. Leave out for the account's own."]) { $1 }, "category": category,
+                  "account": account.merging(["description": "An existing account's name. For a transfer, where it comes from. Leave out for the main one."]) { $1 },
+                  "to_account": ["type": "string", "description": "For a transfer only: where it goes."]],
+                 required: ["amount"], destructive: false),
+            tool("edit_transactions", "Edit transactions",
+                 "Changes up to \(AgentChanges.mostAtOnce) transactions. Give only what changes. All are changed, or none.",
+                 list: "changes",
+                 ["id": ["type": "string", "description": "From search_transactions."], "version": ["type": "string", "description": "From the same search. It guards against changing something the user has edited since."],
+                  "name": name, "amount": amount, "date": date, "currency": currency, "category": category, "account": account],
+                 required: ["id", "version"], destructive: true),
+        ]
+    }()
 
     static let definitions: [[String: Any]] = {
         let from: [String: Any] = ["type": "string", "description": "First day, YYYY-MM-DD, in the user's time zone. Leave out for no limit."]
@@ -107,20 +141,59 @@ final class AgentTools {
         ]
     }()
 
-    func call(_ name: String, _ arguments: [String: Any]) throws -> [String: Any] {
+    func call(_ name: String, _ arguments: [String: Any], from agent: ConnectedAgent) throws -> [String: Any] {
+        switch name {
+        case "add_transactions": return try change(.add, arguments, list: "transactions", from: agent)
+        case "edit_transactions": return try change(.edit, arguments, list: "changes", from: agent)
+        default: break
+        }
         if let storeURL { try Self.checkVersion(of: storeURL, model: container.managedObjectModel) }
         // Nothing is kept between calls, and nothing is ever saved. The demo's store is in memory, and saved already.
         context.reset()
         let query = Query(arguments)
         switch name {
         case "get_overview": return try overview()
-        case "search_transactions": return try search(query)
+        case "search_transactions": return try search(query, for: agent)
         case "summarize_transactions": return try summary(query)
         case "get_budgets": return try budgets()
         case "get_goals_and_debts": return try goalsAndDebts()
         case "get_recurring": return try recurring()
         default: throw AgentToolError("Unknown tool.")
         }
+    }
+
+    // MARK: Writing
+
+    /// Passes it to the app, which checks and saves it.
+    private func change(_ action: AgentRequest.Action, _ arguments: [String: Any], list: String, from agent: ConnectedAgent) throws -> [String: Any] {
+        guard agent.canWrite == true else {
+            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, then Agents.")
+        }
+        guard let rows = arguments[list] as? [[String: Any]] else { throw AgentToolError("\(list) must be a list.") }
+        let known: Set<String> = action == .add ? ["name", "amount", "currency", "date", "type", "category", "account", "to_account"]
+            : ["id", "version", "name", "amount", "currency", "date", "category", "account"]
+        if let unknown = rows.flatMap(\.keys).first(where: { !known.contains($0) }) {
+            throw AgentToolError("\(unknown) can't be set. There are: \(known.sorted().joined(separator: ", ")).")
+        }
+        let changes: [AgentChange]
+        do {
+            changes = try JSONDecoder().decode([AgentChange].self, from: JSONSerialization.data(withJSONObject: rows))
+        } catch let DecodingError.typeMismatch(_, context), let DecodingError.dataCorrupted(context) {
+            throw AgentToolError("\(context.codingPath.last?.stringValue ?? list) isn't the right kind of value.")
+        }
+
+        let request = AgentRequest(id: UUID(), made: .now, action: action, changes: changes)
+        let answer = MacDemo.isRequested ? AgentChanges.shared.answer(request, from: agent) : try AgentMailbox.send(request, by: agent)
+        guard answer.succeeded else { throw AgentToolError(answer.message) }
+        return [action == .add ? "added" : "edited": answer.ids.map(\.uuidString)]
+    }
+
+    /// A day or a time as an agent writes it. A day alone is now for today, and noon for any other.
+    static func moment(_ text: String) -> Date? {
+        let text = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "T", with: " ")
+        if text.count == 16 { return timeFormatter.date(from: text) }
+        guard text.count == 10, let day = dayFormatter.date(from: text) else { return nil }
+        return Calendar.current.isDateInToday(day) ? .now : Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day)
     }
 
     // MARK: Reading
@@ -200,6 +273,7 @@ final class AgentTools {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.isLenient = false
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         return formatter
     }()
@@ -270,9 +344,9 @@ final class AgentTools {
             var ids = Set<NSManagedObjectID>()
             var includesNone = false
             for name in names {
-                let categories = resolved.flattenedCategories.filter { same($0.wrappedName, name) }
-                    + resolved.groups.filter { same($0.wrappedName, name) }.flatMap { resolved.members(of: $0) }
-                let isNone = same(name, Uncategorised.name) || same(name, "No Category")
+                let categories = resolved.flattenedCategories.filter { Self.same($0.wrappedName, name) }
+                    + resolved.groups.filter { Self.same($0.wrappedName, name) }.flatMap { resolved.members(of: $0) }
+                let isNone = Self.same(name, Uncategorised.name) || Self.same(name, "No Category")
                 guard !categories.isEmpty || isNone else {
                     throw AgentToolError("There is no category or group called \"\(name)\". There are: \((resolved.flattenedCategories.map(\.wrappedName) + resolved.groups.map(\.wrappedName)).joined(separator: ", ")).")
                 }
@@ -288,7 +362,7 @@ final class AgentTools {
         if let names = try query.names("accounts") {
             let choices = try accountChoices()
             let picked = try names.flatMap { name -> [AccountChoice] in
-                let found = choices.filter { same($0.name, name) }
+                let found = choices.filter { Self.same($0.name, name) }
                 guard !found.isEmpty else {
                     throw AgentToolError("There is no account called \"\(name)\". There are: \(choices.map(\.name).joined(separator: ", ")).")
                 }
@@ -309,7 +383,7 @@ final class AgentTools {
         return found
     }
 
-    private func same(_ a: String, _ b: String) -> Bool {
+    static func same(_ a: String, _ b: String) -> Bool {
         a.trimmingCharacters(in: .whitespaces).compare(b.trimmingCharacters(in: .whitespaces), options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
@@ -384,7 +458,7 @@ final class AgentTools {
         }
     }
 
-    private func search(_ query: Query) throws -> [String: Any] {
+    private func search(_ query: Query, for agent: ConnectedAgent) throws -> [String: Any] {
         enum Order: String, CaseIterable { case newest, largest }
         let now = Date.now
         let converter = CurrencyConverter.current()
@@ -426,6 +500,11 @@ final class AgentTools {
                 let currency = (transaction.currencyCode ?? primary).uppercased()
                 var row: [String: Any] = ["date": Self.timeFormatter.string(from: transaction.wrappedDate), "name": transaction.displayTitle,
                                           "type": Kind(transaction).rawValue, "amount": money(transaction.wrappedAmount, currency), "currency": currency]
+                // Only what can be edited has an id.
+                if agent.canWrite == true, transaction.isEditableByAgents, let id = transaction.id {
+                    row["id"] = id.uuidString
+                    row["version"] = transaction.agentVersion
+                }
                 if currency != primary { row["amount_in_primary"] = orNull(value(transaction).map { money($0, primary) }) }
                 if transaction.isTransferBetweenAccounts, let accounts = transaction.transferAccounts {
                     row["from_account"] = orNull(accounts.from?.name)

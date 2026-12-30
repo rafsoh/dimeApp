@@ -2,13 +2,14 @@
 //  AgentSettings.swift
 //  DimeMac
 //
-//  Settings > Agents: which AI agents can read Dime, and connecting another.
+//  Settings > Agents: which AI agents can use Dime, what each may do, connecting another, and what they changed.
 //
 
 import AppKit
 import SwiftUI
 
 struct AgentSettings: View {
+    @ObservedObject private var changes = AgentChanges.shared
     @State private var agents = AgentAccess.agents
     /// The row whose text was just copied.
     @State private var copied: String?
@@ -24,7 +25,7 @@ struct AgentSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsGroup(title: "Connected agents") {
-                Text("Agents on this Mac can read your transactions, accounts and budgets, but not change them. What they read goes to the company behind the agent.")
+                Text("Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent.")
                     .dmText(.detail).foregroundStyle(DM.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -34,11 +35,19 @@ struct AgentSettings: View {
                 }
                 ForEach(agents) { agent in
                     SettingsRow(title: agent.name, detail: use(of: agent)) {
-                        Button("Remove") {
-                            AgentAccess.remove(agent)
-                            agents = AgentAccess.agents
+                        HStack(spacing: 8) {
+                            MenuField(options: [(false, String(localized: "Can read")), (true, String(localized: "Can read and edit"))],
+                                      selection: Binding(get: { agent.canWrite == true }, set: {
+                                          AgentAccess.setCanWrite($0, for: agent)
+                                          agents = AgentAccess.agents
+                                      }))
+                                .fixedSize()
+                            Button("Remove") {
+                                AgentAccess.remove(agent)
+                                agents = AgentAccess.agents
+                            }
+                            .buttonStyle(SecondaryButtonStyle(destructive: true))
                         }
-                        .buttonStyle(SecondaryButtonStyle(destructive: true))
                     }
                 }
             }
@@ -62,9 +71,38 @@ struct AgentSettings: View {
                     }
                 }
             }
+            if !changes.history.isEmpty {
+                SettingsGroup(title: "Changes by agents") {
+                    ForEach(changes.history.prefix(30)) { change($0) }
+                }
+            }
         }
         // The connector notes each use from its own process.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in agents = AgentAccess.agents }
+    }
+
+    private func change(_ entry: AgentHistoryEntry) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                // As written, never as formatting: an agent chose these words.
+                ForEach(entry.items, id: \.transaction) { item in
+                    Text(verbatim: "\(item.title)  \(item.detail)").dmText(.body).lineLimit(2)
+                }
+                let action = entry.action == .add ? String(localized: "Added") : String(localized: "Edited")
+                Text(verbatim: "\(entry.agent) · \(action) · \(entry.date.formatted(.relative(presentation: .named)))")
+                    .dmText(.detail).foregroundStyle(DM.secondary)
+            }
+            .padding(.vertical, 8)
+            Spacer(minLength: 16)
+            if entry.isUndone {
+                Text("Undone").dmText(.detail).foregroundStyle(DM.secondary)
+            } else if changes.canUndo(entry) {
+                Button("Undo") { changes.undo(entry) }.buttonStyle(SecondaryButtonStyle())
+            } else {
+                Text("Changed since").dmText(.detail).foregroundStyle(DM.secondary)
+            }
+        }
+        .frame(minHeight: DM.row)
     }
 
     private func row(_ name: String, detail: String, button: LocalizedStringKey, copyWithKey: @escaping (String) -> Void) -> some View {

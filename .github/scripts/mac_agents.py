@@ -16,6 +16,7 @@ import os
 import plistlib
 import queue
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -58,7 +59,7 @@ class Agent:
         self.process.stdin.write((message if isinstance(message, str) else json.dumps(message)).encode() + b"\n")
         self.process.stdin.flush()
 
-    def receive(self, timeout=60):
+    def receive(self, timeout=90):
         try:
             return json.loads(self.lines.get(timeout=timeout))
         except queue.Empty:
@@ -154,11 +155,49 @@ def demo():
         check(f"explains {arguments}", isinstance(answer, str) and words in answer, answer)
     check("ends when the agent does", agent.stop() == 0)
 
+    writes()
+
     for key in (None, "wrong"):
         agent = Agent(DEMO, key=key)
         agent.start()
         check(f"refuses {'no key' if key is None else 'a wrong key'}", "doesn't have access" in str(agent.tool("get_overview")))
         agent.stop()
+
+
+def writes():
+    """Adding and editing, over the demo's data in memory."""
+    agent = Agent(DEMO, key="demo")
+    agent.start()
+    check("an agent that may only read isn't offered more", len(agent.request("tools/list")["result"]["tools"]) == 6)
+    check("and is refused", "not change it" in str(agent.tool("add_transactions", transactions=[{"amount": 1}])))
+    agent.stop()
+
+    agent = Agent(DEMO, key="demo-write")
+    agent.start()
+    check("one that may write is offered both", len(agent.request("tools/list")["result"]["tools"]) == 8)
+    before = agent.tool("get_overview")["transaction_count"]
+    added = agent.tool("add_transactions", transactions=[
+        {"name": "Agent lunch", "amount": 12.5, "category": "food", "account": "Card", "date": "2026-12-01"},
+        {"name": "Agent transfer", "amount": 20, "type": "transfer", "account": "Card", "to_account": "Cash"}])
+    check("adds an expense and a transfer", isinstance(added, dict) and len(added["added"]) == 2 and agent.tool("get_overview")["transaction_count"] == before + 2, added)
+    lunch = agent.tool("search_transactions", text="Agent lunch")["transactions"][0]
+    check("as asked", (lunch["amount"], lunch["category"], lunch["account"], lunch["date"]) == (12.5, "Food", "Card", "2026-12-01 12:00"), lunch)
+    check("a transfer can't be edited", "id" not in agent.tool("search_transactions", text="Agent transfer")["transactions"][0])
+    edit = {"id": lunch["id"], "version": lunch["version"], "amount": 14, "name": "Agent dinner"}
+    edited = agent.tool("edit_transactions", changes=[edit])
+    dinner = agent.tool("search_transactions", text="Agent dinner")["transactions"]
+    check("edits", isinstance(edited, dict) and dinner and dinner[0]["amount"] == 14 and dinner[0]["category"] == "Food", (edited, dinner))
+    check("refuses an edit of what changed since", "changed since" in str(agent.tool("edit_transactions", changes=[edit])))
+    for wrong, words in [({"amount": -5}, "more than 0"), ({"amount": 5, "category": "Nope"}, "no expense category"), ({"amount": 5, "account": "Nope"}, "no open account"),
+                         ({"amount": 5, "name": "a\nb"}, "one line"), ({"amount": 5, "date": "yesterday"}, "date must"), ({"amount": "5"}, "right kind"), ({"amount": 5, "note": "x"}, "can't be set")]:
+        answer = agent.tool("add_transactions", transactions=[{"amount": 1, "name": "Fine"}, wrong])
+        check(f"refuses {wrong}", isinstance(answer, str) and words in answer, answer)
+    check("and adds none of that request", agent.tool("search_transactions", text="Fine")["total_count"] == 0)
+    check("at most 10 at once", "At most 10" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 11)))
+    for _ in range(4):
+        agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)
+    check("at most 50 an hour", "50 transactions an hour" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)))
+    agent.stop()
 
 
 def save_agents(agents):
@@ -183,7 +222,7 @@ def real_store():
     if os.path.exists(STORE) and "GITHUB_ACTIONS" not in os.environ:
         raise SystemExit("AGENTS Dime has been used on this Mac, so its own data isn't touched. Stopping here.")
     key = "dime_check"
-    save_agents([{"id": "6B1F0D1C-0000-4000-8000-000000000001", "name": "Check", "keyHash": hashlib.sha256(key.encode()).hexdigest()}])
+    save_agents([{"id": "6B1F0D1C-0000-4000-8000-000000000001", "name": "Check", "keyHash": hashlib.sha256(key.encode()).hexdigest(), "canWrite": True}])
 
     if not os.path.exists(STORE):
         agent = Agent(key=key)
@@ -191,6 +230,7 @@ def real_store():
         check("says to open Dime first", "open Dime once" in str(agent.tool("get_overview")))
         agent.stop()
 
+    subprocess.run(["defaults", "write", os.path.join(os.path.dirname(STORE), "Library", "Preferences", GROUP), "macOnboardingDone", "-bool", "YES"], check=True)
     # Asking for the iCloud account without the iCloud entitlement stops the app, so this one doesn't sync.
     log = tempfile.TemporaryFile()
     dime = subprocess.Popen([BINARY, "-iCloudSyncEnabled", "NO"], stdout=log, stderr=log)
@@ -211,11 +251,33 @@ def real_store():
         add_expense("Written by the check", 12.34)
         after = agent.tool("search_transactions", text="Written by the check")
         check("sees what was added since it started", isinstance(after, dict) and after["total_spent"] == 12.34, after)
+        dimes = lambda: subprocess.run(["pgrep", "-f", BINARY + "( -iCloud|$)"], capture_output=True, text=True).stdout.split()
+        running = dimes()
+        added = agent.tool("add_transactions", transactions=[{"name": "Through the app", "amount": 3.21}])
+        check("the open app adds it", isinstance(added, dict), added)
+        check("and it's in the store", agent.tool("search_transactions", text="Through the app")["total_spent"] == 3.21)
+        check("without starting another Dime", dimes() == running, (running, dimes()))
+        forged = os.path.join(os.path.dirname(STORE), "Agents", "6B1F0D1C-0000-4000-8000-0000000000AA.request")
+        with open(forged, "w") as file:
+            json.dump({"agent": "6B1F0D1C-0000-4000-8000-000000000001", "body": "e30=", "signature": "AAAA"}, file)
+        time.sleep(3)
+        check("a forged request is dropped", not os.path.exists(forged) and not os.path.exists(forged.replace(".request", ".answer")))
         check("Dime is still running", dime.poll() is None)
     finally:
         dime.terminate()
         dime.wait(timeout=30)
     check("reads the store with Dime closed", agent.tool("search_transactions", text="Written by the check")["total_count"] == 1)
+
+    # This opens Dime by itself, which has to be told not to sync here: it isn't signed for iCloud.
+    subprocess.run(["defaults", "write", os.path.join(os.path.dirname(STORE), "Library", "Preferences", GROUP), "iCloudSyncEnabled", "-bool", "NO"], check=True)
+    added = agent.tool("add_transactions", transactions=[{"name": "With Dime closed", "amount": 4.56}])
+    check("adds with Dime closed", isinstance(added, dict), added)
+    opened = dimes()
+    check("by opening Dime", len(opened) == 1, opened)
+    front = subprocess.run(["lsappinfo", "info", "-only", "name", subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()], capture_output=True, text=True).stdout
+    check("in the background", "Dime" not in front, front)
+    for process in opened:
+        os.kill(int(process), signal.SIGTERM)
 
     save_agents([])
     time.sleep(1)

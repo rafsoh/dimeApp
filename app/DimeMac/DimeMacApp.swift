@@ -17,6 +17,10 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
         MacReminders.shared.start()
         AutoCategorizer.startCheckingAvailability()
         AutoCategorizer.shared.start()
+        // Opened by an AI agent's request, it does that behind whatever the person is doing.
+        let isForAgent = AgentChanges.isWaitedFor
+        AgentChanges.shared.start()
+        guard !isForAgent else { return NSApp.hide(nil) }
         NSApp.activate(ignoringOtherApps: true)
         // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
         // behind other apps. Ordering the main window front regardless brings it into view either way.
