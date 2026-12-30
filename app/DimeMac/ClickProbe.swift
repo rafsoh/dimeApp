@@ -1190,6 +1190,14 @@ enum ClickProbe {
     /// Clicks the control and waits up to two seconds for `check`. The hit view shows what took the click.
     @discardableResult
     static func click(_ id: String, _ name: String, _ window: NSWindow, across: CGFloat = 0.5, times: Int = 1, expecting check: () -> Bool) async -> Bool {
+        // Once it has stopped moving: on a busy Mac a page's bar can still be where the last page had it.
+        var place = marker(id).map { $0.convert($0.bounds, to: nil) }
+        for _ in 0 ..< 20 {
+            await wait(0.1)
+            let now = marker(id).map { $0.convert($0.bounds, to: nil) }
+            if now != nil, now == place { break }
+            place = now
+        }
         if let content = window.contentView, let header = marker(id).map({ $0.convert($0.bounds, to: nil) }),
            header.minX < 0 || header.maxX > content.bounds.width {
             failed += 1
