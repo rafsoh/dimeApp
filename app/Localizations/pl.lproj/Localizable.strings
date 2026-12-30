@@ -1719,3 +1719,6 @@
 "Change Account" = "Zmień konto";
 "Change Date" = "Zmień datę";
 "Deselect transfers to change this." = "Odznacz przelewy, aby to zmienić.";
+"vs usual" = "wobec typowych";
+"Usual" = "Zwykle";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Typowa wartość to środek ostatnich okresów: połowa była wyższa, a połowa niższa.";

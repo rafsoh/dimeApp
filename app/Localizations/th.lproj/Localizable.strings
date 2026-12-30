@@ -1720,3 +1720,6 @@
 "Change Account" = "เปลี่ยนบัญชี";
 "Change Date" = "เปลี่ยนวันที่";
 "Deselect transfers to change this." = "ยกเลิกการเลือกรายการโอนเพื่อเปลี่ยนค่านี้";
+"vs usual" = "เทียบกับปกติ";
+"Usual" = "ปกติ";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "ค่าปกติคือค่ากลางของช่วงเวลาล่าสุดของคุณ ครึ่งหนึ่งสูงกว่าและอีกครึ่งหนึ่งต่ำกว่า";

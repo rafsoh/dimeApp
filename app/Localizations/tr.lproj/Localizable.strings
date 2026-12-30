@@ -1718,3 +1718,6 @@
 "Change Account" = "Hesabı Değiştir";
 "Change Date" = "Tarihi Değiştir";
 "Deselect transfers to change this." = "Bunu değiştirmek için transferlerin seçimini kaldır.";
+"vs usual" = "olağana göre";
+"Usual" = "Olağan";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Olağan, son dönemlerinizin ortasıdır: yarısı daha yüksek, yarısı daha düşüktü.";
