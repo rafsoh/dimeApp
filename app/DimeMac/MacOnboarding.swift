@@ -10,7 +10,6 @@
 import Combine
 import CoreData
 import SwiftUI
-import UserNotifications
 
 /// Main thread only.
 final class MacOnboarding: ObservableObject {
@@ -880,15 +879,8 @@ private struct RemindersStep: View {
     @ObservedObject var onboarding: MacOnboarding
     let onFinish: () -> Void
 
-    @AppStorage("macDailyReminder") private var savedReminder = false
-    @AppStorage("macDailyReminderTime") private var savedMinutes = 20 * 60
     @State private var dailyReminder = true
     @State private var minutes = 20 * 60
-
-    private func timeText(_ minutes: Int) -> String {
-        (Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now)
-            .formatted(date: .omitted, time: .shortened)
-    }
 
     var body: some View {
         StepFrame(title: String(localized: "Reminders")) {
@@ -897,11 +889,11 @@ private struct RemindersStep: View {
                 HStack(spacing: 12) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Log today’s spending").dmText(.body, .semibold)
-                        Text("Take a moment to add what you spent today.").dmText(.body)
+                        Text("Keep the streak going!").dmText(.body, .semibold)
+                        Text("Remember to input your expenses today.").dmText(.body)
                     }
                     Spacer(minLength: 12)
-                    Text(timeText(minutes)).dmText(.detail).foregroundStyle(DM.tertiary)
+                    Text(MacReminders.timeText(minutes)).dmText(.detail).foregroundStyle(DM.tertiary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -917,7 +909,7 @@ private struct RemindersStep: View {
                         }
                         Divider().overlay(DM.line)
                         SettingsRow(title: "Time") {
-                            MenuField(options: stride(from: 6 * 60, through: 23 * 60, by: 30).map { ($0, timeText($0)) },
+                            MenuField(options: MacReminders.times.map { ($0, MacReminders.timeText($0)) },
                                       selection: $minutes)
                                 .frame(width: 120)
                                 .disabled(!dailyReminder)
@@ -939,16 +931,11 @@ private struct RemindersStep: View {
         } trailing: {
             Button("Not Now", action: onFinish).buttonStyle(SecondaryButtonStyle())
             Button("Turn On Reminders") {
-                savedMinutes = minutes
-                // On only if the Mac lets Dime send notifications; Not Allowed leaves Settings as it was.
-                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                    DispatchQueue.main.async {
-                        if granted {
-                            savedReminder = true
-                            ReminderSettings.schedule(on: true, minutes: minutes)
-                        }
-                        onFinish()
-                    }
+                MacReminders.shared.setTime(minutes)
+                // On only if the Mac lets Dime send notifications; Not Allowed leaves the reminder off.
+                MacReminders.shared.askPermission { allowed in
+                    if allowed { MacReminders.shared.setDaily(true) }
+                    onFinish()
                 }
             }
             .buttonStyle(PrimaryButtonStyle(wide: true))

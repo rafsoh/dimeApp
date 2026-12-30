@@ -34,6 +34,8 @@ struct SavingsSheet: View {
     /// What was owed when the sheet opened, as text. Left as it was, what's owed isn't written, so a payment that
     /// syncs meanwhile isn't undone.
     @State private var originalAmountText: String?
+    /// The day of the month to be reminded on, or 0 for never. Kept on this Mac.
+    @State private var reminderDay = 0
     @State private var problem: String?
     @State private var loaded = false
 
@@ -74,7 +76,7 @@ struct SavingsSheet: View {
                     row("Kind") { Segmented(options: [(false, String(localized: "Goal")), (true, String(localized: "Debt"))], selection: $newIsDebt, fills: true) }
                 }
                 row("Name") {
-                    BoxedTextField(placeholder: isDebt ? String(localized: "Car loan") : String(localized: "Japan trip"), text: $name)
+                    BoxedTextField(placeholder: isDebt ? String(localized: "Car loan") : String(localized: "Japan trip"), text: $name, startsFocused: true)
                         .accessibilityIdentifier("savingsName")
                 }
                 row("Icon") { icons }
@@ -105,6 +107,7 @@ struct SavingsSheet: View {
                     }
                     row("Already in it") { AmountField(text: $savedText, currencyCode: currency) }
                 }
+                row("Remind me") { ReminderDayField(day: $reminderDay) }
             }
             Text(note.text)
                 .dmText(.detail)
@@ -197,6 +200,7 @@ struct SavingsSheet: View {
         guard let editing else { return }
         name = editing.wrappedName
         pickedSymbol = editing.wrappedSymbol
+        reminderDay = SavingsReminders.day(for: editing) ?? 0
         if editing.isDebt {
             // Rounded to the currency's cents: a balance adds up many transactions.
             let scale = pow(10, Double(CurrencyDigits.fractionDigits(for: currency)))
@@ -229,6 +233,7 @@ struct SavingsSheet: View {
                 data.updateGoal(editing, name: trimmed, symbol: symbol, target: number(amountText), repeatsMonthly: timing == .everyMonth,
                                 deadline: date, alreadySaved: number(savedText))
             }
+            setReminder(for: editing)
         } else {
             let account = isDebt
                 ? data.addDebt(named: trimmed, symbol: symbol, owed: number(amountText), yearlyRate: number(rateText), payment: number(paymentText))
@@ -236,8 +241,18 @@ struct SavingsSheet: View {
                                deadline: date, alreadySaved: number(savedText))
             MacCurrency.stamp(account, with: model.mainCurrency)
             data.save()
+            setReminder(for: account)
         }
         dismiss()
+    }
+
+    /// Asked for on its own, as on the iPhone, so it doesn't wait for the switches in Settings.
+    private func setReminder(for account: Account) {
+        let day = reminderDay == 0 ? nil : reminderDay
+        guard day != SavingsReminders.day(for: account) else { return }
+        SavingsReminders.set(day, for: account)
+        guard day != nil else { return NotificationScheduler.shared.reschedule() }
+        MacReminders.shared.askPermission { _ in NotificationScheduler.shared.reschedule() }
     }
 }
 
