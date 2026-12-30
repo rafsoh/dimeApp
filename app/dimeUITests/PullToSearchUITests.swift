@@ -26,6 +26,12 @@ final class PullToSearchUITests: XCTestCase {
         app.textFields["Search"].firstMatch
     }
 
+    /// Only there while search is open. The field itself is always in the header, just hidden, so finding it doesn't
+    /// mean search opened.
+    private var closeButton: XCUIElement {
+        app.buttons["Close search"].firstMatch
+    }
+
     private var hasFocus: Bool {
         (searchField.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
     }
@@ -54,7 +60,13 @@ final class PullToSearchUITests: XCTestCase {
 
         let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-        start.press(forDuration: 0, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+        // On a slow simulator some flicks are too short-lived to count as a pull, so search never opens. That says
+        // nothing about focus, which is what this checks, so flick again.
+        for flick in 1 ... 3 {
+            start.press(forDuration: 0, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+            if closeButton.waitForExistence(timeout: 3) { break }
+            print("UITEST flick: flick \(flick) didn't open search")
+        }
 
         checkFocus("flick")
     }
@@ -71,7 +83,7 @@ final class PullToSearchUITests: XCTestCase {
         top.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .slow, thenHoldForDuration: 0.2)
         checkFocus("pull-first", types: false)
 
-        app.buttons["Close search"].firstMatch.tap()
+        closeButton.tap()
         sleep(1)
         list.swipeUp()
         sleep(1)
@@ -94,10 +106,13 @@ final class PullToSearchUITests: XCTestCase {
     }
 
     private func checkFocus(_ name: String, types: Bool = true) {
+        guard closeButton.waitForExistence(timeout: 3) else {
+            XCTFail("\(name): search didn't open")
+            return
+        }
         let keyboard = app.keyboards.firstMatch.waitForExistence(timeout: 3)
         print("UITEST still \(name)-after \(Date().timeIntervalSince1970)")
-        print("UITEST \(name): field exists \(searchField.exists), focus \(hasFocus), keyboard \(keyboard)")
-        XCTAssertTrue(searchField.exists, "\(name): search didn't open")
+        print("UITEST \(name): search open, focus \(hasFocus), keyboard \(keyboard)")
         XCTAssertTrue(hasFocus, "\(name): the search field didn't take focus")
         XCTAssertTrue(keyboard, "\(name): the keyboard didn't come up")
 

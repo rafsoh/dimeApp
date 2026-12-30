@@ -3,8 +3,9 @@
 //  DimeMac
 //
 //  The Log's and Insights' period, beside the page's other controls: ‹ December 2026 ›. The arrows step to the period
-//  before or after; the period itself opens a panel to switch between weeks, months and years and to jump to any of
-//  them, in the same family as the emoji picker. ⌥⌘←, ⌥⌘→ and ⌘0 do the same from the View menu.
+//  before or after; the period itself opens a panel to switch between days, weeks, months, quarters and years, to jump
+//  to any of them, or to pick the first and last day on a calendar, in the same family as the emoji picker. ⌥⌘←, ⌥⌘→
+//  and ⌘0 step from the View menu.
 //
 
 import SwiftUI
@@ -22,7 +23,7 @@ struct PeriodStepper: View {
                 .clickProbe("previousPeriod")
             label
             IconButton(symbol: "chevron.right", help: String(localized: "Next Period") + " (⌥⌘→)") { model.offset += 1 }
-                .disabled(model.offset >= 0)
+                .disabled(!model.canStepForward)
                 .accessibilityIdentifier("nextPeriod")
                 .clickProbe("nextPeriod")
         }
@@ -47,9 +48,9 @@ struct PeriodStepper: View {
         .focusable(false)
         .onHover { isHovering = $0 }
         .animation(DMMotion.hover, value: isHovering)
-        .help(String(localized: "Choose a week, month or year"))
+        .help(String(localized: "Choose a time frame"))
         .accessibilityLabel(Text(verbatim: label))
-        .accessibilityHint(Text("Choose a week, month or year"))
+        .accessibilityHint(Text("Choose a time frame"))
         .accessibilityIdentifier("periodButton")
         .clickProbe("periodButton")
         .floatingPanel(isPresented: $showsPanel) {
@@ -58,7 +59,8 @@ struct PeriodStepper: View {
     }
 }
 
-/// The panel: Week, Month or Year, then the periods to pick from, newest where the eye lands first.
+/// The panel: the kinds of period down the side, and the ones to pick from beside them. It's the same size for all of
+/// them, so nothing moves when switching.
 private struct PeriodPanel: View {
     let onDone: () -> Void
     @EnvironmentObject private var model: MacModel
@@ -66,19 +68,47 @@ private struct PeriodPanel: View {
     @State private var year = Calendar.current.component(.year, from: .now)
 
     var body: some View {
-        VStack(spacing: 12) {
-            Segmented(options: Span.allCases.map { ($0, $0.title) }, selection: $span, fills: true)
-            switch span {
-            case .week: weeks
-            case .month: months
-            case .year: years
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 2) {
+                ForEach(Span.allCases, id: \.self) { option in
+                    PanelTab(title: option.title, isOn: span == option) { span = option }
+                        .clickProbe("span-\(option)")
+                }
             }
-            Button(currentTitle) { choose(span, offset: 0) }
-                .buttonStyle(SecondaryButtonStyle())
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(width: 96)
+            Rectangle().fill(DMFloating.border).frame(width: 1)
+            VStack(spacing: 8) {
+                switch span {
+                case .day:
+                    RangeCalendar(selection: model.span == .day ? days(model.interval()) : nil, picksOneDay: true, calendar: model.calendar) { day in
+                        model.span = .day
+                        model.offset = model.offset(containing: day.first)
+                        onDone()
+                    }
+                    .id(Span.day)
+                case .week: weeks
+                case .month: months
+                case .quarter: quarters
+                case .year: years
+                case .custom:
+                    RangeCalendar(selection: days(model.span == .custom ? model.interval() : DayRange.initial(calendar: model.calendar).interval(calendar: model.calendar)),
+                                  calendar: model.calendar) { days in
+                        model.show(days)
+                        onDone()
+                    }
+                    .id(Span.custom)
+                }
+                if span != .custom {
+                    Spacer(minLength: 0)
+                    Button(currentTitle) { choose(span, offset: 0) }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            .frame(width: RangeCalendar.width, height: 312, alignment: .top)
         }
         .padding(12)
-        .frame(width: 272)
+        .fixedSize()
         .background(DMFloating.surface)
         .onAppear {
             span = model.span
@@ -87,11 +117,17 @@ private struct PeriodPanel: View {
         }
     }
 
+    private func days(_ interval: DateInterval) -> DayRange {
+        DayRange(interval.start, interval.end.addingTimeInterval(-1), calendar: model.calendar)
+    }
+
     private var currentTitle: String {
         switch span {
+        case .day: return String(localized: "Today")
         case .week: return String(localized: "This Week")
         case .month: return String(localized: "This Month")
         case .year: return String(localized: "This Year")
+        case .quarter, .custom: return String(localized: "Current Period")
         }
     }
 
@@ -107,7 +143,7 @@ private struct PeriodPanel: View {
                 }
             }
         }
-        .frame(height: 200)
+        .frame(height: 312 - 16 - DM.controlHeight)
     }
 
     private var months: some View {
@@ -118,19 +154,43 @@ private struct PeriodPanel: View {
         let thisMonth = calendar.component(.month, from: now)
         let names = calendar.shortStandaloneMonthSymbols
         return VStack(spacing: 8) {
-            HStack {
-                IconButton(symbol: "chevron.left", help: String(localized: "Previous Year")) { year -= 1 }
-                Spacer()
-                Text(verbatim: String(year)).dmText(.body, .semibold).monospacedDigit()
-                Spacer()
-                IconButton(symbol: "chevron.right", help: String(localized: "Next Year")) { year += 1 }
-                    .disabled(year >= thisYear)
-            }
+            yearStepper(upTo: thisYear)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 4) {
                 ForEach(1 ... 12, id: \.self) { month in
                     let offset = (year - thisYear) * 12 + (month - thisMonth)
                     PanelCell(title: names[month - 1], isOn: model.span == .month && model.offset == offset,
                               isCurrent: offset == 0) { choose(.month, offset: offset) }
+                        .disabled(offset > 0)
+                        .opacity(offset > 0 ? 0.35 : 1)
+                }
+            }
+        }
+    }
+
+    private func yearStepper(upTo thisYear: Int) -> some View {
+        HStack {
+            IconButton(symbol: "chevron.left", help: String(localized: "Previous Year")) { year -= 1 }
+            Spacer()
+            Text(verbatim: String(year)).dmText(.body, .semibold).monospacedDigit()
+            Spacer()
+            IconButton(symbol: "chevron.right", help: String(localized: "Next Year")) { year += 1 }
+                .disabled(year >= thisYear)
+        }
+    }
+
+    private var quarters: some View {
+        let calendar = model.calendar
+        let current = model.interval(.quarter, offset: 0).start
+        let thisYear = calendar.component(.year, from: current)
+        let thisQuarter = (calendar.component(.month, from: current) - 1) / 3
+        return VStack(spacing: 8) {
+            yearStepper(upTo: thisYear)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 2), spacing: 4) {
+                ForEach(0 ..< 4, id: \.self) { quarter in
+                    let offset = (year - thisYear) * 4 + quarter - thisQuarter
+                    let interval = model.interval(.quarter, offset: offset)
+                    PanelCell(title: (interval.start ..< interval.end.addingTimeInterval(-1)).formatted(Date.IntervalFormatStyle().month(.abbreviated)),
+                              isOn: model.span == .quarter && model.offset == offset, isCurrent: offset == 0) { choose(.quarter, offset: offset) }
                         .disabled(offset > 0)
                         .opacity(offset > 0 ? 0.35 : 1)
                 }
@@ -160,6 +220,30 @@ private struct PeriodPanel: View {
         model.span = span
         model.offset = offset
         onDone()
+    }
+}
+
+/// A kind of period, down the panel's side.
+private struct PanelTab: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title).dmText(.body, .medium).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(isOn ? DM.ink : DM.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .frame(height: DM.controlHeight)
+                .background(isOn ? DM.selectionOnCard : (isHovering ? DM.hoverOnCard : .clear), in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovering = $0 }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

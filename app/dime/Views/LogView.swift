@@ -36,8 +36,6 @@ struct LogView: View {
     @State var searchQuery = ""
     @State private var searchResults: FilteredSearchView.Query?
     @FocusState private var searchFocused: Bool
-    /// Search was opened and its field hasn't started editing yet.
-    @State private var awaitingSearchFocus = false
 
     var trimmedQuery: String {
         searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -387,10 +385,6 @@ struct LogView: View {
                     .font(.app(.body))
                     .foregroundColor(Color.PrimaryText)
                     .focused($searchFocused)
-                    .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { _ in
-                        SearchFocusTrace.log("began editing")
-                        awaitingSearchFocus = false
-                    }
                     .submitLabel(.search)
                     .disableAutocorrection(true)
                     .accessibilityLabel("Search")
@@ -484,8 +478,6 @@ struct LogView: View {
         }
 
         showFilter = false
-        SearchFocusTrace.start()
-        awaitingSearchFocus = true
 
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             searchMode = true
@@ -497,32 +489,23 @@ struct LogView: View {
         // Bringing up the keyboard blocks the main thread (about 300ms on the first
         // launch), so wait for the expansion to settle rather than freeze it midway.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            SearchFocusTrace.log("0.4 s timer fired, scrolling \(pullToSearch.isScrolling)")
-            focusSearchField()
+            focusSearchField(until: Date().addingTimeInterval(1.5))
         }
     }
 
-    /// Gives the search field the keyboard once the log has stopped moving, trying again until it starts editing.
-    /// After a pull the log is still bouncing back to its top when search opens, and a focus asked for then can be
-    /// dropped, leaving the field open without the keyboard.
-    ///
-    /// Both limits count turns rather than time: a main thread busy for a second or two would use up a deadline
-    /// with one try. Once editing starts nothing tries again, so a keyboard the user puts away stays away.
-    private func focusSearchField(waits: Int = 30, attempts: Int = 8) {
-        guard searchMode, awaitingSearchFocus, attempts > 0 else {
-            SearchFocusTrace.log("done, awaiting \(awaitingSearchFocus), attempts left \(attempts)")
-            awaitingSearchFocus = false
-            return
-        }
+    /// Gives the search field the keyboard once the log has stopped moving, trying again until `deadline` if it
+    /// doesn't take. After a pull the log is still bouncing back to its top when search opens, and on a phone a
+    /// focus asked for then could be dropped, leaving the field open without the keyboard.
+    private func focusSearchField(until deadline: Date) {
+        guard searchMode else { return }
 
-        if waits > 0, pullToSearch.isScrolling {
+        if pullToSearch.isScrolling, Date() < deadline {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                focusSearchField(waits: waits - 1, attempts: attempts)
+                focusSearchField(until: deadline)
             }
             return
         }
 
-        SearchFocusTrace.log("attempt, scrolling \(pullToSearch.isScrolling), attempts left \(attempts)")
         // Focus that still reads true from before, with no keyboard, would make setting it again do nothing.
         searchFocused = false
         DispatchQueue.main.async {
@@ -530,7 +513,8 @@ struct LogView: View {
             searchFocused = true
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                focusSearchField(waits: 0, attempts: attempts - 1)
+                guard searchMode, !searchFocused, Date() < deadline else { return }
+                focusSearchField(until: deadline)
             }
         }
     }
@@ -2958,19 +2942,5 @@ private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
             let velocity = pan.velocity(in: pan.view)
             return velocity.x < 0 && abs(velocity.x) > abs(velocity.y) * 1.6
         }
-    }
-}
-
-/// Temporary, for finding why focus is dropped. Not to be merged.
-enum SearchFocusTrace {
-    private static var started = Date()
-
-    static func start() {
-        started = Date()
-        log("search opened")
-    }
-
-    static func log(_ message: String) {
-        NSLog("SEARCHFOCUS +%.3f %@", Date().timeIntervalSince(started), message)
     }
 }
