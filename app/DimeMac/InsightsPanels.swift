@@ -72,9 +72,9 @@ private struct InsightsPanel<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        // Rows have space of their own above their text. A chart under a caption needs more.
-        VStack(alignment: .leading, spacing: caption == nil ? 8 : 14) {
-            VStack(alignment: .leading, spacing: 4) {
+        // Rows have space of their own above their text. A caption and the chart under it have none, so they get more.
+        VStack(alignment: .leading, spacing: caption == nil ? 8 : 20) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(title).dmText(.heading).foregroundStyle(DM.ink).accessibilityAddTraits(.isHeader)
                 if let caption { Text(verbatim: caption).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).truncationMode(.tail).help(caption) }
             }

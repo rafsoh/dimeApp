@@ -560,7 +560,7 @@ enum ClickProbe {
             let size = window.frame
             window.setContentSize(NSSize(width: 1440, height: 1000))
             await shot("insights-wide")
-            if let scroll = markers.first(where: { $0.name == "insightsPlace" })?.view.view?.enclosingScrollView, let document = scroll.documentView {
+            if let scroll = markers.filter({ $0.name == "insightsPlace" }).compactMap(\.view.view).first(where: { $0.window != nil })?.enclosingScrollView, let document = scroll.documentView {
                 document.scroll(NSPoint(x: 0, y: document.isFlipped ? 420 : document.bounds.height - 420))
                 await wait(0.4)
                 await point(at: "insightsPlace", 1, window)
