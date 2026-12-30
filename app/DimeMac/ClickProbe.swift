@@ -677,6 +677,8 @@ enum ClickProbe {
         await shot("insights-hover")
         await rapidly("insightsRow", "Insights", [0, 2, 1, 3, 0], window)
         await shot("insights-open")
+        // A busy machine can take a while to draw what the last of those clicks opened.
+        for _ in 0 ..< 40 where shown("insightsEntry").isEmpty { await wait(0.1) }
         tap("insightsEntry", 0, window)
         await shot("insights-entry-open")
         say("TOUR: name field \(editorPlace(window))")
@@ -744,6 +746,14 @@ enum ClickProbe {
         await rapidly("planRow", "Plan", [0, 2, 1, 3, 0], window)
         await shot("plan-open")
 
+        await go(to: .accounts, model)
+        // The month before this one.
+        await point(at: "netWorthChart", 0, window, at: 0.84)
+        await shot("accounts-net-worth")
+        // Hovering says which month a click goes to.
+        tap("netWorthChart", 0, window, at: 0.84)
+        await expect("Accounts, a month's net worth opens it in the Log") { model.page == .log && model.span == .month && model.offset < 0 }
+        model.offset = 0
         await go(to: .accounts, model)
         await point(at: "accountRow", 0, window)
         await shot("accounts-hover")

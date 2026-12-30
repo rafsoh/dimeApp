@@ -539,8 +539,8 @@ final class AutoCategorizer: ObservableObject {
 
 // MARK: - iPhone and Mac
 
-/// What differs between the two.
-private enum AutoCategoryPlatform {
+/// What differs between the two, here and in `ReceiptScanner`.
+enum AutoCategoryPlatform {
     #if canImport(UIKit)
     static let didBecomeActive = UIApplication.didBecomeActiveNotification
 

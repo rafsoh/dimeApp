@@ -84,6 +84,14 @@ final class ReceiptParsingTests: XCTestCase {
         XCTAssertFalse(amounts.contains(24.75), "A quantity and a price aren't one number")
     }
 
+    func testAGapAfterThePointIsReadThrough() {
+        let amounts = ReceiptParsing.amounts(in: "TOTAL 12. 50\nGesamt 8, 90")
+
+        XCTAssertTrue(amounts.contains(12.5))
+        XCTAssertTrue(amounts.contains(8.9))
+        XCTAssertFalse(ReceiptParsing.amounts(in: "Table 4. 2026").contains(4.2), "A year isn't cents")
+    }
+
     func testATotalThatIsntPrintedIsLeftOut() {
         let drafts = ReceiptParsing.drafts(from: [reading(total: 13.75)], text: "Coffee 4.50\nCake 9.25\nTOTAL 13.70", categoryNames: [], mainCurrency: "USD", now: now, calendar: calendar)
 
