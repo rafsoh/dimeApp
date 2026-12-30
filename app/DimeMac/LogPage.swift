@@ -16,12 +16,22 @@ struct LogPage: View {
     @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
 
+    private struct Search: Equatable {
+        let text: String
+        let filters: Filters
+        let revision: Int
+    }
+    /// Kept until something changes: looking through everything takes a moment when there are years of it.
+    @State private var found = Memo<Search, [Transaction]>()
+
     var body: some View {
-        let _ = model.revision
         let interval = model.interval()
-        let all = model.transactions(in: interval, matching: model.logFilters)
-        let shown = searched(all)
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
+        let isEverywhere = model.searchesEverything
+        let all = isEverywhere ? [] : model.transactions(in: interval, matching: model.logFilters)
+        let shown = isEverywhere
+            ? found(Search(text: model.search, filters: model.logFilters, revision: model.revision)) { model.found(matching: model.logFilters) }.filter { !$0.isGone }
+            : searched(all)
         let upcoming = showsUpcoming && model.isCurrentPeriod && model.span != .custom && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil) : []
 
         VStack(spacing: 0) {
@@ -52,7 +62,7 @@ struct LogPage: View {
                         Button("Clear Filters") { model.logFilters = Filters() }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else {
-                    EmptyState(symbol: "list.bullet.rectangle.portrait", title: String(localized: "No transactions yet"),
+                    EmptyState(symbol: "list.bullet.rectangle.portrait", title: model.isCurrentPeriod ? String(localized: "No transactions yet") : String(localized: "No transactions"),
                                message: model.isCurrentPeriod
                                    ? String(localized: "Add a transaction with ⌘N. Everything you log on your iPhone shows up here too.")
                                    : String(localized: "Nothing was logged in \(model.periodLabel(interval)).")) {
@@ -63,13 +73,18 @@ struct LogPage: View {
                 GeometryReader { proxy in
                     let margin = DM.pageMargin
                     VStack(spacing: 0) {
-                        LogTotals(transactions: shown).padding(.horizontal, margin)
+                        LogTotals(transactions: shown, showsTrailing: isSearching) {
+                            if isSearching {
+                                Segmented(options: [(false, String(localized: "All time")), (true, model.stepperLabel(interval))], selection: $model.searchesPeriod)
+                                    .fixedSize()
+                                    .accessibilityIdentifier("searchScope")
+                                    .clickProbe("searchScope")
+                            }
+                        }
+                        .padding(.horizontal, margin)
                         if shown.isEmpty && isSearching {
                             EmptyState(symbol: "magnifyingglass", title: String(localized: "No results for “\(model.search)”"),
-                                       message: String(localized: "Nothing in \(model.periodLabel(interval)) matches.")) {
-                                if model.span != .year {
-                                    Button("Search This Year") { model.span = .year; model.offset = 0 }.buttonStyle(PrimaryButtonStyle())
-                                }
+                                       message: isEverywhere ? "" : String(localized: "Nothing in \(model.periodLabel(interval)) matches.")) {
                                 // They narrow the search too.
                                 if !model.logFilters.isEmpty {
                                     Button("Clear Filters") { model.logFilters = Filters() }.buttonStyle(SecondaryButtonStyle())
@@ -90,6 +105,8 @@ struct LogPage: View {
             var selection = model.logSelection
             if selection.keep(only: visible) { model.logSelection = selection }
         }
+        // Going to another period while searching looks there.
+        .onChange(of: model.period) { if isSearching { model.searchesPeriod = true } }
         .onAppear {
             // Arrow keys work as soon as the Log shows, without clicking a row first.
             DispatchQueue.main.async { if !searchFocused { listFocused = true } }
@@ -159,15 +176,45 @@ extension MacModel {
 }
 
 /// What came in and went out in the rows shown.
-private struct LogTotals: View {
+private struct LogTotals<Trailing: View>: View {
     let transactions: [Transaction]
+    let showsTrailing: Bool
+    @ViewBuilder let trailing: Trailing
     @TracksIncome private var tracksIncome
     @EnvironmentObject private var model: MacModel
 
     var body: some View {
         let spent = model.spent(transactions)
         let earned = model.earned(transactions)
-        HStack(spacing: 12) {
+        Group {
+            if showsTrailing {
+                // On a line of its own where there isn't room beside the totals.
+                ViewThatFits(in: .horizontal) {
+                    beside(totals(spent, earned, spacing: 24).fixedSize())
+                    beside(totals(spent, earned, spacing: 12).fixedSize())
+                    VStack(alignment: .leading, spacing: 4) {
+                        fitted(spent, earned)
+                        trailing.frame(height: 28)
+                    }
+                }
+            } else {
+                fitted(spent, earned)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+
+    private func beside(_ totals: some View) -> some View {
+        HStack(spacing: 0) {
+            totals
+            Spacer(minLength: 16)
+            trailing
+        }
+        .frame(height: 28)
+    }
+
+    private func fitted(_ spent: Double, _ earned: Double) -> some View {
+        HStack(spacing: 0) {
             // All three at one size: closer together before any of them shrinks.
             ViewThatFits(in: .horizontal) {
                 totals(spent, earned, spacing: 24).fixedSize()
@@ -178,7 +225,6 @@ private struct LogTotals: View {
             Spacer(minLength: 0)
         }
         .frame(height: 28)
-        .padding(.bottom, 4)
     }
 
     private func totals(_ spent: Double, _ earned: Double, spacing: CGFloat) -> some View {
@@ -282,7 +328,7 @@ private struct LogTable: View {
 
     private struct OpenRow {
         let id: NSManagedObjectID
-        /// Nil for one that can only be looked at, such as a transfer.
+        /// Nil for one that can only be looked at, such as a balance's correction.
         let form: TransactionForm?
     }
 
@@ -448,7 +494,7 @@ private struct LogTable: View {
         guard open?.id != transaction.objectID else { return }
         close(refocuses: false)
         var form: TransactionForm?
-        if !transaction.isTransfer {
+        if TransactionForm.canEdit(transaction) {
             let new = TransactionForm()
             new.load(EditorRequest(editing: transaction.objectID), model: model, data: data)
             form = new
@@ -460,7 +506,7 @@ private struct LogTable: View {
     }
 
     /// Saves and closes. When it can't be saved as it is, someone who pressed Return is told and stays; someone who
-    /// clicked away keeps everything but the amount, which goes back to what it was.
+    /// clicked away keeps everything but what can't be, which goes back to what it was.
     private func close(refocuses: Bool = true, isAsked: Bool = false) {
         guard let row = open else { return }
         if let form = row.form, !form.save(undoManager: undoManager) {
@@ -468,8 +514,7 @@ private struct LogTable: View {
                 NSSound.beep()
                 return
             }
-            form.draft.amountText = form.original.amountText
-            form.save(undoManager: undoManager)
+            form.saveWhatCanBe(undoManager: undoManager)
         }
         open = nil
         model.closeOpenRow = nil
@@ -617,7 +662,9 @@ private struct LogTable: View {
         let calendar = model.calendar
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
-        return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).sentenceCased
+        let style = Date.FormatStyle.dateTime.weekday(.wide).month(.abbreviated).day()
+        // Another year is named: a search, or dates picked on the calendar, can go over several.
+        return day.formatted(calendar.isDate(day, equalTo: .now, toGranularity: .year) ? style : style.year()).sentenceCased
     }
 }
 
@@ -795,7 +842,7 @@ private struct UpcomingRow: View {
         .frame(height: height)
         .rowBackground()
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { if !transaction.isTransfer { model.edit(transaction) } }
+        .onTapGesture(count: 2) { if TransactionForm.canEdit(transaction) { model.edit(transaction) } }
         // What's listed is the next time of one that was logged already: deleting that would take away the past, so there's
         // Stop Recurring instead, as on the iPhone.
         .contextMenu { TransactionMenu(transactions: [transaction], canDelete: transaction.recurringType == 0 || transaction.wrappedDate > .now) }
@@ -982,7 +1029,7 @@ private struct LogRow: View {
     }
 }
 
-/// A transaction opened where it is in a list, here or on Insights: to edit, or for a transfer to look at.
+/// A transaction opened where it is in a list, here or on Insights: to edit, or for a balance's correction to look at.
 struct OpenTransaction: View {
     let transaction: Transaction
     /// Nil for one that can only be looked at.
@@ -1098,8 +1145,12 @@ private struct OpenTransactionRow: View {
         .accessibilityIdentifier("openTransaction")
     }
 
+    private var isTransfer: Bool { form.draft.kind == .transfer }
+
     @ViewBuilder private var tile: some View {
-        if let category = form.categories.first(where: { $0.objectID == form.draft.categoryID }) {
+        if isTransfer {
+            LogTile(transaction: transaction)
+        } else if let category = form.categories.first(where: { $0.objectID == form.draft.categoryID }) {
             EmojiTile(emoji: category.wrappedEmoji, colour: category.wrappedColour)
         } else {
             SymbolTile(symbol: Uncategorised.symbol(income: form.draft.kind == .income))
@@ -1107,7 +1158,12 @@ private struct OpenTransactionRow: View {
     }
 
     private var namePlaceholder: String {
-        form.categories.first { $0.objectID == form.draft.categoryID }?.wrappedName ?? String(localized: "Name")
+        if isTransfer {
+            // What it's called while it has no note.
+            let names = [form.draft.accountKey, form.draft.toAccountKey].map { key in form.accounts.first { $0.key == key }?.name ?? "" }
+            return names.joined(separator: " → ")
+        }
+        return form.categories.first { $0.objectID == form.draft.categoryID }?.wrappedName ?? String(localized: "Name")
     }
 
     private var amount: some View {
@@ -1153,8 +1209,14 @@ private struct OpenTransactionRow: View {
     }
 
     @ViewBuilder private var propertyChips: some View {
-        CategoryChip(form: form)
-        AccountChip(label: String(localized: "Account"), accounts: form.accounts, key: $form.draft.accountKey)
+        if isTransfer {
+            AccountChip(label: String(localized: "From"), accounts: form.accounts, key: $form.draft.accountKey)
+            Image(systemName: "arrow.forward").font(.system(size: 11, weight: .semibold)).foregroundStyle(DM.secondary).accessibilityHidden(true)
+            AccountChip(label: String(localized: "To"), accounts: form.accounts, key: $form.draft.toAccountKey)
+        } else {
+            CategoryChip(form: form)
+            AccountChip(label: String(localized: "Account"), accounts: form.accounts, key: $form.draft.accountKey)
+        }
     }
 
     @ViewBuilder private var momentChips: some View {
@@ -1173,12 +1235,12 @@ private struct OpenTransactionRow: View {
             IconButton(symbol: MacPage.log.symbol, help: String(localized: "Show in Log"), action: onShowInLog)
                 .accessibilityIdentifier("showInLog")
         }
-        IconButton(symbol: "doc.on.doc", help: String(localized: "Duplicate (⌘D)"), action: onDuplicate)
+        if !isTransfer { IconButton(symbol: "doc.on.doc", help: String(localized: "Duplicate (⌘D)"), action: onDuplicate) }
         IconButton(symbol: "trash", help: String(localized: "Delete"), action: onDelete)
     }
 }
 
-/// A transfer or balance change opened in the list: what it is and where it went. These can only be deleted here.
+/// A balance's correction, or a transfer whose other side hasn't synced yet, opened in the list. These can only be deleted here.
 private struct OpenTransferRow: View {
     @ObservedObject var transaction: Transaction
     @DMMetric var height: CGFloat
@@ -1242,7 +1304,7 @@ private struct SelectionBar: View {
             categoryMenu(isCompact)
             accountMenu(isCompact, canMove)
             dateButton(isCompact, model.canMoveDay(transactions))
-            ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))", isChip: !isCompact) { transactions }
+            ShareCSVButton(fileName: model.searchesEverything ? "Dime" : "Dime \(model.periodLabel(model.interval()))", isChip: !isCompact) { transactions }
             if isCompact {
                 IconButton(symbol: "trash", help: String(localized: "Delete"), action: delete)
             } else {
@@ -1379,7 +1441,7 @@ struct TransactionMenu: View {
         Button { if let single { act { model.edit(single) } } } label: {
             Label("Edit", systemImage: "pencil")
         }
-        .disabled(single == nil || single?.isTransfer == true)
+        .disabled(single.map { !TransactionForm.canEdit($0) } ?? true)
         Button { if let single { act { model.duplicate(single, undoManager: undo) } } } label: {
             Label("Duplicate", systemImage: "plus.square.on.square")
         }

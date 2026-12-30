@@ -189,6 +189,7 @@ private struct NewItemCommands: View {
     private func open(_ request: EditorRequest) {
         guard model.openMainWindows == 0 else {
             // It opens in the main window, which may be behind Settings or in the Dock.
+            model.mainWindow?.deminiaturize(nil)
             model.mainWindow?.makeKeyAndOrderFront(nil)
             model.startNew(request)
             return
@@ -214,6 +215,15 @@ private struct TransactionCommands: View {
 /// with the sidebar hidden too.
 private struct ViewCommands: View {
     @EnvironmentObject private var model: MacModel
+    @Environment(\.openWindow) private var openWindow
+
+    /// A page picked from the menu is there to see, with the window closed, in the Dock or behind Settings too.
+    private func open(_ page: MacPage) {
+        change { model.page = page }
+        guard model.openMainWindows > 0 else { return openWindow(id: "main") }
+        model.mainWindow?.deminiaturize(nil)
+        model.mainWindow?.makeKeyAndOrderFront(nil)
+    }
 
     /// A sheet belongs to the page under it: changing the page would close it and lose what's typed.
     private func change(_ change: () -> Void) {
@@ -222,7 +232,7 @@ private struct ViewCommands: View {
 
     var body: some View {
         ForEach(MacPage.allCases) { page in
-            Button(page.title) { change { model.page = page } }.keyboardShortcut(page.shortcut, modifiers: .command)
+            Button(page.title) { open(page) }.keyboardShortcut(page.shortcut, modifiers: .command)
         }
         Divider()
         Button(model.sidebarVisible ? "Hide Sidebar" : "Show Sidebar") {
