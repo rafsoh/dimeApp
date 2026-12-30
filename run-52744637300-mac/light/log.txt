@@ -1,0 +1,61 @@
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 940.0, 23.0), text (0.0, 0.0, 935.0, 17.0), field (-2.0, 0.0, 935.0, 17.0)
+TOUR: Log from 1798632338.851938
+TOUR: Log to 1798632341.296392
+TOUR: dragging from 1798632345.880179
+TOUR: Insights from 1798632354.0323749
+TOUR: Insights to 1798632356.526946
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 603.0, 23.0), text (0.0, 0.0, 598.0, 17.0), field (-2.0, 0.0, 598.0, 17.0)
+CLICKED: back from Insights at 130,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: forward to Insights at 158,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: back from Show in Log at 130,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+TOUR: Insights largest from 1798632364.0838351
+TOUR: Insights largest to 1798632366.45471
+CLICKED: tour, filter panel at 1138,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+TOUR: Plan from 1798632381.431793
+TOUR: Plan to 1798632383.982414
+TOUR: Accounts from 1798632386.6488152
+TOUR: Accounts to 1798632389.2995238
+TOUR: Accounts, one row from 1798632389.29968
+TOUR: Accounts, one row to 1798632391.580373
+CLICKED: Editor, New Transaction opens
+CLICKED: Editor, a sum over zero isn't saved
+CLICKED: Editor, names are suggested
+CLICKED: Editor, Esc closes only the suggestions
+CLICKED: Editor, typing brings them back
+CLICKED: Editor, Return picks one and doesn't save yet
+CLICKED: Editor, the sum's total is saved with the picked name and its category
+TOUR: saved Bulk groceries, 28.8, Groceries
+CLICKED: Editor, New Transaction opens again
+CLICKED: Editor, names are suggested again
+CLICKED: Editor, a click picks one
+CLICKED: Editor, its amount came with it
+CLICKED: Period, opens at 1106,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: Period, day at 60,26, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, the panel keeps its size for day
+CLICKED: Period, week at 60,56, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, the panel keeps its size for week
+CLICKED: Period, month at 60,86, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, the panel keeps its size for month
+CLICKED: Period, quarter at 60,116, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, the panel keeps its size for quarter
+CLICKED: Period, year at 60,146, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, the panel keeps its size for year
+CLICKED: Period, custom at 60,176, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, the panel keeps its size for custom
+CLICKED: Period, last month at 315,74, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Period, one day at 309,197, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, one click doesn't pick yet
+CLICKED: Period, the other day at 277,133, hit NSHostingView<FloatingSurface<ModifiedContent<PeriodPanel, _EnvironmentKeyWritingModifier<Optional<MacModel>>>>>
+CLICKED: Editor, it covers the 5th to the end of the 20th
+CLICKED: Period, next step of picked dates at 1182,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: Period, and back at 1042,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: Editor, the Log has only those dates
+CLICKED: Period, opens at 1046,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: Editor, dates picked by key
+CLICKED: Log, save a day as a picture
+CLICKED: Log, save a day as a picture
+TOUR: Categories from 1798632448.497033
+TOUR: Categories to 1798632450.754798
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 493.0, 23.0), text (0.0, 0.0, 488.0, 17.0), field (-2.0, 0.0, 488.0, 17.0)
+TOUR: Help menu ["Report Bug", "Feature Request", "", "Rate on App Store", "Share with Friends", "", "Follow Dime on X", "Follow Rafael on X"]
+TOUR DONE
