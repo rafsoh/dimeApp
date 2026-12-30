@@ -43,6 +43,7 @@ final class RepeatEndTests: XCTestCase {
     /// Repeating is set by hand, so nothing is logged yet.
     private func makeLoan(on date: Date, type: Int = 1, every: Int = 1, end: Date? = nil) throws -> Transaction {
         let loan = data.insertTransaction(note: note, category: nil, income: false, amount: 100, currencyCode: "USD", date: date)
+        loan.onceRecurring = true
         loan.setRecurrence(type: type, every: every, end: end.map { Recurrence.end(on: $0) })
         try context.save()
         return loan
@@ -178,7 +179,6 @@ final class RepeatEndTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let end = Recurrence.end(on: try daysFromToday(60))
-        data.delete(try makeLoan(on: daysFromToday(0), type: 3, end: daysFromToday(60)))
         let loan = try makeLoan(on: daysFromToday(0), type: 3, end: daysFromToday(60))
         let store = BackupStore(directory: directory)
         let backup = try store.write(from: context)
