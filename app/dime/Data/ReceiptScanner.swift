@@ -462,7 +462,14 @@ enum ReceiptTextRecognizer {
                 let handler = VNImageRequestHandler(cgImage: image, orientation: orientation)
 
                 do {
-                    try handler.perform([request])
+                    do {
+                        try handler.perform([request])
+                    } catch {
+                        // The accurate reading needs hardware that isn't always there, as in a virtual machine. The
+                        // quick one works without it, and reads print well enough to find a total.
+                        request.recognitionLevel = .fast
+                        try handler.perform([request])
+                    }
 
                     let pieces = (request.results ?? []).compactMap { observation -> ReceiptTextPiece? in
                         guard let candidate = observation.topCandidates(1).first else {
@@ -601,6 +608,13 @@ enum ReceiptParsing {
     /// Every amount printed in the text, read both ways when a separator could be either.
     static func amounts(in text: String) -> Set<Double> {
         var found = Set<Double>()
+        // "12. 50" is 12.50 with a gap Vision saw after the point.
+        let closed = text.replacingOccurrences(of: "(\\d[.,])[ \\u00A0\\u202F](\\d{2})(?!\\d)", with: "$1$2", options: .regularExpression)
+
+        if closed != text {
+            found = amounts(in: closed)
+        }
+
         let separators = CharacterSet(charactersIn: ".,'’ \u{00A0}\u{202F}")
         guard let regex = try? NSRegularExpression(pattern: "\\d+(?:[.,'’ \\u00A0\\u202F]\\d+)*") else {
             return found
