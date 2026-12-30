@@ -69,6 +69,10 @@ struct LogPage: View {
                                 if model.span != .year {
                                     Button("Search This Year") { model.span = .year; model.offset = 0 }.buttonStyle(PrimaryButtonStyle())
                                 }
+                                // They narrow the search too.
+                                if model.accountFilter != nil || model.categoryFilter != nil {
+                                    Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(SecondaryButtonStyle())
+                                }
                             }
                         } else {
                             LogTable(days: group(shown), upcoming: upcoming, margin: margin,
@@ -79,7 +83,9 @@ struct LogPage: View {
             }
         }
         // Rows that left the period, or were filtered or searched away, aren't acted on unseen.
-        .onChange(of: shown.map(\.objectID)) { _, visible in
+        // Also on coming back to the page: the period or filters may have changed on another one.
+        .onChange(of: shown.map(\.objectID), initial: true) { _, visible in
+            model.logOrder = visible
             var selection = model.logSelection
             if selection.keep(only: visible) { model.logSelection = selection }
         }
@@ -93,18 +99,8 @@ struct LogPage: View {
         // A transfer has two legs, money out of one account and into another: the log shows it once, by
         // whichever leg is here (only the incoming one when filtered to the account it went into).
         let transactions = transactions.oneLegPerTransfer()
-        let query = model.search.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return transactions }
-        // A group's name finds everything in its categories.
-        let resolved = CategoryGroups.resolve(in: model.context)
-        let grouped = Set(resolved.groups.filter { $0.wrappedName.localizedCaseInsensitiveContains(query) }
-            .flatMap { resolved.members(of: $0) }.map(\.objectID))
-        return transactions.filter {
-            ($0.category.map { grouped.contains($0.objectID) } ?? false)
-                || model.title($0).localizedCaseInsensitiveContains(query)
-                || $0.wrappedCategoryName.localizedCaseInsensitiveContains(query)
-                || model.accountLabel($0).localizedCaseInsensitiveContains(query)
-        }
+        guard let search = model.activeSearch else { return transactions }
+        return transactions.filter(search)
     }
 
     private func group(_ transactions: [Transaction]) -> [LogDay] {
@@ -151,7 +147,11 @@ extension MacModel {
 
     /// Opens a transaction for editing: in place when the Log shows it, in a sheet from anywhere else.
     func edit(_ transaction: Transaction) {
-        if page == .log, openMainWindows > 0 { openRequest = transaction.objectID } else { editor = EditorRequest(editing: transaction.objectID) }
+        if page == .log, openMainWindows > 0, logOrder.contains(transaction.objectID) {
+            openRequest = transaction.objectID
+        } else {
+            startNew(EditorRequest(editing: transaction.objectID))
+        }
     }
 }
 
@@ -266,7 +266,6 @@ private struct LogTable: View {
 
     /// The row that's open. Its edits live here rather than in the row, which goes away when scrolled out of sight.
     @State private var open: OpenRow?
-    @State private var showsUpcoming = false
 
     private struct OpenRow {
         let id: NSManagedObjectID
@@ -283,7 +282,7 @@ private struct LogTable: View {
         var items: [LogItem] = []
         if !upcoming.isEmpty {
             items.append(.upcoming)
-            if showsUpcoming { items += upcoming.map(LogItem.upcomingRow) }
+            if model.showsUpcoming { items += upcoming.map(LogItem.upcomingRow) }
         }
         return items + days.flatMap { day in [LogItem.day(day)] + day.transactions.map(LogItem.row) }
     }
@@ -355,6 +354,14 @@ private struct LogTable: View {
                     openRow(transaction, scroller: scroller)
                 }
             }
+            .onChange(of: model.scrollRequest, initial: true) { _, id in
+                guard let id else { return }
+                DispatchQueue.main.async {
+                    model.scrollRequest = nil
+                    // Something dated ahead is under Upcoming, at the top.
+                    if order.contains(id) { scroller.scrollTo(LogItem.ID.row(id)) } else { scroller.scrollTo(LogItem.ID.upcoming) }
+                }
+            }
         }
         .dmScrollEdge()
         .overlay(alignment: .bottom) {
@@ -376,7 +383,7 @@ private struct LogTable: View {
     @ViewBuilder private func line(_ item: LogItem, joins: [NSManagedObjectID: (above: Bool, below: Bool)], scroller: ScrollViewProxy) -> some View {
         switch item {
         case .upcoming:
-            UpcomingHeading(items: upcoming, isOpen: showsUpcoming) { withAnimation(DMMotion.open) { showsUpcoming.toggle() } }
+            UpcomingHeading(items: upcoming, isOpen: model.showsUpcoming) { withAnimation(DMMotion.open) { model.showsUpcoming.toggle() } }
                 // Clear of the fade under the bar.
                 .padding(.top, 12)
         case .upcomingRow(let item):
@@ -421,6 +428,7 @@ private struct LogTable: View {
         let id = transaction.objectID
         model.select(id)
         open = OpenRow(id: id, form: form)
+        model.closeOpenRow = { close(refocuses: false) }
     }
 
     /// Saves and closes. When it can't be saved as it is, someone who pressed Return is told and stays; someone who
@@ -436,18 +444,21 @@ private struct LogTable: View {
             form.save(undoManager: undoManager)
         }
         open = nil
+        model.closeOpenRow = nil
         if refocuses { focused.wrappedValue = true }
     }
 
     private func cancel() {
         open?.form?.discard()
         open = nil
+        model.closeOpenRow = nil
         focused.wrappedValue = true
     }
 
     private func deleteOpen(_ transaction: Transaction) {
         let next = model.logSelection.survivor(in: order)
         open = nil
+        model.closeOpenRow = nil
         focused.wrappedValue = true
         withAnimation(DMMotion.open) { model.delete([transaction], undoManager: undoManager, selectingAfter: next) }
     }
@@ -620,8 +631,10 @@ private struct UpcomingRow: View {
         .frame(height: height)
         .rowBackground()
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { if !transaction.isTransfer { model.editor = EditorRequest(editing: transaction.objectID) } }
-        .contextMenu { TransactionMenu(transactions: [transaction]) }
+        .onTapGesture(count: 2) { if !transaction.isTransfer { model.edit(transaction) } }
+        // What's listed is the next time of one that was logged already: deleting that would take away the past, so there's
+        // Stop Recurring instead, as on the iPhone.
+        .contextMenu { TransactionMenu(transactions: [transaction], canDelete: transaction.recurringType == 0 || transaction.wrappedDate > .now) }
         .accessibilityElement(children: .combine)
     }
 }
@@ -1020,6 +1033,15 @@ struct TransactionMenu: View {
     @Environment(\.undoManager) private var undoManager
     /// The menu bar's copy has no window of its own: it acts on the front window's undo stack.
     var inMenuBar = false
+    var canDelete = true
+
+    /// The menu bar's shortcuts reach here from every window. With Settings or a sheet in front, the rows behind it are
+    /// left alone.
+    private var isInFront: Bool { !inMenuBar || (NSApp.keyWindow != nil && NSApp.keyWindow === model.mainWindow) }
+
+    private func act(_ change: () -> Void) {
+        if isInFront { change() } else { NSSound.beep() }
+    }
 
     private var undo: UndoManager? { inMenuBar ? NSApp.keyWindow?.undoManager : undoManager }
     private var single: Transaction? { transactions.count == 1 ? transactions.first : nil }
@@ -1029,7 +1051,7 @@ struct TransactionMenu: View {
         ForEach(categories, id: \.objectID) { category in
             Toggle(isOn: Binding(
                 get: { transactions.allSatisfy { $0.category?.objectID == category.objectID } },
-                set: { _ in model.setCategory(category, of: transactions, undoManager: undo) })) {
+                set: { _ in act { model.setCategory(category, of: transactions, undoManager: undo) } })) {
                 Text("\(category.wrappedEmoji)  \(category.wrappedName)")
             }
         }
@@ -1037,22 +1059,22 @@ struct TransactionMenu: View {
 
     var body: some View {
         let categories = model.sharedCategories(for: transactions)
-        Button { if let single { model.edit(single) } } label: {
+        Button { if let single { act { model.edit(single) } } } label: {
             Label("Edit", systemImage: "pencil")
         }
         .disabled(single == nil || single?.isTransfer == true)
-        Button { if let single { model.duplicate(single, undoManager: undo) } } label: {
+        Button { if let single { act { model.duplicate(single, undoManager: undo) } } } label: {
             Label("Duplicate", systemImage: "plus.square.on.square")
         }
         .keyboardShortcut("d", modifiers: .command)
         .disabled(single == nil || single?.isTransfer == true)
-        Button { if let single { _ = model.data.addQuickAddTemplate(from: single) } } label: {
+        Button { if let single { act { model.closeOpenRow?(); _ = model.data.addQuickAddTemplate(from: single) } } } label: {
             Label("Save as Quick Add Template", systemImage: "bolt")
         }
         .disabled(single == nil || single?.isTransfer == true || !model.data.canAddQuickAddTemplate)
         // Only where there's a repeat to stop. The menu bar's copy keeps its items, so it's dimmed there instead.
         if inMenuBar || (single?.recurringType ?? 0) > 0 {
-            Button { if let single { model.stopRecurring(single, undoManager: undo) } } label: {
+            Button { if let single { act { model.stopRecurring(single, undoManager: undo) } } } label: {
                 Label("Stop Recurring", systemImage: "xmark")
             }
             .disabled((single?.recurringType ?? 0) == 0)
@@ -1072,13 +1094,19 @@ struct TransactionMenu: View {
             Label("Category", systemImage: "tag")
         }
         .disabled(categories.isEmpty)
-        Divider()
+        if canDelete {
+            Divider()
+            deleteButton
+        }
+    }
+
+    private var deleteButton: some View {
         Button(role: .destructive) {
             // Menu shortcuts come before text fields: in one, ⌘⌫ keeps its usual meaning.
             if inMenuBar, NSApp.keyWindow?.firstResponder is NSText {
                 NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
             } else {
-                model.delete(transactions, undoManager: undo)
+                act { model.delete(transactions, undoManager: undo) }
             }
         } label: {
             Label(transactions.count > 1 ? "Delete \(transactions.count) Transactions" : "Delete", systemImage: "trash")

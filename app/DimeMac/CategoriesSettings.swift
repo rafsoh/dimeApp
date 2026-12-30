@@ -136,6 +136,8 @@ struct CategoriesSettings: View {
         .padding(.top, 12)
         .background(WindowStaysPut())
         .onDisappear { _ = close() }
+        // Quitting keeps what was typed, as closing the window does.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in _ = close() }
         .sheet(isPresented: $showsNew) {
             CategorySheet(fixedIncome: tracksIncome ? nil : false, startsWithIncome: income, onSave: { income = $0.income }).environmentObject(data)
         }

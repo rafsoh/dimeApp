@@ -276,7 +276,7 @@ struct NewTransactionButton: View {
 
     var body: some View {
         Button {
-            model.editor = EditorRequest()
+            model.startNew()
         } label: {
             HStack(spacing: 5) {
                 DimeIcon("plus", size: 13)

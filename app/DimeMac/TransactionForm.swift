@@ -62,7 +62,17 @@ final class TransactionForm: ObservableObject {
         if editingID == nil {
             start.date = model.dateForNew()
             start.kind = request.transfer ? .transfer : (request.income ? .income : .expense)
-            start.toAccountKey = model.everydayChoices.dropFirst().first?.key ?? AccountChoice.main.key
+            // In what the page is narrowed to, so it's there once it's saved.
+            let choices = model.everydayChoices
+            let filtersHere = model.page == .log || model.page == .insights
+            if filtersHere, let key = model.accountFilter, choices.contains(where: { $0.key == key }) { start.accountKey = key }
+            if model.page == .log, !request.transfer, case let .category(id) = model.categoryFilter,
+               let category = try? data.container.viewContext.existingObject(with: id) as? Category, category.income || !request.income {
+                start.categoryID = id
+                start.kind = category.income ? .income : .expense
+            }
+            // Somewhere other than where it comes from.
+            start.toAccountKey = choices.first { $0 != .main && $0.key != start.accountKey }?.key ?? AccountChoice.main.key
         } else if let editing {
             start.kind = editing.income ? .income : .expense
             start.amountText = AmountInput.sanitized(AmountInput.text(for: editing.wrappedAmount,
@@ -87,7 +97,10 @@ final class TransactionForm: ObservableObject {
         next.kind = draft.kind
         next.accountKey = draft.accountKey
         next.toAccountKey = draft.toAccountKey
-        next.date = model?.dateForNew() ?? .now
+        // One picked here stays, for a pile of receipts from the same day.
+        next.date = draft.date == original.date ? model?.dateForNew() ?? .now : draft.date
+        // Income and expenses have different categories.
+        if next.kind != original.kind { next.categoryID = nil }
         original = next
         draft = next
     }
@@ -221,6 +234,7 @@ final class TransactionForm: ObservableObject {
                                          currencyCode: currency, date: draft.date, note: draft.name,
                                          repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery) { repeats.append($0) }
             data.save()
+            model.show(legs.outgoing)
             // Deleting one leg takes the other with it.
             model.added([legs.outgoing] + repeats.filter { !$0.income }, undoManager: undoManager, actionName: String(localized: "New Transfer"))
         } else {
@@ -228,7 +242,7 @@ final class TransactionForm: ObservableObject {
             let transaction = data.newTransaction(note: draft.name, category: category, income: isIncome, amount: amount,
                                                   currencyCode: currency, account: account.account, date: draft.date,
                                                   repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, delay: false) { repeats.append($0) }
-            model.select(transaction.objectID)
+            model.show(transaction)
             model.added([transaction] + repeats, undoManager: undoManager, actionName: isIncome ? String(localized: "New Income") : String(localized: "New Expense"))
         }
         model.didUseCurrency(currency, wasChosen: draft.chosenCurrency != nil, account: account)

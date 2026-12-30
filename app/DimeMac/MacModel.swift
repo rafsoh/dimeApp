@@ -84,6 +84,8 @@ struct Bucket: Identifiable {
 enum CategoryFilter: Hashable {
     case category(NSManagedObjectID)
     case uncategorised
+    /// Only the spending, or only the income, that has no category.
+    case uncategorisedOnly(income: Bool)
     /// Every category in a group.
     case group(NSManagedObjectID)
 }
@@ -180,6 +182,22 @@ final class MacModel: ObservableObject {
         if insights != place.insights { insights = place.insights }
         if selectedAccountKey != place.accountKey { selectedAccountKey = place.accountKey }
         page = place.page
+        dropMissing()
+        here = self.place
+    }
+
+    /// Lets go of an account or category that was deleted, here or on another device: a filter on it would hide
+    /// everything, with nothing on screen to say why.
+    private func dropMissing() {
+        guard data.isStoreLoaded else { return }
+        if let key = accountFilter, choice(forKey: key).key != key { accountFilter = nil }
+        if !selectedAccountKey.isEmpty, choice(forKey: selectedAccountKey).key != selectedAccountKey { selectedAccountKey = "" }
+        switch categoryFilter {
+        case let .category(id), let .group(id):
+            let object = try? context.existingObject(with: id)
+            if object?.isGone ?? true { categoryFilter = nil }
+        case .uncategorised, .uncategorisedOnly, nil: break
+        }
     }
 
     /// Called after every change, on the next turn of the run loop. A change of page is a step to go back from.
@@ -235,6 +253,16 @@ final class MacModel: ObservableObject {
     @Published var editor: EditorRequest?
     /// A transaction for the Log to open in place, from the menu bar or a right-click; the Log clears it.
     @Published var openRequest: NSManagedObjectID?
+    /// A row for the Log to scroll to, such as one just added; the Log clears it.
+    @Published var scrollRequest: NSManagedObjectID?
+    /// Whether the Log's Upcoming is open.
+    @Published var showsUpcoming = false
+    /// The Log's rows, top to bottom, as last shown.
+    var logOrder: [NSManagedObjectID] = []
+    /// The transaction open on Insights, for the Transaction menu.
+    @Published var insightsOpenID: NSManagedObjectID?
+    /// Saves and closes the transaction that's open in place, on the Log or Insights. Nil when none is.
+    var closeOpenRow: (() -> Void)?
     /// How many main windows are open, so File > New can open one first when there's none.
     var openMainWindows = 0
     /// Bumped whenever the store changes, so pages read fresh numbers.
@@ -318,7 +346,14 @@ final class MacModel: ObservableObject {
         }
         NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: data.container.viewContext)
             .debounce(for: .milliseconds(150), scheduler: RunLoop.main)
-            .sink { [weak self] _ in self?.revision += 1 }
+            .sink { [weak self] _ in
+                self?.revision += 1
+                self?.dropMissing()
+            }
+            .store(in: &cancellables)
+        // Quitting keeps what was typed in an open row, as clicking away from it does.
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            .sink { [weak self] _ in self?.closeOpenRow?() }
             .store(in: &cancellables)
         // At midnight "Today" becomes "Yesterday", and the menu bar's total for today starts again from zero.
         NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
@@ -383,6 +418,16 @@ final class MacModel: ObservableObject {
         let day = now < interval.start ? interval.start : interval.end.addingTimeInterval(-1)
         let time = calendar.dateComponents([.hour, .minute], from: now)
         return calendar.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day) ?? day
+    }
+
+    /// How many periods from the current one `date` is in.
+    func offset(containing date: Date, now: Date = .now) -> Int {
+        let current = interval(offset: 0, now: now).start
+        var offset = calendar.dateComponents([span.component], from: current, to: date).value(for: span.component) ?? 0
+        // Months that start late, and part of a period, can put it one or two out.
+        for _ in 0 ..< 3 where interval(offset: offset, now: now).start > date { offset -= 1 }
+        for _ in 0 ..< 3 where interval(offset: offset, now: now).end <= date { offset += 1 }
+        return offset
     }
 
     func periodLabel(_ interval: DateInterval) -> String {
@@ -514,6 +559,8 @@ final class MacModel: ObservableObject {
             return nil
         case .uncategorised:
             return (Uncategorised.name, { [self] in counts($0) && $0.category == nil })
+        case let .uncategorisedOnly(income):
+            return (Uncategorised.name, { [self] in counts($0) && $0.category == nil && $0.income == income })
         case let .category(id):
             let category = try? context.existingObject(with: id) as? Category
             return (category?.wrappedName ?? String(localized: "Deleted category"), { $0.category?.objectID == id })
@@ -645,13 +692,88 @@ final class MacModel: ObservableObject {
         return data.getAllCategories(income: first.income)
     }
 
+    /// What the menu bar's Transaction menu acts on: only ever something that's selected or open on screen.
+    var menuTransactions: [Transaction] {
+        switch page {
+        case .log: return selectedTransactions
+        case .insights: return transaction(with: insightsOpenID).map { [$0] } ?? []
+        case .plan, .accounts: return []
+        }
+    }
+
+    /// The transactions the Log's search finds, or nil when nothing is searched for. Read once for a whole list.
+    var activeSearch: ((Transaction) -> Bool)? {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return nil }
+        // A group's name finds everything in its categories.
+        let resolved = CategoryGroups.resolve(in: context)
+        let grouped = Set(resolved.groups.filter { $0.wrappedName.localizedCaseInsensitiveContains(query) }
+            .flatMap { resolved.members(of: $0) }.map(\.objectID))
+        return { [self] in
+            ($0.category.map { grouped.contains($0.objectID) } ?? false)
+                || title($0).localizedCaseInsensitiveContains(query)
+                || $0.wrappedCategoryName.localizedCaseInsensitiveContains(query)
+                || accountLabel($0).localizedCaseInsensitiveContains(query)
+        }
+    }
+
+    /// Makes sure the Log shows this transaction, and selects it: goes to its period, and clears only the filters and
+    /// search that would hide it.
+    func reveal(_ transaction: Transaction, now: Date = .now) {
+        guard !transaction.isGone else { return }
+        // A transfer is listed by whichever leg the account filter leaves.
+        let legs = [transaction, transaction.transferCounterpart].compactMap { $0 }.filter { !$0.isGone }
+        let leg = accountFilter.flatMap { key in legs.first { $0.accountChoice.key == key } }
+        if accountFilter != nil, leg == nil { accountFilter = nil }
+        let shown = leg ?? transaction
+        if let filter = activeCategoryFilter, !filter.includes(shown) { categoryFilter = nil }
+        if let search = activeSearch, !search(shown) { self.search = "" }
+        if shown.wrappedDate > now {
+            // Listed under Upcoming until its day.
+            search = ""
+            offset = 0
+            showsUpcoming = true
+        } else {
+            let interval = interval(now: now)
+            if shown.wrappedDate < interval.start || shown.wrappedDate >= interval.end { offset = offset(containing: shown.wrappedDate, now: now) }
+        }
+        select(shown.objectID)
+        scrollRequest = shown.objectID
+    }
+
+    /// After something is added or brought back by Undo: selected, and in sight if the Log is what's on screen.
+    func show(_ transaction: Transaction) {
+        if page == .log { reveal(transaction) } else { select(transaction.objectID) }
+    }
+
     // MARK: Changes
 
+    /// The main window, whichever window is in front.
+    var mainWindow: NSWindow? {
+        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") ?? false }
+    }
+
+    /// Something is being filled in or confirmed over the main window. Menu commands that would replace it, or change
+    /// the page under it, wait until it's done.
+    var isShowingSheet: Bool { editor != nil || mainWindow?.attachedSheet != nil }
+
+    /// Opens New Transaction, saving a row that's open first.
+    func startNew(_ request: EditorRequest = EditorRequest()) {
+        guard !isShowingSheet else { return NSSound.beep() }
+        closeOpenRow?()
+        editor = request
+    }
+
+    /// A copy logged now, or beside the original while looking at an earlier period, so it's there to see.
     func duplicate(_ transaction: Transaction, undoManager: UndoManager? = nil) {
+        closeOpenRow?()
+        let hasPeriod = page == .log || page == .insights
+        let interval = interval()
+        let isEarlier = hasPeriod && Date.now >= interval.end
         let copy = data.newTransaction(note: transaction.wrappedNote, category: transaction.category, income: transaction.income,
                                        amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode, account: transaction.account,
-                                       date: .now, repeatType: 0, repeatCoefficient: 1, delay: false)
-        select(copy.objectID)
+                                       date: isEarlier ? transaction.wrappedDate : .now, repeatType: 0, repeatCoefficient: 1, delay: false)
+        show(copy)
         added([copy], undoManager: undoManager, actionName: String(localized: "Duplicate"))
     }
 
@@ -677,13 +799,13 @@ final class MacModel: ObservableObject {
             for occurrence in inserted where !occurrence.isGone { model.data.deleteTransaction(occurrence) }
             before.apply(to: transaction, in: model.context)
             model.data.save()
-            model.select(transaction.objectID)
+            model.show(transaction)
             undoManager.registerUndo(withTarget: model) { model in
                 guard !transaction.isGone else { return }
                 after.apply(to: transaction, in: model.context)
                 let again = added.compactMap { $0.restore(in: model.context) as? Transaction }
                 model.data.save()
-                model.select(transaction.objectID)
+                model.show(transaction)
                 model.edited(transaction, before: before, inserted: again, undoManager: undoManager)
             }
             undoManager.setActionName(name)
@@ -706,6 +828,7 @@ final class MacModel: ObservableObject {
     /// new transaction.
     func delete(_ transactions: [Transaction], undoManager: UndoManager?, selectingAfter next: NSManagedObjectID? = nil,
                 actionName: String? = nil) {
+        closeOpenRow?()
         let transactions = transactions.filter { !$0.isGone }
         guard !transactions.isEmpty else { return }
         var objects: [NSManagedObject] = []
@@ -725,7 +848,15 @@ final class MacModel: ObservableObject {
         let snapshots = objects.map { (ObjectSnapshot($0), picked.contains($0.objectID)) }
         let name = actionName ?? (transactions.count == 1 ? String(localized: "Delete “\(title(transactions[0]))”") : String(localized: "Delete \(transactions.count) Transactions"))
 
-        select(next.flatMap { picked.contains($0) ? nil : $0 })
+        if let next, !picked.contains(next) {
+            select(next)
+        } else if actionName == nil, !selection.isEmpty, selection.isSubset(of: picked) {
+            select(page == .log ? logSelection.survivor(in: logOrder) : nil)
+        } else {
+            // One that wasn't selected, from its own menu: the selection stays.
+            var selection = logSelection
+            if selection.keep(only: Array(self.selection.subtracting(picked))) { logSelection = selection }
+        }
         for transaction in transactions where !transaction.isGone {
             data.deleteTransaction(transaction)
         }
@@ -738,8 +869,8 @@ final class MacModel: ObservableObject {
                 if wasPicked, let transaction = object as? Transaction { shown.append(transaction) }
             }
             model.data.save()
-            model.select(shown.first?.objectID)
-            model.logSelection.selected = Set(shown.map(\.objectID))
+            if let first = shown.first { model.show(first) }
+            if shown.count > 1 { model.logSelection.selected = Set(shown.map(\.objectID)) }
             // Redo deletes them again.
             undoManager?.registerUndo(withTarget: model) { $0.delete(shown, undoManager: undoManager, actionName: actionName) }
             undoManager?.setActionName(name)
@@ -750,6 +881,7 @@ final class MacModel: ObservableObject {
     /// Stops a transaction logging itself again, with both sides of a transfer. What's logged already stays, and Undo
     /// starts it again.
     func stopRecurring(_ transaction: Transaction, undoManager: UndoManager?) {
+        closeOpenRow?()
         guard !transaction.isGone, transaction.recurringType > 0 else { return }
         let previous = [transaction, transaction.transferCounterpart].compactMap { $0 }.filter { !$0.isGone }.map { ($0, $0.recurringType) }
         data.stopRecurring(transaction)
@@ -770,6 +902,7 @@ final class MacModel: ObservableObject {
 
     /// Gives them all this category as one step. Undo puts each one's own category back, and Redo applies it again.
     func setCategory(_ category: Category, of transactions: [Transaction], undoManager: UndoManager? = nil) {
+        closeOpenRow?()
         let transactions = transactions.filter { !$0.isGone && !$0.isTransfer }
         guard !transactions.isEmpty else { return }
         let previous = transactions.map { ($0, $0.category) }

@@ -604,7 +604,8 @@ extension MacModel {
     func showInLog(_ transaction: Transaction) {
         search = ""
         categoryFilter = nil
-        select(transaction.objectID)
+        // What repeats is listed by its last time, which can be in an earlier period.
+        reveal(transaction)
         page = .log
     }
 }
@@ -843,8 +844,13 @@ private struct CategoryTableRow: View {
                         .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                         .padding(.leading, DM.rowInset + DM.tile + 12)
                 } else {
-                    ShowAllLine(count: row.entries.count) {
-                        if let account = look.account { model.showInLog(accountInPeriod: account) } else { model.showInLog(look.filter) }
+                    // The Log lists everything in an account, not only this side of it, so it says no number.
+                    ShowAllLine(count: look.account == nil ? row.entries.count : nil) {
+                        if let account = look.account {
+                            model.showInLog(accountInPeriod: account)
+                        } else {
+                            model.showInLog(look.filter == .uncategorised ? .uncategorisedOnly(income: row.isIncome) : look.filter)
+                        }
                     }
                 }
             }
@@ -936,7 +942,10 @@ private final class OpenLine: ObservableObject {
         let form: TransactionForm?
     }
 
-    @Published private(set) var open: Item?
+    @Published private(set) var open: Item? {
+        didSet { if open?.id != model?.insightsOpenID { model?.insightsOpenID = open?.id } }
+    }
+    private weak var model: MacModel?
 
     func item(_ transaction: Transaction, in place: Place) -> Item? {
         open.flatMap { $0.id == transaction.objectID && $0.place == place ? $0 : nil }
@@ -951,7 +960,9 @@ private final class OpenLine: ObservableObject {
             new.load(EditorRequest(editing: transaction.objectID), model: model, data: data)
             form = new
         }
+        self.model = model
         open = Item(id: transaction.objectID, place: place, form: form)
+        model.closeOpenRow = { [weak self] in self?.close(undoManager) }
     }
 
     /// Saves and closes. Someone who pressed Return on what can't be saved is told and stays; someone who clicked away
@@ -966,15 +977,18 @@ private final class OpenLine: ObservableObject {
             form.draft.amountText = form.original.amountText
             form.save(undoManager: undoManager)
         }
-        open = nil
+        forget()
     }
 
     func cancel() {
         open?.form?.discard()
-        open = nil
+        forget()
     }
 
-    func forget() { open = nil }
+    func forget() {
+        open = nil
+        model?.closeOpenRow = nil
+    }
 }
 
 /// A transaction on Insights: a line that opens in place, as in the Log.
@@ -1114,14 +1128,17 @@ private struct EmptyCell: View {
 }
 
 private struct ShowAllLine: View {
-    let count: Int
+    let count: Int?
     let action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(count == 1 ? "Show in Log" : "Show all \(count) in Log").dmText(.body)
+                Group {
+                    if let count, count > 1 { Text("Show all \(count) in Log") } else { Text("Show in Log") }
+                }
+                .dmText(.body)
                 DimeIcon("chevron.right", size: 12)
                 Spacer(minLength: 0)
             }

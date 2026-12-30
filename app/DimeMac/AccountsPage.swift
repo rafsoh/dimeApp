@@ -12,6 +12,7 @@ import SwiftUI
 struct AccountsPage: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var data: DataController
+    @Environment(\.undoManager) private var undoManager
     @State private var showsNewAccount = false
     @State private var newGoal: NewGoalRequest?
     @State private var editing: AccountChoice?
@@ -82,6 +83,11 @@ struct AccountsPage: View {
                         return .handled
                     }
                     .onChange(of: model.selectedAccountKey) { _, key in if !key.isEmpty { cursor = key } }
+                    // One just made is open, and may be further down than the window shows.
+                    .onChange(of: content.all.map(\.id)) { old, new in
+                        guard new.contains(opened), !old.contains(opened) else { return }
+                        DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(opened) } }
+                    }
                     .onAppear {
                         // Coming back to the page, or from a goal on Plan, with one open.
                         guard !opened.isEmpty else { return }
@@ -116,10 +122,10 @@ struct AccountsPage: View {
             .environmentObject(data).environmentObject(model)
         }
         .sheet(item: $moving) { move in
-            SavingsMoneySheet(account: move.account, action: move.action).environmentObject(data).environmentObject(model)
+            SavingsMoneySheet(account: move.account, action: move.action, undoManager: undoManager).environmentObject(data).environmentObject(model)
         }
         .sheet(item: $adjusting) { choice in
-            AdjustBalanceSheet(choice: choice, balance: content.summary.balances[choice.key]?.value ?? 0)
+            AdjustBalanceSheet(choice: choice, balance: content.summary.balances[choice.key]?.value ?? 0, undoManager: undoManager)
                 .environmentObject(data).environmentObject(model)
         }
     }
@@ -521,7 +527,7 @@ private struct AccountTableRow: View {
     private func buttons(isShort: Bool = false) -> some View {
         HStack(spacing: 6) {
             ForEach(line.actions) { action in
-                Button(action.title) { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+                Button(action.title) { onMove(action) }.buttonStyle(SecondaryButtonStyle()).clickProbe("moveMoney")
             }
             if !isShort {
                 Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
@@ -674,6 +680,8 @@ struct EditAccountSheet: View {
 struct AdjustBalanceSheet: View {
     let choice: AccountChoice
     let balance: Double
+    /// The main window's, so it can be undone there once the sheet is gone.
+    let undoManager: UndoManager?
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
@@ -694,8 +702,9 @@ struct AdjustBalanceSheet: View {
                     // The balance it already shows logs nothing, rather than a correction of zero.
                     let smallest = pow(10, -Double(CurrencyDigits.fractionDigits(for: currency))) / 2
                     if abs(value - balance) >= smallest {
-                        _ = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
+                        let correction = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
                         data.save()
+                        model.added([correction], undoManager: undoManager, actionName: String(localized: "Adjust Balance"))
                     }
                     dismiss()
                 }
