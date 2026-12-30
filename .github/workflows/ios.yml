@@ -12,13 +12,17 @@ on:
         description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
         type: boolean
         default: false
+      skip_tests:
+        description: "Only build the iPhone app and take the screenshots listed above. Skips the tests and the Mac app."
+        type: boolean
+        default: false
       app_size:
         description: "Only measure how big the iPhone app is, part by part (see the job's summary). Skips the tests and the Mac app."
         type: boolean
         default: false
 
 concurrency:
-  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.app_size }}
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
   cancel-in-progress: true
 
 jobs:
@@ -122,7 +126,7 @@ jobs:
       - name: Build and run tests
         run: |
           status=0
-          xcodebuild test \
+          xcodebuild ${{ inputs.skip_tests && 'build' || 'test' }} \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
             -destination "id=$SIM_UDID" \
@@ -142,7 +146,7 @@ jobs:
         # Its own time limit, so a stuck simulator fails this step and keeps the job's logs, rather than
         # running the job out of time (which keeps none).
         # Also when the tests above failed, to see both devices; not when the job was cancelled.
-        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
+        if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' && !inputs.skip_tests }}
         # They take 24 minutes, and half an hour on a slow runner.
         timeout-minutes: 40
         run: |
@@ -358,7 +362,7 @@ jobs:
 
   build-mac:
     name: Build the Mac app
-    if: ${{ !inputs.app_size }}
+    if: ${{ !inputs.app_size && !inputs.skip_tests }}
     # The native Mac app (DimeMac target). Built unsigned, so this checks that it compiles, not its entitlements.
     runs-on: xcode-27
     timeout-minutes: 40
