@@ -255,7 +255,8 @@ struct EmojiPicker: View {
 
     private func cell(_ emoji: Emoji, key: String) -> some View {
         Button { pick(key) } label: {
-            Text(emoji.character).font(.system(size: 22))
+            // A few, such as the salute, are wider than their cell, and shrink to it instead of being cut off.
+            Text(emoji.character).font(.system(size: 22)).lineLimit(1).minimumScaleFactor(0.5)
                 .frame(width: Self.cell, height: Self.cell)
                 .background(highlighted == key ? DM.selection : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
                 .contentShape(Rectangle())

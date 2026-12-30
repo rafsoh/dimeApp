@@ -89,12 +89,7 @@ struct SavingsSheet: View {
                             Text("% a year").foregroundStyle(DM.secondary)
                         }
                     }
-                    row("Payment") {
-                        HStack(spacing: 8) {
-                            AmountField(text: $paymentText, currencyCode: currency)
-                            Text("a month").dmText(.body).foregroundStyle(DM.secondary).fixedSize()
-                        }
-                    }
+                    row("Payment") { AmountField(text: $paymentText, currencyCode: currency, suffix: "a month") }
                 } else {
                     row("Target") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("savingsAmount") }
                     row("When") {
