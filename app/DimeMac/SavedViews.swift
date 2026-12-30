@@ -36,7 +36,7 @@ extension MacModel {
         // From one view to another, what's put back later is still how the pages were before the first.
         if desk == nil {
             desk = Desk(logFilters: logFilters, insightsFilters: insightsFilters, span: span, offset: offset, pickedDays: pickedDays,
-                        search: search, insights: insights)
+                        search: search, searchesPeriod: searchesPeriod, insights: insights)
         }
         openViewID = view.id
         apply(view)
@@ -83,6 +83,7 @@ extension MacModel {
         insightsFilters = withoutMissing(desk.insightsFilters)
         (span, offset, pickedDays) = (desk.span, desk.offset, desk.pickedDays)
         search = desk.search
+        searchesPeriod = desk.searchesPeriod
         insights = desk.insights
     }
 

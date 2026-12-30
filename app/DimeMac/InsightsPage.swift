@@ -340,8 +340,8 @@ struct InsightsPage: View {
                 .focusable()
                 .focused($tableFocused)
                 .focusEffectDisabled()
-                .onKeyPress(.downArrow) { move(1, in: rows) }
-                .onKeyPress(.upArrow) { move(-1, in: rows) }
+                .onKeyPress(.downArrow) { move(1, in: rows, scroller) }
+                .onKeyPress(.upArrow) { move(-1, in: rows, scroller) }
                 .onKeyPress(keys: [.return, .space]) { _ in
                     guard let cursor, lines.open == nil else { return .ignored }
                     toggle(cursor)
@@ -427,10 +427,11 @@ struct InsightsPage: View {
         opened = opened == id ? nil : id
     }
 
-    private func move(_ step: Int, in rows: [InsightsFigures.CategoryRow]) -> KeyPress.Result {
+    private func move(_ step: Int, in rows: [InsightsFigures.CategoryRow], _ scroller: ScrollViewProxy) -> KeyPress.Result {
         guard !rows.isEmpty, lines.open == nil else { return .ignored }
         let index = rows.firstIndex { $0.id == cursor }.map { min(max($0 + step, 0), rows.count - 1) } ?? 0
         cursor = rows[index].id
+        DispatchQueue.main.async { scroller.scrollTo(rows[index].id) }
         return .handled
     }
 
@@ -789,17 +790,6 @@ extension MacModel {
         logFilters.accounts = [key]
         select(nil)
         page = .log
-    }
-
-    /// Opens the Log on what one category spent of a budget: the current period, in every account.
-    func showInLog(_ filter: CategoryFilter, budgetType: Int16) {
-        switch budgetType {
-        case 1, 2: span = .week
-        case 4: span = .year
-        default: span = .month
-        }
-        offset = 0
-        showInLog(filter)
     }
 
     /// Opens the Log with this transaction selected, clearing filters that would hide it.
@@ -1222,8 +1212,7 @@ private final class OpenLine: ObservableObject {
                 NSSound.beep()
                 return
             }
-            form.draft.amountText = form.original.amountText
-            form.save(undoManager: undoManager)
+            form.saveWhatCanBe(undoManager: undoManager)
         }
         forget()
     }
@@ -1316,7 +1305,8 @@ private struct EntryLine: View {
     }
 }
 
-/// One transaction in a list under the table, in the table's columns so the amounts line up.
+/// One transaction in a list under the table: its name and note in the table's columns, and its amount at the end, where it
+/// stays when the line opens.
 private struct TransactionLine: View {
     @ObservedObject var transaction: Transaction
     let place: OpenLine.Place
@@ -1351,13 +1341,14 @@ private struct TransactionLine: View {
                 }
             } meter: {
                 Text(verbatim: note).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
-            } amount: {
+            } amount: { EmptyCell() } share: { EmptyCell() } change: { EmptyCell() } average: { EmptyCell() } count: { EmptyCell() }
+            .overlay(alignment: .trailing) {
                 if let amount {
-                    MoneyText(amount: amount, currencyCode: model.mainCurrency, weight: .medium, style: .body).minimumScaleFactor(0.6)
+                    MoneyText(amount: amount, currencyCode: model.mainCurrency, weight: .medium, style: .body).fixedSize()
                 } else {
                     Text(verbatim: "—").dmText(.body).foregroundStyle(DM.secondary)
                 }
-            } share: { EmptyCell() } change: { EmptyCell() } average: { EmptyCell() } count: { EmptyCell() }
+            }
             .padding(.horizontal, DM.rowInset)
             .frame(height: height)
             .background(isHovered ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
