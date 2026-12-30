@@ -1223,9 +1223,11 @@
 "%@, group" = "%@, गट";
 "A group needs at least one category" = "गटात किमान एक श्रेणी असावी लागते";
 "Add" = "जोडा";
-"Add Categories" = "श्रेणी जोडा";
+"Update Group" = "गट अपडेट करा";
+"Choose Categories" = "श्रेणी निवडा";
+"Delete Group" = "गट हटवा";
+"Deleted %@" = "%@ हटवले";
 "All of %@" = "संपूर्ण %@";
-"By category" = "श्रेणीनुसार";
 "Group" = "गट करा";
 "Group %lld" = "गट करा (%lld)";
 "Group Already Has a Budget" = "गटाचे बजेट आधीच आहे";
@@ -1234,7 +1236,6 @@
 "In %@" = "%@ मध्ये";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "त्यात एकही श्रेणी उरणार नाही, म्हणून तो त्याच्या बजेटसह काढला जाईल. तुमच्या श्रेणी, व्यवहार आणि इतर बजेट जसेच्या तसे राहतील.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "ही %@ मधील शेवटची श्रेणी आहे, म्हणून गटही काढला जाईल. ही क्रिया पूर्ववत करता येणार नाही.";
-"It's the last one. Ungroup instead" = "ही शेवटची आहे. त्याऐवजी गट मोडा";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "त्यातील श्रेणी त्यांच्या सर्व व्यवहार आणि बजेटसह राहतील. फक्त गटाचे स्वतःचे बजेट काढले जाईल.";
 "Made %@" = "%@ तयार केला";
 "Make Group" = "गट तयार करा";
@@ -1247,9 +1248,7 @@
 "No logs in this group" = "या गटात नोंदी नाहीत";
 "Remove %@ and its budget?" = "%@ आणि त्याचे बजेट काढायचे?";
 "Remove from %@" = "%@ मधून काढा";
-"Remove from Group" = "गटातून काढा";
 "Removed %@, its last category moved" = "%@ काढला, त्याची शेवटची श्रेणी हलवली";
-"Rename" = "नाव बदला";
 "Show everything in this group" = "या गटातील सर्व काही दाखवा";
 "Shows everything in this group" = "या गटातील सर्व काही दाखवते";
 "Tick the categories that belong together" = "एकत्र असणाऱ्या श्रेणींवर टिक करा";

@@ -836,6 +836,7 @@ struct AccountsView: View {
                             } label: {
                                 Label("Delete Account", systemImage: "trash")
                             }
+                            .tint(.red)
                         }
                 }
                 .onMove { source, destination in

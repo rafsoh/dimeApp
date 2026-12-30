@@ -1221,9 +1221,11 @@
 "%@, group" = "%@, ഗ്രൂപ്പ്";
 "A group needs at least one category" = "ഒരു ഗ്രൂപ്പിൽ കുറഞ്ഞത് ഒരു വിഭാഗമെങ്കിലും വേണം";
 "Add" = "ചേർക്കുക";
-"Add Categories" = "വിഭാഗങ്ങൾ ചേർക്കുക";
+"Update Group" = "ഗ്രൂപ്പ് അപ്ഡേറ്റ് ചെയ്യുക";
+"Choose Categories" = "വിഭാഗങ്ങൾ തിരഞ്ഞെടുക്കുക";
+"Delete Group" = "ഗ്രൂപ്പ് ഇല്ലാതാക്കുക";
+"Deleted %@" = "%@ ഇല്ലാതാക്കി";
 "All of %@" = "മുഴുവൻ %@";
-"By category" = "വിഭാഗം അനുസരിച്ച്";
 "Group" = "ഗ്രൂപ്പാക്കുക";
 "Group %lld" = "ഗ്രൂപ്പാക്കുക (%lld)";
 "Group Already Has a Budget" = "ഗ്രൂപ്പിന് ഇതിനകം ബജറ്റുണ്ട്";
@@ -1232,7 +1234,6 @@
 "In %@" = "%@-ൽ";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "ഇതിൽ വിഭാഗങ്ങളൊന്നും ബാക്കിയുണ്ടാകില്ല, അതിനാൽ ഇത് ബജറ്റിനൊപ്പം നീക്കം ചെയ്യപ്പെടും. നിങ്ങളുടെ വിഭാഗങ്ങളും ഇടപാടുകളും മറ്റ് ബജറ്റുകളും അതേപടി നിലനിൽക്കും.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "ഇത് %@-ലെ അവസാന വിഭാഗമാണ്, അതിനാൽ ഗ്രൂപ്പും നീക്കം ചെയ്യപ്പെടും. ഇത് പഴയപടിയാക്കാനാവില്ല.";
-"It's the last one. Ungroup instead" = "ഇതാണ് അവസാനത്തേത്. പകരം ഗ്രൂപ്പ് പിരിക്കുക";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "ഇതിലെ വിഭാഗങ്ങൾ എല്ലാ ഇടപാടുകളും ബജറ്റുകളും സഹിതം നിലനിൽക്കും. ഗ്രൂപ്പിന്റെ സ്വന്തം ബജറ്റ് മാത്രം നീക്കം ചെയ്യും.";
 "Made %@" = "%@ സൃഷ്ടിച്ചു";
 "Make Group" = "ഗ്രൂപ്പ് സൃഷ്ടിക്കുക";
@@ -1245,9 +1246,7 @@
 "No logs in this group" = "ഈ ഗ്രൂപ്പിൽ രേഖകളില്ല";
 "Remove %@ and its budget?" = "%@-ഉം അതിന്റെ ബജറ്റും നീക്കം ചെയ്യണോ?";
 "Remove from %@" = "%@-ൽ നിന്ന് നീക്കം ചെയ്യുക";
-"Remove from Group" = "ഗ്രൂപ്പിൽ നിന്ന് നീക്കം ചെയ്യുക";
 "Removed %@, its last category moved" = "%@ നീക്കം ചെയ്തു, അതിലെ അവസാന വിഭാഗം മാറ്റി";
-"Rename" = "പേരുമാറ്റുക";
 "Show everything in this group" = "ഈ ഗ്രൂപ്പിലെ എല്ലാം കാണിക്കുക";
 "Shows everything in this group" = "ഈ ഗ്രൂപ്പിലെ എല്ലാം കാണിക്കുന്നു";
 "Tick the categories that belong together" = "ഒരുമിച്ച് വരുന്ന വിഭാഗങ്ങൾ ടിക്ക് ചെയ്യുക";

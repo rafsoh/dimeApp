@@ -1224,9 +1224,11 @@
 "%@, group" = "%@, grup";
 "A group needs at least one category" = "Grup memerlukan setidaknya satu kategori";
 "Add" = "Tambah";
-"Add Categories" = "Tambah Kategori";
+"Update Group" = "Perbarui Grup";
+"Choose Categories" = "Pilih Kategori";
+"Delete Group" = "Hapus Grup";
+"Deleted %@" = "%@ dihapus";
 "All of %@" = "Semua di %@";
-"By category" = "Menurut kategori";
 "Group" = "Kelompokkan";
 "Group %lld" = "Kelompokkan (%lld)";
 "Group Already Has a Budget" = "Grup Sudah Memiliki Anggaran";
@@ -1235,7 +1237,6 @@
 "In %@" = "Di %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Grup ini tidak akan memiliki kategori lagi, jadi grup dihapus bersama anggarannya. Kategori, transaksi, dan anggaran Anda yang lain tetap seperti semula.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Ini kategori terakhir di %@, jadi grup juga akan dihapus. Tindakan ini tidak dapat dibatalkan.";
-"It's the last one. Ungroup instead" = "Ini yang terakhir. Pisahkan grup saja";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Kategorinya tetap ada, beserta semua transaksi dan anggarannya. Hanya anggaran grup itu sendiri yang dihapus.";
 "Made %@" = "%@ dibuat";
 "Make Group" = "Buat Grup";
@@ -1248,9 +1249,7 @@
 "No logs in this group" = "Tidak ada catatan di grup ini";
 "Remove %@ and its budget?" = "Hapus %@ dan anggarannya?";
 "Remove from %@" = "Keluarkan dari %@";
-"Remove from Group" = "Keluarkan dari Grup";
 "Removed %@, its last category moved" = "%@ dihapus, kategori terakhirnya dipindahkan";
-"Rename" = "Ganti Nama";
 "Show everything in this group" = "Tampilkan semua di grup ini";
 "Shows everything in this group" = "Menampilkan semua di grup ini";
 "Tick the categories that belong together" = "Centang kategori yang saling terkait";

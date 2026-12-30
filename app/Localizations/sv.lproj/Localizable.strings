@@ -1224,9 +1224,11 @@
 "%@, group" = "%@, grupp";
 "A group needs at least one category" = "En grupp behöver minst en kategori";
 "Add" = "Lägg till";
-"Add Categories" = "Lägg till kategorier";
+"Update Group" = "Uppdatera grupp";
+"Choose Categories" = "Välj kategorier";
+"Delete Group" = "Radera grupp";
+"Deleted %@" = "%@ raderades";
 "All of %@" = "Hela %@";
-"By category" = "Efter kategori";
 "Group" = "Gruppera";
 "Group %lld" = "Gruppera (%lld)";
 "Group Already Has a Budget" = "Gruppen har redan en budget";
@@ -1235,7 +1237,6 @@
 "In %@" = "I %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Den skulle inte ha några kategorier kvar, så den försvinner tillsammans med sin budget. Dina kategorier, transaktioner och andra budgetar förblir som de är.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Det är den sista kategorin i %@, så gruppen försvinner också. Det här går inte att ångra.";
-"It's the last one. Ungroup instead" = "Det är den sista. Avgruppera i stället";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Kategorierna finns kvar, med alla transaktioner och budgetar. Bara gruppens egen budget tas bort.";
 "Made %@" = "Skapade %@";
 "Make Group" = "Skapa grupp";
@@ -1248,9 +1249,7 @@
 "No logs in this group" = "Inga poster i den här gruppen";
 "Remove %@ and its budget?" = "Ta bort %@ och dess budget?";
 "Remove from %@" = "Ta bort från %@";
-"Remove from Group" = "Ta bort från grupp";
 "Removed %@, its last category moved" = "Tog bort %@, dess sista kategori flyttades";
-"Rename" = "Byt namn";
 "Show everything in this group" = "Visa allt i den här gruppen";
 "Shows everything in this group" = "Visar allt i den här gruppen";
 "Tick the categories that belong together" = "Markera kategorierna som hör ihop";

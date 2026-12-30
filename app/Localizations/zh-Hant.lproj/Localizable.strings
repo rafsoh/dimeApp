@@ -1222,9 +1222,11 @@
 "%@, group" = "%@，群組";
 "A group needs at least one category" = "群組至少需要一個類別";
 "Add" = "新增";
-"Add Categories" = "新增類別";
+"Update Group" = "更新群組";
+"Choose Categories" = "選擇類別";
+"Delete Group" = "刪除群組";
+"Deleted %@" = "已刪除 %@";
 "All of %@" = "「%@」全部";
-"By category" = "依類別";
 "Group" = "組成群組";
 "Group %lld" = "組成群組（%lld）";
 "Group Already Has a Budget" = "群組已有預算";
@@ -1233,7 +1235,6 @@
 "In %@" = "在「%@」中";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "它將不再有任何類別，因此會連同預算一併移除。你的類別、交易和其他預算會維持不變。";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "這是「%@」中的最後一個類別，因此群組也會移除。此動作無法復原。";
-"It's the last one. Ungroup instead" = "這是最後一個。請改為解散群組";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "其類別及所有交易和預算都會保留。只會移除群組本身的預算。";
 "Made %@" = "已建立「%@」";
 "Make Group" = "建立群組";
@@ -1246,9 +1247,7 @@
 "No logs in this group" = "此群組中沒有記錄";
 "Remove %@ and its budget?" = "要移除「%@」及其預算嗎？";
 "Remove from %@" = "從「%@」中移除";
-"Remove from Group" = "從群組中移除";
 "Removed %@, its last category moved" = "已移除「%@」，其最後一個類別已移走";
-"Rename" = "重新命名";
 "Show everything in this group" = "顯示此群組中的所有內容";
 "Shows everything in this group" = "顯示此群組中的所有內容";
 "Tick the categories that belong together" = "勾選屬於同一組的類別";

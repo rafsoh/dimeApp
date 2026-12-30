@@ -14,7 +14,7 @@ final class CategoryClickUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-demoData", "empty", "-macDemo", "-macWindowSize", "700x640"]
+        app.launchArguments = ["-demoData", "empty", "-macDemo", "YES", "-macWindowSize", "700x640"]
         app.launch()
         app.activate()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
@@ -140,6 +140,7 @@ final class CategoryClickUITests: XCTestCase {
         row("Transport").press(forDuration: 0.3, thenDragTo: row("Food"))
         sleep(1)
         screenshot("groups-dragged-in")
+        XCTAssertTrue(group("Eating").label.contains("3 categories"), "Dragging Transport in did nothing: \(group("Eating").label)")
 
         // Open it in place, and rename it.
         group("Eating").click()
@@ -156,6 +157,8 @@ final class CategoryClickUITests: XCTestCase {
         row("Coffee").rightClick()
         app.menuItems["Remove from Food & drink"].click()
         XCTAssertTrue(row("Coffee").waitForExistence(timeout: 2))
+        sleep(1)
+        XCTAssertTrue(group("Food & drink").label.contains("2 categories"), "Removing Coffee did nothing: \(group("Food & drink").label)")
         group("Food & drink").rightClick()
         screenshot("group-menu")
         app.menuItems["Ungroup…"].click()

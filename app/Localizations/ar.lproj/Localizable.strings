@@ -1224,9 +1224,11 @@
 "%@, group" = "%@، مجموعة";
 "A group needs at least one category" = "تحتاج المجموعة إلى فئة واحدة على الأقل";
 "Add" = "أضف";
-"Add Categories" = "أضف فئات";
+"Update Group" = "تحديث المجموعة";
+"Choose Categories" = "اختر الفئات";
+"Delete Group" = "حذف المجموعة";
+"Deleted %@" = "حُذف: %@";
 "All of %@" = "كل %@";
-"By category" = "حسب الفئة";
 "Group" = "جمّع";
 "Group %lld" = "جمّع (%lld)";
 "Group Already Has a Budget" = "للمجموعة ميزانية بالفعل";
@@ -1235,7 +1237,6 @@
 "In %@" = "في %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "لن تبقى فيها أي فئة، لذا ستُزال مع ميزانيتها. تبقى فئاتك وعملياتك وميزانياتك الأخرى كما هي.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "هذه آخر فئة في %@، لذا ستُزال المجموعة أيضًا. لا يمكن التراجع عن هذا.";
-"It's the last one. Ungroup instead" = "هذه الأخيرة. فك التجميع بدلًا من ذلك";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "تبقى فئاتها مع كل عملياتها وميزانياتها. تُزال ميزانية المجموعة نفسها فقط.";
 "Made %@" = "أُنشئت %@";
 "Make Group" = "أنشئ مجموعة";
@@ -1248,9 +1249,7 @@
 "No logs in this group" = "لا عمليات في هذه المجموعة";
 "Remove %@ and its budget?" = "إزالة %@ وميزانيتها؟";
 "Remove from %@" = "أزل من %@";
-"Remove from Group" = "أزل من المجموعة";
 "Removed %@, its last category moved" = "أُزيلت %@ بعد نقل آخر فئة فيها";
-"Rename" = "أعد التسمية";
 "Show everything in this group" = "اعرض كل ما في هذه المجموعة";
 "Shows everything in this group" = "يعرض كل ما في هذه المجموعة";
 "Tick the categories that belong together" = "حدّد الفئات التي تنتمي معًا";

@@ -1223,9 +1223,11 @@
 "%@, group" = "%@, skupina";
 "A group needs at least one category" = "Skupina musí mít aspoň jednu kategorii";
 "Add" = "Přidat";
-"Add Categories" = "Přidat kategorie";
+"Update Group" = "Upravit skupinu";
+"Choose Categories" = "Vybrat kategorie";
+"Delete Group" = "Smazat skupinu";
+"Deleted %@" = "Smazáno: %@";
 "All of %@" = "Celá skupina %@";
-"By category" = "Podle kategorie";
 "Group" = "Seskupit";
 "Group %lld" = "Seskupit (%lld)";
 "Group Already Has a Budget" = "Skupina už má rozpočet";
@@ -1234,7 +1236,6 @@
 "In %@" = "Ve skupině %@";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Nezbyla by v ní žádná kategorie, takže zmizí i se svým rozpočtem. Tvoje kategorie, transakce a ostatní rozpočty zůstanou, jak jsou.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Je to poslední kategorie ve skupině %@, takže zmizí i skupina. Tuhle akci nejde vrátit.";
-"It's the last one. Ungroup instead" = "Je poslední. Radši zruš seskupení";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Kategorie zůstanou se všemi transakcemi a rozpočty. Odstraní se jen vlastní rozpočet skupiny.";
 "Made %@" = "Skupina %@ vytvořena";
 "Make Group" = "Vytvořit skupinu";
@@ -1247,9 +1248,7 @@
 "No logs in this group" = "V téhle skupině nic není";
 "Remove %@ and its budget?" = "Odstranit skupinu %@ i její rozpočet?";
 "Remove from %@" = "Odebrat ze skupiny %@";
-"Remove from Group" = "Odebrat ze skupiny";
 "Removed %@, its last category moved" = "Skupina %@ odstraněna, její poslední kategorie se přesunula";
-"Rename" = "Přejmenovat";
 "Show everything in this group" = "Zobrazit vše v téhle skupině";
 "Shows everything in this group" = "Zobrazí vše v téhle skupině";
 "Tick the categories that belong together" = "Zaškrtni kategorie, které patří k sobě";

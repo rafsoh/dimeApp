@@ -20,9 +20,7 @@ This document is the plan and the contract for the feature. Anything that change
 6. **Ungrouped categories are not a group.** There is no "Everything else" or "Other" group anywhere.
 7. **Ungroup keeps everything.** Its categories stay where the group was, with all their transactions and budgets.
    Only the group's own budget goes.
-8. **No emoji for groups.** A group has a name and a colour. In rows it shows a folder in its colour. At large sizes
-   (its sheet, the naming sheet) the icon fills with its categories' emojis: 1 large, 2 side by side, 3 as two plus
-   one, 4 as 2×2, 5 or more as three and "+n".
+8. **No emoji for groups.** A group has a name and a colour, and shows as a folder in its colour at every size.
 9. **Tap in, don't unfold**, on iPhone and iPad: Insights and budgets show a group as one row or card with its split,
    and tapping opens the group. Rows that unfold in place are Mac only. The Insights group page has no budget on it.
 10. **Nothing changes for someone with no groups.** Every screen looks exactly as today until a group exists.
@@ -178,7 +176,7 @@ A build whose schema isn't deployed fails to export groups, and only groups.
 
 | Surface | Change |
 | --- | --- |
-| Settings › Categories (iPhone, iPad) | One flat `ForEach` of rows: groups among ungrouped categories, members indented with row insets. New opens New Category / New Group. Select mode makes a group, with the folder-fill motion. Group sheet edits it. Long-press menus and VoiceOver actions: Move to Group, Remove from Group. Reorder folds each group into one row, so a group moves with its members; membership changes through the menus and the group sheet, not by dropping (SwiftUI's `onMove` moves one row within one `ForEach`). |
+| Settings › Categories (iPhone, iPad) | One flat `ForEach` of rows: groups among ungrouped categories, members indented with row insets. Hold and drag moves a row, with or without Reorder's handles, through `CategoryGroups.moving`: dropped under a group's name or between its categories it joins, dropped outside it leaves, and a group's row brings its categories. New opens New Category / New Group. New Group and Update Group are the same page of ticks, with Group and the number ticked; an existing group with nothing ticked offers Delete instead, which ungroups it (asking first if it has a budget). The group's sheet is a category's sheet with a folder for the emoji, and a checklist button that goes to the ticks. |
 | Category picker (new transaction, edit, quick add, receipt scan) | None and ungrouped categories first with no heading, then one section per group. Unchanged with no groups. |
 | Log filter | `CategorySlice` gains a group case (`category IN members`). The filter picker returns a category or a group; a "Whole group" tile picks the group. Empty state says so for a group. |
 | Log search | A new suggestion row: typing a group's name offers its filter. Results stay real text matches only. |
@@ -241,8 +239,8 @@ screenshots before the next.
 - VoiceOver actions on rows for everything a drag or long-press does. Member rows say which group they are in.
   Group rows and tiles say "Food & drink, group, 3 categories". Picker group headers are headers for the rotor.
 - Text caps match the screen they sit in (`.xxxLarge` in the list and picker), with `lineLimit(1)` on headers; the
-  folder collage and indents use `@ScaledMetric`.
-- Indents use leading insets only; "+n" in the collage sits on the leading side, so both flip in Arabic, Hebrew and
+  indents use `@ScaledMetric`.
+- Indents use leading insets only; they flip in Arabic, Hebrew and
   Urdu.
 - New strings go into all 45 `Localizable.strings`; every count goes into `Localizable.stringsdict` as a plural;
   names go in with `%@`, never by joining strings.

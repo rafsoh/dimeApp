@@ -27,6 +27,9 @@ struct CategoriesSettings: View {
     @State private var groupDraft = GroupDraft()
     @State private var newGroup: NewGroupRequest?
     @State private var question: Question?
+    @State private var drag: Drag?
+    @State private var viewport = Viewport()
+    @DMMetric private var rowHeight = DM.row
 
     /// What the list draws: each group, with its categories under it.
     private enum Row: Identifiable {
@@ -108,60 +111,23 @@ struct CategoriesSettings: View {
             }
             .padding(.horizontal, DM.rowInset)
 
-            // A List, for its own drag to reorder.
             ScrollViewReader { scroller in
-                List {
-                    ForEach(rows) { row in
-                        Group {
-                            switch row {
-                            case let .category(category, group):
-                                if editing == category {
-                                    openRow(category, in: categories)
-                                        .padding(.leading, group == nil ? 0 : GroupIndent.width)
-                                } else {
-                                    CategoryListRow(category: category, group: group) { if close() { open(category) } }
-                                        .contextMenu { menu(category, in: group, rows: rows, groups: resolved.groups) }
-                                }
-                            case let .group(group, members):
-                                if editingGroup == group {
-                                    openGroupRow(group)
-                                } else {
-                                    GroupListRow(group: group, members: members) { if close() { open(group) } }
-                                        .contextMenu { menu(group, rows: rows) }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        list(rows, categories: categories, groups: resolved.groups, scroller: scroller)
+
+                        if !suggestions.isEmpty {
+                            suggestionsHeader
+                            if showsSuggestions {
+                                ForEach(suggestions, id: \.self) { suggestion in
+                                    suggestionRow(suggestion, existing: categories).frame(minHeight: DM.row)
                                 }
                             }
                         }
-                        // Not while one is open: a drag could change the categories it shows as ticked.
-                        .moveDisabled(editing != nil || editingGroup != nil)
                     }
-                    .onMove { source, destination in
-                        guard let source = source.first else { return }
-                        let lines = rows.map(\.line)
-                        apply(CategoryGroups.moving(lines, from: source, to: destination), over: lines, moved: lines[source].category)
-                    }
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-
-                    if !suggestions.isEmpty {
-                        suggestionsHeader
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                        if showsSuggestions {
-                            ForEach(suggestions, id: \.self) { suggestion in suggestionRow(suggestion, existing: categories) }
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets())
-                                .listRowBackground(Color.clear)
-                        }
-                    }
+                    .padding(.bottom, 12)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
                 .scrollIndicators(.never)
-                .environment(\.defaultMinListRowHeight, DM.row)
-                // A List insets its rows by this much, whatever their own insets are.
-                .padding(.horizontal, -8)
                 .onChange(of: editing?.objectID ?? editingGroup?.objectID) { _, id in
                     guard let id else { return }
                     DispatchQueue.main.async { withAnimation(DMMotion.open) { scroller.scrollTo(id) } }
@@ -170,6 +136,7 @@ struct CategoriesSettings: View {
         }
         .padding(.horizontal, 40 - DM.rowInset)
         .padding(.top, 12)
+        .background(WindowStaysPut())
         .onDisappear { _ = close() }
         .sheet(isPresented: $showsNew) {
             CategorySheet(fixedIncome: tracksIncome ? nil : false, startsWithIncome: income, onSave: { income = $0.income }).environmentObject(data)
@@ -189,6 +156,127 @@ struct CategoriesSettings: View {
     }
 
     // MARK: Moving
+
+    /// A row being dragged. It follows the pointer, and the others move aside to show where it will land.
+    private struct Drag {
+        let id: NSManagedObjectID
+        /// How far the pointer has moved, and the gap between rows that it's nearest to.
+        var distance: CGFloat
+        var destination: Int
+        /// Let go, and sliding into its place.
+        var isSettling = false
+    }
+
+    /// What's on screen, in the list's own coordinates. Kept out of the view's state, so scrolling redraws nothing.
+    private final class Viewport {
+        var visible: CGRect = .null
+    }
+
+    private static let listSpace = "categoryRows"
+    private static let settleTime = 0.16
+    private static let settle = Animation.easeOut(duration: settleTime)
+
+    /// The rows, with a drag of their own: a List's wouldn't start in this window. They're all the same height while
+    /// one is dragged, because nothing can be dragged while one is open.
+    private func list(_ rows: [Row], categories: [Category], groups: [CategoryGroup], scroller: ScrollViewProxy) -> some View {
+        let lines = rows.map(\.line)
+        let source = drag.flatMap { drag in rows.firstIndex { $0.id == drag.id } }
+        // The list as it would be if the row were dropped now.
+        let landing = source.map { CategoryGroups.moving(lines, from: $0, to: drag?.destination ?? $0) } ?? lines
+        let places = Dictionary(landing.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                let isDragged = source.map { index == $0 || row.line.parent == rows[$0].id } ?? false
+                // A category is dragged alone, and a group ends where the next row isn't in it.
+                let isLast = index + 1 == rows.count || rows[index + 1].line.parent == nil || (index == source && row.line.category != nil)
+                let place = places[row.id] ?? index
+                listRow(row, isIndented: landing[place].parent != nil, rows: rows, categories: categories, groups: groups)
+                    .background(isDragged ? DM.hover : Color.clear, in: draggedShape(isFirst: index == source, isLast: isLast))
+                    .offset(y: isDragged ? drag?.distance ?? 0 : CGFloat(place - index) * rowHeight)
+                    .animation(isDragged ? nil : DMMotion.open, value: place)
+                    .animation(Self.settle, value: isDragged && drag?.isSettling == true)
+                    .zIndex(isDragged ? 1 : 0)
+                    // Ahead of the row's click, which still counts when the pointer hasn't moved.
+                    .highPriorityGesture(dragging(row, rows: rows, scroller: scroller), including: editing == nil && editingGroup == nil ? .all : .subviews)
+            }
+        }
+        .coordinateSpace(name: Self.listSpace)
+        .onGeometryChange(for: CGRect.self) { $0.bounds(of: .scrollView) ?? .null } action: { viewport.visible = $0 }
+    }
+
+    /// A dragged group and its categories read as one piece: only the first and last rows are rounded.
+    private func draggedShape(isFirst: Bool, isLast: Bool) -> UnevenRoundedRectangle {
+        let top = isFirst ? DM.radius : 0
+        let bottom = isLast ? DM.radius : 0
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
+    }
+
+    @ViewBuilder private func listRow(_ row: Row, isIndented: Bool, rows: [Row], categories: [Category], groups: [CategoryGroup]) -> some View {
+        switch row {
+        case let .category(category, group):
+            if editing == category {
+                openRow(category, in: categories)
+                    .padding(.leading, group == nil ? 0 : GroupIndent.width)
+            } else {
+                CategoryListRow(category: category, group: group, isIndented: isIndented) { if close() { open(category) } }
+                    .contextMenu { menu(category, in: group, rows: rows, groups: groups) }
+            }
+        case let .group(group, members):
+            if editingGroup == group {
+                openGroupRow(group)
+            } else {
+                GroupListRow(group: group, members: members) { if close() { open(group) } }
+                    .contextMenu { menu(group, rows: rows) }
+            }
+        }
+    }
+
+    private func dragging(_ row: Row, rows: [Row], scroller: ScrollViewProxy) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.listSpace))
+            .onChanged { value in
+                guard drag?.isSettling != true, let source = rows.firstIndex(where: { $0.id == row.id }) else { return }
+                let destination: Int
+                if case let .group(_, members) = row {
+                    // A group goes where the whole block is, not the pointer, which is only on its first row.
+                    let place = min(max(source + Int((value.translation.height / rowHeight).rounded()), 0), rows.count - members.count - 1)
+                    destination = place > source ? place + members.count + 1 : place
+                } else {
+                    destination = min(max(Int((value.location.y / rowHeight).rounded()), 0), rows.count)
+                }
+                drag = Drag(id: row.id, distance: value.translation.height, destination: destination)
+                // Near the top or bottom edge, bring the next row into view.
+                if value.location.y < viewport.visible.minY + rowHeight, destination > 0 {
+                    scroller.scrollTo(rows[destination - 1].id)
+                } else if value.location.y > viewport.visible.maxY - rowHeight, destination < rows.count {
+                    scroller.scrollTo(rows[destination].id)
+                }
+            }
+            .onEnded { _ in
+                guard let ended = drag, !ended.isSettling else { return }
+                // The rows can have changed since the last move, if something synced.
+                guard let source = rows.firstIndex(where: { $0.id == ended.id }), ended.destination <= rows.count else {
+                    drag = nil
+                    return
+                }
+                let lines = rows.map(\.line)
+                let landing = CategoryGroups.moving(lines, from: source, to: ended.destination)
+                let place = landing.firstIndex { $0.id == ended.id } ?? source
+                // It slides into its place first. Every row is then where the saved list puts it, so swapping one for
+                // the other moves nothing.
+                drag?.isSettling = true
+                drag?.distance = CGFloat(place - source) * rowHeight
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleTime) {
+                    var still = SwiftUI.Transaction()
+                    still.disablesAnimations = true
+                    withTransaction(still) {
+                        apply(landing, over: lines, moved: lines[source].category)
+                        if question == nil { drag = nil }
+                    }
+                    // Waiting for an answer: the row goes back until then.
+                    if drag != nil { withAnimation(DMMotion.open) { drag = nil } }
+                }
+            }
+    }
 
     /// Saves a new order, and the move into or out of a group that came with it. Asks first when that would leave a
     /// group with no categories, because the group then goes.
@@ -460,6 +548,15 @@ struct CategoriesSettings: View {
     }
 }
 
+private extension CategoryGroups.ListRow {
+    /// The category or group on this line, wherever it sits.
+    var id: ID {
+        switch self {
+        case let .category(id), let .group(id), let .member(id, _): return id
+        }
+    }
+}
+
 /// What's been changed about the open category.
 private struct CategoryDraft {
     var name = ""
@@ -480,6 +577,26 @@ private struct CategoryDraft {
     }
 }
 
+/// The Settings window moves when its background is dragged, and can take a drag that starts on a row. While this is on
+/// screen only the top edge moves the window.
+private struct WindowStaysPut: NSViewRepresentable {
+    final class Holder: NSView {
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            if newWindow !== window { window?.isMovableByWindowBackground = true }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // After SettingsWindowConfigurator, which sets it when the window opens.
+            DispatchQueue.main.async { [weak self] in self?.window?.isMovableByWindowBackground = false }
+        }
+    }
+
+    func makeNSView(context: Context) -> Holder { Holder() }
+    func updateNSView(_ view: Holder, context: Context) {}
+}
+
 /// How far a category in a group sits from the edge: its tile starts under the group's name.
 enum GroupIndent {
     static let width = DM.tile + 12
@@ -489,6 +606,8 @@ private struct CategoryListRow: View {
     @ObservedObject var category: Category
     /// The group it's under, if any.
     let group: CategoryGroup?
+    /// Under a group's name, or about to be: a row being dragged shows where it would land.
+    let isIndented: Bool
     let onOpen: () -> Void
     @State private var isHovered = false
     @DMMetric private var height = DM.row
@@ -508,7 +627,8 @@ private struct CategoryListRow: View {
                         .help("Drag to reorder")
                 }
         }
-        .padding(.leading, group == nil ? 0 : GroupIndent.width)
+        .padding(.leading, isIndented ? GroupIndent.width : 0)
+        .animation(DMMotion.open, value: isIndented)
         .padding(.horizontal, DM.rowInset)
         .frame(height: height)
         .background(isHovered ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))

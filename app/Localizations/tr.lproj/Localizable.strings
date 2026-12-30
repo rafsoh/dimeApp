@@ -1222,9 +1222,11 @@
 "%@, group" = "%@, grup";
 "A group needs at least one category" = "Bir grupta en az bir kategori olmalı";
 "Add" = "Ekle";
-"Add Categories" = "Kategori ekle";
+"Update Group" = "Grubu güncelle";
+"Choose Categories" = "Kategorileri seç";
+"Delete Group" = "Grubu sil";
+"Deleted %@" = "Silindi: %@";
 "All of %@" = "%@ grubunun tümü";
-"By category" = "Kategoriye göre";
 "Group" = "Grupla";
 "Group %lld" = "Grupla (%lld)";
 "Group Already Has a Budget" = "Grubun zaten bütçesi var";
@@ -1233,7 +1235,6 @@
 "In %@" = "%@ grubunda";
 "It would have no categories left, so it goes, with its budget. Your categories, transactions and other budgets stay as they are." = "Hiç kategorisi kalmayacağı için bütçesiyle birlikte kaldırılır. Kategorileriniz, işlemleriniz ve diğer bütçeleriniz olduğu gibi kalır.";
 "It's the last category in %@, so the group goes too. This action cannot be undone." = "Bu, %@ grubundaki son kategori, bu yüzden grup da kaldırılır. Bu işlem geri alınamaz.";
-"It's the last one. Ungroup instead" = "Bu son kategori. Bunun yerine grubu çözün";
 "Its categories stay, with all their transactions and budgets. Only the group's own budget is removed." = "Kategorileri tüm işlemleri ve bütçeleriyle birlikte kalır. Yalnızca grubun kendi bütçesi kaldırılır.";
 "Made %@" = "%@ oluşturuldu";
 "Make Group" = "Grup oluştur";
@@ -1246,9 +1247,7 @@
 "No logs in this group" = "Bu grupta kayıt yok";
 "Remove %@ and its budget?" = "%@ ve bütçesi kaldırılsın mı?";
 "Remove from %@" = "%@ grubundan çıkar";
-"Remove from Group" = "Gruptan çıkar";
 "Removed %@, its last category moved" = "%@ kaldırıldı, son kategorisi taşındı";
-"Rename" = "Yeniden adlandır";
 "Show everything in this group" = "Bu gruptaki her şeyi göster";
 "Shows everything in this group" = "Bu gruptaki her şeyi gösterir";
 "Tick the categories that belong together" = "Birlikte olacak kategorileri işaretleyin";
