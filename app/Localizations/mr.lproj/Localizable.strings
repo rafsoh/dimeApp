@@ -1722,3 +1722,13 @@
 "vs usual" = "नेहमीच्या तुलनेत";
 "Usual" = "नेहमीचे";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "नेहमीचे म्हणजे तुमच्या अलीकडील कालावधींचा मध्य: अर्धे जास्त होते आणि अर्धे कमी.";
+"by tag" = "टॅगनुसार";
+"filter-tag-tag" = "टॅगनुसार";
+"Tag" = "टॅग";
+"New tag" = "नवीन टॅग";
+"Add a tag" = "टॅग जोडा";
+"or search past transactions" = "किंवा मागील व्यवहार शोधा";
+"No logs with this tag" = "या टॅगसह नोंदी नाहीत";
+"No tags yet. Type # in a note to add one." = "अजून टॅग नाहीत. जोडण्यासाठी टीपमध्ये # लिहा.";
+"Previous Tag" = "मागील टॅग";
+"Next Tag" = "पुढील टॅग";

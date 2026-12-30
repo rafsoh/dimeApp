@@ -1722,3 +1722,13 @@
 "vs usual" = "oproti obvyklému";
 "Usual" = "Obvykle";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Obvyklá hodnota je střed vašich posledních období: polovina byla vyšší a polovina nižší.";
+"by tag" = "podle štítku";
+"filter-tag-tag" = "podle štítku";
+"Tag" = "Štítek";
+"New tag" = "Nový štítek";
+"Add a tag" = "Přidat štítek";
+"or search past transactions" = "nebo hledat v minulých transakcích";
+"No logs with this tag" = "S tímhle štítkem tu nic není";
+"No tags yet. Type # in a note to add one." = "Zatím žádné štítky. Přidáš je napsáním # do poznámky.";
+"Previous Tag" = "Předchozí štítek";
+"Next Tag" = "Další štítek";

@@ -1721,3 +1721,13 @@
 "vs usual" = "평소 대비";
 "Usual" = "평소";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "평소는 최근 기간의 중간값입니다. 절반은 더 높았고 절반은 더 낮았습니다.";
+"by tag" = "태그별";
+"filter-tag-tag" = "태그별";
+"Tag" = "태그";
+"New tag" = "새 태그";
+"Add a tag" = "태그 추가";
+"or search past transactions" = "또는 지난 거래 검색";
+"No logs with this tag" = "이 태그가 있는 기록이 없습니다";
+"No tags yet. Type # in a note to add one." = "아직 태그가 없습니다. 메모에 #을 입력해 추가하세요.";
+"Previous Tag" = "이전 태그";
+"Next Tag" = "다음 태그";

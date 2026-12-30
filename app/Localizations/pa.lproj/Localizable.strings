@@ -1720,3 +1720,13 @@
 "vs usual" = "ਆਮ ਦੇ ਮੁਕਾਬਲੇ";
 "Usual" = "ਆਮ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "ਆਮ ਤੁਹਾਡੀਆਂ ਹਾਲੀਆ ਮਿਆਦਾਂ ਦਾ ਵਿਚਕਾਰਲਾ ਹੈ: ਅੱਧੀਆਂ ਵੱਧ ਸਨ ਅਤੇ ਅੱਧੀਆਂ ਘੱਟ।";
+"by tag" = "ਟੈਗ ਮੁਤਾਬਕ";
+"filter-tag-tag" = "ਟੈਗ ਮੁਤਾਬਕ";
+"Tag" = "ਟੈਗ";
+"New tag" = "ਨਵਾਂ ਟੈਗ";
+"Add a tag" = "ਟੈਗ ਜੋੜੋ";
+"or search past transactions" = "ਜਾਂ ਪਿਛਲੇ ਲੈਣ-ਦੇਣ ਖੋਜੋ";
+"No logs with this tag" = "ਇਸ ਟੈਗ ਨਾਲ ਕੋਈ ਲੌਗ ਨਹੀਂ";
+"No tags yet. Type # in a note to add one." = "ਅਜੇ ਕੋਈ ਟੈਗ ਨਹੀਂ। ਜੋੜਨ ਲਈ ਨੋਟ ਵਿੱਚ # ਲਿਖੋ।";
+"Previous Tag" = "ਪਿਛਲਾ ਟੈਗ";
+"Next Tag" = "ਅਗਲਾ ਟੈਗ";

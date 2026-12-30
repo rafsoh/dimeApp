@@ -1721,3 +1721,13 @@
 "vs usual" = "vs. tavallinen";
 "Usual" = "Tavallinen";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Tavallinen on viimeaikaisten jaksojesi keskikohta: puolet oli suurempia ja puolet pienempiä.";
+"by tag" = "tunnisteen mukaan";
+"filter-tag-tag" = "tunnisteen mukaan";
+"Tag" = "Tunniste";
+"New tag" = "Uusi tunniste";
+"Add a tag" = "Lisää tunniste";
+"or search past transactions" = "tai hae aiempia tapahtumia";
+"No logs with this tag" = "Tällä tunnisteella ei ole kirjauksia";
+"No tags yet. Type # in a note to add one." = "Ei vielä tunnisteita. Lisää sellainen kirjoittamalla muistiinpanoon #.";
+"Previous Tag" = "Edellinen tunniste";
+"Next Tag" = "Seuraava tunniste";

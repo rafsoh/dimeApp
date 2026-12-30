@@ -1723,3 +1723,13 @@
 "vs usual" = "مقارنة بالمعتاد";
 "Usual" = "المعتاد";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "المعتاد هو منتصف فتراتك الأخيرة: نصفها أعلى ونصفها أقل.";
+"by tag" = "حسب الوسم";
+"filter-tag-tag" = "حسب الوسم";
+"Tag" = "وسم";
+"New tag" = "وسم جديد";
+"Add a tag" = "أضف وسمًا";
+"or search past transactions" = "أو ابحث في العمليات السابقة";
+"No logs with this tag" = "لا عمليات بهذا الوسم";
+"No tags yet. Type # in a note to add one." = "لا وسوم بعد. اكتب # في ملاحظة لإضافة وسم.";
+"Previous Tag" = "الوسم السابق";
+"Next Tag" = "الوسم التالي";

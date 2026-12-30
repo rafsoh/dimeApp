@@ -1720,3 +1720,13 @@
 "vs usual" = "સામાન્યની સરખામણીમાં";
 "Usual" = "સામાન્ય";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "સામાન્ય એટલે તમારા તાજેતરના સમયગાળાનો મધ્ય: અડધા વધારે હતા અને અડધા ઓછા.";
+"by tag" = "ટૅગ મુજબ";
+"filter-tag-tag" = "ટૅગ મુજબ";
+"Tag" = "ટૅગ";
+"New tag" = "નવો ટૅગ";
+"Add a tag" = "ટૅગ ઉમેરો";
+"or search past transactions" = "અથવા પાછલા વ્યવહારો શોધો";
+"No logs with this tag" = "આ ટૅગ સાથે કોઈ નોંધ નથી";
+"No tags yet. Type # in a note to add one." = "હજી કોઈ ટૅગ નથી. ઉમેરવા માટે નોંધમાં # લખો.";
+"Previous Tag" = "પાછલો ટૅગ";
+"Next Tag" = "આગલો ટૅગ";

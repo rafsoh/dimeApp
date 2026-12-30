@@ -1720,3 +1720,13 @@
 "vs usual" = "vs. gebruikelijk";
 "Usual" = "Gebruikelijk";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Gebruikelijk is het midden van je recente periodes: de helft was hoger en de helft lager.";
+"by tag" = "per tag";
+"filter-tag-tag" = "per tag";
+"Tag" = "Tag";
+"New tag" = "Nieuwe tag";
+"Add a tag" = "Tag toevoegen";
+"or search past transactions" = "of zoek in eerdere transacties";
+"No logs with this tag" = "Geen items met deze tag";
+"No tags yet. Type # in a note to add one." = "Nog geen tags. Typ # in een notitie om er een toe te voegen.";
+"Previous Tag" = "Vorige tag";
+"Next Tag" = "Volgende tag";

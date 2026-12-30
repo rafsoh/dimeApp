@@ -1723,3 +1723,13 @@
 "vs usual" = "vs. o habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "O habitual é o meio dos seus períodos recentes: metade foi mais alta e metade mais baixa.";
+"by tag" = "por etiqueta";
+"filter-tag-tag" = "por etiqueta";
+"Tag" = "Etiqueta";
+"New tag" = "Nova etiqueta";
+"Add a tag" = "Adicionar etiqueta";
+"or search past transactions" = "ou pesquisa transações anteriores";
+"No logs with this tag" = "Não há registos com esta etiqueta";
+"No tags yet. Type # in a note to add one." = "Ainda não há etiquetas. Escreve # numa nota para adicionar uma.";
+"Previous Tag" = "Etiqueta anterior";
+"Next Tag" = "Etiqueta seguinte";

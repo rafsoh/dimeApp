@@ -1722,3 +1722,13 @@
 "vs usual" = "সাধারণের তুলনায়";
 "Usual" = "সাধারণ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "সাধারণ হলো আপনার সাম্প্রতিক সময়কালগুলোর মাঝামাঝি: অর্ধেক বেশি ছিল, অর্ধেক কম।";
+"by tag" = "ট্যাগ অনুযায়ী";
+"filter-tag-tag" = "ট্যাগ অনুযায়ী";
+"Tag" = "ট্যাগ";
+"New tag" = "নতুন ট্যাগ";
+"Add a tag" = "ট্যাগ যোগ করুন";
+"or search past transactions" = "বা আগের লেনদেন খুঁজুন";
+"No logs with this tag" = "এই ট্যাগে কোনো লগ নেই";
+"No tags yet. Type # in a note to add one." = "এখনও কোনো ট্যাগ নেই। যোগ করতে নোটে # লিখুন।";
+"Previous Tag" = "আগের ট্যাগ";
+"Next Tag" = "পরের ট্যাগ";

@@ -1721,3 +1721,13 @@
 "vs usual" = "olağana göre";
 "Usual" = "Olağan";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Olağan, son dönemlerinizin ortasıdır: yarısı daha yüksek, yarısı daha düşüktü.";
+"by tag" = "etikete göre";
+"filter-tag-tag" = "etikete göre";
+"Tag" = "Etiket";
+"New tag" = "Yeni etiket";
+"Add a tag" = "Etiket ekle";
+"or search past transactions" = "veya geçmiş işlemlerde ara";
+"No logs with this tag" = "Bu etikette kayıt yok";
+"No tags yet. Type # in a note to add one." = "Henüz etiket yok. Eklemek için bir nota # yaz.";
+"Previous Tag" = "Önceki Etiket";
+"Next Tag" = "Sonraki Etiket";

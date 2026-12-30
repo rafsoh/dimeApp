@@ -1724,3 +1724,13 @@
 "vs usual" = "vs. habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "L’habitual és el punt mitjà dels teus períodes recents: la meitat eren més alts i la meitat més baixos.";
+"by tag" = "per etiqueta";
+"filter-tag-tag" = "per etiqueta";
+"Tag" = "Etiqueta";
+"New tag" = "Etiqueta nova";
+"Add a tag" = "Afegeix una etiqueta";
+"or search past transactions" = "o cerca transaccions anteriors";
+"No logs with this tag" = "No hi ha res amb aquesta etiqueta";
+"No tags yet. Type # in a note to add one." = "Encara no hi ha etiquetes. Escriu # en una nota per afegir-ne una.";
+"Previous Tag" = "Etiqueta anterior";
+"Next Tag" = "Etiqueta següent";

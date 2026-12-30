@@ -1722,3 +1722,13 @@
 "vs usual" = "לעומת הרגיל";
 "Usual" = "רגיל";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "הרגיל הוא האמצע של התקופות האחרונות שלך: חצי היו גבוהות יותר וחצי נמוכות יותר.";
+"by tag" = "לפי תגית";
+"filter-tag-tag" = "לפי תגית";
+"Tag" = "תגית";
+"New tag" = "תגית חדשה";
+"Add a tag" = "הוספת תגית";
+"or search past transactions" = "או חיפוש בעסקאות קודמות";
+"No logs with this tag" = "אין רשומות עם התגית הזאת";
+"No tags yet. Type # in a note to add one." = "אין עדיין תגיות. כדי להוסיף תגית, מקלידים # בהערה.";
+"Previous Tag" = "התגית הקודמת";
+"Next Tag" = "התגית הבאה";

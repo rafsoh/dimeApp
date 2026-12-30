@@ -1721,3 +1721,13 @@
 "vs usual" = "ggü. üblich";
 "Usual" = "Üblich";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Üblich ist die Mitte deiner letzten Zeiträume: Die Hälfte lag darüber, die Hälfte darunter.";
+"by tag" = "nach Hashtag";
+"filter-tag-tag" = "nach Hashtag";
+"Tag" = "Hashtag";
+"New tag" = "Neuer Hashtag";
+"Add a tag" = "Hashtag hinzufügen";
+"or search past transactions" = "oder frühere Buchungen suchen";
+"No logs with this tag" = "Keine Einträge mit diesem Hashtag";
+"No tags yet. Type # in a note to add one." = "Noch keine Hashtags. Tippe # in eine Notiz, um einen hinzuzufügen.";
+"Previous Tag" = "Vorheriger Hashtag";
+"Next Tag" = "Nächster Hashtag";

@@ -1720,3 +1720,13 @@
 "vs usual" = "vs. o habitual";
 "Usual" = "Habitual";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "O habitual é o meio dos seus períodos recentes: metade foi mais alta e metade mais baixa.";
+"by tag" = "por tag";
+"filter-tag-tag" = "por tag";
+"Tag" = "Tag";
+"New tag" = "Nova tag";
+"Add a tag" = "Adicionar tag";
+"or search past transactions" = "ou busque transações anteriores";
+"No logs with this tag" = "Nenhum registro com esta tag";
+"No tags yet. Type # in a note to add one." = "Nenhuma tag ainda. Digite # em uma nota para adicionar uma.";
+"Previous Tag" = "Tag anterior";
+"Next Tag" = "Próxima tag";

@@ -1721,3 +1721,13 @@
 "vs usual" = "通常との比較";
 "Usual" = "通常";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "「通常」は最近の期間の中央の値です。半分はこれより多く、半分は少なくなっています。";
+"by tag" = "タグ別";
+"filter-tag-tag" = "タグ別";
+"Tag" = "タグ";
+"New tag" = "新しいタグ";
+"Add a tag" = "タグを追加";
+"or search past transactions" = "または過去の取引を検索";
+"No logs with this tag" = "このタグの記録がありません";
+"No tags yet. Type # in a note to add one." = "タグはまだありません。メモに#を入力すると追加できます。";
+"Previous Tag" = "前のタグ";
+"Next Tag" = "次のタグ";

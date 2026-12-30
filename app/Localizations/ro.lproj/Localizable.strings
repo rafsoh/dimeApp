@@ -1723,3 +1723,13 @@
 "vs usual" = "față de obicei";
 "Usual" = "De obicei";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Valoarea obișnuită este mijlocul perioadelor tale recente: jumătate au fost mai mari și jumătate mai mici.";
+"by tag" = "după etichetă";
+"filter-tag-tag" = "după etichetă";
+"Tag" = "Etichetă";
+"New tag" = "Etichetă nouă";
+"Add a tag" = "Adaugă o etichetă";
+"or search past transactions" = "sau caută în tranzacțiile trecute";
+"No logs with this tag" = "Nicio înregistrare cu eticheta asta";
+"No tags yet. Type # in a note to add one." = "Nu ai etichete încă. Scrie # într-o notă ca să adaugi una.";
+"Previous Tag" = "Eticheta precedentă";
+"Next Tag" = "Eticheta următoare";

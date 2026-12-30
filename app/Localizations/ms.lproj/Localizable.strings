@@ -1723,3 +1723,13 @@
 "vs usual" = "berbanding biasa";
 "Usual" = "Biasa";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Biasa ialah nilai tengah tempoh terkini anda: separuh lebih tinggi dan separuh lebih rendah.";
+"by tag" = "ikut tag";
+"filter-tag-tag" = "ikut tag";
+"Tag" = "Tag";
+"New tag" = "Tag baharu";
+"Add a tag" = "Tambah tag";
+"or search past transactions" = "atau cari transaksi lalu";
+"No logs with this tag" = "Tiada log dengan tag ini";
+"No tags yet. Type # in a note to add one." = "Belum ada tag. Taip # dalam nota untuk menambahnya.";
+"Previous Tag" = "Tag Sebelumnya";
+"Next Tag" = "Tag Seterusnya";

@@ -1720,3 +1720,13 @@
 "vs usual" = "പതിവുമായി താരതമ്യം";
 "Usual" = "പതിവ്";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "പതിവ് എന്നത് നിങ്ങളുടെ സമീപകാല കാലയളവുകളുടെ മധ്യമാണ്: പകുതി കൂടുതലും പകുതി കുറവുമായിരുന്നു.";
+"by tag" = "ടാഗ് അനുസരിച്ച്";
+"filter-tag-tag" = "ടാഗ് അനുസരിച്ച്";
+"Tag" = "ടാഗ്";
+"New tag" = "പുതിയ ടാഗ്";
+"Add a tag" = "ടാഗ് ചേർക്കുക";
+"or search past transactions" = "അല്ലെങ്കിൽ മുൻ ഇടപാടുകൾ തിരയുക";
+"No logs with this tag" = "ഈ ടാഗുള്ള രേഖകളില്ല";
+"No tags yet. Type # in a note to add one." = "ഇതുവരെ ടാഗുകളില്ല. ചേർക്കാൻ കുറിപ്പിൽ # ടൈപ്പ് ചെയ്യുക.";
+"Previous Tag" = "മുൻ ടാഗ്";
+"Next Tag" = "അടുത്ത ടാഗ്";

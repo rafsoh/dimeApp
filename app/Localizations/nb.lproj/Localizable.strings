@@ -1723,3 +1723,13 @@
 "vs usual" = "mot vanlig";
 "Usual" = "Vanlig";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Vanlig er midten av de siste periodene dine: halvparten var høyere og halvparten lavere.";
+"by tag" = "etter emneknagg";
+"filter-tag-tag" = "etter emneknagg";
+"Tag" = "Emneknagg";
+"New tag" = "Ny emneknagg";
+"Add a tag" = "Legg til emneknagg";
+"or search past transactions" = "eller søk i tidligere transaksjoner";
+"No logs with this tag" = "Ingen poster med denne emneknaggen";
+"No tags yet. Type # in a note to add one." = "Ingen emneknagger ennå. Skriv # i et notat for å legge til en.";
+"Previous Tag" = "Forrige emneknagg";
+"Next Tag" = "Neste emneknagg";

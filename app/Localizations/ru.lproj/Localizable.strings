@@ -1725,3 +1725,13 @@
 "vs usual" = "к обычному";
 "Usual" = "Обычно";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Обычное значение — середина ваших последних периодов: половина была выше, половина ниже.";
+"by tag" = "по тегу";
+"filter-tag-tag" = "по тегу";
+"Tag" = "Тег";
+"New tag" = "Новый тег";
+"Add a tag" = "Добавить тег";
+"or search past transactions" = "или найти прошлые транзакции";
+"No logs with this tag" = "Нет записей с этим тегом";
+"No tags yet. Type # in a note to add one." = "Тегов пока нет. Чтобы добавить тег, введите # в заметке.";
+"Previous Tag" = "Предыдущий тег";
+"Next Tag" = "Следующий тег";

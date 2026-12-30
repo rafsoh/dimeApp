@@ -1722,3 +1722,13 @@
 "vs usual" = "wobec typowych";
 "Usual" = "Zwykle";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Typowa wartość to środek ostatnich okresów: połowa była wyższa, a połowa niższa.";
+"by tag" = "według tagu";
+"filter-tag-tag" = "według tagu";
+"Tag" = "Tag";
+"New tag" = "Nowy tag";
+"Add a tag" = "Dodaj tag";
+"or search past transactions" = "albo szukaj w poprzednich transakcjach";
+"No logs with this tag" = "Brak wpisów z tym tagiem";
+"No tags yet. Type # in a note to add one." = "Nie ma jeszcze tagów. Wpisz # w notatce, żeby dodać tag.";
+"Previous Tag" = "Poprzedni tag";
+"Next Tag" = "Następny tag";

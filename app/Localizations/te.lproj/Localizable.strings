@@ -1722,3 +1722,13 @@
 "vs usual" = "సాధారణంతో పోలిస్తే";
 "Usual" = "సాధారణం";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "సాధారణం అంటే మీ ఇటీవలి వ్యవధుల మధ్యస్థం: సగం ఎక్కువగా, సగం తక్కువగా ఉన్నాయి.";
+"by tag" = "ట్యాగ్ ప్రకారం";
+"filter-tag-tag" = "ట్యాగ్ ప్రకారం";
+"Tag" = "ట్యాగ్";
+"New tag" = "కొత్త ట్యాగ్";
+"Add a tag" = "ట్యాగ్ జోడించండి";
+"or search past transactions" = "లేదా గత లావాదేవీలను వెతకండి";
+"No logs with this tag" = "ఈ ట్యాగ్‌తో నమోదులు లేవు";
+"No tags yet. Type # in a note to add one." = "ఇంకా ట్యాగ్‌లు లేవు. జోడించడానికి గమనికలో # టైప్ చేయండి.";
+"Previous Tag" = "మునుపటి ట్యాగ్";
+"Next Tag" = "తదుపరి ట్యాగ్";

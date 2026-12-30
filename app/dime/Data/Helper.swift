@@ -55,11 +55,21 @@ extension Transaction {
         note ?? ""
     }
 
+    /// The note as a title. Tags are shown apart from it, or not at all where there's no room, so "Ramen #japan" is
+    /// titled like any other ramen. The Mac doesn't show them apart yet, so there they stay in the title.
+    private var titleNote: String {
+        #if os(macOS)
+        wrappedNote
+        #else
+        noteWithoutTags
+        #endif
+    }
+
     /// What to call the transaction on screen: its note, or when it has none, "Balance adjustment", the accounts of a
     /// transfer ("Main → Savings"), its category's name, or "Expense" or "Income". The category's name isn't stored
     /// as the note, so renaming the category renames the transactions logged without one.
     var displayTitle: String {
-        let trimmed = wrappedNote.trimmedForDisplay
+        let trimmed = titleNote.trimmedForDisplay
         if !trimmed.isEmpty {
             return trimmed
         }
@@ -125,6 +135,16 @@ extension TemplateTransaction {
         note ?? ""
     }
 
+    /// The note as a title. Tags are shown apart from it, or not at all where there's no room, so "Ramen #japan" is
+    /// titled like any other ramen. The Mac doesn't show them apart yet, so there they stay in the title.
+    private var titleNote: String {
+        #if os(macOS)
+        wrappedNote
+        #else
+        NoteTags.removing(from: wrappedNote)
+        #endif
+    }
+
     var wrappedEmoji: String {
         category?.wrappedEmoji ?? ""
     }
@@ -135,7 +155,7 @@ extension TemplateTransaction {
 
     /// What to call the template on screen: its note, then its category, then "Expense" or "Income".
     var displayTitle: String {
-        let trimmed = wrappedNote.trimmedForDisplay
+        let trimmed = titleNote.trimmedForDisplay
         if !trimmed.isEmpty {
             return trimmed
         }

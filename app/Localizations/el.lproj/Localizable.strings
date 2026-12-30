@@ -1723,3 +1723,13 @@
 "vs usual" = "έναντι του συνηθισμένου";
 "Usual" = "Συνήθως";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Το συνηθισμένο είναι το μέσο των πρόσφατων περιόδων σας: οι μισές ήταν υψηλότερες και οι μισές χαμηλότερες.";
+"by tag" = "κατά ετικέτα";
+"filter-tag-tag" = "κατά ετικέτα";
+"Tag" = "Ετικέτα";
+"New tag" = "Νέα ετικέτα";
+"Add a tag" = "Προσθήκη ετικέτας";
+"or search past transactions" = "ή αναζήτηση σε παλιές συναλλαγές";
+"No logs with this tag" = "Καμία καταχώριση με αυτή την ετικέτα";
+"No tags yet. Type # in a note to add one." = "Δεν υπάρχουν ετικέτες ακόμα. Γράψε # σε μια σημείωση για να προσθέσεις μία.";
+"Previous Tag" = "Προηγούμενη ετικέτα";
+"Next Tag" = "Επόμενη ετικέτα";

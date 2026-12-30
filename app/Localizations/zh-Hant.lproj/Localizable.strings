@@ -1721,3 +1721,13 @@
 "vs usual" = "與平時相比";
 "Usual" = "平時";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "「平時」是您最近各時段的中間值：一半較高，一半較低。";
+"by tag" = "依標籤";
+"filter-tag-tag" = "依標籤";
+"Tag" = "標籤";
+"New tag" = "新標籤";
+"Add a tag" = "加入標籤";
+"or search past transactions" = "或搜尋過往交易";
+"No logs with this tag" = "沒有帶此標籤的記錄";
+"No tags yet. Type # in a note to add one." = "還沒有標籤。在備註中輸入 # 即可加入。";
+"Previous Tag" = "上一個標籤";
+"Next Tag" = "下一個標籤";

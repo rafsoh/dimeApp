@@ -1723,3 +1723,13 @@
 "vs usual" = "u odnosu na uobičajeno";
 "Usual" = "Uobičajeno";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Uobičajeno je sredina vaših nedavnih razdoblja: polovica je bila viša, a polovica niža.";
+"by tag" = "po oznaci";
+"filter-tag-tag" = "po oznaci";
+"Tag" = "Oznaka";
+"New tag" = "Nova oznaka";
+"Add a tag" = "Dodaj oznaku";
+"or search past transactions" = "ili traži prošle transakcije";
+"No logs with this tag" = "Nema unosa s ovom oznakom";
+"No tags yet. Type # in a note to add one." = "Još nema oznaka. Upiši # u bilješku da dodaš jednu.";
+"Previous Tag" = "Prethodna oznaka";
+"Next Tag" = "Sljedeća oznaka";

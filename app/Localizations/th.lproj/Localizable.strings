@@ -1723,3 +1723,13 @@
 "vs usual" = "เทียบกับปกติ";
 "Usual" = "ปกติ";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "ค่าปกติคือค่ากลางของช่วงเวลาล่าสุดของคุณ ครึ่งหนึ่งสูงกว่าและอีกครึ่งหนึ่งต่ำกว่า";
+"by tag" = "ตามแท็ก";
+"filter-tag-tag" = "ตามแท็ก";
+"Tag" = "แท็ก";
+"New tag" = "แท็กใหม่";
+"Add a tag" = "เพิ่มแท็ก";
+"or search past transactions" = "หรือค้นหารายการที่ผ่านมา";
+"No logs with this tag" = "ไม่มีรายการที่มีแท็กนี้";
+"No tags yet. Type # in a note to add one." = "ยังไม่มีแท็ก พิมพ์ # ในบันทึกเพื่อเพิ่มแท็ก";
+"Previous Tag" = "แท็กก่อนหน้า";
+"Next Tag" = "แท็กถัดไป";

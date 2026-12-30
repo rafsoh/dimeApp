@@ -1723,3 +1723,13 @@
 "vs usual" = "mot vanligt";
 "Usual" = "Vanligt";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Vanligt är mitten av dina senaste perioder: hälften var högre och hälften lägre.";
+"by tag" = "per tagg";
+"filter-tag-tag" = "per tagg";
+"Tag" = "Tagg";
+"New tag" = "Ny tagg";
+"Add a tag" = "Lägg till tagg";
+"or search past transactions" = "eller sök bland tidigare transaktioner";
+"No logs with this tag" = "Inga poster med den här taggen";
+"No tags yet. Type # in a note to add one." = "Inga taggar än. Skriv # i en anteckning för att lägga till en.";
+"Previous Tag" = "Föregående tagg";
+"Next Tag" = "Nästa tagg";

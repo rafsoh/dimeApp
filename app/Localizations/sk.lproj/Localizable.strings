@@ -1723,3 +1723,13 @@
 "vs usual" = "oproti zvyčajnému";
 "Usual" = "Zvyčajne";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Zvyčajná hodnota je stred vašich posledných období: polovica bola vyššia a polovica nižšia.";
+"by tag" = "podľa štítka";
+"filter-tag-tag" = "podľa štítka";
+"Tag" = "Štítok";
+"New tag" = "Nový štítok";
+"Add a tag" = "Pridať štítok";
+"or search past transactions" = "alebo hľadaj v minulých transakciách";
+"No logs with this tag" = "S týmto štítkom tu nič nie je";
+"No tags yet. Type # in a note to add one." = "Zatiaľ žiadne štítky. Pridáš ich napísaním # do poznámky.";
+"Previous Tag" = "Predchádzajúci štítok";
+"Next Tag" = "Ďalší štítok";
