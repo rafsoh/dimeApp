@@ -389,6 +389,89 @@ struct SavingsMoneySheet: View {
     }
 }
 
+// MARK: - Converting
+
+/// An account about to be made a goal, a debt or an everyday account again.
+struct AccountConversion: Identifiable {
+    let id = UUID()
+    let account: Account
+    let kind: AccountKind
+
+    static func title(_ kind: AccountKind) -> String {
+        switch kind {
+        case .goal: return String(localized: "Make It a Goal")
+        case .debt: return String(localized: "Make It a Debt")
+        case .everyday: return String(localized: "Make It an Everyday Account")
+        }
+    }
+}
+
+/// Says what converting an account changes before it's done. Nothing is deleted either way, but what its spending
+/// counts towards changes.
+struct ConvertAccountSheet: View {
+    let conversion: AccountConversion
+    let onConvert: () -> Void
+
+    @EnvironmentObject private var data: DataController
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.dismiss) private var dismiss
+
+    private var account: Account { conversion.account }
+
+    var body: some View {
+        let isGone = account.isGone
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(isGone ? "" : title).dmText(.heading)
+                Text(isGone ? "" : message).dmText(.body).foregroundStyle(DM.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 8) {
+                Spacer()
+                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(AccountConversion.title(conversion.kind)) {
+                    data.convertAccount(account, to: conversion.kind)
+                    onConvert()
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("convertAccount")
+            }
+        }
+        .dmSheet(width: 420)
+        // Deleted on another device while this was open.
+        .onChange(of: isGone) { _, gone in if gone { dismiss() } }
+    }
+
+    private var title: String {
+        let name = account.wrappedName
+        switch conversion.kind {
+        case .goal: return String(localized: "Make '\(name)' a goal?")
+        case .debt: return String(localized: "Make '\(name)' a debt?")
+        case .everyday: return String(localized: "Make '\(name)' an everyday account?")
+        }
+    }
+
+    private var message: String {
+        let balance = account.balance(using: model.converter).value
+        func money(_ amount: Double) -> String {
+            MoneyText.string(max(amount, 0), currencyCode: account.currency(mainCurrency: model.mainCurrency))
+        }
+        switch conversion.kind {
+        case .goal:
+            let saved = money(balance)
+            let expenses = data.entryCounts(in: account).expenses
+            guard expenses > 0 else { return String(localized: "It starts with the \(saved) in it now. Nothing is deleted.") }
+            return String(localized: "It starts with the \(saved) in it now. Its \(expenses) expenses become spending from the goal: they still count in Insights, but no longer against your budgets. Nothing is deleted.")
+        case .debt:
+            return String(localized: "It starts out owing \(money(-balance)): its spending less what's come into it. Its expenses still count as spending and against your budgets, and new ones add to what it owes. Nothing is deleted.")
+        case .everyday:
+            return String(localized: "It moves back to your everyday accounts with everything in it, and no longer shows a target or what's owed. Nothing is deleted.")
+        }
+    }
+}
+
 // MARK: - Deleting
 
 /// Deletes a goal, a debt or an everyday account, saying first what happens to what's in it.

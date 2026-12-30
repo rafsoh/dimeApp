@@ -21,6 +21,9 @@ struct AccountsPage: View {
     @State private var memo = Memo<Int, AccountsContent>()
     @State private var deleting: Account?
     @State private var moving: MoneyMove?
+    @State private var converting: AccountConversion?
+    /// Made a goal or debt a moment ago: its target, or its rate and payment, comes next, as on the iPhone.
+    @State private var converted: Account?
     @FocusState private var tableFocused: Bool
 
     /// The open row, which is also the one the sidebar shows as selected. Empty for none.
@@ -101,6 +104,15 @@ struct AccountsPage: View {
         .sheet(item: $deleting) { account in
             DeleteAccountSheet(account: account).environmentObject(data).environmentObject(model)
         }
+        .sheet(item: $converting, onDismiss: {
+            if let converted { editing = .account(converted) }
+            converted = nil
+        }) { conversion in
+            ConvertAccountSheet(conversion: conversion) {
+                if conversion.kind != .everyday { converted = conversion.account }
+            }
+            .environmentObject(data).environmentObject(model)
+        }
         .sheet(item: $moving) { move in
             SavingsMoneySheet(account: move.account, action: move.action).environmentObject(data).environmentObject(model)
         }
@@ -163,7 +175,9 @@ struct AccountsPage: View {
                                 },
                                 onEdit: { editing = line.choice },
                                 onAdjust: line.kind == .everyday ? { adjusting = line.choice } : nil,
-                                onMove: { action in if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } })
+                                onMove: { action in if let account = line.choice.account { moving = MoneyMove(account: account, action: action) } },
+                                onConvert: { kind in if let account = line.choice.account { converting = AccountConversion(account: account, kind: kind) } },
+                                onDelete: { deleting = line.choice.account })
                     .id(line.id)
                     .contextMenu {
                         ForEach(line.actions) { action in
@@ -173,8 +187,14 @@ struct AccountsPage: View {
                         Button("Show in Log") { model.showInLog(account: line.id) }
                         Divider()
                         Button("Edit…") { editing = line.choice }
-                        // Main can't be deleted.
-                        if let account = line.choice.account { Button("Delete…", role: .destructive) { deleting = account } }
+                        // Main is always an everyday account, and can't be deleted.
+                        if let account = line.choice.account {
+                            ForEach(line.conversions, id: \.self) { kind in
+                                Button(AccountConversion.title(kind) + "…") { converting = AccountConversion(account: account, kind: kind) }
+                            }
+                            Divider()
+                            Button("Delete…", role: .destructive) { deleting = account }
+                        }
                     }
             }
         }
@@ -237,6 +257,9 @@ struct AccountLine: Identifiable {
         default: return []
         }
     }
+
+    /// What it can be made instead.
+    var conversions: [AccountKind] { kind == .everyday ? [.goal, .debt] : [.everyday] }
 }
 
 /// Money about to be moved into or out of a goal or debt.
@@ -336,6 +359,18 @@ struct AccountColumns {
     }
 }
 
+/// Three dots that open a menu. Keeps its own anchor, since the row's buttons are laid out two ways to see which fits.
+private struct MoreButton: View {
+    let entries: () -> [MenuEntry]
+    @State private var anchor: NSView?
+
+    var body: some View {
+        IconButton(symbol: "ellipsis", help: String(localized: "More")) { if let anchor { popUpMenu(entries(), below: anchor) } }
+            .background(MenuAnchor(view: $anchor))
+            .clickProbe("moreAccount")
+    }
+}
+
 private struct AccountTableRow: View {
     let line: AccountLine
     let columns: AccountColumns
@@ -346,6 +381,8 @@ private struct AccountTableRow: View {
     let onEdit: () -> Void
     let onAdjust: (() -> Void)?
     let onMove: (SavingsAction) -> Void
+    let onConvert: (AccountKind) -> Void
+    let onDelete: () -> Void
 
     @EnvironmentObject private var model: MacModel
     @State private var isHovered = false
@@ -376,17 +413,17 @@ private struct AccountTableRow: View {
 
             if isOpen {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 6) {
-                        ForEach(line.actions) { action in
-                            Button("\(action.title)…") { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+                    // In a narrow window the key goes under the buttons, so their titles stay whole.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 0) {
+                            buttons
+                            Spacer(minLength: 12)
+                            legend
                         }
-                        Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
-                        Button("Edit…", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
-                        if let onAdjust {
-                            Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
+                        VStack(alignment: .leading, spacing: 12) {
+                            buttons
+                            legend
                         }
-                        Spacer(minLength: 12)
-                        Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
                     }
                     PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22,
                               emptyText: String(localized: "Nothing in or out yet")) {
@@ -404,6 +441,32 @@ private struct AccountTableRow: View {
         .geometryGroup()
         .dmCard(isOn: isOpen)
         .padding(.vertical, isOpen ? 8 : 0)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 6) {
+            ForEach(line.actions) { action in
+                Button("\(action.title)…") { onMove(action) }.buttonStyle(SecondaryButtonStyle())
+            }
+            Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
+            Button("Edit…", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
+            if let onAdjust {
+                Button("Adjust Balance…", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
+            }
+            // Main has nothing more to offer.
+            if line.choice.account != nil {
+                MoreButton(entries: moreEntries).accessibilityIdentifier("moreAccount")
+            }
+        }
+    }
+
+    private var legend: some View {
+        Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
+    }
+
+    private func moreEntries() -> [MenuEntry] {
+        line.conversions.map { kind in MenuEntry(title: AccountConversion.title(kind) + "…") { onConvert(kind) } }
+            + [.separator, MenuEntry(title: String(localized: "Delete…"), action: onDelete)]
     }
 
     private var noteCell: some View {
