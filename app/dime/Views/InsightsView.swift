@@ -1183,24 +1183,18 @@ struct InsightsProjection {
     let amount: Double
     let change: Double?
 
-    // Recurring charges are added as scheduled rather than extrapolated, so rent paid on the 1st doesn't inflate the pace.
     static func make(period: InsightsPeriod, expenses: [Transaction], previous: Double, firstDay: Date?, recurring: [InsightsRecurringCharge]) -> InsightsProjection? {
         // A custom range ends today at the latest, so there's nothing left of it to forecast.
         guard period.isCurrent, !period.isCustom, expenses.count >= 3 else { return nil }
 
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date.now)
-        let trackedStart = calendar.startOfDay(for: max(period.start, firstDay ?? period.start))
-        let elapsed = (calendar.dateComponents([.day], from: trackedStart, to: today).day ?? 0) + 1
-
-        guard elapsed > 2, let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
-
-        let remaining = max(0, calendar.dateComponents([.day], from: tomorrow, to: period.end).day ?? 0)
         let converter = InsightsAccountFilter.converter()
-        let spent = expenses.total(using: converter).value
-        let discretionary = expenses.filter { !$0.onceRecurring }.total(using: converter).value
-        let scheduled = recurring.reduce(0) { $0 + $1.total(from: period.start, to: period.end) }
-        let amount = spent + discretionary / Double(elapsed) * Double(remaining) + scheduled
+        guard let amount = SpendingForecast.amount(
+            spent: expenses.total(using: converter).value,
+            discretionary: expenses.filter { !$0.onceRecurring }.total(using: converter).value,
+            count: expenses.count,
+            scheduled: recurring.reduce(0) { $0 + $1.total(from: period.start, to: period.end) },
+            from: period.start, to: period.end, firstDay: firstDay
+        ) else { return nil }
 
         return InsightsProjection(amount: amount, change: previous > 0 ? (amount - previous) / previous : nil)
     }

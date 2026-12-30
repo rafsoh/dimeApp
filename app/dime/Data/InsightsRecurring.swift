@@ -155,3 +155,22 @@ struct InsightsRecurringCharge: Identifiable {
             .sorted { $0.next == $1.next ? ($0.amount ?? 0) > ($1.amount ?? 0) : $0.next < $1.next }
     }
 }
+
+/// What a period in progress is heading for. Recurring charges are added as scheduled rather than extrapolated, so
+/// rent paid on the 1st doesn't inflate the pace.
+enum SpendingForecast {
+    /// Nil with fewer than three expenses or three days to go by.
+    /// - Parameters:
+    ///   - discretionary: the part of `spent` that recurring charges didn't log.
+    ///   - scheduled: recurring charges still to come in the period.
+    static func amount(spent: Double, discretionary: Double, count: Int, scheduled: Double, from start: Date, to end: Date, firstDay: Date?,
+                       now: Date = .now, calendar: Calendar = .current) -> Double? {
+        guard count >= 3 else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let trackedStart = calendar.startOfDay(for: max(start, firstDay ?? start))
+        let elapsed = (calendar.dateComponents([.day], from: trackedStart, to: today).day ?? 0) + 1
+        guard elapsed > 2, let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
+        let remaining = max(0, calendar.dateComponents([.day], from: tomorrow, to: end).day ?? 0)
+        return spent + discretionary / Double(elapsed) * Double(remaining) + scheduled
+    }
+}
