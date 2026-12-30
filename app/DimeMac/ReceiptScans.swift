@@ -49,15 +49,25 @@ enum ReceiptScans {
 /// The Log's rows for receipts being read, above everything else.
 struct ReceiptScanRows: View {
     @ObservedObject private var scanner = ReceiptScanner.shared
+    @EnvironmentObject private var model: MacModel
 
     var body: some View {
-        if !scanner.jobs.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(scanner.jobs) { ReceiptScanLine(job: $0) }
+        // Always there, so the last one to finish is still shown.
+        VStack(spacing: 0) {
+            if !scanner.jobs.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(scanner.jobs) { ReceiptScanLine(job: $0) }
+                }
+                .padding(.horizontal, DM.pageMargin - DM.rowInset)
+                .padding(.vertical, 8)
+                .transition(.opacity)
             }
-            .padding(.horizontal, DM.pageMargin - DM.rowInset)
-            .padding(.vertical, 8)
-            .transition(.opacity)
+        }
+        .onChange(of: scanner.revealing) { old, new in
+            let logged = new.subtracting(old).compactMap(model.transaction(with:)).sorted { $0.wrappedDate > $1.wrappedDate }
+            // Scrolled away, it would be logged out of sight. Not while something else is being filled in.
+            guard !logged.isEmpty, !model.isShowingSheet, model.closeOpenRow == nil else { return }
+            DispatchQueue.main.async { model.show(logged) }
         }
     }
 }

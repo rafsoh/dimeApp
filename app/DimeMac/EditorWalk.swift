@@ -290,6 +290,7 @@ enum EditorWalk {
         await expect("the receipt is logged once, with its total and category") {
             logged().count == 1 && logged()[0].wrappedAmount == 12.5 && logged()[0].category?.wrappedName == "Coffee"
         }
+        await expect("and it's the one selected, in sight") { logged().first.map { model.selection == [$0.objectID] } ?? false }
         await expect("the empty page says so") { ReceiptScanner.shared.jobs.map(\.phase) == [.failed(.noReceipt)] }
         await picture("log-receipts-done", folder)
         ReceiptScanner.shared.jobs.forEach { ReceiptScanner.shared.dismiss($0.id) }
