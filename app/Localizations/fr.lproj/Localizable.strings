@@ -1723,3 +1723,6 @@
 "Change Account" = "Changer de compte";
 "Change Date" = "Changer la date";
 "Deselect transfers to change this." = "Désélectionnez les virements pour modifier ceci.";
+"vs usual" = "vs d’habitude";
+"Usual" = "D’habitude";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "L’habitude correspond au milieu de vos périodes récentes : la moitié étaient plus élevées, l’autre moitié plus basses.";

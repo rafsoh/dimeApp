@@ -28,7 +28,7 @@ jobs:
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
-    timeout-minutes: 80
+    timeout-minutes: 110
     # Write access only so the screenshots can be pushed to the ci-screenshots branch and shown on the pull request.
     permissions:
       contents: write
@@ -143,7 +143,8 @@ jobs:
         # running the job out of time (which keeps none).
         # Also when the tests above failed, to see both devices; not when the job was cancelled.
         if: ${{ !cancelled() && env.SIM_OTHER_UDID != '' }}
-        timeout-minutes: 25
+        # They take 24 minutes, and half an hour on a slow runner.
+        timeout-minutes: 40
         run: |
           # The first iPhone is done with; two booted simulators on one runner made booting this one take
           # minutes and its UI queries time out. The screenshots step boots the first one again if it needs it.

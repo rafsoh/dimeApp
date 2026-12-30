@@ -1720,3 +1720,6 @@
 "Change Account" = "تغيير الحساب";
 "Change Date" = "تغيير التاريخ";
 "Deselect transfers to change this." = "ألغِ تحديد التحويلات لتغيير هذا.";
+"vs usual" = "مقارنة بالمعتاد";
+"Usual" = "المعتاد";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "المعتاد هو منتصف فتراتك الأخيرة: نصفها أعلى ونصفها أقل.";

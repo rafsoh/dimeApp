@@ -10,6 +10,29 @@
 
 import SwiftUI
 
+/// The kinds of period side by side where they fit, so changing between them is one click, and the stepper.
+struct PeriodControls: View {
+    @EnvironmentObject private var model: MacModel
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                Segmented(options: Self.spans.map { ($0, $0.title) }, selection: Binding { model.span } set: { model.show($0) })
+                    .fixedSize()
+                    .accessibilityIdentifier("periodKinds")
+                    .clickProbe("periodKinds")
+                PeriodStepper()
+            }
+            PeriodStepper()
+        }
+        // Before the space beside it, which would otherwise take half of what's there.
+        .layoutPriority(1)
+    }
+
+    /// A day and picked dates are in the period's own panel.
+    private static let spans: [Span] = [.week, .month, .quarter, .year]
+}
+
 struct PeriodStepper: View {
     @EnvironmentObject private var model: MacModel
     @State private var showsPanel = false

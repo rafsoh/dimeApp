@@ -144,7 +144,8 @@ private struct PlaceLine: View {
 
 // MARK: - Pace
 
-/// What had been spent by each day, this period in black and the one before in grey.
+/// What had been spent by each day: this period in black, on to its forecast in dashes, and the usual one in grey, or
+/// the one before until there are enough to say what's usual.
 private struct PacePanel: View {
     let content: InsightsContent
     @EnvironmentObject private var model: MacModel
@@ -155,9 +156,9 @@ private struct PacePanel: View {
 
     var body: some View {
         let patterns = content.patterns
-        let (now, before) = (patterns.pace, patterns.previousPace)
+        let (now, before) = (patterns.pace, base)
         let count = max(patterns.days.count, before.count)
-        let top = max(now.last ?? 0, before.last ?? 0, 0.01)
+        let top = max(now.last ?? 0, before.last ?? 0, content.forecast ?? 0, 0.01)
         InsightsPanel(title: "Pace", caption: hovered.map { caption(at: $0) } ?? summary) {
             VStack(alignment: .leading, spacing: 8) {
                 GeometryReader { proxy in
@@ -165,6 +166,13 @@ private struct PacePanel: View {
                     ZStack(alignment: .topLeading) {
                         Rectangle().fill(DM.line).frame(height: 1).frame(maxHeight: .infinity, alignment: .bottom)
                         PaceLine(values: before, count: count, top: top).stroke(DM.tertiary, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        if let forecast = content.forecast, let last = now.last, now.count < patterns.days.count {
+                            Path { path in
+                                path.move(to: CGPoint(x: x(now.count - 1, count, size), y: size.height * CGFloat(1 - last / top)))
+                                path.addLine(to: CGPoint(x: x(patterns.days.count - 1, count, size), y: size.height * CGFloat(1 - forecast / top)))
+                            }
+                            .stroke(DM.secondary, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
+                        }
                         PaceLine(values: now, count: count, top: top).stroke(DM.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                         if let hovered {
                             Rectangle().fill(DM.tertiary).frame(width: 1, height: size.height).offset(x: x(hovered, count, size) - 0.5)
@@ -185,12 +193,16 @@ private struct PacePanel: View {
                     }
                 }
                 .frame(height: height)
-                Legend(items: [(DM.ink, content.periodName), (DM.tertiary, content.previousPeriodName)]).lineLimit(1)
+                Legend(items: [(DM.ink, content.periodName), (DM.tertiary, isUsual ? String(localized: "Usual") : content.previousPeriodName)]).lineLimit(1)
+                    .help(isUsual ? String(localized: "Usual is the middle of your recent periods: half were higher and half were lower.") : "")
             }
             .accessibilityElement(children: .combine)
             .accessibilityValue(summary)
         }
     }
+
+    private var isUsual: Bool { !content.patterns.usualPace.isEmpty }
+    private var base: [Double] { isUsual ? content.patterns.usualPace : content.patterns.previousPace }
 
     private func x(_ index: Int, _ count: Int, _ size: CGSize) -> CGFloat { size.width * CGFloat(index) / CGFloat(max(count - 1, 1)) }
 
@@ -201,6 +213,11 @@ private struct PacePanel: View {
     }
 
     private var summary: String {
+        if let usual = content.patterns.usualSoFar {
+            let change = content.figures.spent - usual
+            return MoneyText.string(change, currencyCode: model.mainCurrency, sign: abs(change) < 0.5 ? .none : .signed, showCents: false)
+                + " " + String(localized: "vs usual")
+        }
         let change = content.figures.spent - (content.figures.previousSpent ?? 0)
         guard abs(change) >= 0.5 else { return String(localized: "Same as \(content.comparisonName)") }
         return MoneyText.string(change, currencyCode: model.mainCurrency, sign: .signed, showCents: false) + " " + content.changeTitle
@@ -209,8 +226,11 @@ private struct PacePanel: View {
     /// "Dec 12: $900 · $870".
     private func caption(at index: Int) -> String {
         let patterns = content.patterns
-        let amounts = [patterns.pace, patterns.previousPace].compactMap { values in
+        var amounts = [patterns.pace, base].compactMap { values in
             values.indices.contains(index) ? MoneyText.string(values[index], currencyCode: model.mainCurrency, showCents: false) : nil
+        }
+        if let forecast = content.forecast, index == patterns.days.count - 1, index >= patterns.pace.count {
+            amounts.insert("~" + MoneyText.string(forecast, currencyCode: model.mainCurrency, showCents: false), at: 0)
         }
         let day = patterns.days.indices.contains(index) ? patterns.days[index].date.formatted(.dateTime.month(.abbreviated).day()) + ": " : ""
         return day + amounts.joined(separator: " · ")

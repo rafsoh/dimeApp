@@ -156,21 +156,94 @@ struct InsightsRecurringCharge: Identifiable {
     }
 }
 
-/// What a period in progress is heading for. Recurring charges are added as scheduled rather than extrapolated, so
-/// rent paid on the 1st doesn't inflate the pace.
+/// What a period in progress is heading for: what's spent, everyday spending over the time left, and the charges and
+/// bills still to come.
+///
+/// Everyday spending goes by the months before as well as by this period, which takes over as it goes on, so the first
+/// days don't decide it. A one-off is in what's spent and isn't repeated for the days left: past a limit set by what
+/// the others cost, an expense doesn't raise the rate. Something large typed in by hand every month, such as rent, is
+/// expected again a month after the last one. Recurring charges are added as scheduled.
+/// Android's `SpendingForecast` does the same.
 enum SpendingForecast {
+    /// An expense a recurring charge didn't log, in the currency shown.
+    struct Expense {
+        let date: Date
+        let amount: Double
+        let name: String
+    }
+
+    /// How far back the months before go.
+    private static let historyLength = 180
+    /// How many days of this period the months before weigh as much as.
+    private static let historyWeight = 14.0
+
+    static func historyStart(before start: Date, calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .day, value: -historyLength, to: start) ?? start
+    }
+
     /// Nil with fewer than three expenses or three days to go by.
     /// - Parameters:
-    ///   - discretionary: the part of `spent` that recurring charges didn't log.
+    ///   - spent: everything so far, recurring charges too.
+    ///   - expenses: this period's, without what recurring charges logged.
+    ///   - history: the same from `historyStart` to `start`.
     ///   - scheduled: recurring charges still to come in the period.
-    static func amount(spent: Double, discretionary: Double, count: Int, scheduled: Double, from start: Date, to end: Date, firstDay: Date?,
+    static func amount(spent: Double, expenses: [Expense], history: [Expense], scheduled: Double, from start: Date, to end: Date, firstDay: Date?,
                        now: Date = .now, calendar: Calendar = .current) -> Double? {
-        guard count >= 3 else { return nil }
+        func days(_ from: Date, _ to: Date) -> Int { max(0, calendar.dateComponents([.day], from: from, to: to).day ?? 0) }
         let today = calendar.startOfDay(for: now)
-        let trackedStart = calendar.startOfDay(for: max(start, firstDay ?? start))
-        let elapsed = (calendar.dateComponents([.day], from: trackedStart, to: today).day ?? 0) + 1
-        guard elapsed > 2, let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
-        let remaining = max(0, calendar.dateComponents([.day], from: tomorrow, to: end).day ?? 0)
-        return spent + discretionary / Double(elapsed) * Double(remaining) + scheduled
+        let firstDay = calendar.startOfDay(for: firstDay ?? start)
+        let known = history.isEmpty ? 0 : days(max(historyStart(before: start, calendar: calendar), firstDay), start)
+        let finished = days(max(start, firstDay), today)
+        guard expenses.count + history.count >= 3, known + finished >= 2, let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
+
+        // Today counts for the part of it that's over, going by the hours people are up.
+        let time = calendar.dateComponents([.hour, .minute], from: now)
+        let gone = min(max((Double(time.hour ?? 0) + Double(time.minute ?? 0) / 60 - 7) / 16, 0), 1)
+        let most = limit((history + expenses).map(\.amount))
+        func everyday(_ expenses: [Expense]) -> Double { expenses.reduce(0) { $0 + min($1.amount, most) } }
+
+        let weight = min(historyWeight, Double(known) / 2)
+        let before = known > 0 ? everyday(history) / Double(known) : 0
+        let rate = (before * weight + everyday(expenses)) / max(weight + Double(finished) + gone, 1)
+        let left = tomorrow < end ? Double(days(tomorrow, end)) : 0
+        return spent + rate * (left + 1 - gone) + scheduled
+            + bills(history + expenses, above: most, from: today, to: end, calendar: calendar)
+    }
+
+    /// The most an expense adds to the everyday rate: how far the middle half of them spread, by ratio, one and a half
+    /// times over again, and at least three times what most cost.
+    static func limit(_ amounts: [Double]) -> Double {
+        let sorted = amounts.sorted()
+        guard sorted.count > 2 else { return .infinity }
+        guard sorted.count >= 8 else { return sorted[sorted.count - 2] }
+        func quantile(_ share: Double) -> Double {
+            let place = share * Double(sorted.count - 1)
+            let below = Int(place)
+            let above = min(below + 1, sorted.count - 1)
+            return sorted[below] + (sorted[above] - sorted[below]) * (place - Double(below))
+        }
+        let (low, high) = (max(quantile(0.25), 0.01), quantile(0.75))
+        return max(high * pow(high / low, 1.5), high * 3)
+    }
+
+    /// Large expenses of the same name and much the same amount, about a month apart: what's still to come of them.
+    private static func bills(_ expenses: [Expense], above limit: Double, from today: Date, to end: Date, calendar: Calendar) -> Double {
+        // One that's a few days late is still expected. After that it has stopped.
+        let earliest = calendar.date(byAdding: .day, value: -5, to: today) ?? today
+        return Dictionary(grouping: expenses.filter { $0.amount > limit }) { $0.name.lowercased() }.values.reduce(0) { sum, same in
+            let recent = same.sorted { $0.date < $1.date }.suffix(3)
+            guard recent.count > 1, let last = recent.last else { return sum }
+            let isMonthly = zip(recent, recent.dropFirst()).allSatisfy { one, next in
+                let gap = calendar.dateComponents([.day], from: calendar.startOfDay(for: one.date), to: calendar.startOfDay(for: next.date)).day ?? 0
+                return (26 ... 35).contains(gap)
+            }
+            let amounts = recent.map(\.amount)
+            guard isMonthly, let least = amounts.min(), let most = amounts.max(), most <= least * 1.25 else { return sum }
+            let lastDay = calendar.startOfDay(for: last.date)
+            guard let first = calendar.date(byAdding: .month, value: 1, to: lastDay), first >= earliest else { return sum }
+            var count = 0
+            while let due = calendar.date(byAdding: .month, value: count + 1, to: lastDay), due < end { count += 1 }
+            return sum + last.amount * Double(count)
+        }
     }
 }

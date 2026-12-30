@@ -1718,3 +1718,6 @@
 "Change Account" = "Vaihda tili";
 "Change Date" = "Vaihda päivämäärä";
 "Deselect transfers to change this." = "Poista siirtojen valinta, jotta voit muuttaa tätä.";
+"vs usual" = "vs. tavallinen";
+"Usual" = "Tavallinen";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "Tavallinen on viimeaikaisten jaksojesi keskikohta: puolet oli suurempia ja puolet pienempiä.";

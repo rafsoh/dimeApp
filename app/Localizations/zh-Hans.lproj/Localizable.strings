@@ -1718,3 +1718,6 @@
 "Change Account" = "更改账户";
 "Change Date" = "更改日期";
 "Deselect transfers to change this." = "取消选择转账后即可更改。";
+"vs usual" = "与平时相比";
+"Usual" = "平时";
+"Usual is the middle of your recent periods: half were higher and half were lower." = "“平时”是您最近各时段的中间值：一半更高，一半更低。";
