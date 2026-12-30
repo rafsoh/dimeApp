@@ -246,6 +246,10 @@ struct AccountLine: Identifiable {
     let balance: Double
     /// In and out for the last six months, oldest first.
     let months: [Bucket]
+    /// The balance at the end of each of those months, and now.
+    let monthBalances: [Double]
+    /// Where a goal or debt is heading.
+    var pace: InsightsPace?
 
     var id: String { choice.key }
 
@@ -297,14 +301,22 @@ struct AccountsContent {
         }
         monthChange = months.last?.change ?? 0
 
-        func line(_ choice: AccountChoice, _ kind: AccountKind, note: String, shortNote: String? = nil) -> AccountLine {
+        func line(_ choice: AccountChoice, _ kind: AccountKind, note: String, shortNote: String? = nil, pace: InsightsPace? = nil) -> AccountLine {
             let buckets = months.indices.map { index in
                 Bucket(id: index, label: model.namedMonth(startingAt: intervals[index].start).formatted(.dateTime.month(.abbreviated)),
                        value: abs(months[index].incoming[choice.key]?.value ?? 0), second: abs(months[index].outgoing[choice.key]?.value ?? 0))
             }
+            // Back from the balance now, taking off what each later month moved.
+            let balance = summary.balances[choice.key]?.value ?? 0
+            var balances: [Double] = []
+            var running = balance
+            for bucket in buckets.reversed() {
+                balances.insert(running, at: 0)
+                running -= bucket.value - bucket.second
+            }
             return AccountLine(choice: choice, kind: kind, currency: choice.currency(mainCurrency: main), note: note, shortNote: shortNote,
                                moneyIn: buckets.last?.value ?? 0, moneyOut: buckets.last?.second ?? 0,
-                               balance: summary.balances[choice.key]?.value ?? 0, months: buckets)
+                               balance: balance, months: buckets, monthBalances: balances, pace: pace)
         }
 
         everyday = model.everydayChoices.map { choice in
@@ -321,12 +333,14 @@ struct AccountsContent {
             let progress = account.goalProgress(using: converter)
             let target = MoneyText.string(progress.target, currencyCode: account.currency(mainCurrency: main), showCents: false)
             return line(.account(account), .goal, note: !progress.hasTarget ? "" : progress.repeatsMonthly
-                ? String(localized: "\(target) a month") : String(localized: "of \(target)"))
+                ? String(localized: "\(target) a month") : String(localized: "of \(target)"),
+                        pace: InsightsPace.make(account: account, converter: converter))
         }
         debts = data.accounts(of: .debt).map { account in
             let status = account.debtStatus(using: converter)
             let rate = (status.yearlyRate / 100).formatted(.percent.precision(.fractionLength(0 ... 2)))
-            return line(.account(account), .debt, note: status.yearlyRate > 0 ? String(localized: "\(rate) interest") : "")
+            return line(.account(account), .debt, note: status.yearlyRate > 0 ? String(localized: "\(rate) interest") : "",
+                        pace: InsightsPace.make(account: account, converter: converter))
         }
     }
 }
@@ -356,6 +370,62 @@ struct AccountColumns {
             }
             balance.frame(width: 128, alignment: .trailing)
         }
+    }
+}
+
+/// When a goal gets there or a debt is paid off, at the rate it's going: the iPhone's Pace card, on the open row.
+private struct PaceView: View {
+    let pace: InsightsPace
+    let currency: String
+
+    private var words: InsightsPaceWords {
+        InsightsPaceWords(pace: pace) { MoneyText.string($0, currencyCode: currency, showCents: false) }
+    }
+
+    /// Goals fill green and debts with the text colour; anything finished is green.
+    private var colour: Color { pace.isDebt && !pace.isDone ? DM.ink : DM.income }
+
+    private var status: LocalizedStringKey? {
+        switch pace.state {
+        case .onTrack: return "On track"
+        case .behind: return "Behind"
+        case .notStarted: return "Not started"
+        case .paused: return "Paused"
+        case .overdue: return "Overdue"
+        case .reached: return "Reached"
+        case .monthDone: return "Done"
+        case .paidOff: return "Paid off"
+        case .adding: return "with no deadline"
+        case .month(_, let daysLeft, _, _): return "\(daysLeft) days left"
+        // The rate is on the row itself.
+        case .debt: return nil
+        }
+    }
+
+    var body: some View {
+        let words = words
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: words.headline).dmText(.body, .semibold).foregroundStyle(DM.ink).layoutPriority(2)
+                if let detail = words.detail {
+                    Text(verbatim: detail).dmText(.body).foregroundStyle(DM.secondary).help(detail)
+                }
+                Spacer(minLength: 4)
+                if let status { Text(status).dmText(.detail, .medium).foregroundStyle(DM.secondary).layoutPriority(1) }
+            }
+            // Faded: where it gets to by its deadline at this pace.
+            Meter(segments: [.init(share: pace.share, colour: colour), .init(share: max(pace.projected - pace.share, 0), colour: colour.opacity(0.3))])
+            HStack(spacing: 8) {
+                Text(verbatim: words.progressText)
+                Spacer(minLength: 0)
+                Text(verbatim: words.targetText)
+            }
+            .dmText(.detail)
+            .foregroundStyle(DM.secondary)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pace")
     }
 }
 
@@ -425,8 +495,10 @@ private struct AccountTableRow: View {
                             legend
                         }
                     }
-                    PairChart(buckets: line.months, current: line.months.count - 1, height: 120, barWidth: 22,
-                              emptyText: String(localized: "Nothing in or out yet")) {
+                    if let pace = line.pace { PaceView(pace: pace, currency: line.currency) }
+                    PairChart(buckets: line.months, current: line.months.count - 1, balances: line.monthBalances, height: 120, barWidth: 22,
+                              emptyText: String(localized: "Nothing in or out yet"),
+                              shortFormat: { MoneyText.short($0, currencyCode: line.currency) }) {
                         MoneyText.string($0, currencyCode: line.currency)
                     }
                 }

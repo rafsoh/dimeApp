@@ -336,10 +336,14 @@ struct EmptyChartLabel: View {
 struct PairChart: View {
     let buckets: [Bucket]
     let current: Int?
+    /// What was left at the end of each, under its name. Empty for none.
+    var balances: [Double] = []
     var height: CGFloat = 160
     var barWidth: CGFloat = 8
     /// Said over the empty tracks when nothing moved in any of the periods.
     var emptyText = ""
+    /// For the balances, which have less room.
+    var shortFormat: (Double) -> String = { $0.formatted() }
     let format: (Double) -> String
     @Environment(\.dmOnCard) private var onCard
 
@@ -363,17 +367,30 @@ struct PairChart: View {
                         .dmText(.axis, isCurrent ? .semibold : .regular)
                         .foregroundStyle(isCurrent ? DM.ink : DM.secondary)
                         .lineLimit(1)
+                    if balances.indices.contains(bucket.id) {
+                        Text(verbatim: shortFormat(balances[bucket.id]))
+                            .dmText(.axis, isCurrent ? .semibold : .regular)
+                            .foregroundStyle(isCurrent ? DM.ink : DM.secondary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .padding(.top, -4)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement()
                 .accessibilityLabel(bucket.label)
-                .accessibilityValue("In \(format(bucket.value)), out \(format(bucket.second))")
-                .help("\(bucket.label): in \(format(bucket.value)), out \(format(bucket.second))")
+                .accessibilityValue(Text("In \(format(bucket.value)), out \(format(bucket.second))") + balanceText(bucket.id, before: ", "))
+                .help(Text("\(bucket.label): in \(format(bucket.value)), out \(format(bucket.second))") + balanceText(bucket.id, before: "\n"))
             }
         }
         .overlay(alignment: .top) {
             if isEmpty, !emptyText.isEmpty { EmptyChartLabel(text: emptyText).frame(height: height) }
         }
+    }
+
+    private func balanceText(_ index: Int, before separator: String) -> Text {
+        guard balances.indices.contains(index) else { return Text(verbatim: "") }
+        return Text(verbatim: separator) + Text("Balance") + Text(verbatim: " " + shortFormat(balances[index]))
     }
 
     private func bar(_ value: Double, colour: Color) -> some View {
