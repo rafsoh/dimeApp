@@ -1,0 +1,21 @@
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 949.0, 23.0), text (0.0, 0.0, 944.0, 17.0), field (-2.0, 0.0, 944.0, 17.0)
+TOUR: Log from 1798618247.836983
+TOUR: Log to 1798618250.611806
+TOUR: Insights from 1798618256.702225
+TOUR: Insights to 1798618259.2566519
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 943.0, 23.0), text (0.0, 0.0, 938.0, 17.0), field (-2.0, 0.0, 938.0, 17.0)
+CLICKED: back from Insights at 130,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: forward to Insights at 158,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+CLICKED: back from Show in Log at 130,26, hit AppKitWindowHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<MacOnboardingView, ModifiedContent<RootView, BackupSafety>>>, _EnvironmentKeyWritingModifier<NSManagedObjectContext>>, _EnvironmentKeyWritingModifier<Optional<DataController>>>, _EnvironmentKeyWritingModifier<Optional<MacModel>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, DMFontDesignModifier>, _EnvironmentKeyTransformModifier<Bool>>, _AppearanceActionModifier>, _AppearanceActionModifier>, _ValueActionModifier2<Int>>, _AppearanceActionModifier>>, RootModifier>>
+TOUR: Insights largest from 1798618266.695341
+TOUR: Insights largest to 1798618268.786386
+TOUR: Plan from 1798618270.514719
+TOUR: Plan to 1798618272.952351
+TOUR: Accounts from 1798618275.52078
+TOUR: Accounts to 1798618278.494735
+TOUR: Accounts, one row from 1798618278.494866
+TOUR: Accounts, one row to 1798618280.5078979
+TOUR: Categories from 1798618295.007739
+TOUR: Categories to 1798618297.4612942
+TOUR: name field scrolled (-3.0, -2.0), clip (-3.0, -2.0, 493.0, 23.0), text (0.0, 0.0, 488.0, 17.0), field (-2.0, 0.0, 488.0, 17.0)
+TOUR DONE
