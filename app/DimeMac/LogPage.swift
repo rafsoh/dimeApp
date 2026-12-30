@@ -19,18 +19,17 @@ struct LogPage: View {
     var body: some View {
         let _ = model.revision
         let interval = model.interval()
-        let filter = model.activeCategoryFilter
-        let all = model.filteredTransactions(in: interval).filter { filter?.includes($0) ?? true }
+        let all = model.transactions(in: interval, matching: model.logFilters)
         let shown = searched(all)
         let isSearching = !model.search.trimmingCharacters(in: .whitespaces).isEmpty
-        let upcoming = showsUpcoming && model.offset == 0 && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil).filter { filter?.includes($0.transaction) ?? true } : []
+        let upcoming = showsUpcoming && model.offset == 0 && !isSearching ? model.upcomingTransactions(within: limitsUpcoming ? 14 : nil) : []
 
         VStack(spacing: 0) {
             PageBar {
                 PageTitle(title: "Log")
             } trailing: {
                 PeriodStepper()
-                FilterMenu()
+                FilterMenu(filters: $model.logFilters)
                 SearchButton(text: $model.search, focus: $searchFocused)
                     // Return goes to the results, with the first one selected; Esc clears the search and goes back.
                     .onSubmit {
@@ -44,11 +43,13 @@ struct LogPage: View {
                 NewTransactionButton()
             }
 
+            FilterRow(filters: $model.logFilters)
+
             if all.isEmpty && upcoming.isEmpty && !isSearching {
-                if model.accountFilter != nil || model.categoryFilter != nil {
+                if !model.logFilters.isEmpty {
                     EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "Nothing matches these filters"),
-                               message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the account or category you picked.")) {
-                        Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(PrimaryButtonStyle())
+                               message: String(localized: "Nothing in \(model.periodLabel(interval)) matches the filters you picked.")) {
+                        Button("Clear Filters") { model.logFilters = Filters() }.buttonStyle(PrimaryButtonStyle())
                     }
                 } else {
                     EmptyState(symbol: "list.bullet.rectangle.portrait", title: String(localized: "No transactions yet"),
@@ -70,8 +71,8 @@ struct LogPage: View {
                                     Button("Search This Year") { model.span = .year; model.offset = 0 }.buttonStyle(PrimaryButtonStyle())
                                 }
                                 // They narrow the search too.
-                                if model.accountFilter != nil || model.categoryFilter != nil {
-                                    Button("Clear Filters") { model.accountFilter = nil; model.categoryFilter = nil }.buttonStyle(SecondaryButtonStyle())
+                                if !model.logFilters.isEmpty {
+                                    Button("Clear Filters") { model.logFilters = Filters() }.buttonStyle(SecondaryButtonStyle())
                                 }
                             }
                         } else {
@@ -131,16 +132,18 @@ struct UpcomingTransaction {
 }
 
 extension MacModel {
-    /// What's still to come, soonest first, narrowed to the account filter: everything, or only the next `days`.
+    /// What's still to come, soonest first, narrowed to the Log's filters: everything, or only the next `days`.
     /// Each transfer once.
     func upcomingTransactions(within days: Int?, now: Date = .now) -> [UpcomingTransaction] {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         request.predicate = NSPredicate(format: "%K > 0 OR %K > %@", #keyPath(Transaction.recurringType), #keyPath(Transaction.date), now as NSDate)
         let end = days.flatMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now)) } ?? .distantFuture
+        let matches = matcher(logFilters)
         return ((try? context.fetch(request)) ?? [])
-            .filter { !$0.isDeleted && (accountFilter == nil || $0.accountChoice.key == accountFilter) }
+            .filter { !$0.isDeleted }
             .oneLegPerTransfer()
             .map { UpcomingTransaction(transaction: $0, date: $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate) }
+            .filter { matches($0.transaction, $0.date) }
             .filter { $0.date > now && $0.date < end }
             .sorted { $0.date < $1.date }
     }

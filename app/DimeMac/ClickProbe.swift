@@ -132,7 +132,7 @@ enum ClickProbe {
         }
         func reset(_ page: MacPage = .log) async {
             model.closeOpenRow?()
-            (model.accountFilter, model.categoryFilter, model.search, model.span, model.offset) = (nil, nil, "", .month, 0)
+            (model.logFilters, model.insightsFilters, model.search, model.span, model.offset) = (Filters(), Filters(), "", .month, 0)
             model.select(nil)
             await go(to: page, model)
         }
@@ -164,12 +164,11 @@ enum ClickProbe {
         await add("Probe empty month", "Task, add in an empty month") { model.offset == -60 && isSeen(named("Probe empty month")) }
 
         await reset()
-        model.accountFilter = card.key
-        model.categoryFilter = .category(food.objectID)
+        model.logFilters = Filters(accounts: [card.key], categories: [.category(food.objectID)])
         await wait(0.5)
         command("n", window)
         await add("Probe filtered", "Task, add with filters on") {
-            isSeen(named("Probe filtered")) && model.accountFilter == card.key && named("Probe filtered")?.category == food && named("Probe filtered")?.account == card
+            isSeen(named("Probe filtered")) && model.logFilters.accounts == [card.key] && named("Probe filtered")?.category == food && named("Probe filtered")?.account == card
         }
 
         await reset()
@@ -278,6 +277,34 @@ enum ClickProbe {
             await expect("Task, undo puts their days back") { expenses.map(\.wrappedDate) == days }
         }
 
+        // Stacking filters, each with real clicks in the panel.
+        await reset()
+        let everything = model.logOrder.count
+        await click("filter", "Task, filter panel opens", window) { !shown("filterCategory").isEmpty }
+        await wait(0.4)
+        if let panel = shown("filterCategory").first?.window {
+            tap("filterCategory", 0, panel)
+            await expect("Task, one category ticked") { model.logFilters.categories.count == 1 }
+            tap("filterCategory", 1, panel)
+            await expect("Task, a second category stacks") { model.logFilters.categories.count == 2 && panel.isVisible }
+            tap("filterAccount", 1, panel)
+            await expect("Task, an account stacks on them") { model.logFilters.accounts.count == 1 && model.logOrder.count < everything }
+            tap("filterDay", 2, panel)
+            await expect("Task, a day of the week stacks too") {
+                let day = model.logFilters.weekdays.first
+                return day != nil && model.logOrder.compactMap { model.transaction(with: $0) }.allSatisfy { model.calendar.component(.weekday, from: $0.wrappedDate) == day }
+            }
+        }
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+        await click("clearFilters", "Task, Clear takes them all off", window) { model.logFilters.isEmpty && model.logOrder.count == everything }
+        model.logFilters = Filters(categories: [.category(food.objectID)], minimum: 5)
+        await wait(0.4)
+        await click("removeFilter", "Task, a chip's cross takes off only that", window) { model.logFilters == Filters(minimum: 5) || model.logFilters == Filters(categories: [.category(food.objectID)]) }
+        await click("addFilter", "Task, Filter in the row opens the panel", window) { !shown("filterCategory").isEmpty }
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+
         // Going from one page to another.
         if let old = model.transactions(in: model.interval(.month, offset: -3)).first(where: { !$0.isTransfer }) {
             await reset(.insights)
@@ -305,14 +332,14 @@ enum ClickProbe {
         await reset()
         let temporary = data.addAccount(named: "Probe account")
         data.save()
-        model.accountFilter = temporary.key
+        model.logFilters.accounts = [temporary.key]
         await wait(0.4)
         await go(to: .plan, model)
-        model.accountFilter = nil
+        model.logFilters = Filters()
         data.deleteAccount(temporary, fate: .delete)
         await wait(0.4)
         model.goBack()
-        await expect("Task, back without a deleted account's filter") { model.page == .log && model.accountFilter == nil && !model.logOrder.isEmpty }
+        await expect("Task, back without a deleted account's filter") { model.page == .log && model.logFilters.isEmpty && !model.logOrder.isEmpty }
         await reset()
     }
 
@@ -424,7 +451,7 @@ enum ClickProbe {
         await shot("insights-returned")
         model.showInLog(.uncategorised)
         await shot("log-filtered")
-        await click("goBack", "back from Show in Log", window) { model.page == .insights && model.categoryFilter == nil }
+        await click("goBack", "back from Show in Log", window) { model.page == .insights && model.insightsFilters.isEmpty }
         model.insights.opened = nil
         await wait(0.6)
         if let line = shown("insightsLine").first, let scroll = line.enclosingScrollView, let document = scroll.documentView {
@@ -434,6 +461,23 @@ enum ClickProbe {
         tap("insightsLine", 0, window)
         await shot("insights-largest-open")
         await rapidly("insightsLine", "Insights largest", [2, 0, 3, 1], window)
+
+        await go(to: .log, model)
+        if let food = model.data.getAllCategories(income: false).first(where: { $0.wrappedName == "Food" }),
+           let shopping = model.data.getAllCategories(income: false).first(where: { $0.wrappedName != "Food" }) {
+            model.logFilters = Filters(accounts: [AccountChoice.main.key, model.everydayChoices.last?.key ?? ""],
+                                       categories: [.category(food.objectID), .category(shopping.objectID)], minimum: 5)
+            await shot("log-stacked")
+            await click("filter", "tour, filter panel", window) { !shown("filterCategory").isEmpty }
+            if let panel = shown("filterCategory").first?.window { await shot("log-filter-panel", of: panel) }
+            FloatingPanel.closeCurrent()
+            await wait(0.3)
+            model.insightsFilters = model.logFilters
+            await go(to: .insights, model)
+            await shot("insights-stacked")
+            model.logFilters = Filters()
+            model.insightsFilters = Filters()
+        }
 
         await go(to: .plan, model)
         await point(at: "planRow", 0, window)
@@ -455,9 +499,9 @@ enum ClickProbe {
             if model.sidebarVisible == isHidden { model.toggleSidebar() }
             for page in [MacPage.log, .insights] {
                 await go(to: page, model)
-                if page == .log { model.categoryFilter = .uncategorised }
+                if page == .log { model.logFilters.categories = [.uncategorised] }
                 await shot("narrow-\(page.rawValue)-\(isHidden ? "hidden" : "shown")")
-                model.categoryFilter = nil
+                model.logFilters = Filters()
             }
             // A goal has the most buttons.
             await go(to: .accounts, model)
@@ -575,7 +619,7 @@ enum ClickProbe {
 
         await go(to: .insights, model)
         await periodControls("\(name), Insights", model, window)
-        await clickToOpen("accountScope", "\(name), Insights account", window)
+        await clickToOpen("filter", "\(name), Insights filter", window)
         await clickToOpen("share", "\(name), Insights share", window)
         await click("insightsRow", "\(name), Insights category", window) { marker("insightsOpen") != nil }
         await wait(0.6)

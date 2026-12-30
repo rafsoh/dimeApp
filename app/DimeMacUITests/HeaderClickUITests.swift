@@ -80,7 +80,7 @@ class HeaderClickUITests: XCTestCase {
         // Log
         go(to: 1)
         checkPeriodControls(page: "Log")
-        click(app.buttons["Filter"], "Log: filter") { app.buttons["menu-All accounts"].exists }
+        click(app.buttons["Filter"].firstMatch, "Log: filter") { app.buttons["filter-Main"].exists }
         dismissMenusAndPopovers()
         let search = app.textFields.firstMatch
         click(app.buttons["search"], "Log: search") { search.exists }
@@ -93,7 +93,7 @@ class HeaderClickUITests: XCTestCase {
         // Insights
         go(to: 2)
         checkPeriodControls(page: "Insights")
-        click(app.buttons["accountScope"], "Insights: account") { app.buttons["menu-All accounts"].exists }
+        click(app.buttons["Filter"].firstMatch, "Insights: filter") { app.buttons["filter-Main"].exists }
         dismissMenusAndPopovers()
         click(app.buttons["Share as CSV"], "Insights: share") { app.menus.firstMatch.exists || app.popovers.firstMatch.exists }
         dismissMenusAndPopovers()

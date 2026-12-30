@@ -34,7 +34,7 @@ struct InsightsPage: View {
     }
 
     var body: some View {
-        let content = memo(InsightsContent.Key(revision: model.revision, span: model.span, offset: model.offset, account: model.accountFilter)) {
+        let content = memo(InsightsContent.Key(revision: model.revision, span: model.span, offset: model.offset, filters: model.insightsFilters)) {
             InsightsContent(model: model)
         }
         VStack(spacing: 0) {
@@ -42,11 +42,13 @@ struct InsightsPage: View {
                 PageTitle(title: "Insights")
             } trailing: {
                 PeriodStepper()
-                AccountScopeMenu()
+                FilterMenu(filters: $model.insightsFilters)
                 ShareCSVButton(fileName: "Dime \(model.periodLabel(model.interval()))") {
-                    model.filteredTransactions(in: model.interval()).oneLegPerTransfer()
+                    model.transactions(in: model.interval(), matching: model.insightsFilters).oneLegPerTransfer()
                 }
             }
+
+            if !content.isFirstRun { FilterRow(filters: $model.insightsFilters) }
 
             if content.isFirstRun {
                 EmptyState(symbol: "chart.bar.xaxis", title: String(localized: "Nothing to show yet"),
@@ -83,7 +85,7 @@ struct InsightsPage: View {
         }
         // What an open transaction is in goes with these. Its changes are kept, as when clicking away from it.
         .onChange(of: opened) { if lines.open?.place == .category { lines.close(undoManager) } }
-        .onChange(of: InsightsContent.Key(revision: 0, span: model.span, offset: model.offset, account: model.accountFilter)) { lines.close(undoManager) }
+        .onChange(of: InsightsContent.Key(revision: 0, span: model.span, offset: model.offset, filters: model.insightsFilters)) { lines.close(undoManager) }
         .onChange(of: side) { lines.close(undoManager) }
         .onDisappear { lines.close(undoManager) }
         .onAppear { DispatchQueue.main.async { tableFocused = true } }
@@ -241,8 +243,8 @@ struct InsightsPage: View {
             }
             if rows.isEmpty {
                 // The chart says there's nothing.
-                if model.accountFilter != nil {
-                    Button("Show All Accounts") { model.accountFilter = nil }.buttonStyle(SecondaryButtonStyle())
+                if !model.insightsFilters.isEmpty {
+                    Button("Clear Filters") { model.insightsFilters = Filters() }.buttonStyle(SecondaryButtonStyle())
                         .frame(maxWidth: .infinity)
                 }
             } else {
@@ -368,7 +370,7 @@ struct InsightsContent {
         let revision: Int
         let span: Span
         let offset: Int
-        let account: String?
+        let filters: Filters
     }
 
     struct Look {
@@ -389,7 +391,7 @@ struct InsightsContent {
     /// The categories, with each group's added up into one row that opens to them.
     let spending: [InsightsFigures.CategoryRow]
     let earning: [InsightsFigures.CategoryRow]
-    /// The same figures with accounts in place of categories, when there's more than one and all of them are shown.
+    /// The same figures with accounts in place of categories, when more than one is shown.
     let byAccount: InsightsFigures?
     /// Charges that repeat, soonest first. Only for the period in progress.
     let recurring: [InsightsRecurringCharge]
@@ -405,9 +407,10 @@ struct InsightsContent {
     init(model: MacModel) {
         let now = Date()
         span = model.span
+        let filters = model.insightsFilters
         let periods = (0 ... 6).reversed().map { model.interval(offset: model.offset - $0, now: now) }
         let all = DateInterval(start: periods[0].start, end: max(periods[6].end, periods[0].start))
-        let transactions = model.filteredTransactions(in: all).filter { model.counts($0) }
+        let transactions = model.transactions(in: all, matching: filters).filter { model.counts($0) }
         self.transactions = transactions
 
         var ids: [NSManagedObjectID: String] = [:]
@@ -449,7 +452,7 @@ struct InsightsContent {
         self.figures = figures
 
         // Whatever this period has in it, so the switch doesn't come and go between months.
-        if model.accountFilter == nil, model.everydayChoices.count > 1 {
+        if filters.accounts.count != 1, model.everydayChoices.count > 1 {
             let choices = transactions.map(\.accountChoice)
             for choice in Set(choices) {
                 looks[choice.key] = Look(name: choice.name, emoji: nil, hex: Uncategorised.colour, isIncome: false, symbol: choice.symbol, account: choice.key)
@@ -461,11 +464,14 @@ struct InsightsContent {
             byAccount = nil
         }
 
+        // Whatever day the next one falls on: it's the charge that was picked, not when it's due.
+        let matches = model.matcher(filters.clearing(.weekdays))
         let charges = figures.isInProgress
-            ? InsightsRecurringCharge.make(model.data).filter { !$0.transaction.isGone && (model.accountFilter == nil || $0.transaction.accountChoice.key == model.accountFilter) }
+            ? InsightsRecurringCharge.make(model.data).filter { !$0.transaction.isGone && matches($0.transaction, $0.transaction.wrappedDate) }
             : []
         recurring = charges
-        if figures.isInProgress, let shown = periods.last {
+        // Only some days or amounts say nothing about how the rest of the period will go.
+        if figures.isInProgress, !filters.isSet(.weekdays), !filters.isSet(.amount), let shown = periods.last {
             let expenses = figures.columns.flatMap(\.entries).filter { !$0.isIncome }
             forecast = SpendingForecast.amount(
                 spent: figures.spent, discretionary: expenses.reduce(0) { transactions[$1.index].onceRecurring ? $0 : $0 + $1.amount },
@@ -574,7 +580,13 @@ extension MacModel {
     /// Opens the Log on one category's or group's transactions in this period.
     func showInLog(_ filter: CategoryFilter) {
         search = ""
-        categoryFilter = filter
+        if page == .insights {
+            var members: [NSManagedObjectID] = []
+            if case let .group(id) = filter, let group = try? context.existingObject(with: id) as? CategoryGroup { members = group.members(in: context).map(\.objectID) }
+            logFilters = insightsFilters.narrowed(to: filter, members: members)
+        } else {
+            logFilters = Filters(categories: [filter])
+        }
         select(nil)
         page = .log
     }
@@ -582,8 +594,8 @@ extension MacModel {
     /// Opens the Log on one account's transactions in this period.
     func showInLog(accountInPeriod key: String) {
         search = ""
-        categoryFilter = nil
-        accountFilter = key
+        logFilters = insightsFilters
+        logFilters.accounts = [key]
         select(nil)
         page = .log
     }
@@ -596,14 +608,13 @@ extension MacModel {
         default: span = .month
         }
         offset = 0
-        accountFilter = nil
         showInLog(filter)
     }
 
     /// Opens the Log with this transaction selected, clearing filters that would hide it.
     func showInLog(_ transaction: Transaction) {
         search = ""
-        categoryFilter = nil
+        logFilters = Filters(accounts: insightsFilters.accounts)
         // What repeats is listed by its last time, which can be in an earlier period.
         reveal(transaction)
         page = .log

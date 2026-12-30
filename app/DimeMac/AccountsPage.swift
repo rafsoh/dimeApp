@@ -230,8 +230,7 @@ extension MacModel {
     func showInLog(account key: String) {
         // The account filter, not a search for its name, which would also match transactions that
         // merely mention it and miss transfers into it.
-        accountFilter = key
-        categoryFilter = nil
+        logFilters = Filters(accounts: [key])
         search = ""
         span = .month
         offset = 0
