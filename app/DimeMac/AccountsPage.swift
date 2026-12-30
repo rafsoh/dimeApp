@@ -355,6 +355,18 @@ struct AccountColumns {
     }
 }
 
+/// Three dots that open a menu. Keeps its own anchor, since the row's buttons are laid out two ways to see which fits.
+private struct MoreButton: View {
+    let entries: () -> [MenuEntry]
+    @State private var anchor: NSView?
+
+    var body: some View {
+        IconButton(symbol: "ellipsis", help: String(localized: "More")) { if let anchor { popUpMenu(entries(), below: anchor) } }
+            .background(MenuAnchor(view: $anchor))
+            .clickProbe("moreAccount")
+    }
+}
+
 private struct AccountTableRow: View {
     let line: AccountLine
     let columns: AccountColumns
@@ -369,7 +381,6 @@ private struct AccountTableRow: View {
     let onDelete: () -> Void
 
     @EnvironmentObject private var model: MacModel
-    @State private var moreAnchor: NSView?
     @State private var isHovered = false
     @DMMetric private var height = DM.row
 
@@ -440,9 +451,7 @@ private struct AccountTableRow: View {
             }
             // Main has nothing more to offer.
             if line.choice.account != nil {
-                IconButton(symbol: "ellipsis", help: String(localized: "More")) { if let moreAnchor { showMore(from: moreAnchor) } }
-                    .background(MenuAnchor(view: $moreAnchor))
-                    .accessibilityIdentifier("moreAccount")
+                MoreButton(entries: moreEntries).accessibilityIdentifier("moreAccount")
             }
         }
     }
@@ -451,9 +460,9 @@ private struct AccountTableRow: View {
         Legend(items: line.kind == .debt ? [(DM.income, String(localized: "Paid")), (DM.ink, String(localized: "Added"))] : [(DM.income, String(localized: "In")), (DM.ink, String(localized: "Out"))])
     }
 
-    private func showMore(from anchor: NSView) {
-        popUpMenu(line.conversions.map { kind in MenuEntry(title: AccountConversion.title(kind) + "…") { onConvert(kind) } }
-            + [.separator, MenuEntry(title: String(localized: "Delete…"), action: onDelete)], below: anchor)
+    private func moreEntries() -> [MenuEntry] {
+        line.conversions.map { kind in MenuEntry(title: AccountConversion.title(kind) + "…") { onConvert(kind) } }
+            + [.separator, MenuEntry(title: String(localized: "Delete…"), action: onDelete)]
     }
 
     private var nameCell: some View {
