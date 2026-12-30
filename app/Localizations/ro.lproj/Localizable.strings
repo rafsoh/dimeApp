@@ -1710,3 +1710,5 @@
 "Open System Settings…" = "Deschide Configurări sistem…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Toate mementourile ajung la ora asta, inclusiv cele pentru obiective și datorii.";
 "Monthly on the %@" = "Lunar, ziua: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Totul, un an sau o lună într-un fișier CSV, de deschis în Numbers sau Excel. Nu este o copie de rezervă: obiectivele, datoriile, bugetele și repetările nu sunt incluse.";
+"Whole year" = "Tot anul";

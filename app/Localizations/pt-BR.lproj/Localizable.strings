@@ -1707,3 +1707,5 @@
 "Open System Settings…" = "Abrir Ajustes do Sistema…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Todos os lembretes chegam neste horário, inclusive os de metas e dívidas.";
 "Monthly on the %@" = "Todo mês, no dia %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Tudo, um ano ou um mês em um arquivo CSV, para abrir no Numbers ou no Excel. Não é um backup: metas, dívidas, orçamentos e repetições não estão incluídos.";
+"Whole year" = "O ano todo";

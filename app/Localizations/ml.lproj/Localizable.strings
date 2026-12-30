@@ -1707,3 +1707,5 @@
 "Open System Settings…" = "സിസ്റ്റം ക്രമീകരണം തുറക്കുക…";
 "Every reminder arrives at this time, including those set on goals and debts." = "ലക്ഷ്യങ്ങളുടെയും കടങ്ങളുടെയും ഉൾപ്പെടെ എല്ലാ ഓർമ്മപ്പെടുത്തലുകളും ഈ സമയത്ത് എത്തും.";
 "Monthly on the %@" = "എല്ലാ മാസവും %@-ാം തീയതി";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Numbers-ലോ Excel-ലോ തുറക്കാൻ എല്ലാം, ഒരു വർഷം അല്ലെങ്കിൽ ഒരു മാസം CSV ഫയലായി. ഇത് ബാക്കപ്പല്ല: ലക്ഷ്യങ്ങളും കടങ്ങളും ബജറ്റുകളും ആവർത്തനങ്ങളും ഇതിലില്ല.";
+"Whole year" = "വർഷം മുഴുവൻ";

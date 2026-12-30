@@ -1712,3 +1712,5 @@
 "Open System Settings…" = "Открыть Системные настройки…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Все напоминания приходят в это время, включая напоминания о целях и долгах.";
 "Monthly on the %@" = "Каждый месяц, число: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Всё, год или месяц в файле CSV для Numbers или Excel. Это не резервная копия: в ней нет целей, долгов, бюджетов и повторов.";
+"Whole year" = "Весь год";

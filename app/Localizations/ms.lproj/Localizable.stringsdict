@@ -411,5 +411,19 @@
             <string>%lld transaksi dieksport.</string>
         </dict>
     </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld transaksi tiada kadar tersimpan, jadi Primary Amount akan kosong.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

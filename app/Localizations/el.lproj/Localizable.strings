@@ -1710,3 +1710,5 @@
 "Open System Settings…" = "Άνοιγμα Ρυθμίσεων συστήματος…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Όλες οι υπενθυμίσεις έρχονται αυτή την ώρα, μαζί με αυτές για στόχους και χρέη.";
 "Monthly on the %@" = "Κάθε μήνα, ημέρα: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Όλα, ένα έτος ή ένας μήνας σε αρχείο CSV, για άνοιγμα στο Numbers ή στο Excel. Δεν είναι αντίγραφο ασφαλείας: δεν περιέχει στόχους, χρέη, προϋπολογισμούς και επαναλήψεις.";
+"Whole year" = "Όλο το έτος";

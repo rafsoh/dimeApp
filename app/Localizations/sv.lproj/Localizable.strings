@@ -1710,3 +1710,5 @@
 "Open System Settings…" = "Öppna Systeminställningar…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Alla påminnelser kommer vid den här tiden, även de för mål och skulder.";
 "Monthly on the %@" = "Varje månad den %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Allt, ett år eller en månad som en CSV-fil, att öppna i Numbers eller Excel. Det är ingen säkerhetskopia: mål, skulder, budgetar och upprepningar ingår inte.";
+"Whole year" = "Hela året";

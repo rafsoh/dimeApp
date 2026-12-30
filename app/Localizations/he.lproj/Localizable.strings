@@ -1709,3 +1709,5 @@
 "Open System Settings…" = "פתיחת הגדרות המערכת…";
 "Every reminder arrives at this time, including those set on goals and debts." = "כל התזכורות מגיעות בשעה הזו, כולל אלה של יעדים וחובות.";
 "Monthly on the %@" = "מדי חודש, ביום %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "הכול, שנה או חודש בקובץ CSV, לפתיחה ב‑Numbers או ב‑Excel. זה לא גיבוי: אין בו יעדים, חובות, תקציבים וחזרות.";
+"Whole year" = "כל השנה";

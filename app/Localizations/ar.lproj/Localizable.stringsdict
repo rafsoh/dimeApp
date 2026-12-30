@@ -675,5 +675,29 @@
             <string>العمليات المُصدَّرة: %lld.</string>
         </dict>
     </dict>
+	<key>No exchange rate yet for %lld transactions, so their Primary Amount is left blank.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا توجد معاملات (%lld) بلا سعر محفوظ.</string>
+			<key>one</key>
+			<string>معاملة واحدة (%lld) ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>two</key>
+			<string>معاملتان (%lld) ليس لهما سعر محفوظ وستتركان Primary Amount فارغًا.</string>
+			<key>few</key>
+			<string>%lld معاملات ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>many</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+			<key>other</key>
+			<string>%lld معاملة ليس لها سعر محفوظ وستترك Primary Amount فارغًا.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1709,3 +1709,5 @@
 "Open System Settings…" = "सिस्टम सेटिंग्ज उघडा…";
 "Every reminder arrives at this time, including those set on goals and debts." = "उद्दिष्टे आणि कर्जांच्या रिमाइंडरसह सर्व रिमाइंडर याच वेळी येतात.";
 "Monthly on the %@" = "दर महिन्याच्या %@ तारखेला";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "सर्व काही, एक वर्ष किंवा एक महिना CSV फाइलमध्ये, Numbers किंवा Excel मध्ये उघडण्यासाठी. हा बॅकअप नाही: यात उद्दिष्टे, कर्जे, बजेट आणि पुनरावृत्ती नाहीत.";
+"Whole year" = "संपूर्ण वर्ष";

@@ -1708,3 +1708,5 @@
 "Open System Settings…" = "打开系统设置…";
 "Every reminder arrives at this time, including those set on goals and debts." = "所有提醒都会在这个时间送达，包括目标与债务的提醒。";
 "Monthly on the %@" = "每月 %@ 日";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "将全部、一年或一个月的交易导出为 CSV 文件，可在 Numbers 表格或 Excel 中打开。这不是备份：不包含目标、债务、预算和重复项。";
+"Whole year" = "全年";

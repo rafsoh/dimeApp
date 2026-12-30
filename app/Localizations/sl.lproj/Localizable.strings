@@ -1709,3 +1709,5 @@
 "Open System Settings…" = "Odpri Sistemske nastavitve…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Vsi opomniki pridejo ob tej uri, tudi tisti za cilje in dolgove.";
 "Monthly on the %@" = "Vsak mesec, dan: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Vse, leto ali mesec v datoteki CSV za Numbers ali Excel. To ni varnostna kopija: ne vsebuje ciljev, dolgov, proračunov in ponavljanj.";
+"Whole year" = "Celo leto";

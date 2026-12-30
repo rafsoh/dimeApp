@@ -1710,3 +1710,5 @@
 "Open System Settings…" = "Buka Pengaturan Sistem…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Semua pengingat datang pada waktu ini, termasuk untuk target dan utang.";
 "Monthly on the %@" = "Setiap bulan, tanggal %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Semuanya, satu tahun, atau satu bulan sebagai file CSV, untuk dibuka di Numbers atau Excel. Ini bukan cadangan: target, utang, anggaran, dan pengulangan tidak termasuk.";
+"Whole year" = "Sepanjang tahun";

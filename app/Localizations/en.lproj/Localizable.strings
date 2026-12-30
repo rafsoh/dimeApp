@@ -1710,3 +1710,5 @@
 "Open System Settings…" = "Open System Settings…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Every reminder arrives at this time, including those set on goals and debts.";
 "Monthly on the %@" = "Monthly on the %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it.";
+"Whole year" = "Whole year";

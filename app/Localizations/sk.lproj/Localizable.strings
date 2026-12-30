@@ -1710,3 +1710,5 @@
 "Open System Settings…" = "Otvoriť Systémové nastavenia…";
 "Every reminder arrives at this time, including those set on goals and debts." = "Všetky pripomienky prídu v tomto čase, aj tie k cieľom a dlhom.";
 "Monthly on the %@" = "Každý mesiac, deň: %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "Všetko, rok alebo mesiac v súbore CSV pre Numbers alebo Excel. Nie je to záloha: neobsahuje ciele, dlhy, rozpočty ani opakovania.";
+"Whole year" = "Celý rok";

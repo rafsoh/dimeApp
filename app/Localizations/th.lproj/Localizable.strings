@@ -1710,3 +1710,5 @@
 "Open System Settings…" = "เปิดการตั้งค่าระบบ…";
 "Every reminder arrives at this time, including those set on goals and debts." = "การเตือนทั้งหมดจะมาถึงในเวลานี้ รวมถึงของเป้าหมายและหนี้";
 "Monthly on the %@" = "ทุกเดือน วันที่ %@";
+"Everything, a year or a month as a CSV file, to open in Numbers or Excel. It isn’t a backup: goals, debts, budgets and repeats aren’t in it." = "ทั้งหมด หนึ่งปี หรือหนึ่งเดือนเป็นไฟล์ CSV สำหรับเปิดใน Numbers หรือ Excel นี่ไม่ใช่ข้อมูลสำรอง: ไม่มีเป้าหมาย หนี้ งบ และรายการทำซ้ำ";
+"Whole year" = "ทั้งปี";
