@@ -2,7 +2,7 @@
 //  SettingsView.swift
 //  DimeMac
 //
-//  The Settings window: General, Appearance, Categories, Reminders and Data, with iCloud in Data. Settings Dime shares between devices
+//  The Settings window: General, Appearance, Categories, Reminders, Data (with iCloud) and Agents. Settings Dime shares between devices
 //  live in the app group's defaults, as on the iPhone.
 //
 
@@ -31,10 +31,13 @@ struct SettingsView: View {
     static let tabKey = "macSettingsTab"
     static let categoriesTab = 2
     static let dataTab = 4
+    static let agentsTab = 5
     @AppStorage(SettingsView.tabKey) private var tab = 0
+    @State private var visit = 0
 
     private let tabs: [(name: String, icon: String)] = [
         ("General", "gearshape"), ("Appearance", "circle.lefthalf.filled"), ("Categories", "tag"), ("Reminders", "bell"), ("Data", "icloud"),
+        ("Agents", "bolt"),
     ]
 
     var body: some View {
@@ -45,6 +48,8 @@ struct SettingsView: View {
                 tabBar(showsIcons: true)
                 // Longer languages drop the icons.
                 tabBar(showsIcons: false)
+                // The longest get smaller names rather than cut off ones.
+                tabBar(showsIcons: false, shrinks: true)
             }
             .padding(.leading, 84)
             .padding(.trailing, 12)
@@ -57,6 +62,7 @@ struct SettingsView: View {
                 case Self.categoriesTab: CategoriesSettings()
                 case 3: SettingsPage { ReminderSettings() }
                 case Self.dataTab: SettingsPage { DataSettings() }
+                case Self.agentsTab: AgentSettings().id(visit)
                 default: SettingsPage { GeneralSettings() }
                 }
             }
@@ -64,7 +70,7 @@ struct SettingsView: View {
         }
         // Up into the title bar first, so the page still reaches the window's bottom edge.
         .ignoresSafeArea(.container, edges: .top)
-        .frame(width: 640, height: 620)
+        .frame(width: 700, height: 620)
         // Behind the whole window, title bar area included, so no strip of window colour shows at either edge.
         .background(DM.background.ignoresSafeArea())
         .navigationTitle(LocalizedStringKey(tabs[tabs.indices.contains(tab) ? tab : 0].name))
@@ -72,13 +78,18 @@ struct SettingsView: View {
         .focusEffectDisabled()
     }
 
-    private func tabBar(showsIcons: Bool) -> some View {
+    private func tabBar(showsIcons: Bool, shrinks: Bool = false) -> some View {
         HStack(spacing: 2) {
             ForEach(tabs.indices, id: \.self) { index in
-                SettingsTab(name: tabs[index].name, icon: showsIcons ? tabs[index].icon : nil, isOn: tab == index) { tab = index }
+                SettingsTab(name: tabs[index].name, icon: showsIcons ? tabs[index].icon : nil, isOn: tab == index) {
+                    // The tab that's already open goes back to its first page.
+                    if tab == index { visit += 1 }
+                    tab = index
+                }
             }
         }
-        .fixedSize()
+        .minimumScaleFactor(shrinks ? 0.7 : 1)
+        .fixedSize(horizontal: !shrinks, vertical: true)
     }
 }
 
@@ -149,7 +160,7 @@ struct SettingsRow<Control: View>: View {
 }
 
 /// A tab's groups, scrolling when they're taller than the window.
-private struct SettingsPage<Content: View>: View {
+struct SettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {

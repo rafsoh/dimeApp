@@ -19,6 +19,10 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
         AutoCategorizer.shared.start()
         // The demo leaves the App Store alone until its window is opened.
         if !MacDemo.isRequested { _ = TipJarView.manager }
+        // Opened by an AI agent's request, it does that behind whatever the person is doing.
+        let isForAgent = AgentChanges.isWaitedFor
+        AgentChanges.shared.start()
+        guard !isForAgent else { return NSApp.hide(nil) }
         NSApp.activate(ignoringOtherApps: true)
         // Launched from a terminal or a script, macOS 14 may refuse to activate Dime, leaving its window
         // behind other apps. Ordering the main window front regardless brings it into view either way.
@@ -39,7 +43,7 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { true }
 }
 
-@main
+/// Started by `DimeMacLauncher` in AgentConnector.swift.
 struct DimeMacApp: App {
     @NSApplicationDelegateAdaptor(DimeMacAppDelegate.self) private var appDelegate
     @StateObject private var dataController: DataController

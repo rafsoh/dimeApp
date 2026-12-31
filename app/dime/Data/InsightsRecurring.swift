@@ -71,17 +71,7 @@ struct InsightsRecurringCharge: Identifiable {
     }
 
     var cadence: String {
-        let interval = max(1, Int(transaction.recurringCoefficient))
-
-        if transaction.recurringType == 1 {
-            return interval == 1 ? String(localized: "Daily") : String(localized: "Every \(interval) days")
-        } else if transaction.recurringType == 2 {
-            return interval == 1 ? String(localized: "Weekly") : String(localized: "Every \(interval) weeks")
-        } else if interval == 12 {
-            return String(localized: "Yearly")
-        } else {
-            return interval == 1 ? String(localized: "Monthly") : String(localized: "Every \(interval) months")
-        }
+        Recurrence.cadence(type: Int(transaction.recurringType), every: Int(transaction.recurringCoefficient))
     }
 
     var due: String {
@@ -244,6 +234,23 @@ enum SpendingForecast {
             var count = 0
             while let due = calendar.date(byAdding: .month, value: count + 1, to: lastDay), due < end { count += 1 }
             return sum + last.amount * Double(count)
+        }
+    }
+}
+
+extension Recurrence {
+    /// "Weekly", or "Every 2 weeks".
+    static func cadence(type: Int, every: Int) -> String {
+        let interval = max(1, every)
+
+        if type == 1 {
+            return interval == 1 ? String(localized: "Daily") : String(localized: "Every \(interval) days")
+        } else if type == 2 {
+            return interval == 1 ? String(localized: "Weekly") : String(localized: "Every \(interval) weeks")
+        } else if interval == 12 {
+            return String(localized: "Yearly")
+        } else {
+            return interval == 1 ? String(localized: "Monthly") : String(localized: "Every \(interval) months")
         }
     }
 }

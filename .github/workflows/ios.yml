@@ -12,6 +12,10 @@ on:
         description: "Also walk through the Mac app: pictures of every page and a recording, saved to the ci-screenshots branch under run-<run id>-mac. Skips the iPhone tests."
         type: boolean
         default: false
+      mac_agents:
+        description: "Also check the Mac app's connector for AI agents, signed with the sandbox. Skips the iPhone tests."
+        type: boolean
+        default: false
       skip_tests:
         description: "Only build the iPhone app and take the screenshots listed above. Skips the tests and the Mac app."
         type: boolean
@@ -22,13 +26,13 @@ on:
         default: false
 
 concurrency:
-  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.mac_agents }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build, test & screenshot
-    if: ${{ !inputs.mac_tour && !inputs.app_size }}
+    if: ${{ !inputs.mac_tour && !inputs.mac_agents && !inputs.app_size }}
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
@@ -365,7 +369,7 @@ jobs:
     if: ${{ !inputs.app_size && !inputs.skip_tests }}
     # The native Mac app (DimeMac target). Built unsigned, so this checks that it compiles, not its entitlements.
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       # To save the tour's pictures.
       contents: write
@@ -388,6 +392,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-
 
       - name: Build
+        id: build
         run: |
           status=0
           xcodebuild build \
@@ -402,8 +407,16 @@ jobs:
           if [ "$status" -ne 0 ]; then tail -60 xcodebuild-mac.log; fi
           exit "$status"
 
+      - name: Check the connector for AI agents
+        if: inputs.mac_agents
+        timeout-minutes: 15
+        run: |
+          npm install -g @anthropic-ai/claude-code @openai/codex > /dev/null 2>&1 || echo "Without the agents' own programs"
+          python3 .github/scripts/mac_agents.py "$(find build/Build/Products -maxdepth 2 -name 'Dime.app' -path '*Debug/*' | head -1)"
+
       - name: Walk through the app
-        if: inputs.mac_tour
+        # Even when the check for agents failed, unless there's no app.
+        if: ${{ !cancelled() && inputs.mac_tour && steps.build.outcome != 'failure' }}
         timeout-minutes: 22
         env:
           GH_TOKEN: ${{ github.token }}
