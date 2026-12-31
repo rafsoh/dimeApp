@@ -193,8 +193,7 @@ final class AgentTools {
             return try Self.result(of: request, .answered(AgentChanges.shared.answerInDemo(request, from: agent)))
         }
         #if DEBUG
-        // For the check of Undo, which otherwise needs a click in Settings. Not listed, and only over made-up data.
-        if name == "undo_newest", MacDemo.isRequested, let entry = AgentChanges.shared.history.first(where: { !$0.isUndone }) {
+        if Self.isUndoCheck(name), let entry = AgentChanges.shared.history.first(where: { !$0.isUndone }) {
             AgentChanges.shared.undo(entry)
             return ["undone": AgentChanges.shared.history.first { $0.id == entry.id }?.isUndone == true]
         }
@@ -218,6 +217,16 @@ final class AgentTools {
     // MARK: Writing
 
     static let checking = "check_request"
+
+    /// For the check of Undo, which otherwise needs a click in Settings. Not listed, only over made-up data, and never in a release.
+    static func isUndoCheck(_ name: String) -> Bool {
+        #if DEBUG
+        return name == "undo_newest" && MacDemo.isRequested
+        #else
+        return false
+        #endif
+    }
+
     static let changing = Set(changes.keys)
 
     /// Each tool that changes something: what it asks for, the list its rows are in, if any, and what can be in one.

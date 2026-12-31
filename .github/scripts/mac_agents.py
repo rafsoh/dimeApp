@@ -24,6 +24,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 
 BUNDLE_ID = "com.rafaelsoh.dime"
 GROUP = "group.com.rafaelsoh.dime"
@@ -41,7 +42,7 @@ PREFERENCES = [os.path.join(FOLDERS[0], "Data", "Library", "Preferences", BUNDLE
 
 
 def check(name, passed, detail=""):
-    print(f"AGENTS {'ok  ' if passed else 'FAIL'} {name}{'' if passed else ': ' + str(detail)[:1500]}", flush=True)
+    print(f"AGENTS {'ok  ' if passed else 'FAIL'} {name}{'' if passed else ': ' + str(detail)[-1500:]}", flush=True)
     if not passed:
         failures.append(name)
     return passed
@@ -85,7 +86,9 @@ class Agent:
         return answer
 
     def tool(self, name, /, **arguments):
-        result = self.request("tools/call", {"name": name, "arguments": arguments})["result"]
+        result = self.request("tools/call", {"name": name, "arguments": arguments})
+        assert "result" in result, (name, result)
+        result = result["result"]
         text = result["content"][0]["text"]
         return text if result["isError"] else json.loads(text)
 
@@ -246,8 +249,6 @@ def writes():
     check("more than 50 an hour waits for a yes", "user said no" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)))
     check("a made-up request can't be checked", "no such request" in str(agent.tool("check_request", request_id="6B1F0D1C-0000-4000-8000-000000000001")))
     agent.stop()
-
-    allowed()
 
 
 def allowed():
@@ -475,10 +476,12 @@ if not ON_RUNNER:
         raise SystemExit(f"AGENTS STOPPED before touching anything: Dime already has files on this Mac, in {there}")
 try:
     sign()
-    demo()
-    if ON_RUNNER:
-        clients()
-    real_store()
+    # One that breaks doesn't keep the others from being checked.
+    for part in (demo, allowed, *([clients] if ON_RUNNER else []), real_store):
+        try:
+            part()
+        except Exception:
+            check(f"{part.__name__} ran to its end", False, traceback.format_exc())
 finally:
     if not ON_RUNNER:
         clean_up()

@@ -175,7 +175,7 @@ final class AgentConnector {
         case "tools/list":
             return ["tools": AgentTools.definitions + (AgentAccess.agent(withKey: key)?.canWrite == true ? AgentTools.writing : [])]
         case "tools/call":
-            guard let name = params["name"] as? String, AgentTools.names.contains(name) else {
+            guard let name = params["name"] as? String, AgentTools.names.contains(name) || AgentTools.isUndoCheck(name) else {
                 throw Failure(code: -32602, message: "Unknown tool")
             }
             return call(name, params["arguments"] as? [String: Any] ?? [:])
