@@ -166,7 +166,8 @@ struct RecurringEmptyCard: View {
                 .padding(.trailing, -8)
                 .accessibilityLabel(Text("Hide"))
             }
-            .padding(12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
     }
 }
@@ -218,6 +219,8 @@ struct RecurringPeriodView: View {
             VStack(spacing: 0) {
                 ForEach(calendar.sections.reversed()) { year($0) }
             }
+            // The rows' own padding is for tapping, so the card's edges stay even.
+            .padding(.vertical, -8)
         }
     }
 
@@ -226,6 +229,9 @@ struct RecurringPeriodView: View {
     @ViewBuilder
     private var week: some View {
         if let section = calendar.sections.first {
+            // With nothing due there are no amounts to leave room for.
+            let hasAmounts = section.days.contains(where: \.hasAmount)
+
             HStack(alignment: .top, spacing: 6) {
                 ForEach(section.days) { day in
                     VStack(spacing: 6) {
@@ -236,13 +242,16 @@ struct RecurringPeriodView: View {
 
                         tile(day)
 
-                        Text(verbatim: day.hasAmount ? formatter.compact(day.total) : " ")
-                            .font(.app(size: 11, weight: .semibold))
-                            .foregroundColor(day.isPast && calendar.isCurrent ? Color.SubtitleText : Color.PrimaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .opacity(selected == nil || selected == day.date ? 1 : 0.4)
-                            .accessibilityHidden(true)
+                        if hasAmounts {
+                            // Rounded as everywhere else in Insights, and short once it's in the thousands.
+                            Text(verbatim: day.hasAmount ? (day.total < 1000 ? formatter.rounded(day.total) : formatter.compact(day.total)) : " ")
+                                .font(.app(size: 11, weight: .semibold))
+                                .foregroundColor(day.isPast && calendar.isCurrent ? Color.SubtitleText : Color.PrimaryText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .opacity(selected == nil || selected == day.date ? 1 : 0.4)
+                                .accessibilityHidden(true)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -447,7 +456,7 @@ struct RecurringMonthDetail: View {
                 }
 
                 if calendar.paid > 0 {
-                    group(String(localized: "paid"), calendar.payments.filter(\.isPaid).reversed())
+                    group(String(localized: "paid"), calendar.paidPayments)
                 }
             }
         }

@@ -116,6 +116,11 @@ struct RecurringCalendar: Equatable {
     var paid: Double { Self.total(payments.filter(\.isPaid)) }
     /// Everything in the period, paid or not: the amount in its heading.
     var total: Double { Self.total(payments) }
+    /// What's been paid, the latest day first, and the largest first within a day.
+    var paidPayments: [RecurringPayment] {
+        let days = Dictionary(grouping: payments.filter(\.isPaid)) { Calendar.current.startOfDay(for: $0.date) }
+        return days.keys.sorted(by: >).flatMap { (days[$0] ?? []).sorted(by: Self.largestFirst) }
+    }
     var due: [RecurringPayment] { payments.filter { !$0.isPaid } }
     /// Nothing repeats, and nothing in the period did.
     var isEmpty: Bool { payments.isEmpty && upcoming.isEmpty }

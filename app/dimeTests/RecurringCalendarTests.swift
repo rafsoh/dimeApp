@@ -155,6 +155,14 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(quarter.sections.map(\.total), [0, 900, 0])
     }
 
+    func testWhatsPaidIsListedFromTheLatestDayAndTheLargestFirst() {
+        let month = make(.month, day(2026, 12, 1), day(2027, 1, 1), [
+            payment("Rent", day(2026, 12, 1, hour: 12), 900, isPaid: true), payment("Cloud", day(2026, 12, 5, hour: 12), 3, isPaid: true),
+            payment("Gym", day(2026, 12, 5, hour: 12), 30, isPaid: true), payment("Phone", day(2026, 12, 12, hour: 12), 25)
+        ])
+        XCTAssertEqual(month.paidPayments.map(\.name), ["Gym", "Cloud", "Rent"])
+    }
+
     // MARK: Day numbers
 
     func testAWeekAcrossTwoMonthsHasPlainNumbers() {
