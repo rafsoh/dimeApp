@@ -100,7 +100,7 @@ extension AgentChanges {
             let account = try change.account.map(self.account(named:)) ?? .main
             let currency = try change.currency.map(checked(currency:)) ?? data.currencyForNewTransaction(in: account)
             let (repeatType, every, ends) = try checkedRepeat(change, from: date)
-            let data = data
+            let controller = data
 
             func addRow(_ title: String, _ parts: [String]) {
                 var parts = [money(amount, currency), day(date)] + parts
@@ -119,7 +119,7 @@ extension AgentChanges {
                 guard change.category == nil else { throw AgentToolError("A transfer has no category.") }
                 addRow(name.isEmpty ? String(localized: "Transfer") : name, [arrow(account.name, destination.name)])
                 return {
-                    data.stageTransfer(from: account, to: destination, amount: amount, currencyCode: currency, date: date, note: name,
+                    controller.stageTransfer(from: account, to: destination, amount: amount, currencyCode: currency, date: date, note: name,
                                        repeatType: repeatType, repeatCoefficient: every, repeatEnd: ends).outgoing
                 }
             case "expense", "income":
@@ -129,7 +129,7 @@ extension AgentChanges {
                 let categoryName = category?.wrappedName ?? Uncategorised.name
                 addRow(name.isEmpty ? categoryName : name, [income ? String(localized: "Income") : String(localized: "Expense"), categoryName, account.name])
                 return {
-                    data.insertTransaction(note: name, category: category, income: income, amount: amount, currencyCode: currency, account: account.account, date: date,
+                    controller.insertTransaction(note: name, category: category, income: income, amount: amount, currencyCode: currency, account: account.account, date: date,
                                            repeatType: repeatType, repeatCoefficient: every, repeatEnd: ends)
                 }
             default:
@@ -194,12 +194,12 @@ extension AgentChanges {
                          date?.formatted(date: .abbreviated, time: .shortened) ?? before[2], categoryName, account?.name ?? before[4]]
             rows.append(AgentChangeRow(title: transaction.displayTitle, detail: changed(before, after)))
 
-            let data = data
+            let controller = data
             return (transaction, {
                 if let name { transaction.note = name }
                 if let amount { transaction.amount = amount }
                 if let currency { transaction.currencyCode = currency }
-                if let date { data.setDate(date, on: transaction) }
+                if let date { controller.setDate(date, on: transaction) }
                 if let account { transaction.account = account.account }
                 if let category { transaction.category = category }
             })
