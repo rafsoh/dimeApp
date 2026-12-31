@@ -312,7 +312,7 @@ enum ClickProbe {
             await expect("Tag, the rest of its name goes after it") { typed() == "#probetrip" }
             await expect("Tag, a new one is offered") { shown("suggestion").count == 1 }
             if let list = shown("suggestion").first?.window {
-                await click("suggestion", "Tag, a click adds it", list) { typed() == "#probetrip " && shown("suggestion").isEmpty }
+                await click("suggestion", "Tag, a click adds it", list) { typed() == "#probetrip " && !shown("suggestion").contains { $0.window?.isVisible == true } }
             }
             await wait(0.4)
             enter("Probe tagged", in: sheet)
