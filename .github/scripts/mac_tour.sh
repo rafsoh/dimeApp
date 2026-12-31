@@ -24,6 +24,15 @@ for look in 2 1; do
   wait "$recorder" 2> /dev/null
   grep -E "TOUR|CLICKED|DEAD|MISSING|Fatal|error" "$OUT/$name/log.txt"
 done
+# The Log with bills still to come: Upcoming closed and open, wide and narrow.
+for look in 1 2; do
+  folder="$OUT/upcoming-$([ "$look" = 2 ] && echo dark || echo light)"
+  mkdir -p "$folder"
+  "$BINARY" -demoData empty -macDemo YES -demoColourScheme "$look" -macWindowSize 1280x800 -demoUpcoming YES -macTour "$folder" > "$folder/log.txt" 2>&1 &
+  app=$!
+  for _ in $(seq 60); do kill -0 "$app" 2> /dev/null || break; sleep 1; done
+  kill "$app" 2> /dev/null
+done
 "$BINARY" -demoData empty -macDemo YES -macClickProbe YES > "$OUT/probe.txt" 2>&1 &
 app=$!
 for _ in $(seq 380); do kill -0 "$app" 2> /dev/null || break; sleep 1; done

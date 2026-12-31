@@ -685,6 +685,28 @@ enum ClickProbe {
         }
 
         await go(to: .log, model)
+        // Upcoming alone, closed, open, and in a narrow window; also at twice the size.
+        if ProcessInfo.processInfo.arguments.contains("-demoUpcoming") {
+            func both(_ name: String) async {
+                await shot(name)
+                guard let view = window.contentView?.superview,
+                      let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width) * 2, pixelsHigh: Int(view.bounds.height) * 2,
+                                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                                    bytesPerRow: 0, bitsPerPixel: 0) else { return }
+                bitmap.size = view.bounds.size
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+                try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name)-2x.png"))
+            }
+            await both("upcoming-closed")
+            model.showsUpcoming = true
+            await both("upcoming-open")
+            window.setContentSize(NSSize(width: 700, height: 640))
+            await wait(0.6)
+            await both("upcoming-open-narrow")
+            model.showsUpcoming = false
+            await both("upcoming-closed-narrow")
+            return
+        }
         await point(at: "logRow", 1, window)
         await shot("log-hover")
         tap("logRow", 1, window)
